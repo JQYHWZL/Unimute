@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p><b>为什么需要 {@code @Shadow}</b>：分发器是私有字段，处理器合进 {@code Commands} 之后读的就是宿主那条字段，
  * 与 {@link PlayerInteractHook} 读 {@code ServerPlayerGameMode#field_14008} 同一个形态。
  *
- * <p><b>派发逻辑在 {@link CommandRegisterDispatch}</b>：这里只负责把三样交给它。站点解析不到时引擎按缺席记账
+ * <p><b>派发逻辑在 {@link CommandRegisterDispatch}</b>：这里只负责把三样交给它。站点解析不到时引擎按缺席记录
  * （{@code builtin-site … state=absent … reason=…}），日志里不会有「看起来派发了」的假象。
  */
 @Mixin(targets = "net.minecraft.class_2170")

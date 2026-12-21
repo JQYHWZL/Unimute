@@ -694,7 +694,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         byte[] bytecode = RegistryCallRedirect.mentionsVanillaRegister(projected)
                 ? RegistryCallRedirect.rewrite(projected)
                 : projected;
-        // 重映射之后、写出去之前过一遍校验：这是我们自己改写的字节，坏了是我们的账。
+        // 重映射之后、写出去之前过一遍校验：这是我们自己改写的字节，坏了是我们的记录。
         WrittenBytecodeVerification.requireValid(name, bytecode);
         // 定义成功就是一次进度：健康判据据此把「正在装载」与「卡住」分开（r28 那次误判的直接修正）。
         WatchdogHooks.progress();
@@ -708,7 +708,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * {@link ModByteProjection#project} 幂等（表源列是官方名，投影后再投全部落空），
      * 所以「原字节走什么路，改写后的字节就走什么路」，唯一差别是取字节的那一格。
      *
-     * <p>校验在 define 之前：这是我们自己改出来的字节，坏了是我们的账；交给 JVM 会在
+     * <p>校验在 define 之前：这是我们自己改出来的字节，坏了是我们的记录；交给 JVM 会在
      * {@code VerifyError} 的首帧上指向模组的处理器方法，读日志的人分不清是谁的错。
      *
      * <p>留一行 {@code injection mod-class defined=… sha=…}：这一行是「装进去了」的凭据，

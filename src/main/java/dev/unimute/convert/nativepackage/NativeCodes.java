@@ -6,7 +6,7 @@ package dev.unimute.convert.nativepackage;
  * <p><b>状态：provisional</b>。这三个码由 IDE 侧先提出（那边标了 {@code provisional: true}），
  * 由加载器侧在本包落地并给出正反用例之后才转正；对外措辞在转正前不变。
  *
- * <p>归因（初判）：原生包是**模组自己（经 IDE）产出的文件**，摘要对不上先按 {@code MOD_DEFECT} 记账；
+ * <p>归因（初判）：原生包是**模组自己（经 IDE）产出的文件**，摘要对不上先按 {@code MOD_DEFECT} 记录；
  * **若后来证明是我们的校验器误判（例如两套实现算不出同一个 digest），改归 {@code LOADER_DEFECT}**。
  */
 public final class NativeCodes {

@@ -1,4 +1,4 @@
-# 远端分支删除台账（已并入 `main` 的旧分支）
+# 远端分支删除记录表（已并入 `main` 的旧分支）
 
 > **删的是分支指针，不是提交。** 下面每一个分支的 tip 都已经在 `main` 的祖先链上，
 > 提交本身一个都没少，改动内容全在 `main` 的历史里。任何一条都能用表里的 `<sha>` 直接检出：
@@ -134,17 +134,17 @@ git fetch E:/CapyData/.capy/backups/unimute-20261221-1348.bundle 'refs/heads/<br
 | 其中 tip 是 `origin/main` 祖先 | 33（含 `main`） | 1（只剩 `main`） |
 | 删除的分支 | — | 32 |
 | 跳过（未证明/开着 PR） | — | 31 |
-| `origin/main` tip | `2d56889a1`（开工时） | 本台账的提交（fast-forward 追加，未 force-push） |
+| `origin/main` tip | `2d56889a1`（开工时） | 本记录表的提交（fast-forward 追加，未 force-push） |
 | PR / issue / tag | 1305 / 3 / 0 | 一条未删（1305 PR、3 issue、0 tag 全在） |
 
 关于 `main` 的说明（避免误读上表）：本线程对 `main` 的改动**只有新增 `docs/pr-archive.md` 一个文件**，
 全部是 fast-forward 追加，没有 force-push、没有重写历史。`main` 在这段时间里一直有别的线程在推进
-（本线程开工到收尾之间就发生了多次，含文档与源码改动），所以**不要拿「今天的 `main` tip」与上表对账**。
+（本线程开工到收尾之间就发生了多次，含文档与源码改动），所以**不要拿「今天的 `main` tip」与上表核对**。
 核对本线程那几笔请点对点看提交本身，与时间无关：
 
 ```bash
-git log --oneline --first-parent -- docs/pr-archive.md   # 本台账的每一笔都只动这一个文件
+git log --oneline --first-parent -- docs/pr-archive.md   # 本记录表的每一条都只动这一个文件
 git show --stat <该笔 sha>                               # 每笔都是 1 file changed，无 src/** 变更
 ```
 
-已知的三笔：`ccf251c1d`（台账本体 +138 行）、`82273322b`（前后对照订正 +6/−1）、以及本段落所在的订正笔。
+已知的三笔：`ccf251c1d`（记录表本体 +138 行）、`82273322b`（前后对照订正 +6/−1）、以及本段落所在的订正笔。

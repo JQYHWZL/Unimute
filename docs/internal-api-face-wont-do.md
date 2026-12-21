@@ -8,7 +8,7 @@
 涉及成员：`ModContainer` 16 条、`ModFileInfo` 13 条、`FMLLoader` 11 条、`LoadingModList` 8 条、`ModLoader` 7 条。
 
 **理由**：这些成员不是「取值」，是 **FML 自己的加载阶段机**在工作：
-`ModContainer#modLoadingStage`、`#activityMap`、`#buildTransitionHandler` 是阶段迁移的账，
+`ModContainer#modLoadingStage`、`#activityMap`、`#buildTransitionHandler` 是阶段迁移的记录，
 `ModLoader#loadMods/finishMods/gatherAndInitializeMods` 是那台阶段机的驱动，
 `ModFileInfo#getConfigList/requiredLanguageLoaders/usesServices` 要读 FML 的 `mods.toml` 模型。
 

@@ -95,7 +95,7 @@ public final class SrgMapping {
      */
     private static volatile Optional<SrgMapping> shared;
 
-    /** 共享实例；四种候选位置都不存在时为空（调用方据此保留「我们投影不了」的如实记账）。 */
+    /** 共享实例；四种候选位置都不存在时为空（调用方据此保留「我们投影不了」的如实记录）。 */
     public static Optional<SrgMapping> shared() {
         Optional<SrgMapping> current = shared;
         if (current == null) {
@@ -455,7 +455,7 @@ public final class SrgMapping {
 
         /**
          * 这一次根本没有两表合成链（{@code tiny == null}）或发行物里缺这两张表：带登记过的缺口码，
-         * 下游按加载器自己的问题记账，<b>不许</b>当成「表里没有这个名字」。
+         * 下游按加载器自己的问题记录，<b>不许</b>当成「表里没有这个名字」。
          */
         record TableUnavailable(String code, String detail) implements BareLookup {
 

@@ -31,7 +31,7 @@ import java.util.Set;
  */
 public final class EarlyTransforms {
 
-    /** 变压器抛出：模组/制品侧的改写缺陷，按模组级失败记账。 */
+    /** 变压器抛出：模组/制品侧的改写缺陷，按模组级失败记录。 */
     public static final String THREW = "EARLY_TRANSFORM_THREW";
 
     /** 一个早期变压器。目标名用内部名（{@code net/minecraft/class_310}），与字节的写法一致。 */

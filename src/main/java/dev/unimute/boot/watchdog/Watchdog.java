@@ -477,7 +477,7 @@ public final class Watchdog {
 
     /**
      * 给定当前下标与下一个阶段下标，算出「推进 / 倒退」与**推进后的下标**。
-     * 倒退时下标不变——阶段是启动管线的进度，倒退只能是记账错，标签不许跟着往回跳。
+     * 倒退时下标不变——阶段是启动管线的进度，倒退只能是记录错，标签不许跟着往回跳。
      */
     static StageStep step(int previous, int index) {
         if (previous >= 0 && index < previous) {

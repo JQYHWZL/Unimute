@@ -30,7 +30,7 @@ import java.util.function.Function;
  *   <li>{@link State#ABSENT}：这份分发没带表（例如只打了类、没跑表打包那一步）。**带码留痕**，
  *       归因退回映射表推断，且这一行印出码与原因，绝不静默；</li>
  *   <li>{@link State#MISMATCH}：清单说一份内容、字节是另一份。**带码拒**：本类拒绝用它作答
- *       （{@link #factOf} 返回 {@code Unknown(PATCH_PROVENANCE_MISMATCH)}），归因只能落加载器侧欠账，
+ *       （{@link #factOf} 返回 {@code Unknown(PATCH_PROVENANCE_MISMATCH)}），归因只能落加载器侧未完成项，
  *       绝不拿一份来历不明的表去指认模组。</li>
  * </ul>
  *
@@ -317,7 +317,7 @@ public final class PatchProvenance {
     /**
      * 一个成员坐标的来处。
      *
-     * <p>表不在或对不上时一律 {@link Fact.Unknown}（带码）：这一档的调用方必须把归因落回加载器侧欠账，
+     * <p>表不在或对不上时一律 {@link Fact.Unknown}（带码）：这一档的调用方必须把归因落回加载器侧未完成项，
      * 因为「加载器没带表」不是模组写错成员。
      */
     public Fact factOf(String className, String memberText) {

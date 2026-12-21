@@ -979,7 +979,7 @@ public final class HostRunner implements AutoCloseable {
 
         // 运行期注册/订阅的落点：桥接层与执行层共用这几张表，计数口径因此只有一份。
         HostBridge.install(registry, events, clientHooks, registered, subscribed, clientHookLines);
-        // 注册桥的账换成这一次运行的新一套：上一次的延迟项与缺口不带过来。
+        // 注册桥的记录换成这一次运行的新一套：上一次的延迟项与缺口不带过来。
         RegistryBridge.install();
         ModByteProjection.resetGaps();
         failures.addAll(bind(mods, declarations, registered, subscribed, clientHookLines, gaps));
@@ -1136,7 +1136,7 @@ public final class HostRunner implements AutoCloseable {
      * 而运行期落不下的条目未必有对应的静态站点，混进去会让静态轴再也验不了。
      * 落地账与静态账是两条轴：{@code pendings == landed + landingGaps}。
      *
-     * <p>{@code gaps} 是这些缺口的**唯一出口**：落地缺口、读回快照缺口、以及落地后对账的差异全部收进去，
+     * <p>{@code gaps} 是这些缺口的**唯一出口**：落地缺口、读回快照缺口、以及落地后核对的差异全部收进去，
      * 由调用方并进同一份报告。此前它们只交给 {@code out}：真启动路上报告在这之前就成型了，
      * 于是「延迟项没落进注册表」「记录表有、读回没有」这两类只有真启动路才产生的缺口，
      * {@code unimute-report.json} 与 {@code --strict} 都读不到——玩家开了严格模式，最要紧的那两类没参与判决。
@@ -1165,7 +1165,7 @@ public final class HostRunner implements AutoCloseable {
             List<Gap> gaps,
             List<RegistryBridge.Conflict> conflicts,
             Consumer<String> out) {
-        // 落地之前的注册表快照：注册读回的唯一基准。拍不成时读回落缺口、对账整段不跑（不静默当空表）。
+        // 落地之前的注册表快照：注册读回的唯一基准。拍不成时读回落缺口、核对整段不跑（不静默当空表）。
         List<Gap> readbackGaps = new ArrayList<>();
         Optional<RegistryReadback.Snapshot> before =
                 RegistryReadbackWiring.snapshot(loader, readbackGaps::add);
@@ -1201,7 +1201,7 @@ public final class HostRunner implements AutoCloseable {
     }
 
     /**
-     * 落地之后的对账：记录表（我们做到的）与读回（表里真的多了的）两个数都印出来，差异逐条带码。
+     * 落地之后的核对：记录表（我们做到的）与读回（表里真的多了的）两个数都印出来，差异逐条带码。
      *
      * <p>为什么两个数都要印：只印 diff 分不出是哪一类差异，而两类归因正好相反——
      * 记录表有、读回没有是<b>静默少做</b>（我们记了却没落地），读回有、记录表没有是<b>覆盖面缺口</b>
@@ -1387,7 +1387,7 @@ public final class HostRunner implements AutoCloseable {
             }
             // 先查「我们真的 post 过它吗」：垫片自己会投递一大批 Forge 事件（tick、living tick、
             // 玩家 clone/startTracking、FMLCommonSetup…）。这类订阅**运行期收得到**，把它记成
-            // EVENT_UNMAPPED 是账本朝悲观方向说谎。表里每一行都带投递点（PostedForgeEvents），
+            // EVENT_UNMAPPED 是记录表朝悲观方向说谎。表里每一行都带投递点（PostedForgeEvents），
             // 没有投递点的事件不放行——②档（真的没人 post）照旧记缺口。
             if (PostedForgeEvents.isPosted(eventType)) {
                 HostJournal.out().println("EVENT_DISPATCHED_BY_SHIM mod=" + modId + " event=" + eventType
@@ -1486,7 +1486,7 @@ public final class HostRunner implements AutoCloseable {
      *
      * <p>与 {@link #eventScansOf} 共用一份扫描结果：两栏各扫一遍就是两份判据，将来必然对不上。
      *
-     * <p><b>包内可见仅供同包用例走产品记账路径</b>（{@code ClientDeclarationsReportTest} 用它验
+     * <p><b>包内可见仅供同包用例走产品记录路径</b>（{@code ClientDeclarationsReportTest} 用它验
      * 「第二次扫描不残留第一次条目」）；产品调用点只有 {@link HostRunner} 自己。
      */
     static List<ClientScanResult<ClientRegistration>> clientScansOf(
@@ -1511,7 +1511,7 @@ public final class HostRunner implements AutoCloseable {
         }
         // 人话行：**缺省 parent 的模型不再是缺口**——原版把它当 null、属于合法形态，我们已按声明收下。
         // 所以这里从「缺口记录表里数」改成「扫描结果自报」，行尾也从 skipped-no-parent 改成 models-without-parent：
-        // 同一件事换了记账方向，读数必须跟着换，否则这一格会永远显示 0 而没人知道为什么。
+        // 同一件事换了记录方向，读数必须跟着换，否则这一格会永远显示 0 而没人知道为什么。
         if (models.modelsWithoutParent() > 0) {
             HostJournal.out().println("client models mod=" + modId + " models-without-parent=" + models.modelsWithoutParent()
                     + "（这些模型没有父模型：原版把缺省 parent 当 null，是合法形态；加载器已按声明收下，不再记缺口）");

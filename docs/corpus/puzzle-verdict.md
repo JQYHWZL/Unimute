@@ -52,7 +52,7 @@ NeoForge 支持属 1.20.4+ 那一代（其 `neoforge.mods.toml` 写 `neoforge [2
 | `consolidation-fabricapi` | Puzzle Consolidation + Fabric API | intermediary | 0 | `assemble-only reached=injection … mods=55 libraries=98` | 1 / 0 |
 
 聚合行（`puzzle-fabricapi-mojmap`）：`injection applied=372 located=0 refused=201 classes=187`。
-按来源拆：Puzzle `5/8`、内嵌 MidnightLib `1/0`、Fabric API `366/193`（**Fabric API 自己的账，不记到 Puzzle 头上**）。
+按来源拆：Puzzle `5/8`、内嵌 MidnightLib `1/0`、Fabric API `366/193`（**Fabric API 自己的记录，不记到 Puzzle 头上**）。
 
 ### 3.1 单件（不装 Fabric API）——被拒的原文
 
@@ -124,7 +124,7 @@ injection APPLIED net.happyspeed.puzzleconsolidation.mixin.ExampleMixin Inject n
 mojmap 名（`net/minecraft/client/render/RenderLayer#of`、`RenderLayer$MultiPhaseParameters`、`RenderPhase$Texture`、
 `Builder#texture`、`Builder#build`），只有 1 条是 intermediary（`class_785$class_786`）。我们按原文逐条解析、逐条列未应用原因。
 
-台账缺口一条：`MixinSplashScreen` 的合入失败在日志里**没有任何一行**，只有下游 8 条拒绝行。按「我们做了 / 没做都要留痕」的口径，
+记录缺口一条：`MixinSplashScreen` 的合入失败在日志里**没有任何一行**，只有下游 8 条拒绝行。按「我们做了 / 没做都要留痕」的口径，
 这本身是缺陷，与上面 5 条同源。
 
 ## 五、最小证据：8 条拒绝涉及的键，我们索引里全部存在
@@ -166,7 +166,7 @@ mojmap 名（`net/minecraft/client/render/RenderLayer#of`、`RenderLayer$MultiPh
 2. **不能拿本次读数断言访问放宽（access widener）如何**。`--assemble-only` 不加载目标类，全部 AW 条目必然印成
    `access-widener not-applied … reason=target-class-not-in-load`——那是这一档的定义，既不是缺口也不是通过。
 3. **不能断言进世界能玩**。装配面不含入口点执行、注册表、事件派发；这三项要真启动才有读数。
-4. **不能把 Puzzle Code 的 18 条算成 Puzzle 的账**——那是另一件制品（Forge / MCreator 生成），归属在成员投影表覆盖。
+4. **不能把 Puzzle Code 的 18 条算成 Puzzle 的记录**——那是另一件制品（Forge / MCreator 生成），归属在成员投影表覆盖。
 
 ## 七、对外一句话
 

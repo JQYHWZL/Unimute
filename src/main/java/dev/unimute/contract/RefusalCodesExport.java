@@ -25,9 +25,9 @@ import java.util.TreeSet;
  * （见 {@code EventCodes} 类注释）。它由 {@code EventCodes} 自己那条线承载，这里只声明这条边界。
  *
  * <p><b>三族分开，不混</b>：{@code kind} 取 {@code refusal}（拒绝/缺陷/冲突/环境）、
- * {@code gap}（能力缺口，属于加载器自己的问题）或 {@code ledger}（注入台账码：一条注入计划没按原样执行的原因，
+ * {@code gap}（能力缺口，属于加载器自己的问题）或 {@code ledger}（注入记录表码：一条注入计划没按原样执行的原因，
  * 不参与判决、不进通过率分母）。三族的字段集不同，这是它们本来的样子：前两族来自 {@link CodeLabels}，
- * 有归属方（{@code category}）与契约条款（{@code clause}）；台账码来自 {@link LedgerCodes}，
+ * 有归属方（{@code category}）与契约条款（{@code clause}）；记录码来自 {@link LedgerCodes}，
  * <b>没有归属方、也没有条款</b>——给它编一个「归属」就是在报表里替一条放弃编造责任方。
  *
  * <p>字段：{@code code} 稳定码名、{@code kind} 三族之一、{@code category} 取 {@link CodeLabels.Owner}
@@ -35,8 +35,8 @@ import java.util.TreeSet;
  * （仅前两族，与日志里那句同源）、{@code detail} 这一条的人话说明（仅台账族，取
  * {@link LedgerCodes#describe(String)}）。
  *
- * <p><b>台账码的说明不叫 {@code zh_hint}</b>：那个字段的含义是「玩家读到的那句话」，它后面站着第三方口吻
- * 的闸门；台账码的说明是给我们与开发者读的（「目标成员命中多条，无法判定落点」），借那个字段名等于
+ * <p><b>记录码的说明不叫 {@code zh_hint}</b>：那个字段的含义是「玩家读到的那句话」，它后面站着第三方口吻
+ * 的闸门；记录码的说明是给我们与开发者读的（「目标成员命中多条，无法判定落点」），借那个字段名等于
  * 把开发者措辞摊到玩家面前。字段名不同，闸门的扫描域也就自然不同，不需要在闸门里加例外。
  *
  * <p>顺序按 {@code code} 升序，输出只由三张表的内容决定——同一份登记两次生成必然逐字节相同。
@@ -74,7 +74,7 @@ public final class RefusalCodesExport {
     /**
      * 这个名字属于哪一族。**四族的分区判据只此一处**，导出与用例都问它。
      *
-     * <p>顺序即优先级：一个码可能同时是「标签表里的缺口码」与「台账码」——那不是重复登记，是同一件事的两面
+     * <p>顺序即优先级：一个码可能同时是「标签表里的缺口码」与「记录码」——那不是重复登记，是同一件事的两面
      * （缺口说明我们没做到什么，台账记下这次具体放弃了哪一条）。一条记录一个 kind，按下面的顺序取第一个命中，
      * 谁也不靠遍历顺序说话。
      *
@@ -82,7 +82,7 @@ public final class RefusalCodesExport {
      */
     /**
      * 这个码属于哪一族。**分区判据只此一处**：导出、字段判据、用例都问它，谁也不许自己反推
-     * （「台账码 − 标签码」那类反推是第二份判据，两边一旦分叉就会互相告状）。
+     * （「记录码 − 标签码」那类反推是第二份判据，两边一旦分叉就会互相告状）。
      */
     public static String kindOf(String code) {
         // 引导链的拒绝码与 Refusals 同族：两者都是「带码拒绝 + 非零退出」，只是印的地方不同
@@ -98,7 +98,7 @@ public final class RefusalCodesExport {
         if (dev.unimute.failure.HostCodes.isRegistered(code)) {
             return "crash";
         }
-        // 「既在标签表里、又是台账码」的码按标签族导出（带归属方与条款）：台账记的是这次具体放弃了哪一条，
+        // 「既在标签表里、又是记录码」的码按标签族导出（带归属方与条款）：台账记的是这次具体放弃了哪一条，
         // 标签说的是我们没做到什么——同一件事的两面，产出面只给它一条记录，归属那一面优先。
         if (CodeLabels.of(code).isPresent()) {
             return "refusal";
@@ -140,7 +140,7 @@ public final class RefusalCodesExport {
         }
         List<String> ledgerCodes = LedgerCodes.all();
         Set<String> labelled = new HashSet<>(CodeLabels.all());
-        // 有一批码同时是「标签表里的缺口码」与「台账码」——那不是重复登记，是同一件事的两面：
+        // 有一批码同时是「标签表里的缺口码」与「记录码」——那不是重复登记，是同一件事的两面：
         // 缺口说明我们没做到什么，台账记下这次具体放弃了哪一条。它们按标签族导出（带归属方与条款），
         // 名字列在 overlap 里，这样「ledger 一族少了谁」查得出来，而不是看着少几个号猜。
         List<String> ledgerAlsoLabelled = new ArrayList<>();
@@ -228,8 +228,8 @@ public final class RefusalCodesExport {
             if (entry.clause() != null) {
                 out.append(", \"clause\": ").append(quote(entry.clause()));
             }
-            // 台账码的说明走 detail，不走 zh_hint：zh_hint 是「玩家读到的那句话」的字段，
-            // 它有第三方口吻的闸门（PlayerFacingCopyVoiceTest）；台账码的说明是给我们与开发者读的
+            // 记录码的说明走 detail，不走 zh_hint：zh_hint 是「玩家读到的那句话」的字段，
+            // 它有第三方口吻的闸门（PlayerFacingCopyVoiceTest）；记录码的说明是给我们与开发者读的
             // （「目标成员命中多条，无法判定落点」这类），混进 zh_hint 等于把开发者措辞摊到玩家面前。
             // 崩溃码两个字段都有：玩家那句进 zh_hint，归因（「我方缺陷 / 模组或我方按首帧分」）进 detail。
             if (entry.zhHint() != null) {

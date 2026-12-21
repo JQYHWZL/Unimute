@@ -31,7 +31,7 @@ import java.util.zip.GZIPOutputStream;
  * <p>同一行索引可能来自：{@link MemberSource#VANILLA 原版客户端 jar}、
  * {@link MemberSource#PATCH_ADDED Forge 补丁面}（旧差集表 {@code 42b42b9a}）、
  * {@link MemberSource#SHIM_ADDED 加载器的垫片面}。三者的失败含义完全不同：原版有的成员加载器查不到是
- * <b>加载器索引漏了</b>；只有补丁面有的成员归<b>加载器侧欠账</b>（加载器的宿主是原版 + 垫片）；垫片里缺的成员
+ * <b>加载器索引漏了</b>；只有补丁面有的成员归<b>加载器侧未完成项</b>（加载器的宿主是原版 + 垫片）；垫片里缺的成员
  * <b>不代表宿主没有</b>。混成一栏之后「加载器查不到」与「本来就没有」分不清，归因只能靠
  * 「映射表里没有这一行，所以大概是补丁加的」这类推断。这张表把那句话改成一行事实。
  *

@@ -107,7 +107,7 @@ public enum MemberNamespace {
      * 我们既不能解析它，也不能断言它不存在——记加载器自己的问题，不记模组缺陷。
      *
      * <p>反过来 {@code method_}/{@code field_} 形即使查不到也**不算**这一桶：那是索引缺接口/父类成员视图，
-     * 出处是索引。两种混成一个数，就是把我们的账记到模组头上。
+     * 出处是索引。两种混成一个数，就是把我们的记录记到模组头上。
      */
     public static boolean unrecognizedShape(String targetClass, String selector, String modPackage) {
         if (!targetClass.startsWith("net.minecraft.")) {

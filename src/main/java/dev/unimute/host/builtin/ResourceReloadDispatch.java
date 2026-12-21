@@ -67,7 +67,7 @@ public final class ResourceReloadDispatch {
     /**
      * 把登记的重载监听器并进本次重载的监听器列表。
      *
-     * <p>列表不可写是**加载器侧**的接线问题（上游给的是一张不可变表），必须带码记账：那一次模组加的资源
+     * <p>列表不可写是**加载器侧**的接线问题（上游给的是一张不可变表），必须带码记录：那一次模组加的资源
      * 不会被加载，而「没有模组登记」在结果上一样、原因完全不同，两件事不许在日志里长得一样。
      */
     private static ReloadListeners.Merge mergeInto(List<?> reloadListeners, java.util.Optional<Object> fanout) {

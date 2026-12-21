@@ -203,7 +203,7 @@ public final class LoadedHostClasses implements HostClassView {
      * {@code method_8444(Lnet/minecraft/class_1657;ILnet/minecraft/class_2338;I)V access=1025}
      * 声明在 {@code class_1937} 的<b>接口</b> {@code class_1936} 上；{@code class_339} 自己没有父类，
      * 但 implements 了 {@code class_364 / class_4068 / class_6379 / class_8021} 四个接口。
-     * 只看 {@code super} 会把这两条都写成「目标不存在」——那是把我们的账记到模组头上。
+     * 只看 {@code super} 会把这两条都写成「目标不存在」——那是把我们的记录记到模组头上。
      */
     private Optional<String> declaringClassOf(String className, String member) {
         for (String current : chainOf(className)) {

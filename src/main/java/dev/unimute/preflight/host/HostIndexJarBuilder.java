@@ -72,11 +72,11 @@ public final class HostIndexJarBuilder {
     public static final String PROVENANCE_ENTRY = "META-INF/unimute-host-index.properties";
 
     /**
-     * 逐包类数记账表：{@code 包<TAB>源 jar 类数<TAB>产物类数}，一行一个包，按包名升序。
+     * 逐包类数记录表：{@code 包<TAB>源 jar 类数<TAB>产物类数}，一行一个包，按包名升序。
      *
      * <p>为什么这张表必须进产物：源 jar 与产物<b>不在同一个命名空间</b>。{@code com/mojang/blaze3d/platform/NativeImage}
      * 在 intermediary 里叫 {@code net/minecraft/class_1011}（官方 tiny 表里逐行可查），所以拿两份 jar 的包路径直接相减，
-     * 会把每一个被映射过的类都算成「少收了」——那不是缺口，是拿两套名字比大小。表按<b>投影后</b>的包记账，
+     * 会把每一个被映射过的类都算成「少收了」——那不是缺口，是拿两套名字比大小。表按<b>投影后</b>的包记录，
      * 于是逐包对照不需要读者再做一次命名空间换算；产物里多出来的包（overlay、垫片）也各占一行，不会被并进源那几行。
      */
     public static final String PACKAGE_LEDGER_ENTRY = "META-INF/unimute-host-index-packages.tsv";
@@ -395,7 +395,7 @@ public final class HostIndexJarBuilder {
      *
      * <p>为什么必须单独给：补丁 jar 里的成员名是 SRG、描述符却是 mojmap 形态——**名字与描述符各在一套
      * 命名空间里**，任何按「名字 + 描述符」查的 SRG 表都必然落空（实测 30088 条成员被当成「新增」）。
-     * 这张表按成员名记账，正是这一跳缺的那一份。
+     * 这张表按成员名记录，正是这一跳缺的那一份。
      */
     public static Projection project(
             Path clientJar,
@@ -653,7 +653,7 @@ public final class HostIndexJarBuilder {
             entries.put(NAME_INDEX_ENTRY, (String.join("\n", nameIndex.rows()) + "\n")
                     .getBytes(StandardCharsets.UTF_8));
         }
-        // 逐包记账：源侧按**投影后**的包数，产物侧按条目路径数。这张表既是产物的一部分，
+        // 逐包记录：源侧按**投影后**的包数，产物侧按条目路径数。这张表既是产物的一部分，
         // 也是「产物收全了没有」这道闸门的读数来源——两处用同一个函数算，不许各写一份。
         PackageLedger ledger = packageLedger(sources, naming, entries.keySet());
         entries.put(PACKAGE_LEDGER_ENTRY, ledger.tsv());
@@ -734,7 +734,7 @@ public final class HostIndexJarBuilder {
                 // 「没印」与「印了 0」在报表里是两件事。
                 + "source.packages.short=" + ledger.gaps().size() + "\n"
                 + "source.package.ledger.sha256=" + sha256Of(ledger.tsv()) + "\n"
-                // 产物侧的三个成员数与源侧那条（total.members）并列：分开写才是对账，
+                // 产物侧的三个成员数与源侧那条（total.members）并列：分开写才是核对，
                 // 「成员都在」这句话本身不是证据。判据是**源每一条成员都能在产物里找到**（missing=0），
                 // 不是两个总数相等——产物多出来的那部分（overlay/桥接增补）单列成 extra，正常且可见。
                 + "members.product=" + productMemberCount + "\n"
@@ -2210,10 +2210,10 @@ public final class HostIndexJarBuilder {
     }
 
     /**
-     * 逐包记账：{@code rows} 是 {@code 包<TAB>源 类数<TAB>产物 类数}，{@code gaps} 是「缺的包 → 缺的类」。
+     * 逐包记录：{@code rows} 是 {@code 包<TAB>源 类数<TAB>产物 类数}，{@code gaps} 是「缺的包 → 缺的类」。
      *
      * <p>两侧的口径写在名字里，免得再被拿错：<b>源侧</b>是「源类名按本次命名空间对照投影之后落在哪个包」，
-     * <b>产物侧</b>是产物条目路径所在的包。用投影后的名字记账，是因为拿 {@code ehk} 这种混淆名跟
+     * <b>产物侧</b>是产物条目路径所在的包。用投影后的名字记录，是因为拿 {@code ehk} 这种混淆名跟
      * {@code net/minecraft/class_1011} 比包名，永远比不出任何有意义的东西：两边本来就是两套名字。
      */
     record PackageLedger(List<String> rows, Map<String, List<String>> gaps) {
@@ -2261,7 +2261,7 @@ public final class HostIndexJarBuilder {
             return text.append(']').toString();
         }
 
-        /** 该包在记账表里的原文一行；表里没有这个包时写出「表里没有」，不编一个数。 */
+        /** 该包在记录表里的原文一行；表里没有这个包时写出「表里没有」，不编一个数。 */
         private String rowOf(String pkg) {
             for (String row : rows) {
                 if (row.startsWith(pkg + "\t")) {
@@ -2274,7 +2274,7 @@ public final class HostIndexJarBuilder {
     }
 
     /**
-     * 算逐包记账，并在任何一包少于源 jar 时把它记成差额。
+     * 算逐包记录，并在任何一包少于源 jar 时把它记成差额。
      *
      * <p>差额有两种来源，必须分开看：<b>逐类</b>缺（源类投影后的条目名不在产物里）能点名到类；
      * 只有<b>包计数</b>不足（丢了一个又补了一个同类）点不出名字，但也要把包列出来——它的存在说明

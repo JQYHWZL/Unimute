@@ -54,7 +54,7 @@ public final class RefMap {
     /**
      * 落在 SRG、且投影表里查不到的成员条目（{@code <目标类> <成员>}，按字典序）。
      *
-     * <p>它们留在表里但保持 SRG 形态，下游按命名空间记账——每条都有自己的原文，
+     * <p>它们留在表里但保持 SRG 形态，下游按命名空间记录——每条都有自己的原文，
      * 而不是把整张表笼统地说成「SRG 表我们不认」。投影成功的条目不会进这里：
      * 那些已经变成官方名，交给索引侧的官方名↔intermediary 投影，不再是我们的债。
      */
@@ -477,7 +477,7 @@ public final class RefMap {
     /**
      * 落在 SRG 且<b>投影不出来</b>的成员条目原文（排序、去重）；投影成功的不在里面。
      *
-     * <p>这是转换层记账的唯一依据：一条都投影不出来与「表里有三条查不到」是两种不同的债，
+     * <p>这是转换层记录的唯一依据：一条都投影不出来与「表里有三条查不到」是两种不同的债，
      * 报表要能分开数。它们是「我们没做到」，不是「成员不存在」。
      */
     public List<String> unprojectedSrg() {
@@ -485,7 +485,7 @@ public final class RefMap {
     }
 
     /**
-     * 一条成员条目的 SRG 投影：{@link SrgMapping} 是 SRG→官方名的唯一实现，这里只负责调用与记账。
+     * 一条成员条目的 SRG 投影：{@link SrgMapping} 是 SRG→官方名的唯一实现，这里只负责调用与记录。
      *
      * <p>三种结局都要能区分：本来就<b>不是</b> SRG（原样返回）、投影<b>成功</b>（换成官方名）、
      * 投影<b>失败</b>（保留 SRG 原文并逐条登记）。把失败悄悄当成成功会让选择器落到一个不存在的官方名上，
@@ -498,7 +498,7 @@ public final class RefMap {
         if (entry.targetClass() == null) {
             // 值里没写声明类（@Accessor/@Invoker 表就是这种形态，82 条真语料）：SRG→官方名按「声明类 + 成员」查，
             // 没有声明类就查不了。这不是投影失败，是**这一步缺输入**——owner 在转换器手里（@Mixin 的目标类），
-            // 那里已有 `mixinSelector.srg` 那条带 owner 的投影。在这里记一笔债等于给正常制品记一条永不清零的账。
+            // 那里已有 `mixinSelector.srg` 那条带 owner 的投影。在这里记一笔债等于给正常制品记一条永不清零的记录。
             return entry;
         }
         java.util.Optional<String> official =

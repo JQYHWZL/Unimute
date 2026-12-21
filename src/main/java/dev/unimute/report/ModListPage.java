@@ -40,7 +40,7 @@ public final class ModListPage {
     /** 禁用清单里有这一件，但报告说它进了运行期：禁用没生效。归我方缺陷。 */
     public static final String CODE_DISABLED_BUT_LOADED = "DISABLED_BUT_LOADED";
 
-    /** 禁用清单里有这一件，但报告算不出来它到底有没有进运行期。归我方记账。 */
+    /** 禁用清单里有这一件，但报告算不出来它到底有没有进运行期。归我方记录。 */
     public static final String CODE_DISABLED_LOAD_UNPROVEN = "DISABLED_LOAD_UNPROVEN";
 
     /** 报告没携带身份三样时屏幕上的写法：一个明确的词，不是空白。 */

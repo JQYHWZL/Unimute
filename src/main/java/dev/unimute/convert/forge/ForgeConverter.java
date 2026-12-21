@@ -1691,7 +1691,7 @@ public final class ForgeConverter {
                     if (MemberNamespace.classify(member, List.of(packageName)) == MemberNamespace.SRG) {
                         // 这里才到的 SRG 名是 refmap 那一步没投影出来的（最常见的是字段条目：refmap 里不带声明类，
                         // 只能拿 @Mixin 的目标当 owner 再试一次）。投影成功就换成官方名继续承载，
-                        // 失败才记账并跳过——「我们投影不了」与「成员不存在」是两种结论，不许合并。
+                        // 失败才记录并跳过——「我们投影不了」与「成员不存在」是两种结论，不许合并。
                         String srgSelector = member;
                         java.util.Optional<String> projected =
                                 SrgMapping.shared().flatMap(mapping -> mapping.projectMember(
@@ -1715,14 +1715,14 @@ public final class ForgeConverter {
                     // 投影之后它已经是官方名，交给索引侧的官方名↔intermediary 投影，不再记加载器自己的问题。
                     // 官方名（mojmap）不再记待办：预检注册表实测能把 MC 类上的官方名解析到真实声明
                     // （探针：AbstractArrow#tick()V / Entity#getBoundingBox()… 27 条全部 Resolved），
-                    // 照旧记账会把正常模组的落点判成我们的债。剩下的 UNKNOWN / MOD_OWN 形仍然记账。
+                    // 照旧记录会把正常模组的落点判成我们的债。剩下的 UNKNOWN / MOD_OWN 形仍然记录。
                     MemberNamespace space = MemberNamespace.classify(member, List.of(packageName));
                     if (mapped == null
                             && space != MemberNamespace.MOJMAP
                             && MemberNamespace.unrecognizedShape(targetClass, member, packageName)) {
                         // 第三桶：MC 类 + 命名空间成员名 + refmap 无条目。我们认不出这个形态（加载器自己的问题），
                         // 但它不是「成员不存在」——预检若拿它去查索引，查不到也证明不了不存在（索引缺接口/父类成员视图）。
-                        // 反过来，intermediary 形（method_/field_）即使索引里查不到也**不在这里记账**：
+                        // 反过来，intermediary 形（method_/field_）即使索引里查不到也**不在这里记录**：
                         // 那是「我们没索引到」，出处是索引，不该由转换期判定。
                         unmapped.add(new UmIr.UnmappedDeclaration(
                                 "mixinSelector.named-without-refmap (" + member + ") (" + configEntry + ")",

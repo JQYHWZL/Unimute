@@ -181,7 +181,7 @@ public final class HostCodes {
      * 符号样字符串在两版里都不存在：不是跨版本项，是模组自己写错了符号。
      *
      * <p>与 {@link #REFLECTIVE_SYMBOL_GONE} 分开：那一条是我们的版本面变了，这一条是模组的缺陷；
-     * 混成一枚会把模组的错记在我们的账上，反过来也会把我们该做的兼容面藏进模组缺陷。
+     * 混成一枚会把模组的错记在我们的记录里，反过来也会把我们该做的兼容面藏进模组缺陷。
      */
     public static final String REFLECTIVE_SYMBOL_UNRESOLVED = "REFLECTIVE_SYMBOL_UNRESOLVED";
 

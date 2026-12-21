@@ -14,7 +14,7 @@ import java.util.Set;
  * （{@link WideningPlan}），两个格式各出一个前端把原文翻成这个记录——而不是各写一套 ASM 访问器，
  * 那种写法迟早出现「AT 放宽了、AW 没放宽」这类只有特定制品才撞得到的分叉。
  *
- * @param frontend   这条规则来自哪个格式前端：只用于把命中事实回送给产它的那一侧记账
+ * @param frontend   这条规则来自哪个格式前端：只用于把命中事实回送给产它的那一侧记录
  * @param id         前端内部的序号（AW 是声明下标、AT 是规则序号），回送事实时用它定位原文
  * @param target     目标种类：类 / 字段 / 方法
  * @param names      成员名（AW 的中间名与 AT 的后备名可能不止一个）；类级规则为空集
@@ -23,7 +23,7 @@ import java.util.Set;
  * @param finalMode  {@code final} 位怎么动：保持 / 去掉 / 加上
  * @param source      原文位置（制品内的文件、行号或声明序号），自证行靠它指回原文
  * @param raw         原文（去掉注释后的那一行），出问题时贴的就是它
- * @param transitive  AW 的 {@code transitive-*} 声明：应用层与普通声明同效，只在账上单独计数
+ * @param transitive  AW 的 {@code transitive-*} 声明：应用层与普通声明同效，只在记录里单独计数
  */
 public record WideningRule(
         Frontend frontend,
@@ -144,7 +144,7 @@ public record WideningRule(
         return descriptor.isEmpty() || descriptor.equals(memberDescriptor);
     }
 
-    /** 记账用的身份：前端 + 该前端内部的序号在同一份计划里唯一。 */
+    /** 记录用的身份：前端 + 该前端内部的序号在同一份计划里唯一。 */
     public String key() {
         return frontend.name() + "#" + id;
     }

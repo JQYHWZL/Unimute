@@ -54,7 +54,7 @@ public enum ExtrasKind {
      * 上游（Mixin 本家）{@code @ModifyArgs}：把一次调用的<b>整组</b>实参交给处理器改。
      *
      * <p>它不在 MixinExtras 的包里（{@code org/spongepowered/...}），但上游的实现与其他七族同属一个轮次：
-     * 读注解 → 定位到调用 → 写字节 → 记账。所以它在本表里占一格，而不是去和
+     * 读注解 → 定位到调用 → 写字节 → 记录。所以它在本表里占一格，而不是去和
      * 实参族那条线抢同一件事（那条线的 {@code ArgTransform} 对这一族是带码拒绝）。
      */
     MODIFY_ARGS("Lorg/spongepowered/asm/mixin/injection/ModifyArgs;", "ModifyArgs", true);

@@ -607,7 +607,7 @@ public final class CodeLabels {
                 "这个模组的注入类没有写清楚要改哪个类（缺 @Mixin(targets=…)）；这件模组这次没有加载。",
                 "补上 @Mixin(targets = \"<目标类全名>\")，或删掉这个注入类。",
                 "CLS-032"));
-        // 归属从 LOADER_DEBT 改成 MOD_DEFECT：这是「声明与承载对账不上」，模组侧的事。
+        // 归属从 LOADER_DEBT 改成 MOD_DEFECT：这是「声明与承载核对不上」，模组侧的事。
         // 文案也改成让玩家能据以找模组作者，而不是等我们「分配债」。
         
         // evidence: 重映射表路径 + 包内条目数
@@ -1609,10 +1609,10 @@ public final class CodeLabels {
     }
 
     /**
-     * 取标签，并与产出点算出的归属对账：<b>归属的唯一来源是产出点的 {@link Attribution}</b>，
+     * 取标签，并与产出点算出的归属核对：<b>归属的唯一来源是产出点的 {@link Attribution}</b>，
      * 本表里那一栏只用来交叉校验，不一致就以错记，不许拿表值当真。
      *
-     * <p>三抛，各自对应一种记账错误：
+     * <p>三抛，各自对应一种记录错误：
      *
      * <ol>
      *   <li>没拿到 {@code attribution}：产出点漏传，不是「没有归属」；</li>

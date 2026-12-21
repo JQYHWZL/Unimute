@@ -90,7 +90,7 @@ public final class EventBusSubscribers {
                     created = EventDispatch.registerStatic(type, modId, subscriber.bus());
                 } catch (LinkageError | RuntimeException broken) {
                     // 类本身解析得到、但它的方法签名解析不到（形参类型不在制品/宿主里）：这是「装不上」，
-                    // 按第三条判据带码记账，不许让它把整场绑定打成 EXCEPTION。
+                    // 按第三条判据带码记录，不许让它把整场绑定打成 EXCEPTION。
                     gaps.add(refuseSubscriberUnresolved(modId, binary + "：类级订阅者的方法签名解析不了（" + broken + "）"));
                     continue;
                 }

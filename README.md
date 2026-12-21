@@ -87,14 +87,14 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 
 | 阶段 | 无条件分母 | 口径 | 读数（日期） | 数据来源 |
 | --- | --- | --- | --- | --- |
-| 转换阶段（计划阶段：转换 + 预检，不装载；`gaps` 里含注入阶段与补丁阶段未完成项） | 45 | `gaps==0` 的件记 `PLAN_OK` | 45 件里 **43 件测到：干净 4 / 带缺口 39**；**2 件没测到**（`solmaid-1.1.1-1.20.1.jar`、`waystones-forge-1.20.1-14.1.21.jar`，判定 PASS 但注入面没评估）；加载器侧整件拒绝 0、整件拒绝 0。另有 7 件带「必需依赖不在本批」一行（0 权重，不改比率）。**这一发报表自己的轧账判据没过（清单 45 件 vs measured 43），所以它不是一份可引用的完整分布**（2026-12-21） | CI run `50679421664` / head `2851425e2`（同日更早一发 `50675480654` / `e238db745` 的数完全相同），作业 `batch acceptance (plan face, not a required check)` 的原样行 `ACCEPTANCE_BATCH group=all fabric-api-staged=yes total=45 PLAN_OK=4 PLAN_PARTIAL=39 REFUSED_OURS=0 REFUSED_MOD=0 DID_NOT_RUN=0 NOT_MEASURED=2 plan_ok_rate=0.0889(仅计划阶段，不是装载通过率)`，随后 `REPORT_FAILED kind=reconcile`；取法见 [`docs/current-state-sources.md`](docs/current-state-sources.md) §三 |
+| 转换阶段（计划阶段：转换 + 预检，不装载；`gaps` 里含注入阶段与补丁阶段未完成项） | 45 | `gaps==0` 的件记 `PLAN_OK` | 45 件里 **43 件测到：干净 4 / 带缺口 39**；**2 件没测到**（`solmaid-1.1.1-1.20.1.jar`、`waystones-forge-1.20.1-14.1.21.jar`，判定 PASS 但注入面没评估）；加载器侧整件拒绝 0、整件拒绝 0。另有 7 件带「必需依赖不在本批」一行（0 权重，不改比率）。**这一发报表自己的核对判据没过（清单 45 件 vs measured 43），所以它不是一份可引用的完整分布**（2026-12-21） | CI run `50679421664` / head `2851425e2`（同日更早一发 `50675480654` / `e238db745` 的数完全相同），作业 `batch acceptance (plan face, not a required check)` 的原样行 `ACCEPTANCE_BATCH group=all fabric-api-staged=yes total=45 PLAN_OK=4 PLAN_PARTIAL=39 REFUSED_OURS=0 REFUSED_MOD=0 DID_NOT_RUN=0 NOT_MEASURED=2 plan_ok_rate=0.0889(仅计划阶段，不是装载通过率)`，随后 `REPORT_FAILED kind=reconcile`；取法见 [`docs/current-state-sources.md`](docs/current-state-sources.md) §三 |
 | 装载阶段（真装配，不启动游戏） | 45 | `LoadReport.summary().gaps==0` 才算干净 | **进入运行期且零缺口 0 件 / 进入运行期但带未生效明细 27 件 / 装配阶段被拒 18 件**（0+27+18=45，这一栏 45 件全测到）（2026-12-21） | CI run `50669174444` / head `bb8b6813c`，作业 `load-side acceptance (assemble only, dispatch only, not a required check)` 的原样行 `装载面分码分布：total=45 \| LOAD_OK=0 PARTIAL_LOAD=27 REFUSED=18 DID_NOT_RUN=0 NOT_MEASURED=0`，同源凭据 `COMPARABILITY corpus=45 manifest_sha256=65a19912…`；口径与复算见 §三之二 |
 
 四句必须一起读：
 
 1. **两种判定不合成一个通过率。** 转换阶段干净 4/43 说的是「算得干净」，装载阶段零缺口 0/45 说的是「装上了且零缺口」。任何一边单独出现，读者都会把它读成「这一批大多数能用」——所以本文不单独引用任一边，也不给加权总分。
 2. **装载面这一栏不是今天主干上的读数。** 那一发于 2026-12-21 04:12（北京时间）取到，head 是 `bb8b6813c`，比今日主干 `e238db745` 早 3 个提交；`ci.yml` 已把它改成**只在手动 dispatch 上跑**（整条流水线最长的一件，实测 32.8 / 32.9 / 47.0 分钟），今日主干没有派发过，所以今天没有更新的装载面读数。按仓库自己的规矩，引用装载面读数之前要重派一发；本文引用的是最后一发的原样行，并写明它所在的 sha。
-3. **数字变了多数是口径变了，不是好转。** 上一次轧账通过的分布是干净 4 / 带缺口 25 / 加载器侧整件拒绝 1 / 整件拒绝 15（run `50597380559` / head `19c9b230`，2026-12-20）。当时「必需依赖缺失」记成整件拒绝；今天它记成缺口继续加载，另在 0 权重的「结构性依赖」一栏点名 7 件——于是 `REFUSED_*` 归零、`PLAN_PARTIAL` 从 25 涨到 39。**这两组数不许相减当趋势**：它们测的还是同一批件，判定规则不一样。
+3. **数字变了多数是口径变了，不是好转。** 上一次核对通过的分布是干净 4 / 带缺口 25 / 加载器侧整件拒绝 1 / 整件拒绝 15（run `50597380559` / head `19c9b230`，2026-12-20）。当时「必需依赖缺失」记成整件拒绝；今天它记成缺口继续加载，另在 0 权重的「结构性依赖」一栏点名 7 件——于是 `REFUSED_*` 归零、`PLAN_PARTIAL` 从 25 涨到 39。**这两组数不许相减当趋势**：它们测的还是同一批件，判定规则不一样。
 4. **带缺口的不算通过。** 无论哪一边，只要还有没实现的部分，就是加载器自己没做到，不进任何通过率的分子。
 
 **`mods=none` 的启动证据只证明启动链路，一个模组都没装。** 沙箱那一发（run `49551685264` / head `e4fe5c49`，2026-12-15）的报表是 `artifacts:[]`、`clientDeclarations.mods:[]`；它证明的是「1.20.1 在隔离目录里起得来、走到主循环（`verdict=RAN_HANDOVER`、`main_exceptions=0`、`atlas=12`、`spawn=35`），而这一发是由该次 CI 用 `entry-jar.sh` 打出的入口 jar 启动的（作业日志 `UNIMUTE_BUILD … source=entry-jar`、`--entry-jar dist-entry.jar`）」。**它不能用于任何「模组能跑」的判断**，也不能替代上面 45 件的装载阶段读数——启动链路能拉起来，和「这个仓库有没有可玩版本」是两件事。
@@ -284,7 +284,7 @@ PROVE ok: the checker reports exactly the injected row
 
 **为什么「整件拒绝」是 0，而上一版是 15。** 必需依赖不在本次加载集合里，现在记缺口继续加载（`DEPENDENCY_MISSING`），不再整件拒；同一批发里另有 7 件单列在「结构性依赖」一栏（0 权重、不动比率）：`Steam_Rails-1.7.3+forge-mc1.20.1.jar`、`True_POWER_of_Maid-1.20.1-1.2.3.jar`、`createaddition-fabric+1.20.1-1.3.4.jar`、`iris-1.7.6+mc1.20.1.jar`、`solmaid-1.1.1-1.20.1.jar`、`supplementaries-1.20-3.1.45-fabric.jar`、`waystones-forge-1.20.1-14.1.21.jar`。那一栏是给提供测试模组的一方补件的名单，不是判定结果。**两组数不许相减当趋势**：判定规则变了。
 
-**这一发不构成一份可引用的分布。** 报表自己的轧账判据没过（`清单件数=45` 与 `measured=43` 对不上，输出 `RECONCILE_FAILED`），CI 因此在这一步红。所以本文只列原样行里的分项数，不给 `plan_ok_rate` 之外的任何比率，也不把它当「今天大多数模组能算」。上一次轧账通过的分布是干净 4 / 带缺口 25 / 加载器侧整件拒绝 1 / 整件拒绝 15（run `50597380559` / head `19c9b230`，2026-12-20）。
+**这一发不构成一份可引用的分布。** 报表自己的核对判据没过（`清单件数=45` 与 `measured=43` 对不上，输出 `RECONCILE_FAILED`），CI 因此在这一步红。所以本文只列原样行里的分项数，不给 `plan_ok_rate` 之外的任何比率，也不把它当「今天大多数模组能算」。上一次核对通过的分布是干净 4 / 带缺口 25 / 加载器侧整件拒绝 1 / 整件拒绝 15（run `50597380559` / head `19c9b230`，2026-12-20）。
 
 **本文只有一种说法：** 还没实现的功能（注解、声明、配置键）是加载器自己的问题，不是免责。`gaps>0` 的模组文件在报表里单列一栏，那一栏的目标是**归零**，不是「可接受」；只有四类算非加载器问题——模组冲突、模组重名、重复模组、不正常依赖，而且每一条都要写出「哪个模组文件、和谁冲突、冲突的 id 或依赖是什么」。冲突类问题一律显式拒绝并停止，不做「先到者胜」或软化降级。
 
@@ -424,7 +424,7 @@ LOADER_DIST_FAILED kind=skip-without-pass run-exit=1 verdict=PASS balm-forge-1.2
 
 **「整发没起来」和「跑起来红了」在报表上是两件事**——和结果行那条纪律同源：没起来的运行既不是通过、也不是失败，它连一条读数都没产生。看 `main` 的绿红之前，先确认那一发的作业清单不是空的。
 
-同一天的 `batch acceptance (plan face)` 作业红在**报表轧账**那一步（`REPORT_FAILED kind=reconcile`，见「拦截能力」一节），不是件本身跑不出来。
+同一天的 `batch acceptance (plan face)` 作业红在**报表核对**那一步（`REPORT_FAILED kind=reconcile`，见「拦截能力」一节），不是件本身跑不出来。
 
 所以本文里的读数都是按 sha 记录的：「45 个真实模组 · 转换阶段」取自 run `50679421664` / head `2851425e2`（2026-12-21），「45 个真实模组 · 装载阶段」取自 run `50669174444` / head `bb8b6813c`（2026-12-21 04:12），「45 个意外场景」取自 `da843491c`（2026-12-19）。要看今天，去 Actions 读 `main` 最近一次运行，别读历史。
 
@@ -432,7 +432,7 @@ LOADER_DIST_FAILED kind=skip-without-pass run-exit=1 verdict=PASS balm-forge-1.2
 
 随包的三样：**jackson、asm、night-config**。night-config 之所以要随包而不是指望运行期已有：Forge config 垫片一族引用了 13 个 night-config 类型（`IConfigSpec` 甚至 `extends` 真库的 `UnmodifiableConfig`），而 vanilla 1.20.1 的库清单里 `*night*` 命中 0 条——只有装了 Forge 的客户端才有。`scripts/runtime-libs.sh` 因此把它翻成正判据：`core` 与 `toml` 两个坐标缺一即失败，理由写在那条检查旁边。
 
-**据此能做什么**：自己核任何一条读数（run id + head sha + 作业名 + 原样行都在）；也知道今天的红是「判据还没跟上换件」和「报表轧账」，不是编译不过。
+**据此能做什么**：自己核任何一条读数（run id + head sha + 作业名 + 原样行都在）；也知道今天的红是「判据还没跟上换件」和「报表核对」，不是编译不过。
 
 ## 架构
 

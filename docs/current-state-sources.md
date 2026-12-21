@@ -127,7 +127,7 @@ grep -rn "onResourceReload" src/main/java | wc -l   # 只有定义一处，产�
 ACCEPTANCE_BATCH group=all fabric-api-staged=yes total=45 PLAN_OK=4 PLAN_PARTIAL=39 REFUSED_OURS=0 REFUSED_MOD=0 DID_NOT_RUN=0 NOT_MEASURED=2 plan_ok_rate=0.0889(仅计划阶段，不是装载通过率)
 ```
 
-同一作业随后红在**轧账**，原始两行：
+同一作业随后红在**核对**，原始两行：
 
 ```
 对账：分组 measured 合计=43，整体 measured=43，清单件数=45 -> RECONCILE_FAILED（分组合计 / 整体 / 清单三者对不上）
@@ -141,7 +141,7 @@ REPORT_FAILED kind=reconcile detail=group-sum-mismatch-or-count-drift
 gh run view --job 156384838211 -R JQYHWZL/Unimute --log | grep -E 'ACCEPTANCE_BATCH|NOT_MEASURED|结构性依赖|RECONCILE|REPORT_FAILED'
 ```
 
-**上一次轧账通过的一发**是运行 `50597380559`、提交 `19c9b230`（2026-12-20），作业结论 success，原样输出行：
+**上一次核对通过的一发**是运行 `50597380559`、提交 `19c9b230`（2026-12-20），作业结论 success，原样输出行：
 
 ```
 ACCEPTANCE_BATCH group=all fabric-api-staged=yes total=45 PLAN_OK=4 PLAN_PARTIAL=25 REFUSED_OURS=1 REFUSED_MOD=15 DID_NOT_RUN=0 NOT_MEASURED=0 plan_ok_rate=0.0889(仅计划阶段，不是装载通过率)
@@ -189,7 +189,7 @@ README 开头「两种读数」表第二行取自这里：
 | 项 | 值 |
 | --- | --- |
 | run / head | `50669174444` / `bb8b6813c2628bec28ca8a015474aa4c2927d300`（2026-12-20T20:12Z，北京 2026-12-21 04:12） |
-| 作业 | `load-side acceptance (assemble only, dispatch only, not a required check)`，job `156352456235`。这一发**作业结论是 failure**，红在同一份报表的轧账（`REPORT_FAILED kind=reconcile`，清单 45 vs measured 43），装载面本身四个数加起来正好 45 |
+| 作业 | `load-side acceptance (assemble only, dispatch only, not a required check)`，job `156352456235`。这一发**作业结论是 failure**，红在同一份报表的核对（`REPORT_FAILED kind=reconcile`，清单 45 vs measured 43），装载面本身四个数加起来正好 45 |
 | 原样行（只抄数字） | `装载面分码分布：total=45 \| LOAD_OK=0 PARTIAL_LOAD=27 REFUSED=18 DID_NOT_RUN=0 NOT_MEASURED=0 other=0；partial-report-artifacts=27 件（债），gap-detail-lines=1137 行（GAP 明细），not-effective-lines=1794(18 件未测到)` |
 | 读数 | 零缺口 **0** 件；进入运行期但带未生效明细 **27** 件；装配阶段被拒 **18** 件；合计 45（这一栏 45 件全测到） |
 | 同源凭据（作业日志原文） | `COMPARABILITY corpus=45 manifest_sha256=65a19912a94d58bd17b089c64de73798020649dcd5eacdf153c6f26ae0244009 dist=build/loader-dist/unimute-loader.jar mappings=build/loader-dist/official-mojmap-intermediary-d725f882.tiny ns_plan=45 ns_load=45 missing=none` / `LOAD_SIDE_FABRIC_API needed=yes present=yes corpus-has-jar=yes` |
@@ -257,7 +257,7 @@ GitHub 的结论是「This run likely failed because of a workflow file issue」
 `unacceptable character #x0001`）。已由 `2851425e2` 改回 `\1` 并加 `WORKFLOW-YAML-INVALID` 检查规则。
 **判读规矩**：`main` 红之前先看那一发的作业清单是不是空的；空的就是「没跑起来」，既不是通过也不是失败。
 
-同一天的 `batch acceptance (plan face)` 作业红在报表轧账（见 §三）。取法：
+同一天的 `batch acceptance (plan face)` 作业红在报表核对（见 §三）。取法：
 
 ```bash
 gh run list --branch main --workflow ci --limit 12 --json databaseId,headSha,status,conclusion \
@@ -466,7 +466,7 @@ README 里凡是没有写数字的地方，都是本次拿不到、也不想用�
 | 1 | 开头 | 没有「尚未稳定」的正面声明，读者会把下面的读数读成可用性 | 「尚未稳定，没有可玩版本」一段，并写明读数只说明「哪一步算得出来 / 装进去了 / 还没做」 |
 | 2 | 词表 | 缺四个今天的词，玩家与作者读到正文会卡住 | 补「输入形态」「复合包」「垫片定长签名」「校验用的哈希链」 |
 | 3 | 新增「`mods/` 里放错东西会怎样」 | 正文里完全没有输入形态判定这件已落地的产品行为；旧口径还是「不是模组 → `MOD_METADATA_MISSING`」 | 七种形态判据表、只扫 `mods/`、搬到对应目录、光影包只搬运不加载、玩家管理的包只登记不应用、复合包逐个导出、四条限额、不覆盖同名；并写明分拣行还没进 `unimute-report.json` |
-| 4 | 两种读数两栏表（结构保留） | 旧值 plan 4/25/1/15、load 0/30/15 都是 12-20 那棵树上的 | plan 取 `50679421664`/`2851425e2`（4 干净 / 39 带缺口 / 2 没测到 / 0 拒绝）并写明轧账未过；load 取 `50669174444`/`bb8b6813c`（0 / 27 / 18）并写明它不是今日主干、作业只在 dispatch 上跑 |
+| 4 | 两种读数两栏表（结构保留） | 旧值 plan 4/25/1/15、load 0/30/15 都是 12-20 那棵树上的 | plan 取 `50679421664`/`2851425e2`（4 干净 / 39 带缺口 / 2 没测到 / 0 拒绝）并写明核对未过；load 取 `50669174444`/`bb8b6813c`（0 / 27 / 18）并写明它不是今日主干、作业只在 dispatch 上跑 |
 | 5 | 「四句必须一起读」第 3 句 | 旧文件只警告「跨树不许相减」，没警告「同一批件换了判定规则」 | 写明 25→39、15→0 主要是口径变化（必需依赖缺失从整件拒绝改成缺口继续加载，另在 0 权重栏点名 7 件），不是好转 |
 | 6 | 版本线 | `libs/maps/` 写「五张」，实际 6 张；符号表写「32979 行类」，对不上任何一份 provenance | 六张并列出文件名；类/成员数改按 `src/main/resources/symtab/*.provenance.json` 的 `scope` 行（7436/96612、8269/111338、11028/145697） |
 | 7 | 新增「垫片：按上游签名逐条实现」 | 正文没有「52 条修饰符对齐」与「定长签名不能拿 varargs 顶」，读者会以为垫片面只是「差得多」 | `Modifier parity` 原文、52=28+27 的来由、`Logger` 的 `p0`…`p9`、`tools/lint/varargs-signature-debt.py` 的读数与 `--prove` |
@@ -485,7 +485,7 @@ README 里凡是没有写数字的地方，都是本次拿不到、也不想用�
 
 - **「那 7 件 `REFUSED_MOD_DEFECT` 的类别标签是错的」整段**：今天的判分不再把这 7 件记成拒绝（记进 0 权重结构性依赖栏），
   前提不存在了，留着会让人以为今天还有 7 件标签错。
-- **`plan_ok_rate=0.0889` 的换算展开**：替换成一句「这一发轧账未过，不给比率」——今天这一发的比率本来就不该被引用。
+- **`plan_ok_rate=0.0889` 的换算展开**：替换成一句「这一发核对未过，不给比率」——今天这一发的比率本来就不该被引用。
 - **「覆盖面本身是这个小头」这类判断句**：答不出「读者据此能做什么」。
 
 **`README.en.md` 与本文暂时不同步**：它顶部有一条「旧版、数字未更新、以中文版为准」的声明，

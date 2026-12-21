@@ -49,6 +49,6 @@
  * <h2>往返验证</h2>
  *
  * <p>{@code Transformed.sites} 记录每一处写入，测试的往返口径是"变换 → {@code ClassReader} 重新读回 →
- * 逐项断言指令存在且位置正确、数量与 sites 一致"；写入点清单因此不是注释，而是可对账的事实。
+ * 逐项断言指令存在且位置正确、数量与 sites 一致"；写入点清单因此不是注释，而是可核对的事实。
  */
 package dev.unimute.inject.injectAt;

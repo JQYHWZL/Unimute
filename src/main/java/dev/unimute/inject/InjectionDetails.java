@@ -6,14 +6,14 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 把注入台账装配成 {@link LoadReport.Detail}：一件制品少哪个注入、为什么少，玩家从报表上直接读得到。
+ * 把注入记录表装配成 {@link LoadReport.Detail}：一件制品少哪个注入、为什么少，玩家从报表上直接读得到。
  *
  * <p>三条判据在这里落地：
  *
  * <ol>
  *   <li><b>不聚合</b>：台账一行就是报表一行。把三条 {@code @Inject} 失败合成「3 条注入失败」，
  *       读者就不知道少的是哪个功能。</li>
- *   <li><b>零条记录不算生效</b>：注入台账为空时给一条 {@code UNKNOWN} 并写明为什么算不出来——
+ *   <li><b>零条记录不算生效</b>：注入记录表为空时给一条 {@code UNKNOWN} 并写明为什么算不出来——
  *       计划模式不产出台账，若把「零条」判成「全部生效」，报表会替我们撒谎。</li>
  *   <li><b>拒绝必带码</b>：台账里的拒绝没有码时直接抛 {@link IllegalStateException}，不写成 {@code null}
  *       混过去——没码的拒绝在按码聚合时会落进「其它」，等于这条拒绝从报表上消失。</li>
@@ -96,7 +96,7 @@ public final class InjectionDetails {
         }
         String unregistered = "";
         if (status.negative() && !LedgerCodes.isRegistered(code)) {
-            // **不抛**：这里抛会把「一条注入的账没登记」放大成「整份 unimute-report.json 退化成每件制品
+            // **不抛**：这里抛会把「一条注入的记录没登记」放大成「整份 unimute-report.json 退化成每件制品
             // 一行 INTERNAL_DEFECT」——同轮所有制品的判决一起消失，局部错赔上全局（真事故：
             // INJECT_LOCALS_FAIL_EXCEPTION 未登记时就是这样）。改成带原码降级 + 留一行痕：
             // 报表里这一条仍然带原码，看得出「哪个码没登记」，聚合时也还能按原码找到它。

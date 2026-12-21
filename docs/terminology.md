@@ -171,3 +171,92 @@ grep -c '记债\|待偿\|台账\|语料\|制品\|判决\|闸门\|债\|兜底\|�
 - `src/**` 的逻辑、`contracts/**`、`schema/**`、测试断言、标识符、枚举名、文件名（`contracts/frozen-chain.json`、`tools/lint/varargs-signature-debt.py` 都还是原名）。
 - 任何数字、判据、结论：替换只换词。凡一句话里既有比喻又有数字（例如 `declared=1858 applied=0`、`52 条修饰符差异`），数字原样保留。
 - 仓库历史：没有 rebase、没有 force-push、没有改写字面量所在的既有提交。
+
+## 八、第二批（2026-12-21）：把「账」也换掉
+
+第一批只清了「债 / 台账 / 语料 / 制品」这几个词；「记账 / 对账 / 轧账 / 欠账 / 账本 / 藏账」还在。第二批按用户原话「把所有账的措辞改为清单」清完这一族。
+
+### 8.1 替换表
+
+| 原词 | 新词 | 为什么 |
+| --- | --- | --- |
+| 账 / 记账 | **记录 / 清单** | 「记账」= 把这件事写进记录；它不是会计动作，就是"记一条" |
+| 账本 | **记录表** | 一个逐条累积表的俗称 |
+| 账单 | **清单** | |
+| 对账 / 轧账 | **核对** | 两份数对不对得上，行话就是 reconcile/核对 |
+| 欠账 / 全量欠账 / 注入面欠账 | **未完成项** | 「欠账」指还有一批没算/没做，与第一批的「债」同义 |
+| 藏账 | **藏记录** | 「有计数没明细」= 把记录藏了 |
+| 丢账 | **丢记录** | |
+| 账面 | **记录上的数** | 「账面比事实好看」= 记录上的数比事实好看 |
+| 账可信 | **统计可信** | |
+| 一条账 / 两条账 / 这笔账 | **一条记录 / 两条记录 / 这条记录** | |
+| 账目 | **记录** | |
+| 台账（主干新加文档里又出现） | **记录表** | 与第一批同一规则；新文档是在第一批之后写的，所以又冒出来 |
+| 算账 | **统计** | |
+| 分母 / 分子 | **保留** | 统计词，不是比喻（用户点名保留） |
+
+### 8.2 每份文件改了多少处
+
+数法同第三节（`git show HEAD:<path> | grep -o '账' | wc -l`）：
+
+| 文件 | 处 | 文件 | 处 |
+| --- | --- | --- | --- |
+| `docs/test-audit-2026-12-21.md` | 48 | `docs/acceptance-runbook.md` | 18 |
+| `docs/current-state-sources.md` | 7 | `README.md` | 6 |
+| `docs/dependency-supply.md` | 5 | `docs/pr-archive.md` | 5 |
+| `docs/gaps/remaining.md` | 4 | `docs/load-side-reading-protocol.md` | 4 |
+| `docs/anchors/event-semantics-cross-loader.md` | 3 | `docs/corpus/puzzle-verdict.md` | 3 |
+| `docs/gaps/unmapped-inventory.md` | 3 | `docs/handbook/08-entrypoints-registry-events.md` | 3 |
+| `docs/anchors/c-bucket-evidence.md` | 2 | `docs/handbook/06-injection.md` | 2 |
+| `docs/handbook/12-change-index.md` | 2 | `docs/handbook/flows/F4-injection.md` | 2 |
+| `docs/verdict-words.md` | 2 | `docs/gaps/INDEX.md` | 1 |
+| `docs/handbook/10-why-layered.md` | 1 | `docs/handbook/13-self-test.md` | 1 |
+| `docs/internal-api-face-wont-do.md` | 1 | | |
+| **合计** | **123**（其中 118 处换掉、5 处按下面 8.3 保留） | | |
+
+另有：
+
+| 位置 | 改动 |
+| --- | --- |
+| `~/.capy/drive/project-unimute/CREW.md` | 7 处（链记录脚本 / 被记录代码 / 记录事件码 / 正常记录 / 有记录 / 把问题记在明处 / 如实记录） |
+| `src/main/java/dev/unimute/**` 注释与 javadoc | 135 个文件、329 行，只改注释行 |
+
+`docs/test-audit-2026-12-21.md` 的用例表在代码围栏里、按列对齐，替换只动最右那列描述，左侧列宽一列没动，所以对齐保持原样（`git diff` 41 行，不是整表 950 行）。
+
+### 8.3 保留的 5 处：CI 原样输出与产品消息引用
+
+| 位置 | 原文 | 为什么保留 |
+| --- | --- | --- |
+| `docs/acceptance-runbook.md` ×3 | `对账：分组 measured 合计=45，… -> RECONCILED` | **CI 打印的原样行**，由 `scripts/acceptance-ci-report.sh:284` 的 `printf "对账：…"` 生成。改文档不改脚本 = 伪造读数；改脚本要连这条打印一起改 |
+| `docs/current-state-sources.md` ×1 | `对账：分组 measured 合计=43，… -> RECONCILE_FAILED` | 同上，同一发作业的原样行 |
+| `docs/handbook/flows/F4-injection.md` ×1 | `而两条账都会记成已生效` | 引用的是**产品消息串**（`inject/InjectionEngine` 里那句），改引用会与产品输出对不上 |
+
+### 8.4 后续可清项（改脚本时一起动）
+
+要真正把这 5 处也换成「核对」，必须**同一批**改这几处，否则文档与产品输出会分叉：
+
+1. `scripts/acceptance-ci-report.sh:284` 的 `printf "对账：分组 measured 合计=%d，…"` → 改成「核对：…」；
+2. `docs/acceptance-runbook.md` 里三处原样行（614 / 666 / 675 附近）跟着改；
+3. `docs/current-state-sources.md` 里那一处原样行（§三之二）跟着改；
+4. 若有脚本或作业按 `对账：` 这个前缀解析输出，一并改（`grep -rn '对账：' scripts/ tools/`）。
+
+`inject/InjectionEngine` 的那句产品消息（「两条账都会记成已生效」）属字符串字面量，改它要按「改产品文案」走：连 `src/test` 里断言这条文案的用例一起改。
+
+### 8.5 复验
+
+```bash
+for f in README.md AGENTS.md docs/*.md docs/**/*.md; do
+  printf '%s\t%s\n' "$(grep -c '账' "$f")" "$f"
+done
+```
+
+除下表 3 份（就是 8.3 那 5 处原样行）外，全部为 0：
+
+```
+3 docs/acceptance-runbook.md
+1 docs/current-state-sources.md
+1 docs/handbook/flows/F4-injection.md
+```
+
+`~/.capy/drive/project-unimute/CREW.md` → `grep -c '账'` = 0。
+代码侧：`git diff HEAD -U0 -- src | grep '^+' | grep -v '^+ *\*' | grep -v '^+ *//' | grep -v '^+ */\*'` 输出为空（没有任何非注释行变更），`compileJava compileTestJava` → `BUILD SUCCESSFUL in 4m 41s`。

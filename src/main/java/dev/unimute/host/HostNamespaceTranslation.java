@@ -111,7 +111,7 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
      *
      * <p>落点冲突的裁定是两阶段：第一趟只为问玩家（字节与记录表整体丢弃），第二趟用存活集合重跑。
      * 这些 counter 是 static——第一趟的请求数会留在里面，于是启动摘要那行自证会把同一批选择器算两遍，
-     * 读的人按它判断「接线有没有生效」时会拿到一个比真实大一倍的数。**丢弃的趟不许留下记账。**
+     * 读的人按它判断「接线有没有生效」时会拿到一个比真实大一倍的数。**丢弃的趟不许留下记录。**
      */
     record Counters(long memberRequested, long memberTranslated, long memberFromRefmap, long memberRefmapAbsent,
             long memberRefmapNokey, long memberSrgMiss, long memberMojmapMiss, long memberNotCovered, long bareRequested,

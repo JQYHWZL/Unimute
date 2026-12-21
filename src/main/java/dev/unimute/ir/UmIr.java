@@ -164,7 +164,7 @@ public final class UmIr {
     }
 
     /**
-     * 一个 access widener 文件里**生效**的声明。这条是给宿主用的，不是文件级记账：
+     * 一个 access widener 文件里**生效**的声明。这条是给宿主用的，不是文件级记录：
      * 类加载器要据此逐条放宽访问，所以每条都带 {@code kind} 与 {@code target}。
      *
      * @param entry        该文件在制品内的条目路径

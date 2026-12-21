@@ -13,7 +13,7 @@ import java.util.Map;
  * 毫无关系——把它写在 {@link PackMount} 里时，因为那个类的方法签名里全是 {@code class_3288}/{@code class_2561}，
  * 用例只要一调用就 {@code NoClassDefFoundError}（测试运行期没有客户端 jar），于是这条判据只能靠读代码。
  *
- * <p>这里入参出参一律是裸 {@code Map}：**合并逻辑因此可被单测**，而 {@link PackMount} 只负责取包与记账。
+ * <p>这里入参出参一律是裸 {@code Map}：**合并逻辑因此可被单测**，而 {@link PackMount} 只负责取包与记录。
  */
 final class PackMerge {
 

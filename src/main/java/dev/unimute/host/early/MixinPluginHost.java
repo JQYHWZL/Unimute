@@ -46,7 +46,7 @@ public final class MixinPluginHost implements AutoCloseable {
     /** 插件类取不到 / 建不起来：这是制品与我们的垫片面之间的问题，不是模组逻辑错。 */
     public static final String UNRESOLVED = "MIXIN_PLUGIN_UNRESOLVED";
 
-    /** 插件自己抛出：模组缺陷，按模组级失败记账，不升成整次启动失败。 */
+    /** 插件自己抛出：模组缺陷，按模组级失败记录，不升成整次启动失败。 */
     public static final String THREW = "MIXIN_PLUGIN_THREW";
 
     /**
@@ -259,7 +259,7 @@ public final class MixinPluginHost implements AutoCloseable {
     @Override
     public void close() {
         // 连制品都没打开的那一档（{@link #openMissing}）没有加载器可关：这里只处理「有加载器」的情形，
-        // 不是静默退出——关不掉的那一路由 {@link #closeQuietly} 记账。
+        // 不是静默退出——关不掉的那一路由 {@link #closeQuietly} 记录。
         if (loader != null) {
             closeQuietly(loader);
         }

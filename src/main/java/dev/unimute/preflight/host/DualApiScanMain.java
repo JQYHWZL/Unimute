@@ -480,7 +480,7 @@ public final class DualApiScanMain {
         }
     }
 
-    /** 便于从脚本里跑：把一个 jar 的扫描结论写成一行（供验收对账）。 */
+    /** 便于从脚本里跑：把一个 jar 的扫描结论写成一行（供验收核对）。 */
     public static String describe(Path jar) throws IOException {
         Scan scan = scan(jar);
         StringBuilder text = new StringBuilder(jar.getFileName().toString());

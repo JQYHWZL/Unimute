@@ -143,7 +143,7 @@ public final class ArgInjectionParser {
     }
 
     /**
-     * 把 {@code @Mixin(targets=...)} 里的类名换到宿主命名空间，两种失败各自落在它该在的账上。
+     * 把 {@code @Mixin(targets=...)} 里的类名换到宿主命名空间，两种失败各自落在它该在的记录里。
      *
      * <p>成功的两种形态原样往下走：{@code Translated}（命中我方类表）与 {@code ModOwnClass}
      * （制品自己的类，缺失与否由制品字节说了算）。
@@ -827,8 +827,8 @@ public final class ArgInjectionParser {
      * {@code @At(target=...)} 里的成员名同样要换到宿主命名空间：它指名的是<b>被调用</b>的那个成员，
      * 不翻就永远只匹配制品命名空间里的那串字面量，注入点一处都定位不到。
      *
-     * <p>类名两种失败（不存在 / 我们没覆盖）在这里保持原文——它们的账已经在目标类那一段记过，
-     * 这一处再记一次就是同一件事两条账。名字返回空同样表示「这一处我不翻」，继续用原文。
+     * <p>类名两种失败（不存在 / 我们没覆盖）在这里保持原文——它们的记录已经在目标类那一段记过，
+     * 这一处再记一次就是同一件事两条记录。名字返回空同样表示「这一处我不翻」，继续用原文。
      */
     private static ArgAt translateAtTarget(
             ArgAt at, TargetNameTranslation translation, String mixinInternal) {

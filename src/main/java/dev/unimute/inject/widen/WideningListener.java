@@ -5,7 +5,7 @@ package dev.unimute.inject.widen;
  *
  * <h2>为什么改写核心不自己打日志</h2>
  *
- * <p>同一个核心要同时喂两种形状截然不同的账：AW 那边记「第几条声明真的改了字节」（还有 transitive 单列），
+ * <p>同一个核心要同时喂两种形状截然不同的记录：AW 那边记「第几条声明真的改了字节」（还有 transitive 单列），
  * AT 那边逐条打 {@code access-transform target=… source=…}。把打印写进核心，就得在核心里按格式分支——
  * 那正是「两份实现」换了个位置。所以核心只回答事实，两种账由 {@link WideningRule.Frontend} 对应的
  * 监听者各自去写。

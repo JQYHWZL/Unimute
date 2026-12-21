@@ -25,7 +25,7 @@ import java.util.TreeMap;
  * <h2>改写只有一份实现</h2>
  *
  * <p>逐条放宽的字节改写全在 {@link WideningPlan}（与 Forge 的 access transformer 共用同一个核心），
- * 本类只做四件事：把 IR 声明翻成 {@link WideningRule}、按声明下标记账、在装配期把计划提前落到宿主类视图、
+ * 本类只做四件事：把 IR 声明翻成 {@link WideningRule}、按声明下标记录、在装配期把计划提前落到宿主类视图、
  * 以及为每一条没落到字节上的声明留一行原因。
  *
  * <h2>装配期就要落地，不能只等 define</h2>
@@ -39,7 +39,7 @@ import java.util.TreeMap;
  * <h2>transitive 是「全局放宽」而不是「只给依赖方」</h2>
  *
  * <p>我们只有一个宿主类空间（类定义一次、所有模组共享），所以「同一成员对 A 放宽、对 B 不放宽」在字节层面
- * 无法表达。于是 {@code transitive-*} 与普通声明在应用层同效，区别只留在账上（{@link #summary()} 单独计数）。
+ * 无法表达。于是 {@code transitive-*} 与普通声明在应用层同效，区别只留在记录里（{@link #summary()} 单独计数）。
  * 方向是**更宽松而不是更严**：不会误杀正常模组，可能让某些模组走到上游不会走的路径——这一条同时写在
  * {@code docs/known-gaps.md}。
  *
@@ -93,7 +93,7 @@ final class AccessWidenerEngine {
 
     private static volatile boolean shutdownReportRegistered;
 
-    /** 本前端的记账回送口：只认 {@link WideningRule.Frontend#ACCESS_WIDENER} 的规则（链上按前端分流）。 */
+    /** 本前端的记录回送口：只认 {@link WideningRule.Frontend#ACCESS_WIDENER} 的规则（链上按前端分流）。 */
     private static final WideningListener LISTENER = new WideningListener() {
 
         @Override

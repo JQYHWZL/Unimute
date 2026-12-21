@@ -190,7 +190,7 @@ public enum InjectionRejectionCode {
      * 目标类名所在的命名空间<b>我方索引没覆盖</b>，无法判断它到底存不存在。
      *
      * <p>这一条必须单独存在：把「我们没看清」并进 {@code TARGET_CLASS_ABSENT} 或
-     * {@code TARGET_CLASS_NOT_IN_VERSION}，都会把我们的账记到模组头上。
+     * {@code TARGET_CLASS_NOT_IN_VERSION}，都会把我们的记录记到模组头上。
      */
     TARGET_CLASS_NOT_INDEXED,
 

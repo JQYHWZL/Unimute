@@ -24,7 +24,7 @@ final class SplashTerminal {
     /** 失败行里理由部分的最大长度：一行装得下，又不至于把整段栈搬到界面上。 */
     private static final int DETAIL_LIMIT = 160;
 
-    /** 等待的实现：用例注入一个只记账不真睡的，生产用真睡。 */
+    /** 等待的实现：用例注入一个只记录不真睡的，生产用真睡。 */
     interface Waiter {
         void waitFor(long millis);
     }

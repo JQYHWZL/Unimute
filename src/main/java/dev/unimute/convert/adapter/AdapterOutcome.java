@@ -30,7 +30,7 @@ public sealed interface AdapterOutcome {
      * @param gaps        能力缺口记录表（债，不是通过）
      * @param observations 制品没声明的观测项（不进缺口桶）
      * @param source      {@code FRESH} 表示这次真的转换了，{@code CACHE} 表示复用缓存
-     * @param surface     逐段对账的分母；没有它就无法回答「哪一段没被核对」
+     * @param surface     逐段核对的分母；没有它就无法回答「哪一段没被核对」
      */
     record Converted(
             UmIr.Mod ir,
@@ -45,12 +45,12 @@ public sealed interface AdapterOutcome {
             observations = List.copyOf(observations == null ? List.of() : observations);
         }
 
-        /** 逐段对账：原件条数 vs 承载 + 缺口 + 留痕，差一条就抛（判据见 {@link GapLedger#reconcile}）。 */
+        /** 逐段核对：原件条数 vs 承载 + 缺口 + 留痕，差一条就抛（判据见 {@link GapLedger#reconcile}）。 */
         public GapLedger.Reconciliation reconciliation() {
             return GapLedger.reconcile(ir, gaps, surface);
         }
 
-        /** 这个模组的对账分母。 */
+        /** 这个模组的核对分母。 */
         public GapLedger.DeclarationSurface declarationSurface() {
             return surface;
         }

@@ -435,7 +435,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     }
 
     /**
-     * 夹具入口：把父加载器换成记账代理，验「宿主独占包一次都没问父加载器」。
+     * 夹具入口：把父加载器换成记录代理，验「宿主独占包一次都没问父加载器」。
      *
      * <p>生产路径只走 {@link #open}/{@link #openRemapped}；父加载器在生产里只有两种形态（平台加载器、
      * app 加载器），没有第三种可选，因此不把这个参数暴露给公开 API。包内可见与
@@ -914,7 +914,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      *       **不落到模组装载器**（那会把「垫片独占」换手给模组），**也不回落到本加载器的 define**
      *       （那正是本条要消除的第二份定义）；</li>
      *   <li>不 resolve：类一旦由别人的加载器定义，链接期缺什么由那条链负责，这里替它解析只会把
-     *       模组字节的账记到宿主头上。</li>
+     *       模组字节的记录记到宿主头上。</li>
      * </ul>
      */
     private Class<?> defineByApplicationLoader(String name, String internal) throws ClassNotFoundException {
@@ -952,7 +952,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                     + " rule=模组里没有这个类，走垫片兜底");
             return defineExclusive(name, resolve);
         }
-        // 模组那一份由模组装载器定义，本加载器不替它 resolveClass：链接期缺什么属于模组字节的账，
+        // 模组那一份由模组装载器定义，本加载器不替它 resolveClass：链接期缺什么属于模组字节的记录，
         // 在那里解析出来的原因才点得回模组（与 findClass 里那条既有兜底同一口径）。
         HostJournal.out().println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=mod"
                 + " definedBy=" + fromMod.getClassLoader().getName()

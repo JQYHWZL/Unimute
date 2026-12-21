@@ -381,7 +381,7 @@ public final class HostBridge {
      *
      * <p><b>谁在读。</b>{@code HostLauncher.reportAbandoned}——启动摘要「本次加载我们放弃了什么」那一节，
      * 逐条打印 {@link FacadeGap#line()}。此前这里没有任何读者：AT 的成员定位不到、界面建不起来那批
-     * 带码事实全落进这个列表再没人看，等于「定义了却没人消费」的藏账。
+     * 带码事实全落进这个列表再没人看，等于「定义了却没人消费」的藏记录。
      */
     public static List<FacadeGap> gaps() {
         return gapLines;
@@ -408,7 +408,7 @@ public final class HostBridge {
      * <p>此前这里硬编码了四个 FQN（Item / BlockItem / Block / EntityType），于是另外十四种基类
      * （声音、粒子、方块实体、村民职业、附魔、药水、状态效果…）永远返回自己的简单名，
      * 而 {@link #kindOf} 认不出它们 → 这条注册既没有值类型也没有槽位，**永远到不了回读**
-     * ——账上写着「注册过」，差集里永远看不见它。
+     * ——记录里写着「注册过」，差集里永远看不见它。
      *
      * <p>判据改为由枚举驱动：白名单认哪个简单名，这里就返回哪个。加一种槽位只改
      * {@link RegistryKind}，这里不会漏，因为「有没有值类型」和「有没有槽位」共用同一份名单。

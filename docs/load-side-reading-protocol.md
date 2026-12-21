@@ -66,10 +66,10 @@ cloth-config-11.1.136-forge.jar                  PARTIAL_LOAD   partial-report-a
 fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar  PASS           partial-report-artifacts=0   gap-detail-lines=0  not-effective-lines=0
 ```
 
-当年（今天上午）「有缺口件数 11、GAP 明细 0」被**两个独立判断**同时读成藏账：
+当年（今天上午）「有缺口件数 11、GAP 明细 0」被**两个独立判断**同时读成藏记录：
 一处是我按旧口径（`gap-artifacts>0 && gap-lines=0` 即视为有债没明细）判的，
 一处是审计师的**静态基线**按同一对字段判的。**两个来源、同一形态，所以不能当成一句话被抄了两遍。**
-核查结论：**不是藏账**——
+核查结论：**不是藏记录**——
 `c2me` 一件 jar 展开出 27 个报告件，其中 11 件 `PARTIALLY_EFFECTIVE`，其债全在非 GAP 明细里（77 条）。
 **只有当件数 > 0 且 `not-effective-lines` 也是 0 时才是缺陷**（有计数没明细）。
 
@@ -111,8 +111,8 @@ run id + head sha + artifact 名
 | **分母为零时下结论** | `classes=0` 说明宿主类没载入、注入没有机会跑：此时「注入没生效」记**不可观测**，不记「没发生」——**零的语义取决于分母** |
 | **拿 `gap-lines` 冒充逐族行数** | `gap-lines` 只数 `Kind.GAP` 行；逐族行数要从 `LoadReport` 明细按码聚合（例：`CLIENT_UNMAPPED` 3790 行是那样算出来的，不是 `gap-lines`） |
 | **码栏里装观测标签** | 2026-12-13：`PARTIAL_LOAD` 25 件里有 **9 件**的首条码是 `INSTANCE_NONE`——那是个**观测标签**（`HostLauncher:757` 自己写着「观测标签不算码」），却被塞进了 `first-gap` 栏，按码聚合会读成「这 9 件各有一条缺口码」。**`first-gap` / `code` / `gap-codes` 只许装拒绝码或缺口码**，观测标签另起一栏或干脆不进表；判据可机械核：`first-gap` 的取值集合 ∩ 观测标签集合 = ∅ |
-| **拿错输入把「表里没有」读成「0 命中」** | 2026-12-13：`code-by-rule.tsv` 只有 4 行（拒绝码），于是 `CLIENT_UNMAPPED` / `EVENT_UNMAPPED` 被读成「0 命中 = 丢账」。真相是这个 head 上的聚合脚本输入只有 `*.stdout`，而汇总行写的是 `gap-codes=`（记作 `codes=`，**不含 `code=`**），缺口码根本进不了表；把 `*.detail.txt` 也读进来重算，同一份日志得 `coded-lines=4200`、`CLIENT_UNMAPPED 2277`、`EVENT_UNMAPPED 522`、`TARGET_MEMBER_UNRESOLVED 629`。**「按码聚合」必须写清三件事：读的哪份日志（`*.stdout` / `*.detail.txt`）、抽码的记号形态（`code=` 还是 `[CODE]`）、表由哪个版本生成**；判据：**该表读过包含它的那份输入，才允许把 0 读成 0** |
-| **把「没看清」与「确实没有」写成一个码** | 2026-12-13（157 新码）：`TARGET_MEMBER_UNRESOLVED`（输入在手、里面确实没这个成员）与 `TARGET_MEMBER_NOT_INDEXED`（输入里压根没有该类的字节，**没有资格下结论**）必须是两个码。前者的结论可以指向模组，后者只能指向我们自己的视野。台账码不进拒绝登记表、不进 `gaps`、不进分母 |
+| **拿错输入把「表里没有」读成「0 命中」** | 2026-12-13：`code-by-rule.tsv` 只有 4 行（拒绝码），于是 `CLIENT_UNMAPPED` / `EVENT_UNMAPPED` 被读成「0 命中 = 丢记录」。真相是这个 head 上的聚合脚本输入只有 `*.stdout`，而汇总行写的是 `gap-codes=`（记作 `codes=`，**不含 `code=`**），缺口码根本进不了表；把 `*.detail.txt` 也读进来重算，同一份日志得 `coded-lines=4200`、`CLIENT_UNMAPPED 2277`、`EVENT_UNMAPPED 522`、`TARGET_MEMBER_UNRESOLVED 629`。**「按码聚合」必须写清三件事：读的哪份日志（`*.stdout` / `*.detail.txt`）、抽码的记号形态（`code=` 还是 `[CODE]`）、表由哪个版本生成**；判据：**该表读过包含它的那份输入，才允许把 0 读成 0** |
+| **把「没看清」与「确实没有」写成一个码** | 2026-12-13（157 新码）：`TARGET_MEMBER_UNRESOLVED`（输入在手、里面确实没这个成员）与 `TARGET_MEMBER_NOT_INDEXED`（输入里压根没有该类的字节，**没有资格下结论**）必须是两个码。前者的结论可以指向模组，后者只能指向我们自己的视野。记录码不进拒绝登记表、不进 `gaps`、不进分母 |
 | **把「端点 0 字节」写成「数据不存在」** | 2026-12-13：`gh api actions/jobs/<id>/logs` 对该 job 返回 0 字节，据此判定 `needed=/present=` 不在 artifact 里——实际就在 `load-side-batch.log` 第 1 行。**端点取不到只说明这条路径取不到**，见 §4 的三处试法 |
 | **只给一面** | 计划面 `PLAN_OK` 与装载面 `PASS(load)` 是两件事：`cloth-config` 计划面 `PLAN_OK`、装载面 `PARTIAL_LOAD`——只给一面时标题必须写明是哪一面 |
 

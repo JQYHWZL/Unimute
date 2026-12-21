@@ -20,7 +20,7 @@ import java.util.TreeSet;
  *
  * <p>{@code plan/PlanUniqueness} 的注册 id 那一档要的是 {@code registryKey#namespace:path}，而这两半在计划期
  * 都解不出来：注册表实例在类文件里只是一个字段引用（{@code class_7923#field_…}），id 又多由模组在运行期拼。
- * 于是那一档在生产默认路径上一直是 {@code not-collected}（显式记账，不是静默通过）。
+ * 于是那一档在生产默认路径上一直是 {@code not-collected}（显式记录，不是静默通过）。
  *
  * <p>改成运行期读回的依据：**注册表自己给出的就是全部事实**——声称由我们的桥在登记那一刻记下
  * （{@link RegistryBridge.Claim}：谁、哪张表、哪个 id、来处），差集再补上绕过桥的那些注册

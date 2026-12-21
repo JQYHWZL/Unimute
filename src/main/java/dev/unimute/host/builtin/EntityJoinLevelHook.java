@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p>取消语义按上游：被取消时返回 {@code false}——这次实体既不进实体表也不进区块，而不是「发了事件照旧加」。
  * 描述符 {@code (Lnet/minecraft/class_5568;Z)Z} 由 {@code javap -p -s net.minecraft.class_5579} 复核，
  * 形参在源码里是泛型 {@code T}（擦除为 {@code EntityAccess}），所以处理器签名必须写擦除后的类型，
- * 写 {@code class_1297} 会与字节码对不上、注入按「零匹配」记账。
+ * 写 {@code class_1297} 会与字节码对不上、注入按「零匹配」记录。
  */
 @Mixin(targets = "net.minecraft.class_5579")
 public final class EntityJoinLevelHook {

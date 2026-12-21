@@ -201,7 +201,7 @@ public final class BootProgress implements AutoCloseable {
     /** 已经打过「界面置顶」那行没有（只打一次，日志里不刷屏）。 */
     private volatile boolean overlayAnnounced;
 
-    /** 文本闸：字形没就绪时一行都不画，并记账（「没画」与「画了空白」不许同形）。 */
+    /** 文本闸：字形没就绪时一行都不画，并记录（「没画」与「画了空白」不许同形）。 */
     private final SplashTextGate textGate = new SplashTextGate();
 
     private final SplashText text;
@@ -1070,7 +1070,7 @@ public final class BootProgress implements AutoCloseable {
             timer.cancel();
         }
         out.println("UNIMUTE_PROGRESS splash_closed reason=" + reason + (detail == null ? "" : " detail=" + detail));
-        // 我们少画了东西也要记账：N 恒为 0 时照样打一行——零值不是「没跑」，缺这一行才是静默。
+        // 我们少画了东西也要记录：N 恒为 0 时照样打一行——零值不是「没跑」，缺这一行才是静默。
         out.println("splash-text suppressed=" + textGate.suppressed()
                 + " transliterated=" + textGate.transliterated());
         terminal.shutdown();

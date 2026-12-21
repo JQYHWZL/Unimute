@@ -171,7 +171,7 @@ public final class LoaderMain {
      *
      * <p>词形约定：转换面结论是 `PLAN=PASS|REFUSED`，**终态只有 `PASS`/`REFUSED`**，判分脚本只认终态词。
      * 分开的理由是一次真实事故：`PASS <artifact>` 印在注入装配之前，一件「转换过、注入被拒」的制品在报表里
-     * 于是成了 PASS——账面比事实好看，而玩家看到的是加载失败。
+     * 于是成了 PASS——记录上的数比事实好看，而玩家看到的是加载失败。
      */
     /**
      * 终态判决：**整条流水线走完之后**印一次（首行），随后按件印明细。
@@ -836,7 +836,7 @@ public final class LoaderMain {
         } else {
             // 目标空间由命令行指定：两侧都取同一份 Tiny v2 的列，不经 ProGuard 文本。
             // 默认值（intermediary）也建表：Forge 线制品的混入类写的是官方名，没有这张表就换不掉类名，
-            // 只能把「我们没把名字投过去」记在制品账上（见方法注释里的真实制品证据）。
+            // 只能把「我们没把名字投过去」记在制品记录里（见方法注释里的真实制品证据）。
             hostProjection = projectionFromTiny(mappings, targetNamespace, namespaceViews).orElse(null);
             ResolvedLibraries resolved = resolveLibraries(versionJson, libraryPaths, out, false);
             index = intermediaryIndex(hostJar, mappings,
@@ -998,7 +998,7 @@ public final class LoaderMain {
         for (String line : dev.unimute.failure.DashboardCensus.lines(dashboard)) {
             out.println(line);
         }
-        // 欠账的账要能对得上：总数、已归到件上的、没归到任何一件的。这是**观测行**，不是判据——
+        // 未完成项的记录要能对得上：总数、已归到件上的、没归到任何一件的。这是**观测行**，不是判据——
         // 判 PASS 只读上面那行 `artifact … gaps=`（同一份记录按 modId 求并，脚本不再自己数 DEBT）。
         int attributed = pipeline.attributedDebts();
         out.println("debts total=" + pipeline.unmappedDebts().size()
@@ -1014,7 +1014,7 @@ public final class LoaderMain {
                 out.println(line);
             }
             if (pipeline.conversionGaps().isEmpty()) {
-                // 这批欠账只有字符串形态（注入面的整组降级走的是那条）：逐条原文照印，
+                // 这批未完成项只有字符串形态（注入面的整组降级走的是那条）：逐条原文照印，
                 // 宁可多印也不许只给一个数——「说了几条」与「说是哪几条」是两件事。
                 for (String debt : pipeline.unmappedDebts()) {
                     out.println("refusal STRICT/UNMAPPED_DEBT detail=" + debt);
@@ -1379,7 +1379,7 @@ public final class LoaderMain {
      * 放行前的 trace 自检：不自洽就抛，走 {@code EXIT_ERROR}(3) + {@code INTERNAL_DEFECT}。
      *
      * <p>为什么是崩溃而不是拒绝：这道检查问的是**我们自己生成的 trace 是否成立**（inputs 是否为空、
-     * 记账有没有记重），它与任何模组的声明无关。用一个拒绝码把它送进制品判决，等于用我们的 bug
+     * 记录有没有记重），它与任何模组的声明无关。用一个拒绝码把它送进制品判决，等于用我们的 bug
      * 把正常模组判死——而「带码拒绝」与「加载器崩了」在退出码上必须分得开，正是三项同看那条判据的理由。
      *
      * <p>包内可见是为了让用例能直接喂一份自相矛盾的 trace，断言这里抛而不返回拒绝记录。
@@ -2949,7 +2949,7 @@ public final class LoaderMain {
      * {@code @Mixin(value = net.minecraft.world.level.chunk.storage.ChunkSerializer)}、
      * {@code @Inject(method = "read")}，而宿主索引里的那个类叫 {@code net.minecraft.class_2852}。
      * 没有这张表，{@code intoIndexNamespace} 换不掉类名，最后只能判成
-     * {@code MIXIN_TARGET_NAME_NOT_PROJECTED}——把「我们没把名字投过去」写在制品账上。
+     * {@code MIXIN_TARGET_NAME_NOT_PROJECTED}——把「我们没把名字投过去」写在制品记录里。
      *
      * <p>表里没有官方名列时返回空，但<b>不是静默</b>：调用方会因此把官方名目标判成「名字没投过去」，
      * 那条拒绝理由点名的正是缺这张表（见 {@code JarInjectionTargetRegistry#refuseClassUnresolved}）。
@@ -3152,7 +3152,7 @@ public final class LoaderMain {
                 continue;
             }
             // 缺口是债不是通过：gaps>0 的制品在我们的明细里明确标成加载器自己的问题，首行判决也随之变 REFUSED。
-            // registeredMixins 说的是「进了对账面的条数」（carried + gaps 恰好等于它），不是「制品声明了多少」——
+            // registeredMixins 说的是「进了对记录上的数的条数」（carried + gaps 恰好等于它），不是「制品声明了多少」——
             // 一个字段答两个问题的那种错，读的人会把这一栏当分母。
             boolean clean = reconciliation.gaps() == 0;
             out.println("mod " + modId + (clean ? "" : " [加载器能力缺口]")

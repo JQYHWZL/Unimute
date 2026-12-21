@@ -17,7 +17,7 @@ import java.util.Optional;
  * 宿主索引的 mojmap↔intermediary 投影与 SRG 投影在注入期还会再试一次（{@code HostNamespaceTranslation}），
  * 那里才掌握「这个名字到底能不能落到本次宿主上」的全部依据。在转换期把「我这张表里没有」写成
  * 未承载声明，等于替下游宣布它翻不出来：真实语料里 touhoulittlemaid 的 {@code @Accessor("closeSound")}
- * 所在的混合类压根没有 refmap 表，照此记账会把一件正常 Forge 制品按 CLS-006 整件拒掉
+ * 所在的混合类压根没有 refmap 表，照此记录会把一件正常 Forge 制品按 CLS-006 整件拒掉
  * （CI run 50285844732）。三条结局仍然分开，只是「没翻到」的可见性交给注入期那行
  * {@code injection bare-projection requested=… projected=… not-covered=…}——那里能分清「没走到 / 表空 / 键形态不对」。
  */

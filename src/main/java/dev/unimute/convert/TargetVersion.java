@@ -28,7 +28,7 @@ import java.util.Locale;
  * </ol>
  *
  * <p>范围解析不了时不做判断：解析失败已经在依赖校验阶段按 {@code DEPENDENCY_RANGE_UNPARSEABLE}
- * 记账，这里再拒一次会把同一件事报两遍。
+ * 记录，这里再拒一次会把同一件事报两遍。
  */
 public sealed interface TargetVersion {
 

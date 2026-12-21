@@ -289,7 +289,7 @@ public final class InterfaceMixinAdoption {
 
     private record ClassHeader(int access, String name, String superName, List<String> interfaces) {}
 
-    /** 类头。读不出类头只可能是「这根本不是一份类字节」——那是我们自己的账错了，抛而不是返回空。 */
+    /** 类头。读不出类头只可能是「这根本不是一份类字节」——那是我们自己的记录错了，抛而不是返回空。 */
     private static ClassHeader header(byte[] bytes) {
         ClassHeader[] header = new ClassHeader[1];
         new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {

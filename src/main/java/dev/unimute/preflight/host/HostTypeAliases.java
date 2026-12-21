@@ -28,7 +28,7 @@ import java.util.zip.ZipFile;
  * <ul>
  *   <li>{@link HostIndexJarBuilder#NAME_INDEX_ENTRY}：建索引时<b>生成</b>的名字表，完整性由构造保证，消费方首选；</li>
  *   <li>{@link HostIndexJarBuilder#TYPE_ALIAS_ENTRY}：旧表，拿条目名去映射表里问一次，问不到就没有行（有洞）；</li>
- *   <li>{@link HostIndexJarBuilder#YARN_ALIAS_ENTRY}：yarn 一跳表，来自 yarn 版本而非 Mojang，单独记账。</li>
+ *   <li>{@link HostIndexJarBuilder#YARN_ALIAS_ENTRY}：yarn 一跳表，来自 yarn 版本而非 Mojang，单独记录。</li>
  * </ul>
  *
  * <p>只做单向：{@code 别名 → 规范键}。反方向不是一一对应——实测 {@code class_1017} 同时对应

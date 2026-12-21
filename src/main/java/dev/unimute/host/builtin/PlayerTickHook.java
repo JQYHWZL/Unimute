@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p><b>为什么不取消</b>：{@code PlayerTickEvent} 上游不是可取消事件，取消等于停掉玩家的 tick。所以这里不声明
  * {@code cancellable}，也不碰 {@code ci}。
  *
- * <p>站点解析不到时引擎按缺席记账（{@code builtin-site … state=absent}），日志里不会有「看起来派发了」的假象。
+ * <p>站点解析不到时引擎按缺席记录（{@code builtin-site … state=absent}），日志里不会有「看起来派发了」的假象。
  */
 @Mixin(targets = "net.minecraft.class_1309")
 public final class PlayerTickHook {

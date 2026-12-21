@@ -169,7 +169,7 @@ public final class XVersionCodes {
                 || NO_ABSENT_TARGET.equals(code);
     }
 
-    /** 全部码，按名字排序；报表与用例用它做「登记了就有产出点」的对账。 */
+    /** 全部码，按名字排序；报表与用例用它做「登记了就有产出点」的核对。 */
     public static java.util.Set<String> all() {
         return java.util.Collections.unmodifiableSet(new java.util.TreeSet<>(OWNERS.keySet()));
     }
