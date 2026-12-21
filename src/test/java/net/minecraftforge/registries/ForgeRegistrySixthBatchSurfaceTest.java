@@ -57,4 +57,13 @@ class ForgeRegistrySixthBatchSurfaceTest {
                 "freeze 与 unfreeze 必须同一处置：一条抛一条静默，调用方会以为解冻成功了");
         assertTrue(!registry.isLocked(), "抛了就没有改变任何状态");
     }
+
+    @Test
+    void getMissingEventIsDeclaredWithTheUpstreamShape() throws Exception {
+        Method method = ForgeRegistry.class.getDeclaredMethod("getMissingEvent",
+                net.minecraft.class_2960.class, it.unimi.dsi.fastutil.objects.Object2IntMap.class);
+        assertEquals(MissingMappingsEvent.class, method.getReturnType(),
+                "上游返回 net/minecraftforge/registries/MissingMappingsEvent");
+        assertTrue(Modifier.isPublic(method.getModifiers()), "上游是 public（access=1）");
+    }
 }

@@ -2,10 +2,13 @@ package net.minecraftforge.registries;
 
 import com.mojang.serialization.Codec;
 import dev.unimute.host.RegistryBridge;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -473,6 +476,27 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
                 "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry#unfreeze()："
                         + "上游解冻的是「装填期结束」这个阶段，本宿主没有装填期锁定阶段（与 freeze() 同一条理由）；"
                         + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了它");
+    }
+
+    /**
+     * 上游:26x 附近——把「世界里读到的 id 但本地表里没有」的那一批包成事件，让模组认领。
+     *
+     * <p>上游逐条：{@code pool = RegistryManager.ACTIVE.getRegistry(name)}，再为每个
+     * {@code (键, id)} 建一条 {@code MissingMappingsEvent$Mapping(this, pool, 键, id)}，最后用
+     * {@code ResourceKey.createRegistryKey(name)} 当事件键。这里逐句照做；池表缺席时上游同样把 {@code null}
+     * 当 pool 传下去（{@code Mapping} 只在模组真调 {@code remap} 时才用它），我们不给它编一张假表。
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public MissingMappingsEvent getMissingEvent(class_2960 name, Object2IntMap<class_2960> missing) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(missing, "missing");
+        ForgeRegistry<?> pool = RegistryManager.ACTIVE.getRegistry(name);
+        List<MissingMappingsEvent.Mapping<?>> mappings = new ArrayList<>();
+        for (Object2IntMap.Entry<class_2960> entry : missing.object2IntEntrySet()) {
+            mappings.add(new MissingMappingsEvent.Mapping(pool, pool, entry.getKey(), entry.getIntValue()));
+        }
+        class_5321 key = class_5321.method_29180(name);
+        return new MissingMappingsEvent(key, this, mappings);
     }
 
     /**
