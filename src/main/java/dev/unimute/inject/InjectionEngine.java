@@ -110,12 +110,12 @@ public final class InjectionEngine {
     private static Set<String> delegatedAnnotations() {
         Set<String> delegated = new java.util.TreeSet<>(List.of(
                 "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
-                "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;",
                 "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;"));
+        // `ExtrasKind` 里那 8 个描述符：7 个 MixinExtras 注入器 + `@ModifyArgs`（整组实参由
+        // `ExtrasTransform#modifyArgs` 改写）。取注册表原样，不按前缀过滤——过滤掉的那一个正好是
+        // 「实参族与 extras 都认领」的那条双入口。
         for (dev.unimute.inject.extras.ExtrasKind kind : dev.unimute.inject.extras.ExtrasKind.values()) {
-            if (kind.descriptor().startsWith("Lcom/llamalad7/")) {
-                delegated.add(kind.descriptor());
-            }
+            delegated.add(kind.descriptor());
         }
         return java.util.Collections.unmodifiableSet(delegated);
     }
@@ -2496,7 +2496,10 @@ public final class InjectionEngine {
     /**
      * 本层有没有这个注解族的字节码改写实现。
      *
-     * <p>只对 {@code @ModifyArgs} 为否：它要 {@code org/spongepowered/…/invoke/arg/Args} 一族垫片。
+     * <p>实参族现在只认领 {@code @ModifyArg} 与 {@code @ModifyVariable}，两者都有改写，所以这里恒为真；
+     * {@code MODIFY_ARGS} 那一支保留为守卫：整组实参的改写已经由 {@code inject/extras} 承接
+     * （{@code ExtrasTransform#modifyArgs}），{@code ArgInjectionParser} 不再把它解析成计划——
+     * 走到这个谓词带着 {@code MODIFY_ARGS}，说明有人把认领又加回来了，那时这里要重新回答一次。
      *
      * <p>写成谓词而不是两处 {@code kind == MODIFY_ARGS}：合入实例处理器与落地改写都要问「这个族会不会真的
      * 写字节」，两处各写一遍，将来新增一个未实现的族时必有一处漏改；而漏在合入那一侧的后果不是「少一条注入」
