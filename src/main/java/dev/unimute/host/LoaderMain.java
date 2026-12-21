@@ -201,6 +201,10 @@ public final class LoaderMain {
             // 定义类失败（缺 Code 属性、版本过高、名字重复）是装配层的崩溃，不是判决：
             // 让它带着 JVM 默认的 1 退出会被脚本读成「模组被拒绝」，因此折成本档。
             return refuseUncaught(failure, artifactNamesOf(args), err);
+        } finally {
+            // 分阶段计时（`--timings`）的出口：正常判决、带码拒绝、崩溃三条路都经过这里，
+            // 早退时没结掉的段在这里按「到此为止」结掉。关着计时时本行不产生任何输出。
+            dev.unimute.host.timings.PhaseTimings.report(out);
         }
     }
 
@@ -357,6 +361,9 @@ public final class LoaderMain {
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) throws IOException {
+        // 第 1 段从这里起算：参数解析、路径校验与目录扫描。它的结束点是下面第一次 begin 之外的另一段开头，
+        // 所以早退（参数错）时这段由 execute 的 finally 结掉——「参数错也要有读数」。
+        dev.unimute.host.timings.PhaseTimings.begin("parse");
         // 新的一次启动从这里开始：同一进程里跑第二件制品、或启动器重开时，上一次的报表与禁用清单
         // 都是别人的事实。清在解析参数之前，任何一条拒绝路径拿到的都是本次的状态。
         dev.unimute.host.LoadReportHandle.startNewSession();
@@ -486,6 +493,11 @@ public final class LoaderMain {
             }
             if (STRICT_FLAG.equals(argument)) {
                 strict = true;
+                continue;
+            }
+            if (TIMINGS_FLAG.equals(argument)) {
+                // 只加读数、不改判决：它不出现在下面任何一条判据里。
+                dev.unimute.host.timings.PhaseTimings.enable();
                 continue;
             }
             if (DUMP_UNMAPPED_FLAG.equals(argument)) {
@@ -743,6 +755,7 @@ public final class LoaderMain {
                     + " root=" + modsRoot);
             return EXIT_PLANNED;
         }
+        dev.unimute.host.timings.PhaseTimings.end("parse");
         if (assembleOnly) {
             // 装配面在**这里**接管：判决路径的索引与 pipeline 一条都不建——装配面自己会用产品那段
             // 建同样的东西（`HostLauncher#prepare`），两处各建一份就是「同一件事两个入口」，
@@ -750,6 +763,9 @@ public final class LoaderMain {
             return assembleOnly(hostJar, mappings, versionJson, libraryPaths, modJars, strict, targetNamespace,
                     gameDir, keepGoing, out);
         }
+        // 索引段：宿主 jar 读类、库清单解析、映射投影、制品类表并入、索引收垫片面。
+        // 这一段与「逐件转换」分开计，因为它们的成本随模组数量变化的斜率完全不同（索引基本固定，转换线性）。
+        dev.unimute.host.timings.PhaseTimings.begin("preflight.index");
         // 映射表能回答「哪几个命名空间两两之间投影得动」——这件事由表自己说，不由我们解析表头去猜。
         // 两种入口共用这一次读：先问它认不认目标空间，再决定要不要建成员投影。
         dev.unimute.preflight.host.HostNameMappings.NamespaceViews namespaceViews = null;
@@ -849,6 +865,7 @@ public final class LoaderMain {
                         + artifacts.failed().size() + " skipped-artifact-table=yes（未读的制品一个类都没进表）");
             }
         }
+        dev.unimute.host.timings.PhaseTimings.end("preflight.index");
         LoaderPipeline pipeline = new LoaderPipeline();
         // 插件判据的严格档：--strict 只影响「插件判不了」那一档进不进计划（与注入侧同一个值）。
         pipeline.useStrict(strict);
@@ -883,7 +900,11 @@ public final class LoaderMain {
                 + (hostProjection == null
                         ? " source=absent（目标空间就是宿主自己的 " + targetNamespace + "：目标类名不做命名空间归位）"
                         : " source=host-index target-namespace=" + targetNamespace));
+        // 转换段：逐件读 jar、判来源格式、产 UMIR，再到依赖求值与预检计划。逐件的读与转换在
+        // LoaderPipeline 里另开 `artifact.read` / `artifact.convert` 两段，这里只记这一段整批的总量。
+        dev.unimute.host.timings.PhaseTimings.begin("convert+preflight");
         LoaderPipeline.Verdict verdict = pipeline.load(modJars, index);
+        dev.unimute.host.timings.PhaseTimings.end("convert+preflight");
         // 依赖求值的视野：每条依赖落在哪一档、素材覆盖到第几档。判决行只说「谁缺依赖」，
         // 这一行说「我们是带着第几档的视野说这句话的」——两者缺一个，读者分不出误杀与真缺口。
         for (String note : pipeline.dependencyNotes()) {
@@ -987,15 +1008,19 @@ public final class LoaderMain {
             case LoaderPipeline.Verdict.Planned planned -> {
                 // 冲突仲裁的位置是钉死的：转换与依赖求值之后（verdict 已经算出来）、装载之前
                 // （RuntimeKernel 还没起）。拦下就到此为止，绝不「先跑起来再说」。
+                dev.unimute.host.timings.PhaseTimings.begin("arbitrate");
                 Integer arbitrationExit = arbitrate(planned, modJars, injectionSurface, out);
+                dev.unimute.host.timings.PhaseTimings.end("arbitrate");
                 if (arbitrationExit != null) {
                     yield arbitrationExit;
                 }
                 // 内核必须复用这份索引（按注入层真正收到的宿主类建），不许自己再建一份——
                 // 两份索引分叉过一次，方向是把正常模组判死。判决同理：这一次运行只认上面那一次判决，
                 // 内核不再拿一份没有目标类名归位的 pipeline 重判一遍。
+                dev.unimute.host.timings.PhaseTimings.begin("kernel-trace");
                 RuntimeKernel.Outcome kernel =
                         RuntimeKernel.run(planned, pipeline.unmappedDebts(), modJars, TRACE_TICKS);
+                dev.unimute.host.timings.PhaseTimings.end("kernel-trace");
                 if (kernel instanceof RuntimeKernel.Outcome.Refused refusedByKernel) {
                     // 内核自己已经判了拒绝时，trace 的 inputs 当然为空——那是拒绝的结果，不是原因。
                     // 在这里拿空 inputs 去套「放行前 trace 必须自洽」的闸门，会把内核的真码换成 TRACE_INVALID，
@@ -1942,6 +1967,16 @@ public final class LoaderMain {
     /** 生产入口跑的 tick 次数：固定值保证同一输入产出的 trace 逐字节相同。 */
     static final int TRACE_TICKS = 2;
 
+    /**
+     * 分阶段计时开关：把一次启动切成「参数与扫描 / 索引 / 逐件读取 / 转换 / 预检 / 补丁 / 注入 / 宿主类加载 /
+     * 注册派发」，逐段打印毫秒与读取量。
+     *
+     * <p><b>它不改变任何判决</b>：开关只增加 {@code timings …} 行，退出码、拒绝码、逐件判决一个都不动。
+     * 关着（默认）时连一行业都不加——既有判决输出的逐字节形状是好几条冻结用例钉着的。
+     * 同一件事也可以用环境变量 {@value dev.unimute.host.timings.PhaseTimings#ENV} 打开。
+     */
+    static final String TIMINGS_FLAG = dev.unimute.host.timings.PhaseTimings.FLAG;
+
     /** 显式开启真执行的开关：默认路径的判决输出与退出码保持逐字节不变。 */
     static final String EXECUTE_FLAG = "--run";
 
@@ -2113,7 +2148,7 @@ public final class LoaderMain {
             EXECUTE_FLAG, ASSEMBLE_ONLY_FLAG, GAME_DIR_FLAG, MAPPINGS_FLAG, LIBRARIES_FLAG, FORGE_INTERFACES_FLAG,
             MOJMAP_FLAG, TARGET_NAMESPACE_FLAG,
             DUMP_UNMAPPED_FLAG, STRICT_FLAG, DIFF_TRACE_FLAG, VERSION_FLAG, INJECTION_SURFACE_FLAG,
-            RESTORE_DISABLED_FLAG);
+            RESTORE_DISABLED_FLAG, TIMINGS_FLAG);
 
     /** 加载器自身的库一律不进运行期父层：它们是输入格式的参考数据，不是运行时主导。 */
     private static final List<String> REFUSED_LIBRARY_PREFIXES =
@@ -2166,6 +2201,9 @@ public final class LoaderMain {
         for (Path modJar : modJars) {
             jarsByFileName.put(modJar.getFileName().toString(), modJar);
         }
+        // 宿主类加载段：映射表读入、库清单解析、宿主类字节读出与改写、类表并入库。
+        // 它与「建加载器并定义类」分开计：前者是纯读盘与内存装配，后者才碰 ClassLoader。
+        dev.unimute.host.timings.PhaseTimings.begin("hostload.bytes");
         // 宿主类只由我们的加载器定义（父加载器是平台加载器）：注入层返回的变换后字节由此上场。
         IntermediaryNames names = mappings == null ? null : IntermediaryNames.load(mappings, hostJar);
         // 门面第一行：窗口标题与左下角身份都读这一行，绝不回落到 forge/fabric 字样。
@@ -2213,6 +2251,9 @@ public final class LoaderMain {
         HostClassLoader.reportNamespaceOwnership(out::println);
         out.println("injection-class-table " + classTable.size() + " (host=" + hostClasses.size()
                 + " libraries=" + libraries.size() + ")");
+        dev.unimute.host.timings.PhaseTimings.end("hostload.bytes");
+        // 补丁层：AT / access 位 / 宿主补成员 / 接口注入，全部要在任何原版类被定义之前落地。
+        dev.unimute.host.timings.PhaseTimings.begin("patch");
         // Access Transformer：模组声明的可见性放宽要在**任何原版类被定义之前**就位，
         // 所以在这里装配（此时制品清单已齐），由 HostClassLoader 在定义原版类时应用。
         // 制品自己的 AT 由 parse 逐件读（含 JiJ 嵌套 jar）；Forge 那 468 条 widening 是**我们自己的数据资产**，
@@ -2247,7 +2288,10 @@ public final class LoaderMain {
         // 玩家开关的**最后一跳**要自己出声：这一行说的就是这个值从哪来、往下传的是什么。
         // 没有它时，「玩家开了严格模式」与「装配层收到了严格模式」在日志上分不开——今天已经在
         // 「defaultRequire 推 strict」「两参 applyPerSource」两处踩过同一形态。
+        dev.unimute.host.timings.PhaseTimings.end("patch");
         out.println("loader-strict strict=" + strict + " source=" + (strict ? "command-line" : "default"));
+        // 注入段：把五类注解解析成计划、算栈帧、变形字节。写字节的往返验证也在这一段里。
+        dev.unimute.host.timings.PhaseTimings.begin("inject");
         // 玩家的 --strict 原样交给注入装配：引擎按这一个布尔决定「缺口记一行继续」还是「带同一个码拒绝」。
         // 不在这里折成 defaultRequire：那是模组的声明，与玩家要不要冒险是两件事。
         InjectionWiring.Applied injection = InjectionWiring.apply(
@@ -2295,6 +2339,9 @@ public final class LoaderMain {
         }
         out.println("injection class-products host=" + hostClassProducts.size()
                 + " mod=" + modClassProducts.size());
+        dev.unimute.host.timings.PhaseTimings.end("inject");
+        // 宿主类定义段：建我们的加载器（含索引 jar 打开）、落放宽视图、装垫片。
+        dev.unimute.host.timings.PhaseTimings.begin("hostdefine");
         try (HostClassLoader hostLoader = names == null
                 ? HostClassLoader.open(hostJar, hostClassProducts)
                 : HostClassLoader.openRemapped(hostJar, hostClassProducts, names, libraries)) {
@@ -2329,10 +2376,14 @@ public final class LoaderMain {
             out.println("fabric-shims verified=" + FabricCompat.install());
             EntrypointArgumentProvider arguments = ForgeEntrypointArguments.combined(
                     NeoForgeEntrypointArguments.declared(), ForgeEntrypointArguments.on(hostLoader));
+            dev.unimute.host.timings.PhaseTimings.end("hostdefine");
+            // 注册与派发段：跑入口点、落注册表、订阅事件与 tick 钩子。
+            dev.unimute.host.timings.PhaseTimings.begin("register+dispatch");
             // 出口传进去：入口点台账与落地台账走同一条流，不在这里写死 System.out。
             outcome = HostRunner.run(
                     mods, jarsByFileName, hostLoader, arguments, declarations(mods, jarsByFileName), TRACE_TICKS,
                     classes, modClassProducts, out::println);
+            dev.unimute.host.timings.PhaseTimings.end("register+dispatch");
         } finally {
             // 加载器随 try-with-resources 关掉，句柄必须跟着清：留着它，同进程的第二次运行会撞
             // UI_HOST_LOADER_ALREADY_SET，而更糟的是拿到一个**已关掉的**加载器——界面注入会以一个

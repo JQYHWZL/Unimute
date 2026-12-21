@@ -743,6 +743,8 @@ public final class HostLauncher {
                             + "游戏类无法改写，于是在这里拒绝而不是带着未改写的字节继续",
                     null);
         }
+        // 宿主字节段：与 LoaderMain 那条路同一个名字，两条入口的读数可以并列比较。
+        dev.unimute.host.timings.PhaseTimings.begin("hostload.bytes");
         IntermediaryNames names = IntermediaryNames.load(mappings, hostJar);
         Map<String, byte[]> hostClasses;
         try {
@@ -788,9 +790,13 @@ public final class HostLauncher {
             out.accept("host-index target-namespace " + targetNamespace
                     + " namespaces=" + String.join(",", views.namespaces()));
         }
+        dev.unimute.host.timings.PhaseTimings.end("hostload.bytes");
+        // 索引段：与 LoaderMain 那条路同名。
+        dev.unimute.host.timings.PhaseTimings.begin("preflight.index");
         JarInjectionTargetRegistry index = LoaderMain.intermediaryIndex(
                 hostJar, mappings, libraries, java.util.Optional.of(LoaderMain.LibraryManifest.of(libraries)),
                 indexLog, targetProjection);
+        dev.unimute.host.timings.PhaseTimings.end("preflight.index");
         // 看门狗：模组扫描（转换 + 预检装配）这一段。classCount 用制品数——这一段的工作量本来就按制品算，
         // 而按类算的预算在这里拿不到（还没读字节）。
         dev.unimute.host.early.LaunchServices.run(
@@ -803,7 +809,9 @@ public final class HostLauncher {
         // 快照先清空：它描述的是「这一次启动」，同一个 JVM 里跑第二次启动时不许读到上一次的清单。
         MissingDependencyLedger.install(List.of());
         LoaderPipeline pipeline = new LoaderPipeline();
+        dev.unimute.host.timings.PhaseTimings.begin("convert+preflight");
         LoaderPipeline.Verdict verdict = pipeline.load(modJars, inventory, index);
+        dev.unimute.host.timings.PhaseTimings.end("convert+preflight");
         // 装配返回值的**每一档都要有归宿**，写成一个穷尽的 switch：sealed 接口多出一档时这里编译不过，
         // 而不是静默落到一条「未登记的判决形态」把整次启动打死。真实事故：iris 打出 PartiallyRefused，
         // 那一档此前没有消费者，于是一律落成「宿主加载器建不起来」——任何走到「部分拒绝」的制品都会撞同一扇门。
@@ -887,6 +895,8 @@ public final class HostLauncher {
         // 装配的自证（files=/classes=/rules=/sources=）由 HostClassLoader 打开时无条件打印——
         // 曾经这一行只挂在 LoaderMain 这条入口上，而产品走 HostLauncher.launch，于是日志里连「AT 读了 0 个文件」
         // 都看不见，与「AT 根本没被装配」长得一模一样。
+        // 补丁层段（AT / access 位 / 补成员 / 接口注入）：与 LoaderMain 那条路同名。
+        dev.unimute.host.timings.PhaseTimings.begin("patch");
         try {
             dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
                     List.copyOf(jarsByFileName.values()), index.hostView().internalNames(),
@@ -984,6 +994,9 @@ public final class HostLauncher {
         FabricModIndex.install(planned.mods(), jarsByFileName, LoadReportWriter.gameDirOf(gameArgs).orElse(null));
         // 类型层级那一侧再过一道「取不取得到字节」的闸：索引里有条目 ≠ 运行期能定义。
         // 少了这道闸，{@code @Coerce} 的收窄转换会把对缺席垫片的引用写进原版类（真机 IForgeFluidState）。
+        dev.unimute.host.timings.PhaseTimings.end("patch");
+        // 注入段：与 LoaderMain 那条路同名。
+        dev.unimute.host.timings.PhaseTimings.begin("inject");
         InjectionWiring.Applied injection = InjectionWiring.apply(
                 planned.mods(), jarsByFileName, classTable,
                 HostTypeAssignability.requiringSuppliable(
@@ -1004,6 +1017,8 @@ public final class HostLauncher {
         for (String stageLine : dev.unimute.host.early.LaunchServices.evidenceLines()) {
             out.accept(stageLine);
         }
+        HostClassLoader.reportNamespaceOwnership(out);
+        dev.unimute.host.timings.PhaseTimings.end("inject");
         HostClassLoader.reportNamespaceOwnership(out);
         reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
         // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让

@@ -1419,6 +1419,10 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         } catch (ZipException | EOFException unusable) {
             throw new UnusableJarException(jar, reasonOf(unusable), unusable);
         }
+        // 分段计时的读取量：这里每读一个 jar 就记「一个文件、这么多个类、这么多字节」。
+        // 计在解压之后（失败的那份抛在上面，不会被记成「读过」）。
+        dev.unimute.host.timings.PhaseTimings.noteIo(1, total);
+        dev.unimute.host.timings.PhaseTimings.noteClasses(classes.size());
         return new LinkedHashMap<>(classes);
     }
 
