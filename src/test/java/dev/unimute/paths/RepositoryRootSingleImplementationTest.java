@@ -63,6 +63,27 @@ class RepositoryRootSingleImplementationTest {
     }
 
     @Test
+    void layoutDepthHasOneAnswer() throws IOException {
+        assertEquals(6, RepositoryRoot.LAYOUT_DEPTH,
+                "缺省深度是「够到 build/judge-reports/runs/batch、又不满盘找」那个数；改了要一起改文档");
+        for (String relative : List.of("src/main/java/dev/unimute/convert/SrgMapping.java",
+                "src/main/java/dev/unimute/preflight/host/MappingTables.java")) {
+            Path file = RepositoryRoot.find(RepositoryRoot.CONTRACT_MARKER).orElseThrow().root().resolve(relative);
+            StringBuilder code = new StringBuilder();
+            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                String trimmed = line.trim();
+                if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) {
+                    continue;
+                }
+                code.append(line).append('
+');
+            }
+            assertTrue(code.toString().contains("RepositoryRoot.LAYOUT_DEPTH"),
+                    relative + " 必须从 RepositoryRoot 取缺省深度（两处各写一个数会分叉）");
+        }
+    }
+
+    @Test
     void noSecondUpwardSearchRemainsInVersions() throws IOException {
         Path source = RepositoryRoot.find(RepositoryRoot.CONTRACT_MARKER).orElseThrow().root()
                 .resolve("src/main/java/dev/unimute/versions/Versions.java");
