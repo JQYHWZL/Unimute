@@ -328,6 +328,17 @@ public final class EventCodes {
      */
     public static final String TRACE_INVALID = "TRACE_INVALID";
 
+    /**
+     * 玩家名缓存（{@code usernamecache.json}）这一次没读成 / 没写成 / 没删掉，本次运行按空表继续。
+     *
+     * <p>为什么算事件而不是拒绝：上游在同一位置就是「记一行日志后继续」（坏 JSON 删文件并清空表、IO 读不出
+     * 只清空表），一次写盘失败不该变成整个加载期失败。但它此前是**裸字符串打印**——报表按码聚合时它不存在，
+     * 于是「这一局没有玩家名」这件事在数据里没有任何痕迹。`action=save|read|delete|invalid-json` 说明是哪一步。
+     *
+     * <p>它是**运行期**事件：发生在启动摘要打印之后，所以它的痕迹只有那一行日志（摘要里不可能有它）。
+     */
+    public static final String USERNAME_CACHE_UNAVAILABLE = "USERNAME_CACHE_UNAVAILABLE";
+
     /** 全部事件码，供摘要与审计遍历；顺序固定。 */
     private static final List<String> ALL = List.of(
             METADATA_STUB_IGNORED,
@@ -361,7 +372,8 @@ public final class EventCodes {
             NESTED_MOD_ID_COLLIDES,
             UNSELECTED_DESCRIPTOR_DECLARATION,
             UNVERSIONED_SOURCE,
-            TRACE_INVALID);
+            TRACE_INVALID,
+            USERNAME_CACHE_UNAVAILABLE);
 
     private EventCodes() {}
 
