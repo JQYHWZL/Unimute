@@ -2571,10 +2571,9 @@ public final class LoaderMain {
         // `injection applied=0 located=0 refused=56` 而 `verdict FULLY_EFFECTIVE gaps=0` ——
         // 56 条注入一处都没落下，结论却说「完全生效」。注入拒绝是**我方缺口**（不是没进运行期），
         // 所以这一档只说 PARTIALLY_EFFECTIVE，并用 `injection-refused=` 把那个数原样带出来。
-        boolean fullyEffective = report.gaps().isEmpty() && injection.refused() == 0;
-        out.println("verdict " + (fullyEffective ? "FULLY_EFFECTIVE" : "PARTIALLY_EFFECTIVE")
-                + " gaps=" + report.gaps().size() + " injection-refused=" + injection.refused()
-                + (injection.refused() == 0 ? "" : "（注入拒绝属于加载器缺口：还没做到，不是模组写错）"));
+        // 判断抽在 {@link LandingConclusion} 里（一条内联布尔没法验，W9 就是这么漏的）：
+        // 这里只把两个数交给它，行文也由它出——「判据」与「这句话长什么样」都不在这个方法里各写一遍。
+        out.println(LandingConclusion.of(report.gaps().size(), injection.refused()).line());
         out.println(report.degradedSummary());
         printGaveUp(report, injection, mods, out);
         List<LoadRefusal> refusalList = outcome instanceof HostRunner.Outcome.Refused refused
