@@ -1019,7 +1019,6 @@ public final class HostLauncher {
         }
         HostClassLoader.reportNamespaceOwnership(out);
         dev.unimute.host.timings.PhaseTimings.end("inject");
-        HostClassLoader.reportNamespaceOwnership(out);
         reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
         // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让
         // 「摘要说了什么」的既有断言假红；而这一节回答的是另一个问题（装载后还有哪些类型引用解析不到）。
