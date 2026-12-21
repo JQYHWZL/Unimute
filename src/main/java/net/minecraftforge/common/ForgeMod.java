@@ -4,6 +4,7 @@ import dev.unimute.failure.HostCodes;
 import java.util.function.Supplier;
 import net.minecraft.class_1320;
 import net.minecraft.class_1329;
+import net.minecraft.class_2960;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -60,6 +61,10 @@ public class ForgeMod {
     /** 台阶高度加成：{@code new RangedAttribute("forge.step_height", 0.0D, -512.0D, 512.0D).setSyncable(true)}。 */
     public static final RegistryObject<class_1320> STEP_HEIGHT_ADDITION =
             attribute("step_height_addition", ForgeMod::stepHeightAddition);
+
+    /** 牛奶流体源：上游 {@code RegistryObject.create(new ResourceLocation("milk"), ForgeRegistries.FLUIDS)}。 */
+    public static final RegistryObject<Object> MILK =
+            RegistryObject.create(new class_2960("minecraft", "milk"), ForgeRegistries.FLUIDS);
 
     private static boolean milkFluidReported;
 
