@@ -35,6 +35,9 @@ def case(name: str, argv: list[str], expect: str) -> None:
 case("refmatrix/corpus",
      ["tools/refmatrix/refmatrix.py", "--repo", "."],
      "UNIMUTE_REFS_CORPUS")
+case("batchload/corpus",
+     ["tools/batchload/batchload.py", "--group", "A", "--repo", "."],
+     "UNIMUTE_BATCH_CORPUS")
 case("refmatrix/shim-jar",
      # 语料存在、但产物 jar 不在：必须在**用它之前**就带码失败（不是读到一半炸）
      ["tools/refmatrix/refmatrix.py", "--repo", ".", "--corpus", "<empty-corpus>"],

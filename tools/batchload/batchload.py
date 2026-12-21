@@ -23,6 +23,9 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shared"))
+import inputs  # noqa: E402  （共享定位点在 tools/shared，路径要先进 sys.path）
+
 GROUPS = {
     "A": ["maid"],
     "B": ["create", "maid", "overall", "render"],
@@ -74,14 +77,24 @@ def main():
     ap.add_argument("--list", default=str(Path("libs") / "corpus" / "batch-Bprime.list"),
                     help="artifact list for --group Bprime, one 'group/name' per line")
     ap.add_argument("--repo", default=".")
-    ap.add_argument("--corpus", default=str(Path.home() / ".capy" / "work" / "corpus-scan"))
-    ap.add_argument("--jars", default=str(Path.home() / ".capy" / "work" / "refm-jars"))
-    ap.add_argument("--dist", default=str(Path.home() / ".capy" / "work" / "dist-out" / "4647b884"))
-    ap.add_argument("--host-jar", default="D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar")
-    ap.add_argument("--library-root", default="D:/Minecraft/meta/libraries")
+    # 这些全是**外部输入**：命令行 / 环境变量 / 仓库内生成物，三档之外就是 INPUT_MISSING 退出 2。
+    # 此前它们各自默认到某一台机器上的目录（D:/Minecraft/meta/...、~/.capy/work/...），
+    # 于是「缺输入」不痛：批量装载会拿旧件继续跑，报表上看起来和「跑过了」一样。
+    ap.add_argument("--corpus", default=None,
+                    help="解包后的语料根（<group>/<artifact>/）；也可用 UNIMUTE_BATCH_CORPUS")
+    ap.add_argument("--jars", default=None,
+                    help="重打包后的 jar 落点（每件一个子目录，可重建）；也可用 UNIMUTE_REFM_JARS")
+    ap.add_argument("--dist", default=None,
+                    help="loader-dist 目录（含 classpath.txt 与映射表）；也可用 UNIMUTE_LOADER_DIST，"
+                         "缺省取 <repo>/build/loader-dist")
+    ap.add_argument("--host-jar", default=None,
+                    help="1.20.1 客户端 jar（宿主字节）；也可用 UNIMUTE_MC_CLIENT_JAR，"
+                         "缺省取 <repo>/build/mojang-inputs/artifacts/1.20.1/client.jar")
+    ap.add_argument("--library-root", default=None,
+                    help="1.20.1 库树根；也可用 UNIMUTE_MC_LIBRARIES，缺省取 <repo>/build/mojang-inputs/libraries")
     ap.add_argument("--version-json", default=None)
-    ap.add_argument("--java", default="D:/Minecraft/meta/java_versions/"
-                                       "mojang-java-runtime-epsilon-windows-x64-b374544c680d/bin/java.exe")
+    ap.add_argument("--java", default=None,
+                    help="跑装载用的 java；也可用 UNIMUTE_JAVA（两者都不给就是 INPUT_MISSING）")
     ap.add_argument("--out", default=None)
     ap.add_argument("--timeout", type=int, default=1800)
     args = ap.parse_args()
@@ -89,9 +102,35 @@ def main():
     repo = Path(args.repo).resolve()
     outdir = Path(args.out) if args.out else repo / "build" / "batchload"
     outdir.mkdir(parents=True, exist_ok=True)
-    corpus = Path(args.corpus)
-    dist = Path(args.dist)
-    jars_root = Path(args.jars)
+    corpus = inputs.resolve(
+        "语料根（解包后的 <group>/<artifact>/）",
+        "用 --corpus 指过去，或导出 UNIMUTE_BATCH_CORPUS=<语料根>",
+        explicit=args.corpus, env="UNIMUTE_BATCH_CORPUS", repo_root=repo)
+    dist = inputs.resolve(
+        "loader-dist 目录（classpath.txt 与映射表在这一格里）",
+        "用 --dist 指过去，或导出 UNIMUTE_LOADER_DIST；打包由 scripts/loader-dist.sh 做",
+        explicit=args.dist, env="UNIMUTE_LOADER_DIST",
+        repo_local="build/loader-dist", repo_root=repo)
+    jars_root = Path(args.jars).expanduser().resolve() if args.jars else inputs.resolve(
+        "重打包 jar 的落点",
+        "用 --jars 指一个可写的目录，或导出 UNIMUTE_REFM_JARS=<目录>",
+        env="UNIMUTE_REFM_JARS", repo_root=repo)
+    jars_root.mkdir(parents=True, exist_ok=True)
+    host_jar = inputs.resolve(
+        "1.20.1 客户端 jar（宿主字节）",
+        "用 --host-jar 指过去，或导出 UNIMUTE_MC_CLIENT_JAR；"
+        "或用 scripts/fetch-mojang-inputs.sh 生成 build/mojang-inputs/artifacts/1.20.1/client.jar",
+        explicit=args.host_jar, env="UNIMUTE_MC_CLIENT_JAR",
+        repo_local="build/mojang-inputs/artifacts/1.20.1/client.jar", repo_root=repo, kind="file")
+    library_root = inputs.resolve(
+        "1.20.1 库树根",
+        "用 --library-root 指过去，或导出 UNIMUTE_MC_LIBRARIES；"
+        "或用 scripts/fetch-mojang-inputs.sh 生成 build/mojang-inputs/libraries",
+        explicit=args.library_root, env="UNIMUTE_MC_LIBRARIES",
+        repo_local="build/mojang-inputs/libraries", repo_root=repo)
+    java = inputs.require_tool("java（跑装载）",
+                               "用 --java 指过去，或导出 UNIMUTE_JAVA=<java 可执行文件>",
+                               explicit=args.java, env="UNIMUTE_JAVA")
 
     if args.group is None:
         ap.error("one of --group is required")
@@ -124,14 +163,14 @@ def main():
     version_json = Path(args.version_json) if args.version_json else repo / "libs" / "version-json" / "1.20.1-47.4.28.json"
     dump = Path.home() / ".capy" / "work" / ("batchload-%s-unmapped.tsv" % args.group)
 
-    cmd = [args.java, "-Xmx1200m", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
+    cmd = [str(java), "-Xmx1200m", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
            "-Dstderr.encoding=UTF-8", "-cp", ";".join(str(p) for p in classpath),
            "dev.unimute.host.LoaderMain",
            "--version-json", str(version_json),
-           "--libraries", args.library_root,
+           "--libraries", str(library_root),
            "--mappings", str(mappings),
            "--dump-unmapped", str(dump),
-           args.host_jar] + [str(j) for j in jars]
+           str(host_jar)] + [str(j) for j in jars]
 
     proc = subprocess.run(cmd, capture_output=True, timeout=args.timeout)
     stdout = proc.stdout.decode("utf-8", "replace")
@@ -188,7 +227,7 @@ def main():
     lines.append("# batchload group=%s (LoaderMain, no --run: no game, no world, no entrypoint)" % args.group)
     lines.append("# artifacts=%d loader.jar=%s build.sha=%s" % (len(rows), sha256(dist / "unimute-loader.jar")[:16],
                                                                _build_sha(dist)))
-    lines.append("# host.jar=%s" % Path(args.host_jar).name)
+    lines.append("# host.jar=%s" % host_jar.name)
     lines.append("# mappings=%s sha256=%s" % (mappings.name, sha256(mappings)[:16]))
     lines.append("# corpus=%s (extracted trees, repacked per entry; jar sha256 != published artifact sha256)"
                  % corpus.name)
@@ -251,4 +290,8 @@ def _build_sha(dist):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except inputs.MissingInput as failure:
+        print(str(failure), file=sys.stderr)
+        sys.exit(2)
