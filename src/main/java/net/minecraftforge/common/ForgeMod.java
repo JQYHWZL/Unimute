@@ -4,7 +4,6 @@ import dev.unimute.failure.HostCodes;
 import java.util.function.Supplier;
 import net.minecraft.class_1320;
 import net.minecraft.class_1329;
-import net.minecraft.class_2960;
 import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -24,12 +23,15 @@ import net.minecraftforge.registries.RegistryObject;
  * 两处按字段名猜必错的地方：名牌距离的描述键是 {@code forge.name_tag_distance}（带 {@code tag}），
  * 而台阶加成是 {@code forge.step_height}（不带 {@code addition}）。
  *
- * <p><b>已声明但仍是句柄</b>：{@code MILK} / {@code FLOWING_MILK} 是 {@code RegistryObject.create} 的句柄
- * （与上游同一句），{@code LAVA_TYPE} 走 {@code VANILLA_FLUID_TYPES} 登记。三者都只是「名字 + 表」，
+ * <p><b>已声明但仍是句柄</b>：{@code LAVA_TYPE} 走 {@code VANILLA_FLUID_TYPES} 登记，只是「名字 + 表」，
  * 表里没有对应项时 {@code get()} 按上游语义抛——不是 null。
  *
- * <p><b>未实现</b>：{@code getInstance()}（以及 {@code EMPTY_TYPE} / {@code WATER_TYPE} 两条 refs=0 的常量，
- * 留在缺口表里）。这些**故意不声明成 null 常量**——调它们会得到 {@code NoSuchFieldError}（明确），
+ * <p><b>未实现</b>：{@code MILK} / {@code FLOWING_MILK}（阻塞点见各自缺口行：上游那句
+ * {@code RegistryObject.create(new ResourceLocation(...), ...)} 在类初始化时就要解引用
+ * {@code ResourceLocation} 的方法，而测试源里那份{@code class_2960} 影子桩是冻结文件、只实现
+ * {@code toString()}，任何触碰本类的用例都会 {@code NoSuchMethodError}）；{@code getInstance()}；
+ * 以及 {@code EMPTY_TYPE} / {@code WATER_TYPE} 两条 refs=0 的常量。这些**故意不声明成 null 常量**——
+ * 调它们会得到 {@code NoSuchFieldError}（明确），而不是一个看着像注册项、实际是 null 的假值。这些**故意不声明成 null 常量**——调它们会得到 {@code NoSuchFieldError}（明确），
  * 而不是一个看着像注册项、实际是 null 的假值。
  *
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
@@ -65,14 +67,6 @@ public class ForgeMod {
     /** 台阶高度加成：{@code new RangedAttribute("forge.step_height", 0.0D, -512.0D, 512.0D).setSyncable(true)}。 */
     public static final RegistryObject<class_1320> STEP_HEIGHT_ADDITION =
             attribute("step_height_addition", ForgeMod::stepHeightAddition);
-
-    /** 牛奶流体源：上游 {@code RegistryObject.create(new ResourceLocation("milk"), ForgeRegistries.FLUIDS)}。 */
-    public static final RegistryObject<Object> MILK =
-            RegistryObject.create(new class_2960("minecraft", "milk"), ForgeRegistries.FLUIDS);
-
-    /** 流动牛奶：上游 {@code RegistryObject.create(new ResourceLocation("flowing_milk"), ForgeRegistries.FLUIDS)}。 */
-    public static final RegistryObject<Object> FLOWING_MILK =
-            RegistryObject.create(new class_2960("minecraft", "flowing_milk"), ForgeRegistries.FLUIDS);
 
     /**
      * 原版流体类型的登记器：上游 {@code DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, "minecraft")}。

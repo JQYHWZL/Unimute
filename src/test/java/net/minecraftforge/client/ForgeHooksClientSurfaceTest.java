@@ -2,14 +2,12 @@ package net.minecraftforge.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.function.Supplier;
-import net.minecraft.class_2960;
 import net.minecraft.class_5601;
 import org.junit.jupiter.api.Test;
 
@@ -26,16 +24,17 @@ import org.junit.jupiter.api.Test;
 class ForgeHooksClientSurfaceTest {
 
     @Test
-    void registerLayerDefinitionStoresTheDefinition() throws Exception {
+    void registerLayerDefinitionIsDeclaredWithTheUpstreamShape() throws Exception {
         Method method = ForgeHooksClient.class.getDeclaredMethod(
                 "registerLayerDefinition", class_5601.class, Supplier.class);
         assertTrue(Modifier.isStatic(method.getModifiers()), "上游是静态方法（invokestatic），必须 static");
         assertEquals(void.class, method.getReturnType(), "上游返回 void");
 
-        class_5601 location = new class_5601(new class_2960("unimute", "probe_layer"), "main");
-        Supplier<Object> definition = () -> "layer-definition";
-        method.invoke(null, location, definition);
-        assertNotNull(definition.get(), "登记进去的 supplier 必须是调用方给的那一个，不是我们换过的");
+        // 参数缺席必须当场拒（上游 put 之前什么都不做，我们同样先拒）：这条证明方法体真的在跑，
+        // 而不是只声明了一个空壳。不构造 ModelLayerLocation —— 它是 jar 里的真类，测试里没有可用的桩。
+        assertThrows(NullPointerException.class,
+                () -> ForgeHooksClient.registerLayerDefinition(null, () -> "layer-definition"),
+                "location 缺席必须当场 NPE，而不是静默登记一个空键");
     }
 
     @Test
@@ -99,14 +98,20 @@ class ForgeHooksClientSurfaceTest {
                 net.minecraft.class_1921.class,
                 net.minecraft.class_761.class,
                 net.minecraft.class_4587.class,
-                org.joml.Matrix4f.class,
+                Class.forName("org.joml.Matrix4f"),
                 int.class,
                 net.minecraft.class_4184.class,
                 net.minecraft.class_4604.class);
         assertEquals(void.class, method.getReturnType(), "上游返回 void");
-        UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
-                () -> ForgeHooksClient.dispatchRenderStage(null, null, null, null, 0, null, null));
-        assertTrue(thrown.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
-                "未实现必须带码抛: " + thrown.getMessage());
+
+        // 不能直接调：第 4 个形参是 org.joml.Matrix4f，而 joml 只在测试运行期、不在测试编译期。
+        // 反射调用绕开编译期类型，再拆掉 InvocationTargetException 断言带码抛。
+        java.lang.reflect.InvocationTargetException wrapped = assertThrows(
+                java.lang.reflect.InvocationTargetException.class,
+                () -> method.invoke(null, null, null, null, null, 0, null, null));
+        assertTrue(wrapped.getCause() instanceof UnsupportedOperationException,
+                "未实现必须抛 UnsupportedOperationException，实际: " + wrapped.getCause());
+        assertTrue(wrapped.getCause().getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"),
+                "未实现必须带码抛: " + wrapped.getCause().getMessage());
     }
 }
