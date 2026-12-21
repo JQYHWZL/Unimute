@@ -1447,13 +1447,21 @@ public final class LoaderPipeline {
     }
 
     private Stage convertOne(Path path) throws IOException {
+        // 逐件「读 + 解析描述符」单独计：它是唯一随件数线性增长、且完全由玩家磁盘决定的一段，
+        // 与后面的转换成本（CPU 与映射表）混在一起就分不清「慢在读盘」还是「慢在算」。
+        dev.unimute.host.timings.PhaseTimings.begin("artifact.read");
+        SourceJar.Outcome read = SourceJar.read(path);
+        dev.unimute.host.timings.PhaseTimings.end("artifact.read");
         SourceJar jar;
-        switch (SourceJar.read(path)) {
+        switch (read) {
             case SourceJar.Outcome.Opened opened -> jar = opened.jar();
             case SourceJar.Outcome.Refused refused -> {
                 return new Stage.Refused(List.of(refused.refusal()));
             }
         }
+        // 逐件转换单独计：这一段是「读进来之后的活」——判来源格式、产 UMIR、收集类表与嵌套件。
+        dev.unimute.host.timings.PhaseTimings.begin("artifact.convert");
+        try {
         // 来源格式按「描述符有没有被 jar 里的代码实质化」判，不按描述符份数判：
         // 数份数会把作者故意放的桩（journeymap 的 fabric.mod.json 只有一个 preLaunch）判成冲突。
         switch (LoaderClaims.select(jar)) {
@@ -1512,6 +1520,9 @@ public final class LoaderPipeline {
                 recordSupersededDescriptors(jar, chosen);
                 return withNestedModules(path, convertAs(jar, chosen.effectiveFormat()));
             }
+        }
+        } finally {
+            dev.unimute.host.timings.PhaseTimings.end("artifact.convert");
         }
     }
 
@@ -2388,7 +2399,11 @@ public final class LoaderPipeline {
             }
         }
         renderTierLines(mods);
+        // 注入点解析单独计：缺口轮次会再判一次（摘掉不支持的注入声明再判），所以这一段会开多次，
+        // `runs` 就是这个方法真的被调了几轮——轮数与耗时分开看，才能分辨「一轮很贵」与「轮了很多次」。
+        dev.unimute.host.timings.PhaseTimings.begin("preflight.injectionPoints");
         MixinPreflight.Result result = preflight.check(mods, host, jarsByFileName(modJars), pluginStrict);
+        dev.unimute.host.timings.PhaseTimings.end("preflight.injectionPoints");
         if (result instanceof MixinPreflight.Result.Refused refused) {
             return new Stage.Refused(refused.refusals());
         }

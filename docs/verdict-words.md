@@ -7,10 +7,10 @@
 | `PLAN=PASS <artifact> mods=… units=…` | 转换与预检通过了，但**还没有走到注入装配** | 人读；**不许**当通过率用 |
 | `PLAN=REFUSED …` | 保留词位（当前转换面的拒绝直接印终态 `REFUSED`，见下） | — |
 | `PASS` | **终态**：装进了运行期、`gaps=0` | 判分脚本 |
-| `PASS_WITH_GAPS` | **终态**：装进了运行期、有缺口（我们自己的问题；**不进通过率分子**，但「装上了」） | 判分脚本 |
+| `LOADED_WITH_GAPS` | **终态**：装进了运行期、有缺口（我们自己的问题；**不进通过率分子**，但「装上了」）。**不许以 `PASS` 开头**——取数按行首词匹配，任何 `PASS*` 都会被读成「干净通过」** | 判分脚本 |
 | `REFUSED` | **终态**：**没进运行期**（只允许模组↔模组冲突 / 同 modId 重复件 / 文件物理坏） | 判分脚本 |
 
-三者与 `LoadReport` 的三态一一对应：`PASS` ↔ `FULLY_EFFECTIVE`、`PASS_WITH_GAPS` ↔ `PARTIALLY_EFFECTIVE`、
+三者与 `LoadReport` 的三态一一对应：`PASS` ↔ `FULLY_EFFECTIVE`、`LOADED_WITH_GAPS` ↔ `PARTIALLY_EFFECTIVE`、
 `REFUSED` ↔ 没进运行期（按码归因）。
 
 **用 `REFUSED` 表示「有缺口」是事故**：那种件其实被装上并继续加载了（用户口径：缺口默认继续加载），
@@ -18,7 +18,8 @@
 
 ## 规矩
 
-1. **判分脚本只认终态词**：`grep -E '^(PASS_WITH_GAPS|PASS|REFUSED) '`。`PLAN=` 开头的行不匹配这条正则，天然被排除。
+1. **判分脚本只认终态词**：`grep -E '^(LOADED_WITH_GAPS|PASS|REFUSED)$'`（锚整行：裸词才是终态）。`PLAN=` 开头的行天然被排除；
+   逐件明细行以 `verdict ` 开头，也天然被排除。
 2. **终态词只在真的走到终态之后印**。`PASS` 尤其如此：它必须排在注入装配之后。
 3. 一条制品在整条流水线里最多出现一行终态词。转换面通过的件记在 `PLAN=PASS`，终态再记一次 `PASS`。
 
@@ -36,7 +37,7 @@
 
 | 词 | 说的是什么 | 还缺什么 |
 | --- | --- | --- |
-| `PASS_WITH_GAPS` / `PASS`（进程 stdout 的终态词） | 这一次**装配**走到了终态，有没有缺口 | — |
+| `LOADED_WITH_GAPS` / `PASS`（进程 stdout 的终态词） | 这一次**装配**走到了终态，有没有缺口 | — |
 | `LoadReport.Verdict.FULLY_EFFECTIVE` | **装配面零缺口**：至少一条正例、没有任何负例/缺口/未知 | 运行期事实 |
 | 对外说的「真通过」 | 装配面零缺口 **且** 有一条运行期事实（入口点执行过 / 注入落点真的改写了字节 / 注册项真的进了注册表——任一） | — |
 

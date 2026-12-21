@@ -208,6 +208,8 @@ public final class SourceJar {
     public static Outcome read(Path jarPath) throws IOException {
         String fileName = jarPath.getFileName().toString();
         long sizeBytes = Files.size(jarPath);
+        // 分段计时的读取量：一件制品算一个文件、按它的体积计字节（解压后的类字节在别处另计）。
+        dev.unimute.host.timings.PhaseTimings.noteIo(1, sizeBytes);
         if (!isZipContainer(jarPath)) {
             return new Outcome.Refused(refuseUnreadable(
                     fileName,
