@@ -644,7 +644,7 @@ public final class Watchdog {
      *
      * <p>七个名字里六个直接引用**它们的定义方**（都是编译期常量，引用不加载类）：
      * {@link dev.unimute.boot.LaunchRequest#HOST_JAR_PROPERTY}、{@link dev.unimute.boot.LaunchRequest#MAPPINGS_PROPERTY}、
-     * {@link dev.unimute.host.ModByteProjection#SETTING_PROPERTY}、{@link dev.unimute.paths.RepositoryRoot#PROPERTY}、
+     * {@link dev.unimute.host.HostProperties#MOD_MAPPINGS}、{@link dev.unimute.paths.RepositoryRoot#PROPERTY}、
      * {@link dev.unimute.host.ClientBrand#BRAND_PROPERTY}、{@link dev.unimute.host.builtin.ModsButton#SELFTEST_PROPERTY}。
      * 此前七行全是字面量：定义方改名之后，转储里那一格会**静默变成「未设置」**，
      * 而看门狗转储正是事后唯一的证据。
@@ -656,7 +656,7 @@ public final class Watchdog {
             "unimute.entryJar",
             dev.unimute.boot.LaunchRequest.HOST_JAR_PROPERTY,
             dev.unimute.boot.LaunchRequest.MAPPINGS_PROPERTY,
-            dev.unimute.host.ModByteProjection.SETTING_PROPERTY,
+            dev.unimute.host.HostProperties.MOD_MAPPINGS,
             dev.unimute.paths.RepositoryRoot.PROPERTY,
             dev.unimute.host.ClientBrand.BRAND_PROPERTY,
             dev.unimute.host.builtin.ModsButton.SELFTEST_PROPERTY);

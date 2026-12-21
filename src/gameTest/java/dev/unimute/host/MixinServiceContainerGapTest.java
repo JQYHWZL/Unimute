@@ -52,12 +52,8 @@ class MixinServiceContainerGapTest {
         assertTrue(gaps().contains("IMixinService#getClassRestrictions"), "「没记录」也要进缺口表：" + gaps());
     }
 
-    /** 缺口表原样：产品路径读的是启动摘要那一份，这里用的是同一个 {recordedGaps} 派生物。 */
+    /** 缺口表原样：走的是产品也读的那一份（{@code RegistryBridge.gapLines()}），不是另建一份事实。 */
     private static String gaps() {
-        StringBuilder text = new StringBuilder();
-        for (HostRunner.Gap gap : RegistryBridge.gapsForTest()) {
-            text.append(gap).append('\n');
-        }
-        return text.toString();
+        return String.join("\n", RegistryBridge.gapLines());
     }
 }

@@ -28,11 +28,7 @@ class ModlauncherShimAbsenceTest {
         assertEquals(java.util.Optional.empty(), environment.findNameMapping("srg"));
         assertEquals(java.util.Optional.empty(), Launcher.INSTANCE.findLayerManager());
 
-        StringBuilder recorded = new StringBuilder();
-        for (var gap : RegistryBridge.gapsForTest()) {
-            recorded.append(gap).append('\n');
-        }
-        String text = recorded.toString();
+        String text = String.join("\n", RegistryBridge.gapLines());
         for (String member : new String[] {"Environment#findLaunchPlugin", "Environment#findLaunchHandler",
                 "Environment#findModuleLayerManager", "Environment#findNameMapping",
                 "Launcher#findLayerManager"}) {

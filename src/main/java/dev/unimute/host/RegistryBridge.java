@@ -834,6 +834,21 @@ public final class RegistryBridge {
         }
     }
 
+    /**
+     * 缺口行（人读的那一份）：每条一行 {@code <码> <modId> <declaration>}。
+     *
+     * <p>给**装配之后**的只读查询用：验收断言、启动摘要、看门狗转储都印这一份。
+     * 与 {@link #survey} / {@link #summaryLine} 同源于 {@code recordedGaps}，不会出现两份事实；
+     * 只出字符串、不出内部的 {@code Gap} 对象——需要结构化读的是同包用例（{@link #gapsForTest}）。
+     */
+    public static List<String> gapLines() {
+        synchronized (LOCK) {
+            return recordedGaps.stream()
+                    .map(recorded -> recorded.code() + " " + recorded.modId() + " " + recorded.declaration())
+                    .toList();
+        }
+    }
+
     /** 只给用例读：本次运行记下的缺口行。
      *
      * <p><b>产品路径不调</b>——产品读的是 {@link #survey} / {@link #summaryLine} 那一份，
