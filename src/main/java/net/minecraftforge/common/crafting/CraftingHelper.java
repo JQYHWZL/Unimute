@@ -167,6 +167,20 @@ public class CraftingHelper {
     }
 
     /**
+     * 上游 {@code getIngredient(JsonElement, boolean)}：把 JSON 里的 item/tag/数组读成原料。
+     *
+     * <p>数组分支要 {@code CompoundIngredient}（本垫片没有这个类），对象分支走 Forge 给原版
+     * {@code Ingredient} 打的 {@code fromJson} 补丁成员（本垫片编译视图也没有）。返回空原料会让
+     * 带了自定义原料的配方静默失效，因此带码抛。
+     */
+    public static class_1856 getIngredient(JsonElement json, boolean allowEmpty) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 CraftingHelper#getIngredient：数组分支要 CompoundIngredient、"
+                + "对象分支要走 Forge 给原版 Ingredient 打的补丁成员，本垫片两者都没有，"
+                + "返回空原料会让配方静默失效");
+    }
+
+    /**
      * 按注册名取物品（上游 {@code getItem(String, boolean)}）。
      * 查的是 {@link ForgeRegistries#ITEMS}；名字不在表里抛 {@code JsonSyntaxException}（{@code "Unknown item '<name>'"}"），
      * {@code allowEmpty} 且取到空气时抛 {@code "Invalid item: <name>"}。

@@ -1,7 +1,11 @@
 package dev.unimute.boot;
 
+import dev.unimute.failure.CodeLabels;
+import dev.unimute.failure.CrashDiagnostic;
+import dev.unimute.failure.HostCodes;
 import dev.unimute.failure.RefusalLine;
 import java.io.PrintStream;
+import java.util.Optional;
 
 /**
  * 引导链的**判决面**：拒绝时 stdout 出 {@code REFUSED} 与一条机器字段行，stderr 留一份人读的副本。
@@ -38,10 +42,24 @@ public final class BootJudgement {
      * 不同，下游切串就会静默读错栏。
      */
     public static void print(PrintStream out, String owner, String code, String subject, String detail) {
+        RefusalLine.Fields fields = RefusalLine.fields().clause("-").subject(subject);
+        String reason = reasonOf(code);
+        if (reason != null) {
+            fields = fields.reason(reason);
+        }
         out.println("REFUSED");
-        out.println("refusal " + RefusalLine.head(owner, code) + " "
-                + RefusalLine.fields().clause("-").subject(subject).detail(detail).render());
+        out.println("refusal " + RefusalLine.head(owner, code) + " " + fields.detail(detail).render());
         out.flush();
+    }
+
+    /**
+     * {@code reason=} 那一格：给码表里那句话（{@link CodeLabels}），取不到就**整格不印**。
+     *
+     * <p>{@code RefusalLine.Fields} 拒绝空串，所以这里不能用 {@code ""} 占位；取不到时整格让位，
+     * 比编一句「未知」好——契约 §4 说取不到文案时宁可只显示码名，也不许自己编一句冒充加载器的说法。
+     */
+    private static String reasonOf(String code) {
+        return CodeLabels.of(code).map(CodeLabels.Label::player).filter(text -> !text.isBlank()).orElse(null);
     }
 
     /**
@@ -74,6 +92,49 @@ public final class BootJudgement {
             case EXIT_GUARD_INTERRUPTED -> "exit-guard";
             case USAGE -> "command-line";
         };
+    }
+
+    /**
+     * 同一张表的<b>码名</b>形态：入口手里的码是字符串（另有一半来自宿主那一侧，根本不在 {@link BootCode} 里）。
+     *
+     * <p>认不出的码按 {@link BootMain#EXIT_REFUSED} 处理：那是「带码拒绝」的默认档，崩溃由调用方按
+     * {@code Kind.CRASHED} 单独给 {@code 3}——两件事不许在这一张表里互相折。
+     */
+    public static String subjectOf(String code) {
+        return byName(code).map(BootJudgement::subjectOf).orElse(layerOf(code));
+    }
+
+    /** 见 {@link #subjectOf(String)}：{@code BootCode} 走枚举那一张表，其余走层归属。 */
+    public static int exitCodeOf(String code) {
+        return byName(code).map(BootJudgement::exitCodeOf).orElse(BootMain.EXIT_REFUSED);
+    }
+
+    /**
+     * 「这一条属于哪一层」：{@code game-main}（游戏主类/注入）、{@code boot}（我们自己的引导链）、
+     * {@code host-loader}（宿主装配）。
+     *
+     * <p>两处在问同一个问题：崩溃行的 {@code source=} 与入口判决行的 {@code subject=}。此前只有崩溃行
+     * 有这张三分表，判决行没有 subject——于是入口要么编一个，要么干脆不打那条判决行。三档的排查入口
+     * 完全不同，所以只能有一处算它。
+     */
+    public static String layerOf(String code) {
+        if (code.equals(HostCodes.GAME_MAIN_THREW)) {
+            return "game-main";
+        }
+        if (code.equals(CrashDiagnostic.CODE)) {
+            return "boot";
+        }
+        return "host-loader";
+    }
+
+    /** 码名 → 枚举：{@link #subjectOf(String)} 与 {@link #exitCodeOf(String)} 的唯一转换点。 */
+    private static Optional<BootCode> byName(String code) {
+        for (BootCode candidate : BootCode.values()) {
+            if (candidate.text().equals(code)) {
+                return Optional.of(candidate);
+            }
+        }
+        return Optional.empty();
     }
 
     /** 退出码：用法错误是 {@link BootMain#EXIT_USAGE}（参数错，不是判决），其余拒绝是 {@link BootMain#EXIT_REFUSED}。 */

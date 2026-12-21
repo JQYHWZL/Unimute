@@ -280,4 +280,31 @@ public class CapabilityProvider<B extends ICapabilityProviderImpl<B>> implements
         return mine.keySet().equals(theirs.keySet());
     }
 
+    /**
+     * 带基础类型与延迟标记的构造器。
+     *
+     * <p>延迟收集本来就由 {@link #getCapability} 在首次使用时触发，标记不改变这一行为，故委托给单参构造器。
+     */
+    protected CapabilityProvider(Class<?> baseClass, boolean isLazy) {
+        this(baseClass);
+    }
+
+    /**
+     * 返回打包后的能力分派器。
+     *
+     * <p>本容器按挂载表承载能力，没有打包成 {@link CapabilityDispatcher}；返回 {@code null} 会让调用方在比较或序列化时空指针。
+     */
+    protected final CapabilityDispatcher getCapabilities() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 CapabilityProvider#getCapabilities：本容器按挂载表承载能力，没有打包成 CapabilityDispatcher，返回 null 会让调用方在比较或序列化时 NPE");
+    }
+
+    /**
+     * 判断本容器与一个分派器承载的能力是否兼容。
+     *
+     * <p>本容器没有打包成 {@link CapabilityDispatcher}，返回 {@code false} 会让模组把两份等价的能力容器判成冲突。
+     */
+    public boolean areCapsCompatible(CapabilityDispatcher other) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 CapabilityProvider#areCapsCompatible(CapabilityDispatcher)：本容器没有打包成 CapabilityDispatcher，返回 false 会让模组把两份等价的能力容器判成冲突");
+    }
+
 }

@@ -1,5 +1,7 @@
 package net.minecraftforge.resource;
 
+import java.util.Optional;
+
 /**
  * 上游 Forge 47.4.28 的 {@code net.minecraftforge.resource.ResourcePackLoader}：
  * 「找到并加载 Forge/模组自己的资源包」的静态入口。
@@ -20,5 +22,17 @@ public class ResourcePackLoader {
     public static final String MOD_RESOURCE_PACK = "mod_resources";
 
     public ResourcePackLoader() {
+    }
+
+    /**
+     * 上游 {@code getPackFor(String)}：按名字在已加载的模组资源包里找对应包。
+     *
+     * <p>本宿主的资源包装配在引导链里，不走 FML 的 {@code IPackFinder} 协议；返回空
+     * {@code Optional} 会让模组以为资源包没找到而静默少加载资源，因此带码抛。
+     */
+    public static Optional<?> getPackFor(String name) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 ResourcePackLoader#getPackFor：本宿主的资源包装配走引导链、"
+                + "不走 FML 的 IPackFinder，返回空 Optional 会让模组以为资源包没找到而静默少加载资源");
     }
 }

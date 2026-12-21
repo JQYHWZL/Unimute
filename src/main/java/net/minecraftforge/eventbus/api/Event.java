@@ -5,6 +5,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.util.Objects;
+import net.minecraftforge.eventbus.ListenerList;
 
 /**
  * Forge 事件基类。
@@ -85,6 +86,18 @@ public class Event {
     /** 上游 {@code cancel()} 就是 {@code setCanceled(true)}。 */
     public void cancel() {
         setCanceled(true);
+    }
+
+    /**
+     * 上游 {@code getListenerList()}：返回派发机内部的监听器链表与性能计数器。
+     *
+     * <p>本垫片还没有派发机，造一个空链表会让模组以为自己的监听器挂上了，
+     * 因此带码抛；缺这个方法时调用得到的是 {@code NoSuchMethodError}，不是假值。
+     */
+    public ListenerList getListenerList() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 Event#getListenerList：返回的是派发机内部的监听器链表，"
+                + "本垫片还没有派发机，造一个空链表会让模组以为监听器挂上了");
     }
 
     /** 事件是否带结果：由类上的 {@link HasResult} 决定（沿父类向上找）。 */

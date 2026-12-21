@@ -3,18 +3,31 @@ package net.minecraftforge.fluids;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.class_7;
 import net.minecraft.class_1297;
+import net.minecraft.class_1308;
+import net.minecraft.class_1309;
+import net.minecraft.class_1542;
+import net.minecraft.class_1657;
+import net.minecraft.class_1690;
 import net.minecraft.class_1792;
 import net.minecraft.class_1799;
 import net.minecraft.class_1814;
 import net.minecraft.class_1920;
+import net.minecraft.class_1922;
+import net.minecraft.class_1937;
 import net.minecraft.class_2338;
+import net.minecraft.class_243;
 import net.minecraft.class_2561;
+import net.minecraft.class_2680;
 import net.minecraft.class_2960;
 import net.minecraft.class_3414;
 import net.minecraft.class_3610;
+import net.minecraft.class_4538;
 import net.minecraftforge.common.SoundAction;
+import net.minecraftforge.common.util.Lazy;
 
 /**
  * 一种流体的属性面（对标 Forge 1.20.1 / 47.4.x 的 {@code net.minecraftforge.fluids.FluidType}）。
@@ -213,6 +226,404 @@ public class FluidType {
 
     public final boolean isLighterThanAir() {
         return properties.lighterThanAir;
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // 以下 30 条来自 shim-surface-gaps.tsv：上游 Forge 有、垫片类未声明而被真实模组引用到的成员。
+    // 能照上游字节码转调的（已有无参版或已有属性字段）就转调；其余带码抛，绝不返回假值。
+    // ------------------------------------------------------------------------------------------------
+
+    /**
+     * 上游同名 {@code Lazy<Integer>}：首次求值时统计 Forge 流体类型注册表的条目数。
+     *
+     * <p>加载器垫片未实现该求值——宿主没有 Forge 流体类型注册表，字段存在只是保证链接得过；
+     * 读取其值时带码抛，因为返回编造的数量会让模组按错误容量分配缓存。
+     */
+    public static final Lazy<Integer> SIZE = Lazy.of(() -> {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#SIZE：上游统计 Forge 流体类型注册表条目数，宿主没有该注册表；"
+                        + "返回假数量会让模组按错误容量分配缓存");
+    });
+
+    /**
+     * 上游 {@code canBePlacedInLevel(BlockAndTintGetter, BlockPos, FluidState)}（final）：取流体状态对应的
+     * 方块状态再判是否空气。
+     *
+     * <p>加载器垫片未实现——宿主没有流体状态到方块状态的查表与碰撞上下文，
+     * 返回假值会让放置判定走错分支，所以带码抛。
+     */
+    public final boolean canBePlacedInLevel(class_1920 level, class_2338 pos, class_3610 state) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#canBePlacedInLevel(FluidState)：上游取流体状态的方块状态再判是否空气，"
+                        + "宿主没有该查表与碰撞上下文；返回假值会让放置判定走错分支");
+    }
+
+    /**
+     * 上游 {@code canBePlacedInLevel(BlockAndTintGetter, BlockPos, FluidStack)}（final）：先取放置用流体状态，
+     * 再转调 {@link #canBePlacedInLevel(class_1920, class_2338, class_3610)}。
+     *
+     * <p>加载器垫片未实现——被转调的判定本身依赖宿主没有的方块状态查表，
+     * 返回假值会让放置判定走错分支，所以带码抛。
+     */
+    public final boolean canBePlacedInLevel(class_1920 level, class_2338 pos, FluidStack stack) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#canBePlacedInLevel(FluidStack)：上游转调取放置状态与同族判定，"
+                        + "两者依赖宿主没有的方块状态查表；返回假值会让放置判定走错分支");
+    }
+
+    /**
+     * 上游 {@code canConvertToSource(FluidState, LevelReader, BlockPos)} 的字节码只有一句
+     * {@code return canConvertToSource;}——流体状态与位置参数留给子类覆写时读，基类不看。
+     *
+     * <p>加载器垫片直接返回构造期属性字段 {@code properties.canConvertToSource}，
+     * 与已有的 {@link #canConvertToSource(FluidStack)} 同一形状。
+     */
+    public boolean canConvertToSource(class_3610 state, class_4538 levelReader, class_2338 pos) {
+        return properties.canConvertToSource;
+    }
+
+    /**
+     * 上游 {@code canDrownIn(LivingEntity)} 返回构造期 {@code canDrown} 字段——属于「实体在流体里的物理」回调。
+     *
+     * <p>加载器垫片未实现——宿主没有该物理字段与物理循环，返回 {@code false} 会让实体在该流体里
+     * 永远不溺水，静默少功能，所以带码抛。
+     */
+    public boolean canDrownIn(class_1309 entity) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#canDrownIn：上游返回构造期 canDrown 物理字段，"
+                        + "宿主没有该字段与物理循环；返回 false 会让实体永远不溺水，静默少功能");
+    }
+
+    /**
+     * 上游 {@code canExtinguish(Entity)} 返回构造期 {@code canExtinguish} 字段。
+     *
+     * <p>加载器垫片未实现——宿主没有该字段，返回 {@code false} 会让实体着火后无法被该流体熄灭，
+     * 静默少功能，所以带码抛。
+     */
+    public boolean canExtinguish(class_1297 entity) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#canExtinguish(Entity)：上游返回构造期 canExtinguish 字段，"
+                        + "宿主没有该字段；返回 false 会让实体无法被该流体熄灭，静默少功能");
+    }
+
+    /**
+     * 上游 {@code canExtinguish(FluidState, BlockGetter, BlockPos)} 同样只返回 {@code canExtinguish} 字段。
+     *
+     * <p>加载器垫片未实现——宿主没有该字段，返回 {@code false} 会让方块位置的灭火判定静默失效，
+     * 所以带码抛。
+     */
+    public boolean canExtinguish(class_3610 state, class_1922 level, class_2338 pos) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#canExtinguish(FluidState)：上游返回 canExtinguish 字段，"
+                        + "宿主没有该字段；返回 false 会让方块位置的灭火判定静默失效");
+    }
+
+    /**
+     * 上游 {@code canHydrate(Entity)} 的字节码只返回构造期 {@code canHydrate} 字段，实体参数不被读取。
+     *
+     * <p>加载器垫片直接返回属性字段 {@code properties.canHydrate}，
+     * 与已有的 {@link #canHydrate(FluidStack)} 同一形状。
+     */
+    public boolean canHydrate(class_1297 entity) {
+        return properties.canHydrate;
+    }
+
+    /**
+     * 上游 {@code canHydrate(FluidState, BlockGetter, BlockPos, BlockState, BlockPos)} 同样只返回
+     * {@code canHydrate} 字段，各位置参数留给子类覆写时读。
+     *
+     * <p>加载器垫片直接返回属性字段 {@code properties.canHydrate}，
+     * 与已有的 {@link #canHydrate(FluidStack)} 同一形状。
+     */
+    public boolean canHydrate(class_3610 state, class_1922 level, class_2338 pos, class_2680 blockState,
+            class_2338 blockPos) {
+        return properties.canHydrate;
+    }
+
+    /**
+     * 上游 {@code canPushEntity(Entity)} 返回构造期 {@code canPushEntity} 字段。
+     *
+     * <p>加载器垫片未实现——宿主没有该物理字段，返回 {@code false} 会让实体不被该流体推动，
+     * 静默少功能，所以带码抛。
+     */
+    public boolean canPushEntity(class_1297 entity) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#canPushEntity：上游返回构造期 canPushEntity 字段，"
+                        + "宿主没有该物理字段；返回 false 会让实体不被该流体推动，静默少功能");
+    }
+
+    /**
+     * 上游 {@code canRideVehicleUnder(Entity, Entity)} 拿 {@code ForgeMod.WATER_TYPE} 做注册表同一性比较，
+     * 再读实体在水中的状态。
+     *
+     * <p>加载器垫片未实现——宿主没有该注册项与实体在水中状态的判定，
+     * 返回假值会让载具在水下的判定走错分支，所以带码抛。
+     */
+    public boolean canRideVehicleUnder(class_1297 entity, class_1297 vehicle) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#canRideVehicleUnder：上游比 ForgeMod.WATER_TYPE 并读实体在水中状态，"
+                        + "宿主没有该注册项与判定；返回假值会让载具水下判定走错分支");
+    }
+
+    /**
+     * 上游 {@code getAdjacentBlockPathType(FluidState, BlockGetter, BlockPos, Mob, BlockPathTypes)} 返回构造期
+     * {@code adjacentPathType} 字段。
+     *
+     * <p>加载器垫片未实现——宿主没有寻路类型字段，返回 {@code null} 会让寻路把该流体相邻格
+     * 当成无意义上的空障碍，所以带码抛。
+     */
+    public class_7 getAdjacentBlockPathType(class_3610 state, class_1922 level, class_2338 pos, class_1308 mob,
+            class_7 pathType) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#getAdjacentBlockPathType：上游返回构造期 adjacentPathType 寻路字段，"
+                        + "宿主没有该字段；返回 null 会让寻路把相邻格判错");
+    }
+
+    /**
+     * 上游 {@code getBlockForFluidState(BlockAndTintGetter, BlockPos, FluidState)} 把流体状态转成遗留方块状态。
+     *
+     * <p>加载器垫片未实现——宿主没有该转换所需的原版方块状态查表，
+     * 返回 {@code null} 会让放置与寻路拿到空方块状态，所以带码抛。
+     */
+    public class_2680 getBlockForFluidState(class_1920 level, class_2338 pos, class_3610 state) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#getBlockForFluidState：上游把流体状态转成遗留方块状态，"
+                        + "宿主没有该原版查表；返回 null 会让放置与寻路拿到空状态");
+    }
+
+    /**
+     * 上游 {@code getBlockPathType(FluidState, BlockGetter, BlockPos, Mob, boolean)} 返回构造期
+     * {@code pathType} 字段。
+     *
+     * <p>加载器垫片未实现——宿主没有寻路类型字段，返回 {@code null} 会让寻路把该流体
+     * 当成无阻力通行，所以带码抛。
+     */
+    public class_7 getBlockPathType(class_3610 state, class_1922 level, class_2338 pos, class_1308 mob,
+            boolean sameAsAir) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#getBlockPathType：上游返回构造期 pathType 寻路字段，"
+                        + "宿主没有该字段；返回 null 会让寻路把该流体判成无阻力通行");
+    }
+
+    /**
+     * 上游 {@code getFallDistanceModifier(Entity)} 返回构造期 {@code fallDistanceModifier} 字段。
+     *
+     * <p>加载器垫片未实现——宿主没有该物理字段，返回 {@code 1.0f} 会让坠落到该流体里的
+     * 伤害修正静默丢失，所以带码抛。
+     */
+    public float getFallDistanceModifier(class_1297 entity) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#getFallDistanceModifier：上游返回构造期 fallDistanceModifier 物理字段，"
+                        + "宿主没有该字段；返回 1.0f 会让坠落伤害修正静默丢失");
+    }
+
+    /**
+     * 上游 {@code getRenderPropertiesInternal()} 返回 {@code initClient} 填入的渲染属性对象。
+     *
+     * <p>加载器垫片未实现——宿主没有客户端渲染属性的装配，返回 {@code null} 会让渲染侧
+     * 取不到属性却当作正常状态，所以带码抛。
+     */
+    public Object getRenderPropertiesInternal() {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#getRenderPropertiesInternal：上游返回 initClient 填入的渲染属性，"
+                        + "宿主没有该装配；返回 null 会让渲染取不到属性却当作正常");
+    }
+
+    /**
+     * 上游 {@code getSound(Entity, SoundAction)} 的字节码只有一句 {@code return getSound(action);}——
+     * 实体参数留给子类覆写时读，基类不看。
+     *
+     * <p>加载器垫片直接转调已有的 {@link #getSound(SoundAction)}，照上游同一形状。
+     */
+    public class_3414 getSound(class_1297 entity, SoundAction action) {
+        return getSound(action);
+    }
+
+    /**
+     * 上游 {@code getSound(Player, BlockGetter, BlockPos, SoundAction)} 同样只返回 {@code getSound(action);}，
+     * 玩家与位置参数留给子类覆写时读。
+     *
+     * <p>加载器垫片直接转调已有的 {@link #getSound(SoundAction)}，照上游同一形状。
+     */
+    public class_3414 getSound(class_1657 player, class_1922 level, class_2338 pos, SoundAction action) {
+        return getSound(action);
+    }
+
+    /**
+     * 上游 {@code getStateForPlacement(BlockAndTintGetter, BlockPos, FluidStack)} 从流体栈取流体，
+     * 再取其默认流体状态。
+     *
+     * <p>加载器垫片未实现——宿主没有该原版流体状态访问链，返回 {@code null} 会让放置判定
+     * 拿到空状态，所以带码抛。
+     */
+    public class_3610 getStateForPlacement(class_1920 level, class_2338 pos, FluidStack stack) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#getStateForPlacement：上游从流体栈取默认流体状态，"
+                        + "宿主没有该原版访问链；返回 null 会让放置判定拿到空状态");
+    }
+
+    /**
+     * 上游 {@code initializeClient(Consumer)} 把客户端渲染属性消费者交给注入器装配。
+     *
+     * <p>加载器垫片未实现——宿主没有 {@code IClientFluidTypeExtensions} 的客户端装配；
+     * 空实现会让模组注册的客户端扩展静默失效，所以带码抛。
+     */
+    public void initializeClient(Consumer consumer) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#initializeClient：上游把客户端渲染属性消费者交给注入器，"
+                        + "宿主没有该客户端装配；空实现会让模组的客户端扩展静默失效");
+    }
+
+    /**
+     * 上游 {@code isVanilla()}（final）拿 {@code ForgeMod.WATER_TYPE}/{@code ForgeMod.LAVA_TYPE}
+     * 两个注册项做同一性比较。
+     *
+     * <p>加载器垫片未实现——Forge 的流体注册项在宿主注册表里没有，判据缺输入；
+     * 返回 {@code false} 会把真实水/岩浆当成自定义流体走错分支，所以带码抛。
+     */
+    public final boolean isVanilla() {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#isVanilla：上游比 ForgeMod.WATER_TYPE/LAVA_TYPE 注册项，"
+                        + "宿主没有这些注册项；返回 false 会把真实水/岩浆当自定义流体走错分支");
+    }
+
+    /**
+     * 上游 {@code isVaporizedOnPlacement(Level, BlockPos, FluidStack)} 读维度类型、流体标签与放置状态判定蒸发。
+     *
+     * <p>加载器垫片未实现——宿主没有这些原版查表，返回 {@code false} 会让本应蒸发的流体
+     * 静置不消失，所以带码抛。
+     */
+    public boolean isVaporizedOnPlacement(class_1937 level, class_2338 pos, FluidStack stack) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#isVaporizedOnPlacement：上游读维度类型与流体标签判定蒸发，"
+                        + "宿主没有这些查表；返回 false 会让本应蒸发的流体静置不消失");
+    }
+
+    /**
+     * 上游 {@code motionScale(Entity)} 返回构造期 {@code motionScale} 字段——属于「实体在流体里的物理」回调。
+     *
+     * <p>加载器垫片未实现——宿主没有该物理字段与物理循环，返回 {@code 1.0} 会让实体
+     * 在该流体里的速度衰减静默丢失，所以带码抛。
+     */
+    public double motionScale(class_1297 entity) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#motionScale：上游返回构造期 motionScale 物理字段，"
+                        + "宿主没有该字段与物理循环；返回 1.0 会让速度衰减静默丢失");
+    }
+
+    /**
+     * 上游 {@code move(FluidState, LivingEntity, Vec3, double)} 是物理循环里的实体位移回调（字节码返回
+     * {@code false}，由调用方据此决定后续处理）。
+     *
+     * <p>加载器垫片未实现——宿主没有该物理循环与碰撞上下文，返回 {@code false} 会让实体
+     * 在该流体里的移动静默失效，所以带码抛。
+     */
+    public boolean move(class_3610 state, class_1309 entity, class_243 direction, double speed) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#move：上游是物理循环的实体位移回调，"
+                        + "宿主没有该循环与碰撞上下文；返回 false 会让实体移动静默失效");
+    }
+
+    /**
+     * 上游 {@code onVaporize(Player, Level, BlockPos, FluidStack)} 播放蒸发音效并生成粒子。
+     *
+     * <p>加载器垫片未实现——宿主没有原版音效/粒子的派发，空实现会让蒸发过程
+     * 静默无声无粒子，所以带码抛。
+     */
+    public void onVaporize(class_1657 player, class_1937 level, class_2338 pos, FluidStack stack) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#onVaporize：上游播放蒸发音效并生成粒子，"
+                        + "宿主没有该派发；空实现会让蒸发静默无声无粒子");
+    }
+
+    /**
+     * 上游 {@code setItemMovement(ItemEntity)} 读写掉落物的速度向量——属于物理回调。
+     *
+     * <p>加载器垫片未实现——宿主没有该物理循环，空实现会让掉落物在该流体里的
+     * 减速静默丢失，所以带码抛。
+     */
+    public void setItemMovement(class_1542 itemEntity) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#setItemMovement：上游读写掉落物速度向量（物理回调），"
+                        + "宿主没有该物理循环；空实现会让掉落物减速静默丢失");
+    }
+
+    /**
+     * 上游 {@code shouldUpdateWhileBoating(FluidState, Boat, Entity)} 转调
+     * {@link #supportsBoating(class_3610, class_1690)} 再取反。
+     *
+     * <p>加载器垫片未实现——被转调的判定依赖宿主没有的物理字段，返回假值会让
+     * 划船更新判定走错分支，所以带码抛。
+     */
+    public boolean shouldUpdateWhileBoating(class_3610 state, class_1690 boat, class_1297 entity) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#shouldUpdateWhileBoating：上游转调 supportsBoating 再取反，"
+                        + "后者依赖宿主没有的物理字段；返回假值会让划船更新判定走错分支");
+    }
+
+    /**
+     * 上游 {@code supportsBoating(Boat)} 返回构造期 {@code supportsBoating} 字段——属于「实体在流体里的物理」回调。
+     *
+     * <p>加载器垫片未实现——宿主没有该物理字段，返回 {@code false} 会让本可通航的流体
+     * 静默不支持船只，所以带码抛。
+     */
+    public boolean supportsBoating(class_1690 boat) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#supportsBoating(Boat)：上游返回构造期 supportsBoating 物理字段，"
+                        + "宿主没有该字段；返回 false 会让本可通航的流体静默不支持船只");
+    }
+
+    /**
+     * 上游 {@code supportsBoating(FluidState, Boat)} 转调 {@link #supportsBoating(class_1690)}，
+     * 流体状态参数留给子类覆写时读。
+     *
+     * <p>加载器垫片未实现——被转调的判定依赖宿主没有的物理字段，返回 {@code false} 会让
+     * 划船判定静默失效，所以带码抛。
+     */
+    public boolean supportsBoating(class_3610 state, class_1690 boat) {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                        + "unimute 垫片未实现 FluidType#supportsBoating(FluidState)：上游转调 supportsBoating(Boat)，"
+                        + "后者依赖宿主没有的物理字段；返回 false 会让划船判定静默失效");
+    }
+
+    /**
+     * 上游 {@code toString()} 从 Forge 流体类型注册表取该流体的键名，未注册时给固定文案。
+     *
+     * <p>这里用模组构造时设下的 {@link #getDescriptionId()} 拼出同一形态的文案。宿主没有注册表，
+     * 但 descriptionId 是模组自己给出的真实标识，不是编造；字符串里明确写出来源，
+     * 读日志的人不会把它误认成注册表键名。
+     *
+     * <p><b>不抛异常</b>：{@code toString()} 会被日志、异常消息、调试器隐式调用，
+     * 在这里抛带码异常会把「打印一行身份」这种无害操作变成整场加载崩溃——
+     * 带码抛只用于模组显式调用的接口成员，不用于隐式方法。
+     */
+    @Override
+    public String toString() {
+        return "FluidType[" + getDescriptionId() + "]";
     }
 
     /** 属性表：模组在构造自己那份 {@code FluidType} 之前逐项设值（上游同名内部类）。 */

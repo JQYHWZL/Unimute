@@ -40,4 +40,18 @@ public final class SoundAction {
     public String toString() {
         return "SoundAction[" + name + "]";
     }
+
+    /**
+     * 按名字取得一个声音动作。
+     *
+     * <p>声音动作表没有登记进本垫片，返回 {@code null} 会让流体按「没有声音动作」静默降级。
+     */
+    public static SoundAction get(String name) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 SoundAction#get：声音动作表未登记到本垫片，返回 null 会让流体按「没有声音动作」静默降级");
+    }
+
+    /** 返回这个名字（上游 {@code name()} 的语义），委托给 {@link #getName()}。 */
+    public String name() {
+        return getName();
+    }
 }

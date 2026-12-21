@@ -63,6 +63,31 @@ public class FluidStack {
     /** 那一份空栈：身份比较的落点，见类注释。 */
     public static final FluidStack EMPTY = new FluidStack(class_3612.field_15906, 0);
 
+    /**
+     * 上游的流体栈序列化表（{@code com.mojang.serialization.Codec}）。
+     *
+     * <p>字段本身是真实对象，任何编解码都带码抛：本垫片没有流体栈的序列化输出端，
+     * 给一个「编得过」的假 codec 会让读写两端静默错乱。只有主动编解码才抛，取字段本身不抛。
+     */
+    public static final com.mojang.serialization.Codec<FluidStack> CODEC =
+            new com.mojang.serialization.Codec<FluidStack>() {
+                @Override
+                public <O> com.mojang.serialization.DataResult<O> encode(
+                        FluidStack input, com.mojang.serialization.DynamicOps<O> ops, O prefix) {
+                    throw new UnsupportedOperationException(
+                            dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                                    + "unimute 垫片未实现 FluidStack#CODEC.encode：流体序列化表需要注册表 codec 句柄，本垫片没有流体栈的编码输出端，返回假结果会让读写两端静默错乱");
+                }
+
+                @Override
+                public <O> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<FluidStack, O>> decode(
+                        com.mojang.serialization.DynamicOps<O> ops, O input) {
+                    throw new UnsupportedOperationException(
+                            dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
+                                    + "unimute 垫片未实现 FluidStack#CODEC.decode：流体序列化表需要注册表 codec 句柄，本垫片没有流体栈的解码输出端，返回假结果会让读写两端静默错乱");
+                }
+            };
+
     /** 上游同名缓存的空判据：只由 {@link #updateEmpty()} 写，读的一律走 {@link #isEmpty()}。 */
     private boolean isEmpty;
 

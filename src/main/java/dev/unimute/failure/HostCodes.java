@@ -234,6 +234,19 @@ public final class HostCodes {
     public static final String UI_LOAD_REPORT_UNREADABLE = "UI_LOAD_REPORT_UNREADABLE";
 
     /**
+     * 加载屏换皮包（{@code resourcepacks/<pack>}）没写进游戏目录，这次用原版加载屏。
+     *
+     * <p>玩家看到的是：加载屏是原版那张，游戏照常启动。<b>不拒绝、不崩溃</b>——换皮是门面，
+     * 门面换不上不该把整次启动赔进去；但它必须是一条带码的门面缺口（{@code HostBridge.recordGap}），
+     * 出现在启动摘要「本次加载我们放弃了什么」里，而不是只在标准输出上留一行。
+     *
+     * <p>归<b>环境</b>：游戏目录只读、{@code options.txt} 被别的进程占用、磁盘满——都不是我们少实现了什么。
+     * 只登记 {@code IOException} 这一档；{@code RuntimeException}（例如 {@link #UI_EARLY_TEXT_NOT_ASCII}）
+     * 是我们自己的判据炸了，仍然按崩溃处置，不记这个码。
+     */
+    public static final String UI_BRAND_PACK_UNWRITABLE = "UI_BRAND_PACK_UNWRITABLE";
+
+    /**
      * 早期启动画面要上屏的文字里混进了非 ASCII（中文等），这一版还画不出来。
      * 玩家看到的是：那几行字变成方块（烤进纹理的那种还是永久的）。
      *
@@ -565,6 +578,8 @@ public final class HostCodes {
         table.put(UI_LOAD_REPORT_UNAVAILABLE, new String[] {"本次加载的报告还没生成，只能显示未知", "能力缺口（加载器侧债）"});
         table.put(UI_LOAD_REPORT_UNREADABLE, new String[] {"盘上那份加载报告读不出来，这一格只好写不可用",
                 "环境问题（磁盘、权限或文件被外部改动；写方原子化后不再来自并发写）"});
+        table.put(UI_BRAND_PACK_UNWRITABLE, new String[] {"加载屏换皮包没写进游戏目录，这次用原版加载屏",
+                "环境问题（游戏目录只读、文件被占用或磁盘满；游戏照常启动）"});
         table.put(UI_EARLY_TEXT_NOT_ASCII, new String[] {"启动画面要显示的文字里有中文等非英文字符，这一版画不出来",
                 "能力缺口（加载器侧债）"});
         table.put(UI_SPLASH_STATUS_FAILED, new String[] {"启动画面上那几行状态字这次没画出来，原版加载画面不受影响",

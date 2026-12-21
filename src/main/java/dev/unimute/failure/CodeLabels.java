@@ -1537,6 +1537,11 @@ public final class CodeLabels {
                 "重启一次让报告重写；若仍读不出，请把那一份文件一起反馈。",
                 "CLS-002"));
         register(map, new Label(
+                HostCodes.UI_BRAND_PACK_UNWRITABLE, Owner.ENVIRONMENT,
+                "加载屏的换皮包没写进游戏目录，这次显示的是原版加载屏，游戏照常启动。",
+                "检查游戏目录是否只读、是否被别的程序占用；不需要这个效果的话可以忽略这一行。",
+                "CLS-002"));
+        register(map, new Label(
                 HostCodes.UI_EARLY_TEXT_NOT_ASCII, Owner.LOADER_DEBT,
                 "启动最早那几屏的字里有非 ASCII 字符，那一屏可能显示成方块。",
                 "不影响进入游戏；模组作者无需改动。",

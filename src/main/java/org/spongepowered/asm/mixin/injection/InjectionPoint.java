@@ -112,4 +112,13 @@ public abstract class InjectionPoint {
         /** 要解析出的注入点种类列表。 */
         List<String> getAtCodes();
     }
+
+    /**
+     * 上游带注入点数据的构造器。
+     *
+     * <p>注入点匹配语义属注入引擎（{@code dev.unimute.inject/**}），空实现会让自定义注入点永远匹配不到目标。
+     */
+    protected InjectionPoint(org.spongepowered.asm.mixin.injection.struct.InjectionPointData data) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPoint#<init>(InjectionPointData)：注入点匹配语义属注入引擎（dev.unimute.inject/**），用空实现代替会让自定义注入点永远匹配不到目标");
+    }
 }

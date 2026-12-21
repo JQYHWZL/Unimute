@@ -613,6 +613,16 @@ public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfi
         IntValue(Builder parent, List<String> path, Supplier<Integer> defaultSupplier, ValueSpec spec) {
             super(parent, path, defaultSupplier, spec);
         }
+
+        /**
+         * 从配置里按路径取整数值，缺席时取默认值。
+         *
+         * <p>上游 {@code IntValue} 以 {@code Integer} 协变返回重写了基类方法；委托给基类实现，语义一致。
+         */
+        @Override
+        protected Integer getRaw(Config config, List<String> readPath, Supplier<Integer> fallback) {
+            return super.getRaw(config, readPath, fallback);
+        }
     }
 
     /** 长整数值。 */
@@ -628,6 +638,18 @@ public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfi
 
         DoubleValue(Builder parent, List<String> path, Supplier<Double> defaultSupplier, ValueSpec spec) {
             super(parent, path, defaultSupplier, spec);
+        }
+
+        /**
+         * 上游 {@code DoubleValue#getRaw(Config, List, Supplier)}：协变返回 {@code Double} 的重写，
+         * 擦除后描述符就是 {@code (Config, List, Supplier)Double}。
+         *
+         * <p>本垫片与父类同一份取值逻辑（按路径取，缺席用默认值），因此直接转调
+         * {@link ConfigValue#getRaw(Config, List, Supplier)} 的父类实现，不另造一套语义。
+         */
+        @Override
+        protected Double getRaw(Config config, List<String> readPath, Supplier<Double> fallback) {
+            return super.getRaw(config, readPath, fallback);
         }
     }
 

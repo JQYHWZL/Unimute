@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * 缺映射表要「带码拒绝」，不许裸 NPE。
@@ -17,11 +18,22 @@ import org.junit.jupiter.api.Test;
  */
 class MappingsAbsentRefusalTest {
 
+    @TempDir
+    Path gameDirectory;
+
+    /**
+     * 本类只验「缺映射表」这一个变量，所以游戏目录必须给：D13 之后缺 {@code --gameDir} 会在更早的位置
+     * 以 {@code GAME_DIRECTORY_MISSING} 拒绝，那样这里量到的就不是映射表这条判据。
+     */
+    private List<String> gameArgs() {
+        return List.of("--version", "1.20.1", "--gameDir", gameDirectory.toString());
+    }
+
     @Test
     void launchRefusesWithoutMappingsInsteadOfThrowingNullPointer() {
         HostLauncher.LaunchRefused refused = assertThrows(HostLauncher.LaunchRefused.class,
                 () -> HostLauncher.launch(
-                        List.of("--version", "1.20.1"),
+                        gameArgs(),
                         Path.of("does-not-exist-client.jar"),
                         null,
                         List.of(),
@@ -45,7 +57,7 @@ class MappingsAbsentRefusalTest {
         LoadReportHandle.reset();
         HostLauncher.LaunchRefused refused = assertThrows(HostLauncher.LaunchRefused.class,
                 () -> HostLauncher.launch(
-                        List.of("--version", "1.20.1"),
+                        gameArgs(),
                         Path.of("does-not-exist-client.jar"),
                         null,
                         List.of(),

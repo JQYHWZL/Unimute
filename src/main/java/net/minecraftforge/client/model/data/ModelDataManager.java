@@ -12,6 +12,7 @@ import net.minecraft.class_1937;
 import net.minecraft.class_2338;
 import net.minecraft.class_2586;
 import net.minecraftforge.client.ClientMemberProbes;
+import net.minecraftforge.event.level.ChunkEvent;
 
 /**
  * 一个 {@code Level} 上所有 {@link ModelData} 的生命周期管理（对标 Forge 1.20.1 / 47.4.28 的
@@ -72,6 +73,20 @@ public class ModelDataManager {
         needModelDataRefresh
                 .computeIfAbsent(new class_1923(pos), chunk -> Collections.synchronizedSet(new HashSet<>()))
                 .add(pos);
+    }
+
+    /**
+     * 上游 {@code @SubscribeEvent} 的 {@code onChunkUnload(ChunkEvent.Unload)}：清掉该区块的模型数据缓存。
+     *
+     * <p>上游经 {@code ChunkAccess#getWorldForge()} 与 {@code Level#getModelDataManager()} 拿到管理器，
+     * 这两个都是 Forge 给原版类打的补丁成员，本垫片的编译视图里没有；静默跳过会让卸载区块的缓存一直留着，
+     * 因此带码抛。
+     */
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 ModelDataManager#onChunkUnload：上游要经 ChunkAccess#getWorldForge "
+                + "与 Level#getModelDataManager 取管理器，这两个补丁成员本垫片没有，"
+                + "静默跳过会让卸载区块的缓存一直留着");
     }
 
     private void refreshAt(class_1923 chunk) {

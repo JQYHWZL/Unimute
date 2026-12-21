@@ -1,9 +1,14 @@
 package net.minecraftforge.client.model.generators;
 
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiFunction;
 import net.minecraft.class_2960;
+import net.minecraftforge.common.data.ExistingFileHelper;
 
 /**
  * 模型构建器（对标 Forge 1.20.1 / 47.4.x 的
@@ -48,9 +53,48 @@ public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
      */
     protected ModelFile parent;
 
+    /** 上游同名字段（{@code protected final List<ElementBuilder> elements}）：链式声明的立方体元素。 */
+    protected final List<ElementBuilder> elements = new ArrayList<>();
+
+    /** 上游同名字段（{@code protected boolean ambientOcclusion}）：环境光遮蔽开关，上游默认为真。 */
+    protected boolean ambientOcclusion = true;
+
+    /** 上游同名字段（{@code protected GuiLight guiLight}）：GUI 打光形态，未指定时为空。 */
+    protected net.minecraft.class_793.class_4751 guiLight;
+
+    /** 上游同名字段（{@code protected String renderType}）：普通图形下的渲染层名。 */
+    protected String renderType;
+
+    /** 上游同名字段（{@code protected String renderTypeFast}）：快速图形下的渲染层名。 */
+    protected String renderTypeFast;
+
+    /** 上游同名字段（{@code protected CustomLoaderBuilder<T> customLoader}）：自定义加载器构建器。 */
+    protected CustomLoaderBuilder<T> customLoader;
+
+    /** 上游同名字段（{@code protected final ExistingFileHelper existingFileHelper}）：检查文件是否存在的助手。 */
+    protected final ExistingFileHelper existingFileHelper;
+
+    /** 上游同名字段（{@code protected final TransformsBuilder transforms}）：物品变换构建器。 */
+    protected final TransformsBuilder transforms = new TransformsBuilder();
+
+    /** 上游同名字段（{@code private final RootTransformsBuilder rootTransforms}）：根变换构建器。 */
+    private final RootTransformsBuilder rootTransforms = new RootTransformsBuilder();
+
     protected ModelBuilder(ModelFile modelFile) {
         super(Objects.requireNonNull(modelFile, "modelFile").getLocation());
         this.modelFile = Objects.requireNonNull(modelFile, "modelFile");
+        this.existingFileHelper = null;
+    }
+
+    /**
+     * 上游 {@code ModelBuilder(ResourceLocation, ExistingFileHelper)}：按位置与文件助手构造。
+     *
+     * <p>文件助手原样存下来，交给 {@link #customLoader(BiFunction)} 转给自定义加载器工厂。
+     */
+    protected ModelBuilder(class_2960 location, ExistingFileHelper existingFileHelper) {
+        super(Objects.requireNonNull(location, "location"));
+        this.modelFile = new ModelFile.UncheckedModelFile(location);
+        this.existingFileHelper = existingFileHelper;
     }
 
     /** 这个构建器在往哪个模型文件里写。 */
@@ -89,6 +133,93 @@ public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
     /** 父模型位置；没指定时为空串（与「指定了但内容为空」不同，后者由 {@link #parent(class_2960)} 拒掉）。 */
     public String declaredParent() {
         return parent == null ? "" : parent.getLocation().toString();
+    }
+
+    /** 上游 {@code exists()}：上游字节码恒 {@code iconst_1; ireturn}，这里照抄，不假称做过存在性检查。 */
+    protected boolean exists() {
+        return true;
+    }
+
+    /** 上游 {@code ao(boolean)}：写入环境光遮蔽开关并返回自身。 */
+    public T ao(boolean ao) {
+        this.ambientOcclusion = ao;
+        return (T) this;
+    }
+
+    /** 上游 {@code guiLight(GuiLight)}：写入 GUI 打光形态并返回自身。 */
+    public T guiLight(net.minecraft.class_793.class_4751 guiLight) {
+        this.guiLight = guiLight;
+        return (T) this;
+    }
+
+    /** 上游 {@code renderType(String)}：按字符串造位置后转调 {@link #renderType(class_2960)}。 */
+    public T renderType(String renderType) {
+        return renderType(new class_2960(renderType));
+    }
+
+    /** 上游 {@code renderType(String, String)}：两条字符串各转成位置后转调两参版。 */
+    public T renderType(String renderType, String renderTypeFast) {
+        return renderType(new class_2960(renderType), new class_2960(renderTypeFast));
+    }
+
+    /** 上游 {@code renderType(ResourceLocation)}：写入普通渲染层，并清掉快速图形渲染层。 */
+    public T renderType(class_2960 renderType) {
+        this.renderType = renderType.toString();
+        this.renderTypeFast = null;
+        return (T) this;
+    }
+
+    /** 上游 {@code renderType(ResourceLocation, ResourceLocation)}：普通与快速图形两条渲染层都写入。 */
+    public T renderType(class_2960 renderType, class_2960 renderTypeFast) {
+        this.renderType = renderType.toString();
+        this.renderTypeFast = renderTypeFast.toString();
+        return (T) this;
+    }
+
+    /** 上游 {@code transforms()}：返回本构建器的物品变换构建器（真实字段，不是空壳）。 */
+    public TransformsBuilder transforms() {
+        return transforms;
+    }
+
+    /** 上游 {@code rootTransforms()}：返回本构建器的根变换构建器。 */
+    public RootTransformsBuilder rootTransforms() {
+        return rootTransforms;
+    }
+
+    /** 上游 {@code element()}：新建一个元素构建器、登记进 {@link #elements} 并返回它。 */
+    public ElementBuilder element() {
+        ElementBuilder element = new ElementBuilder();
+        elements.add(element);
+        return element;
+    }
+
+    /** 上游 {@code element(int)}：按索引取回先前登记的元素构建器。 */
+    public ElementBuilder element(int index) {
+        return elements.get(index);
+    }
+
+    /** 上游 {@code getElementCount()}：已登记的元素个数。 */
+    public int getElementCount() {
+        return elements.size();
+    }
+
+    /** 上游 {@code customLoader(BiFunction)}：把本构建器与文件助手交给工厂，并记住返回的加载器构建器。 */
+    public <L extends CustomLoaderBuilder<T>> L customLoader(BiFunction<T, ExistingFileHelper, L> factory) {
+        L loader = factory.apply((T) this, existingFileHelper);
+        this.customLoader = loader;
+        return loader;
+    }
+
+    /**
+     * 上游 {@code toJson()}：整份模型 JSON 的序列化。
+     *
+     * <p>它需要写齐父模型、元素、物品变换与自定义加载器，本垫片没有数据生成产物树与
+     * Forge 给原版类打的补丁成员，返回空对象会让模组静默产出没有内容的模型，因此带码抛。
+     */
+    public JsonObject toJson() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 ModelBuilder#toJson：整份模型 JSON 要写齐父模型、元素与变换，"
+                + "本垫片没有数据生成产物树，返回空对象会让模组静默产出没有内容的模型");
     }
 
     /**
@@ -333,6 +464,324 @@ public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
             public ElementBuilder end() {
                 return ElementBuilder.this;
             }
+        }
+    }
+
+    /**
+     * 上游 {@code ModelBuilder.TransformsBuilder}：按显示上下文登记物品变换。
+     *
+     * <p>本垫片声明类型与构造形态，让描述符 {@code ModelBuilder$TransformsBuilder} 可链接；
+     * 各变换条目的序列化由后续批次补齐，这里只给真实字段与回链。
+     */
+    public class TransformsBuilder {
+
+        public TransformsBuilder() {
+        }
+
+        /** 回到父构建器。 */
+        public ModelBuilder<T> end() {
+            return ModelBuilder.this;
+        }
+
+        /**
+         * 上游 {@code transform(ItemDisplayContext)}：按显示上下文开一条物品变换片段。
+         *
+         * <p>物品变换要写进模型 JSON 的 display 节点，本垫片没有序列化输出端；造一个空片段会让模组
+         * 以为变换已登记而静默产出没有 display 的模型，因此带码抛。
+         */
+        public TransformVecBuilder transform(net.minecraft.class_811 context) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.TransformsBuilder#transform：本垫片没有物品变换的序列化输出端，"
+                    + "造一个空片段会让模组以为变换已登记而静默产出没有 display 的模型");
+        }
+
+        /**
+         * 上游 {@code ModelBuilder.TransformsBuilder.TransformVecBuilder}：单个显示上下文的变换片段。
+         *
+         * <p>本垫片声明类型与链式形制，让描述符 {@code ModelBuilder$TransformsBuilder$TransformVecBuilder} 可链接；
+         * 各 setter 没有序列化输出端，一律带码抛，不给会让模组误以为变换已落盘的假值。
+         */
+        public class TransformVecBuilder {
+
+            TransformVecBuilder() {
+            }
+
+            /** 回到 {@link TransformsBuilder}。 */
+            public TransformsBuilder end() {
+                return TransformsBuilder.this;
+            }
+
+            /**
+             * 上游 {@code leftRotation(float, float, float)}：设置左旋转分量。
+             *
+             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为左旋转已登记而静默丢失。
+             */
+            public TransformVecBuilder leftRotation(float x, float y, float z) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#leftRotation："
+                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为左旋转已登记而静默丢失");
+            }
+
+            /**
+             * 上游 {@code rightRotation(float, float, float)}：设置右旋转分量。
+             *
+             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为右旋转已登记而静默丢失。
+             */
+            public TransformVecBuilder rightRotation(float x, float y, float z) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#rightRotation："
+                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为右旋转已登记而静默丢失");
+            }
+
+            /**
+             * 上游 {@code rotation(float, float, float)}：设置通用旋转分量。
+             *
+             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为旋转已登记而静默丢失。
+             */
+            public TransformVecBuilder rotation(float x, float y, float z) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#rotation："
+                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为旋转已登记而静默丢失");
+            }
+
+            /**
+             * 上游 {@code scale(float)}：按单一标量设置缩放。
+             *
+             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
+             */
+            public TransformVecBuilder scale(float scale) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#scale："
+                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
+            }
+
+            /**
+             * 上游 {@code scale(float, float, float)}：按三轴分量设置缩放。
+             *
+             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
+             */
+            public TransformVecBuilder scale(float x, float y, float z) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#scale(FFF)："
+                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
+            }
+
+            /**
+             * 上游 {@code translation(float, float, float)}：设置平移分量。
+             *
+             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失。
+             */
+            public TransformVecBuilder translation(float x, float y, float z) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#translation："
+                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失");
+            }
+        }
+    }
+
+    /**
+     * 上游 {@code ModelBuilder.RootTransformsBuilder}：根变换（平移／旋转／缩放／原点）。
+     *
+     * <p>本垫片声明类型，让描述符 {@code ModelBuilder$RootTransformsBuilder} 可链接；
+     * 各 setter 的序列化由后续批次补齐，这里只给真实字段与回链。
+     */
+    public class RootTransformsBuilder {
+
+        RootTransformsBuilder() {
+        }
+
+        /** 回到父构建器。 */
+        public ModelBuilder<T> end() {
+            return ModelBuilder.this;
+        }
+
+        /**
+         * 上游 {@code leftRotation(float, float, float, boolean)}：按三轴与角度制设置左旋转。
+         *
+         * <p>根变换要写进模型 JSON 的 transform 节点，本垫片没有序列化输出端；返回自身会让模组
+         * 以为根左旋转已登记而静默产出没有该变换的模型，因此带码抛。
+         */
+        public RootTransformsBuilder leftRotation(float x, float y, float z, boolean degrees) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#leftRotation(FFFZ)：本垫片没有根变换的序列化输出端，"
+                    + "返回自身会让模组以为根左旋转已登记而静默产出没有该变换的模型");
+        }
+
+        /**
+         * 上游 {@code leftRotation(Quaternionf)}：按四元数设置左旋转。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根左旋转已登记而静默丢失。
+         */
+        public RootTransformsBuilder leftRotation(org.joml.Quaternionf rotation) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#leftRotation(Quaternionf)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根左旋转已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code origin(TransformOrigin)}：按命名原点设置变换中心。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为原点已登记而静默丢失。
+         */
+        public RootTransformsBuilder origin(net.minecraftforge.common.util.TransformationHelper.TransformOrigin origin) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#origin(TransformOrigin)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为原点已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code origin(Vector3f)}：按向量设置变换中心。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为原点已登记而静默丢失。
+         */
+        public RootTransformsBuilder origin(org.joml.Vector3f origin) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#origin(Vector3f)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为原点已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code postRotation(float, float, float, boolean)}：按三轴与角度制设置后旋转。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根后旋转已登记而静默丢失。
+         */
+        public RootTransformsBuilder postRotation(float x, float y, float z, boolean degrees) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#postRotation(FFFZ)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根后旋转已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code postRotation(Quaternionf)}：按四元数设置后旋转。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根后旋转已登记而静默丢失。
+         */
+        public RootTransformsBuilder postRotation(org.joml.Quaternionf rotation) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#postRotation(Quaternionf)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根后旋转已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code rightRotation(float, float, float, boolean)}：按三轴与角度制设置右旋转。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根右旋转已登记而静默丢失。
+         */
+        public RootTransformsBuilder rightRotation(float x, float y, float z, boolean degrees) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#rightRotation(FFFZ)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根右旋转已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code rightRotation(Quaternionf)}：按四元数设置右旋转。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根右旋转已登记而静默丢失。
+         */
+        public RootTransformsBuilder rightRotation(org.joml.Quaternionf rotation) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#rightRotation(Quaternionf)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根右旋转已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code rotation(float, float, float, boolean)}：按三轴与角度制设置通用旋转。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根旋转已登记而静默丢失。
+         */
+        public RootTransformsBuilder rotation(float x, float y, float z, boolean degrees) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#rotation(FFFZ)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根旋转已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code rotation(Quaternionf)}：按四元数设置通用旋转。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根旋转已登记而静默丢失。
+         */
+        public RootTransformsBuilder rotation(org.joml.Quaternionf rotation) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#rotation(Quaternionf)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根旋转已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code scale(float)}：按单一标量设置缩放。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
+         */
+        public RootTransformsBuilder scale(float scale) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#scale(F)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code scale(float, float, float)}：按三轴分量设置缩放。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
+         */
+        public RootTransformsBuilder scale(float x, float y, float z) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#scale(FFF)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code scale(Vector3f)}：按向量设置缩放。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
+         */
+        public RootTransformsBuilder scale(org.joml.Vector3f scale) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#scale(Vector3f)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code toJson()}：把根变换序列化成 JSON 节点。
+         *
+         * <p>根变换要写进模型 JSON 的 transform 节点，本垫片没有序列化输出端；返回空对象会让模组
+         * 静默产出没有根变换的模型，因此带码抛。
+         */
+        public com.google.gson.JsonObject toJson() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#toJson：本垫片没有根变换的序列化输出端，"
+                    + "返回空对象会让模组静默产出没有根变换的模型");
+        }
+
+        /**
+         * 上游 {@code transform(Transformation)}：按完整变换对象设置根变换。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根变换已登记而静默丢失。
+         */
+        public RootTransformsBuilder transform(net.minecraft.class_4590 transformation) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#transform："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根变换已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code translation(float, float, float)}：按三轴分量设置平移。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失。
+         */
+        public RootTransformsBuilder translation(float x, float y, float z) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#translation(FFF)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失");
+        }
+
+        /**
+         * 上游 {@code translation(Vector3f)}：按向量设置平移。
+         *
+         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失。
+         */
+        public RootTransformsBuilder translation(org.joml.Vector3f translation) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#translation(Vector3f)："
+                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失");
         }
     }
 }

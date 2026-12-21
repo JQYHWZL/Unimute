@@ -1,6 +1,10 @@
 package net.minecraftforge.fml.loading.moddiscovery;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraftforge.forgespi.language.IConfigurable;
 import net.minecraftforge.forgespi.language.IModFileInfo;
 import net.minecraftforge.forgespi.language.IModInfo;
 
@@ -57,5 +61,114 @@ public class ModFileInfo implements IModFileInfo {
     @Override
     public String versionString() {
         return mods.get(0).getVersion().toString();
+    }
+
+    /**
+     * 上游标记「这个模组文件仅客户端可用」的属性键，模组拿它读 {@code mods.toml} 的布尔标记。
+     */
+    public static final String CLIENT_SIDE_ONLY_PROP = "CLIENT_SIDE_ONLY";
+
+    /**
+     * 上游的主构造器：接收文件、配置树与配置回调。
+     *
+     * <p>配置树与回调在转换期被丢弃，无法安全转调；给出静默实现会让模组按「配置已加载」的前提继续跑。
+     */
+    public ModFileInfo(ModFile file, IConfigurable config, Consumer<Object> configHandler, List<IModInfo> modList) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#<init>(ModFile,IConfigurable,Consumer,List)：该构造器的配置树与回调在转换期被丢弃，安全转调会静默丢掉配置，模组按配置存在的前提继续跑就是静默少功能");
+    }
+
+    /** 返回第一个模组的 id，与上游 {@code moduleName()} 的语义一致。 */
+    public String moduleName() {
+        return mods.get(0).getModId();
+    }
+
+    /**
+     * 读取该模组文件的代码签名指纹。
+     *
+     * <p>本垫片不做签名校验，拿不到真实指纹；返回 {@link Optional#empty()} 会让模组把「未签名」当成校验通过。
+     */
+    public Optional<String> getCodeSigningFingerprint() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#getCodeSigningFingerprint：本垫片不做签名校验，返回 Optional.empty() 会让模组把「未签名」当成校验通过");
+    }
+
+    /**
+     * 返回这个模组文件的 {@code mods.toml} 配置对象。
+     *
+     * <p>配置树在转换期被丢弃，返回 {@code null} 会让模组把「没有配置」当成配置已加载。
+     */
+    public IConfigurable getConfig() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#getConfig：mods.toml 原始树在转换期被丢弃，返回 null 会让模组把「没有配置」当成配置已加载");
+    }
+
+    /**
+     * 列出指定的配置项。
+     *
+     * <p>配置列表来自 {@code mods.toml} 原始树，返回空列表会让模组以为没有声明任何配置文件。
+     */
+    public List<String> getConfigList(String[] paths) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#getConfigList：配置列表来自 mods.toml 原始树，返回空列表会让模组以为没有声明任何配置文件");
+    }
+
+    /**
+     * 返回这个模组文件的自定义属性表。
+     *
+     * <p>文件属性来自 {@code mods.toml} 原始树，返回空 {@link Map} 会让模组把缺失属性当成显式配置为空。
+     */
+    public Map<String, Object> getFileProperties() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#getFileProperties：文件属性来自 mods.toml 原始树，返回空 Map 会让模组把缺失属性当成显式配置为空");
+    }
+
+    /**
+     * 返回许可证声明串。
+     *
+     * <p>许可证来自 {@code mods.toml} 原始树，返回空串会让模组把「未声明」当成已声明。
+     */
+    public String getLicense() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#getLicense：许可证来自 mods.toml 原始树，返回空串会让模组把「未声明」当成已声明");
+    }
+
+    /**
+     * 读取这个模组文件的信任数据。
+     *
+     * <p>信任数据来自签名校验链路，返回 {@link Optional#empty()} 会让「不可信」与「未校验」混为一谈。
+     */
+    public Optional<String> getTrustData() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#getTrustData：信任数据来自签名校验链路，返回 Optional.empty() 会让「不可信」与「未校验」混为一谈");
+    }
+
+    /**
+     * 判断许可证是否缺失。
+     *
+     * <p>许可证来自 {@code mods.toml} 原始树，返回 {@code false}（有许可证）会让模组放行一个没有许可证声明的模组。
+     */
+    public boolean missingLicense() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#missingLicense：许可证来自 mods.toml 原始树，返回 false（有许可证）会让模组放行一个没有许可证声明的模组");
+    }
+
+    /**
+     * 列出这个模组文件所需的语言加载器。
+     *
+     * <p>声明来自 {@code mods.toml} 原始树，返回空列表会让模组跳过加载器的存在性检查。
+     */
+    public List<String> requiredLanguageLoaders() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#requiredLanguageLoaders：语言加载器声明来自 mods.toml 原始树，返回空列表会让模组跳过加载器的存在性检查");
+    }
+
+    /**
+     * 判断该模组文件是否作为资源包加载。
+     *
+     * <p>标记来自 {@code mods.toml} 原始树，返回 {@code false} 会让模组把「作为资源包加载」当成「不作为」。
+     */
+    public boolean showAsResourcePack() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#showAsResourcePack：该标记来自 mods.toml 原始树，返回 false 会让模组把「作为资源包加载」当成「不作为」");
+    }
+
+    /**
+     * 列出这个模组文件用到的服务。
+     *
+     * <p>服务声明来自 {@code mods.toml} 原始树，返回空列表会让模组跳过服务依赖检查。
+     */
+    public List<String> usesServices() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#usesServices：服务声明来自 mods.toml 原始树，返回空列表会让模组跳过服务依赖检查");
     }
 }

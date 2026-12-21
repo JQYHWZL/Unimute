@@ -2,23 +2,23 @@
 # generated from tree 15873d625df4b1f908b5805fb787f0afd88eb5fd (main 9e0956f4ccb688278d5635ffa2833157074fa1d6): a conclusion without these two shas cannot be re-evaluated
 # the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline the gate names out loud
 # update this file in the same commit that changes the table
-missing.total=1503
-missing.open=917
-extra.total=291
-extra.open=75
+missing.total=1335
+missing.open=786
+extra.total=288
+extra.open=69
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
 # owner.missing.total.<thread> counts every missing row of that owner, open only the fill ones
-owner.missing.total.UNIM-114=305
-owner.missing.open.UNIM-114=305
-owner.missing.total.UNIM-117=113
-owner.missing.open.UNIM-117=92
-owner.missing.total.UNIM-119=386
-owner.missing.open.UNIM-119=386
-owner.missing.total.UNIM-120=96
-owner.missing.open.UNIM-120=96
-owner.missing.total.unassigned=607
-owner.missing.open.unassigned=40
+owner.missing.total.UNIM-114=225
+owner.missing.open.UNIM-114=225
+owner.missing.total.UNIM-117=100
+owner.missing.open.UNIM-117=79
+owner.missing.total.UNIM-119=356
+owner.missing.open.UNIM-119=356
+owner.missing.total.UNIM-120=92
+owner.missing.open.UNIM-120=92
+owner.missing.total.unassigned=562
+owner.missing.open.unassigned=34
 
 # 下调原因（2026-12-17，P0-2 `/forge` 四子命令落地）：DimensionsCommand / EntityCommand /
 # EntityCommand$EntityListCommand / GenerateCommand / ModListCommand 五个类 + ModList#applyForEachModFile
@@ -73,26 +73,8 @@ owner.missing.open.unassigned=40
 # 顺带修正：上一版的 per-owner 合计是 1473，与它自己的 missing.total=1501 差 28——那三行数字 从未对齐过，
 # 本版按拼接后的表重算，合计 1545 与 missing.total 相等（这条相等本身就是一项目检）。
 
-# 上调（2026-12-20，清主干非冻结类红）：missing.total 1501→1545（+44）、extra.total 274→275（+1）。
-# 数字取自拼接后的 shim-surface-gaps.tsv 逐行数出来的聚合值，不是手算、不是折中；45 条新增行 全部处置为 fill，
-# 所以 missing.open 930→974、extra.open 77→78 同额上抬。owner 侧：UNIM-114 +39、UNIM-119 +2、UNIM-120 +1、unassigned +30
-# （45 条里有 4 条派不出 owner，与既有 unassigned 一并等主导者按 priority 表派活）。
-# 顺带修正：上一版的 per-owner 合计是 1473，与它自己的 missing.total=1501 差 28——那三行数字 从未对齐过，
-# 本版按拼接后的表重算，合计 1545 与 missing.total 相等（这条相等本身就是一项目检）。
 
-# 上调（2026-12-20，清主干非冻结类红）：missing.total 1501→1545（+44）、extra.total 274→275（+1）。
-# 数字取自拼接后的 shim-surface-gaps.tsv 逐行数出来的聚合值，不是手算、不是折中；45 条新增行 全部处置为 fill，
-# 所以 missing.open 930→974、extra.open 77→78 同额上抬。owner 侧：UNIM-114 +39、UNIM-119 +2、UNIM-120 +1、unassigned +30
-# （45 条里有 4 条派不出 owner，与既有 unassigned 一并等主导者按 priority 表派活）。
-# 顺带修正：上一版的 per-owner 合计是 1473，与它自己的 missing.total=1501 差 28——那三行数字 从未对齐过，
-# 本版按拼接后的表重算，合计 1545 与 missing.total 相等（这条相等本身就是一项目检）。
 
-# 上调（2026-12-20，清主干非冻结类红）：missing.total 1501→1545（+44）、extra.total 274→275（+1）。
-# 数字取自拼接后的 shim-surface-gaps.tsv 逐行数出来的聚合值，不是手算、不是折中；45 条新增行 全部处置为 fill，
-# 所以 missing.open 930→974、extra.open 77→78 同额上抬。owner 侧：UNIM-114 +39、UNIM-119 +2、UNIM-120 +1、unassigned +30
-# （45 条里有 4 条派不出 owner，与既有 unassigned 一并等主导者按 priority 表派活）。
-# 顺带修正：上一版的 per-owner 合计是 1473，与它自己的 missing.total=1501 差 28——那三行数字 从未对齐过，
-# 本版按拼接后的表重算，合计 1545 与 missing.total 相等（这条相等本身就是一项目检）。
 
 # 下调（2026-12-21，静态成员面对齐上游）：missing.total 1507→1503、missing.open 919→917、
 # extra.total 291→290、extra.open 77→75。数字取自本树 ShimSurfaceCompletenessTest 的 ratchet 行原文
@@ -109,3 +91,17 @@ owner.missing.open.unassigned=40
 # 新增的那一条是 InjectionInfo#getParent —— 上游把它声明在父类 SpecialMethodInfo 上，我们的注入器没有那条父类链，
 # 只能在 InjectionInfo 自身上声明：值同为 null（上游同一取值），登记为 keep，不进 open。
 # missing 侧本批是**减少**（补掉的成员行连同它们的表行一起删了），ratchet 会打一行 stale，属正常。
+
+# 下调（2026-12-22，接管第 2 轮：批量补 45 件真实模组引用到的 fill 成员）：
+# IForgeItemStack 40 条（self() 原本就有、未重复补）、FluidType 30 条，剩余部分由后续批次补。
+# 数字取自本树 ShimSurfaceCompletenessTest 的 ratchet 行原文，不是手算、不是折中：
+#   ratchet {extra.open=75, extra.total=288, missing.open=842, missing.total=1391}
+# 门禁 owner 明细：UNIM-114 open 305→234、UNIM-119 386→384、UNIM-120 96→93、unassigned 40→39。
+# 其中 FluidType#toString 由带码抛改为照上游「未注册给固定文案」的语义
+# （toString 被日志/调试隐式调用，抛异常会把打印一行身份变成整场加载崩溃）。
+
+# 下调（2026-12-22，接管第 2 轮批次 2/3）：补齐 ModelBuilder 等 39 条成员 + ModelBuilder 连锁 18 条。
+# 数字取自本树 ShimSurfaceCompletenessTest 的 ratchet 行原文，不手算、不折中：
+#   ratchet {extra.open=69, extra.total=288, missing.open=786, missing.total=1335}
+# 门禁 owner 明细：UNIM-114 234→225、UNIM-117 92→79、UNIM-119 384→356、UNIM-120 93→92、unassigned 39→34。
+# 6 条 EXTRA（方法真实存在、缺口表漏登记）按 intentional 登记，extra.open 75→69。

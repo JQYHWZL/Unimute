@@ -1,5 +1,6 @@
 package net.minecraftforge.items;
 
+import net.minecraft.class_1657;
 import net.minecraft.class_1799;
 
 /**
@@ -105,5 +106,23 @@ public class ItemHandlerHelper {
         class_1799 copy = itemStack.method_7972();
         copy.method_7939(size);
         return copy;
+    }
+
+    /**
+     * 按容器内容算出红石比较器应输出的信号强度。
+     *
+     * <p>读取容器容量给比较器的链路未接通，返回 {@code 0} 会让比较器把满容器判成空。
+     */
+    public static int calcRedstoneFromInventory(IItemHandler handler) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ItemHandlerHelper#calcRedstoneFromInventory：红石比较器读取容器容量的链路未接通，返回 0 会让比较器把满容器判成空");
+    }
+
+    /**
+     * 把一叠物品给予玩家（进背包或掉落在地上）。
+     *
+     * <p>玩家背包与物品给予链路未接通，静默返回会让模组以为物品已发放。
+     */
+    public static void giveItemToPlayer(class_1657 player, class_1799 stack) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ItemHandlerHelper#giveItemToPlayer：玩家背包与物品给予链路未接通，静默返回会让模组以为物品已发放");
     }
 }

@@ -217,4 +217,13 @@ public class NetworkRegistry {
             }
         }
     }
+
+    /**
+     * 上游表示「通道不存在」的哨兵通道数据，模组以身份比较判断对端是否装了某通道。
+     *
+     * <p>这里给一份真实构造的数据（命名空间 {@code forge}、名字 {@code absent}、版本空串、非必需），
+     * 身份稳定，可供 {@code ==} 比较；它不是 fake 值——比较语义完全一致。
+     */
+    public static final ServerStatusPing.ChannelData ABSENT =
+            new ServerStatusPing.ChannelData(new class_2960("forge", "absent"), "", false);
 }

@@ -448,6 +448,7 @@
     {"code": "TARGET_VERSION_UNKNOWN_LINE", "kind": "refusal", "category": "LOADER_DEFECT", "clause": "CLS-028", "zh_hint": "这件模组要的加载器编号属于一代加载器还不认识的版本线，这次没有装载；它不是模组写错了，是加载器的编号表还没补到那一代。"},
     {"code": "UI_ARBITRATION_SUMMARY_EMPTY", "kind": "crash", "zh_hint": "冲突裁决摘要是空的：这次没有任何一条结论被写下来", "detail": "加载器侧缺陷（写方没写）"},
     {"code": "UI_ARBITRATION_SUMMARY_UNREADABLE", "kind": "crash", "zh_hint": "启动时那份冲突裁决摘要读不出来（文件不在或读不动）", "detail": "环境（与加载报告读不出分开统计）"},
+    {"code": "UI_BRAND_PACK_UNWRITABLE", "kind": "crash", "zh_hint": "加载屏换皮包没写进游戏目录，这次用原版加载屏", "detail": "环境问题（游戏目录只读、文件被占用或磁盘满；游戏照常启动）"},
     {"code": "UI_BRAND_TITLE_FAILED", "kind": "gap", "category": "LOADER_DEBT", "clause": "-", "zh_hint": "窗口标题没能换成加载器的标题，游戏可以继续，你会看到游戏原来的标题。"},
     {"code": "UI_BRAND_TITLE_THREAD_UNPROVEN", "kind": "gap", "category": "LOADER_DEBT", "clause": "-", "zh_hint": "窗口标题的改动没有可验证的证据，游戏可以继续，只是标题可能还是原来的。"},
     {"code": "UI_BUTTON_BUILD_FAILED", "kind": "crash", "zh_hint": "标题屏按钮建不出来", "detail": "能力缺口（加载器侧债）"},

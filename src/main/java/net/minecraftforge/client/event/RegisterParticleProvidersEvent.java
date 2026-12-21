@@ -74,4 +74,13 @@ public class RegisterParticleProvidersEvent extends Event implements IModBusEven
     public Map<class_2396, Object> particleProviders() {
         return Map.copyOf(providers);
     }
+
+    /**
+     * 带粒子管理器构造。
+     *
+     * <p>本类的登记先收进 {@link #particleProviders()} 那张表，构造期用不到管理器，故委托给无参构造器。
+     */
+    public RegisterParticleProvidersEvent(net.minecraft.class_702 particleManager) {
+        this();
+    }
 }

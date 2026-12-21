@@ -236,11 +236,15 @@ class HostNamespaceOwnershipTest {
         return Collections.unmodifiableMap(probes);
     }
 
+    /**
+     * 库根只有一个定位点：{@link RealHostInputs#libraries()}。
+     *
+     * <p>此前这里另写了一份——只认环境变量、否则回落本机 {@code D:/Minecraft/meta/libraries}，
+     * 于是 {@code scripts/fetch-mojang-inputs.sh} 已经把整套库落到 {@code build/mojang-inputs/libraries}
+     * 之后，这三条用例仍然报「未验」。同一件事两处判据，必然一处先过期。
+     */
     private static Path librariesRoot() {
-        String override = System.getenv("UNIMUTE_MC_LIBRARIES");
-        return override == null || override.isBlank()
-                ? Path.of("D:/Minecraft/meta/libraries")
-                : Path.of(override);
+        return RealHostInputs.libraries();
     }
 
     /** 1.20.1 的三份真实坐标：brigadier / datafixerupper（serialization + datafixers）/ authlib。 */
@@ -271,8 +275,8 @@ class HostNamespaceOwnershipTest {
         if (!missing.isEmpty()) {
             org.junit.jupiter.api.Assumptions.assumeTrue(false,
                     "未验（不是通过）：缺少库 jar " + missing
-                    + "；来源 D:/Minecraft/meta/libraries 的 1.20.1 坐标（brigadier 1.1.8 / datafixerupper 6.0.8 / "
-                    + "authlib 4.0.43），或把 UNIMUTE_MC_LIBRARIES 指到本机 libraries 目录");
+                    + "；库根是 " + LIBRARIES_ROOT + "，由 `bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap`"
+                    + " 落盘（1.20.1 坐标：brigadier 1.1.8 / datafixerupper 6.0.8 / authlib 4.0.43）");
         }
     }
 

@@ -88,6 +88,33 @@ public class VariantBlockStateBuilder implements IGeneratedBlockState {
             Objects.requireNonNull(state, "state");
             return true;
         }
+
+        /**
+         * 返回这份 partial 描述当前选中的模型构建器。
+         *
+         * <p>方块状态生成本身未承载，返回 {@code null} 会让模型构建链在下游静默断掉。
+         */
+        public ConfiguredModel.Builder modelForState() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 PartialBlockstate#modelForState：方块状态生成本身未承载，返回 null 会让模型构建链在下游静默断掉");
+        }
+
+        /**
+         * 把一组模型设为这份 partial 描述的状态模型。
+         *
+         * <p>方块状态生成本身未承载，返回构建器会让模组以为模型已登记，实际没有输出端。
+         */
+        public VariantBlockStateBuilder setModels(ConfiguredModel[] models) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 PartialBlockstate#setModels：方块状态生成本身未承载，返回构建器会让模组以为模型已登记，实际没有输出端");
+        }
+
+        /**
+         * 钉住一个属性与取值，收窄这份 partial 描述。
+         *
+         * <p>本垫片不记录 partial 属性，返回 {@code this} 会让「钉住的属性」静默丢失，{@link #test} 恒真把每个状态都判成匹配。
+         */
+        public PartialBlockstate with(net.minecraft.class_2769<?> property, Comparable<?> value) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 PartialBlockstate#with：本垫片不记录 partial 属性，返回 this 会让「钉住的属性」静默丢失，test 恒真把每个状态都判成匹配");
+        }
     }
 
     /**

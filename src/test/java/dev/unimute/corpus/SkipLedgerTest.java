@@ -114,7 +114,17 @@ class SkipLedgerTest {
                     "src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java",
                     Kind.MIGRATION,
                     "未验（不是通过）",
-                    "库 jar 缺席时跳过；UNIMUTE_MC_LIBRARIES 在 CI 一定有（mc-inputs），该改成红"),
+                    "库 jar 缺席时跳过；库根已统一到 RealHostInputs.libraries()，CI 的 build 作业一定先跑 fetch-mojang-inputs.sh，该改成红"),
+            new Site(
+                    "src/test/java/dev/unimute/boot/EntryGameDirectoryJudgementTest.java",
+                    Kind.DECLARED_ABSENT,
+                    "只有 Windows 有「非法路径字符」这一档",
+                    "「路径写法非法」只在 Windows 上可构造（冒号等保留字符）；POSIX 上任何字节串都是合法文件名，这条判据在那个平台没有对应输入"),
+            new Site(
+                    "src/test/java/dev/unimute/boot/EntryChildProcessVerdictTest.java",
+                    Kind.DECLARED_ABSENT,
+                    "POSIX 命令行上没有可构造的非法路径字符",
+                    "同上：子进程判决里「非法 --gameDir」这一档的输入只在 Windows 上存在"),
             new Site(
                     "src/test/java/dev/unimute/host/SignatureMappingTest.java",
                     Kind.DECLARED_ABSENT,
