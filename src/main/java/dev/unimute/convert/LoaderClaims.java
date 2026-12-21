@@ -108,12 +108,18 @@ public final class LoaderClaims {
     private static final Prompt.LoaderAsker NO_ASKER = prompt -> Optional.empty();
 
     /**
-     * 不接收诊断行的输出通道：只给「只读 {@link Selection}、不看自证行」的便捷入口（用例/探针）用。
+     * 便捷入口（不带 sink 的重载）的默认输出通道：写到调用时刻的 {@code System.out}。
      *
-     * <p>产品路径<b>必须</b>传真实通道（{@code HostJournal.out()::println}）：身份自证行与
-     * {@code LINE_ROUTED} 改判行要出现在启动日志里，静默丢弃等于「这件到底判过没有」在生产日志里无答案。
+     * <p><b>为什么默认还是 {@code System.out} 而不是丢弃</b>：既有冻结用例
+     * {@code adapt/identity/ForgeLineIdentityTests} 用 {@code System.setOut} 捕获身份行来断言它「真的印了」——
+     * 默认丢弃会让那条冻结用例变红，而层线程不许改冻结测试。这里用 lambda 而不是方法引用
+     * {@code System.out::println}：方法引用会在类初始化时把 {@code System.out} 求值绑定成那一刻的流，
+     * 用例随后 {@code System.setOut} 就捕获不到；lambda 每次调用现读 {@code System.out}，才跟得上替换。
+     *
+     * <p><b>产品路径不靠这条默认值</b>：{@code LoaderPipeline} 显式传 {@code HostJournal.out()::println}
+     * （启动时 seal 过的流），模组 {@code System.setOut} 劫不走身份行与 {@code LINE_ROUTED} 改判行。
      */
-    private static final Consumer<String> NO_OUT = line -> {};
+    private static final Consumer<String> DEFAULT_OUT = line -> System.out.println(line);
 
     /**
      * 完全平票时的固定序：<b>兜底，不是判据</b>。
@@ -462,7 +468,7 @@ public final class LoaderClaims {
 
     /** 只读制品自身：没有实例证据时走证据级（第二级）。 */
     public static Selection select(SourceJar jar) throws IOException {
-        return select(jar, InstanceEvidence.unknown(), ClassificationCache.empty(), NO_ASKER, NO_OUT);
+        return select(jar, InstanceEvidence.unknown(), ClassificationCache.empty(), NO_ASKER, DEFAULT_OUT);
     }
 
     /**
@@ -475,24 +481,30 @@ public final class LoaderClaims {
 
     /** 带实例证据：第一级只筛不造，筛不出来就落到证据级。 */
     public static Selection select(SourceJar jar, InstanceEvidence instance) throws IOException {
-        return select(jar, instance, ClassificationCache.empty(), NO_ASKER, NO_OUT);
+        return select(jar, instance, ClassificationCache.empty(), NO_ASKER, DEFAULT_OUT);
     }
 
     /** 带实例证据与本地缓存；缓存命中直接采用，不再问玩家。 */
     public static Selection select(SourceJar jar, InstanceEvidence instance, ClassificationCache cache)
             throws IOException {
-        return select(jar, instance, cache, NO_ASKER, NO_OUT);
+        return select(jar, instance, cache, NO_ASKER, DEFAULT_OUT);
     }
 
-    /** 带实例证据、本地缓存与输出通道（{@code NestedModules} 逐层判定时用这条）。 */
-    public static Selection select(
+    /**
+     * 带实例证据、本地缓存与输出通道（{@code NestedModules} 逐层判定时用这条）。
+     *
+     * <p>名字用 {@code selectWithSink} 而不是再压一个四参 {@code select}：四参 {@code select} 已有
+     * {@link Prompt.LoaderAsker} 那一版，两个都以「一个函数」收参数，隐式类型的 lambda 实参在重载解析时
+     * 两边都收（lambda 体不参与适用性判定），既有调用点会一并变成「引用不明确」。分开名字，两个入口都不歧义。
+     */
+    public static Selection selectWithSink(
             SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Consumer<String> out)
             throws IOException {
         return select(jar, instance, cache, NO_ASKER, out);
     }
 
     /**
-     * 带问人通道、不接诊断输出的便捷入口：诊断行走 {@link #NO_OUT}。
+     * 带问人通道、不接诊断输出的便捷入口：诊断行走默认通道 {@link #DEFAULT_OUT}。
      *
      * <p>保留这条是为了不让「接上输出通道」变成一次破坏性改签名——既有调用点（用 {@link Prompt.LoaderAsker}
      * 传问人回调的用例与界面）仍按原四参形态调用，不必被迫改。
@@ -500,7 +512,7 @@ public final class LoaderClaims {
     public static Selection select(
             SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Prompt.LoaderAsker asker)
             throws IOException {
-        return select(jar, instance, cache, asker, NO_OUT);
+        return select(jar, instance, cache, asker, DEFAULT_OUT);
     }
 
     /**
