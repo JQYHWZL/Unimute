@@ -631,6 +631,18 @@ public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfi
         LongValue(Builder parent, List<String> path, Supplier<Long> defaultSupplier, ValueSpec spec) {
             super(parent, path, defaultSupplier, spec);
         }
+
+        /**
+         * 上游 {@code LongValue#getRaw(Config, List, Supplier)}：协变返回 {@code Long} 的重写，
+         * 擦除后描述符就是 {@code (Config, List, Supplier)Long}（与 {@link IntValue}/{@link DoubleValue} 同形）。
+         *
+         * <p>本垫片与父类同一份取值逻辑（按路径取，缺席用默认值），直接转调
+         * {@link ConfigValue#getRaw(Config, List, Supplier)} 的父类实现，不另造一套语义。
+         */
+        @Override
+        protected Long getRaw(Config config, List<String> readPath, Supplier<Long> fallback) {
+            return super.getRaw(config, readPath, fallback);
+        }
     }
 
     /** 浮点值。 */
