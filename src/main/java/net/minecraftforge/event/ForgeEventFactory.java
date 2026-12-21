@@ -465,13 +465,21 @@ public class ForgeEventFactory {
         }
     }
 
-    /** 反射这一层失败时的唯一出口：带码 + 远端首帧，绝不退成「成员不存在」。 */
+    /**
+     * 反射这一层失败时的唯一出口：带码 + 原因原文 + 远端首帧，绝不退成「成员不存在」。
+     *
+     * <p>原因原文与首帧两样都要：原文说「为什么」（游戏自己的 getter 抛了什么），首帧说「在哪」。
+     * 只给首帧时，读日志的人知道位置却不知道原因，还得自己回去翻上游代码。
+     */
     private static IllegalStateException invokeFailed(Object target, String name, Throwable cause, Throwable wrapper) {
         StackTraceElement[] frames = cause == null ? new StackTraceElement[0] : cause.getStackTrace();
         String firstFrame = frames.length == 0 ? "（无栈帧）" : frames[0].toString();
+        String reason = cause == null
+                ? "（没有原始异常）"
+                : cause.getClass().getName() + ": " + cause.getMessage();
         return new IllegalStateException(
                 HostCodes.SHIM_PATCH_MEMBER_INVOKE + ": 反射取 " + target.getClass().getName() + "#" + name
-                        + " 取到了但调用失败，首帧=" + firstFrame
+                        + " 取到了但调用失败，原因=" + reason + "，首帧=" + firstFrame
                         + "。这不是「补丁成员不存在」（那一种返回 null 让调用方退回另一条路）",
                 wrapper == null ? cause : wrapper);
     }
