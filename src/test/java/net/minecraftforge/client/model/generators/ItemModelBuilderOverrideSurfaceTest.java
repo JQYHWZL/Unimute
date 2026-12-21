@@ -15,20 +15,20 @@ import org.junit.jupiter.api.Test;
 class ItemModelBuilderOverrideSurfaceTest {
 
     private static ItemModelBuilder newParent() {
-        return new ItemModelBuilder(new ModelFile.UncheckedModelFile(new class_2960("unimute", "probe_item")));
+        return new ItemModelBuilder(new ModelFile.UncheckedModelFile(new class_2960("unimute:probe_item")));
     }
 
     @Test
     void predicateReturnsTheSameOverrideBuilder() {
         ItemModelBuilder.OverrideBuilder builder = newParent().override();
-        assertSame(builder, builder.predicate(new class_2960("minecraft", "damage"), 0.5F),
+        assertSame(builder, builder.predicate(new class_2960("minecraft:damage"), 0.5F),
                 "上游 predicate(ResourceLocation,float) 返回自己（链式）");
     }
 
     @Test
     void modelReturnsTheSameOverrideBuilder() {
         ItemModelBuilder.OverrideBuilder builder = newParent().override();
-        assertSame(builder, builder.model(new ModelFile.UncheckedModelFile(new class_2960("unimute", "broken"))),
+        assertSame(builder, builder.model(new ModelFile.UncheckedModelFile(new class_2960("unimute:broken"))),
                 "上游 model(ModelFile) 返回自己（链式）");
     }
 
