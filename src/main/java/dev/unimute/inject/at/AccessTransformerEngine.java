@@ -43,17 +43,12 @@ import java.util.zip.ZipFile;
  */
 public final class AccessTransformerEngine {
 
-    /** 配置文件在制品里的位置（JiJ 嵌套 jar 各自同名的一份也算）。 */
-    private static final String CONFIG = "META-INF/accesstransformer.cfg";
-
-    /** 随加载器发布的 Forge widening 清单（classpath 资源）：一行一个文件名。 */
-    private static final String BUNDLED_INDEX = "dev/unimute/host/at/index.txt";
-
-    private static final String BUNDLED_DIR = "dev/unimute/host/at/";
-
-    private static final String NESTED_PREFIX = "META-INF/jarjar/";
-
-    private static final String JAR_SUFFIX = ".jar";
+    // 输入布局只有一处：dev.unimute.inject.at.AccessTransformerLayout（与 host.AccessTransformers 共用）。
+    private static final String CONFIG = AccessTransformerLayout.CONFIG;
+    private static final String BUNDLED_INDEX = AccessTransformerLayout.BUNDLED_INDEX;
+    private static final String BUNDLED_DIR = AccessTransformerLayout.BUNDLED_DIR;
+    private static final String NESTED_PREFIX = AccessTransformerLayout.NESTED_PREFIX;
+    private static final String JAR_SUFFIX = AccessTransformerLayout.JAR_SUFFIX;
 
     private static volatile AccessTransformerProgram program;
 

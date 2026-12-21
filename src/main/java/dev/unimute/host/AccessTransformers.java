@@ -74,18 +74,12 @@ final class AccessTransformers {
     static final String SOURCE_MISSING =
             dev.unimute.failure.CapabilityGapCodes.Code.ACCESS_TRANSFORMER_SOURCE_MISSING.code();
 
-    /** 配置文件在制品里的位置（JiJ 嵌套 jar 各自同名的一份也算）。 */
-    private static final String CONFIG = "META-INF/accesstransformer.cfg";
-
-    /** 随加载器发布的 AT 清单（{@code src/main/resources/} 下的资源）：一行一个文件名，{@code #} 开头是注释。 */
-    private static final String BUNDLED_INDEX = "dev/unimute/host/at/index.txt";
-
-    /** 那份清单里的文件名相对这个目录。 */
-    private static final String BUNDLED_DIR = "dev/unimute/host/at/";
-
-    private static final String NESTED_PREFIX = "META-INF/jarjar/";
-
-    private static final String JAR_SUFFIX = ".jar";
+    // 输入布局只有一处：dev.unimute.inject.at.AccessTransformerLayout（与注入引擎共用）。
+    private static final String CONFIG = dev.unimute.inject.at.AccessTransformerLayout.CONFIG;
+    private static final String BUNDLED_INDEX = dev.unimute.inject.at.AccessTransformerLayout.BUNDLED_INDEX;
+    private static final String BUNDLED_DIR = dev.unimute.inject.at.AccessTransformerLayout.BUNDLED_DIR;
+    private static final String NESTED_PREFIX = dev.unimute.inject.at.AccessTransformerLayout.NESTED_PREFIX;
+    private static final String JAR_SUFFIX = dev.unimute.inject.at.AccessTransformerLayout.JAR_SUFFIX;
 
     /**
      * 已翻译到 intermediary 的一条规则：成员名也是 intermediary（整类规则时 {@code member} 为空）。
