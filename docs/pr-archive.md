@@ -134,5 +134,10 @@ git fetch E:/CapyData/.capy/backups/unimute-20261221-1348.bundle 'refs/heads/<br
 | 其中 tip 是 `origin/main` 祖先 | 33（含 `main`） | 1（只剩 `main`） |
 | 删除的分支 | — | 32 |
 | 跳过（未证明/开着 PR） | — | 31 |
-| `origin/main` tip（历史未被重写） | `2d56889a14a41eb15fe2a4479d89ffb351b09cd5` | 本文件所在的提交，parent 仍是 `2d56889a1` |
+| `origin/main` tip | `2d56889a1`（开工时） | 本台账所在的提交（fast-forward，parent = `ed24ad7e8`） |
 | PR / issue / tag | 1305 / 3 / 0 | 一条未删（1305 PR、3 issue、0 tag 全在） |
+
+关于 `main` 的说明（避免误读上表）：本线程对 `main` 的改动**只有新增 `docs/pr-archive.md` 一个文件**，
+是一次 fast-forward push，没有 force-push、没有重写历史。其间 `main` 还前进了两次（`3af216720`、`ed24ad7e8`，
+都是别的线程的 handbook 文档提交），所以「今天的 `main` tip」不等于开工时那一条 —— 但那两条与本台账无关，
+本线程也没有改动它们。核对本线程那一笔：`git diff --stat ed24ad7e8 <台账提交>` → `docs/pr-archive.md | 138 +++...`。
