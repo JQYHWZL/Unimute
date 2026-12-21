@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.Opcodes;
@@ -105,6 +106,14 @@ public final class LoaderClaims {
 
     /** 没有交互能力时的问号（命令行/服务器）：不弹、不阻塞，直接按固定序）。 */
     private static final Prompt.LoaderAsker NO_ASKER = prompt -> Optional.empty();
+
+    /**
+     * 不接收诊断行的输出通道：只给「只读 {@link Selection}、不看自证行」的便捷入口（用例/探针）用。
+     *
+     * <p>产品路径<b>必须</b>传真实通道（{@code HostJournal.out()::println}）：身份自证行与
+     * {@code LINE_ROUTED} 改判行要出现在启动日志里，静默丢弃等于「这件到底判过没有」在生产日志里无答案。
+     */
+    private static final Consumer<String> NO_OUT = line -> {};
 
     /**
      * 完全平票时的固定序：<b>兜底，不是判据</b>。
@@ -247,11 +256,19 @@ public final class LoaderClaims {
     }
 
     /**
-     * 判定完成：按 {@code format} 这一种格式加载。
+     * 判定完成：这件制品属于 {@code format} 这一族。
      *
-     * @param hybrid 两侧都实质化且 modId 相同，我们只选了其中一种
-     * @param by     这个结论由哪一级给出
-     * @param basis  判定依据行：证据级、命中那个描述符的理由、实例来源
+     * <p><b>两个格式分量各管一件事，别混读</b>：{@code format} 是<b>声明</b>（描述符这一层判出的族），
+     * {@code effective} 是<b>实际装载线</b>（选适配器/转换器要走的那条）。二者只在 1.20.1 的 NeoForge 上分叉：
+     * 描述符是 {@code mods.toml}（声明只能判出 {@code forge}），字节里却有 {@code net/neoforged} 专有面，
+     * 于是装载改走 NeoForge 线。**凡是「选哪个适配器/转换器来装载」的调用点都必须读
+     * {@link #effectiveFormat()}；读 {@code format()} 只用于回答「作者声明的是什么」**。
+     *
+     * @param format    声明的格式（描述符层面的事实，不随路由变化）
+     * @param effective 实际装载线（= {@link #effectiveFormat()}，缺省等于 {@code format}）
+     * @param hybrid    两侧都实质化且 modId 相同，我们只选了其中一种
+     * @param by        这个结论由哪一级给出
+     * @param basis     判定依据行：证据级、命中那个描述符的理由、实例来源
      */
     public record Chosen(
             Format format,
@@ -276,13 +293,16 @@ public final class LoaderClaims {
         }
 
         /**
-         * 这一次**实际由哪条适配线装载**。公共路径（{@code NestedModules} / {@code LoaderPipeline}）只读它。
+         * 这一次**实际由哪条适配线装载**——所有「选哪个适配器/转换器」的调用点都读它。
          *
          * <p>与 {@link #format()} 的区别就是 1.20.1 的 NeoForge：描述符是 {@code META-INF/mods.toml}
          * （格式声明这一层只能判出 {@code forge}），但字节里有 {@code net/neoforged} 的专有面，
          * 于是**装载**走 NeoForge 线。两个值都留着：声明是事实，路由是判定。
+         *
+         * <p>为什么不能拿 {@link #format()} 顶上：拿声明去选转换器，一件被路由到 NeoForge 的 Forge 件就会
+         * 走 Forge 适配器——那是已知的误拒形态。{@code effective} 缺省等于 {@code format}，所以只有真正
+         * 被路由的件两个值才不同。
          */
-        /** 实际装载用的格式（= {@link #effective()}）。 */
         public Format effectiveFormat() {
             return effective;
         }
@@ -442,18 +462,45 @@ public final class LoaderClaims {
 
     /** 只读制品自身：没有实例证据时走证据级（第二级）。 */
     public static Selection select(SourceJar jar) throws IOException {
-        return select(jar, InstanceEvidence.unknown(), ClassificationCache.empty(), NO_ASKER);
+        return select(jar, InstanceEvidence.unknown(), ClassificationCache.empty(), NO_ASKER, NO_OUT);
+    }
+
+    /**
+     * 带输出通道：身份自证行与 {@code LINE_ROUTED} 改判行交给调用方，{@code LoaderClaims} 自己不碰
+     * {@code System.out}。产品路径用这条（{@code HostJournal.out()::println}）。
+     */
+    public static Selection select(SourceJar jar, Consumer<String> out) throws IOException {
+        return select(jar, InstanceEvidence.unknown(), ClassificationCache.empty(), NO_ASKER, out);
     }
 
     /** 带实例证据：第一级只筛不造，筛不出来就落到证据级。 */
     public static Selection select(SourceJar jar, InstanceEvidence instance) throws IOException {
-        return select(jar, instance, ClassificationCache.empty(), NO_ASKER);
+        return select(jar, instance, ClassificationCache.empty(), NO_ASKER, NO_OUT);
     }
 
     /** 带实例证据与本地缓存；缓存命中直接采用，不再问玩家。 */
     public static Selection select(SourceJar jar, InstanceEvidence instance, ClassificationCache cache)
             throws IOException {
-        return select(jar, instance, cache, NO_ASKER);
+        return select(jar, instance, cache, NO_ASKER, NO_OUT);
+    }
+
+    /** 带实例证据、本地缓存与输出通道（{@code NestedModules} 逐层判定时用这条）。 */
+    public static Selection select(
+            SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Consumer<String> out)
+            throws IOException {
+        return select(jar, instance, cache, NO_ASKER, out);
+    }
+
+    /**
+     * 带问人通道、不接诊断输出的便捷入口：诊断行走 {@link #NO_OUT}。
+     *
+     * <p>保留这条是为了不让「接上输出通道」变成一次破坏性改签名——既有调用点（用 {@link Prompt.LoaderAsker}
+     * 传问人回调的用例与界面）仍按原四参形态调用，不必被迫改。
+     */
+    public static Selection select(
+            SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Prompt.LoaderAsker asker)
+            throws IOException {
+        return select(jar, instance, cache, asker, NO_OUT);
     }
 
     /**
@@ -464,15 +511,19 @@ public final class LoaderClaims {
      *
      * <p>每一次有结论的判定都写进 {@code cache}（含来源与证据级），这样同一件制品下次是零成本，
      * 而玩家点的答案不会被后来的自动判定覆盖。
+     *
+     * <p>诊断行（身份自证行、{@code LINE_ROUTED} 改判行）只交给调用方给的 {@code out}——不写
+     * {@code System.out}：那条流在模组加载后可能被 {@code System.setOut} 替换，也从不进用例的收集列表。
      */
     public static Selection select(
-            SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Prompt.LoaderAsker asker)
+            SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Prompt.LoaderAsker asker,
+            Consumer<String> out)
             throws IOException {
         // 整段判定都在这一个 guard 里：读描述符的入口不止 `claims()`（编号串要读 version、mixin 配置要读 JSON、
         // 确认界面要读展示字段），逐个 catch 就会漏——漏掉的那个把解析异常冒到顶层，同一件坏制品在判定期被
         // 折成 `INTERNAL_DEFECT`（「加载器自身崩溃」），与转换期的 `MOD_METADATA_UNREADABLE`（模组缺陷）相反。
         try {
-            return decide(jar, instance, cache, asker);
+            return decide(jar, instance, cache, asker, out);
         } catch (UnreadableDescriptorException unreadable) {
             // 拒绝记录就在 catch 里造：这是「判不了」的第三种结局，但它有明确归属（模组缺陷）。
             return new Unreadable(unreadable.format, unreadable.descriptor, unreadable.getMessage(),
@@ -499,7 +550,8 @@ public final class LoaderClaims {
 
     /** `select` 的实体：任何一处读描述符失败都以 {@link UnreadableDescriptorException} 出去，由 `select` 统一折成拒绝。 */
     private static Selection decide(
-            SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Prompt.LoaderAsker asker)
+            SourceJar jar, InstanceEvidence instance, ClassificationCache cache, Prompt.LoaderAsker asker,
+            Consumer<String> out)
             throws IOException {
         List<Claim> claims = claims(jar);
         java.util.Optional<NotAMod.Basis> notAMod = notAModBasis(jar, claims);
@@ -536,7 +588,7 @@ public final class LoaderClaims {
                 .orElseGet(() -> evidenceDecision(candidates, jar, cache, asker, notes, tag));
         cache.record(jar.sha256(), decision.format(), decision.by().name(), levelOf(candidates, decision.format()),
                 descriptors(substantive));
-        return withIdentity(jar, chosen(claims, substantive, candidates, decision, notes));
+        return withIdentity(jar, chosen(claims, substantive, candidates, decision, notes), out);
     }
 
     /**
@@ -544,17 +596,20 @@ public final class LoaderClaims {
      * 「按 Forge 线装载」与「这件是 Forge 还是 NeoForge」是两个问题，第二个此前在生产路径上没人回答过
      * （{@code adapt/identity/ForgeLineIdentity} 零调用，见 {@code docs/known-gaps.md} 的 G-18）。
      *
-     * <p><b>为什么印到 stdout 而不是塞进 {@link Chosen#notes()}</b>：notes 是启动摘要那一栏
-     * （{@code LoaderMain} 逐行印 {@code format …}），而它的**条数**是既有冻结用例断言过的形态
-     * （{@code LoaderClaimsTest#fabricStubIsIgnoredWhenForgeSideIsSubstantiated} 断言恰好两行）。
-     * 「多一份声明带一行桩结论」这件事与身份判定无关，往那一栏塞第三行会把两条互不相干的判据拧在一起。
-     * 所以身份行走它自己的自证通道（与 {@code srg-mapping maps-source=…}、{@code native …} 同一形态：
-     * 一行一条、按前缀可 grep），启动日志里因此能回答「这一件到底判过没有」。
+     * <p><b>为什么走调用方的 {@code out} 而不是 {@link Chosen#notes()}，也不写 {@code System.out}</b>：
+     * notes 是启动摘要那一栏（{@code LoaderMain} 逐行印 {@code format …}），而它的**条数**是既有冻结用例
+     * 断言过的形态（{@code LoaderClaimsTest#fabricStubIsIgnoredWhenForgeSideIsSubstantiated} 断言恰好两行）——
+     * 往那一栏塞第三行会把两条互不相干的判据拧在一起。而 {@code System.out} 是一个可被模组
+     * （{@code System.setOut}）替换的静态字段，也从不进用例的收集列表：写成 {@code System.out} 会让这一行在
+     * 生产里可被劫持、在夹具里根本看不见。所以身份行走<b>调用方给的通道</b>
+     * （{@code HostJournal.out()::println} 或夹具的 {@code List::add}），与 {@code srg-mapping maps-source=…}、
+     * {@code native …} 同一形态：一行一条、按前缀可 grep，启动日志与用例都能回答「这一件到底判过没有」。
      *
      * <p>Fabric 件不走这一路：{@code family=forge-line} 对它没有意义，给它印一行身份等于把两族混成一个数。
      * 不是 {@link Chosen}（冲突 / 跳过 / 判不了）的件也不走：那些结局的摘要行已经说明了它们为什么没有格式。
      */
-    private static Selection withIdentity(SourceJar jar, Selection selection) throws IOException {
+    private static Selection withIdentity(SourceJar jar, Selection selection, Consumer<String> out)
+            throws IOException {
         if (!(selection instanceof Chosen chosen) || chosen.format() == Format.FABRIC) {
             return selection;
         }
@@ -563,16 +618,16 @@ public final class LoaderClaims {
                 annotatedClasses(jar, NEOFORGE_MOD_ANNOTATION).size(),
                 countReferences(jar, NEOFORGE_API_PACKAGE),
                 countReferences(jar, FORGE_API_PACKAGE)));
-        System.out.println(judgement.line(jar.fileName()));
+        out.accept(judgement.line(jar.fileName()));
         if (judgement.emitsGapCode()) {
-            System.out.println(judgement.gapLine(jar.fileName()));
+            out.accept(judgement.gapLine(jar.fileName()));
         }
         Format effective = route(chosen.format(), judgement);
         if (effective == chosen.format()) {
             return chosen;
         }
         // 改判必须留痕：一行、可 grep、可复算（判据名与三条读数都在 judgement.line 里，这一行只写结论与依据）。
-        System.out.println("LINE_ROUTED artifact=" + jar.fileName()
+        out.accept("LINE_ROUTED artifact=" + jar.fileName()
                 + " declared=" + chosen.format().label()
                 + " routed=" + effective.label()
                 + " cue=" + judgement.decisive().label()

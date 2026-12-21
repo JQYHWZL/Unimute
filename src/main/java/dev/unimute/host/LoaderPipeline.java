@@ -1518,7 +1518,7 @@ public final class LoaderPipeline {
         try {
         // 来源格式按「描述符有没有被 jar 里的代码实质化」判，不按描述符份数判：
         // 数份数会把作者故意放的桩（journeymap 的 fabric.mod.json 只有一个 preLaunch）判成冲突。
-        switch (LoaderClaims.select(jar)) {
+        switch (LoaderClaims.select(jar, HostJournal.out()::println)) {
             case LoaderClaims.Ambiguous ambiguous -> {
                 // 前两级判不出来时问一次人：用户的选择优先于前两级，并且记进 formatNotes。
                 // 问不出（命令行 / 无人值守 / 用户取消）才按现状拒——不许阻塞、不许每件都问。
@@ -1663,7 +1663,7 @@ public final class LoaderPipeline {
         if (!(converted instanceof Stage.Converted convertedStage)) {
             throw new IllegalStateException("单制品转换只能返回 Converted 或 Refused，实际 " + converted);
         }
-        NestedModules.Result nested = NestedModules.collect(path, adapters);
+        NestedModules.Result nested = NestedModules.collect(path, adapters, HostJournal.out()::println);
         if (nested instanceof NestedModules.Result.Refused refused) {
             return new Stage.Refused(List.of(refused.refusal()));
         }
