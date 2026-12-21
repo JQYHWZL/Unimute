@@ -833,9 +833,59 @@ public final class UnimuteEntry {
         }
     }
 
-    /** 主菜单左下角要显示的版本串：前缀是我们自己的名字，括注原版版本。 */
+    /**
+     * 命令行里的 {@code --version}：与 {@code --gameDir} 同一套三态，判据同样只有一处。
+     *
+     * <p>两种「没有值」要分得开：开关缺席（读到的就是哨兵 {@value #ABSENT}）与开关在、值却留空——
+     * 那是两件事。但它们对外的呈现都<b>不许是哨兵</b>：{@code <absent>} 曾经顺着
+     * {@link #versionString(String[])} 落进窗口标题与品牌串
+     * （{@code Unimute 0.1.0-beta1 (<absent>) - 55a81f89}），把一条内部标记当成了版本号给玩家看。
+     */
+    sealed interface McVersion {
+
+        /** 命令行给了版本号。 */
+        record Given(String value) implements McVersion {}
+
+        /** 命令行没有这个开关：哨兵只在这里当<b>标记</b>，不出本类。 */
+        record Absent(String value) implements McVersion {}
+
+        /** 开关在，值却是空的：与缺席是两件事，证据行里要分得开。 */
+        record Blank(String value) implements McVersion {}
+
+        /** 给人看的取值：三种结局各说各的，**哨兵不进人看的字符串**。 */
+        default String human() {
+            return switch (this) {
+                case Given given -> given.value();
+                case Absent absent -> "absent";
+                case Blank blank -> "blank";
+            };
+        }
+    }
+
+    /** {@code --version} 的唯一判据点：不打印、不抛、不把人看的串交给哨兵。 */
+    static McVersion mcVersionOf(String[] args) {
+        String value = valueAfter(args, "--version");
+        if (ABSENT.equals(value)) {
+            return new McVersion.Absent(value);
+        }
+        if (value.isBlank()) {
+            return new McVersion.Blank(value);
+        }
+        return new McVersion.Given(value);
+    }
+
+    /**
+     * 主菜单左下角要显示的版本串：前缀是我们自己的名字，括注原版版本。
+     *
+     * <p>原版版本只在命令行真的给了时才进这一串；没给（或缺空）时括注里写 {@link BuildStamp#UNKNOWN}——
+     * 一个玩家读得懂的词，而不是 {@code <absent>} 这种内部哨兵。
+     */
     static String versionString(String[] args) {
-        return versionString(valueAfter(args, "--version"));
+        return switch (mcVersionOf(args)) {
+            case McVersion.Given given -> versionString(given.value());
+            case McVersion.Absent absent -> versionString(BuildStamp.UNKNOWN);
+            case McVersion.Blank blank -> versionString(BuildStamp.UNKNOWN);
+        };
     }
 
     /**
@@ -935,11 +985,16 @@ public final class UnimuteEntry {
         System.out.println("UNIMUTE_ENTRY natives=" + System.getProperty("java.library.path"));
         System.out.println("UNIMUTE_ENTRY bootModules=" + ModuleLayer.boot().modules().size());
         System.out.println("UNIMUTE_ENTRY passThroughArguments=" + passThrough.size());
-        System.out.println("UNIMUTE_ENTRY launchTarget=" + valueAfter(passThrough, "--launchTarget")
-                + " version=" + valueAfter(passThrough, "--version")
-                + " gameDir=" + valueAfter(passThrough, "--gameDir")
-                + " username=" + valueAfter(passThrough, "--username")
+        System.out.println("UNIMUTE_ENTRY launchTarget=" + humanValue(valueAfter(passThrough, "--launchTarget"))
+                + " version=" + mcVersionOf(args).human()
+                + " gameDir=" + humanValue(valueAfter(passThrough, "--gameDir"))
+                + " username=" + humanValue(valueAfter(passThrough, "--username"))
                 + " strict=" + strict.enabled() + " source=" + strict.source());
+    }
+
+    /** 人看的值：哨兵换成 {@code absent} 这个词，其余原样——同一形态不只出现在版本那一格。 */
+    static String humanValue(String value) {
+        return ABSENT.equals(value) ? "absent" : value;
     }
 
     /** 实参数组版本：入口拿到的是 {@code String[]}，这一层只是把它转成列表视图。 */
