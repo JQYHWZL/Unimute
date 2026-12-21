@@ -5,7 +5,6 @@
 # columns: kind	class	class.upstream	aspect	ours	upstream	refs	refs_source	disposition	code	owner	criterion	reason
 # disposition: fill (工作队列：我们比上游严 / 上游接口缺 / 父类不同) | intentional (我们更宽，仅记录)
 # refs: 45 件 1.20.1 语料里出现过这个类的制品数（owner/descriptor/hierarchy 取最强一档）
-CLASS-SHAPE	cpw/mods/modlauncher/Environment	cpw/mods/modlauncher/Environment	implements	not implemented	cpw.mods.modlauncher.api.IEnvironment	0	-	fill	SHIM_CLASS_INTERFACE_ABSENT	unassigned	与上游声明对齐后删掉本行	上游该接口我们没声明：模组 instanceof/强转会落空，按接口注册的实现也拿不到
 CLASS-SHAPE	cpw/mods/modlauncher/TransformerAuditTrail	cpw/mods/modlauncher/TransformerAuditTrail	implements	not implemented	cpw.mods.modlauncher.api.ITransformerAuditTrail	0	-	fill	SHIM_CLASS_INTERFACE_ABSENT	unassigned	与上游声明对齐后删掉本行	上游该接口我们没声明：模组 instanceof/强转会落空，按接口注册的实现也拿不到
 CLASS-SHAPE	net/minecraftforge/client/event/EntityRenderersEvent	net/minecraftforge/client/event/EntityRenderersEvent	abstract	not abstract	abstract	0	-	intentional	SHIM_CLASS_SHAPE_LOOSER	unassigned	与上游声明对齐后删掉本行	上游 abstract、我们具体：更宽，模组 new 到的是我们的实现而不是编译失败
 CLASS-SHAPE	net/minecraftforge/client/event/RenderGuiEvent	net/minecraftforge/client/event/RenderGuiEvent	abstract	not abstract	abstract	0	-	intentional	SHIM_CLASS_SHAPE_LOOSER	unassigned	与上游声明对齐后删掉本行	上游 abstract、我们具体：更宽，模组 new 到的是我们的实现而不是编译失败

@@ -1930,7 +1930,6 @@ CLASS	cpw/mods/modlauncher/TransformingClassLoaderBuilder	cpw/mods/modlauncher/T
 CLASS	cpw/mods/modlauncher/VoteDeadlockException	cpw/mods/modlauncher/VoteDeadlockException				0	-	absent-class	SHIM_CLASS_NOT_PROVIDED	unassigned	下一轮「按包补垫片类」单独处理，本表只登记	上游有该类型、我们没有：模组链接到它会 NoClassDefFoundError
 CLASS	cpw/mods/modlauncher/VoteRejectedException	cpw/mods/modlauncher/VoteRejectedException				0	-	absent-class	SHIM_CLASS_NOT_PROVIDED	unassigned	下一轮「按包补垫片类」单独处理，本表只登记	上游有该类型、我们没有：模组链接到它会 NoClassDefFoundError
 CLASS	cpw/mods/modlauncher/VotingContext	cpw/mods/modlauncher/VotingContext				0	-	absent-class	SHIM_CLASS_NOT_PROVIDED	unassigned	下一轮「按包补垫片类」单独处理，本表只登记	上游有该类型、我们没有：模组链接到它会 NoClassDefFoundError
-CLASS	cpw/mods/modlauncher/api/IEnvironment	cpw/mods/modlauncher/api/IEnvironment				0	-	absent-class	SHIM_CLASS_NOT_PROVIDED	unassigned	下一轮「按包补垫片类」单独处理，本表只登记	上游有该类型、我们没有：模组链接到它会 NoClassDefFoundError
 CLASS	cpw/mods/modlauncher/api/IEnvironment$Keys	cpw/mods/modlauncher/api/IEnvironment$Keys				0	-	absent-class	SHIM_CLASS_NOT_PROVIDED	unassigned	下一轮「按包补垫片类」单独处理，本表只登记	上游有该类型、我们没有：模组链接到它会 NoClassDefFoundError
 CLASS	cpw/mods/modlauncher/api/ITransformationService	cpw/mods/modlauncher/api/ITransformationService				0	-	absent-class	SHIM_CLASS_NOT_PROVIDED	unassigned	下一轮「按包补垫片类」单独处理，本表只登记	上游有该类型、我们没有：模组链接到它会 NoClassDefFoundError
 CLASS	cpw/mods/modlauncher/api/ITransformationService$OptionResult	cpw/mods/modlauncher/api/ITransformationService$OptionResult				0	-	absent-class	SHIM_CLASS_NOT_PROVIDED	unassigned	下一轮「按包补垫片类」单独处理，本表只登记	上游有该类型、我们没有：模组链接到它会 NoClassDefFoundError
