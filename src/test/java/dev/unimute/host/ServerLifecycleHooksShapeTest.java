@@ -32,8 +32,11 @@ class ServerLifecycleHooksShapeTest {
     @Test
     void getCurrentServerAnswersTheCorpusDescriptor() throws IOException {
         Shape shape = Shape.read(INTERNAL);
-        assertTrue(shape.isPublic() && shape.isFinal() && !shape.isInterface(),
-                "上游是 public final class");
+        // 上游是 {@code public class}（ACC_FINAL 不置位）——forge 1.20.1-47.4.28 universal jar 的
+        // {@code javap -v ServerLifecycleHooks} 原文 access=33（PUBLIC|SUPER），模组会 {@code extends} 它。
+        // 本类此前多了一个 {@code final}，模组一继承就 VerifyError；这条断言原先钉的正是那个错值。
+        assertTrue(shape.isPublic() && !shape.isFinal() && !shape.isInterface(),
+                "上游是 public class（不是 final）：模组 extends 它会 VerifyError");
         assertTrue(shape.methods.contains("getCurrentServer()" + SERVER_DESC),
                 "getCurrentServer 的描述符必须是 ()" + SERVER_DESC + "，实际: " + shape.methods);
         assertTrue(shape.hasStaticFieldOfType("currentServer", SERVER_DESC),

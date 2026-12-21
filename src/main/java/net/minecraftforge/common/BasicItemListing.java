@@ -31,7 +31,7 @@ import net.minecraft.class_1914;
  *
  * <p><b>没实现</b>：无。
  */
-public class BasicItemListing {
+public class BasicItemListing implements net.minecraft.class_3853.class_1652 {
 
     protected final class_1799 price;
 
@@ -99,6 +99,7 @@ public class BasicItemListing {
      * 每次被问都造**一条新的**报价——原版的 {@code MerchantOffer} 有「已交易次数」状态，
      * 复用同一个实例会让两位玩家共享同一份交易记录。
      */
+    @Override
     public class_1914 method_7246(net.minecraft.class_1297 trader, net.minecraft.class_5819 random) {
         if (price2.method_7960()) {
             return new class_1914(price.method_7972(), forSale.method_7972(), maxTrades, xp, priceMult);

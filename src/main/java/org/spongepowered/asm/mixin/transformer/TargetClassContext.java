@@ -12,7 +12,7 @@ import org.objectweb.asm.tree.ClassNode;
  * 用自己的 IR，不复刻这套上下文，所以这里只声明构造即抛的类型身份——模组真去调成员会得到
  * {@code NoSuchMethodError}（链接期），不是编出来的假值。
  */
-public class TargetClassContext {
+public class TargetClassContext extends ClassContext implements org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext {
 
     public TargetClassContext() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 TargetClassContext："
@@ -20,8 +20,20 @@ public class TargetClassContext {
     }
 
     /** 上游: 目标类的结构索引。未实现（见类注释）。 */
+    @Override
     public ClassNode getClassNode() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 TargetClassContext#getClassNode：见类注释");
+    }
+
+    /**
+     * 上游: 目标类的结构索引（{@code ITargetClassContext#getClassInfo}）。
+     *
+     * <p>本类连实例都造不出来（构造器即抛），这个方法在运行期不可达；它仍然声明，是因为
+     * {@code ITargetClassContext} 要求它，而模组会把本类实例强转成那个接口再调它。
+     */
+    @Override
+    public org.spongepowered.asm.mixin.transformer.ClassInfo getClassInfo() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 TargetClassContext#getClassInfo：见类注释");
     }
 
     /** 上游: 目标类的内部名。未实现（见类注释）。 */

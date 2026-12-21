@@ -117,7 +117,7 @@ public class PacketDistributor<T> {
      * {@code Consumer<Packet<?>>}，{@code send} 就调它——那是模组自己的连接路径；我们那九个静态目标没有
      * 连接层可用，{@code send} 按能力缺口带码拒绝（{@code NETWORK_TRANSPORT_UNSUPPORTED}）。
      */
-    public static final class PacketTarget {
+    public static class PacketTarget {
 
         private final NetworkDirection direction;
 

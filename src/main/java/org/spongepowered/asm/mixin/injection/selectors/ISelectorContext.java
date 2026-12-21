@@ -20,4 +20,16 @@ public interface ISelectorContext {
 
     /** 上游: 当前方法节点（上游返回 {@code Object}，实现类是 ASM 的 MethodNode）。 */
     Object getMethod();
+
+    /** 上游: 当前注解的句柄形态（没有注解时实现方给 {@code null}）。 */
+    org.spongepowered.asm.util.asm.IAnnotationHandle getAnnotation();
+
+    /** 上游: 选择器所在的那条注解（这一层常常没有，实现方给 {@code null}）。 */
+    org.spongepowered.asm.util.asm.IAnnotationHandle getSelectorAnnotation();
+
+    /** 上游: 选择器坐标（{@code leaf} 决定要不要末段）。没有坐标时实现方给 {@code null}。 */
+    String getSelectorCoordinate(boolean leaf);
+
+    /** 上游: 把一条引用按当前 mixin 的 refmap 重映射。 */
+    String remap(String reference);
 }

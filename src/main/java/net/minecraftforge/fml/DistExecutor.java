@@ -147,11 +147,11 @@ public final class DistExecutor {
     public interface SafeReferent {}
 
     /** 上游的「安全可运行体」。 */
-    public interface SafeRunnable extends SafeReferent, Runnable {}
+    public interface SafeRunnable extends SafeReferent, Runnable, java.io.Serializable {}
 
     /** 上游的「安全可调用体」。 */
-    public interface SafeCallable<T> extends SafeReferent, Callable<T> {}
+    public interface SafeCallable<T> extends SafeReferent, Callable<T>, java.io.Serializable {}
 
     /** 上游的「安全供应者」。 */
-    public interface SafeSupplier<T> extends SafeReferent, Supplier<T> {}
+    public interface SafeSupplier<T> extends SafeReferent, Supplier<T>, java.io.Serializable {}
 }

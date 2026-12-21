@@ -20,7 +20,7 @@ import net.minecraft.class_2540;
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
-public final class IndexedMessageCodec {
+public class IndexedMessageCodec {
 
     public IndexedMessageCodec() {}
 
@@ -28,7 +28,7 @@ public final class IndexedMessageCodec {
      * 一条已登记的消息。上游是包内可见的；我们声明成 {@code public}——返回值类型是公开 API 的一部分，
      * 包内可见会让「模组把它赋给一个可推断的变量」在链接期变成 {@code IllegalAccessError}。
      */
-    public static final class MessageHandler<MSG> {
+    public static class MessageHandler<MSG> {
 
         private final int index;
 

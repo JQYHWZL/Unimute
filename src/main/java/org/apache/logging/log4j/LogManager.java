@@ -64,7 +64,7 @@ import org.apache.logging.log4j.message.StringFormattedMessage;
  * {@value #FALLBACK_LOGGER_NAME}——这个兜底**写在日志器名里**，不会静默改变任何行为，只是让这一类调用
  * 在日志里可辨认。
  */
-public final class LogManager {
+public class LogManager {
 
     /** 上游同名字段：指定 {@code LoggerContextFactory} 实现的系统属性名。我们只有一种上下文，读它不影响行为。 */
     public static final String FACTORY_PROPERTY_NAME = "log4j2.loggerContextFactory";

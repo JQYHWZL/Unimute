@@ -25,6 +25,17 @@ set -uo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO"
+
+# 同一个转换还要给**本机 python** 用（`fqn-collision.py` / `render-refusal-codes.py`）：它也是原生进程，
+# `/c/…` 到了它手里被读成 `C:\c\…`（实测 `can't open file 'C:\c\Users\…'`）。有 `cygpath` 就用它，
+# Linux/CI 上没有它，原样透传。**一次性套一层**：已是原生形态的变量不要再套。
+#
+# `unzip` / `sha256sum` 的入参**不套**：它们是 MSYS 程序，`/c/…` 就是它们的原生形态（闸门
+# `tools/lint` 的 NATIVE-TOOL-PATH 也因此只认 jar/java/javap/powershell/cmd）。把 `sha256sum` 硬转成
+# `C:\…` 还会让 coreutils 按「文件名含特殊字符」给整行加 `\` 前缀，`cut -d' ' -f1` 拿到 `\7aefb124…`，
+# 报出来是 donor-pin-mismatch，看上去像 jar 字节不对。**不要**为了「字面全转」去给 `sha256sum` 加
+# `--zero` 抹掉那个转义：能跑通且判据不吃假，比字面整齐重要（2026-12-21 主导者裁定）。
+NT() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 OUT=${1:-$REPO/build/loader-dist}
 [ "$OUT" = "--out" ] && OUT=$REPO/build/loader-dist
 
@@ -333,17 +344,23 @@ SURFACE_LOADER=$(basename "$SURFACE" | sed -n 's/^forge-\([0-9][0-9.]*\)-surface
 [ -n "$SURFACE_LOADER" ] || fail "surface-caliber" "从 $(basename "$SURFACE") 里取不到 loader 版本号（文件名形态变了？）"
 
 BUNDLE_STAGE=$(mktemp -d 2>/dev/null) || fail "tables-stage" "建不出表打包暂存目录（mktemp -d 失败）"
-# 交给原生 `java` 的两段路径先换形态（`cygpath` 不在时原样，CI 的 Linux 上本来就是原生形态）。
+# 交给原生 `java` 的路径先换形态（`cygpath` 不在时原样，CI 的 Linux 上本来就是原生形态）。
+# 换的是**这一次调用的全部入参**，不只是 classpath：`--vanilla` 那份客户端字节与 `--maps` 的目录
+# 同样是原生进程自己要开的文件，留成 `/c/...` 会被读成相对路径（同族第五处；`--vanilla` 漏了整整一轮）。
 if command -v cygpath >/dev/null 2>&1; then
   classes_native=$(cygpath -w "$CLASSES")
   out_native=$(cygpath -w "$OUT")
   vanilla_native=$(cygpath -w "$REPO/libs/minecraft-1.20.1-intermediary.jar")
   surface_native=$(cygpath -w "$SURFACE")
+  maps_native=$(cygpath -w "$REPO/libs/maps")
+  bundle_stage_native=$(cygpath -w "$BUNDLE_STAGE")
 else
   classes_native=$CLASSES
   out_native=$OUT
   vanilla_native=$REPO/libs/minecraft-1.20.1-intermediary.jar
   surface_native=$SURFACE
+  maps_native=$REPO/libs/maps
+  bundle_stage_native=$BUNDLE_STAGE
 fi
 case "$(uname -s)" in
   # 同族第四处：分隔符换成了 `;`，但 `$CLASSES` 与 `$OUT` 仍是 MSYS 形态，原生 `java` 解析不了
@@ -355,11 +372,11 @@ esac
 if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain \
       --vanilla "$vanilla_native" \
       --surface "$surface_native" \
-      --shim "$CLASSES" \
-      --maps "$REPO/libs/maps" \
+      --shim "$classes_native" \
+      --maps "$maps_native" \
       --mc-version "$MC_VERSION" \
       --loader-version "$SURFACE_LOADER" \
-      --out "$BUNDLE_STAGE"; then
+      --out "$bundle_stage_native"; then
   rm -rf "$BUNDLE_STAGE"; fail "tables-build" "预检表打包失败（原因见上面那一行）"
 fi
 [ -f "$BUNDLE_STAGE/META-INF/unimute-tables/manifest.properties" ] \
@@ -380,9 +397,16 @@ jar --update --file "$loader_native" -C "$bundle_native" META-INF >/dev/null 2>&
 #     回读核对：解回一个临时目录，再用**读端自己**（PatchProvenance）验一遍哈希。
 #     「jar 说成功了」不算数，本脚本在 donor 那一步已经为这条理由加过一次回读。
 TABLE_CHECK=$(mktemp -d 2>/dev/null) || { rm -rf "$BUNDLE_STAGE"; fail "tables-verify" "建不出回读暂存目录"; }
+# `--verify` 的目录也是原生 `java` 自己去开的：`unzip -d` 用 MSYS 形态没问题（它是 MSYS 程序），
+# 交出去给 java 之前必须换一次。
+if command -v cygpath >/dev/null 2>&1; then
+  table_check_native=$(cygpath -w "$TABLE_CHECK")
+else
+  table_check_native=$TABLE_CHECK
+fi
 unzip -q -o "$loader_native" 'META-INF/unimute-tables/*' -d "$TABLE_CHECK" >/dev/null 2>&1 \
   || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" "从 jar 里取不回 META-INF/unimute-tables/**"; }
-if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain --verify "$TABLE_CHECK"; then
+if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain --verify "$table_check_native"; then
   rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"
   fail "tables-verify" "回读出来的表没通过自证（哈希或清单不符）"
 fi
@@ -402,17 +426,20 @@ rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"
 # 必须在我们 jar 里、且我们先被看见；声明 upstream 的必须反过来。两边各说一句「我们赢」是不够的，
 # 所以这里对**真的产物**算一次字节与次序，任一不成立就停。
 FQN_LIBS=$(mktemp)
+# 这份清单的**内容**由本机 python 逐行读、逐个 open：只给清单文件本身换形态不够，里面的 jar 路径
+# 也必须是原生形态（上一版就在这一步报 `error=missing-jar coordinate=asm-9.11.1.jar path=/c/Users/…`：
+# 文件就在那儿，python 打不开）。`--forbid-prefix` 是 jar 内的包名前缀，不是文件系统路径，不转。
 for lib in "$OUT"/lib/*.jar; do
-    printf '%s\t%s\n' "$(basename "$lib")" "$lib"
+    printf '%s\t%s\n' "$(basename "$lib")" "$(NT "$lib")"
 done > "$FQN_LIBS"
 PY_FQN=$(command -v python || command -v python3 || true)
 [ -n "$PY_FQN" ] || fail "fqn-collision" "找不到 python：FQN 胜者核对跑不起来（不许跳过）"
-"$PY_FQN" "$REPO/scripts/fqn-collision.py" \
-    --classes "$CLASSES" \
-    --libs "$FQN_LIBS" \
-    --classpath "$OUT/classpath.txt" \
-    --own-jar "$OUT/unimute-loader.jar" \
-    --winners "$REPO/scripts/fqn-winners.tsv" \
+"$PY_FQN" "$(NT "$REPO/scripts/fqn-collision.py")" \
+    --classes "$(NT "$CLASSES")" \
+    --libs "$(NT "$FQN_LIBS")" \
+    --classpath "$(NT "$OUT/classpath.txt")" \
+    --own-jar "$(NT "$OUT/unimute-loader.jar")" \
+    --winners "$(NT "$REPO/scripts/fqn-winners.tsv")" \
     --forbid-prefix "net/fabricmc/fabric/" \
     || fail "fqn-collision" "同一个 FQN 两份定义且胜者不是登记表声明的那一方（详见上面的 FQN_COLLISION 行）"
 rm -f "$FQN_LIBS"
@@ -459,8 +486,17 @@ trap 'rm -rf "$STAMP_STAGE"' EXIT INT TERM
   printf 'tree=%s\n' "$BUILD_TREE"
   printf 'libs=%s id=%s\n' "$copied" "$LIBS_ID"
 } > "$STAMP_STAGE/unimute-build.properties"
-jar --update --file "$OUT/unimute-loader.jar" --date="$JAR_DATE" \
-  -C "$STAMP_STAGE" unimute-build.properties || fail "build-stamp" "把构建戳写进 unimute-loader.jar 失败"
+# 这一处同样要换形态：`--file` 留成 `/c/...` 时 `jar` 会「成功」地把戳写进 `C:\c\...`，
+# 而紧接着的回读读的是真正的那个 jar，于是报「戳不是刚写的那份」——看起来像回读坏了。
+if command -v cygpath >/dev/null 2>&1; then
+  stamp_out_native=$(cygpath -w "$OUT/unimute-loader.jar")
+  stamp_stage_native=$(cygpath -w "$STAMP_STAGE")
+else
+  stamp_out_native=$OUT/unimute-loader.jar
+  stamp_stage_native=$STAMP_STAGE
+fi
+jar --update --file "$stamp_out_native" --date="$JAR_DATE" \
+  -C "$stamp_stage_native" unimute-build.properties || fail "build-stamp" "把构建戳写进 unimute-loader.jar 失败"
 # 回读核对：写进去的东西要从**读者那一侧**看得见，不信「jar --update 成功了」这句自述。
 STAMP_BACK=$(unzip -p "$OUT/unimute-loader.jar" unimute-build.properties 2>/dev/null | tr '\n' ' ')
 case "$STAMP_BACK" in
@@ -475,7 +511,10 @@ echo "LOADER_DIST_BUILD sha=$BUILD_SHA time=$BUILD_TIME tree=$BUILD_TREE libs=$c
 REFUSAL_JSON=$REPO/docs/refusal-codes.json
 [ -f "$REFUSAL_JSON" ] || fail "refusal-codes" "$REFUSAL_JSON 不存在（人读码表没有来源，不许跳过）"
 cp "$REFUSAL_JSON" "$OUT/refusal-codes.json" || fail "refusal-codes" "拷 refusal-codes.json 进 $OUT 失败"
-PY_BIN=$(command -v python3 || command -v python || true)
+# 顺序与 `scripts/tests/fqn-winners.sh` 一致：先 `python`，再 `python3`。本机的 `python3` 是 Microsoft Store
+# 的空壳（`command -v` 找得到、跑起来退出 49、**一个字都不打**），渲染那一步会被它吞成「渲染失败」，
+# 看上去像渲染器坏了。CI 的 Linux 上没有 `python` 时自动落到 `python3`。
+PY_BIN=$(command -v python || command -v python3 || true)
 [ -n "$PY_BIN" ] || fail "refusal-codes" "找不到 python3/python：渲染器跑不起来，发行包里就没有人读码表"
 if command -v cygpath >/dev/null 2>&1; then
   refusal_json_native=$(cygpath -w "$OUT/refusal-codes.json")
@@ -484,7 +523,7 @@ else
   refusal_json_native=$OUT/refusal-codes.json
   refusal_out_native=$OUT/REFUSAL-CODES.md
 fi
-REFUSAL_LINE=$("$PY_BIN" "$REPO/scripts/render-refusal-codes.py" --json "$refusal_json_native"     --out "$refusal_out_native" --version "$VERSION") || fail "refusal-codes" "渲染 REFUSAL-CODES.md 失败"
+REFUSAL_LINE=$("$PY_BIN" "$(NT "$REPO/scripts/render-refusal-codes.py")" --json "$refusal_json_native"     --out "$refusal_out_native" --version "$VERSION") || fail "refusal-codes" "渲染 REFUSAL-CODES.md 失败"
 echo "LOADER_DIST_REFUSAL_CODES $REFUSAL_LINE"
 [ -s "$OUT/REFUSAL-CODES.md" ] || fail "refusal-codes-readback" "渲染后的 REFUSAL-CODES.md 是空的"
 

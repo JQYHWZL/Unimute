@@ -19,7 +19,7 @@ import java.util.function.Function;
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
-public class VariantBlockStateBuilder {
+public class VariantBlockStateBuilder implements IGeneratedBlockState {
 
     /** 上游这个构造器是包私有（只由同包的 BlockStateProvider 造）。 */
     VariantBlockStateBuilder() {
@@ -68,7 +68,7 @@ public class VariantBlockStateBuilder {
     }
 
     /** 上游 {@code VariantBlockStateBuilder$PartialBlockstate} 的类型身份（成员见 {@link #partialState()}）。 */
-    public static final class PartialBlockstate {
+    public static class PartialBlockstate implements java.util.function.Predicate<net.minecraft.class_2680> {
 
         private final VariantBlockStateBuilder owner;
 
@@ -76,6 +76,44 @@ public class VariantBlockStateBuilder {
             this.owner = Objects.requireNonNull(owner, "owner");
         }
 
+        /**
+         * 上游: {@code Predicate<BlockState>} ——「这个方块状态算不算落在我这份 partial 描述里」。
+         *
+         * <p>上游的判据是「{@code setStates} 里钉住的每个属性都与给定状态相同」（空表上 {@code allMatch} 恒真）。
+         * 我们这份 partial 描述<b>不记属性</b>（{@code with(...)} 没落地，见类注释：方块状态生成未承载），
+         * 所以空表上的取值就是 {@code true}——那是上游同一公式在空表上的结果，不是我们编的默认值。
+         */
+        @Override
+        public boolean test(net.minecraft.class_2680 state) {
+            Objects.requireNonNull(state, "state");
+            return true;
+        }
+    }
+
+    /**
+     * 整份 {@code variants} json：{@code {"variants": {"<state>": [model, …], …}}}。
+     *
+     * <p>上游把 {@code forAllStates}/{@code forAllStatesExcept} 收下的函数在这里逐状态求值再序列化。
+     * 我们<b>没有数据生成的输出端</b>（见类注释），所以这里必须响亮：
+     *
+     * <ul>
+     *   <li>一条状态都没声明：{@code IllegalStateException}——写出 {@code {"variants": {}}} 等于交付一份
+     *       空方块状态（方块渲染成空气），日志上什么都没有；</li>
+     *   <li>声明过、但我们没生成：同样抛，并带上缺口码 {@link HostCodes#BLOCKSTATE_GENERATION_UNSUPPORTED}。
+     *       这是<b>我们</b>的债，不是模组写错；抛在这里让数据生成阶段当场停下并指向这一条。</li>
+     * </ul>
+     *
+     * <p>与 {@link MultiPartBlockStateBuilder#toJson()} 同一条判据：宁可当场红，也不交付一份空形态。
+     */
+    public com.google.gson.JsonObject toJson() {
+        if (declaredStates == 0) {
+            throw new IllegalStateException(
+                    "VariantBlockStateBuilder.toJson()：没有任何状态被声明过"
+                            + "（forAllStates/forAllStatesExcept 一次都没调用）。写出空的 variants 数组等于交付一份空方块状态。");
+        }
+        throw new IllegalStateException("VariantBlockStateBuilder.toJson()：" + HostCodes.BLOCKSTATE_GENERATION_UNSUPPORTED
+                + " —— 我们收到了 " + declaredStates + " 条状态生成声明，但没有数据生成的输出端，"
+                + "方块状态不会真的写进 jar；这条缺口属于加载器侧（见类注释与 GAP 日志行）");
     }
 
     /** 本构建器收到过的状态生成声明数（诊断用；真正生成是另一件事）。 */

@@ -31,7 +31,8 @@ package org.apache.logging.log4j.message;
  * 这个类型本身——语料里两者都零引用。**没有它们不影响任何被引用的用法**：模组读的是
  * {@code getFormattedMessage()}。
  */
-public class SimpleMessage implements Message {
+public class SimpleMessage implements Message, CharSequence,
+        org.apache.logging.log4j.util.StringBuilderFormattable {
 
     private static final long serialVersionUID = 1L;
 
@@ -64,6 +65,30 @@ public class SimpleMessage implements Message {
     @Override
     public Object[] getParameters() {
         return new Object[0];
+    }
+
+    // ---- CharSequence（上游 SimpleMessage 直接实现它：模组会把它当字符串用） ----
+
+    @Override
+    public int length() {
+        return this.message.length();
+    }
+
+    @Override
+    public char charAt(int index) {
+        return this.message.charAt(index);
+    }
+
+    @Override
+    public CharSequence subSequence(int start, int end) {
+        return this.message.subSequence(start, end);
+    }
+
+    // ---- StringBuilderFormattable（上游: 直接把内容追加进缓冲，不再造一个 String） ----
+
+    @Override
+    public void formatTo(StringBuilder buffer) {
+        buffer.append(this.message);
     }
 
     @Override

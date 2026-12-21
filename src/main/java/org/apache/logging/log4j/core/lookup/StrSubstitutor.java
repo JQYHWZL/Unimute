@@ -28,9 +28,28 @@ import java.util.Properties;
  * 递归替换（上游对嵌套替换有循环上限）、{@code ConfigurationAware} 接口——语料对它们零引用。
  * 不支持自定义定界符时，调用方拿到的是 {@code NoSuchMethodError}，不会得到「用了你的定界符但没生效」。
  */
-public class StrSubstitutor {
+public class StrSubstitutor implements org.apache.logging.log4j.core.config.ConfigurationAware {
 
     private final Map<String, String> variables;
+
+    /** 上游: 挂上来的配置（{@code setConfiguration}）。我们只记住它，属性替换仍走构造时那张表。 */
+    private org.apache.logging.log4j.core.config.Configuration configuration;
+
+    /**
+     * 上游: {@code ConfigurationAware#setConfiguration} —— 记下配置。
+     *
+     * <p>上游在这之后会从配置的 {@code StrLookup} 里取变量；我们没有那条查找链（见类注释），
+     * 所以只记下来（可读），替换仍然用构造时给的那张表——不假装从配置里读到了值。
+     */
+    @Override
+    public void setConfiguration(org.apache.logging.log4j.core.config.Configuration configuration) {
+        this.configuration = configuration;
+    }
+
+    /** 诊断入口：挂上来的配置（没有则为 {@code null}，与上游「没挂」同一取值）。 */
+    public org.apache.logging.log4j.core.config.Configuration getConfiguration() {
+        return this.configuration;
+    }
 
     public StrSubstitutor() {
         this(new HashMap<>());

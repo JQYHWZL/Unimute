@@ -31,7 +31,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link #getConfiguration()} **抛 {@link UnsupportedOperationException}** 而不是返回 null——
  * 返回 null 会被调用方当成「配置还没加载，去加载一次」，走进同一个死胡同却没有线索。
  */
-public class LoggerContext {
+public class LoggerContext extends org.apache.logging.log4j.core.AbstractLifeCycle
+        implements org.apache.logging.log4j.spi.LoggerContext, java.lang.AutoCloseable,
+        org.apache.logging.log4j.core.config.ConfigurationListener,
+        org.apache.logging.log4j.spi.LoggerContextShutdownEnabled, org.apache.logging.log4j.spi.Terminable {
 
     public static final String PROPERTY_CONFIG = "config";
 
@@ -48,12 +51,81 @@ public class LoggerContext {
 
     private final Map<String, Logger> loggers = new ConcurrentHashMap<>();
 
+    /** 收到过的重配置通知次数（诊断用；见 {@link #onChange}）。 */
+    private int reconfigurations;
+
+    /** 上游: 外部上下文（构造参数原样保存）。 */
+    private final Object externalContext;
+
+    /** 上游: 关停通知的监听方（{@code LoggerContextShutdownEnabled}）。 */
+    private final java.util.List<org.apache.logging.log4j.spi.LoggerContextShutdownAware> shutdownListeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
     public LoggerContext(String name) {
         this(name, null);
     }
 
+    /**
+     * 上游: {@code AutoCloseable#close} —— 关掉这个上下文。
+     *
+     * <p>上游的 close 走 {@code stop(timeout, unit)}；我们同步停完（{@link AbstractLifeCycle#stop()}），
+     * 并逐个通知登记过的关停监听方。
+     */
+    @Override
+    public void close() {
+        stop();
+    }
+
+    /**
+     * 上游: {@code ConfigurationListener#onChange} —— 配置变了，刷新自己的 logger 表。
+     *
+     * <p>我们的 logger 是按名缓存的薄壳，配置换了不需要重算任何东西（表里那些实例仍然有效），
+     * 所以这里只记录「收到过一次重配置」（不改变任何可见状态）。上游在这一步会重建 logger 的父链。
+     */
+    @Override
+    public void onChange(org.apache.logging.log4j.core.config.Reconfigurable reconfigurable,
+            org.apache.logging.log4j.core.config.Configuration configuration) {
+        this.reconfigurations++;
+    }
+
+    /** 诊断入口：收到过几次重配置通知。 */
+    public int reconfigurations() {
+        return this.reconfigurations;
+    }
+
+    @Override
+    public void addShutdownListener(org.apache.logging.log4j.spi.LoggerContextShutdownAware listener) {
+        this.shutdownListeners.add(java.util.Objects.requireNonNull(listener, "listener"));
+    }
+
+    @Override
+    public java.util.List<org.apache.logging.log4j.spi.LoggerContextShutdownAware> getListeners() {
+        return java.util.List.copyOf(this.shutdownListeners);
+    }
+
+    /** 上游: {@code Terminable#terminate} —— 终止这个上下文（同 close）。 */
+    @Override
+    public void terminate() {
+        close();
+    }
+
+    @Override
+    public void stop() {
+        super.stop();
+        for (org.apache.logging.log4j.spi.LoggerContextShutdownAware listener : this.shutdownListeners) {
+            listener.contextStopped(this);
+        }
+    }
+
     public LoggerContext(String name, Object externalContext) {
         this.name = name == null ? "" : name;
+        this.externalContext = externalContext;
+    }
+
+    /** 上游: {@code LoggerContext#getExternalContext} —— 外部上下文（我们没有，构造时给了什么就是什么）。 */
+    @Override
+    public Object getExternalContext() {
+        return this.externalContext;
     }
 
     /**

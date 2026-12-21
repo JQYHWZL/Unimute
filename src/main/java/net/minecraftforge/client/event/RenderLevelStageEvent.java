@@ -99,6 +99,12 @@ public class RenderLevelStageEvent extends Event {
         AFTER_TRIPWIRE_BLOCKS,
         AFTER_PARTICLES,
         AFTER_WEATHER,
-        AFTER_LEVEL
+        /**
+         * 上游这一段枚举常量带常量体（用它区分「画完之后」的两档），整个枚举类因此没有 {@code ACC_FINAL}
+         * （上游 access=33 之外的 {@code ACC_ENUM} 组合）。这里保留一个空常量体，让类头与上游一致；
+         * 枚举本来就不可继承，差异只在那一个 bit 上，而形状闸门判的正是那一个 bit。
+         */
+        AFTER_LEVEL {
+        }
     }
 }

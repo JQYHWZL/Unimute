@@ -38,7 +38,7 @@ import net.minecraft.class_7924;
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
-public final class Tags
+public class Tags
 {
     /** 上游同名方法：我们所有常量在 {@code <clinit>} 里就是真的，没有需要「再初始化」的一步。 */
     public static void init()
@@ -59,7 +59,7 @@ public final class Tags
     }
 
     /** 方块标签（{@code minecraft:block} 注册表）。 上游 106 条。 */
-    public static final class Blocks
+    public static class Blocks
     {
         public static final class_6862<class_2248> BARRELS = tag(class_7924.field_41254, "barrels");
         public static final class_6862<class_2248> BARRELS_WOODEN = tag(class_7924.field_41254, "barrels/wooden");
@@ -172,7 +172,7 @@ public final class Tags
     }
 
     /** 实体类型标签（{@code minecraft:entity_type} 注册表）。 上游 1 条。 */
-    public static final class EntityTypes
+    public static class EntityTypes
     {
         public static final class_6862<class_1299<?>> BOSSES = tag(class_7924.field_41266, "bosses");
 
@@ -180,7 +180,7 @@ public final class Tags
     }
 
     /** 物品标签（{@code minecraft:item} 注册表）。 上游 181 条。 */
-    public static final class Items
+    public static class Items
     {
         public static final class_6862<class_1792> BARRELS = tag(class_7924.field_41197, "barrels");
         public static final class_6862<class_1792> BARRELS_WOODEN = tag(class_7924.field_41197, "barrels/wooden");
@@ -368,7 +368,7 @@ public final class Tags
     }
 
     /** 流体标签（{@code minecraft:fluid} 注册表）。 上游 2 条。 */
-    public static final class Fluids
+    public static class Fluids
     {
         public static final class_6862<class_3611> MILK = tag(class_7924.field_41270, "milk");
         public static final class_6862<class_3611> GASEOUS = tag(class_7924.field_41270, "gaseous");
@@ -377,7 +377,7 @@ public final class Tags
     }
 
     /** 生物群系标签（{@code minecraft:worldgen/biome} 注册表）。 上游 46 条。 */
-    public static final class Biomes
+    public static class Biomes
     {
         public static final class_6862<class_1959> IS_HOT = tag(class_7924.field_41236, "is_hot");
         public static final class_6862<class_1959> IS_HOT_OVERWORLD = tag(class_7924.field_41236, "is_hot/overworld");

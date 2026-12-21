@@ -120,7 +120,7 @@ public class DeferredWorkQueue {
     }
 
     /** 一条排队中的任务（上游嵌套类：owner、可执行体、future，全部私有）。 */
-    static final class TaskInfo {
+    static class TaskInfo {
 
         private final ModContainer owner;
         private Runnable parked;

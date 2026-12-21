@@ -68,7 +68,7 @@ public class DefaultFlowMessageFactory implements FlowMessageFactory, Serializab
     }
 
     /** 两段文字的公共部分：标题、内容、拼接规则只写一次。 */
-    private abstract static class AbstractFlowMessage implements FlowMessage {
+    private static class AbstractFlowMessage implements FlowMessage {
 
         private static final long serialVersionUID = 1L;
 

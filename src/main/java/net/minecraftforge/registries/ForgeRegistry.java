@@ -66,7 +66,7 @@ import net.minecraft.class_6880;
  * <p><b>与模组的优先级</b>：本类是我们<b>主路径上的实现</b>——我们自己的宿主代码会直接调用它；
  * 模组若自带同名类，那一份仍可覆盖（一个名字一个定义者），但本类不是兜底。
  */
-public class ForgeRegistry<T> implements IForgeRegistryInternal<T> {
+public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegistryModifiable<T> {
 
     /** 这张表的键（{@code minecraft:item}），宿主侧内部名字。 */
     private final String registryName;
@@ -90,6 +90,17 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T> {
 
     /** 历史名 → 现行名（上游在装填期由 {@code addAlias} 填，读存档做 id 重映射时查它）。 */
     private final Map<class_2960, class_2960> aliases = new LinkedHashMap<>();
+
+    /**
+     * 被 {@link #remove} / {@link #clear} 拿掉的那些条目（键 → 被拿掉时的值）。
+     *
+     * <p><b>为什么是一层遮盖而不是真的删</b>：真值来自这一次运行的原版注册表，而 {@code Registry}
+     * 没有「删除」这个操作（1.20.1 的注册表只在装填期写入，之后只读）。上游 {@code ForgeRegistry#remove}
+     * 是把自己的表条目摘掉；我们能把同一件事做对的唯一位置是<b>本类自己的读路径</b>——
+     * 对模组而言「拿掉」的含义就是「以后查不到它」，所以我们在这条路径上不再返回它。
+     * 反过来更糟：返回一条我们已经答应删掉的值，模组会以为删除失败了。
+     */
+    private final Map<class_2960, T> removed = new LinkedHashMap<>();
 
     /**
      * 构造一张表。
@@ -170,6 +181,9 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T> {
     @Override
     public T getValue(class_2960 key) {
         Objects.requireNonNull(key, "key");
+        if (removed.containsKey(key)) {
+            return null;
+        }
         @SuppressWarnings("unchecked")
         T value = (T) RegistryBridge
                 .valueOf(this.registryName, key.method_12836(), key.method_12832())
@@ -181,6 +195,9 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T> {
     @Override
     public class_2960 getKey(T value) {
         Objects.requireNonNull(value, "value");
+        if (removed.containsValue(value)) {
+            return null;
+        }
         return (class_2960) RegistryBridge.keyOf(this.registryName, value).orElse(null);
     }
 
@@ -265,6 +282,9 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T> {
         Set<Map.Entry<class_5321<T>, T>> entries = new LinkedHashSet<>();
         for (Object raw : RegistryBridge.entriesOf(this.registryName)) {
             Map.Entry<?, ?> entry = (Map.Entry<?, ?>) raw;
+            if (removed.containsKey((class_2960) ((class_5321<?>) entry.getKey()).method_29177())) {
+                continue;
+            }
             entries.add(Map.entry((class_5321<T>) entry.getKey(), (T) entry.getValue()));
         }
         return Set.copyOf(entries);
@@ -490,6 +510,53 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T> {
         synchronized (this.aliases) {
             return this.aliases.size();
         }
+    }
+
+    // ---- IForgeRegistryModifiable（上游:64-66 那一族） ----
+
+    /**
+     * 上游:64——清空整张表。
+     *
+     * <p>落法是「把当前看得见的每一条都记进 {@link #removed}」：原版注册表没有删除操作（见那个字段的注释），
+     * 而「清空」对模组的全部含义就是「之后查不到任何一条」，我们就在读路径上兑现它。
+     * 合法状态下不会被调用（上游要 {@code isLocked()} 为假才允许），此时表本来就可查可改。
+     */
+    @Override
+    public void clear() {
+        for (class_2960 key : getKeys()) {
+            T value = getValue(key);
+            if (value != null) {
+                removed.put(key, value);
+            }
+        }
+    }
+
+    /**
+     * 上游:65——拿掉一条，返回被拿掉的值；本来就没有则 {@code null}（上游同一取值）。
+     *
+     * <p>「拿掉」落在 {@link #removed} 里，读路径随后不再返回它——对模组来说这就是删除。
+     * 真实原因见 {@link #removed} 的注释：原版注册表在 1.20.1 里只写不删，我们不做假的"已删除"。
+     */
+    @Override
+    public T remove(class_2960 key) {
+        Objects.requireNonNull(key, "key");
+        T value = getValue(key);
+        if (value != null) {
+            removed.put(key, value);
+        }
+        return value;
+    }
+
+    /**
+     * 上游:66——表是否已锁定。
+     *
+     * <p>恒 {@code false}：本宿主<b>没有锁定阶段</b>（{@code addAlias} 的注释里已经写过同一件事，
+     * 那里因此没有假造锁定状态位）。这里给 {@code false} 是一条真事实——这张表确实可以被改；
+     * 给 {@code true} 才是编的，而且会让模组跳过它确实做得到的修改，症状是"删除没生效"却没有任何报错。
+     */
+    @Override
+    public boolean isLocked() {
+        return false;
     }
 
     private String namespace() {

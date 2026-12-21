@@ -33,7 +33,7 @@ package org.spongepowered.asm.mixin;
  * {@code addConfiguration} 等——它们要 mixin 自己的配置阶段机与服务发现，我们不复刻。
  * （{@code getPhase}/{@code setSide}/{@code addTransformerExclusion} 已实现，见上。）
  */
-public final class MixinEnvironment {
+public final class MixinEnvironment implements org.spongepowered.asm.util.ITokenProvider {
 
     private static final MixinEnvironment DEFAULT = new MixinEnvironment();
 
@@ -77,6 +77,18 @@ public final class MixinEnvironment {
      */
     public void setActiveTransformer(org.spongepowered.asm.mixin.transformer.IMixinTransformer transformer) {
         activeTransformer = transformer;
+    }
+
+    /**
+     * 上游: {@code ITokenProvider#getToken} —— 把 {@code <token>} 占位符换成值。
+     *
+     * <p>上游先问登记过的 {@code ITokenProvider} 列表，再回落 {@code internalTokens} 那张表；本宿主两者都没有
+     * （我们不复刻 mixin 的 token 机制，也没有别人来登记 provider），所以答案是 {@code null}——
+     * 那正是上游对「不认识这个 token」的取值，不是我们编的默认值。
+     */
+    @Override
+    public Integer getToken(String tokenSource) {
+        return null;
     }
 
     /** 上游: mixin 版本（我们答对标的 0.8.5）。 */
@@ -183,7 +195,14 @@ public final class MixinEnvironment {
 
         JAVA_17(17),
 
-        JAVA_18(18),
+        /**
+         * 上游这一段枚举常量带常量体（用 {@code @EnumValue} 匿名体持有最大版本），所以整个枚举类
+         * 没有 {@code ACC_FINAL}（上游 access=16417 = PUBLIC|SUPER|ENUM）。这里保留一个空常量体，
+         * 让字节形态与上游一致——枚举本来就不可继承，差异只体现在类头那一个 bit 上，
+         * 而形状闸门判的正是那一个 bit。
+         */
+        JAVA_18(18) {
+        },
 
         JAVA_19(19),
 
@@ -301,14 +320,39 @@ public final class MixinEnvironment {
         return Phase.DEFAULT;
     }
 
-    /** 上游 {@code MixinEnvironment.Side}：客户端/服务端。 */
+    /**
+     * 上游 {@code MixinEnvironment.Side}：客户端/服务端。
+     *
+     * <p>上游的每个常量带常量体，各自实现受保护的 {@code detect()}（判断当前进程是哪一侧）。
+     * 那三个常量体也是「整个枚举类没有 {@code ACC_FINAL}」的原因（上游 access=17441 = PUBLIC|ABSTRACT|SUPER|ENUM）。
+     * 这里照同一形态写：{@code detect()} 决定身份，{@code isServer}/{@code isClient} 由它派生——
+     * 一份判据，两个视图，不会出现「isServer 说不是、detect 说是」。
+     */
     public enum Side {
 
-        UNKNOWN,
+        UNKNOWN {
+            @Override
+            protected boolean detect() {
+                return false;
+            }
+        },
 
-        CLIENT,
+        CLIENT {
+            @Override
+            protected boolean detect() {
+                return true;
+            }
+        },
 
-        SERVER;
+        SERVER {
+            @Override
+            protected boolean detect() {
+                return true;
+            }
+        };
+
+        /** 上游: 这个常量在**当前这一侧**是否成立（每个常量体各自作答）。 */
+        protected abstract boolean detect();
 
         /** 上游: 这个侧是不是服务端。 */
         public boolean isServer() {

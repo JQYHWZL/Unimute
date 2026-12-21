@@ -18,7 +18,7 @@ package org.apache.logging.log4j.core.util;
  * <p>存在理由：它是 {@link ShutdownCallbackRegistry#addShutdownCallback(Runnable)} 的返回类型，
  * 少了它那个方法声明不出来。
  */
-public interface Cancellable {
+public interface Cancellable extends Runnable {
 
     boolean cancel();
 

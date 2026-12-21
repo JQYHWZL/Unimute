@@ -112,7 +112,7 @@ public class ListenerList {
     }
 
     /** 上游的「实例视图」：同一个 bus id 的可重建监听器快照。 */
-    public static final class ListenerListInst {
+    public static class ListenerListInst {
 
         private final ListenerList owner;
 

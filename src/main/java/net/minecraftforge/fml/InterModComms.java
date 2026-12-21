@@ -111,7 +111,7 @@ public class InterModComms {
     /**
      * 上游同名的迭代器式切分器：匹配到的消息 {@code accept} 之后立刻 {@code remove}（消费即出队）。
      */
-    private static final class QueueFilteringSpliterator implements java.util.Spliterator<IMCMessage> {
+    private static class QueueFilteringSpliterator implements java.util.Spliterator<IMCMessage> {
 
         private final ConcurrentLinkedQueue<IMCMessage> queue;
         private final java.util.Iterator<IMCMessage> iterator;

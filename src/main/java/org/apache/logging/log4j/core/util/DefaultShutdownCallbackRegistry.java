@@ -40,7 +40,7 @@ import java.util.List;
  *
  * <p>线程安全：登记与撤销都在本对象上同步，{@code run()} 取快照后跑——上游同样避免在回调执行期持锁。
  */
-public class DefaultShutdownCallbackRegistry implements ShutdownCallbackRegistry, Runnable {
+public class DefaultShutdownCallbackRegistry implements ShutdownCallbackRegistry, Runnable, org.apache.logging.log4j.core.LifeCycle2 {
 
     private final List<Entry> callbacks = new ArrayList<>();
 
@@ -88,6 +88,48 @@ public class DefaultShutdownCallbackRegistry implements ShutdownCallbackRegistry
         }
     }
 
+    @Override
+    public org.apache.logging.log4j.core.LifeCycle.State getState() {
+        synchronized (this) {
+            return stopped ? org.apache.logging.log4j.core.LifeCycle.State.STOPPED
+                    : org.apache.logging.log4j.core.LifeCycle.State.STARTED;
+        }
+    }
+
+    @Override
+    public void initialize() {
+        // 上游同形：登记处在构造时就是「可用」的，initialize 不改变状态。
+    }
+
+    @Override
+    public void start() {
+        // 上游同形：没有需要启动的子组件。
+    }
+
+    /**
+     * 上游: 超时停止。我们的实现是同步清表（回调本身由 {@code run()} 跑），所以超时参数对结果是
+     * 「没用到」，但语义上仍是「停完了返回 true」——给 {@code false} 会让调用方以为有回调没停。
+     */
+    @Override
+    public boolean stop(long timeout, java.util.concurrent.TimeUnit timeUnit) {
+        stop();
+        return true;
+    }
+
+    @Override
+    public boolean isStarted() {
+        synchronized (this) {
+            return !stopped;
+        }
+    }
+
+    @Override
+    public boolean isStopped() {
+        synchronized (this) {
+            return stopped;
+        }
+    }
+
     private static final class Entry implements Cancellable {
 
         private final Runnable callback;
@@ -108,6 +150,12 @@ public class DefaultShutdownCallbackRegistry implements ShutdownCallbackRegistry
         @Override
         public synchronized boolean isCancelled() {
             return cancelled;
+        }
+
+        /** 上游: 一条已登记的回调本身是可运行的（撤销过的不再跑）。 */
+        @Override
+        public void run() {
+            this.callback.run();
         }
     }
 }

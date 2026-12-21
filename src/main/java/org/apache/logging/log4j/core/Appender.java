@@ -20,11 +20,14 @@ package org.apache.logging.log4j.core;
  * <p><b>实现了</b>：{@code append}/{@code getName}/{@code getLayout}/{@code ignoreExceptions} 与
  * {@code EMPTY_ARRAY}。
  *
- * <p><b>没实现</b>：{@code getHandler}/{@code setHandler}（参数类型 {@code core.ErrorHandler} 在语料里零引用）
- * 与 {@code extends LifeCycle}（同 {@link Filter} 的理由）。**本宿主没有 appender 链**：我们把模组日志送到
- * 标准输出，`append` 由使用方实现，这层只提供类型契约。
+ * <p><b>已声明</b>：{@code extends LifeCycle}——上游就是这样（{@code javap}: {@code extends
+ * org.apache.logging.log4j.core.LifeCycle}）。模组写 {@code ((LifeCycle) appender).getState()} 或
+ * {@code instanceof LifeCycle} 时判的是这个名字，少一条声明那次判型就永远为假。
+ *
+ * <p><b>没实现</b>：{@code getHandler}/{@code setHandler}（参数类型 {@code core.ErrorHandler} 在语料里零引用）。
+ * **本宿主没有 appender 链**：我们把模组日志送到标准输出，`append` 由使用方实现，这层只提供类型契约。
  */
-public interface Appender {
+public interface Appender extends LifeCycle {
 
     Appender[] EMPTY_ARRAY = new Appender[0];
 

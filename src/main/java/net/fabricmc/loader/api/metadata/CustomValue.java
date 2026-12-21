@@ -21,8 +21,15 @@ public interface CustomValue {
 
     boolean getAsBoolean();
 
-    /** 对象形态：{@code size}/{@code containsKey}/{@code get}，顺序不保证（上游也没保证）。 */
-    interface CvObject {
+    /**
+     * 对象形态：{@code size}/{@code containsKey}/{@code get}，顺序不保证（上游也没保证）。
+     *
+     * <p>上游还声明了 {@code extends Iterable<CustomValue>, CustomValue}（{@code javap} 原文）：
+     * 值形态自己也是值（所以能再问一次 {@code getType()}），并且可以直接 {@code for} 遍历成员值。
+     * 少这两条，模组写 {@code for (CustomValue v : cv.getAsObject())} 或把对象再当值用时
+     * 判型/链接都会落空。
+     */
+    interface CvObject extends Iterable<CustomValue>, CustomValue {
 
         int size();
 
@@ -31,8 +38,13 @@ public interface CustomValue {
         CustomValue get(String key);
     }
 
-    /** 数组形态：按索引取。 */
-    interface CvArray {
+    /**
+     * 数组形态：按索引取。
+     *
+     * <p>同 {@link CvObject}：上游声明 {@code extends Iterable<CustomValue>, CustomValue}，
+     * 我们照抄——数组是值，也是可遍历的。
+     */
+    interface CvArray extends Iterable<CustomValue>, CustomValue {
 
         int size();
 

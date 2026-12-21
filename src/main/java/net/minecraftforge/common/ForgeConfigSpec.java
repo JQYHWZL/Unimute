@@ -85,7 +85,7 @@ import java.util.stream.Collectors;
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
-public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfig>
+public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfig>
         implements IConfigSpec<ForgeConfigSpec> {
 
     /** 只出默认值时的留痕码：配置还没挂上就有人取值时打一行，说明这次答的是默认值。 */
@@ -600,7 +600,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
     }
 
     /** 布尔值。 */
-    public static final class BooleanValue extends ConfigValue<Boolean> {
+    public static class BooleanValue extends ConfigValue<Boolean> {
 
         BooleanValue(Builder parent, List<String> path, Supplier<Boolean> defaultSupplier, ValueSpec spec) {
             super(parent, path, defaultSupplier, spec);
@@ -608,7 +608,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
     }
 
     /** 整数值。 */
-    public static final class IntValue extends ConfigValue<Integer> {
+    public static class IntValue extends ConfigValue<Integer> {
 
         IntValue(Builder parent, List<String> path, Supplier<Integer> defaultSupplier, ValueSpec spec) {
             super(parent, path, defaultSupplier, spec);
@@ -616,7 +616,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
     }
 
     /** 长整数值。 */
-    public static final class LongValue extends ConfigValue<Long> {
+    public static class LongValue extends ConfigValue<Long> {
 
         LongValue(Builder parent, List<String> path, Supplier<Long> defaultSupplier, ValueSpec spec) {
             super(parent, path, defaultSupplier, spec);
@@ -624,7 +624,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
     }
 
     /** 浮点值。 */
-    public static final class DoubleValue extends ConfigValue<Double> {
+    public static class DoubleValue extends ConfigValue<Double> {
 
         DoubleValue(Builder parent, List<String> path, Supplier<Double> defaultSupplier, ValueSpec spec) {
             super(parent, path, defaultSupplier, spec);
@@ -638,7 +638,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
      * 重载）在上游被折进校验器里，事后问不出来。这里把白名单**同时作为数据存下来**：
      * 模组声明了允许哪些值，读回时就必须答得出哪些值。
      */
-    public static final class EnumValue<T extends Enum<T>> extends ConfigValue<T> {
+    public static class EnumValue<T extends Enum<T>> extends ConfigValue<T> {
 
         private final EnumGetMethod converter;
         private final Class<T> clazz;
@@ -848,7 +848,7 @@ public final class ForgeConfigSpec extends UnmodifiableConfigWrapper<Unmodifiabl
     }
 
     /** 配置声明器：模组用它链式写出整棵配置树。 */
-    public static final class Builder {
+    public static class Builder {
 
         /**
          * 上游最常见的静态初始化写法：{@code SPEC = new Builder().configure(Common::new)}。

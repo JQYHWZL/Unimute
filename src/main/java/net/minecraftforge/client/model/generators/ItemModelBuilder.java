@@ -50,7 +50,7 @@ public class ItemModelBuilder extends ModelBuilder<ItemModelBuilder> {
 
 
     /** 上游 {@code ItemModelBuilder$OverrideBuilder} 的类型身份（构造器形状照抄：public、收本构建器）。 */
-    public static final class OverrideBuilder {
+    public static class OverrideBuilder {
 
         private final ItemModelBuilder parent;
 

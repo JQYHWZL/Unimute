@@ -276,6 +276,15 @@ class ShimSurfaceCompletenessTest {
         ShimSurfaceGapTable table = ShimSurfaceGapTable.read(repo);
         Set<String> stale = new TreeSet<>();
         for (Entry entry : table.rows().values()) {
+            if (entry.isShapeRow()) {
+                // 形状行对不上「成员差异集」：它比的是 extends/implements/final/abstract，两维的键不同源。
+                // 它自己的过期判据在 {@link ShimSurfaceGapTable#validateShape}（两侧相等即过期）与下面那条
+                // 「这个类我们还在提供吗」——两条都不在这里重写。
+                if (ShimSurfaceCompletenessTest.class.getResource("/" + entry.owner() + ".class") == null) {
+                    stale.add("第 " + entry.line() + " 行（类形状）" + entry.key().replace('\t', ' ') + " —— 这个类我们不再提供了");
+                }
+                continue;
+            }
             if (!existing.contains(entry.key())) {
                 stale.add("第 " + entry.line() + " 行 " + entry.key().replace('\t', ' '));
             }
@@ -366,6 +375,11 @@ class ShimSurfaceCompletenessTest {
     void classRowAcceptsDeclaredGapButNotFill(@TempDir Path directory) throws IOException {
         Path repo = directory;
         Files.createDirectories(repo.resolve(ShimSurfaceGapTable.FILE).getParent());
+        // 读口现在两张表一起读（成员面 + 类形状面）：fixture 也得给一张合法的形状表，
+        // 否则这条用例红在读口缺文件上，而不是在它要验的那条处置判据上。
+        Files.writeString(repo.resolve(ShimSurfaceGapTable.SHAPE_FILE), String.join("\t", "# k", "class",
+                "class.upstream", "aspect", "ours", "upstream", "refs", "refs_source", "disposition", "code",
+                "owner", "criterion", "reason") + "\n");
         String header = String.join("\t", "# k", "class", "class.upstream", "member",
                 "descriptor", "decl", "refs", "refs_source", "disposition", "code", "owner",
                 "criterion", "reason");
