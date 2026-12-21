@@ -52,12 +52,12 @@
 | BadOptimizations-3.0.1-1.20.1.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=6；码：badoptimizations:MIXIN_INJECTOR_UNSUPPORTED,badoptimizations:MOD_METADATA_DESCRIPTOR_SUPERSEDED | 我方债（能力缺口） | UNIM-331 |
 | balm-forge-1.20.1-7.3.44.jar | overall | 不算通过（无证据行） | 预检（注入面未评估） | -；gaps=0 | 待量（注入面未评估） | 本线程（下一轮补量） |
 | Botania-1.20.1-456-FABRIC.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=26；码：botania:ENTRYPOINT_SLOT_UNKNOWN,botania:MIXIN_REQUIRE_COUNT_UNSUPPORTED,reach-entity-attributes:MIXIN_REQUIRE_COUNT_UNSUPPORTED | 我方债（能力缺口） | UNIM-331 |
-| c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=84；码：c2me-base:MIXIN_TARGET_MEMBER_UNRESOLVED,c2me-base:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-client-uncapvd:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-client-uncapvd:MIXIN_PLUGIN_UNSUPPORTED,c2me-fixes-chunkio-threading-issues:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-fixes-chunkio-threading-issues:MIXIN_PLUGIN_UNSUPPORTED,c2me-fixes-general-threading-issues:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-fixes-general-threading-issues:MIXIN_PLUGIN_UNSUPPORTED,c2me-fixes-worldgen-threading-issues:MIXIN_REQUIRE_COUNT_UNSUPPORTED,c2me-fixes-worldgen-threading-issues:MIXIN_TARGET_WILDCARD_UNSUPPORTED,c2me-fixes-worldgen-vanilla-bugs:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-fixes-worldgen-vanilla-bugs:MIXIN_PLUGIN_UNSUPPORTED,c2me-notickvd:MIXIN_REQUIRE_COUNT_UNSUPPORTED,c2me-notickvd:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-opts-allocs:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-opts-allocs:MIXIN_PLUGIN_UNSUPPORTED,c2me-opts-chunk-access:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-opts-chunk-access:MIXIN_PLUGIN_UNSUPPORTED,c2me-opts-chunkio:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-opts-chunkio:MIXIN_PLUGIN_UNSUPPORTED,c2me-opts-math:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-opts-math:MIXIN_PLUGIN_UNSUPPORTED,c2me-opts-scheduling:MIXIN_REQUIRE_COUNT_UNSUPPORTED,c2me-opts-scheduling:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-opts-worldgen-general:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-opts-worldgen-general:MIXIN_PLUGIN_UNSUPPORTED,c2me-opts-worldgen-vanilla:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-opts-worldgen-vanilla:MIXIN_PLUGIN_UNSUPPORTED,c2me-rewrites-chunk-serializer:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-rewrites-chunk-serializer:MIXIN_PLUGIN_UNSUPPORTED,c2me-rewrites-chunkio:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-rewrites-chunkio:MIXIN_PLUGIN_UNSUPPORTED,c2me-server-utils:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-server-utils:MIXIN_PLUGIN_UNSUPPORTED,c2me-threading-chunkio:MIXIN_INJECTOR_UNSUPPORTED,c2me-threading-chunkio:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-threading-lighting:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-threading-lighting:MIXIN_PLUGIN_UNSUPPORTED,c2me-threading-worldgen:MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN,c2me-threading-worldgen:MIXIN_CONFIG_PARENT_UNSUPPORTED,mixinextras:MIXIN_PLUGIN_UNSUPPORTED | 我方债（能力缺口） | UNIM-331 |
+| c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=84；码：c2me-base:MIXIN_TARGET_MEMBER_UNRESOLVED,c2me-base:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-client-uncapvd:MIXIN_CONFIG_PARENT_UNSUPPORTED,c2me-client-uncapvd:MIXIN_PLUGIN_UNSUPPORTED，另 37 条同类| 我方债（能力缺口） | UNIM-331 |
 | cloth-config-11.1.136-forge.jar | overall | 不算通过（无证据行） | 预检（注入面未评估） | -；gaps=0 | 待量（注入面未评估） | 本线程（下一轮补量） |
 | continuity-3.0.0+1.20.1.forge.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=3；码：continuity:MOD_METADATA_DESCRIPTOR_SUPERSEDED,continuity:ENTRYPOINT_SLOT_UNKNOWN | 我方债（能力缺口） | UNIM-331 |
 | curios-forge-5.14.1+1.20.1.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=3；码：curios:MIXIN_TARGET_MEMBER_UNRESOLVED | 我方债（能力缺口） | UNIM-331 |
 | entityculling-forge-1.12.2-mc1.20.1.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=4；码：entityculling:MIXIN_REQUIRE_COUNT_UNSUPPORTED,entityculling:MIXIN_TARGET_MEMBER_UNRESOLVED | 我方债（能力缺口） | UNIM-331 |
-| fabric-api-0.92.12+1.20.1.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=27；码：fabric-blockrenderlayer-v1:MIXIN_TARGET_WILDCARD_UNSUPPORTED,fabric-data-attachment-api-v1:MIXIN_INJECTOR_UNSUPPORTED,fabric-entity-events-v1:METADATA_KEY_UNSUPPORTED,fabric-entity-events-v1:MIXIN_INJECTOR_UNSUPPORTED,fabric-game-rule-api-v1:MIXIN_TARGET_MEMBER_UNRESOLVED,fabric-lifecycle-events-v1:METADATA_KEY_UNSUPPORTED,fabric-networking-api-v1:MIXIN_REQUIRE_COUNT_UNSUPPORTED,fabric-object-builder-api-v1:MIXIN_INJECTOR_UNSUPPORTED,fabric-object-builder-api-v1:MIXIN_TARGET_WILDCARD_UNSUPPORTED,fabric-renderer-indigo:MIXIN_PLUGIN_UNSUPPORTED,fabric-renderer-indigo:MIXIN_TARGET_WILDCARD_UNSUPPORTED,fabric-rendering-fluids-v1:METADATA_KEY_UNSUPPORTED,fabric-rendering-v1:MIXIN_TARGET_WILDCARD_UNSUPPORTED,fabric-resource-loader-v0:METADATA_KEY_UNSUPPORTED,fabric-tag-api-v1:MIXIN_INJECTOR_UNSUPPORTED,fabric-tag-api-v1:METADATA_KEY_UNSUPPORTED | 我方债（能力缺口） | UNIM-331 |
+| fabric-api-0.92.12+1.20.1.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=27；码：fabric-blockrenderlayer-v1:MIXIN_TARGET_WILDCARD_UNSUPPORTED,fabric-data-attachment-api-v1:MIXIN_INJECTOR_UNSUPPORTED,fabric-entity-events-v1:METADATA_KEY_UNSUPPORTED,fabric-entity-events-v1:MIXIN_INJECTOR_UNSUPPORTED，另 12 条同类| 我方债（能力缺口） | UNIM-331 |
 | fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=1；码：fabric-language-kotlin:LANGUAGE_ADAPTER_UNSUPPORTED | 我方债（能力缺口） | UNIM-331 |
 | FarmersDelight-1.20.1-1.3.4.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=2；码：farmersdelight:MIXIN_INJECTOR_UNSUPPORTED,farmersdelight:MIXIN_TARGET_MEMBER_UNRESOLVED | 我方债（能力缺口） | UNIM-331 |
 | geckolib-forge-1.20.1-4.8.6.jar | overall | 不算通过（拒绝） | 预检（重名） | MOD_ID_DUPLICATE（同 modId 两条加载器线同组）；gaps=0 | 量法缺陷（本线程） | 本线程：按 --ns 拆线重跑 |
@@ -80,6 +80,38 @@
 | waystones-forge-1.20.1-14.1.21.jar | overall | 不算通过（无证据行） | 预检（注入面未评估） | -；gaps=0 | 待量（注入面未评估） | 本线程（下一轮补量） |
 | xaerominimap-forge-1.20.1-26.6.0.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=4；码：xaerominimap:MIXIN_PLUGIN_UNSUPPORTED | 我方债（能力缺口） | UNIM-331 |
 | yet_another_config_lib_v3-3.6.6+1.20.1-fabric.jar | overall | 不算通过（有缺口） | 预检（注入面未评估） | -；gaps=3；码：yet_another_config_lib_v3:MOD_METADATA_DESCRIPTOR_SUPERSEDED,mixinextras:MIXIN_PLUGIN_UNSUPPORTED | 我方债（能力缺口） | UNIM-331 |
+
+## 根因码计数（按件归因，机器从 45 份日志里数的）
+
+判据：只数与本件 modId 绑定或 `subject=`/制品名命中的行（`measure-45.py`）。**一条码影响多少件，决定了修它的回报**。
+机读版：[`docs/acceptance/causes-2026-12-21.tsv`](acceptance/causes-2026-12-21.tsv)（码 / 件数 / 条数 / 件名）与
+[`docs/acceptance/summary-45-2026-12-21.tsv`](acceptance/summary-45-2026-12-21.tsv)（逐件判决 / 原因 / gaps / 归因条数）。
+
+| 码 | 影响件数 | 条数 |
+| --- | --- | --- |
+| `MIXIN_INJECTOR_UNSUPPORTED` | 16 | 357 |
+| `MIXIN_TARGET_MEMBER_UNRESOLVED` | 17 | 105 |
+| `MIXIN_REQUIRE_COUNT_UNSUPPORTED` | 14 | 94 |
+| `MIXIN_PLUGIN_UNSUPPORTED` | 19 | 64 |
+| `METADATA_KEY_UNSUPPORTED` | 11 | 42 |
+| `ENTRYPOINT_SLOT_UNKNOWN` | 10 | 35 |
+| `ENVIRONMENT/DEPENDENCY_MISSING` | 3 | 33 |
+| `MIXIN_CONFIG_PARENT_UNSUPPORTED` | 1 | 20 |
+| `MIXIN_TARGET_WILDCARD_UNSUPPORTED` | 7 | 17 |
+| `MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN` | 6 | 16 |
+| `LOADER_DEFECT/MIXIN_REQUIRED_TARGET_UNRESOLVED` | 2 | 8 |
+| `MOD_CONFLICT/MOD_ID_DUPLICATE` | 6 | 6 |
+| `MOD_METADATA_DESCRIPTOR_SUPERSEDED` | 3 | 4 |
+| `CAPABILITY_GAP/MIXIN_TARGET_HOST_SHAPE_ABSENT` | 1 | 2 |
+| `CAPABILITY_GAP/MIXIN_TARGET_MEMBER_NOT_PROVEN` | 1 | 2 |
+| `CAPABILITY_GAP/MIXIN_TARGET_MEMBER_UNRESOLVED` | 1 | 2 |
+| `CAPABILITY_GAP/MIXIN_TARGET_MEMBER_AMBIGUOUS` | 1 | 1 |
+| `LANGUAGE_ADAPTER_UNSUPPORTED` | 1 | 1 |
+
+读法：`MIXIN_INJECTOR_UNSUPPORTED`（16 件 / 357 条）与 `MIXIN_TARGET_MEMBER_UNRESOLVED`（17 件 / 105 条）合计占全部缺口条数的六成以上；
+`MIXIN_PLUGIN_UNSUPPORTED` 覆盖面最广（19 件）。**这三条先做，通过率的分母才会动。**
+`ENVIRONMENT/DEPENDENCY_MISSING` 3 件里有 2 件是本轮量法缺 `fabric-api`，只有 `True_POWER_of_Maid` 是真缺件。
+`MOD_CONFLICT/MOD_ID_DUPLICATE` 6 件全部是量法把同一 mod 的两条加载器线放进了同一组。
 
 ## 分组小结（一组一结论，不许合成一个总数）
 
@@ -114,6 +146,6 @@
 
 ## 与工单的关系
 
-逐件行里的「阻断码」按根因聚类成 11 条工单，见 [`docs/acceptance/work-orders-round1.md`](acceptance/work-orders-round1.md)。
-其中 **W1 / W2 / W3 / W4 / W5 / W6 / W7 / W8 / W9 / W10 / W11** 给 UNIM-331；
+逐件行里的「阻断码」按根因聚类成 **13 条**工单，见 [`docs/acceptance/work-orders-round1.md`](acceptance/work-orders-round1.md)
+（W1–W13，件数均按上面的实测表重写；W12 = mixin 配置 `parent`、W13 = 语言适配器）。全部给 UNIM-331；
 「量法缺陷」四条留在本线程，下一轮先修量法再出数。

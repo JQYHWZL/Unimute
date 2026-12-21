@@ -64,7 +64,7 @@ public record AbandonedFacts(List<HostRunner.Gap> reportable, List<String> group
      *
      * <p>{@code carried} 数的是**事实条数**，不是写出去的行数：一条债钉到两行上（同一个制品文件里有两件
      * 模组、归不到唯一一件时会发生）仍然只算一条事实。行数由 {@link Classification#rowsWritten()} 单独看着，
-     * 两者不许互相顶替——用行数当事实数会让「一条事实散成多行」变成账面漂移。
+     * 两者不许互相顶替——用行数当事实数会让「一条事实散成多行」变成记录上的数漂移。
      *
      * <p>构造即校验，没有「先建起来再检查」的中间态。
      */
@@ -177,7 +177,7 @@ public record AbandonedFacts(List<HostRunner.Gap> reportable, List<String> group
         List<HostRunner.Gap> reportable = new ArrayList<>(pinned);
         reportable.addAll(debts.pinned());
         // 钉住的行必须真的会落进某一行：报表按 modId 找行，找不到就等于这条事实蒸发。
-        // 这条断言把「钉住」与「报表认不认」绑在一起——两处各算一遍才会出现「账上有、行上无」。
+        // 这条断言把「钉住」与「报表认不认」绑在一起——两处各算一遍才会出现「记录里有、行上无」。
         for (HostRunner.Gap each : reportable) {
             if (!deliveredIds.containsKey(each.modId())) {
                 throw new IllegalStateException("这条缺口钉到的行不在本次进运行期的制品里: " + each.line()
@@ -212,7 +212,7 @@ public record AbandonedFacts(List<HostRunner.Gap> reportable, List<String> group
      * 更直接、更不会错位的证据。此前的判据反过来——先要求制品文件名能落到一件**进运行期**的制品上，
      * 落不到就整条作废；而 {@code LoaderPipeline} 归件失败时给出的 {@code artifact} 恰恰是空串，
      * 于是「有模组 id、没有制品文件名」的那一类全部掉进 {@code absent}，它们所属的那一件照旧
-     * {@code gaps=0} 并判 {@code FULLY_EFFECTIVE}——债在账上，件在通过率里，两处互相不认。
+     * {@code gaps=0} 并判 {@code FULLY_EFFECTIVE}——债在记录里，件在通过率里，两处互相不认。
      *
      * @param debts             本次欠账（{@link LoaderPipeline#debtEntries()}）
      * @param delivered         进运行期的制品（行名由它们的模组 id 定）

@@ -4,7 +4,7 @@ package dev.unimute.inject;
  * 注入记录表里的一行属于哪一类结局的码表。
  *
  * <p>这张表是第三族：既不是制品级拒绝码（{@code dev.unimute.failure.Refusals}，它的计数是
- * 「有几件制品没进运行期」），也不是记账事件码（{@code dev.unimute.failure.EventCodes}）。
+ * 「有几件制品没进运行期」），也不是记录事件码（{@code dev.unimute.failure.EventCodes}）。
  * 记录码回答的是「某一条注入落点为什么没落地」，一件制品上可以同时出现很多条，把它并进通过率的
  * 分母会把「一个注入点没匹配」算成「整件制品被拒」。
  *
@@ -43,7 +43,7 @@ public final class LedgerCodes {
      * 核对这个成员所需的字节不在本次输入里（请求的类本身或父链某一环）：我们没资格下「它不存在」的结论。
      *
      * <p>与 {@link #TARGET_MEMBER_UNRESOLVED} 的分界是**证据方向**，不是措辞：一条是「看全了没有」，
-     * 一条是「没看清」。合成一个码，装载面上「我们没索引到」就会按模组的账计。
+     * 一条是「没看清」。合成一个码，装载面上「我们没索引到」就会按模组的记录计。
      */
     public static final String TARGET_MEMBER_NOT_INDEXED =
             dev.unimute.failure.LedgerCodes.TARGET_MEMBER_NOT_INDEXED;

@@ -637,7 +637,7 @@ public final class FabricConverter {
          *
          * <p><b>但「留痕」不等于「记缺口」</b>：{@link NestedModules#collect} 会真的把带描述符的内层容器
          * 展开并逐个转换，把随包库跳过并写 OBSERVATION。此前这里对每一条 {@code jars} 声明无条件写
-         * 「模组声明不进入转换、运行时不可用」——那是一句与产品行为相反的自述（债记在没人欠的账上，
+         * 「模组声明不进入转换、运行时不可用」——那是一句与产品行为相反的自述（债记在没人欠的记录里，
          * 而真正转换过的内层模组被说成不可用）。现在三种形态分开：缺少条目 → 拒绝；带描述符 → 观测；
          * 不带描述符 → 观测；容器本身解不开 → 才是缺口。
          */
@@ -814,7 +814,7 @@ public final class FabricConverter {
                         new TreeMap<>(asMap(node)).entrySet()) {
                     SlotContract contract = SLOTS.get(section.getKey());
                     if (contract == null) {
-                        // 不认识的插槽整段记一条缺口：原件这一段的「条数」就是 1（一个 section 一条账）。
+                        // 不认识的插槽整段记一条缺口：原件这一段的「条数」就是 1（一个 section 一条记录）。
                         declaredCounts.merge(GapLedger.Segment.ENTRYPOINTS, 1, Integer::sum);
                         // 声明名带 `-slot`：`entrypoints.<slot>` 这个前缀还承载着「插槽认识、但值形态/适配器
                         // 不支持」那几支，按前缀分码会把它们误判成「插槽不认识」（真实回归：adapter="kotlin"）。

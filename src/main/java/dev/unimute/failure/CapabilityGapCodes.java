@@ -133,7 +133,7 @@ public final class CapabilityGapCodes {
          * 归因却相反。模组的字节码按打过补丁的客户端编译，{@code getCapability}、{@code getExpDrop}、
          * {@code getLastUpdateTime} 这类成员在原版客户端里本就不存在——判据在
          * {@code inject/patch/ForgeVanillaPatchTable} 里逐行带着「上游补丁段」与「原版字节里没有它」两份证据。
-         * 按「成员未解析」记账，等于把我们的宿债记到模组头上，那是最贵的一类误判（玩家以为模组坏了）。
+         * 按「成员未解析」记录，等于把我们的宿债记到模组头上，那是最贵的一类误判（玩家以为模组坏了）。
          *
          * <p>归加载器自己的问题（{@code LOADER_DEBT} + 缺口桶）：默认继续加载、`--strict` 才中止，启动摘要里
          * 「宿主形状差异」一节逐条列出本次放弃了哪些宿主形状。detail 必须点名目标类、成员原文，
@@ -198,7 +198,7 @@ public final class CapabilityGapCodes {
          * {@code mixinRequire.override (<config>)} 未承载声明，{@code GapLedger} 映射到这一枚。
          *
          * <p>它不能记成 {@code UNMAPPED_DECLARATIONS}：那个码的意思是「有声明我们没承载」，会把
-         * 「模型缺一个逐注解的整数字段」说成「这份制品有声明没被转换」，性质从我们的债变成制品的账。
+         * 「模型缺一个逐注解的整数字段」说成「这份制品有声明没被转换」，性质从我们的债变成制品的记录。
          */
         MIXIN_REQUIRE_COUNT_UNSUPPORTED,
         /**
@@ -364,7 +364,7 @@ public final class CapabilityGapCodes {
         NESTED_LIBRARY_SKIPPED,
         /**
          * 同一个库 id 由两个不同父制品各自内嵌：我们**各自识别出来了**，但运行期隔离不了，
-         * 于是两份都装进运行期并按「未隔离」记账，继续加载。
+         * 于是两份都装进运行期并按「未隔离」记录，继续加载。
          *
          * <p>归加载器自己的问题。三条分界，别混：
          * <ul>
@@ -584,11 +584,11 @@ public final class CapabilityGapCodes {
          * 投影后的字节引用了一个宿主命名空间里的类，而**我们的索引里没有它**。
          *
          * <p>与 {@link #HOST_INDEX_PROVENANCE_MISMATCH} 分开放：那条说「索引是旧的」，这条说「索引里没有这个类」
-         * ——前者是索引的版本问题（拒），后者是我们视野的覆盖问题（记账）。也不同于
+         * ——前者是索引的版本问题（拒），后者是我们视野的覆盖问题（记录）。也不同于
          * {@code MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT}：那一档是「模组点名的目标类找不到」，
          * 这一档是**我们自己的改写结果**引用的类不在索引里，模组连这个名字都没写过。
          *
-         * <p>归加载器自己的问题（{@code LOADER_DEBT} + {@code Family.HOST_SIDE}）：结局是记账 + 继续加载，
+         * <p>归加载器自己的问题（{@code LOADER_DEBT} + {@code Family.HOST_SIDE}）：结局是记录 + 继续加载，
          * {@code --strict} 下才拒。detail 必须点名那个类与它在索引里的查询键，否则读日志的人无法判断
          * 是「原版确实没有」（那是我们判错了）还是「索引没覆盖到」（那是我们没做到）。
          */
@@ -597,7 +597,7 @@ public final class CapabilityGapCodes {
          * 编译视图要用的映射表快照不存在（目录不在，或目录里没有那份前缀文件）。
          *
          * <p>归加载器自己的问题（{@code LOADER_DEBT}）：编译视图是我们自己的宿主侧投影工具，映射表是它的输入；
-         * 输入不在，少的是我们那一份数据，不是模组的声明。结局是记账 + 继续，缺的那部分名字对不上。
+         * 输入不在，少的是我们那一份数据，不是模组的声明。结局是记录 + 继续，缺的那部分名字对不上。
          */
         COMPILE_VIEW_MAPPINGS_ABSENT,
         /**
@@ -704,7 +704,7 @@ public final class CapabilityGapCodes {
          * 证据带制品名与声明值原文（{@code resources/<pack>.pack_format=NN}）。
          *
          * <p>与拒绝码 {@code MOD_ARCHIVE_PATH_TRAVERSAL} 分属两栏：那个是恶意/畸形输入（模组的事、必须拒），
-         * 这个是格式认不认（我们的事、继续加载并记账）。两类混成一个数，会让「我们的债」藏在「模组的错」后面。
+         * 这个是格式认不认（我们的事、继续加载并记录）。两类混成一个数，会让「我们的债」藏在「模组的错」后面。
          */
         RESOURCE_PACK_FORMAT_INCOMPATIBLE,
         /**
@@ -733,7 +733,7 @@ public final class CapabilityGapCodes {
          *
          * <p>归<b>加载器自己的问题</b>，但依据待补：{@code host/**} 的产出点目前只有一处，尚未贴出真实产出行
          * 证明它区分得开「派发中途停下来」与「派发本身就抛了」（后者是 {@code EVENT_DISPATCH_FAILED}）。
-         * 在证据到手之前，它按缺口记账、**不按通过算，也不按模组缺陷算**。
+         * 在证据到手之前，它按缺口记录、**不按通过算，也不按模组缺陷算**。
          */
         EVENT_DISPATCH_INCOMPLETE,
         /**
@@ -773,7 +773,7 @@ public final class CapabilityGapCodes {
          * <p><b>为什么归加载器自己的问题</b>：这些模组会**按 NeoForge 是否为真来分支**，而我们答
          * {@code isNeoForge()=false}（1.20.1 的 NeoForge 就是 Forge 分叉，{@code net.neoforged} 面我们一个类都没有）。
          * 答 false 对 Forge 线是对的，但它走不到自己那条 NeoForge 分支——这个「我们答不了细分」的代价记在
-         * 我们账上，不记在模组账上。
+         * 我们记录里，不记在模组记录里。
          *
          * <p><b>按引用计，不区分可达</b>：常量池里有符号不等于运行期会走到那行代码。
          */

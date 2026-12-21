@@ -124,7 +124,7 @@ public final class InjectionPlanParser {
      *
      * <p>{@code delegated} 里的注解在这一趟里既不解析也不拒绝：装配方（{@link InjectionEngine}）把
      * 实参族 {@code @ModifyArg}/{@code @ModifyArgs}/{@code @ModifyVariable} 交给
-     * {@link dev.unimute.inject.arg.ArgInjectionParser}，本通道再报一次"未映射"就是重复记账。
+     * {@link dev.unimute.inject.arg.ArgInjectionParser}，本通道再报一次"未映射"就是重复记录。
      * 委托关系由调用方显式给出，解析器自己不猜。
      */
     public InjectionPlanParser(List<InjectionAnnotationParser> registered, Set<String> delegated) {

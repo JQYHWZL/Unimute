@@ -4,18 +4,18 @@ import java.awt.Font;
 import java.util.Optional;
 
 /**
- * 「这一串字现在能不能画」的唯一判据，以及它对每次尝试的记账。
+ * 「这一串字现在能不能画」的唯一判据，以及它对每次尝试的记录。
  *
  * <p>为什么要有这一处：早期界面拿 AWT 逻辑字体的 <b>fallback</b> 去画 CJK，资源就绪前画出来是方块字
  * （tofu），而「能变回来」只说明字库没问题、是时序问题。所以判据不是「有没有中文字体」，
- * 而是<b>此刻这个 {@link Font} 画不画得出这串字</b>——未就绪就一行都不画，并记账，
+ * 而是<b>此刻这个 {@link Font} 画不画得出这串字</b>——未就绪就一行都不画，并记录，
  * 免得「没画」与「画了空白」在日志和截图上同形。
  *
  * <p>{@link #canDrawText} 是<b>唯一</b>判据；{@link #textFor} 是对外唯一的取值口，
  * 标签、标题、统计、说明正文、状态行全部走它。
  *
  * <p><b>空值与「画不出」分属两条路</b>：空值由 {@link Optional} 链在 {@link #textFor} 里就消化掉、
- * 不记账（清空标签不是一次被拦下的绘制），{@link #gate} 只面对**非空**串。
+ * 不记录（清空标签不是一次被拦下的绘制），{@link #gate} 只面对**非空**串。
  * 这样这里没有「判空就返回默认值」那种分支——那种形态在静态检查里与「静默吞掉一次失败」同形。
  */
 final class SplashTextGate {
@@ -36,10 +36,10 @@ final class SplashTextGate {
     }
 
     /**
-     * 标签该显示什么：空值清空且**不记账**，非空则过 {@link #gate}。
+     * 标签该显示什么：空值清空且**不记录**，非空则过 {@link #gate}。
      *
      * <p>对外只暴露这一个取值口，是为了让「空值不算一次抑制」这条判据只有一处实现——
-     * 分散到各个调用点，迟早会有一处把清空记成抑制，`suppressed` 就不再是「我们少画了几次」的账。
+     * 分散到各个调用点，迟早会有一处把清空记成抑制，`suppressed` 就不再是「我们少画了几次」的记录。
      */
     String textFor(Font font, String text) {
         return Optional.ofNullable(text)
@@ -106,7 +106,7 @@ final class SplashTextGate {
         return suppressed;
     }
 
-    /** 被改写成 ASCII 变体的次数：这一栏是「我们换了写法」的账，N 恒为 0 时也照样打。 */
+    /** 被改写成 ASCII 变体的次数：这一栏是「我们换了写法」的记录，N 恒为 0 时也照样打。 */
     int transliterated() {
         return transliterated;
     }

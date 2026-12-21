@@ -28,7 +28,7 @@ public final class ForgeRegistryHandle extends ForgeRegistry<Object> {
      * 取一张表的句柄；名字形如 {@code minecraft:item}。
      *
      * <p>同一名字永远返回同一实例。实例本身不缓存注册数据：每次查询都问这一次运行的原版注册表，
-     * 所以跨运行复用同一个实例不会读到上一次的账面。
+     * 所以跨运行复用同一个实例不会读到上一次的记录上的数。
      */
     public static ForgeRegistryHandle of(String registryName) {
         Objects.requireNonNull(registryName, "registryName");

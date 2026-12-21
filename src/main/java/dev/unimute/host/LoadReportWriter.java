@@ -173,7 +173,7 @@ public final class LoadReportWriter {
                 // 「描述这次加载」失败，不许等于「这次加载不发生」。
                 // 真实事故：台账里一条配置级拒绝（`targetClass` 为空）让 Detail 的不变式抛出来，
                 // 于是整次启动被归成 INTERNAL_DEFECT，玩家看到游戏起不来——真因是一行报表没拼出来。
-                // 这一件留下自证，其余制品照旧出报表；台账本身不合规由产出侧修，两边都要有。
+                // 这一件留下自证，其余制品照旧出报表；台记录表身不合规由产出侧修，两边都要有。
                 //
                 // **已经拼出来的明细不许丢**：此前这里整份替换成「报表缺陷」一行，于是台账里一条未登记的码
                 // 就把这一件其余所有注入明细一起吞掉（sodium 那 30 条拒绝、refused=60 全落进这个洞）。
@@ -397,7 +397,7 @@ public final class LoadReportWriter {
     /**
      * 一条随包依赖的来源行：由本制品的哪个容器夹带、以及**还有谁夹带了同一份**。
      *
-     * <p>这条不只是记账：玩家排查「两个模组都带了 night-config」时，缺了它就只能去翻日志。
+     * <p>这条不只是记录：玩家排查「两个模组都带了 night-config」时，缺了它就只能去翻日志。
      * 所以正文里必须写出另一处来源，且「同一份」与「同一 id 的其它版本」分开说——
      * 两个版本并存和两份一模一样的载荷，玩家要采取的动作完全不同。
      */
@@ -480,7 +480,7 @@ public final class LoadReportWriter {
      * 出了一遍行（{@link #delivered}），再走整批拒绝那一路（{@link #refused}）——而后者按「每一件都被拒」
      * 给**所有** jar 都开了一行，于是同一件制品在一份报表里出现两次，
      * {@code LoadReport} 的不变式直接抛 {@code IllegalArgumentException}，整份报表退回
-     * 「每件一行 INTERNAL_DEFECT」的托底。这不是冲突，是我们自己的记账 bug。
+     * 「每件一行 INTERNAL_DEFECT」的托底。这不是冲突，是我们自己的记录 bug。
      *
      * <p>处置按两条轴分开：这件制品**已经进了运行期**（它在 {@code delivered} 里），所以它的拒绝明细记
      * {@code GAP}——{@code REFUSED} 严格等于「没进运行期」，并把那一行折成
@@ -1186,7 +1186,7 @@ public final class LoadReportWriter {
     }
 
     /**
-     * 一行一个名：裸 mod id 先到先得，撞名才带上外层 jar 文件名，再撞才加序号——**不许静默把两件的账并成一行**。
+     * 一行一个名：裸 mod id 先到先得，撞名才带上外层 jar 文件名，再撞才加序号——**不许静默把两件的记录并成一行**。
      *
      * <p><b>同一个 mod id 可以合法地出现两次</b>：两件不同的 jar 各夹带同一份嵌套模块（{@code night-config}
      * 这类库被多件模组各带一份）时，转换会产出两个 {@code UmIr.Mod}，id 相同、{@code artifact.fileName()} 不同。

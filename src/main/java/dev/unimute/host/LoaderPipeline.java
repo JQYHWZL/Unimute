@@ -228,11 +228,11 @@ public final class LoaderPipeline {
      */
     private final List<UmIr.Mod> inventoryMods = new ArrayList<>();
 
-    /** 能力缺口造成的欠账（{@code UNMAPPED_DECLARATIONS} 一族）：默认继续加载，进启动摘要逐条写。 */
+    /** 能力缺口造成的未完成项（{@code UNMAPPED_DECLARATIONS} 一族）：默认继续加载，进启动摘要逐条写。 */
     private final List<String> unmappedDebts = new ArrayList<>();
 
     /**
-     * 同一批欠账的**结构化**形态：一行一条，字段取自产出点（码、主语、理由都是拒绝记录自己的字段）。
+     * 同一批未完成项的**结构化**形态：一行一条，字段取自产出点（码、主语、理由都是拒绝记录自己的字段）。
      *
      * <p>为什么必须有它：{@link #unmappedDebts()} 只有一句中文，而这条事实有四个读者
      * （启动摘要、{@code unimute-report.json}、Mods 屏、以及「产品入口与 CLI 读同一份」那条接线）。
@@ -272,9 +272,9 @@ public final class LoaderPipeline {
      * 「摘掉注入声明再判一次」那几轮真的动过的制品文件名（按名字排序）。
      *
      * <p>为什么必须记下来：缺口轮次里有些拒绝记录既不带模组 id、也不带制品名（注入面的拒绝挂的是
-     * {@code LoaderInternal} 归因），于是那条欠账在产品面上「归不到任何一件」。而处置本身是**明确的**——
+     * {@code LoaderInternal} 归因），于是那条未完成项在产品面上「归不到任何一件」。而处置本身是**明确的**——
      * 我们摘掉了这些制品的注入声明。把处置记下来，报表就能说清「哪些件受了影响」，而不是把整批件
-     * 一律降级（那是敷衍）或者干脆什么都不说（那是藏账）。
+     * 一律降级（那是敷衍）或者干脆什么都不说（那是藏记录）。
      */
     private final java.util.Set<String> mixinsStrippedArtifacts = new java.util.TreeSet<>();
 
@@ -349,11 +349,11 @@ public final class LoaderPipeline {
     }
 
     /**
-     * 同一批欠账按**制品**归档：逐件判决行的 {@code gaps=} 就是从这里数出来的。
+     * 同一批未完成项按**制品**归档：逐件判决行的 {@code gaps=} 就是从这里数出来的。
      *
      * <p>为什么按制品而不是按模组：一个模组 id 可以被两份制品同时声明（fabric/forge 同 id 那一类），
-     * 按模组归档会把同一条欠账算到两件制品头上——本地 45 件整批就出现过 `attributed=3320 > total=2747`。
-     * 制品就是判决行的单位，归档键跟着它走。欠账只有一处产生（{@link #recordDebt}），不解析任何文字。
+     * 按模组归档会把同一条未完成项算到两件制品头上——本地 45 件整批就出现过 `attributed=3320 > total=2747`。
+     * 制品就是判决行的单位，归档键跟着它走。未完成项只有一处产生（{@link #recordDebt}），不解析任何文字。
      */
     private final Map<String, List<String>> debtsByArtifact = new LinkedHashMap<>();
 
@@ -363,7 +363,7 @@ public final class LoaderPipeline {
      */
     private final java.util.Set<String> knownModIds = new java.util.LinkedHashSet<>();
 
-    /** 同一批欠账的结构化形态：{@link #unmappedDebts()} 的那一行由它生成，两者不会各说一套。 */
+    /** 同一批未完成项的结构化形态：{@link #unmappedDebts()} 的那一行由它生成，两者不会各说一套。 */
     private final List<ConversionGap> conversionGaps = new ArrayList<>();
 
     /**
@@ -413,13 +413,13 @@ public final class LoaderPipeline {
     /**
      * 本次加载有没有真正评估过注入面（预检跑过没有）。
      *
-     * <p>为什么它要进逐件判决行：整批在依赖/转换阶段就被拒时，预检一次都没跑，注入面欠账自然一条都没记——
-     * 这时 `gaps=0` 说的是「我们没评过」，不是「它没有债」。判 PASS 的「全量欠账 = 0」，
+     * <p>为什么它要进逐件判决行：整批在依赖/转换阶段就被拒时，预检一次都没跑，注入面未完成项自然一条都没记——
+     * 这时 `gaps=0` 说的是「我们没评过」，不是「它没有债」。判 PASS 的「未完成项 = 0」，
      * 全量没算过就不成立，入口把这一格印出来，报表据此记「没跑」而不是 PASS。
      */
     private boolean injectionSurfaceEvaluated;
 
-    /** 本次加载是否评估过注入面（假 = 预检没跑，逐件行的 `gaps=` 不含注入面欠账）。 */
+    /** 本次加载是否评估过注入面（假 = 预检没跑，逐件行的 `gaps=` 不含注入面未完成项）。 */
     public boolean injectionSurfaceEvaluated() {
         return injectionSurfaceEvaluated;
     }
@@ -480,7 +480,7 @@ public final class LoaderPipeline {
     /** 本次转换的逐件判决，按制品文件名排序（与 {@link #ordered(List)} 同一顺序）。 */
     public List<ArtifactOutcome> artifactOutcomes() {
         // 「这件制品背了几条债」只在这里算一次：按制品名从同一份记录取，
-        // 不解析欠账文字，也不让任何调用方自己再数一遍（两处各数一次就是两条事实）。
+        // 不解析未完成项文字，也不让任何调用方自己再数一遍（两处各数一次就是两条事实）。
         List<ArtifactOutcome> joined = new ArrayList<>(artifactOutcomes.size());
         for (ArtifactOutcome outcome : artifactOutcomes) {
             List<String> debts = debtsByArtifact.getOrDefault(outcome.artifact(), List.of());
@@ -492,7 +492,7 @@ public final class LoaderPipeline {
         return List.copyOf(joined);
     }
 
-    /** 归到某件制品名下的欠账条数（{@link #unmappedDebts()} 里已按制品归进去的那部分）。 */
+    /** 归到某件制品名下的未完成项条数（{@link #unmappedDebts()} 里已按制品归进去的那部分）。 */
     public int attributedDebts() {
         return debtsByArtifact.values().stream().mapToInt(List::size).sum();
     }
@@ -508,7 +508,7 @@ public final class LoaderPipeline {
     }
 
     /**
-     * 同一批欠账的结构化清单：与 {@link #unmappedDebts()} 同源同序。
+     * 同一批未完成项的结构化清单：与 {@link #unmappedDebts()} 同源同序。
      *
      * <p><b>读者</b>：装配层（{@code HostLauncher}）把「进了运行期的制品」那部分并进
      * {@code reportSource} 的同一份事实——启动摘要、{@code unimute-report.json}、Mods 屏读的是同一个
@@ -523,7 +523,7 @@ public final class LoaderPipeline {
      * 本次被「摘掉注入声明再判一次」动过的制品文件名（按名字排序）。
      *
      * <p><b>读者</b>：{@code AbandonedFacts#classify}——注入面那几轮的拒绝记录往往既不带模组 id 也不带制品名，
-     * 只靠记录本身归不到任何一件；而「谁被摘了注入」是我们自己做的事，记得住。有了这一栏，那条欠账
+     * 只靠记录本身归不到任何一件；而「谁被摘了注入」是我们自己做的事，记得住。有了这一栏，那条未完成项
      * 才能钉到真正受影响的制品行上，报表里那一件也就不会再把「完全生效」写在脸上。
      *
      * <p>空集合 = 本次没有整批摘注入（或者摘掉的制品一件都没进运行期）。
@@ -690,7 +690,7 @@ public final class LoaderPipeline {
                 reconciliations = Map.copyOf(reconciliations);
             }
 
-            /** 某个制品的声明面对账；没登记时返回 {@code null}，不编一个 0 出来。 */
+            /** 某个制品的声明面核对；没登记时返回 {@code null}，不编一个 0 出来。 */
             public GapLedger.Reconciliation reconciliationOf(String modId) {
                 return reconciliations.get(modId);
             }
@@ -849,7 +849,7 @@ public final class LoaderPipeline {
         return pipeline.load(modJars, JarInjectionTargetRegistry.fromHostJar(hostJar));
     }
 
-    /** 对账表只放真有值的条目：转换器没给出对账时不下结论，也不编一个 0。 */
+    /** 核对表只放真有值的条目：转换器没给出核对时不下结论，也不编一个 0。 */
     private static Map<String, GapLedger.Reconciliation> reconciliationOf(
             UmIr.Mod ir, GapLedger.Reconciliation reconciliation) {
         return java.util.Optional.ofNullable(reconciliation)
@@ -1250,7 +1250,7 @@ public final class LoaderPipeline {
      *
      * <p><b>取材与入账必须分开</b>：inventory 的件要给出 {@code UmIr.Mod} 与它的夹带清单（第 3 档），
      * 否则「提供方在另一个集合里」这种形态永远解不出；但它们不许落进 {@code artifactOutcomes}、不许进
-     * {@code LOAD_ARTIFACT} 行、不许进分母——那些是「判过的件」的账。
+     * {@code LOAD_ARTIFACT} 行、不许进分母——那些是「判过的件」的记录。
      */
     public Stage convert(List<Path> ordered, List<Path> inventory) throws IOException {
         Stage judged = convertJudged(ordered);
@@ -1266,7 +1266,7 @@ public final class LoaderPipeline {
             if (outcome instanceof Stage.Converted converted) {
                 inventoryMods.addAll(converted.mods());
             }
-            // 取材失败不记账也不拒绝：inventory 是「我们手上有哪些提供方」的线索，不是判决对象。
+            // 取材失败不记录也不拒绝：inventory 是「我们手上有哪些提供方」的线索，不是判决对象。
         }
         return judged;
     }
@@ -1356,7 +1356,7 @@ public final class LoaderPipeline {
      * 冲突类判定：模组与模组之间的形态（同 id 两处来源、同一个独占插槽被两个模组占、依赖冲突）。
      *
      * <p>这类必须整组拒绝，不许「摘掉一个继续走」。区别在归因而非严重性：能力缺口是我们没做到
-     * （默认继续加载、逐条记账、--strict 才中止），冲突是模组之间自己打架（主流加载器同样是显式停下
+     * （默认继续加载、逐条记录、--strict 才中止），冲突是模组之间自己打架（主流加载器同样是显式停下
      * 并显示两个来源）。把冲突按缺口处理，玩家看到的是「装上了、功能少一半」，报表里写着「部分加载」，
      * 两边都不对。
      */
@@ -1770,7 +1770,7 @@ public final class LoaderPipeline {
      * <p>类摘要取的是**这一次读到的字节**（{@link SourceJar#requireEntry}），不读盘上第二遍、也不从路径推：
      * 「加载几份代码」这件事只能由字节本身回答。
      *
-     * <p><b>注册项 id 那一档：这一次到底判没判过，必须写在台账上。</b>那一档要的是
+     * <p><b>注册项 id 那一档：这一次到底判没判过，必须写在台记录里。</b>那一档要的是
      * 「哪一份声明声称了哪个注册项」，而注册项标识符在类文件里是运行期值（见 {@link #registrationFactSource}）。
      * 所以这里交上去的是 {@link dev.unimute.plan.PlanUniqueness.FactSheet} 而不是一张裸清单：表空时
      * 台账第一行是 {@code uniqueness.facts=0 state=not-collected sites=<n>}，**不是一次静默通过**。
@@ -1785,7 +1785,7 @@ public final class LoaderPipeline {
         int namedBefore = 0;
         for (UmIr.LoadUnit unit : units) {
             // **单元级**事实：只取这一份声明自己点名的类（Fabric 是入口点类、Forge/NeoForge 是 @Mod 类），
-            // 不许把整件制品的类表复制给每个单元——那样 N 个单元的摘要必然相等，台账上那句「同字节」
+            // 不许把整件制品的类表复制给每个单元——那样 N 个单元的摘要必然相等，台记录里那句「同字节」
             // 就是一句从没比较过的话。
             java.util.Optional<dev.unimute.convert.LoaderClaims.Format> format = unitFormat(unit.loader());
             if (format.isEmpty()) {
@@ -2374,7 +2374,7 @@ public final class LoaderPipeline {
      * 而是没接线时的退化形态。装配点有路径，所以从 {@code loadUngated} 一路递进来。
      */
     public Stage preflight(List<UmIr.Mod> mods, InjectionTargetRegistry host, List<Path> modJars) {
-        // 注入面从这里起就算评估过：哪怕本次结论是拒绝，欠账也已经逐条记过了。
+        // 注入面从这里起就算评估过：哪怕本次结论是拒绝，未完成项也已经逐条记过了。
         injectionSurfaceEvaluated = true;
         EntrypointArgumentPreflight.Result arguments = entrypointArguments.check(mods, entrypointArgumentsByLine());
         if (arguments instanceof EntrypointArgumentPreflight.Result.Refused refused) {
@@ -2600,7 +2600,7 @@ public final class LoaderPipeline {
             }
             for (LoadRefusal refusal : refusedDependencies.refusals()) {
                 // 能力缺口不是「这个制品不能加载」，是「这一代我们数不完备」——与注入面那条同一处置：
-                // 默认继续加载、逐条记账、--strict 才中止。此前依赖层把缺口也当硬拒绝，于是
+                // 默认继续加载、逐条记录、--strict 才中止。此前依赖层把缺口也当硬拒绝，于是
                 // 「版本范围我们没实现解析器」这一类（DEPENDENCY_RANGE_UNPARSEABLE）把整件制品摘掉：
                 // 玩家看到的是模组没了，日志里却只有一行我们的缺口，而归因写的是我们。
                 // 这一段在下面那条「缺口不许中止」的兜底循环**之前**，所以必须在这里就分出来。
@@ -2700,8 +2700,8 @@ public final class LoaderPipeline {
             }
             if (blamed.isEmpty()) {
                 // 归不到具体模组：说明拒绝来自注入面之外（或我们算不出归属）。最后一招是把所有模组的
-                // 注入声明一起摘掉再判一次——游戏能起来、缺口逐条在账上，比整组拒绝强。
-                // 处置本身必须记下来：上面那条欠账归不到任何一件，而「哪些件被摘了注入」是我们自己的动作，
+                // 注入声明一起摘掉再判一次——游戏能起来、缺口逐条在记录里，比整组拒绝强。
+                // 处置本身必须记下来：上面那条未完成项归不到任何一件，而「哪些件被摘了注入」是我们自己的动作，
                 // 记得住就有证据可用（见 mixinsStrippedArtifacts）。
                 survivors.forEach(mod -> mixinsStrippedArtifacts.add(mod.artifact().fileName()));
                 survivors.replaceAll(LoaderPipeline::withoutMixins);
@@ -2901,7 +2901,7 @@ public final class LoaderPipeline {
     }
 
     /**
-     * 一条欠账属于哪个模组：先看归因证据（单制品 / 冲突见证），再看预检一族写在 {@code subject} 里的模组 id。
+     * 一条未完成项属于哪个模组：先看归因证据（单制品 / 冲突见证），再看预检一族写在 {@code subject} 里的模组 id。
      *
      * <p>为什么要第二条：注入面那几轮的拒绝记录挂的是 {@code Attribution.LoaderInternal}（「我们的视野不全」），
      * 这种证据形态按设计不带模组 id，而它们恰恰是「这件制品背了几条债」的主体。预检把模组 id 写进了
@@ -2918,7 +2918,7 @@ public final class LoaderPipeline {
     }
 
     /**
-     * 欠账的唯一入口：一行同时进「本次放弃了什么」与它所属制品的账。
+     * 未完成项的唯一入口：一行同时进「本次放弃了什么」与它所属制品的记录。
      *
      * <p>逐件判决行的 {@code gaps=} 由 {@link #artifactOutcomes()} 从这份账按制品名取。
      * 归不到具体制品的只进全局清单——那是组级事实，不许就近塞给某一件。
@@ -2938,7 +2938,7 @@ public final class LoaderPipeline {
 
     /**
      * 模组 id → 制品文件名。两份制品声明同一个 id 时返回空（归不到唯一一件）——
-     * 那种情况下按 id 归件会把同一条欠账算两次，宁可记成组级观测。
+     * 那种情况下按 id 归件会把同一条未完成项算两次，宁可记成组级观测。
      */
     private java.util.Optional<String> artifactOf(String modId) {
         String found = null;

@@ -68,9 +68,9 @@ public final class ModJarFileSystems {
     /**
      * 打开（或复用）一个制品的文件系统，并把持有者计数加一。
      *
-     * <p>判「已经开着」只认**我们自己的账**（{@link #OPEN}）：本类是这个进程里唯一为模组制品打开文件系统的地方。
-     * 若遇到不在我们账上的 {@code FileSystemAlreadyExistsException}（别人抢先建了），**不静默复用**——
-     * 复用就要替别人承担「什么时候关」的账，关早了模组下一次读又是同一个异常；那种形态响亮拒绝并点名 URI。
+     * <p>判「已经开着」只认**我们自己的记录**（{@link #OPEN}）：本类是这个进程里唯一为模组制品打开文件系统的地方。
+     * 若遇到不在我们记录里的 {@code FileSystemAlreadyExistsException}（别人抢先建了），**不静默复用**——
+     * 复用就要替别人承担「什么时候关」的记录，关早了模组下一次读又是同一个异常；那种形态响亮拒绝并点名 URI。
      *
      * @return 该制品的文件系统（调用方只读，不许关闭；由 {@link #release(Path)} 归还）
      */
@@ -90,7 +90,7 @@ public final class ModJarFileSystems {
             try {
                 opened = FileSystems.newFileSystem(uri, Map.of());
             } catch (FileSystemAlreadyExistsException foreign) {
-                // 有人在我们之外为同一个制品建过文件系统。那份不归我们关，复用它就要替别人承担「什么时候关」的账，
+                // 有人在我们之外为同一个制品建过文件系统。那份不归我们关，复用它就要替别人承担「什么时候关」的记录，
                 // 而关早了模组下一次读又是 FileSystemNotFoundException。这里响亮拒绝并点名 URI，不静默复用。
                 throw new IllegalStateException("制品文件系统已存在但不在加载器的账上（属加载器缺陷）：" + uri, foreign);
             }

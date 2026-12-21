@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p><b>为什么必须有一条真注入</b>：产品路径此前只把钩子表装上、没有派发点，模组的 tick 回调永不触发。
  * 派发逻辑全在 {@link ClientTickDispatch}，这里只做两件事：HEAD 报「开始了」，RETURN 报「结束了」。
- * 站点解析不到时引擎按缺席记账（{@code builtin-site … state=absent}），日志里不会有「看起来派发了」的假象。
+ * 站点解析不到时引擎按缺席记录（{@code builtin-site … state=absent}），日志里不会有「看起来派发了」的假象。
  *
  * <p><b>两条总线都在这一处派发</b>：Fabric 料的 {@code ClientTickEvents} 与 Forge 料的
  * {@code TickEvent.ClientTickEvent}（经 {@code ForgeEventFactory#onPreClientTick}）。此前只派发前者，

@@ -383,7 +383,7 @@ final class ClientModelScanner {
      * {@code BlockElementFace$Deserializer} 读 {@code cullface}/{@code texture}/{@code tintindex}；
      * {@code BlockFaceUV$Deserializer} 读 {@code uv}/{@code rotation}。
      * 这些模型原版会画，而且模组 jar 已由 {@code host/builtin/PackRepositoryHook} 挂成资源包 ——
-     * 把它们记成「我们承载不了」是我们自己的记账错。
+     * 把它们记成「我们承载不了」是我们自己的记录错。
      *
      * <p><b>真正没实现的只有三族</b>（仍逐条记缺口，见 {@link #UNIMPLEMENTED_GEOMETRY_KEYS}）：
      * {@code render_type}（渲染分层）、{@code minecraft:geometry}（基岩几何）、{@code loader}（obj 等外部几何）。

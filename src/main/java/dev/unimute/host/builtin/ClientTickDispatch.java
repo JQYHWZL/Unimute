@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * <p><b>自证行</b>：每次真正派发都打一行 {@code client-tick … dispatched=N …}，把「装了几条、调到了几条、
  * 没接上几条、抛了几条」写在同一行上。首次必打，之后按 {@value #THROTTLE_TICKS} 个 tick 节流一次
- * （20 tps，约一分钟一行）；有失败时**每次必打**——失败不是常态，节流它等于藏账。
+ * （20 tps，约一分钟一行）；有失败时**每次必打**——失败不是常态，节流它等于藏记录。
  * 只打一行而不打每一条监听器：{@code dispatched} 是这一行的数，逐条证据在宿主记录表里。
  *
  * <p><b>为什么节流而不是每 tick 一行</b>：tick 每秒 20 次，每行都打会把日志与报告冲垮，
@@ -55,7 +55,7 @@ public final class ClientTickDispatch {
     }
 
     /**
-     * 派发一次（无游戏路径：{@code HostRunner} 与命令行夹具走这条），Forge 总线这一档按 0 条记账。
+     * 派发一次（无游戏路径：{@code HostRunner} 与命令行夹具走这条），Forge 总线这一档按 0 条记录。
      *
      * <p>为什么 0 条不算撒谎：这条路径根本没有游戏循环，也就没有
      * {@code TickEvent.ClientTickEvent} 的派发点，Forge 侧确实一条都没投出去——自证行上写 {@code forge=0}

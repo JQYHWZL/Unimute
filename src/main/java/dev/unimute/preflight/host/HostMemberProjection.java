@@ -680,7 +680,7 @@ public final class HostMemberProjection {
             // 回落只允许把「查得到」的查出来。这里一条候选都没在索引拼写下落地，就说明这不是
             // 「类拼写不对」那一格——交回原拼写的旧判据，那里会把「类不在索引」如实记成我们的视野缺口。
             // 反例形态（2026-12-13 实测）：无条件回落时 lithium 1→39、modernfix 0→126、fabric-api 0→107，
-            // 归因从「我们看不见」翻成「模组写错了成员」，那是把我们的缺口记到模组账上。
+            // 归因从「我们看不见」翻成「模组写错了成员」，那是把我们的缺口记到模组记录里。
             return refuseThroughMojmap(
                     index, classNamespace, memberNamespace, dotted, member, candidates, text, visited, unindexed);
         }
@@ -832,7 +832,7 @@ public final class HostMemberProjection {
         // 两个方向都查：成员名可能写成任一命名空间，而索引只认自己的那一套拼写。
         // 只查一个方向时，「索引是 intermediary、成员名写 mojmap」那一格永远空着
         // （class_4599#put → method_23798 就是这么被判成「成员不存在」的），
-        // 类名在映射表里明明有对照——那是把我们的缺口记到模组账上。
+        // 类名在映射表里明明有对照——那是把我们的缺口记到模组记录里。
         Set<String> names = new TreeSet<>();
         names.add(name);
         Set<String> pending = new LinkedHashSet<>(List.of(dotted));
@@ -939,11 +939,11 @@ public final class HostMemberProjection {
     /**
      * 沿宿主父类型链（父类 + 接口）把成员对照查一遍。
      *
-     * <p>投影表按「声明类」记账，而制品常常写子类：{@code LocalPlayer#method_24515} 的对照在
+     * <p>投影表按「声明类」记录，而制品常常写子类：{@code LocalPlayer#method_24515} 的对照在
      * {@code Entity} 上，{@code Level#method_8314} 的在 {@code LevelAccessor} 接口上。
      */
     private Key lookupWithAncestors(HostClassIndex index, String mojmapClass, MemberText text) {
-        // 整条链统一用 intermediary 走：投影表按 (intermediary 声明类, mojmap 名字, mojmap 描述符) 记账，
+        // 整条链统一用 intermediary 走：投影表按 (intermediary 声明类, mojmap 名字, mojmap 描述符) 记录，
         // 而 index.superTypes(...) 给的也是条目自己的写法。混着两种写法走链，第二层开始就查错类
         // （曾经因此把 Level#getBlockState 判成「成员不存在」，而它就在 BlockGetter 上）。
         Set<String> pending = new LinkedHashSet<>(List.of(mojmapClass.replace('/', '.')));

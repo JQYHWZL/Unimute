@@ -117,7 +117,7 @@ public record MappingProfile(
      *
      * <p>{@code ABSENT} 是<b>合法态</b>：自 26.1 起客户端 jar 不再混淆，
      * 上游不再发布 {@code client_mappings}。把它当成「表丢了」，
-     * 就会把一个正常的去混淆版本报成环境缺陷——而那正是我们自己的账。
+     * 就会把一个正常的去混淆版本报成环境缺陷——而那正是我们自己的记录。
      */
     public enum ClientMappings {
         /** 本版本有映射表，且必须用它（否则是把没换当成换完了）。 */
@@ -678,7 +678,7 @@ public record MappingProfile(
      *
      * <p><b>到期点</b>：本方法与 {@link #load(Path)} 现在只有用例在调，产品侧还没接。
      * **接线点在「{@code HostMemberProjection} 的构造改成收命名空间入参」那一步**（设计稿 §4 第 2 步）：
-     * 到了那一步两者都必须在产品路径上被调用到；到期未接就不是债，是藏账。
+     * 到了那一步两者都必须在产品路径上被调用到；到期未接就不是债，是藏记录。
      *
      * @throws IllegalArgumentException 档案声明 {@code disabled}
      */

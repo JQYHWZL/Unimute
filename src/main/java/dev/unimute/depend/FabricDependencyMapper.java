@@ -61,7 +61,7 @@ public final class FabricDependencyMapper {
         List<DependencyDeclaration> mapped = new ArrayList<>();
         List<Unmapped> unmapped = new ArrayList<>();
         // 分母：读原文时数「写了几个依赖点」。对象段数条目，非对象段整段算一个点（映射器对它记一条未映射）。
-        // 不从 mapped/unmapped 的条数反推——那样两边永远相等，对账等于没做。
+        // 不从 mapped/unmapped 的条数反推——那样两边永远相等，核对等于没做。
         int declaredPoints = 0;
         for (String sectionKey : SECTION_ORDER) {
             JsonNode section = metadata.get(sectionKey);

@@ -8,7 +8,7 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 把模组字节码里对原版注册入口的调用改成包装式入口：**先记账、再原样调原版方法**。
+ * 把模组字节码里对原版注册入口的调用改成包装式入口：**先记录、再原样调原版方法**。
  *
  * <h2>为什么只能「包一层」</h2>
  *

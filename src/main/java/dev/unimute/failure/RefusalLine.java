@@ -12,14 +12,14 @@ import java.util.stream.Stream;
  * 每个面自己拼字符串，于是逐件判决行丢了 {@code clause}/{@code subject}、模组屏把码印在玩家脸前、
  * 报告里没有人话。**四段只在格式化器里拼一次**，四个面都调它，形状就不可能再分叉。
  *
- * <p>逐件判决行、台账行这类**机器字段行**同样只在这里拼：{@link #head} 出行头、{@link #fields()} 出字段，
+ * <p>逐件判决行、记录行这类**机器字段行**同样只在这里拼：{@link #head} 出行头、{@link #fields()} 出字段，
  * 各处不再自己写 {@code "clause=" + …}，否则同一个字段在不同面上顺序不同，下游切串就静默读错栏。
  *
  * <p>人话与指路由 {@link CodeLabels} 提供，证据由产出点提供，<b>归属由产出点算出的
  * {@link FailureClassifier#ownerOf(Attribution)} 给出</b>——码表里那一栏只做交叉校验（见
  * {@link CodeLabels#require(String, Attribution)}），不许拿它当真：同一个码在两档之间落时，
  * 只有产出点知道是哪一档。
- * 缺任何一段都抛——与 {@link LoadRefusal} 构造即校验同一口径：<b>缺段不是降级，是记账错了</b>。
+ * 缺任何一段都抛——与 {@link LoadRefusal} 构造即校验同一口径：<b>缺段不是降级，是记录错了</b>。
  *
  * <p>校验的不是措辞好坏，而是「读的人能不能据此行动」：
  *
@@ -172,7 +172,7 @@ public final class RefusalLine {
             return this;
         }
 
-        /** 按固定顺序拼成一行；一段都没有是记账错误（空行与「没有拒绝」在报表里长得一样）。 */
+        /** 按固定顺序拼成一行；一段都没有是记录错误（空行与「没有拒绝」在报表里长得一样）。 */
         public String render() {
             String joined = Stream.of(
                             code.map(value -> "code=" + value),

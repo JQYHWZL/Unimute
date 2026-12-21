@@ -122,7 +122,7 @@ public final class SelectorResolver {
         record Qualified(String owner, String member, QualifierForm form) implements Parsed {
 
             /**
-             * 兼容入口：既有调用点只认「{@code Lowner;member}」那种写法，按那一档记账。
+             * 兼容入口：既有调用点只认「{@code Lowner;member}」那种写法，按那一档记录。
              *
              * <p>新代码请用三参数构造器：形态本身是判定的一部分，默认值会把「这次是哪种写法」抹掉。
              */

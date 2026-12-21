@@ -29,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *       {@link #CLIENT_RENDER_TYPE_PATCH_ABSENT}，让它在链接期响，而不是让模组撞
  *       {@code NoSuchMethodError} 之后把账算到模组头上。</li>
  *   <li><b>幂等</b>：同一个类被补第二次是执行器的缺陷（两次追加会产生重复成员，JVM 直接
- *       {@code ClassFormatError}）。这里记账并抛，不做「再补一遍」。</li>
+ *       {@code ClassFormatError}）。这里记录并抛，不做「再补一遍」。</li>
  *   <li><b>一个类只能有一个补丁</b>：安装时按目标类去重，两个补丁声明同一个类 → 安装即失败并点名两个来源。</li>
  * </ol>
  *

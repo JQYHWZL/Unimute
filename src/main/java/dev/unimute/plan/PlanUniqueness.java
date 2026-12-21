@@ -188,7 +188,7 @@ public final class PlanUniqueness {
     }
 
     /**
-     * 裸清单入口：非空即 {@code collected}，空表按 {@code not-collected} 记账。
+     * 裸清单入口：非空即 {@code collected}，空表按 {@code not-collected} 记录。
      *
      * <p>它存在的理由只有一个：调用方手上确实只有一张清单（例如只关心字节归一的场合）。
      * 空表在这里**不会**被折成「干净」——{@link FactSheet#notCollected} 会带着理由进记录表。

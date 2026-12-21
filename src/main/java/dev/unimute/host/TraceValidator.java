@@ -209,7 +209,7 @@ public final class TraceValidator {
                         + previous + " > " + key);
             }
             if (previousEntry != null && previousEntry.key().equals(key)) {
-                // 这道检查校验的是我们自己的记账有没有记重，不是判定模组冲突：
+                // 这道检查校验的是我们自己的记录有没有记重，不是判定模组冲突：
                 // 同一条计划（同声明者、同成员、同策略、同注解来源）被记了两次才是重复。
                 problems.add("registry 里出现重复条目: 同一条注入计划被记录了两次：declaredBy="
                         + entry.declaredBy() + " member=" + entry.member() + " strategy=" + entry.strategy()

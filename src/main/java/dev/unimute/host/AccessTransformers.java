@@ -123,10 +123,10 @@ final class AccessTransformers {
     private final java.util.concurrent.atomic.AtomicInteger innerEntries =
             new java.util.concurrent.atomic.AtomicInteger();
 
-    /** 通用放宽引擎：类级/成员级、可见性、final、InnerClasses 的判据都在这里，本类只负责装配与记账。 */
+    /** 通用放宽引擎：类级/成员级、可见性、final、InnerClasses 的判据都在这里，本类只负责装配与记录。 */
     private final WideningPlan plan;
 
-    /** 规则序号 → 原文规则（记账回送时按序号回查，不靠扫描规则表）。 */
+    /** 规则序号 → 原文规则（记录回送时按序号回查，不靠扫描规则表）。 */
     private final Map<Integer, Rule> ruleById = new LinkedHashMap<>();
 
     /** 被跳过的类级规则数 / 成员级规则数：只用于自证，不参与判定。 */
@@ -685,7 +685,7 @@ final class AccessTransformers {
                 WideningRule.Frontend.ACCESS_TRANSFORMER, () -> plan, this::listenerFor);
     }
 
-    /** 一份字节的记账回送口（自证行要带类名，所以按类给）。 */
+    /** 一份字节的记录回送口（自证行要带类名，所以按类给）。 */
     WideningListener listenerFor(String internalName) {
         return new ClassWitness(internalName);
     }
@@ -735,7 +735,7 @@ final class AccessTransformers {
         return result.changed() ? result.bytes() : bytes;
     }
 
-    /** 一份字节的记账回送：自证行、收窄型证据行、InnerClasses 条目数。 */
+    /** 一份字节的记录回送：自证行、收窄型证据行、InnerClasses 条目数。 */
     private final class ClassWitness implements WideningListener {
 
         private final String internalName;

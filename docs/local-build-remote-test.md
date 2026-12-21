@@ -98,7 +98,7 @@ gh run view --log | grep -E 'DIST_FETCH_OK|DIST_PAYLOAD|DIST_REPRO|LOAD_SIDE '
 失败时脚本会把日志的最后 15 行直接打在判决行下面（`DIST_LOCAL_FAILED_TAIL`）——
 「完整输出在某文件」这种话在本仓骗过人一次，那次那个文件已经被 `--clean` 连根拔掉了。
 
-## 本机验证到哪一步（2026-12-21，诚实记账）
+## 本机验证到哪一步（2026-12-21，诚实记录）
 
 已经实测过的：
 

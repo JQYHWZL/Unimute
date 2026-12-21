@@ -1,7 +1,7 @@
 /**
  * MixinExtras 注入器的落地：七族注解（{@code @WrapOperation}、{@code @ModifyExpressionValue}、
  * {@code @WrapWithCondition} v1/v2、{@code @ModifyReturnValue}、{@code @WrapMethod}、
- * {@code @ModifyReceiver}）的解析、落点定位、字节码改写、记录表记账与带码拒绝。
+ * {@code @ModifyReceiver}）的解析、落点定位、字节码改写、记录表记录与带码拒绝。
  *
  * <h2>入口只有一个</h2>
  *

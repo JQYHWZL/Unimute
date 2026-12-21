@@ -91,7 +91,7 @@ public final class AttributionTable {
         table.put(Refusals.FORMAT_ADAPTER_ABSENT, Debt.LOADER_DEFECT);
         // 路径穿越：恶意/畸形输入，模组的事，且必须拒绝（不是缺口、不进缺口桶）。
         table.put(Refusals.MOD_ARCHIVE_PATH_TRAVERSAL, Debt.MOD_DEFECT);
-        // 声明了注入配置却一个注入类都没接到：声明面与承载面对账不上，是制品的问题。
+        // 声明了注入配置却一个注入类都没接到：声明面与承载面核对不上，是制品的问题。
         // 监听器抛异常：模组写的代码炸了。
         table.put(Refusals.EVENT_DISPATCH_FAILED, Debt.MOD_DEFECT);
         // 撞车三兄弟 + 占保留命名空间：撞车双方都在制品一侧，不是我们没实现。

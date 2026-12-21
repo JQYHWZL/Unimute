@@ -169,7 +169,7 @@ public final class InnerClassConforming {
             if (names.containsKey(source) || hostClasses.containsKey(source)) {
                 continue;
             }
-            // 工作列只收「needsCopy 为真」的类型，而那条判据要求它就在模组类表里：取不到就是我们的账错了。
+            // 工作列只收「needsCopy 为真」的类型，而那条判据要求它就在模组类表里：取不到就是我们的记录错了。
             byte[] bytes = Objects.requireNonNull(modClasses.get(source),
                     () -> "工作列上的类型不在模组类表里: " + source);
             String problem = copyProblem(source, bytes, hostInternal);

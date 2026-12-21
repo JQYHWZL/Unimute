@@ -91,7 +91,7 @@ grep -c 'new Site(' src/test/java/dev/unimute/corpus/SkipLedgerTest.java    # 9
   ```
 - `withoutTheTargetMethodNothingIsDispatched`（`ChunkWatch…:94` 与 `PlayerWakeUp…:86` 相同）。
 
-**提案**：抽一个 `HookAnchorHarness`（合成宿主字节 + `InjectionEngine.apply` + 台账断言）与一张钩子表（`HOOK`、`HOST`、`TARGET_METHOD`、`TARGET_DESCRIPTOR`、锚点形态、参数装配），改成 `@ParameterizedTest` 逐钩子跑。每个钩子特有的语义断言（「区块包已发的标记必须已置位」「方法体是否已跑过」）留在各自的断言块里——**这些差异正是这 7 份文件值钱的部分，合并时不许压平。**
+**提案**：抽一个 `HookAnchorHarness`（合成宿主字节 + `InjectionEngine.apply` + 记录断言）与一张钩子表（`HOOK`、`HOST`、`TARGET_METHOD`、`TARGET_DESCRIPTOR`、锚点形态、参数装配），改成 `@ParameterizedTest` 逐钩子跑。每个钩子特有的语义断言（「区块包已发的标记必须已置位」「方法体是否已跑过」）留在各自的断言块里——**这些差异正是这 7 份文件值钱的部分，合并时不许压平。**
 
 ### B-2 `preflight/host/MojmapIntermediaryTableMainTest`(3) + `SrgObfTableMainTest`(3)
 
@@ -179,7 +179,7 @@ grep -c 'new Site(' src/test/java/dev/unimute/corpus/SkipLedgerTest.java    # 9
 | `host/HostNamespaceOwnershipTest:272` | 债 | 缺 1.20.1 库 jar | **能**：`UNIMUTE_MC_LIBRARIES` 在 CI 由 mc-inputs 提供；本机 `/d/Minecraft/meta/libraries` 也在 |
 | `convert/NestedModulesRecursiveTest:245` | 债 | 读死路径 `~/.capy/work/corpus1201/` | **能**：改 `RealCorpus.requireArtifact`（缺件即红）；该目录本机存在 |
 | `preflight/version/FetchedTablesStayOutOfTheShippedDirectoryTest:75` | 债 | 本机没跑 `scripts/fetch-mojang-inputs.sh` | **能**：CI 的 build 作业第一步就跑它 |
-| `convert/Corpus1201ProductionPathTest:92` | 说明性缺席 | 语料台账缺席 | 保持（痕迹行 `CORPUS_ABSENT` 可数） |
+| `convert/Corpus1201ProductionPathTest:92` | 说明性缺席 | 测试模组记录表缺席 | 保持（痕迹行 `CORPUS_ABSENT` 可数） |
 | `convert/DependenciesReconcileRealArtifactTest:73` | 说明性缺席 | 真实制品一处都没到 | 保持（痕迹行列出两个查找位置） |
 | `host/SignatureMappingTest:53`、`:72` | 说明性缺席 | 真实 jar 里没有带签名样本 | 保持（是「料里没有」，不是「环境没配」） |
 | `corpus/RealCorpus:129` | 机制 | 1.21.1 族唯一缺席出口 | 保持 |
@@ -312,7 +312,7 @@ dev.unimute.boot.launcher.Pcl2VersionJsonTest                                   
 dev.unimute.boot.launcher.VersionMergeDocumentTest                                8  文档级合并（VersionMerge#merge）的判据，以及与既有 VersionMerge#resolve 的边界：
 dev.unimute.boot.launcher.VersionMergeTest                                        8  合并语义的四件事：父在前子在后、rules 真过滤、缺库要报出来、入口与 bootstrap-main 缺一不可。
 dev.unimute.boot.ui.ArbitrationRereadOrderTest                                    1  「读在写之前」是顺序问题，只能靠顺序解决：界面先读过一次（那时文件还没有）， 宿主写完之后必须再读一次，界面显示的是第二次读到的内容。
-dev.unimute.boot.ui.BootFailureCauseChainTest                                     5  首帧必须走到原因链最深处——这条判据的存在理由是一条裁定：模组的类初始化失败不许穿到 Main.main， 只能作为能力缺口记进台账。
+dev.unimute.boot.ui.BootFailureCauseChainTest                                     5  首帧必须走到原因链最深处——这条判据的存在理由是一条裁定：模组的类初始化失败不许穿到 Main.main， 只能作为能力缺口记进记录表。
 dev.unimute.boot.ui.BootFailureTest                                               8  启动前失败：证据先落盘，人再看见（XKX-18）。
 dev.unimute.boot.ui.BootFailureVersionTableTest                                   2  失败页上的游戏版本取自版本声明表，不是写死的字面量。
 dev.unimute.boot.ui.BootFailureWindowTest                                         2  失败页「复制」按钮带走的四样：码、首帧、崩溃文件、报告。
@@ -339,7 +339,7 @@ dev.unimute.boot.ui.WindowTitleLogPolicyTest                                    
 dev.unimute.boot.ui.WindowTitleMainLoopGateTest                                   3  标题线程的总闸：游戏主循环开始之前一次都不许碰 MC 的类。
 dev.unimute.boot.ui.WindowTitleUnknownOnceTest                                    5  标题栏不许把 unknown 说两遍。
 dev.unimute.boot.watchdog.WatchdogStageConstantsTest                              2  Watchdog 上所有 public static final String STAGE_* 常量都必须是阶段 id。
-dev.unimute.boot.watchdog.WatchdogStageMonotonicTest                              3  阶段只许单调前进。判据是纯函数 Watchdog#step(int, int)：倒退时「记账」与「下标不动」必须同时成立—— 只断言「打了 BACKWARDS 一行」不够，因为…
+dev.unimute.boot.watchdog.WatchdogStageMonotonicTest                              3  阶段只许单调前进。判据是纯函数 Watchdog#step(int, int)：倒退时「记录」与「下标不动」必须同时成立—— 只断言「打了 BACKWARDS 一行」不够，因为…
 dev.unimute.cache.CacheKeyTest                                                    4  内容寻址键的判据：三个分量缺一不可、只认一种拼写、任意分量变了就是另一个目录。
 dev.unimute.cache.LoadCacheFollowupTest                                           2  加载缓存跟进的判据（新增文件，不动已冻结的 LoadCacheTest）：
 dev.unimute.cache.LoadCacheTest                                                  14  加载缓存的判据（正反各一条）：
@@ -347,7 +347,7 @@ dev.unimute.check.CrossPackageBareNameTest                                      
 dev.unimute.check.GapRulesTest                                                    7  SC005 / SC006 的可执行证据（CLS-003）：命中样本逐行精确命中、合规样本零命中、既有违规样本不新增发现。
 dev.unimute.check.HostCodeDuplicateConstantTest                                   5  SC009：已登记诊断码只许有一份字面量定义，而且必须就在 HostCodes 里。
 dev.unimute.check.ModIdentityLiteralTest                                          5  SC011 的可执行证据：产品匹配路径里的模组身份字面量红、带来源指纹的数据表绿。
-dev.unimute.check.RecordGapSinkTest                                               2  SC002 认「记了缺口台账」的两向证据：以 .recordGap 结尾的被调用表达式算已记账（全限定与裸名同形）， 只有真没记账才红。
+dev.unimute.check.RecordGapSinkTest                                               2  SC002 认「记了缺口记录表」的两向证据：以 .recordGap 结尾的被调用表达式算已记录（全限定与裸名同形）， 只有真没记录才红。
 dev.unimute.check.SealedFailureBranchTest                                        14  SC007 的可执行证据：sealed 结果类型的失败分支不得被丢弃（命中样本精确命中、合规样本零命中、范围边界零命中、 既有样本不新增发现）。
 dev.unimute.check.SealedQualifiedLabelTest                                        2  SC007 的判据必须认「限定嵌套标签」（Inner.Item）这种写法。
 dev.unimute.check.StaticCheckRulesTest                                           10  静态检查规则的可执行证据：违规样本精确命中、合规样本零命中、加载器自身零命中（CLS-002/003/014）。
@@ -401,17 +401,17 @@ dev.unimute.convert.ClassNamespaceProjectionTest                                
 dev.unimute.convert.ClassificationSourcesTest                                     9  分类来源的三级判据：实例元数据只筛不造、字节证据只用有无、平票才问人。
 dev.unimute.convert.ConverterContractTest                                         8  转换器的输入输出契约：输入最小模组 jar，输出符合 schema/umir-v1.schema.json 的中间表示。 断言既有“必填字段齐全、类型正确”，也有“不可完整转换…
 dev.unimute.convert.Corpus1201ProductionPathTest                                  1  45 件 1.20.1 真实语料在转换层的逐件基线：每件的缺口条数不许变多，被拒绝的件必须还是同一个码。
-dev.unimute.convert.DependenciesReconcileRealArtifactTest                         1  依赖段对账的正面证据：三种描述符各一件真实制品，把「原文块数 / 承载 / 缺口 / 差」原样打出来。
+dev.unimute.convert.DependenciesReconcileRealArtifactTest                         1  依赖段核对的正面证据：三种描述符各一件真实制品，把「原文块数 / 承载 / 缺口 / 差」原样打出来。
 dev.unimute.convert.DescriptorVersionTest                                         5  目标版本闸门读的是描述符原文，所以要能单独证明「读得对、读不到时说读不到」。
 dev.unimute.convert.EntrypointAdapterFormTest                                     4  fabric.mod.json#/entrypoints 的对象形式：{"value": "类名", "adapter": "default"}。
 dev.unimute.convert.EntrypointMethodReferenceTest                                 4  Fabric 的「类::静态方法」入口点：规范里的合法形态，architectury 与 fabric-api 的 fabric-containers-v0 都在用。判据是「读…
 dev.unimute.convert.FabricDeclarationParsingTest                                 14  M1 · Fabric 声明解析的表驱动测试：把 fabric.mod.json 各字段的合法形态与必须拒绝的非法形态钉死。
 dev.unimute.convert.ForgeLineGapTest                                              3  「Forge 线身份分不清」这条债的产出点：只在真的探 NeoForge 面时产出。
 dev.unimute.convert.FormatScopeTest                                               5  双描述符制品的格式作用域：只有一套进扫描，另一套的 mixin 与 refmap 0 命中，且判定必须能说出「因为 Y」。
-dev.unimute.convert.GapLedgerBucketBalanceTest                                    4  未承载声明分流的桶合计必须等于输入条数，而「声明总数」不是对账。
-dev.unimute.convert.GapLedgerDependenciesReconcileTest                            4  依赖段从「不可对账」变成「可对账」：分母来自制品的原始声明，分子是承载 + 缺口（+ 留痕）。
+dev.unimute.convert.GapLedgerBucketBalanceTest                                    4  未承载声明分流的桶合计必须等于输入条数，而「声明总数」不是核对。
+dev.unimute.convert.GapLedgerDependenciesReconcileTest                            4  依赖段从「不可核对」变成「可核对」：分母来自制品的原始声明，分子是承载 + 缺口（+ 留痕）。
 dev.unimute.convert.GapLedgerKindTest                                             6  未承载声明的三种身份必须由 GapLedger.Kind 判定，不靠字段名或字符串前缀暗示。
-dev.unimute.convert.GapLedgerSegmentReconcileTest                                 8  逐段对账的正反两面：分母来自原件清单，分子来自 IR 与台账，差一条就抛。
+dev.unimute.convert.GapLedgerSegmentReconcileTest                                 8  逐段核对的正反两面：分母来自原件清单，分子来自 IR 与记录表，差一条就抛。
 dev.unimute.convert.GeneratedAccessorNameCaseTest                                 2  @Accessor / @Invoker 没有显式 value 时，成员名由方法名去前缀推定。
 dev.unimute.convert.InjectionSelectorAbsentTest                                   2  注入注解没写 method 选择器时必须留痕。
 dev.unimute.convert.InjectorMetaAnnotationsAreObservationsTest                    2  三个不是注入器的 Mixin 家族注解落观测桶，两个真缺口留在缺口桶。
@@ -453,7 +453,7 @@ dev.unimute.convert.NestedModuleSameOuterCollisionTest                          
 dev.unimute.convert.NestedModulesBundledTest                                      2  夹带清单必须有产品入口把它交出去，而且形状要与依赖求值那一侧对齐。
 dev.unimute.convert.NestedModulesRecursiveTest                                    8  多层嵌套：递归展开、环检测、深度上限、同 id 留痕。
 dev.unimute.convert.NestedModulesTest                                             3  内嵌 jar 的数据面：内嵌模组要作为独立模组出现在清单里（自带 id / 版本 / 依赖 / 来源标记）， 只展开一层，超出一层带码拒绝。
-dev.unimute.convert.ProvidesDeclarationTest                                       4  fabric.mod.json 的 provides：别名供货声明是生效字段，不是缺口台账。
+dev.unimute.convert.ProvidesDeclarationTest                                       4  fabric.mod.json 的 provides：别名供货声明是生效字段，不是缺口记录表。
 dev.unimute.convert.QualifiedSelectorTargetMappingTest                            4  注入目标的类名只有一条归位路：refmap 类级条目 → 索引侧的命名空间投影 → 原样。
 dev.unimute.convert.ReaderAnnotationFamilyTest                                    7  注解家族分类：Mixin 家族里 v1 没实现的仍要拒绝，包外注解只留痕不拒绝。
 dev.unimute.convert.RealArtifactQuotaTest                                         2  真实大制品必须能进得来：配额是按真实语料的画像定的，不是按想象定的。
@@ -542,18 +542,18 @@ dev.unimute.failure.ArgRefusalCodeAlignmentGuardTest                            
 dev.unimute.failure.AttributionTableTest                                          6  归因表的两条不变式与那一档「取决于覆盖」。
 dev.unimute.failure.CapabilityGapCodesTest                                        5  能力缺口码登记表的自检：登记集合与 CapabilityGapCodes.Code 枚举必须一一对应。
 dev.unimute.failure.CapabilityGapOwnershipTest                                    2  缺口码表的两个读法必须指同一个桶。
-dev.unimute.failure.CapabilityGapTest                                             5  缺口台账条目的自检：码必须登记、文本不得空、聚合不许吞条目。
+dev.unimute.failure.CapabilityGapTest                                             5  缺口记录表条目的自检：码必须登记、文本不得空、聚合不许吞条目。
 dev.unimute.failure.CodeLabelCoverageTest                                         7  文案表的两向自检：有产出点的码必须有文案，有文案的码必须能从码串入口算出一次落地。
 dev.unimute.failure.CodeLabelRequireTest                                         11  归属只有一个来源：产出点算出的 Attribution；文案表里那一栏只做交叉校验。
 dev.unimute.failure.CodeTableProvisionalSectionTest                               4  provisional 表态：码按设计今天不可达，但必须写明为什么与什么条件下会变可达。
-dev.unimute.failure.CodeTableReconciliationTest                                   4  对账判据本身的两条方向都要有用例：该拒的形态真的拒了，该放的形态真的放了。
+dev.unimute.failure.CodeTableReconciliationTest                                   4  核对判据本身的两条方向都要有用例：该拒的形态真的拒了，该放的形态真的放了。
 dev.unimute.failure.DashboardBucketThreeWayTest                                   5  主仪表三桶的可执行证据：造三件分别落在三桶的制品，断言逐件归因与整批统计都对。
-dev.unimute.failure.EventCodesTest                                                3  记账事件码不许被当成拒绝码——这条不变式保护的是通过率的分母。
+dev.unimute.failure.EventCodesTest                                                3  记录事件码不许被当成拒绝码——这条不变式保护的是通过率的分母。
 dev.unimute.failure.FailureTrichotomyTest                                         9  三分法：每个标签各由一条真实流水线路径产出，且标签与证据形态一一对应（CLS-001、CLS-004）。
 dev.unimute.failure.HostCodesTest                                                 3  宿主诊断码的登记必须与产出点逐字对得上。
 dev.unimute.failure.ItemStackCapabilityGapRegistrationTest                        2  ITEMSTACK_CAPABILITY_UNSUPPORTED_ITEM 的登记与产出点必须同时在场。
 dev.unimute.failure.LabelCoverageTest                                             2  「登记一个码就要有产出点」的反向一半：每个码都要有一句人话。
-dev.unimute.failure.LedgerCodesDescriptionTest                                    3  台账码表（LedgerCodes）的自检：每个码都要有一句人话。
+dev.unimute.failure.LedgerCodesDescriptionTest                                    3  记录码表（LedgerCodes）的自检：每个码都要有一句人话。
 dev.unimute.failure.LoadReportIdentityTest                                        3  模组屏要显示 id / 版本 / 作者，所以这三样必须在报告里，且只有一个产出方。
 dev.unimute.failure.LoadReportSkippedVerdictTest                                  2  SKIPPED 属于「没生效」：缺口件不许被算成 PASS。
 dev.unimute.failure.LoadReportSummaryTest                                         2  LoadReport#summary() 的三数与各栏计数一致。
@@ -581,10 +581,10 @@ dev.unimute.failure.UpstreamGateTest                                            
 dev.unimute.failure.UpstreamLedgerTest                                            6  上游对照记录的读法与索引口径：按制品内容哈希索引、同制品取最新、读不动就抛。
 dev.unimute.host.AbandonedInjectionSummaryTest                                    3  启动摘要里「本次加载放弃的注入」这一节：一行一条（目标 / 能力 / 结局码），没有放弃时只印「无」。
 dev.unimute.host.AccessTransformerNarrowingEvidenceTest                           3  收窄型 AT 规则按名字匹配到同名重载时，必须当场产出一行可读的证据。
-dev.unimute.host.AccessWidenerApplicationTest                                     4  Access Widener 的应用点：声明要真的落到宿主类字节上（定义期），不是只记在台账里。
+dev.unimute.host.AccessWidenerApplicationTest                                     4  Access Widener 的应用点：声明要真的落到宿主类字节上（定义期），不是只记在记录表里。
 dev.unimute.host.AccessWidenerHostViewEvidenceTest                                4  「类不在我们的视图里」与「类到了、成员没对上」必须是两种原因，且都逐条留痕。
 dev.unimute.host.AccessWidenerNotAppliedFactsTest                                 2  一条 AW 声明没落到字节上时必须留一行事实，不许静默原样返回。
-dev.unimute.host.AccessWidenerReachAccountingTest                                 1  AW 记账里的 reached：把「这条路径没走到」与「走到了但没有可改的位」分开。
+dev.unimute.host.AccessWidenerReachAccountingTest                                 1  AW 记录里的 reached：把「这条路径没走到」与「走到了但没有可改的位」分开。
 dev.unimute.host.AdaptGapNotRefusalTest                                           6  适配层认不出的形态是缺口，不是拒绝。
 dev.unimute.host.ArbitrationFileOnProductPathTest                                 1  产品路径要落 /unimute-arbitration.txt：界面「本次启动说明」那一格读的就是它。
 dev.unimute.host.BindingFailureStaysDeliveredTest                                 2  绑定阶段的失败（同模组重复注册 / 重复订阅 / 重复客户端钩子）不许走「没进运行期」那条通道。
@@ -607,7 +607,7 @@ dev.unimute.host.ClientModelValueShapeTest                                      
 dev.unimute.host.CompileViewAccessWidenerTest                                     3  编译视图的 access widener 通道：上游靠自带 AW 放宽的私有成员，编译期也必须是放宽的。
 dev.unimute.host.CompileViewNestedWideningTest                                    1  放宽嵌套类必须同时改外层那份字节的 InnerClasses 条目。
 dev.unimute.host.CompileViewSupersetTest                                          3  「加宽视图必须是源 jar 的超集」这条判据的两向用例。
-dev.unimute.host.ConfigRegistrationReachesTrackerTest                             3  「写进容器的那一份必须同时进读盘账本」——一条只会走产品路径的判据。
+dev.unimute.host.ConfigRegistrationReachesTrackerTest                             3  「写进容器的那一份必须同时进读盘记录」——一条只会走产品路径的判据。
 dev.unimute.host.ConstructorAbsenceAttributionTest                                1  构造器入口点「缺构造器」时的归因：必须是构造器那一档，不许落成「方法不存在」。
 dev.unimute.host.ConstructorEntrypointTest                                        1  构造器作为入口点：Forge 的 @Mod 就是这种形态（类本身是入口，实例由构造器造出来）。
 dev.unimute.host.ContainerChoicesTest                                             6  同一个 mod id 有多份不同字节的副本时，用哪一份是玩家的事：有界面就问、选了就落盘； 没界面/关窗/`--strict` 就带码拒绝并点名全部来源；同字节则去重、不打扰玩家。
@@ -627,15 +627,15 @@ dev.unimute.host.EntrypointAttributionOrderTest                                 
 dev.unimute.host.EntrypointContextLoaderTest                                      1  入口点执行期间，Thread.currentThread().getContextClassLoader() 必须是这个模组自己的加载器。
 dev.unimute.host.EntrypointInaccessibleAttributionTest                            3  入口点的两个「拿不到构造器」场景必须分属两个债主，且互不兜底。
 dev.unimute.host.EntrypointLedgerConsistencyTest                                  1  同一份日志里两处不许相反：派发成功之后，「本次加载我们放弃了什么」里不许再写 「没派发 [ENTRYPOINT_NOT_REACHED]」。
-dev.unimute.host.EntrypointLedgerExitTest                                         1  入口点台账必须走到调用方给的那个出口，不许在装配点写死 System.out。
+dev.unimute.host.EntrypointLedgerExitTest                                         1  入口点记录表必须走到调用方给的那个出口，不许在装配点写死 System.out。
 dev.unimute.host.EntrypointOnlyProbeModTest                                       2  第十三轮 S5 探针的制品形态：1.20.1 纯 Fabric、只有一个 main 入口点、没有 Mixin 的模组。
 dev.unimute.host.EntrypointOrderingTest                                           4  入口点执行顺序的四条夹具：登记 → 触发（只一次）→ 兜底 → 已引导时跳过。
 dev.unimute.host.EventBusIdentityTest                                             5  总线身份：MinecraftForge.EVENT_BUS（一条游戏总线）与 getModEventBus()（每模组一条） 是互不投递的两张表。
 dev.unimute.host.EventBusSubscriberRegistrationTest                               2  @Mod.EventBusSubscriber 必须真的被登记进派发机 —— 这是 Forge 最常见的订阅写法。
 dev.unimute.host.EventDispatchCoverageTest                                        3  「记下了」与「派发过」必须是两件事：六个事件身份里只有四个在本路径上有派发点， 剩下两种（玩家进出）凡是有人订阅，都要在报告里落一行写明缺协作对象的缺口。
-dev.unimute.host.EventDispatchFailureIsolationTest                                3  异常传播：逐监听器隔离、归族记账、--strict 才中止——这是我们有意识不抄上游的一条。
+dev.unimute.host.EventDispatchFailureIsolationTest                                3  异常传播：逐监听器隔离、归族记录、--strict 才中止——这是我们有意识不抄上游的一条。
 dev.unimute.host.EventDispatchListenerTypeTest                                    7  派发机只按类型放行，绝不把事件 checkcast 成监听器声明的类去「试一试」。
-dev.unimute.host.EventGapCodeTest                                                 2  派发台账里的缺口行必须带码，而且那个码与缺口台账是同一个常量。
+dev.unimute.host.EventGapCodeTest                                                 2  派发记录表里的缺口行必须带码，而且那个码与缺口记录表是同一个常量。
 dev.unimute.host.EventThreadSemanticsTest                                         3  派发线程语义：监听器在投递方那条线程上被调用，加载器从不搬运线程。
 dev.unimute.host.EventWiringTest                                                  6  事件订阅从「扫到的声明」到「真的被派发」这一条线的判据。
 dev.unimute.host.FabricApiShimsRetiredGateTest                                    2  产物里 net/fabricmc/fabric/ 的类数必须是 0。
@@ -655,10 +655,10 @@ dev.unimute.host.GameClassRemapTableTest                                        
 dev.unimute.host.GameClassRewritingTest                                           4  原版 jar 里的每一个类都必须过改写器，不是「对照表里改得动名字的类」才过。
 dev.unimute.host.GameCrashReportTest                                              3  游戏起来之后再崩，必须崩在玩家认得的那一页上；窗口不在时不许走这条路。
 dev.unimute.host.GameDirRequiredTest                                              4  游戏目录只认 --gameDir：缺了就带码拒绝，不回退进程当前目录。
-dev.unimute.host.GameEventAnchorLedgerTest                                        2  锚点台账的可执行判据：GameEventAnchors 里每一条「可注入」的原版落点， 都必须在真实的 1.20.1 intermediary 客户端 jar 上点得出那个成员…
+dev.unimute.host.GameEventAnchorLedgerTest                                        2  锚点记录表的可执行判据：GameEventAnchors 里每一条「可注入」的原版落点， 都必须在真实的 1.20.1 intermediary 客户端 jar 上点得出那个成员…
 dev.unimute.host.GameEventDispatchTest                                            6  游戏内事件派发的真派发判据（输入 / 实体入世界 / 物品提示 / 按键登记）。
 dev.unimute.host.GameLandingTest                                                  4  游戏内路径的加载期绑定与落地：此前它在游戏里只 defer 入口点，扫描与绑定一件都没做， 于是 registered 恒 0、事件与客户端钩子从来没装上过——那不是口径问题，…
-dev.unimute.host.GapAttributionNeverVanishesTest                                  4  B3：归不到制品的欠账不许让那一件判「完全生效」，而且不许从三处出口里整个消失。
+dev.unimute.host.GapAttributionNeverVanishesTest                                  4  B3：归不到制品的未完成项不许让那一件判「完全生效」，而且不许从三处出口里整个消失。
 dev.unimute.host.GaveUpThroughModelTest                                           2  三节的唯一数据入口是 LoadOutcomeModel#gaveUp，渲染只有 StartupGaveUp#lines() 一处。
 dev.unimute.host.GroupModePerArtifactJudgementTest                                1  组模式下一件制品的拒绝不许停整组：每件都要有判决行，被拒的只记它自己。
 dev.unimute.host.HandoffOutputStaysOutOfRepoTest                                  4  生成器不许把仓库当缺省输出目录。
@@ -674,7 +674,7 @@ dev.unimute.host.HostClassLoaderModVisibilityTest                               
 dev.unimute.host.HostClassLoaderShimVsModPriorityTest                             7  垫片与模组同名时的按族优先级：模组优先族先问模组装载器，身份族仍由我们作答。
 dev.unimute.host.HostEntrypointTest                                               8  入口点执行的可运行判据：入口点必须被真的调用，而不是在日志里写一行字符串。
 dev.unimute.host.HostIndexSourceTest                                              3  接缝的索引建源：客户端 jar + 版本 json 声明的库，库里的父类必须真的进索引。
-dev.unimute.host.HostInjectionWiringTest                                          3  注入接线的两条判据：变换后的宿主字节真的被类加载器用上；台账真的进得了加载报告。
+dev.unimute.host.HostInjectionWiringTest                                          3  注入接线的两条判据：变换后的宿主字节真的被类加载器用上；记录表真的进得了加载报告。
 dev.unimute.host.HostLoaderSignatureIsolationTest                                 6  宿主包 child-first 与「我们定义的字节永远不带 signer」两条判据，外加持缝的注入摘要。
 dev.unimute.host.HostMemberProjectionThreeTableMissTest                           2  成员名三跳全空时的结局：不编名字，并且那一行自证要能把三种「没翻到」分开。
 dev.unimute.host.HostNamespaceOwnershipTest                                       4  「这四个 com.mojang 前缀归宿主加载器命名空间」的两条判据：启动摘要里那一行，以及解析出来的是同一个类。
@@ -743,7 +743,7 @@ dev.unimute.host.ModIdDuplicateVersusBundledLibraryTest                         
 dev.unimute.host.ModJarFileSystemsTest                                            2  模组写 Paths.get() 必须两次都成功——这要求我们把该 URI 的 zipfs 打开并留着。
 dev.unimute.host.ModMappingProjectionTest                                         3  模组类投影的两向判据：有表时真的换名，没有表时说得出「没有表」。
 dev.unimute.host.ModVersionViewTest                                               5  ModVersionView：依赖声明的三个真值与三个「我们还没读」的键。
-dev.unimute.host.ModifyConstantThroughWiringTest                                  1  转换期把 @ModifyConstant 记成 MIXIN_INJECTOR_UNSUPPORTED 缺口，而注入层其实会把它落地 —— 本用例把这条「记账与实做分离」钉在产品…
+dev.unimute.host.ModifyConstantThroughWiringTest                                  1  转换期把 @ModifyConstant 记成 MIXIN_INJECTOR_UNSUPPORTED 缺口，而注入层其实会把它落地 —— 本用例把这条「记录与实做分离」钉在产品…
 dev.unimute.host.ModsButtonForgeGeometryTest                                      4  主菜单「Mods」按钮的几何：与 Forge 47.4.28 同源同值，并且永远不是一根竖条。
 dev.unimute.host.NeoForgeEntrypointTypeNamesTest                                  2  1.20.1 的 NeoForge 入口点参数类型不许出现 net/neoforged：那是 1.21 线的包名。
 dev.unimute.host.NestedGapCodeShapeTest                                           2  GAP 明细里的 code 必须是已登记码，不许是中文句子或观测标签。
@@ -760,7 +760,7 @@ dev.unimute.host.PostedForgeEventsDriftTest                                     
 dev.unimute.host.PreLaunchBeforeMainTest                                          2  对照用例：上游 preLaunch 在游戏主类之前跑（fabric-loader Knot.java:156， PreLaunchEntrypoint.java:20-28），…
 dev.unimute.host.PrivateConstructorEntrypointTest                                 1  构造器入口点的另一半判据：构造器存在但 private 时必须落 ENTRYPOINT_INACCESSIBLE（我方债）， 不许兜到 ENTRYPOINT_CONSTRUCT…
 dev.unimute.host.ProcessExitWithinSecondsTest                                     1  加载器进程必须能自己走到终点：进程里有非守护线程时也一样。
-dev.unimute.host.ProjectedTargetCoverageTest                                      7  投影后的字节引用了索引确认不了的宿主类 ⇒ 产出 HOST_INDEX_TARGET_ABSENT，并进启动摘要的缺口台账。
+dev.unimute.host.ProjectedTargetCoverageTest                                      7  投影后的字节引用了索引确认不了的宿主类 ⇒ 产出 HOST_INDEX_TARGET_ABSENT，并进启动摘要的缺口记录表。
 dev.unimute.host.ProjectionCacheGapParityTest                                     2  A2：缓存开 / 关两跑，`gap` 集合必须逐项相等（键与原因都要相等，不只是条数）。
 dev.unimute.host.ProjectionCacheWarmColdTest                                      2  投影持久化缓存的冷热一致性：
 dev.unimute.host.ProjectionSemanticVersionTest                                    3  「转换器版本」的覆盖面判据：它按包扫描参与投影语义的类，所以
@@ -773,14 +773,14 @@ dev.unimute.host.RefusedReportVerdictDerivationTest                             
 dev.unimute.host.RegisterNowLandingTest                                           4  RegisterEvent#register 落到 RegistryBridge#registerNow 的那条线的判据。
 dev.unimute.host.RegistrationFactsOnProductPathTest                               3  注册事实那一档：没接上时必须说「没判过」，接上了必须真的拒。
 dev.unimute.host.RegistrationUniquenessReadbackTest                               6  唯一性那一档的事实源：入口点跑完之后，注册声称与读回差集一起决定「这一档判没判过」。
-dev.unimute.host.RegistryAccountingTest                                           4  注册这一栏的记账口径：命中的站点必须要么可执行、要么在缺口里被点名。
+dev.unimute.host.RegistryAccountingTest                                           4  注册这一栏的记录口径：命中的站点必须要么可执行、要么在缺口里被点名。
 dev.unimute.host.RegistryBridgeFailedInitTest                                     1  「第一次就失败的类，第二次再取用」必须是带码拒绝，不许是 NoClassDefFoundError。
 dev.unimute.host.RegistryBridgeWiringTest                                         5  注册桥接线的可运行判据：桥被调用。
 dev.unimute.host.RegistryCallRedirectTest                                         5  注册调用的包装式拦截：只改三者全匹配的那一条，栈形不变，其余原样透传。
 dev.unimute.host.RegistryDuplicateIsAConflictTest                                 3  运行期注册重名是模组间冲突，不是我们的能力缺口。
 dev.unimute.host.RegistryGapRootCauseTest                                         3  缺口行必须写出首因：r31 真机的 209 条注册缺口里，绝大多数只写着 java.lang.ExceptionInInitializerError: null——按规范那一层…
 dev.unimute.host.RegistryNotBootstrappedJudgementTest                             6  「入口点执行的前提条件不满足时归加载器缺陷」这条判据的产出点。
-dev.unimute.host.RegistryReadbackReconciliationTest                               5  台账与读回的对账：三档必须分得开，而且两个总数都要在那一行里。
+dev.unimute.host.RegistryReadbackReconciliationTest                               5  记录表与读回的核对：三档必须分得开，而且两个总数都要在那一行里。
 dev.unimute.host.RegistryReadbackTest                                             4  注册读回的差集逻辑：新增、换类、消失三种结局必须分得开。
 dev.unimute.host.RegistryScanAbsenceTest                                          8  「没扫过」必须在类型上看得见。
 dev.unimute.host.RegistrySiteScannerTest                                          5  注册点扫描：规则表命中、读路径不算注册、认不出的形态必须单独计数。
@@ -832,7 +832,7 @@ dev.unimute.host.ViewPatchesParityTest                                          
 dev.unimute.host.ViewTargetAttributionTest                                        5  宿主类视图产出的两条否定码（MIXIN_TARGET_CLASS_UNRESOLVED / MIXIN_TARGET_MEMBER_UNRESOLVED） 记谁的债，必须由 V…
 dev.unimute.host.ViewTargetCoverageUnprovenTest                                   3  「我们视野没覆盖到」这一档必须自报三样，不许写成「目标不存在」。
 dev.unimute.host.ViewTargetMirrorTest                                             2  测试镜像与产品注册表记的是同一件事：同一份输入同码同归因，做不到同输入的那一档就断言「没有第二张表」。
-dev.unimute.host.WalkMissGapRecordsTest                                           3  模组成员投影走不到时，必须在宿主门面缺口台账里留一条带码的事实——玩家摘要里才有一句人话。
+dev.unimute.host.WalkMissGapRecordsTest                                           3  模组成员投影走不到时，必须在宿主门面缺口记录表里留一条带码的事实——玩家摘要里才有一句人话。
 dev.unimute.host.WrittenBytecodeVerificationTest                                  3  写回校验的两个方向：该放的必须放、该拒的必须拒，且拒绝码与证据都在。
 dev.unimute.host.WrittenCallFamilyAtDefineTest                                    2  defineClass 之前那道边界要拦「引用指令族与目标成员归属不一致」——对类自身的引用这一档。
 dev.unimute.host.WrittenMemberNameAtDefineTest                                    2  defineClass 之前那道边界也要拦「名字(描述符)」：写出的成员名不是合法 JVM 名时带码拒绝。
@@ -878,8 +878,8 @@ dev.unimute.host.early.EarlyInterventionChainTest                               
 dev.unimute.host.early.LaunchStageOrderTest                                       5  对照用例：两个「早期阶段」形态的次序与缺席语义。
 dev.unimute.host.early.MixinPluginHostTest                                        4  对照用例：上游 IMixinConfigPlugin 的四个行为，我们逐个对上。
 dev.unimute.host.logging.LogBuilderKindTest                                       9  垫片的 class / interface 形态必须与上游一致。
-dev.unimute.host.packs.ModResourceLedgerTest                                      4  资源层台账的三条判据：同名覆盖、合并语义、同族重复。
-dev.unimute.host.packs.PackLedgerTagAliasTest                                     6  标签写法跨加载器这件事，在资源层台账上的三档结局。
+dev.unimute.host.packs.ModResourceLedgerTest                                      4  资源层记录表的三条判据：同名覆盖、合并语义、同族重复。
+dev.unimute.host.packs.PackLedgerTagAliasTest                                     6  标签写法跨加载器这件事，在资源层记录表上的三档结局。
 dev.unimute.host.patch.CapabilityMemberStateTest                                  4  能力状态挂在实例上：同一实例两次拿到同一份，同 id 的不同实体不共享。
 dev.unimute.host.patch.CapabilityPatchByteShapeTest                               3  补出来的字节能不能被 JVM 接受——不是「成员在不在」。
 dev.unimute.host.patch.CapabilityRecipesSourceTest                                1  测试镜像 CapabilityRecipes 必须与产品表同源：两边各自从 ForgeVanillaPatchTable 挑一遍， 结果逐条相等。
@@ -893,7 +893,7 @@ dev.unimute.host.patch.HostRebuildTest                                          
 dev.unimute.host.patch.ItemStackCapabilityMemberTest                              4  ItemStack#getCapability：模组字节里是 `invokevirtual class_1799.getCapability(...)`， owner 是原版类…
 dev.unimute.host.patch.PatchProvenanceRefusalTest                                 4  补丁面的自证：同一版生成器产出的、来源不同的 donor，形态与正确的那份一模一样。
 dev.unimute.host.patch.PatchedHostSurfaceTest                                     3  「启动路径真的消费重建产物」这件事，用仓里的真实字节钉住：宿主类是 libs/minecraft-1.20.1-intermediary.jar 里那几行补丁表点名的类，don…
-dev.unimute.host.patch.PatchedMemberClaimLedgerTest                               4  装配通道的认领台账：只认 183 那一侧标成 NOT_CARRIED 且 nature 是两类补丁目标的行， 其余一行都不许多认；每行必须写清通道、走不到时的码与原因。
+dev.unimute.host.patch.PatchedMemberClaimLedgerTest                               4  装配通道的认领记录表：只认 183 那一侧标成 NOT_CARRIED 且 nature 是两类补丁目标的行， 其余一行都不许多认；每行必须写清通道、走不到时的码与原因。
 dev.unimute.host.patch.ProgrammaticDonorLookupTest                                6  程序化 donor 必须走既有那条解析路径按名字查到，而不是「字节里有这段」。
 dev.unimute.host.patch.TickTimeMemberPatchTest                                    4  两条「语料 0 引用但要补」的成员：MinecraftServer#getTickTime 与 HopperBlockEntity#getLastUpdateTime。
 dev.unimute.host.patch.UpstreamPatchBytesVerifyTest                               1  补丁层写出的字节必须能被 JVM 校验——这一条以前没有闸门，代价是真机事故。
@@ -925,7 +925,7 @@ dev.unimute.inject.InjectCountElementsTest                                      
 dev.unimute.inject.InjectionDetailsTest                                           7  InjectionDetails 的三条判据：不聚合、零条不算生效、拒绝必带码。
 dev.unimute.inject.InjectionEngineEntryEquivalenceTest                            2  同一份输入，便捷入口与带 strict 的入口必须给出同一结论。
 dev.unimute.inject.InjectionEngineHostKeyTest                                     3  类名规范键只有一处：InjectionEngine#hostKey(String)。
-dev.unimute.inject.InjectionEngineTest                                            6  生产入口的用例：注入层对外的唯一调用点必须把"写进去了"与"只是定位到了"分开记账， 并且遵守整类要么全成、要么一条字节码都不返回的纪律。
+dev.unimute.inject.InjectionEngineTest                                            6  生产入口的用例：注入层对外的唯一调用点必须把"写进去了"与"只是定位到了"分开记录， 并且遵守整类要么全成、要么一条字节码都不返回的纪律。
 dev.unimute.inject.InjectionGroupEngineTest                                       6  @Group 的计数核对：一组注入合起来至少要落成几处、至多几处。
 dev.unimute.inject.InjectionPlanParserTest                                       34  注入计划骨架的单元用例：每类注解各一条正例与一条反例，外加目标缺失、注入点不支持、未映射注解 与"整类要么全成要么拒绝"四条跨类型行为。用例只断言计划字段与拒绝码，不涉及字节码…
 dev.unimute.inject.InjectionSurfaceWriterTest                                     3  InjectionSurfaceWriter：写出来的东西必须被真正的读者读得懂。
@@ -935,19 +935,19 @@ dev.unimute.inject.InterfacePrivateSelfCallTest                                 
 dev.unimute.inject.InvokerFactoryShapeTest                                        4  @Invoker 指向构造器（对象工厂）时，处理器形状不对必须带码拒绝——并钉住产出的那个名字。
 dev.unimute.inject.LandingTristateTest                                            5  同一落点两条 @Redirect 的三种结局：代码相同 → 双持；代码不同 → 交玩家；比不出来 → 缺陷拒绝。
 dev.unimute.inject.LedgerCodesFacadeCompletenessTest                              3  inject/LedgerCodes 是 failure/LedgerCodes 的门面，而它有遮蔽效应： inject 包内写裸名 LedgerCodes.X 时，javac…
-dev.unimute.inject.LedgerDetailFormatTest                                         3  台账 detail 的拼装格式：带标签与不带标签两种结局都不许多出空白。
+dev.unimute.inject.LedgerDetailFormatTest                                         3  记录 detail 的拼装格式：带标签与不带标签两种结局都不许多出空白。
 dev.unimute.inject.LocalsCaptureTristateTest                                      4  @Inject(locals = LocalCapture.CAPTURE_*) 的三档结局。
 dev.unimute.inject.MixinAnnotationRetentionTest                                   3  注入注解的保留期必须是 RetentionPolicy#RUNTIME。
 dev.unimute.inject.MixinExtrasAnnotationsAreRefusedNotSkippedTest                 3  MixinExtras 的两族注解不许被静默跳过：不支持就带码说清，且理由要点出注解全名。
 dev.unimute.inject.ModDeclarationAttributionTest                                  1  归因轴：模组自己的声明有缺陷（CLS-032）与我方目标解析不到（CLS-005）不许折叠成一个标签。
 dev.unimute.inject.ModifyConstantEngineTest                                      11  @ModifyConstant 整条链的用例：注解 → 计划 → 字节码 → 真的算对。
-dev.unimute.inject.MultiTargetGapTest                                             3  多目标 @Mixin(value = {A, B)} 上的缺口行：targetClass 是台账里唯一的归属槽 （owner 由它算出来），所以一条缺口只能属于一个目标类。
+dev.unimute.inject.MultiTargetGapTest                                             3  多目标 @Mixin(value = {A, B)} 上的缺口行：targetClass 是记录表里唯一的归属槽 （owner 由它算出来），所以一条缺口只能属于一个目标类。
 dev.unimute.inject.OptionalTargetSkipTest                                         4  目标类不在时三种去向必须分开记，并且模组自有类真的能注入。
 dev.unimute.inject.OverridingDeclarerAccessTest                                   3  归位次序的两条判据：「名字挂在哪条上就落哪条」优先于一切 access 判断。
 dev.unimute.inject.PerSourceApplicationTest                                       3  逐源依次应用（CREW 23 装配侧）：同一个方法被两家改是常态，按确定顺序一家一家落，每落一家就校验字节。
 dev.unimute.inject.RequireCountRefusalTest                                        4  注入点的计数下界：「注解上的 require」与「配置级的 defaultRequire」都要被强制。
 dev.unimute.inject.RequireCountReportLineTest                                     1  验收要看的那一行：计数不足的拒绝在报告明细里必须同时带着「要求几处」与「匹配到几处」。
-dev.unimute.inject.RequireSourceInLedgerTest                                      3  台账行必须同时写出「下界是多少、从哪来」：require=N 加 source=…。
+dev.unimute.inject.RequireSourceInLedgerTest                                      3  记录行必须同时写出「下界是多少、从哪来」：require=N 加 source=…。
 dev.unimute.inject.ReturnValueCallbackTest                                        6  @At("RETURN") 落点必须按被注入方法的真实返回类型造回调，并把原返回值压进去。
 dev.unimute.inject.SelectorHandlerTailTest                                        6  选择器描述符的尾部 handler 形参必须在查成员前剥掉，但只剥尾部连续的。
 dev.unimute.inject.SliceDispositionSplitTest                                      2  @Slice 两档的处置分界：唯一变量是「端点能不能解析到一条确定的指令」。
@@ -958,17 +958,17 @@ dev.unimute.inject.SrgMemberProjectionMojmapTest                                
 dev.unimute.inject.StrictGapEscalationTest                                        3  --strict 下「形态合法而没承载」的声明必须升级成拒绝并停止，与 InjectionRejection 那一路同等对待。
 dev.unimute.inject.TargetLiteralColonSplitTest                                    7  @At(target = "Lowner;name:desc") 的切分点：冒号属于分隔符，不属于描述符。
 dev.unimute.inject.ZeroMatchCountRefusalTest                                      3  「目标在、注入点一处都没匹配」的结局由计数下界决定，不由「零匹配」这件事本身决定。
-dev.unimute.inject.ZeroMatchSkipReachesAbandonedSummaryTest                       2  零匹配的那条 SKIPPED 台账要一路走到玩家能看见的地方。
+dev.unimute.inject.ZeroMatchSkipReachesAbandonedSummaryTest                       2  零匹配的那条 SKIPPED 记录表要一路走到玩家能看见的地方。
 dev.unimute.inject.arg.ArgAtElementVocabularyTest                                 1  实参族这一侧的 @At 元素词表：共同部分读 AtElements#COMMON，不另写一份。
 dev.unimute.inject.arg.ArgAtSelectorCodesTest                                     3  @At(target=…) 上的选择器装不下时，产品路必须把它记下来（缺口或拒绝 + 已登记的码），不许静默。
 dev.unimute.inject.arg.ArgAtTargetCarriedTest                                     1  @At.target 带 owner 与描述符时，它必须是注入点，不能顶掉承载方法。
-dev.unimute.inject.arg.ArgLedgerColumnsTest                                       5  ArgLedgerCodes 是实参族缺口事实与台账码之间唯一的翻译点。这张表要钉的是分栏口径， 不是某一条码的取值：报表按码聚合，一条事实若落进两栏，读的人无法判断「覆盖面小…
+dev.unimute.inject.arg.ArgLedgerColumnsTest                                       5  ArgLedgerCodes 是实参族缺口事实与记录码之间唯一的翻译点。这张表要钉的是分栏口径， 不是某一条码的取值：报表按码聚合，一条事实若落进两栏，读的人无法判断「覆盖面小…
 dev.unimute.inject.arg.ArgSelectorGapTest                                         5  选择器形态的合法性与处置都来自 dev.unimute.preflight.selector.SelectorShapes， 本类钉住"合法而没承载 → 缺口（其余声明照常加载…
 dev.unimute.inject.arg.ArgTargetTranslationTest                                   4  @Mixin(targets=...) 的类名进字节查找前要换到宿主命名空间，而两种失败不许落同一个码：
 dev.unimute.inject.arg.ModifyArgAppliedShapeTest                                  3  @ModifyArg 的落地：解析出计划只是一半，字节要真的写得出来、还得过校验器。
 dev.unimute.inject.arg.ModifyArgTest                                              8  @ModifyArg 的落地用例：显式实参序号、Mixin 的 index=-1 自动模式、越界/类型不符/不唯一， 以及"at 必须是 INVOKE"这条规则。宿主 call…
 dev.unimute.inject.arg.ModifyArgsIndexTest                                        2  @ModifyArgs 没有「第几个实参」这一维。
-dev.unimute.inject.arg.ModifyArgsLedgerRowTest                                    1  @ModifyArgs 的「定位到了、本层没实现」必须真的落成一条台账行。
+dev.unimute.inject.arg.ModifyArgsLedgerRowTest                                    1  @ModifyArgs 的「定位到了、本层没实现」必须真的落成一条记录行。
 dev.unimute.inject.arg.ModifyArgsTest                                             2  @ModifyArgs 的落地用例：标准 void(Args) 处理器落成"整次调用的全部实参"计划； 别的处理器形状必须拒绝——把 ([Ljava/lang/Object;)…
 dev.unimute.inject.arg.ModifyVariableConstantTest                                 7  @ModifyVariable at = @At("CONSTANT", args = {...)}：语料里真实存在的那种写法 （Botania LevelRendererMi…
 dev.unimute.inject.arg.ModifyVariableLocalReceiverTest                            3  @ModifyVariable 落在 @At("STORE")（值在局部变量槽里）且处理器是实例方法时，字节也要写得出来。
@@ -982,7 +982,7 @@ dev.unimute.inject.at.AccessTransformerEngineTest                               
 dev.unimute.inject.at.AccessTransformerFinalConflictTest                          3  同一目标上 final 方向相反（+f 与 -f）必须加载期硬失败，带专属码。
 dev.unimute.inject.extras.ExtrasModifyArgsTest                                    1  @ModifyArgs 的整条链：处理器收一个 Args 载体，改完整组实参按原顺序压回去。
 dev.unimute.inject.extras.ExtrasModifyReceiverTest                                1  @ModifyReceiver：把一次调用的接收者换成处理器的返回值，剩下的实参照原样传给原调用。
-dev.unimute.inject.extras.ExtrasRefusalsTest                                      7  反例：每条做不到的形态都必须带码 + 人话落到台账上，不许静默跳过。
+dev.unimute.inject.extras.ExtrasRefusalsTest                                      7  反例：每条做不到的形态都必须带码 + 人话落到记录表上，不许静默跳过。
 dev.unimute.inject.extras.ExtrasValueInjectorsTest                                4  @ModifyExpressionValue / @ModifyReturnValue 的整条链：注解 → 计划 → 落点 → 字节码 → 真的算对。
 dev.unimute.inject.extras.ExtrasWrapMethodTest                                    2  @WrapMethod：整个方法体被包成 Operation，处理器决定调不调、调几次。
 dev.unimute.inject.extras.ExtrasWrapOperationTest                                 2  @WrapOperation 的整条链。
@@ -1067,7 +1067,7 @@ dev.unimute.preflight.MixinClassSideTest                                        
 dev.unimute.preflight.MixinPreflightTest                                          8  预检的可判定规则：required=true 的目标缺失按模组缺陷拒绝；required=false 的目标缺失放行并记入静态计划； 冲突必须有可重算的见证（CLS-001）。
 dev.unimute.preflight.MixinRefusalCodesTest                                       9  端到端：Mixin 预检产出的拒绝记录必须携带注册表给出的具体失败码。
 dev.unimute.preflight.MixinRequiredTargetAttributionTest                          3  「模组缺陷」与「加载器缺陷」的分界必须在被解析目标的缺失上真的分一次类。
-dev.unimute.preflight.OptionalMixinSkipLedgerTest                                 2  可选 Mixin 被跳过时必须在台账上留一行：带码、带理由、带覆盖度证据。
+dev.unimute.preflight.OptionalMixinSkipLedgerTest                                 2  可选 Mixin 被跳过时必须在记录表上留一行：带码、带理由、带覆盖度证据。
 dev.unimute.preflight.PluginGateAlignmentTest                                     5  「计划里有的 = 注入里做的」：同一份输入下，静态计划的 mixin 集合与真的进了注入的 mixin 集合逐条相等。
 dev.unimute.preflight.PluginGatedMixinSkipTest                                    4  带 plugin 的配置是条件适用，不是无条件必需：目标类缺席时上游跳过这条 mixin，不报错。
 dev.unimute.preflight.PluginGatedMixinUnknownTest                                 3  带 MixinConfigPlugin 的配置：里面的 mixin 应不应用由插件的 shouldApplyMixin / shouldApplyEnvironment 在 o…
@@ -1103,7 +1103,7 @@ dev.unimute.preflight.host.HostIndexJarBuilderTest                              
 dev.unimute.preflight.host.HostIndexJarFidelityTest                               5  索引 jar 与源 jar 的类结构事实必须逐项一致：父类不能丢、字段不能丢、接口不能被写成普通类。
 dev.unimute.preflight.host.HostIndexJarMainLibraryInventoryTest                   6  版本 json 展开成库清单时，每一条库都要说得出它去哪了；缺件默认拒绝产出。
 dev.unimute.preflight.host.HostIndexJarMainUsageTest                              2  生成入口的退出码分工：参数错 2、做完 0。
-dev.unimute.preflight.host.HostIndexLibraryManifestCoverageTest                   3  库清单台账 → coverage 三档：`declared = included + missing`、`resolved = included`、`COMPLETE iff …
+dev.unimute.preflight.host.HostIndexLibraryManifestCoverageTest                   3  库清单记录 → coverage 三档：`declared = included + missing`、`resolved = included`、`COMPLETE iff …
 dev.unimute.preflight.host.HostIndexLibrarySourcesTest                            4  库源合并：客户端 jar 与版本清单里的库 同一个命名空间，合成一个源后走同一条投影路径。
 dev.unimute.preflight.host.HostIndexMemberCoverageTest                            5  成员侧覆盖：产物 ⊇ 源，逐类逐条（按 name+descriptor）比，少一条才红。
 dev.unimute.preflight.host.HostIndexNamespaceAliasTest                            2  条目键是 intermediary 时，mojmap 名也必须查得到。
@@ -1204,7 +1204,7 @@ dev.unimute.report.ModListPageTest                                              
 dev.unimute.report.PlayerSurfaceReportTest                                        2  入口的用例只判两件事：同一份输入写出同一份产物、缺字段时点名拒绝。
 dev.unimute.report.ResourceOverlayTest                                            6  叠放报告的用例判三件事：每处同名都列出来、合并与替换分开、 玩家包参与时给选择而不是替他改文件。另外判一条：报告从不拦加载—— 它没有「拒绝」这个出口。
 dev.unimute.schema.UmIrSchemaDispatchTest                                         4  「v1 文档必须继续被读」这条保证的执行器，兼 umirVersion 分派的正反两面。
-dev.unimute.server.TimeTrackerTrackEndBranchTest                                  1  TimeTracker#trackEnd(T,long) 的「没 start 过就 end」必须走清空并返回，不许记一笔账。
+dev.unimute.server.TimeTrackerTrackEndBranchTest                                  1  TimeTracker#trackEnd(T,long) 的「没 start 过就 end」必须走清空并返回，不许记一条记录。
 dev.unimute.spec.IrSpecDocTest                                                    2  规范文档与 schema 的双向一致性：少写一个字段、多写一个字段、把必填写成可选，都会在这里失败。 这样“字段定义、类型、必填/可选标注”就不会只停留在文档里。
 dev.unimute.symtab.SymtabLookupTest                                               8  符号表的查询面：四种结局各一条，外加指纹闸门与谱系顺序。
 dev.unimute.ui.PlayerFacingCopyVoiceTest                                          7  玩家读得到的文案只许用第三方口吻：主语只能是「加载器」「模组」「游戏」。

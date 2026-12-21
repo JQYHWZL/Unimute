@@ -188,7 +188,7 @@ public final class ForgeVanillaPatchTable {
      * <p><b>为什么需要它</b>：模组的字节码是按**打过 Forge 补丁的客户端**编的，其中有些成员
      * （{@code getCapability}、{@code getExpDrop}、{@code getLastUpdateTime}……）只存在于补丁后的宿主；
      * 我们的宿主是原版加垫片。这些成员解析不到时，形态与「模组把成员名写错了」一模一样，
-     * 而按 {@code MIXIN_TARGET_MEMBER_UNRESOLVED} 记账等于把我们的债记到模组头上。
+     * 而按 {@code MIXIN_TARGET_MEMBER_UNRESOLVED} 记录等于把我们的债记到模组头上。
      *
      * <p>判据用「类名 + 成员名」，不用描述符：模组写在描述符里的类型是它自己的命名空间
      * （fabric 制品是 intermediary、forge 制品是 mojmap），与表里那一行的描述符不一定逐字相同，

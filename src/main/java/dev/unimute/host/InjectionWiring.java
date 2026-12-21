@@ -57,7 +57,7 @@ public final class InjectionWiring {
      * 结构化本体，供 {@link LoadReportWriter} 按模组分行装配报表——从成品行反解字段会在措辞一改时静默失配，
      * 所以不解析字符串。
      *
-     * <p><b>内置注入源不在任何一件模组的账上。</b>{@code ledger} 与三态计数只装模组自己字节码里的注解；
+     * <p><b>内置注入源不在任何一件模组的记录里。</b>{@code ledger} 与三态计数只装模组自己字节码里的注解；
      * 宿主自有的站点（{@code BUILTIN_HOOK_CLASSES}）走 {@code builtinSites} 单列一节，一次运行一份，
      * 不进制品的 injection 行、不进 {@code carried}、不进 {@code gaps}。混在一起时，一件零 mixin 配置的制品
      * （cloth-config 那类 248 条条目、0 个 mixin 配置）会报出 40 条 {@code APPLIED}，而那条数字与它自己的
@@ -69,7 +69,7 @@ public final class InjectionWiring {
      * 按来源过滤才不会把两个数加在一起——今天两次假绿都是「消费方忘了过滤」的直接后果，所以正确性放在
      * 默认路径上：走不到一起，就没人需要记得。
      *
-     * <p><b>缺席是第三项，不是第四个状态也不是拒绝。</b>对账从两项改成三项：
+     * <p><b>缺席是第三项，不是第四个状态也不是拒绝。</b>核对从两项改成三项：
      * {@code declared == carried + refused + absent}（{@code carried} = {@code applied + located}）。
      * {@code absent} 指模组自己说可以没有的东西（{@code require=0} 零匹配 / {@code required=false} 目标类不在），
      * 三个桶互斥、各记一次，不出现在 {@code carried}/{@code refused}/{@code gaps} 里，**不进加载器自己的问题、
@@ -608,7 +608,7 @@ public final class InjectionWiring {
         // 两步：先用落盘的选择跑一遍 → 裁定发现面不干净就交给门（问玩家 / 复用 / 带码拒绝）→
         // 用门交出来的存活集合**再跑一遍**。第一趟只拿去问玩家，它的字节与记录表整体丢弃。
         Path choicesFile = LandingChoiceGate.choicesFileFor(modsRoot(jarsByFileName));
-        // 第一趟的记账必须能回滚：这些 counter 是 static，而第一趟的字节与记录表整体丢弃——
+        // 第一趟的记录必须能回滚：这些 counter 是 static，而第一趟的字节与记录表整体丢弃——
         // 不回滚的话，启动摘要那几行自证会把同一批选择器算两遍（C4：两阶段重跑让 static 计数算两次）。
         HostNamespaceTranslation.Counters beforeExploration = HostNamespaceTranslation.counters();
         CrossModPatch.Facts facts = new CrossModPatch.Facts(ownerByClass, modByMixin, modName);
@@ -775,7 +775,7 @@ public final class InjectionWiring {
      * 批处理入口：**产品与评测 harness 走同一段装配**。
      *
      * <p>为什么要有它：语料 harness 曾经自己拼 {@code new Targets(hosts, modClasses)}，于是「测的那条路
-     * 不是运行走的那条」——它验的是 harness 自己那套合并规则，产品里那套（含重复类的记账与自证行）
+     * 不是运行走的那条」——它验的是 harness 自己那套合并规则，产品里那套（含重复类的记录与自证行）
      * 一次都没被验过。现在两条路都从这里进，别处不许再拼 {@code Targets}。
      *
      * <p><b>每个 {@code MixinSource} 必须带上它自己那份配置的下界</b>（三参构造：
@@ -904,7 +904,7 @@ public final class InjectionWiring {
         // 注入目标名一律过同一套翻译：我们自己的内置钩子写的是 intermediary 名，而 Forge 族的宿主索引是
         // mojmap 名（UNIM-70：5 个钩子在 mojmap 路径上 TARGET_CLASS_ABSENT 25 条）。翻译只在「宿主类表里
         // 有没有这个名字」上判，不改变任何包对模组的可见性。
-        // 宿主表 + 制品表一起进 Targets：引擎按 owner=HOST|MOD 记账，缺哪一半都是我们的视野缺口。
+        // 宿主表 + 制品表一起进 Targets：引擎按 owner=HOST|MOD 记录，缺哪一半都是我们的视野缺口。
         // 逐份入口：每个 MixinSource 带的是**它自己那份配置**的 defaultRequire。此前这里走两参重载，
         // 引擎内部把下界写死成 DEFAULT_REQUIRE=0，于是「@Inject(require = N) 要求的注入处数没找到」
         // 在产品路上永远不会失败——模组少了功能，日志里什么都没有。下界是逐个配置取下来的，
@@ -974,7 +974,7 @@ public final class InjectionWiring {
                         : described));
             }
         }
-        // 计数只数模组那一份：`Applied.summary()` 是走 `declared == carried + refused + absent` 那条对账的
+        // 计数只数模组那一份：`Applied.summary()` 是走 `declared == carried + refused + absent` 那条核对的
         // 一侧，垫片站点挪走后必须一起挪出去，否则「一件零 mixin 配置的制品 applied=0」这条事实
         // 会在这里被自己的计数推翻。
         // P5：宿主类的注入产物也要过成员命名空间（被改的成员可能就声明在这些类里）。

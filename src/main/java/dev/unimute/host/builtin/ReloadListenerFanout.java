@@ -22,7 +22,7 @@ import java.util.concurrent.Executor;
  * 直接红在 {@code package net.minecraft does not exist}，而它跑在测试之前——整棵树一条测试都跑不了。
  *
  * <p>所以这里既不 import 客户端类型、也不把类型名硬编码后<b>不加载</b>：接口在运行期按名字、用<b>资源管理器自己的
- * 类加载器</b>解析（那是宿主加载器，客户端 jar 就在里面），解析不到就带码记账 —— 不返回一个「看起来能用」的壳。
+ * 类加载器</b>解析（那是宿主加载器，客户端 jar 就在里面），解析不到就带码记录 —— 不返回一个「看起来能用」的壳。
  *
  * <h2>为什么是「一个代理」而不是把每个监听器直接塞进列表</h2>
  *
@@ -54,7 +54,7 @@ public final class ReloadListenerFanout {
      * 造一个「原版能调用、我们把参数转给登记表」的监听器对象。
      *
      * @param resourceManager 本次重载的资源管理器；它的类加载器就是宿主加载器（客户端 jar 在里面）
-     * @return 代理对象；接口在宿主加载器里解析不到时为空，并已带码记账（不静默、不返回假值）
+     * @return 代理对象；接口在宿主加载器里解析不到时为空，并已带码记录（不静默、不返回假值）
      */
     public static Optional<Object> forManager(Object resourceManager) {
         ClassLoader loader = resourceManager.getClass().getClassLoader();

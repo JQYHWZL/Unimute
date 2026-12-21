@@ -107,7 +107,7 @@ public final class InjectionEngine {
         /**
          * 有意跳过，不是缺陷：目标由平台（JDK）提供，或 Mixin 用 {@code @Pseudo} 声明目标可以不存在，
          * 或上游宽容下的<b>零匹配</b>（{@code require} 未声明时上游缺省 0，见 {@link #apply(List, Targets, int)}）。
-         * 跳过必须落在台账上，不许静默消失。
+         * 跳过必须落在台记录里，不许静默消失。
          */
         SKIPPED
     }
@@ -838,7 +838,7 @@ public final class InjectionEngine {
                             "成员 " + plan.targetSelector() + " 在不同父类型里有多份声明：" + ambiguous.declaredBy()));
                 } else {
                     // 两种「没有这个成员」各记各的码：看全了确实没有 → 模组的目标；本次输入里没有核对所需的
-                    // 字节 → 我们的视野。合成一个码会让「我们没索引到」按模组的账计，而那是最贵的一类误伤。
+                    // 字节 → 我们的视野。合成一个码会让「我们没索引到」按模组的记录计，而那是最贵的一类误伤。
                     HostMembers.Lookup.Missing missing = (HostMembers.Lookup.Missing) lookup;
                     ledger.add(new LedgerEntry(planned.mixinClass(), plan.annotation(), plan.kind().name(),
                             plan.targetClass(), plan.targetSelector(), plan.at().describe(), sliceOf(plan),
@@ -915,7 +915,7 @@ public final class InjectionEngine {
         // 一个类**一次**应用它全部的计划：计划期合并（InjectionMerge）与落点裁定（LandingArbitration）都在
         // `transformClass` 内，它们的输入必须是「这个类上的全部计划」。按声明源拆成多次调用，等于把裁定
         // 拆成「每次只有一家」——同一条 INVOKE 被第一家改写之后，第二家再来定位必然零匹配，于是
-        // 「两段相同代码合并」「两段不同代码冲突」这两类判据再也产不出来（台账上只剩
+        // 「两段相同代码合并」「两段不同代码冲突」这两类判据再也产不出来（台记录里只剩
         // AT_TARGET_ABSENT_IN_METHOD，看起来像模组写错了）。
         //
         // 校验也不在这里逐源做：下面有整套「先验原字节、再验输出字节」的流水（brokenInput / broken），
@@ -1005,8 +1005,8 @@ public final class InjectionEngine {
      * <p>改写过的类一定来自宿主表，这条不是靠守卫维持的，是靠键的来源：`transformed` 的键只来自
      * `argPlansByClass` 与 `injectPlansByClass`，而这两份计划都是对着同一张 `hosts` 解出来的；
      * 写字节那一步（`applyArgPlan`、`transformClass`）拿的也是 `hosts` 里的同一份。所以这里查到的必然是
-     * 那一份，取不到只可能是计划与字节脱了钩——那是我们自己的账错了，必须当场炸，不许当一个「没有」
-     * 跳过：跳过的后果是这一类静默少了输入校验，而台账上什么都不会写。
+     * 那一份，取不到只可能是计划与字节脱了钩——那是我们自己的记录错了，必须当场炸，不许当一个「没有」
+     * 跳过：跳过的后果是这一类静默少了输入校验，而台记录里什么都不会写。
      */
     private static byte[] originalBytes(Map<String, byte[]> hosts, String classInternal) {
         return Objects.requireNonNull(hosts.get(classInternal),
@@ -1219,7 +1219,7 @@ public final class InjectionEngine {
                 }
             } else if (parsed instanceof ArgParseResult.Accepted accepted) {
                 // 缺口不是拒绝（AGENTS.md「缺口是债，不是通过」）：这条声明放弃、同一类其余声明照常加载，
-                // 但放弃必须落在台账上——否则玩家少了一处功能而无处可查。码分两种，理由带上选择器原文。
+                // 但放弃必须落在台记录里——否则玩家少了一处功能而无处可查。码分两种，理由带上选择器原文。
                 for (ArgGap gap : accepted.gaps()) {
                     String code = ledgerCodeOf(gap.code());
                     // 目标类一栏必须是**真实目标**，不许填 Mixin 类自己：那一栏会被换算成 owner
@@ -1462,7 +1462,7 @@ public final class InjectionEngine {
      * <p><b>只有一条来自上游：合并先于注入。</b>1.20.1 生产用的 Mixin 0.8.5 里
      * {@code applyInjections} 的调用点在合并之后（{@code MixinApplicatorStandard:400}），
      * 所以 {@code @Overwrite} 的方法体替换必须在任何注入之前——否则同一方法上 A 的 {@code @Overwrite}
-     * 会把 B 已插进去的回调整块换掉，两条账各自记 {@code APPLIED}，不炸、静默少功能、台账全绿。
+     * 会把 B 已插进去的回调整块换掉，两条记录各自记 {@code APPLIED}，不炸、静默少功能、台账全绿。
      *
      * <p><b>其余分档是本项目自定的稳定次序，0.8.5 无此概念。</b>UNIM-40 一度给的
      * EARLY 0 / DEFAULT 1000 / LATE 2000 / REDIRECT 10000 / AFTER_REDIRECT 20000 是 0.8.7 的常量，
@@ -1538,7 +1538,7 @@ public final class InjectionEngine {
                 } else {
                     // 这一行必须带上**它查的那个键原文**（内部名，斜杠写法）：这个码今天已经连骗我们四次
                     // （每次都把「两个键串不是同一个」读成「类不存在」），而它只说「不存在」不说「按什么查的」。
-                    // 带键之后，点分/斜杠、`$` 与 `.` 的差别在台账上一眼可辨，不必再开临时探针。
+                    // 带键之后，点分/斜杠、`$` 与 `.` 的差别在台记录里一眼可辨，不必再开临时探针。
                     ledger.add(refused(plan, LedgerCodes.TARGET_CLASS_ABSENT,
                             "宿主与参评集制品的字节码里都没有 " + hostInternal.replace('/', '.')
                                     + "；查的键=\"" + hostInternal + "\"，计划写的目标类=\"" + plan.targetClass() + "\""));
@@ -1768,7 +1768,7 @@ public final class InjectionEngine {
             if (plan.kind() == InjectionKind.OVERWRITE) {
                 if (!replacedMembers.add(memberIdentity(hostInternal, plan))) {
                     // 两个 @Overwrite 打同一个宿主的同一个成员：后一个会把前一个的整个方法体再换一次，
-                    // 前者的字节码静默消失而两条账都记 APPLIED。这是模组之间的冲突，按本项目口径显式拒绝，
+                    // 前者的字节码静默消失而两条记录都记 APPLIED。这是模组之间的冲突，按本项目口径显式拒绝，
                     // 不做「按 priority 挑一个继续」的软化。
                     ledger.add(refused(plan, LedgerCodes.OVERWRITE_TARGET_ALREADY_REPLACED,
                             "宿主 " + hostInternal + "#" + plan.targetSelector() + " 的方法体已经被另一个 @Overwrite"
@@ -2324,7 +2324,7 @@ public final class InjectionEngine {
                         "改写期拒绝了这条计划（明细未带 member+handler）：" + first.reason()));
             } else {
                 // CAPTURE_FAILSOFT 的模组明说「签名对不上就跳过」（上游打印警告、继续加载）。把它记成
-                // REFUSED 等于把照上游写对的模组判死，所以这一档在台账上是 SKIPPED——行还是一条，
+                // REFUSED 等于把照上游写对的模组判死，所以这一档在台记录里是 SKIPPED——行还是一条，
                 // 理由里仍写着哪一处对不上，只是不把整件制品算进拒绝。
                 Status status = plan.locals() == LocalsCapture.CAPTURE_FAILSOFT
                         ? Status.SKIPPED
@@ -2568,7 +2568,7 @@ public final class InjectionEngine {
     }
 
     /**
-     * 台账上的「经覆写关系落地」一行：只在计划的选择器与落地成员不是同一个名字时出现。
+     * 台记录里的「经覆写关系落地」一行：只在计划的选择器与落地成员不是同一个名字时出现。
      *
      * <p>这是本项目口径里「我们做了一个选择就必须写出来」的直接实现——按覆写关系把注入落到实现类上
      * 不是静默少做，但它同样是我们的判断，玩家与下一个维护者都该在台账里看到它。
@@ -2589,7 +2589,7 @@ public final class InjectionEngine {
         }
         if (plan.selector().indexOf('(') < 0) {
             // 裸名（不带描述符）：这个差值来自「按名字展开成具体重载」，不是覆写归位。
-            // 台账上必须分得开——前者是模组没写描述符、我们挑了哪个；后者是我们把落点挪到了声明者。
+            // 台记录里必须分得开——前者是模组没写描述符、我们挑了哪个；后者是我们把落点挪到了声明者。
             return "；bare-name selector=" + plan.selector() + " -> " + plan.targetSelector()
                     + " in " + plan.targetClass();
         }
@@ -2600,7 +2600,7 @@ public final class InjectionEngine {
     /**
      * 实参族<b>拒绝</b>码 → 记录码。**逐条显式映射，不留 {@code code.name()} 兜底**：枚举值名就是码名时，
      * 兜底会把字符串的第二份定义留在枚举里（码表在 {@code failure/LedgerCodes}、产出却读枚举名），
-     * 报表按码聚合时对不上，而静态对账也看不见一处「未登记码」（见 {@code ArgRefusalCodeAlignmentGuardTest}）。
+     * 报表按码聚合时对不上，而静态核对也看不见一处「未登记码」（见 {@code ArgRefusalCodeAlignmentGuardTest}）。
      *
      * <p>{@code ArgRefusalCode.TARGET_METHOD_ABSENT} 与「名字+描述符在宿主里不命中」是同一个事实，
      * 主 2026-12-01 裁定只记 {@link LedgerCodes#TARGET_MEMBER_UNRESOLVED}、不再单立码：这里仍并到那一枚。

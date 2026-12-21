@@ -366,7 +366,7 @@ public final class RegistryBridge {
      * <p>静态轴内部有一条算得平的等式：{@code matched == executable + blocked}——
      * 每个命中的站点要么我们今天有执行路径（{@code executable}），要么在缺口里有一条点名它（{@code blocked}）。
      * 两栏由两处代码各自算出（{@code executable} 读种类判据，{@code blocked} 数真正产出的缺口），
-     * 所以这条等式有内容：某个种类被判成没执行路径却不产缺口（藏账），或者产了缺口其实是可执行的种类，
+     * 所以这条等式有内容：某个种类被判成没执行路径却不产缺口（藏记录），或者产了缺口其实是可执行的种类，
      * 都会在这里当场抛。
      *
      * @param scanned    扫过的类数
@@ -493,7 +493,7 @@ public final class RegistryBridge {
             return List.copyOf(lines);
         }
 
-        /** 前三个标识符，逗号分隔；一条都没落地时是空串而不是省略整行——空着不打才是藏账。 */
+        /** 前三个标识符，逗号分隔；一条都没落地时是空串而不是省略整行——空着不打才是藏记录。 */
         private String ids() {
             StringBuilder joined = new StringBuilder();
             for (Landed entry : landed.subList(0, Math.min(3, landed.size()))) {
@@ -612,7 +612,7 @@ public final class RegistryBridge {
         }
     }
 
-    /** 本次运行结束：清掉静态面，避免下一次运行读到上一次的账。 */
+    /** 本次运行结束：清掉静态面，避免下一次运行读到上一次的记录。 */
     static void reset() {
         synchronized (LOCK) {
             installed = false;
@@ -647,7 +647,7 @@ public final class RegistryBridge {
             if (installed) {
                 pendings.add(pending);
             } else {
-                // 注册桥还没装好时**不拒绝**：登记本身就是一条账（handle + 供应者 + 目标表），
+                // 注册桥还没装好时**不拒绝**：登记本身就是一条记录（handle + 供应者 + 目标表），
                 // 落地要等到 land 那一刻，而 land 一定在 install 之后。拒绝在这里的代价是
                 // 「类初始化早于宿主装配」的模组连同它的静态常量一起崩掉，而那与模组写错无关。
                 beforeInstall.add(pending);
@@ -1435,7 +1435,7 @@ public final class RegistryBridge {
     }
 
     /**
-     * 把账上的延迟项真的塞进原版注册表。
+     * 把记录里的延迟项真的塞进原版注册表。
      *
      * @param loader 宿主加载器：原版类型只能在这里解析，不允许出现在应用加载器的常量池里
      */

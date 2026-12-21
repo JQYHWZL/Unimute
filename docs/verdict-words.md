@@ -27,11 +27,11 @@
 
 `PASS <artifact>` 曾经印在 `switch (verdict)` 之前，而注入装配在这之后还会拒绝（`refuseInjection` →
 `EXIT_REFUSED`）。判分脚本按「首个 `PASS`/`REFUSED` 行」取数，于是**一件「转换过、注入被拒」的制品在报表里
-成了 PASS**：账面比事实好看，玩家看到的却是加载失败。
+成了 PASS**：记录上的数比事实好看，玩家看到的却是加载失败。
 
 修法就是这一页：转换面只印 `PLAN=PASS`，终态 `PASS` 由 `LoaderMain#printTerminalPass` 在流水线真的走完之后印。
 自测方式：拿一件真实制品跑 `LoaderMain --run`，stdout 里应能看到 `PLAN=PASS <artifact> …` 在前、
-终态 `PASS <artifact> …`（或 `REFUSED …`）在后，且两者**不会同时出现**于同一件失败制品的账上。
+终态 `PASS <artifact> …`（或 `REFUSED …`）在后，且两者**不会同时出现**于同一件失败制品的记录里。
 
 ## `FULLY_EFFECTIVE` 不是「真通过」
 

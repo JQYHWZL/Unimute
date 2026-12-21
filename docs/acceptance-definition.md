@@ -9,7 +9,7 @@
 
 | 现有词 | 出处 | 它实际说的是 |
 | --- | --- | --- |
-| `PLAN_OK` | `scripts/judge-corpus.sh` | 转换 + 预检 + 静态计划算得出来、零欠账。**未装载类、未跑入口点、未派发事件**（脚本抬头自述「只判不装载」） |
+| `PLAN_OK` | `scripts/judge-corpus.sh` | 转换 + 预检 + 静态计划算得出来、零未完成项。**未装载类、未跑入口点、未派发事件**（脚本抬头自述「只判不装载」） |
 | `PASS(load)` | `scripts/load-side-acceptance.sh` | 走到注入装配面（`--assemble-only`），注入面为零缺口。**入口点没执行、注册没落地** |
 
 `LoaderMain` 只有 `--run` 会走完整条流水线到**装载完成点**：装载模组类 → 跑入口点 → 落注册表 → 派发事件与 tick 钩子。
@@ -32,7 +32,7 @@
 | G | 缺口计数与明细不矛盾 | 本件 modId 命中的 `^DEBT ` 行数为 0 |
 | H | 本件未被拒绝 | 无 `^REFUSED <artifact>`；单件模式下无任何 `^refusal ` |
 | I | 装载面跑到了（终态行存在） | `^verdict (FULLY_EFFECTIVE\|PARTIALLY_EFFECTIVE) gaps=N`。**只证明到了装载完成点，不用它的值下判断**（见 §1.4） |
-| K | 逐模组台账零缺口 | 每个 modId 的 `^mod <id> … gaps=N` 里 N=0 |
+| K | 逐模组记录表零缺口 | 每个 modId 的 `^mod <id> … gaps=N` 里 N=0 |
 | L | 单件模式下注入面零拒绝 | `^injection applied=… located=… refused=0 …`（组模式下该行是全体的数，不能按件归因，故不判） |
 | J | **本件自己的证据行** | 命中任一：`^executed <modId>@`、`^registered … @<modId>`、`^subscribed … @<modId>`、`^clientHook … @<modId>`、`^APPLIED … <modId>`、`… modId=<modId>` |
 
@@ -46,7 +46,7 @@ J 是这一轮新加的那条，也是最容易被含糊掉的一条：**「跑�
 | --- | --- | --- |
 | `PARTIAL_LOAD` | `GAPS_POSITIVE` / `NO_LOAD_VERDICT` | 有缺口（`gaps>0` 或终态 `PARTIALLY_EFFECTIVE`）。按既定规矩记 `REFUSED（我方债）`，**不进分子** |
 | `REFUSED` | `REFUSED_THIS_ARTIFACT` | 带码拒绝。**无论归因是哪一档都不算通过**；只有「模组冲突 / 模组重名 / 重复模组 / 不正常依赖」四类可以单独记为「非我方问题」，但也**不写成通过** |
-| `NOT_MEASURED` | `NO_LOAD_VERDICT` | 判决 PASS 但注入面没评估过，全量欠账没算过 |
+| `NOT_MEASURED` | `NO_LOAD_VERDICT` | 判决 PASS 但注入面没评估过，未完成项没算过 |
 | 没跑起来 | `DID_NOT_RUN_TAG` / `NOT_RUN` | 退出码非 0 且没有判决行。**记「没跑起来」，绝不许记「被拒绝」** |
 
 ### 1.3 禁止的「假通过」
@@ -82,7 +82,7 @@ python docs/acceptance/closure.py <corpus> scripts/corpus-1201.tsv closure.tsv
 bash docs/acceptance/run-45.sh --mode single --closure closure.tsv ...
 ```
 
-不带闭包的单件跑法会制造出「必需依赖缺失」这一类结构性拒绝（12-16 台账里 28 条 / 15 件就是这个成因），
+不带闭包的单件跑法会制造出「必需依赖缺失」这一类结构性拒绝（12-16 记录表里 28 条 / 15 件就是这个成因），
 那不是模组被拒，是量法本身在造缺件。`check-true-pass.sh --mode single` 只用于逐件档案，**不进对外通过率**。
 
 ### 2.2 分组（回答「这一批一起装能不能全绿」）
@@ -133,7 +133,7 @@ injection applied=0 located=0 refused=56 classes=30
 verdict FULLY_EFFECTIVE gaps=0
 ```
 
-三处账各不相同（6 / 5 / 56 / 0）。成因：终态行只读 `HostRunner.Report.gaps()`，而计划期欠账与注入期拒绝
+三处记录各不相同（6 / 5 / 56 / 0）。成因：终态行只读 `HostRunner.Report.gaps()`，而计划期未完成项与注入期拒绝
 不在这张表里；`ledger <modId> … injection …` 那一行印的是**全体**三态计数（每个模组行都印同一组数），
 所以按模组无法归因。
 

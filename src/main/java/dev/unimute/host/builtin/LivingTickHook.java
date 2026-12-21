@@ -35,7 +35,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 注入在那里会让箭、船、掉落物也收到「生物 tick」事件；上游只在 {@code LivingEntity} 上发这个事件。
  * 两者 intermediary 名字相同（{@code method_5773}，覆写方法共用一个名字），区别只在目标类。
  *
- * <p>体型与 {@link ClientTickHook} 一致：宿主自建的注入源，不依赖任何模组声明；站点解析不到时引擎按缺席记账
+ * <p>体型与 {@link ClientTickHook} 一致：宿主自建的注入源，不依赖任何模组声明；站点解析不到时引擎按缺席记录
  * （{@code builtin-site … state=absent}），日志里不会有「看起来派发了」的假象。
  */
 @Mixin(targets = "net.minecraft.class_1309")

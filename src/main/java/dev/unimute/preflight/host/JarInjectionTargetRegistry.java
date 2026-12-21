@@ -1128,7 +1128,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      *
      * <p>为什么只能从产物里读、不能现场重算：别名表是产物的一部分（按内容寻址，与索引同一份 sha），
      * 现场重算要再拿一次 mojmap 映射与 yarn jar，两处版本一错位，「同一份索引」就有了两套别名。
-     * 读出来之后与产物自述的 {@code type.alias.rows} 对账，不相等直接抛（见 {@link HostTypeAliases#declaresMismatch()}）。
+     * 读出来之后与产物自述的 {@code type.alias.rows} 核对，不相等直接抛（见 {@link HostTypeAliases#declaresMismatch()}）。
      *
      * <p>缺这张表的旧产物不报错：读到 0 行，账里写明 {@code mojmap=0 yarn=0 declared=-1/-1}，
      * 于是「查不到」仍有一个可读的原因，而不是悄悄退化成「类不存在」。

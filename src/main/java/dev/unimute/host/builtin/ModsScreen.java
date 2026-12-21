@@ -145,7 +145,7 @@ public final class ModsScreen {
         painted.add(layer);
     }
 
-    /** 控件层（原版的按钮由 {@code super.method_25394} 画）即将开始：记账点写在调用点旁边，不改绘制顺序。 */
+    /** 控件层（原版的按钮由 {@code super.method_25394} 画）即将开始：记录点写在调用点旁边，不改绘制顺序。 */
     static void enterWidgets() {
         painted(Layer.WIDGETS);
     }

@@ -33,7 +33,7 @@ import java.util.TreeSet;
  *   <caption>规则</caption>
  *   <tr><th>#</th><th>情形</th><th>处置</th></tr>
  *   <tr><td>R1</td><td>给 B 加成员（{@code @Accessor} / {@code @Invoker} 生成式成员）</td>
- *       <td>允许，正常记账</td></tr>
+ *       <td>允许，正常记录</td></tr>
  *   <tr><td>R2</td><td>改 B 已有成员，落点上只有一个模组</td><td>允许，记录表留痕（谁改了谁）</td></tr>
  *   <tr><td>R3</td><td>两个及以上模组改 B 的<b>同一落点</b></td>
  *       <td><b>拒绝</b>（{@code CROSS_MOD_PATCH_COLLISION}）+ 可重算见证；被拒的声称一条都不落地</td></tr>

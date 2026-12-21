@@ -47,9 +47,9 @@ import java.util.stream.Stream;
  *       形如码名的字符串字面量，而它既没登记也没有常量声明。只按码形态扫全仓会把 ASM 指令名（{@code ICONST_0}）、
  *       阶段名（{@code STAGE_MODS_SCAN}）一起算进来，所以判据限定在拒绝汇实参位置。</li>
  *   <li>事件码不进拒绝码表：{@link EventCodes} 的任意取值出现在登记表里即违规（进统计会把通过率的分母判死）。</li>
- *   <li><b>台账码同理</b>：{@link LedgerCodes} 是第三族（一条注入计划没按原样执行的原因），它既不进
+ *   <li><b>记录码同理</b>：{@link LedgerCodes} 是第三族（一条注入计划没按原样执行的原因），它既不进
  *       {@link RefusalTally} 也不进通过率分母，**不是拒绝码**。它的取值出现在登记表里即违规；反过来，
- *       它自己的常量也不算「拒绝码产出点」——此前这张表没被认出来，104 条台账码被报成「拒绝码产出点没登记」，
+ *       它自己的常量也不算「拒绝码产出点」——此前这张表没被认出来，104 条记录码被报成「拒绝码产出点没登记」，
  *       等于把观测码往拒绝码表里推。两张表各有各的登记面，混进来才是缺陷。</li>
  * </ol>
  *
@@ -170,7 +170,7 @@ public final class CodeTableReconciliation {
         Map<String, String> hostValues = Files.isRegularFile(root.resolve(hostCodesFile))
                 ? constantValues(root.resolve(hostCodesFile), "HostCodes", report)
                 : absentHostCodes(report);
-        // 注入台账码是第三族（不进 tally、不进通过率分母），与拒绝码表并列而不是被登记进去的那一半。
+        // 注入记录表码是第三族（不进 tally、不进通过率分母），与拒绝码表并列而不是被登记进去的那一半。
         Map<String, String> ledgerValues = Files.isRegularFile(root.resolve(ledgerCodesFile))
                 ? constantValues(root.resolve(ledgerCodesFile), "LedgerCodes", report)
                 : absentLedgerCodes(report);
@@ -370,8 +370,8 @@ public final class CodeTableReconciliation {
     /**
      * 仓库里没有 {@code LedgerCodes} 时照旧说一句，然后按空表继续。
      *
-     * <p>为什么值得单写一条：这张表存在时，它让一百多条台账码不再是「拒绝码产出点没登记」；
-     * 它读不到时，那一百多条会全部变成假的「三类」，读的人会以为台账码忘了登记进拒绝表——
+     * <p>为什么值得单写一条：这张表存在时，它让一百多条记录码不再是「拒绝码产出点没登记」；
+     * 它读不到时，那一百多条会全部变成假的「三类」，读的人会以为记录码忘了登记进拒绝表——
      * 那是把两族码合成一族的错，比漏报一条更贵。所以「读不到」必须自己说出来。
      */
     private static Map<String, String> absentLedgerCodes(Report report) {
@@ -489,7 +489,7 @@ public final class CodeTableReconciliation {
             }
         }
         for (String code : registered) {
-            // 声明处有四张表：拒绝码、缺口码、宿主诊断码（崩溃族）、引导链码，以及台账码（它按定义不进
+            // 声明处有四张表：拒绝码、缺口码、宿主诊断码（崩溃族）、引导链码，以及记录码（它按定义不进
             // 拒绝表，由上面那条单独判）。导出面收进崩溃族与引导链之后，它们各自的表就是声明处。
             if (!declaredValues.contains(code) && !hostValues.contains(code)
                     && !ledgerValues.contains(code) && !bootCodes().contains(code)) {

@@ -9,7 +9,7 @@ import java.util.List;
  *
  * <p>闸门的表在 {@code tools/classgate/shims/fabric/modifier-exceptions.tsv}，它<b>不在运行期 classpath 上</b>
  * （那是工具的输入）。而启动摘要「本次加载我们放弃了什么」必须说得出这 11 条——它们是模组会撞上的
- * 可见性/抽象性差异，不写出来就是藏账。两份不许漂：{@code StartupGaveUpSectionsTest} 逐条比对
+ * 可见性/抽象性差异，不写出来就是藏记录。两份不许漂：{@code StartupGaveUpSectionsTest} 逐条比对
  * 成员名与人话，与 TSV 有任何一处不同即失败。
  *
  * <h2>第 8 列为什么不在这里</h2>
@@ -23,7 +23,7 @@ import java.util.List;
  * <p>{@code FORGE_PATCH_MEMBER_ABSENT} 是<b>我们没做到</b>（上游把实现放在补丁注入的成员里，本宿主没有成员注入），
  * 这一档是债；{@code SHIM_IMPLEMENTED_PER_INSTANCE} 与 {@code MIXIN_ARGS_GENERATED_SUBCLASS} 是
  * <b>我们放在别处实现了</b>（接口 default / 我们的变换直接持有实参），不是缺口。
- * 两档的条数分别印在摘要节的标题里：合成一个数会让读的人以为 11 条全是欠账。
+ * 两档的条数分别印在摘要节的标题里：合成一个数会让读的人以为 11 条全是未完成项。
  */
 public final class ModifierExceptions {
 

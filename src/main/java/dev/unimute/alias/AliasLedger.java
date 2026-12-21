@@ -15,7 +15,7 @@ import java.util.Set;
  * <h2>为什么查询要经过记录表，而不是让调用方自己判完再记</h2>
  *
  * <p>「未命中必须留一行」如果靠调用方自觉，就会有第三个调用方忘了写。这里的做法是：调用方只调
- * {@link #resolve} / {@link #translate}，<b>这两条路里就带着记账</b>；返回值仍然是三档结局，
+ * {@link #resolve} / {@link #translate}，<b>这两条路里就带着记录</b>；返回值仍然是三档结局，
  * 谁想拿结果做事就按分支处理。漏记在结构上不可能发生。
  *
  * <h2>命中率怎么报，才不会自己骗自己</h2>
@@ -61,7 +61,7 @@ public final class AliasLedger {
         return table;
     }
 
-    /** 查一次并记账（标签要给注册表：同一个写法在两个注册表上各有一个）。 */
+    /** 查一次并记录（标签要给注册表：同一个写法在两个注册表上各有一个）。 */
     public AliasResolution resolve(SemanticKind kind, String scope, String spelling) {
         AliasResolution resolution = table.resolve(kind, scope, spelling);
         record(resolution);
@@ -75,7 +75,7 @@ public final class AliasLedger {
         return resolution;
     }
 
-    /** 换一次写法并记账（方向：{@code spelling} 所在体系 → {@code target}）。 */
+    /** 换一次写法并记录（方向：{@code spelling} 所在体系 → {@code target}）。 */
     public AliasResolution translate(SemanticKind kind, String scope, String spelling, AliasNotation target) {
         AliasResolution resolution = table.translate(kind, scope, spelling, target);
         record(resolution);

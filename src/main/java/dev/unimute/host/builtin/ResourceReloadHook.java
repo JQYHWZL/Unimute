@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p><b>为什么必须有一条真注入</b>：这条注册点此前只有登记、没有派发出口——模组的重载器在真游戏里
  * 永远不会被调用，日志里连缺口都不产生（G-31）。派发逻辑全在 {@link ResourceReloadDispatch}，
- * 这里只做一件事：重载开始时报一次。站点解析不到时引擎按缺席记账（`builtin-site … state=absent`），
+ * 这里只做一件事：重载开始时报一次。站点解析不到时引擎按缺席记录（`builtin-site … state=absent`），
  * 日志里不会有「看起来派发了」的假象。
  *
  * <p><b>这一处做两件事，第二件才是「并入」</b>：

@@ -62,7 +62,7 @@ public final class WindowTitle {
      *   <li>{@code class_1041.method_4490()J} → {@code getHandle()}</li>
      * </ul>
      * 没有出处的一律不写进来：{@code execute(Runnable)} 与 {@code getTitle()} 在这个索引里找不到对应项，
-     * 就只留 mojmap 名，取不到时按缺席记账（不是猜一个随便的名字）。
+     * 就只留 mojmap 名，取不到时按缺席记录（不是猜一个随便的名字）。
      */
     private static final List<String> GET_INSTANCE = List.of("getInstance", "method_1551");
     private static final List<String> GET_WINDOW = List.of("getWindow", "method_22683");

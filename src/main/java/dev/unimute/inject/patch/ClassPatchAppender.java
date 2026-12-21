@@ -185,7 +185,7 @@ public final class ClassPatchAppender {
                     if (existingField == null) {
                         // 表说要 REPLACE、目标类里却没有这条字段：是**我们表里的数据**错了。它不该变成一条
                         // 玩家可见的拒绝码（那会让玩家以为模组有问题），也不该走「没有就追加一份」——那会在类上
-                        // 多出一个原版之外的槽，而模组读到的仍是原来那一个。装配期直接抛，是我们自己的账在响。
+                        // 多出一个原版之外的槽，而模组读到的仍是原来那一个。装配期直接抛，是我们自己的记录在响。
                         throw new IllegalStateException("补丁表行 target=" + targetName.replace('/', '.')
                                 + " name=" + member.name() + " descriptor=" + member.descriptor()
                                 + " action=REPLACE：目标类的字段表里没有这条（实有 "

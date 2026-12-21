@@ -49,7 +49,7 @@ public interface ModFormatAdapter {
      * <p>拒绝按制品产出（一条 {@link AdapterOutcome.Refused}），成功按模组产出。
      *
      * <p>「这一层」是刻意的边界：内嵌 jar 的展开由 {@link dev.unimute.convert.NestedModules} 负责
-     * （一层、带配额与压缩比判据、逐层记账），两个地方各展一遍会让同一份内嵌模组被装两次。
+     * （一层、带配额与压缩比判据、逐层记录），两个地方各展一遍会让同一份内嵌模组被装两次。
      */
     List<AdapterOutcome> convert(SourceJar jar) throws IOException;
 
@@ -75,7 +75,7 @@ public interface ModFormatAdapter {
     /**
      * 只有本单元会产出的拒绝码（{@link dev.unimute.failure.Refusals} 里的常量值）。
      *
-     * <p>它的唯一用途是让「摘掉这个单元会少掉哪些码」变成可测量的事实：摘除作业与记录表拿它对账，
+     * <p>它的唯一用途是让「摘掉这个单元会少掉哪些码」变成可测量的事实：摘除作业与记录表拿它核对，
      * 不再靠人回忆。所以它只许列**产出点在本单元里**的码——列多了会把别人的产出算成自己的，
      * 列少了会把真实的损失藏起来。
      */

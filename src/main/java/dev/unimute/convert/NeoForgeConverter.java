@@ -206,7 +206,7 @@ public final class NeoForgeConverter {
                 this(ir, gaps, List.of(), source, GapLedger.DeclarationSurface.unavailable("便捷构造没有带原件清单计数"));
             }
 
-            /** 逐段对账：原件条数 vs 承载 + 缺口 + 留痕，差一条就抛（判据见 {@link GapLedger#reconcile}）。 */
+            /** 逐段核对：原件条数 vs 承载 + 缺口 + 留痕，差一条就抛（判据见 {@link GapLedger#reconcile}）。 */
             public GapLedger.Reconciliation reconciliation() {
                 return GapLedger.reconcile(ir, gaps, surface);
             }
@@ -318,7 +318,7 @@ public final class NeoForgeConverter {
         private final Scan scan;
         private final List<UmIr.MixinConfig> mixins = new ArrayList<>();
         private final List<UmIr.Dependency> dependencies = new ArrayList<>();
-        /** 依赖映射结果：对账要读它的 {@code declaredPoints}（读原件时数出来的块数）。 */
+        /** 依赖映射结果：核对要读它的 {@code declaredPoints}（读原件时数出来的块数）。 */
         private DependencyMappingResult dependencyMapping =
                 new DependencyMappingResult("neoforge-converter", METADATA_SPEC, List.of(), List.of());
         private final List<UmIr.UnmappedDeclaration> unmapped = new ArrayList<>();
@@ -331,7 +331,7 @@ public final class NeoForgeConverter {
          */
         private final java.util.Map<String, String> dependencySides = new java.util.TreeMap<>();
         /**
-         * 逐段「原件里写了多少条」——对账的分母。只在读原件的那一处数（{@code [[mods]]} 表、{@code [[mixins]]}
+         * 逐段「原件里写了多少条」——核对的分母。只在读原件的那一处数（{@code [[mods]]} 表、{@code [[mixins]]}
          * 与 manifest 里声明的配置），不从产出的 IR 反推。
          */
         private final java.util.Map<GapLedger.Segment, Integer> declaredCounts =
@@ -695,7 +695,7 @@ public final class NeoForgeConverter {
          * 但同一条 toml 表里重复声明同 config 仍是矛盾，照旧拒绝。
          */
         /**
-         * 对账的分母：读原件时数出来的逐段条数。
+         * 核对的分母：读原件时数出来的逐段条数。
          *
          * <p>口径（每段为什么能对、或者为什么不能）：
          * <ul>
@@ -1304,7 +1304,7 @@ public final class NeoForgeConverter {
                     if (MemberNamespace.classify(member, List.of(packageName)) == MemberNamespace.SRG) {
                         // 这里才到的 SRG 名是 refmap 那一步没投影出来的（最常见的是字段条目：refmap 里不带声明类，
                         // 只能拿 @Mixin 的目标当 owner 再试一次）。投影成功就换成官方名继续承载，
-                        // 失败才记账并跳过——「我们投影不了」与「成员不存在」是两种结论，不许合并。
+                        // 失败才记录并跳过——「我们投影不了」与「成员不存在」是两种结论，不许合并。
                         String srgSelector = member;
                         java.util.Optional<String> projected =
                                 SrgMapping.shared().flatMap(mapping -> mapping.projectMember(
@@ -1328,14 +1328,14 @@ public final class NeoForgeConverter {
                     // 投影之后它已经是官方名，交给索引侧的官方名↔intermediary 投影，不再记加载器自己的问题。
                     // 官方名（mojmap）不再记待办：预检注册表实测能把 MC 类上的官方名解析到真实声明
                     // （探针：AbstractArrow#tick()V / Entity#getBoundingBox()… 27 条全部 Resolved），
-                    // 照旧记账会把正常模组的落点判成我们的债。剩下的 UNKNOWN / MOD_OWN 形仍然记账。
+                    // 照旧记录会把正常模组的落点判成我们的债。剩下的 UNKNOWN / MOD_OWN 形仍然记录。
                     MemberNamespace space = MemberNamespace.classify(member, List.of(packageName));
                     if (mapped == null
                             && space != MemberNamespace.MOJMAP
                             && MemberNamespace.unrecognizedShape(targetClass, member, packageName)) {
                         // 第三桶：MC 类 + 命名空间成员名 + refmap 无条目。我们认不出这个形态（加载器自己的问题），
                         // 但它不是「成员不存在」——预检若拿它去查索引，查不到也证明不了不存在（索引缺接口/父类成员视图）。
-                        // 反过来，intermediary 形（method_/field_）即使索引里查不到也**不在这里记账**：
+                        // 反过来，intermediary 形（method_/field_）即使索引里查不到也**不在这里记录**：
                         // 那是「我们没索引到」，出处是索引，不该由转换期判定。
                         unmapped.add(new UmIr.UnmappedDeclaration(
                                 "mixinSelector.named-without-refmap (" + member + ") (" + configEntry + ")",

@@ -250,7 +250,7 @@ public final class AccessTransformerProgram {
         return plan;
     }
 
-    /** 一份字节的记账回送口（自证行要带类名，所以按类给）。 */
+    /** 一份字节的记录回送口（自证行要带类名，所以按类给）。 */
     WideningListener listenerFor(String internalName) {
         return new Witness(internalName);
     }

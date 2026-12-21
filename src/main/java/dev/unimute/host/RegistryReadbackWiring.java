@@ -15,13 +15,13 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /**
- * 注册读回的接线：把「真实注册表」折成 {@link RegistrySnapshotter.View}，再把差集与台账对账。
+ * 注册读回的接线：把「真实注册表」折成 {@link RegistrySnapshotter.View}，再把差集与台账核对。
  *
- * <h2>为什么读回只做对账，不替代台账</h2>
+ * <h2>为什么读回只做核对，不替代台账</h2>
  *
  * <p>台账（{@code RegistryBridge.Landed}）回答「**我们**真的注册成功了几条」；读回回答「注册表里**真的**多了几条」。
  * 后者也能看见绕过我们桥的注册——模组若自己走到原版入口，读回照样看得见。所以把读回当 {@code registered}
- * 会把别人的功劳记在我们账上，两个数必须分开印：
+ * 会把别人的功劳记在我们记录里，两个数必须分开印：
  *
  * <ul>
  *   <li><b>台账有、读回没有</b>：我们记了但表里没有——<b>静默少做</b>，最严重的一档；</li>
@@ -134,7 +134,7 @@ final class RegistryReadbackWiring {
     }
 
     /**
-     * 台账与读回的对账结果。
+     * 台账与读回的核对结果。
      *
      * @param ledgerOnly   台账有、读回没有（静默少做）
      * @param readbackOnly 读回有、台账没有（模组绕过了我们的桥）

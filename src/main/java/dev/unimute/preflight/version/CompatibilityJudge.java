@@ -383,7 +383,7 @@ public final class CompatibilityJudge {
         return identity.version() + "/" + identity.namespace() + "@" + identity.sha256().substring(0, 8);
     }
 
-    /** 全部证据码，按名字排序：报表按码聚合时用，也让「登记了就有产出点」可对账。 */
+    /** 全部证据码，按名字排序：报表按码聚合时用，也让「登记了就有产出点」可核对。 */
     public static Set<String> producedCodes(List<Judgement> judgements) {
         Set<String> codes = new TreeSet<>();
         judgements.forEach(judgement -> {

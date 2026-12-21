@@ -44,7 +44,7 @@ public final class Arbitrator {
      * @param artifacts          本次要加载的制品（{@link ArbitrationArtifact#fromIr} 的结果）
      * @param rules              家族规则
      * @param surfaces           制品名 → 注入面；空表示 L4 这次没产出，GLOBAL_IMPACT 不判
-     * @param ledger             领域账本；{@code present=false} 时这一路不判，并留一行
+     * @param ledger             领域记录表；{@code present=false} 时这一路不判，并留一行
      * @param scope              重叠面作用域（哪些包前缀是 vendored 库，不参与重叠）
      * @param dependencyRefusals {@link DependencyGraph#evaluate} 的拒绝记录（只要有，就一定有求值）
      */

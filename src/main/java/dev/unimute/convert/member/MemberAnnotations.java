@@ -405,7 +405,7 @@ public final class MemberAnnotations {
             for (MixinClassReader.Unmapped item : declared.unmappable()) {
                 String evidence = provenance.get(provenanceKey(item.declaration(), item.location()));
                 // 只补溯源，不增删条目。已经落进 shadowMembers / finalMembers 的成员事实不会出现在这份清单里：
-                // 那是同一件事记两遍，而清单非空即 CLS-006 整件拒绝——重复记账会把正常制品判死。
+                // 那是同一件事记两遍，而清单非空即 CLS-006 整件拒绝——重复记录会把正常制品判死。
                 // 仍留在清单里的成员级条目只有没有载体的 @Unique（见 carriesMemberFacts）。
                 enriched.add(evidence == null
                         ? item

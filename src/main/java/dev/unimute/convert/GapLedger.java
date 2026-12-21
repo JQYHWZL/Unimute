@@ -47,8 +47,8 @@ public final class GapLedger {
      * {@code ModifyConstantParser} 解析、{@code constant/ConstantTransform} 改写字节，
      * 台账记 {@code APPLIED}（{@code host/ModifyConstantThroughWiringTest} 把这条钉在产品入口
      * {@code InjectionWiring#apply} 上：IR 一条注入都不携带时它照样改写了宿主字节、返回值从 1+41 变成 1+82）。
-     * 名单里留着它会让同一处注入在账上记「没承载」、在运行期又真的改了字节——那件制品被按加载器自己的问题
-     * 记 PARTIAL 的原因就是这条重复记账。
+     * 名单里留着它会让同一处注入在记录里记「没承载」、在运行期又真的改了字节——那件制品被按加载器自己的问题
+     * 记 PARTIAL 的原因就是这条重复记录。
      *
      * <p>每个名字都必须能回答「注入层到底做到哪一步」：{@code @ModifyArgs} 留在名单里是因为它只到
      * {@code LOCATED}（记录码 {@code ARG_TRANSFORM_UNIMPLEMENTED}，见 {@code arg/ModifyArgsLedgerRowTest}），
@@ -180,7 +180,7 @@ public final class GapLedger {
             return null;
         }
         // 访问放宽的命名空间不是 intermediary：宿主索引按 intermediary 建，这份文件的目标名在索引里
-        // 一条都不存在，整份放宽应用不上。这是我们没实现的能力（不是制品违反规范），按能力缺口记账、
+        // 一条都不存在，整份放宽应用不上。这是我们没实现的能力（不是制品违反规范），按能力缺口记录、
         // 继续加载并在启动摘要里点名；--strict 下同一批缺口升级为拒绝。硬拒会把正常制品判死。
         if (declaration.startsWith("accessWidener.namespace=")) {
             return CapabilityGapCodes.Code.ACCESS_WIDENER_UNSUPPORTED.code();

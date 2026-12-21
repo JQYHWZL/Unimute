@@ -44,7 +44,7 @@
 
 默认行为写死在**代码结构**里而不是一个开关的默认值：报告路径（`depend/MissingDependencyPlan`）只读三样东西——判决记录、本次转换结果、一份本地 JSON 清单。它没有能力发起请求，所以「默认不下载」不依赖任何人记得把开关关掉。
 
-### 3.2 报告：六栏，少一栏就算记账错误
+### 3.2 报告：六栏，少一栏就算记录错误
 
 一条缺失给出六栏（这不是「最好都有」，是构造即校验——`Need` 的紧凑构造器缺任一栏直接抛）：
 
@@ -330,7 +330,7 @@ flowchart TD
 | `src/main/java/dev/unimute/depend/MissingDependencyPlan.java` | 判决 → 照装条目（六栏）+ 整段渲染 + 可直接作为 `RefusalLine` 指路的 `fixText()` |
 | `src/main/java/dev/unimute/host/MissingDependencyLedger.java` | 本次启动的清单快照（一次装填、多处读取）：报告在一次启动里要写四份，写盘点都不在合成点上，逐个加参数就有四个「忘了传就传空」 |
 | `src/test/java/dev/unimute/depend/MissingDependencyPlanTest.java` | 10 条用例：三缺件逐条可照装、渲染每栏都在、两条声明合并、指路过四段式契约、空清单不编字段、空目录拒绝、清单缺哈希/未知站点/未知格式版本被拒、候选排序 |
-| `src/test/java/dev/unimute/host/MissingDependencySectionTest.java` | 4 条用例：报告文件里那一段六栏齐全、空清单仍写空数组（= 算过）、空清单台账留一行「本次无缺失」、有缺件时逐行印出并装填快照 |
+| `src/test/java/dev/unimute/host/MissingDependencySectionTest.java` | 4 条用例：报告文件里那一段六栏齐全、空清单仍写空数组（= 算过）、空清单记录表留一行「本次无缺失」、有缺件时逐行印出并装填快照 |
 
 ### 9.1.1 接线（2026-12-20 主导者批准后落地）
 
@@ -344,7 +344,7 @@ flowchart TD
   空数组 = 我们算过、确实没有缺件；没有这一栏 = 这一节没跑。
 
 两条约束都是主导者点名的：**只印「怎么装」，不印「建议你装什么」**（前者是制品自己声明的必需依赖，后者才是替玩家做决定）；
-**空清单时整节不印，但台账留一行 `missing-dependencies none`**（那一行唯一的用途是让「确实没有」与「这一节没跑」分得开）。
+**空清单时整节不印，但记录表留一行 `missing-dependencies none`**（那一行唯一的用途是让「确实没有」与「这一节没跑」分得开）。
 
 **还没接的一格**：启动期不读 `<gameDir>/unimute/supply/dependency-index.json`，清单以
 `DependencySupplyIndex.empty()` 传入，于是「来源 / 校验和」两栏如实写「未收录」。原因在 8 节那张表里：
@@ -381,8 +381,8 @@ JUnit（junit-platform-launcher 直跑两个用例类）
 | 阶段 | 内容 | 需要动什么 | 出口判据 |
 | --- | --- | --- | --- |
 | P0（本轮） | 报告精确化 + 离线清单读取 | 只新增文件 | 用例全绿；`staticCheck` 0 findings |
-| P1（本轮） | 把报告接进 `LoadReportWriter` 与启动摘要 | 既有文件 2 处（`HostLauncher`、`LoadReportWriter`） | 报告 JSON 与摘要里出现同一段文本；空清单时台账有一行 `none` |
-| P1.5 | 启动期读取玩家清单（需 `SUPPLY_INDEX_UNREADABLE` 登记） | 一处入参 | 坏清单不打死启动，且在台账里点名 |
+| P1（本轮） | 把报告接进 `LoadReportWriter` 与启动摘要 | 既有文件 2 处（`HostLauncher`、`LoadReportWriter`） | 报告 JSON 与摘要里出现同一段文本；空清单时记录表有一行 `none` |
+| P1.5 | 启动期读取玩家清单（需 `SUPPLY_INDEX_UNREADABLE` 登记） | 一处入参 | 坏清单不打死启动，且在记录表里点名 |
 | P2 | `supply report/fetch/install` 三个子命令 + 四个码 | `supply/**` 新增、`supply/Codes` 登记 | 断网机跑完三步；哈希不符时缓存里不留残件 |
 | P3 | `features.json` + 模块加载 + 兼容区间 + 禁用面扫描 | `host/feature/**` | 删掉 `host/feature/**` 后判定面用例全绿（I3 的可执行形式） |
 | P4 | 签名 | 密钥 + 校验器 | 清单被改成自洽一对时仍被拒 |

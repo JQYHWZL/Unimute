@@ -127,7 +127,7 @@ final class ArtifactSources {
         }
         String leaf = artifactName.substring(cut + NESTED_SEPARATOR.length());
         List<String> candidates = List.of("META-INF/jars/" + leaf, "META-INF/jarjar/" + leaf);
-        // 「扫过但读不出来」的外层 jar 单独记账：有这种 jar 在，我们就**不能**说「哪儿都没有」。
+        // 「扫过但读不出来」的外层 jar 单独记录：有这种 jar 在，我们就**不能**说「哪儿都没有」。
         for (Path jar : new java.util.TreeMap<>(jarsByFileName).values()) {
             for (String entry : candidates) {
                 if (containsEntry(jar, entry, forLog)) {

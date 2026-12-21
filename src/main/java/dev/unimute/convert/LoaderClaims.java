@@ -305,7 +305,7 @@ public final class LoaderClaims {
          * 两条转换路径的选择失去依据，而制品本身的字节只支持 Forge 那一套。
          */
         public boolean forgeLine() {
-            // 按**实际装载线**：被改路由到 NeoForge 的件不再算 Forge 线，`ForgeLineGap` 因此不再给它记账
+            // 按**实际装载线**：被改路由到 NeoForge 的件不再算 Forge 线，`ForgeLineGap` 因此不再给它记录
             // （那笔债被这次路由还掉了——账要平，见 docs/neoforge-1201-routing.md §7）。
             return effective == Format.FORGE;
         }

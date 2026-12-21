@@ -156,18 +156,18 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
 判定分类（`judge-corpus.sh` 的 `classify()`，本节只复述，不另立一套）。
 
 > **同词两义（2026-12-12 起分开写）**：`judge-corpus.sh` **只判不装载**（转换 + 预检 + 静态计划），
-> 它给的 `PLAN_OK` 说的是「计划算得出来且零欠账」，**不是**「装上了」。验收侧（真装载）的 `PASS` 是另一件事，
+> 它给的 `PLAN_OK` 说的是「计划算得出来且零未完成项」，**不是**「装上了」。验收侧（真装载）的 `PASS` 是另一件事，
 > 两个词不许互相比较、也不许合成一个通过率。脚本自身有一条封闭词表断言：判定面出现 `PASS` / `PARTIAL`
 > 直接 `JUDGE_CORPUS_FAILED kind=class-vocabulary`。
 
 | 分类（判定面） | 含义 | 通过率 |
 | --- | --- | --- |
-| `PLAN_OK` | 判决 PASS 且全量欠账 `gaps=0` | 进分子 |
+| `PLAN_OK` | 判决 PASS 且未完成项 `gaps=0` | 进分子 |
 | `PLAN_PARTIAL` | 判决 PASS 但 `gaps>0`：计划算得出来、却缺东西 | **记 REFUSED（我方债），不进分子** |
 | `REFUSED_OURS` | 拒绝，归因在我方（能力缺口 / 加载器缺陷） | 不进分子 |
 | `REFUSED_MOD_DEFECT` / `REFUSED_MOD_DEPENDENCY` / `REFUSED_MOD_CONFLICT` | 四类非我方问题（模组缺陷 / 不正常依赖 / 冲突 / 重名） | 进分子，但必须写明「哪个制品、和谁冲突、冲突的 id 或依赖」 |
 | `NOT_RUN` | stdout 里没有判决行 | 既不进分子也不是拒绝：**记「没跑起来」并查命令行** |
-| `NOT_MEASURED` | 判决 PASS 但注入面没评估（批内更早阶段被拒） | 全量欠账没算过：**不进分子，也不并进 `NOT_RUN`** |
+| `NOT_MEASURED` | 判决 PASS 但注入面没评估（批内更早阶段被拒） | 未完成项没算过：**不进分子，也不并进 `NOT_RUN`** |
 
 报表必须**数量与性质两栏并列**：条数下降但性质变坏（我方债 → 制品级误拒）一律记回归。
 
@@ -192,7 +192,7 @@ bash scripts/judge-corpus.sh --corpus <dir> --dist dist --libraries <libs> \
    **不是**「按位置读合法」。
 3. **判据不变**：`PASS(load)` 只认 `partial-report-artifacts = 0`；
    `partial-report-artifacts>0 && gap-detail-lines=0` 仍合法（前提 `not-effective-lines>0`，见 8.15）；
-   后两者都为 0 而件数 > 0 才是**藏账**。三个数都不是通过率。
+   后两者都为 0 而件数 > 0 才是**藏记录**。三个数都不是通过率。
 
 **为什么件数会大于 GAP 明细数**：`LoadReport.Artifact.deriveDelivered` 只要有一条负例或一条 `UNKNOWN`，整件就是
 `PARTIALLY_EFFECTIVE`；所以件数的来源远不止 GAP 明细——事件没派发（`SUBSCRIPTION/NOT_DISPATCHED`）、入口点被跳过、
@@ -206,13 +206,13 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 
 **判据（哪种合法、哪种是缺陷）**：
 1. `gap-artifacts > 0 且 gap-lines = 0` **合法**，前提是 `not-effective-lines > 0`——说明缺口的成因在非 GAP 明细里（事件/入口点/注入未落地），要看得再细就去读 `LoadReport` 的逐条明细。
-2. `gap-artifacts > 0 且 gap-lines = 0 且 not-effective-lines = 0` **是缺陷**（有计数没明细 = 藏账），产出侧必须补明细。
+2. `gap-artifacts > 0 且 gap-lines = 0 且 not-effective-lines = 0` **是缺陷**（有计数没明细 = 藏记录），产出侧必须补明细。
 3. 三个数**都不是通过率**：判 `PASS(load)` 只认 `gap-artifacts = 0`（`Summary.gaps == 0`），这是唯一判据。
 
 **落地状态（2026-12-13）**：两处都落地了。探针在 `LOAD …` 行打 `not-effective-lines=`；
 `summary-load.tsv` 的第 **11** 列同名（UNIM-159 补的，列只往后加，前 9 列位置不动，第 3 列永远是件数）。
 表里这一栏的 **`-` 表示「没测到」，`0` 表示「测到且确实是零」**——DID_NOT_RUN 的件、整批组的逐件行、
-以及探针没打这个字段的老构建，一律写 `-`，不许折成 0，否则上面第 2 条判据（藏账）就失效了。
+以及探针没打这个字段的老构建，一律写 `-`，不许折成 0，否则上面第 2 条判据（藏记录）就失效了。
 「表头列数 = 每行字段数」的自检在脚本末尾（`kind=column-count`），加列必须表头与四行 printf 同改。
 
 **改名对照与过渡**：见下表（旧 → 新：`gap-artifacts` → `partial-report-artifacts`、`gap-lines` → `gap-detail-lines`、新增 `not-effective-lines`；产出侧已同时打新旧两套，读侧由 UNIM-159 统一改）。
@@ -293,7 +293,7 @@ c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar   gap-artifacts=11  gap-lines=0   (�
 - 产出：`scripts/two-face-attribution-flips.sh`（`--current` 与 `--baseline` 两份 `summary-load.tsv`），
   `two-face-table.sh` 用 `--baseline-load` / `--baseline-plan` 调用它，结果落在 `two-face.md` 的「归属翻向」一节，
   头条行 `attribution-flips=<n>`。
-- **翻向判定**：某个 `(制品, 码)` 在新版出现、旧版没有（0→N）。计划面不逐码记账，只能按 `first-code` 比——
+- **翻向判定**：某个 `(制品, 码)` 在新版出现、旧版没有（0→N）。计划面不逐码记录，只能按 `first-code` 比——
   这是它的边界，写在输出里，不许当成「计划面没有翻向」。
 - **硬口径**：翻向 > 0 时，**净 gaps 下降不得单独报**；卖点口径是「净降 X、翻向 Y」。
 - 这一栏与环境行/结构性行同性质：**不进任何比率，但必须可见**——它比比率更重要。
@@ -472,7 +472,7 @@ run=3 ...
 但拿该 run 的 `build` 日志（`gh run view --job 150581351549 --log`，814 KB）grep `ACCEPTANCE_BATCH` **零命中**——34 / 31 两个分母复算不出来。
 按「做不到就是没做」，这两个数只作**判据演进史**保留，**不许引用**；现役读数见本节末的 `group=all` 行。
 
-> **这两行是 2026-12-12 判据改之前的读数，只作历史范例**：当时的 `gaps=` 不含注入面欠账，`PASS=2` 里有一件
+> **这两行是 2026-12-12 判据改之前的读数，只作历史范例**：当时的 `gaps=` 不含注入面未完成项，`PASS=2` 里有一件
 > （`balm-forge-1.20.1-7.3.44.jar`）按现在的定义是 `gaps=27/32`、不成立。新判据下的读法见 `docs/known-gaps.md` 顶部。
 
 **两版分母各自一栏，不许合并**（原注「同一次 CI batch，同一份 `summary-batch.tsv`」——但该出处已核否，见上）：
@@ -527,10 +527,10 @@ ACCEPTANCE_BATCH group=all fabric-api-staged=no total=45 PLAN_OK=4 PLAN_PARTIAL=
 
 - `PASS=2`（判据：判决 PASS 且汇总行 `artifact … gaps=0`）：`balm-forge-1.20.1-7.3.44.jar`、`cloth-config-11.1.136-forge.jar`。
 - **日志零 `DEBT` 行的只有 1 件**（`cloth-config-11.1.136-forge.jar`）：`balm-forge` 汇总写 `gaps=0`，日志里却有 32 条
-  `DEBT 放弃：…`。**这是汇总 `gaps` 只计转换期缺口、没把注入面欠账并进去的判据缺陷**（待修），不是同一批次的转述混用，
+  `DEBT 放弃：…`。**这是汇总 `gaps` 只计转换期缺口、没把注入面未完成项并进去的判据缺陷**（待修），不是同一批次的转述混用，
   也不是模组的问题。修好之前对外只并列这两个数、各带定义。
 - 上表的**码分布来自 single 逐件日志（诊断用途，不进对外数字）**：batch 只给逐件拒绝码（`codes-batch.tsv`）与逐件转换缺口数，
-  注入面欠账在 batch 的汇总列里没有归属。要用它支撑「瓶颈在能力缺口」，必须把这条数据来源写清。
+  注入面未完成项在 batch 的汇总列里没有归属。要用它支撑「瓶颈在能力缺口」，必须把这条数据来源写清。
 
 ### 7.6 读数出处总表（数 → run id / head → 该 run 里的原文行）
 
@@ -608,7 +608,7 @@ ACCEPTANCE_BATCH group=all fabric-api-staged=no total=45 PLAN_OK=4 PLAN_PARTIAL=
 
 ### 7.2 `RECONCILE_FAILED`：这张表可信的唯一理由
 
-每份报告都带一行对账：
+每份报告都带一行核对：
 
 ```
 对账：分组 measured 合计=45，整体 measured=45，清单件数=45 -> RECONCILED
@@ -854,7 +854,7 @@ supplementaries 版本: 1.20-3.1.45
 ### 8.10 同族第五例：说明文字里的关键词被当成证据（2026-12-13 实测，UNIM-168 报）
 
 `sandbox-evidence.sh` 的 E2 原本按关键词扫 `UNIMUTE_LAUNCH` 之后的段，判「有没有 `NoClassDefFoundError`」。
-实测同一份成功启动的日志里 3 次命中**全是我们自己的账目说明文字**：
+实测同一份成功启动的日志里 3 次命中**全是我们自己的记录说明文字**：
 
 ```
 class-transform-rule … reason=原版 Ingredient 是 ACC_FINAL，不摘 final 的话 AbstractIngredient
@@ -1005,9 +1005,9 @@ attribution-flips=1
 推论（读这一段的人会用到）：
 
 1. 「有产出点」不等于「触发过」——码算得出来但被上游降级掉，也是没触发（例：`ATTRIBUTION_UNPROVEN` 把两档判决路径吃干）。
-2. 证据形态只能是**真实输入上的产物**：一行读数、一条带制品的日志、一张对账过的表。单元测试绿只能证明「它在该拒的形态上拒了」，还得有「在该放的形态上放了」那一条。
+2. 证据形态只能是**真实输入上的产物**：一行读数、一条带制品的日志、一张核对过的表。单元测试绿只能证明「它在该拒的形态上拒了」，还得有「在该放的形态上放了」那一条。
 3. 单边用例等于单向偏置：只写正例的判据通常从没触发过反面，只写反例的判据可能是常量。
-4. 恒假判据**不计入通过的账**——它占着一个检查位却没检查任何东西，比没有更贵。
+4. 恒假判据**不计入通过的记录**——它占着一个检查位却没检查任何东西，比没有更贵。
 
 ## 10. 发行件打包：可复现、可自证（2026-12-13 定）
 
@@ -1044,7 +1044,7 @@ determinism{policy,jarDate,rebuiltTwiceIdentical}`。
 
 - `git.dirty` 必须是 `false`：**脏树拒绝打包**，并把 `git status --short` 原文贴出来（否则「this sha 的产物」是假的）。
 - `rebuiltTwiceIdentical` **只能是量出来的**：CI 先打两轮（`--rebuilt-identical pending`）→ 逐文件比 `sha256sum` →
-  再用 `--artifact-from` 写最终清单并把实测结果传进去。发布的那份清单因此不参与「被比较的那两轮」，账是清的。
+  再用 `--artifact-from` 写最终清单并把实测结果传进去。发布的那份清单因此不参与「被比较的那两轮」，记录是干净的。
 - **墙钟不进产物、不进清单**：只出现在 CI 日志与 job summary 的 `DIST_PACKAGED_AT=<UTC>` 行。
 
 ### 10.4 验收判据（机械核，任一红即失败）

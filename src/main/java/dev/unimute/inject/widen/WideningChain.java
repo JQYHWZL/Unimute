@@ -25,14 +25,14 @@ import java.util.function.Supplier;
  * <p>AT 的名字投影故意推迟到「第一次真的要用规则时」（真机 r25 的装配段曾经卡在投影上），所以这里存的是
  * {@link Supplier} 而不是现成的计划：谁先装、谁后装都不影响第一次 {@link #apply} 看到的那份合并结果。
  *
- * <h2>记账回送按前端分流</h2>
+ * <h2>记录回送按前端分流</h2>
  *
  * <p>计划里的每条规则都带 {@link WideningRule.Frontend}，命中事实按它回送给产它的那一侧：
  * AW 记「第几条声明改了几个位」，AT 打逐条的 {@code access-transform …} 自证行。核心本身不认格式。
  */
 public final class WideningChain {
 
-    /** 一路前端：计划（可迟到）+ 按类取记账回送口。 */
+    /** 一路前端：计划（可迟到）+ 按类取记录回送口。 */
     private record Half(Supplier<WideningPlan> plan, Function<String, WideningListener> listener) {}
 
     private static final Map<WideningRule.Frontend, Half> HALVES =
@@ -46,7 +46,7 @@ public final class WideningChain {
      * 装一路前端。
      *
      * @param plan     这份计划（允许在第一次真正用到时才算出内容）
-     * @param listener 按类名取记账回送口：AT 的自证行要带类名，故按类给
+     * @param listener 按类名取记录回送口：AT 的自证行要带类名，故按类给
      */
     public static synchronized void install(
             WideningRule.Frontend frontend, Supplier<WideningPlan> plan, Function<String, WideningListener> listener) {

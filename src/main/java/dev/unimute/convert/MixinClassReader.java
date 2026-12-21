@@ -407,7 +407,7 @@ public final class MixinClassReader {
          * <p>为什么等到成员结束才判：判据是「这条注解的事实有没有载体」，而载体取决于<b>同一个成员上还有没有
          * 别的注解</b>——{@code @Accessor("x") @Mutable setX(int)} 里的 {@code @Mutable} 修饰的是我们生成的桥，
          * 不是宿主字段。逐条注解各自判一次看不到这层上下文，会把一条已承载的事实记成未承载声明，
-         * 而重复记账的后果是 CLS-006 把整件正常制品判死。
+         * 而重复记录的后果是 CLS-006 把整件正常制品判死。
          */
         private final class MemberFacts {
 
@@ -431,7 +431,7 @@ public final class MixinClassReader {
              * 分流剩下的条目：事实已进 IR 并被消费的不再记未承载声明，没有载体的照旧记。
              *
              * <p>判据只有一份，在 {@link MemberAnnotations#carriesMemberFacts}（那里逐条写了载体与消费点）。
-             * 这里不重复实现：两份判据并存迟早会分叉，而分叉的那一份会把「已承载」重新变成重复记账。
+             * 这里不重复实现：两份判据并存迟早会分叉，而分叉的那一份会把「已承载」重新变成重复记录。
              */
             void classifyRemaining() {
                 boolean carried = MemberAnnotations.carriesMemberFacts(kinds);

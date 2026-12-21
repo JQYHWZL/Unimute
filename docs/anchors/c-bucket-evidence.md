@@ -46,7 +46,7 @@
 
 **这些不是「再说吧」**：每一条的落点都是普查读出来的；接的时候仍要按
 `handoffs`→`docs/anchors/game-event-anchors.md` 那道门，用 `javap -p -s` 核描述符，并在
-`GameEventAnchors` 里登记（台账不写理由 → 用例红）。
+`GameEventAnchors` 里登记（记录表不写理由 → 用例红）。
 
 ## 不做清单的理由（D 桶 62 类 / 128 行）
 
@@ -70,7 +70,7 @@
 | 事件 | 原来为什么零投递 | 本轮接法 | 判据 |
 | --- | --- | --- | --- |
 | `RegisterEvent`（11 行 / 6 件） | 垫片里 `RegisterEvent` 与 `register(...)` 都实现了，**没有一处构造并投递它** | `RegistryBridge#postRegisterEvents`：落地**之前**按「注册表 × 模组」各投一次（`postModBus`），只投这次真要落地的那几张表 | `DispatchSites` 行 + `DispatchSitesEvidenceTest`；13 件判定面读数 |
-| `RegisterCommandsEvent`（6 行 / 4 件） | 投递点早就在（`ForgeEventFactory#onCommandRegister`，`Commands#<init>` RETURN 调它），**账本里没有这一行** | 补 `DispatchSites` 行（证据：`new RegisterCommandsEvent(...)` + `MinecraftForge.EVENT_BUS.post(event)`） | 同上 |
+| `RegisterCommandsEvent`（6 行 / 4 件） | 投递点早就在（`ForgeEventFactory#onCommandRegister`，`Commands#<init>` RETURN 调它），**记录表里没有这一行** | 补 `DispatchSites` 行（证据：`new RegisterCommandsEvent(...)` + `MinecraftForge.EVENT_BUS.post(event)`） | 同上 |
 | `ModConfigEvent$Loading/Reloading/Unloading`（3+4+1 行） | `ConfigTracker#loadConfigs` 四步齐全，`ModConfigLoading.afterEntrypoints` **全仓零调用方** | `HostLauncher` 在 `FMLConstructModEvent` 之后、落地与 COMMON_SETUP 之前调一次（上游同序） | `ModConfigLoadingDispatchTest`：从盘上的 TOML 走到监听器，值必须是盘上的值 |
 
 ## 改前 / 改后读数（13 件判定面，同一棵树两栏实测）

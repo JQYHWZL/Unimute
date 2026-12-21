@@ -791,7 +791,7 @@ final class ModByteProjection {
         }
         byte[] projected = ready.get().projectCached(classBytes, binaryName, modId, artifact);
         // 投影之后立刻问一次「我们改出来的字节引用的宿主类，索引里都有吗」：缺的那几个正是
-        // 「模组连名字都没写过、却因为我们的改写而链接不到」的形态，归加载器自己的问题并记账继续。
+        // 「模组连名字都没写过、却因为我们的改写而链接不到」的形态，归加载器自己的问题并记录继续。
         ProjectedTargetCoverage.check(projected, binaryName, modId);
         return projected;
     }
@@ -864,8 +864,8 @@ final class ModByteProjection {
         dev.unimute.cache.LoadCache.Lookup hit = cache.fetch(key, artifactSha.get(), entry);
         if (hit.hit()) {
             // 命中只说明字节是现成的，不说明「本次放弃了什么」是现成的：成员命名空间那一跳在未命中时
-            // 由改写顺带记账，命中时没人跑它，于是同一份制品在缓存冷、热两种状态下会得到两份不同的记录表。
-            // 这里按同一份判据重放一次记账（不改字节），记录表与缓存状态脱钩。
+            // 由改写顺带记录，命中时没人跑它，于是同一份制品在缓存冷、热两种状态下会得到两份不同的记录表。
+            // 这里按同一份判据重放一次记录（不改字节），记录表与缓存状态脱钩。
             MemberNamespace.recheck(binaryName, hit.payload(), memberNamespaceRisk(binaryName, modId));
             recordProjectionDiagnostics(hit.payload(), binaryName, modId);
             dumpProjected(binaryName, modId, hit.payload());
@@ -998,7 +998,7 @@ final class ModByteProjection {
         }
     }
 
-    /** 本次运行开始：清掉上一次运行的账。 */
+    /** 本次运行开始：清掉上一次运行的记录。 */
     static void resetGaps() {
         synchronized (ModByteProjection.class) {
             unprojectedGaps = List.of();
@@ -1882,7 +1882,7 @@ final class ModByteProjection {
          *       它**不影响运行**——模组字节用的是官方名/SRG 名，第一跳就翻掉了；记进「债」会让报表长期挂一个
          *       永远还不上的数；</li>
          *   <li>{@code member-lost-by-us} —— 表里**有**这个名字的行，却没有一条描述符对得上：那是我们的 join 丢了
-         *       该成员，**真 bug**。实测当前为 0（L3 按 {@code (类, 混淆名, 描述符)} 对账：唯一对唯一 68666、
+         *       该成员，**真 bug**。实测当前为 0（L3 按 {@code (类, 混淆名, 描述符)} 核对：唯一对唯一 68666、
          *       表里没这个键 27946、同键多条 0），留这一档是为了将来真出问题时能被抓住，而不是与上一档混成一片。</li>
          * </ul>
          *

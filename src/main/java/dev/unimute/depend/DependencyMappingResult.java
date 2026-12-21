@@ -194,7 +194,7 @@ public final class DependencyMappingResult {
      * @param ignored               已识别但不承载、也不拒绝的字段声明（side / ordering 这类）
      * @param sideDeclarations      依赖块里的 side 声明
      * @param declaredPoints        <b>原件里数出来的依赖声明点数</b>：解析原文时逐个点数，不从产出侧累加。
-     *                              它是 {@code GapLedger} 逐段对账的<b>分母</b>——一条声明在承载与记录表两处
+     *                              它是 {@code GapLedger} 逐段核对的<b>分母</b>——一条声明在承载与记录表两处
      *                              都没出现时，只有这个数不动，差值才露出来
      * @param declaredPointsByOwner 按 {@code [[dependencies.<modid>]] 表头}（声明方）分的声明点数；
      *                              Forge 的多模组制品据此把分母分给各自的 IR。表头判不出来的块记在
@@ -260,11 +260,11 @@ public final class DependencyMappingResult {
     }
 
     /**
-     * 原件里数出来的依赖声明点数——逐段对账的<b>分母</b>。
+     * 原件里数出来的依赖声明点数——逐段核对的<b>分母</b>。
      *
      * <p>数的位置是「读原文那一步」：{@code fabric.mod.json} 的每个依赖段条目算一个点；
      * {@code mods.toml} 的每个 {@code [[dependencies.<modid>]]} 块算一个点。**不从产出侧累加**：
-     * 从产出侧加起来的分母与分子必然相等，那条对账等于没做。
+     * 从产出侧加起来的分母与分子必然相等，那条核对等于没做。
      */
     public int declaredPoints() {
         return declaredPoints;

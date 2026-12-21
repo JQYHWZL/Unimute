@@ -52,7 +52,7 @@ import java.util.function.Supplier;
  *       {@value HostCodes#GAME_MAIN_ABSENT}（宿主加载器里解析不到主类）/
  *       {@value HostCodes#GAME_MAIN_NOT_INVOCABLE}（主类找到了但 {@code main} 不可调用）/
  *       {@value HostCodes#GAME_MAIN_THREW}（主类 {@code main} 抛出，带首帧）/
- *       {@value #INTERNAL_DEFECT}（我们自己的装配或记账被破坏）。</li>
+ *       {@value #INTERNAL_DEFECT}（我们自己的装配或记录被破坏）。</li>
  * </ol>
  *
  * <p>入口点的触发点也在这一层定：② 的钩子（{@code BootstrapHook}）装上了，就由
@@ -65,7 +65,7 @@ import java.util.function.Supplier;
  * <pre>
  *   建加载器 → 登记本次加载的入口点（记录表 entrypoints deferred pending=N）→ 调 Main
  *   → 游戏自己走到 Bootstrap.bootStrap() 的 RETURN → 点火（记录表 entrypoints ran=N）→ 核对 pending==ran
- *   → 落报告 {@code <gameDir>/unimute-report.json}（写不出只记账，不改变这次的判决）
+ *   → 落报告 {@code <gameDir>/unimute-report.json}（写不出只记录，不改变这次的判决）
  * </pre>
  *
  * <p>核对不是日志：两个数不相等就以 {@value HostCodes#ENTRYPOINT_PENDING_MISMATCH} 拒绝，绝不带着「一半入口点没跑」
@@ -74,7 +74,7 @@ import java.util.function.Supplier;
 public final class HostLauncher {
 
     /**
-     * 我们自己的装配或记账被破坏（报告来源没登记、拒绝判决却没有任何拒绝记录）。
+     * 我们自己的装配或记录被破坏（报告来源没登记、拒绝判决却没有任何拒绝记录）。
      *
      * <p>不用 {@link HostCodes#HOST_LOADER_UNRESOLVED}：那会把「我们的前提被破坏」写进「加载器建不起来」那一栏，
      * 而玩家看到的就此变成一句他去查不了的话。
@@ -545,7 +545,7 @@ public final class HostLauncher {
             throw new LaunchRefused(HostCodes.GAME_BINDING_UNRESOLVED, "游戏内加载期绑定建不起来: " + unusable, unusable);
         }
         // 模组配置：目录是 <游戏目录>/config（上游 FMLPaths.CONFIGDIR 同一位置），读盘时机是「入口点全部跑完」
-        // ——模组要到自己的构造器里才 registerConfig，早了账本是空的。两处装配都放在这一层：
+        // ——模组要到自己的构造器里才 registerConfig，早了记录表是空的。两处装配都放在这一层：
         // PendingEntrypoints 与 HostRunner 会被「编译视图生成器」的闭包带进另一条 classpath 编译，
         // 在那条 classpath 上没有 nightconfig，直接引用会把整族拖进去而 compileAtgenJava 当场红。
         ModConfigLoading.bindGameDir(LoadReportWriter.gameDirOf(gameArgs).orElse(null));
@@ -615,7 +615,7 @@ public final class HostLauncher {
         // kind 只有 ARTIFACT、没有 ENTRYPOINT——模型里有、单测里有，唯独运行路径上没有。
         Set<String> armedModIds = Set.copyOf(planned.modIds());
         RegistryBridge.armAfterEntrypoints(() -> {
-            // 落地缺口、读回快照缺口、落地后对账差异：只有走到这一格才存在，而报告此刻还没被取走。
+            // 落地缺口、读回快照缺口、落地后核对差异：只有走到这一格才存在，而报告此刻还没被取走。
             // 收下来并进**同一份**报告（`ReportSource#moreGaps`），与 CLI 路 `HostRunner.execute`
             // 把 `landing.gaps()` 并进 `Report#gaps()` 是同一个集合概念——两条路各说一套数的老病，
             // 就死在「缺口只打印、不进报告」这一格上。
@@ -625,7 +625,7 @@ public final class HostLauncher {
             //   CONSTRUCT（构造完成，模组在这里只登记延迟项）→ 落地 → COMMON_SETUP → SIDED_SETUP →
             //   ENQUEUE_IMC → PROCESS_IMC → COMPLETE。
             // 此前只有 COMMON_SETUP 一支：其余四个阶段的订阅者被记成 EVENT_UNMAPPED，而它们的处理器一次都不跑——
-            // 那是真缺口（不是账本问题）。投递方式与 COMMON_SETUP 逐字同构（按模组各投一次、owner 过滤），
+            // 那是真缺口（不是记录表问题）。投递方式与 COMMON_SETUP 逐字同构（按模组各投一次、owner 过滤），
             // 阶段事件投不出去时由 RegistryBridge 记缺口并返回一行，不把整场启动打死。
             HostJournal.out().println(RegistryBridge.postLifecycleStage("FMLConstructModEvent", armedModIds));
             // 读模组配置文件并投 ModConfigEvent.Loading：上游在 CONSTRUCT 之后、COMMON_SETUP 之前读完配置，
@@ -1384,7 +1384,7 @@ public final class HostLauncher {
          * 装配被拒时那批记录（{@link #refused} 收下的那一批）。
          *
          * <p>单独存一份而不是并进 {@link #partialRefusals}：那一位的语义是「组模式里被拒的那几件」，
-         * 两批混起来，「整批拒绝」与「部分拒绝」在账上就分不出来了。这里只给照装清单读。
+         * 两批混起来，「整批拒绝」与「部分拒绝」在记录里就分不出来了。这里只给照装清单读。
          */
         private volatile List<LoadRefusal> refusedRefusals = List.of();
 
@@ -1436,7 +1436,7 @@ public final class HostLauncher {
         }
 
         /**
-         * 装配之后才产生的缺口（目前只有运行期落地与读回对账那一批）：并进同一份报告，不另起一份。
+         * 装配之后才产生的缺口（目前只有运行期落地与读回核对那一批）：并进同一份报告，不另起一份。
          *
          * <p>为什么不重调 {@link #facts}：那要求调用方把「装配期缺口」那几路 {@code combine} 再算一遍，
          * 于是同一份缺口集合有两个拼装点，迟早分叉。这里只追加，拼装点仍然只有一个。
@@ -1785,7 +1785,7 @@ public final class HostLauncher {
         try {
             scanReferences(gameArgs, classTable, modClasses, mappings, out);
         } catch (IOException unreadable) {
-            // 读不出来就是没扫。**先记账再印行**：只印不记账时，「我们瞎了」在报表里没有对应条目，
+            // 读不出来就是没扫。**先记录再印行**：只印不记录时，「我们瞎了」在报表里没有对应条目，
             // 而「扫了 0 个未解析」与「根本没扫」在摘要上是同一个形态——这正是这类降级最贵的地方。
             HostBridge.recordGap(dev.unimute.boot.BootCode.MAPPINGS_UNREADABLE.name(), "引用扫描",
                     "映射表读不出来，本次引用扫描没有结果（" + unreadable.getMessage() + "）",

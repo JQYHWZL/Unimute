@@ -10,7 +10,7 @@ import java.util.Set;
  *
  * <h2>为什么在五桶之外再折一份</h2>
  *
- * <p>{@link RefusalTally.Bucket} 是<b>记账口径</b>（缺口与自缺陷要分开印，因为对玩家说的话不一样）；
+ * <p>{@link RefusalTally.Bucket} 是<b>记录口径</b>（缺口与自缺陷要分开印，因为对玩家说的话不一样）；
  * 仪表要回答的是另一个问题：「这一轮里有多少件是因为<b>我们</b>没过」。两个问题共用一个枚举时，
  * 报表侧每次都要自己决定「缺口算不算我们的」——那就是每个报表各写一次判据。
  * 折法只在这里写一次，产物、统计命令、用例都读它。
@@ -36,7 +36,7 @@ import java.util.Set;
  *   <li><b>证据不足一律算我们的</b>：残余归因（{@link FailureClassifier#ownerOf} 的默认档）是
  *       {@link CodeLabels.Owner#LOADER_DEBT}，所以「我们说不清是谁的问题」不会变成「模组的问题」；</li>
  *   <li><b>两张表打架时也算我们的</b>：同一个码，产出点算出的归属与 {@link RefusalTally#bucketOf}
- *       的统计桶折成三桶后如果不一致，说明我们自己的记账互相矛盾（至少一处是我们的错），
+ *       的统计桶折成三桶后如果不一致，说明我们自己的记录互相矛盾（至少一处是我们的错），
  *       此时一律落 {@link #OUR_DEBT} 并记 {@link Verdict#disagreements()}——<b>不许</b>挑那个对我们有利的桶。</li>
  * </ol>
  */
@@ -65,7 +65,7 @@ public enum DashboardBucket {
      * 一件制品的归因结论。
      *
      * @param bucket       三桶之一；{@link Optional#empty()} 表示这件制品<b>干净通过</b>（没有债、没有拒绝）
-     * @param disagreements 这件制品里「产出点归属」与「码表统计桶」打架的拒绝条数；非 0 说明记账有错，
+     * @param disagreements 这件制品里「产出点归属」与「码表统计桶」打架的拒绝条数；非 0 说明记录有错，
      *                      桶已按 {@link #OUR_DEBT} 记，但这个数要能被报表看见
      */
     public record Verdict(Optional<DashboardBucket> bucket, int disagreements) {
@@ -151,7 +151,7 @@ public enum DashboardBucket {
      * 统计桶（五档）→ 仪表三桶。无默认分支。
      *
      * <p>为什么 {@link RefusalTally.Bucket#CAPABILITY_GAP} 与 {@link RefusalTally.Bucket#LOADER_SELF_DEFECT}
-     * 都进加载器自己的问题：对<b>仪表</b>而言两者是同一件事（这一件没过、原因在我们），分开是记账与措辞的需要，
+     * 都进加载器自己的问题：对<b>仪表</b>而言两者是同一件事（这一件没过、原因在我们），分开是记录与措辞的需要，
      * 不是仪表的需要。把它们并进「模组缺陷」才是把债洗掉。
      */
     public static DashboardBucket of(RefusalTally.Bucket bucket) {

@@ -11,7 +11,7 @@ import java.util.Map;
  * （{@code MinecraftForge.EVENT_BUS.post(new …)}，例如 {@code ForgeEventFactory} 里的 tick/render 事件、
  * {@code RegistryBridge#postCommonSetup} 反射投递的 {@code FMLCommonSetupEvent}）。
  * 而订阅扫描器此前只认六条 {@link dev.unimute.adapt.event.EventKind} 投影，
- * 于是**已经在派发的事件**也被记成 {@code EVENT_UNMAPPED} 缺口 —— 账本朝悲观方向说谎，
+ * 于是**已经在派发的事件**也被记成 {@code EVENT_UNMAPPED} 缺口 —— 记录表朝悲观方向说谎，
  * 玩家会以为这块功能没生效，而实际上收到了。
  *
  * <p><b>每一行必须带投递点</b>（{@code 文件:行}）：没有 post 点的行不许进表。

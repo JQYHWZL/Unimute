@@ -44,13 +44,13 @@ public final class ContractFreezer {
             "schema",
             // 整目录而不是逐个文件：覆盖测试（ContractIntegrityTest#manifestCoversEveryProtectedFile）
             // 的根就是 contracts 全目录，两处口径不一致时新增的契约文件可以绕过冻结门禁。
-            // 三个账本文件在 hashTree 里显式排除（自指：清单不能把自己算进自己）。
+            // 三个记录表文件在 hashTree 里显式排除（自指：清单不能把自己算进自己）。
             "contracts",
             "build.gradle",
             "src/main/java/dev/unimute/contract",
             "src/main/java/dev/unimute/decision/AmendmentChecks.java",
             "src/main/java/dev/unimute/decision/EffectiveRecords.java",
-            // 记录类型判据的本体：判据不在冻结根里，等于「闸门的实现可以被改而账上看不见」。
+            // 记录类型判据的本体：判据不在冻结根里，等于「闸门的实现可以被改而记录里看不见」。
             "src/main/java/dev/unimute/decision/DecisionRecordValidator.java",
             // 测试面：只有判据本体与证据夹具逐字节冻（见 TestFreezeSurface#BYTE_FROZEN_PREFIXES），
             // 其余按 contracts/test-ratchet.json 的包级棘轮守卫。两侧都不落的文件在 hashTree 里直接抛。
@@ -523,7 +523,7 @@ public final class ContractFreezer {
     static boolean coveredByRoots(String path) {
         if (ratchetGuarded(path)) {
             // 测试面的棘轮侧不进清单，也就不可能出现在任何链条目的 changed 里：
-            // 要求它「被声明」等于要求一件账上根本没有的事。它由包级棘轮守卫。
+            // 要求它「被声明」等于要求一件记录里根本没有的事。它由包级棘轮守卫。
             return false;
         }
         for (String root : ROOTS) {
@@ -759,7 +759,7 @@ public final class ContractFreezer {
         entry.put("commit", commit);
         entry.put("parentCommit", parentCommit);
         // 三个数组都要写出来：理由文本早就写着「新增 5 项」，而条目里从来没有 added，
-        // 读账的人只能看见 changed ——那是自述与事实不一致，只不过发生在我们自己的账本里。
+        // 读账的人只能看见 changed ——那是自述与事实不一致，只不过发生在我们自己的记录表里。
         // 旧条目缺这三个字段之一，语义就是「那一轮没有这一栏」，不回填、不重算（链只许 append）。
         ArrayNode addedNode = entry.putArray("added");
         new TreeSet<>(added).forEach(addedNode::add);
@@ -934,7 +934,7 @@ public final class ContractFreezer {
         return buffer.toByteArray();
     }
 
-    /** 账本自身：清单、锚文件、重算链都不进清单，否则会自指（清单把自己算进自己）。 */
+    /** 记录表自身：清单、锚文件、重算链都不进清单，否则会自指（清单把自己算进自己）。 */
     public static final Set<String> LEDGER_PATHS = Set.of(MANIFEST_PATH, ANCHOR_PATH, CHAIN_PATH);
 
     static Map<String, String> hashTree(Path repositoryRoot) throws IOException {

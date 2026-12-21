@@ -62,7 +62,7 @@ public record XVersionReport(
 
     /**
      * 行标记，**刻意长得不像码**：码是 {@code XV_…} 全大写，而按 {@code XV_[A-Z0-9_]+} 抓码的脚本
-     * 会把行标记也算成码。第一版就踩了这一下——码表对账的用例把 {@code XV_RESULT} 当成了未登记码。
+     * 会把行标记也算成码。第一版就踩了这一下——码表核对的用例把 {@code XV_RESULT} 当成了未登记码。
      * 行标记不是判决，进不了按码聚合。
      */
     private static final String RESULT = "xver-result";
