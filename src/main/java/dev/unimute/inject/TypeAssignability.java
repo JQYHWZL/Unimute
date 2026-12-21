@@ -10,7 +10,7 @@ package dev.unimute.inject;
  * <ul>
  *   <li>{@link Answer#YES}——确知可赋值，宽返回放行并补 {@code CHECKCAST}；</li>
  *   <li>{@link Answer#NO}——确知不可赋值，上游在同一个位置也会拒绝，归模组缺陷；</li>
- *   <li>{@link Answer#UNKNOWN}——我们没数据（索引里查不到、链断在索引外），归我方债。
+ *   <li>{@link Answer#UNKNOWN}——我们没数据（索引里查不到、链断在索引外），归加载器自己的问题。
  *       把 UNKNOWN 当 YES 会发出可能抛 {@code ClassCastException} 的强转；当 NO 会把我们的视野缺口
  *       记到模组头上。</li>
  * </ul>

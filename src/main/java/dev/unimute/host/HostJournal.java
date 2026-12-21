@@ -23,7 +23,8 @@ import java.io.PrintStream;
  * </ul>
  *
  * <p>所以保护的是**同一条进程里的产品路径**：{@code LoaderMain.main} 在第一句钉住真实流，那时还没有任何模组
- * 被加载；之后模组再怎么替换 {@code System.out}，判决与自证都不受影响。
+ * 被加载；之后 {@code System.out} 被谁替换（模组、库、测试框架）都不影响判决与自证。
+ * **这不是对模组的要求**：我们不要求任何模组不改全局输出，我们只要求自己的判决不挂在它上面。
  */
 public final class HostJournal {
 

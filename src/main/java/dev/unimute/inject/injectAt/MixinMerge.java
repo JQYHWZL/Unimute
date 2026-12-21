@@ -38,7 +38,7 @@ import org.objectweb.asm.tree.MethodNode;
  *
  * <p>撞名不拒而改名：要合入的成员与宿主已有成员同名同描述符时，按上游那套「一律加前缀」改名——前缀由
  * Mixin 类名推出（{@code unimute$<简单名>$<哈希>$<原名>}），只改我们合进去的成员，每次改名留一行
- * {@code merged member renamed …} 台账。所以「同名同描述符」在这里不是失败形态，没有对应的拒绝码。
+ * {@code merged member renamed …} 记录表。所以「同名同描述符」在这里不是失败形态，没有对应的拒绝码。
  *
  * <p>不猜的地方：{@code @Shadow} 成员宿主里没有、或引用到的成员在整条 Mixin 继承链上都没有声明时拒绝；
  * 方法体里出现把 Mixin 类自己当类型用（NEW/checkcast/类常量）时拒绝。
@@ -62,7 +62,7 @@ public final class MixinMerge {
     private static final String COERCE = MIXIN_ANNOTATION_PREFIX + "injection/Coerce;";
     private static final String MERGED_PREFIX = "unimute$";
 
-    /** 台账里那一行的前缀：把「合入字节引用了模组侧包私有类型、已复制到宿主包」这件事说出来，不许静默。 */
+    /** 记录表里那一行的前缀：把「合入字节引用了模组侧包私有类型、已复制到宿主包」这件事说出来，不许静默。 */
     private static final String CONFORMED_NOTE = "merged type conformed";
     private static final String CLINIT = "<clinit>";
     private static final String CLINIT_DESCRIPTOR = "()V";
@@ -158,7 +158,7 @@ public final class MixinMerge {
      *
      * <p>改名的理由是上游语义：两个不同 Mixin 往同一个宿主类各合一个同名处理器不是冲突，是两个私有
      * 实现恰好同名，Mixin 自己也是靠给合并成员加前缀来消除歧义。但**改名是我们做的选择**，按项目口径
-     * 必须落在台账上，所以每一处都报出来，不许静默。
+     * 必须落在记录表上，所以每一处都报出来，不许静默。
      */
     public static Result merge(
             byte[] hostBytes,
@@ -359,7 +359,7 @@ public final class MixinMerge {
             String kind = (onHost.access() & Opcodes.ACC_STATIC) != 0 ? "static final" : "非 static final";
             if (declared.mutable()) {
                 clearFinal.add(emitted + descriptor);
-                // 「我们做了选择就必须出现在台账里」：摘 final 是可见的，带码、带类、字段、请求者与依据。
+                // 「我们做了选择就必须出现在记录表里」：摘 final 是可见的，带码、带类、字段、请求者与依据。
                 renameSink.accept(dev.unimute.failure.LedgerCodes.HOST_FIELD_FINAL_DROPPED
                         + " class=" + hostInternal + " field=" + emitted + descriptor
                         + " mixin=" + tree.declarerOf(field) + " basis=@Shadow @Mutable kind=" + kind);
@@ -2125,7 +2125,7 @@ public final class MixinMerge {
         /**
          * {@code INVOKEDYNAMIC}：调用点描述符里携带着捕获位类型，引导句柄指向同一族里的合成 lambda，
          * 引导实参里还有 {@code instantiatedMethodType}。这三处任意一处漏改，合入后的方法就会拿宿主 {@code this}
-         * 去满足「形参要求 Mixin 自己」的签名——校验器直接判不通过，而台账上那条还写着 APPLIED。
+         * 去满足「形参要求 Mixin 自己」的签名——校验器直接判不通过，而记录表上那条还写着 APPLIED。
          */
         @Override
         public void visitInvokeDynamicInsn(

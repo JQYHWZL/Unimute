@@ -99,13 +99,13 @@ public final class HostRebuild {
             String patchId, String className, String sourceSha256, String patchedSha256, int sourceBytes, int patchedBytes) {}
 
     /**
-     * 一次重建的台账。
+     * 一次重建的记录表。
      *
      * @param source 这次重建吃的是什么（jar 路径，或 {@code classes=N}），只给人读
      * @param sourceSha256 输入内容的 sha256（jar 是文件哈希；内存里的类是按「条目名 + 字节」求的摘要）
      * @param atomicMove 目标是否由一次原子改名换上去。文件系统不支持原子改名时会退回同目录改名（主流文件系统上
      *        同样是文件名原子替换，但这一点本进程无法自证），此时这里是 {@code false}——**不许静默**，
-     *        台账里就写着 {@code atomic=false}。
+     *        记录表里就写着 {@code atomic=false}。
      * @param copiedEntries 原样搬过去的条目数（资源、清单、不需要补的类）。零作用时这里必须是 0 而不是省掉。
      */
     public record Attestation(
@@ -122,7 +122,7 @@ public final class HostRebuild {
             patched = List.copyOf(patched);
         }
 
-        /** 台账行：先逐类，最后一行汇总。每一行都能被外部用 sha256sum 复算。 */
+        /** 记录行：先逐类，最后一行汇总。每一行都能被外部用 sha256sum 复算。 */
         public List<String> lines() {
             List<String> lines = new ArrayList<>();
             for (ClassAttestation one : patched) {
@@ -154,7 +154,7 @@ public final class HostRebuild {
      * @param targetJar 产出路径；成功时它是一份完整产物，失败时它保持原样（存在则逐字节不变，不存在则仍不存在）
      * @param classes 类内部名 → 字节；被补丁点名的类必须在这里，否则按 {@code step=read-source} 拒
      * @param patches 要落的补丁；空计划按零作用拒绝，不做「什么都不改也算重建」
-     * @return 逐类 sha 与汇总的台账（同时按 {@link Attestation#lines()} 印到 stdout）
+     * @return 逐类 sha 与汇总的记录表（同时按 {@link Attestation#lines()} 印到 stdout）
      * @throws IllegalStateException 码 {@link #HOST_REBUILD_FAILED}，消息里带 {@code patch=}（哪条补丁）、
      *         {@code class=}（哪个类）、{@code step=}（哪一步）
      */
@@ -350,7 +350,7 @@ public final class HostRebuild {
         }
     }
 
-    /** 提交：一次改名。原子改名不被文件系统支持时退回同目录改名，并把 {@code atomic=false} 交给台账。 */
+    /** 提交：一次改名。原子改名不被文件系统支持时退回同目录改名，并把 {@code atomic=false} 交给记录表。 */
     private static boolean commit(Path temporary, Path target) {
         try {
             Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);

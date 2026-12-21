@@ -24,7 +24,7 @@ import java.util.Set;
  *       在第一次产出时炸掉，而不是印一个玩家看不懂的字符串；</li>
  *   <li><b>人话里不许出现码与类名</b>：玩家要回答的是「我少了什么功能、要不要做点什么」，
  *       不是「加载器内部哪个枚举值成立」；</li>
- *   <li><b>归属决定指路的形状</b>：我方债写台账编号 + 模组作者无需改动；模组缺陷写要改哪个声明；
+ *   <li><b>归属决定指路的形状</b>：加载器自己的问题写记录表编号 + 模组作者无需改动；模组缺陷写要改哪个声明；
  *       冲突写两边制品；环境写装/升级哪一个。四种形状由 {@link RefusalLine} 校验。</li>
  * </ol>
  *
@@ -54,7 +54,7 @@ public final class CodeLabels {
          * 观察类：既不是谁的债，也不影响加载（例如「模组没声明它面向哪个版本」）。
          *
          * <p>它只出现在报告的一行里，不参与拒绝、不进缺口桶、不进 {@link AttributionTable}。
-         * 硬塞进上面四档都会说谎：「我方债」要求我们欠了什么，「环境」要求条件不满足，而这里两者都不是。
+         * 硬塞进上面四档都会说谎：「加载器自己的问题」要求我们欠了什么，「环境」要求条件不满足，而这里两者都不是。
          */
         OBSERVATION
     }
@@ -271,7 +271,7 @@ public final class CodeLabels {
         // 真归属只由产出点的 FailureClassifier.ownerOf(Attribution) 算，本表不折第二份。
         // 「算我们」那一档落的是 LOADER_DEFECT（tiersInvisible 传 reproducibleWithoutAnyMod=true），
         // 不是 LOADER_DEBT —— 债是「没做、继续加载」，这条是「我们的判据前提不成立」，两件事；
-        // 文案因此不许写死「我方债」，只写「归我们」。
+        // 文案因此不许写死「加载器自己的问题」，只写「归我们」。
         // 空 owner 的码必须进 empty 白名单（CodeLabelRequireTest 断言白名单恰等于这一条）：
         // 白名单是「按定义算不出归属」的登记处，不是「懒得填」的口袋。
         register(map, new Label(
@@ -283,7 +283,7 @@ public final class CodeLabels {
                         + "两处判定见 DependencyGraph.java:626（素材不全）与 DependencyGraph.java:651（真落空）。",
                 "CLS-006"));
 
-        // ── 我方债：玩家什么都不用做 ───────────────────────────────────────────
+        // ── 加载器自己的问题：玩家什么都不用做 ───────────────────────────────────────────
         register(map, new Label(
                 Refusals.ENTRYPOINT_METHOD_REFERENCE_UNSUPPORTED, Owner.LOADER_DEBT,
                 "这个模组用了 Fabric 支持的一种入口写法，加载器还没支持；游戏可以继续，这个模组的初始化不会执行。",
@@ -305,7 +305,7 @@ public final class CodeLabels {
                 "模组作者无需改动。原因由同一制品上更具体的那条明细给出。",
                 "CLS-004"));
                 // 归属=我方缺陷（主导者 2026-11-30 裁定）：trace 自身不合法，走 INTERNAL_DEFECT 那条路，整件停下。
-        // 不记「我方债」——债是「没做、继续加载」，这条是「我们坏了、停机请人交报告」，两件事。
+        // 不记「加载器自己的问题」——债是「没做、继续加载」，这条是「我们坏了、停机请人交报告」，两件事。
         // 归属=冲突（主导者 2026-11-30 裁定）：注册项重名，整件拒绝是对的，改的是归因不是行为。
         // 待 L1 把 AttributionTable 那一栏同步改成 MOD_CONFLICT；该码目前还没有产出点（附录 D）。
         

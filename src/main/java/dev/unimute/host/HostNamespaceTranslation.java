@@ -95,7 +95,7 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
     private static final java.util.concurrent.atomic.AtomicLong MEMBER_MOJMAP_MISS =
             new java.util.concurrent.atomic.AtomicLong();
 
-    /** 三跳全空：这一条只剩「不编名字」这一种正确结局，注入点由台账带码拒绝。 */
+    /** 三跳全空：这一条只剩「不编名字」这一种正确结局，注入点由记录表带码拒绝。 */
     private static final java.util.concurrent.atomic.AtomicLong MEMBER_NOT_COVERED =
             new java.util.concurrent.atomic.AtomicLong();
 
@@ -109,7 +109,7 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
     /**
      * 计数快照：**两阶段重跑的第一趟必须回滚它**。
      *
-     * <p>落点冲突的裁定是两阶段：第一趟只为问玩家（字节与台账整体丢弃），第二趟用存活集合重跑。
+     * <p>落点冲突的裁定是两阶段：第一趟只为问玩家（字节与记录表整体丢弃），第二趟用存活集合重跑。
      * 这些 counter 是 static——第一趟的请求数会留在里面，于是启动摘要那行自证会把同一批选择器算两遍，
      * 读的人按它判断「接线有没有生效」时会拿到一个比真实大一倍的数。**丢弃的趟不许留下记账。**
      */

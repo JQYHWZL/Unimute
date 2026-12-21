@@ -20,7 +20,7 @@ import java.util.Optional;
  * 必须显式表态，编译器替人找全。
  *
  * <p><b>红线（消费点）</b>：任何消费点都<b>不许</b> {@code orElse(FABRIC)} / {@code orElse(FORGE)} /
- * {@code orElse(NEOFORGE)} 这类「猜一个默认格式」。缺席只能走「证据不足」那条明确路径——降级 + 一行台账，
+ * {@code orElse(NEOFORGE)} 这类「猜一个默认格式」。缺席只能走「证据不足」那条明确路径——降级 + 一行记录，
  * 或 {@code --strict} 下拒绝。
  *
  * <p><b>只筛不造</b>：族证据只用来在制品<b>自己给出</b>的描述符里筛选，绝不因为「这个目录是 Forge」
@@ -88,7 +88,7 @@ public record InstanceEvidence(String instancePath, Optional<LoaderClaims.Format
                 + " loader=" + family.map(LoaderClaims.Format::label).orElse("-");
     }
 
-    /** 一条台账行：谁、哪一级、说的什么。 */
+    /** 一条记录行：谁、哪一级、说的什么。 */
     public String line() {
         return "instance-evidence path=" + (instancePath.isEmpty() ? "?" : instancePath)
                 + " family=" + family.map(LoaderClaims.Format::label).orElse("?")

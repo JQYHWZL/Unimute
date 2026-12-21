@@ -34,7 +34,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <p>判据边界（写清，免得下一个人以为是遗漏）：
  * <ul>
  *   <li>只认白名单里的两个面；其它 {@code net/fabricmc/fabric/api/client/**} 的 {@code register*} 调用落
- *       {@link ClientRule#HOOK}——那是适配面不全（我方债），不是模组写错。</li>
+ *       {@link ClientRule#HOOK}——那是适配面不全（加载器自己的问题），不是模组写错。</li>
  *   <li>监听器只认**有静态目标**的形态（方法引用：{@code this::onTick}）。lambda 体与匿名类在字节码里
  *       没有可调用的名字，落 {@link ClientRule#LISTENER}，并在理由里说清「我们没法静态命名它」。</li>
  *   <li>类字节读不出来（ASM 抛）时落 {@link ClientRule#SOURCE_UNPARSABLE}：这是「我们看不见」，

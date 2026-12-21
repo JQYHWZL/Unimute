@@ -122,7 +122,7 @@ public final class EventCodes {
      *
      * <p>为什么必须单独成码、而且必须算事件：第一版把条数写进了 {@code notes}，而
      * {@code HostLauncher#nestedGaps} 是**每行都变缺口**的，于是一件正常模组只要写上这个数就
-     * {@code gaps>0}，按既定口径立刻从 PASS 掉成「部分生效（我方债）」——xaerominimap 47 条、
+     * {@code gaps>0}，按既定口径立刻从 PASS 掉成「部分生效（加载器自己的问题）」——xaerominimap 47 条、
      * lithium 8 条差点全被这么算掉。**只有「有类读不出来」才是债**，那条走
      * {@link dev.unimute.failure.CapabilityGapCodes}，不在这里。
      */

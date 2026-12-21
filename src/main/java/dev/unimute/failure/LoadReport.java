@@ -24,7 +24,7 @@ import java.time.Instant;
  *
  * <h2>为什么需要它</h2>
  *
- * <p>注入的明细在注入层、注册与订阅的明细在宿主台账、能力缺口在转换层——三处各算一份。
+ * <p>注入的明细在注入层、注册与订阅的明细在宿主记录表、能力缺口在转换层——三处各算一份。
  * 于是「这个模组少了个功能」这件事，只有把三份报表对起来才看得见，而玩家不会去对。
  * 本类把它们收成一件制品一行，并统一从三个地方出口：启动摘要里的一节、游戏目录里的
  * {@code unimute-report.json}、Mods 屏（读同一份数据，不许自己再数一遍）。
@@ -37,7 +37,7 @@ import java.time.Instant;
  *   <li><b>算不出来就写 UNKNOWN</b>：某个字段在某条路径上拿不到时，显式记 {@link StepStatus#UNKNOWN}
  *       并在 {@code detail} 里写为什么算不出来。**省略等于隐藏**，玩家会以为一切正常。</li>
  *   <li><b>没有观察到不等于生效</b>：一条记录都没有时结论是 {@link Verdict#UNKNOWN}，不是「完全生效」。
- *       这一点是真实的坑：计划模式不产出注入台账，若把「零条记录」判成生效，报表会替我们撒谎。</li>
+ *       这一点是真实的坑：计划模式不产出注入记录表，若把「零条记录」判成生效，报表会替我们撒谎。</li>
  * </ol>
  *
  * <p>本类刻意不 import 注入层、宿主层、转换层的类型：数据形状归 L1 定义，谁的明细由谁装配成
@@ -222,14 +222,14 @@ public record LoadReport(
          * 本来做了、后来被后续步骤覆盖：既不是拒绝，也不是缺口。
          *
          * <p>存在的理由是一个真实形态：同一方法上 A 的 {@code @Overwrite} 会把 B 已插入的回调整块换掉，
-         * 而两条账各记 {@code APPLIED}——不崩、静默少功能、台账全绿。这一档必须是**独立值**：
+         * 而两条账各记 {@code APPLIED}——不崩、静默少功能、记录表全绿。这一档必须是**独立值**：
          * 并进 {@code APPLIED} 就是替那份被覆盖的注入撒谎，并进拒绝又不是真的拒绝了。
          */
         SUPERSEDED,
         /**
          * 这件制品压根没有这一维：没有声明任何 mixin 配置的制品，注入那一栏就是「不适用」。
          *
-         * <p>存在的理由是实测踩出来的：cloth_config 没有声明 mixin，台账自然是空的，而空台账原来只会落
+         * <p>存在的理由是实测踩出来的：cloth_config 没有声明 mixin，记录表自然是空的，而空记录表原来只会落
          * {@link #UNKNOWN}——于是报表说「算不清」，真相是「这一维不存在」。**「没有」是正面事实，
          * 「算不清」是我们的视野问题**，两者混一个值，读报表的人就该去查一个根本不存在的缺口。
          */
@@ -343,7 +343,7 @@ public record LoadReport(
          * {@link #toJson()} 印的就是这个方法的值，{@link #fromJson(String)} 再用它核对文件里那一格。
          *
          * <p>空只出现在两种诚实的情形上：码为 null（正例、{@code NOT_APPLICABLE}），或码没登记在归因表里
-         * （台账/事件码——它们不进债务统计）。这两种都印 {@code none}，不替它猜一档。
+         * （记录表/事件码——它们不进债务统计）。这两种都印 {@code none}，不替它猜一档。
          */
         public Optional<AttributionTable.Debt> attribution() {
             return code == null ? Optional.empty() : AttributionTable.debtOfCode(code);
@@ -400,10 +400,47 @@ public record LoadReport(
                 throw new IllegalArgumentException(
                         "artifact.verdict=PARTIALLY_EFFECTIVE 但没有一条没生效的明细（" + name + "）：部分生效必须能指出差在哪");
             }
+            // 「完全生效」是最容易被换词绕过的那一格：把一条缺口明细改成 NOT_APPLICABLE，任何一件都能走到这里。
+            // 所以它必须有构造要求：至少一条正例（观察到了生效），且没有任何负例/缺口/未知。
+            if (verdict == Verdict.FULLY_EFFECTIVE) {
+                long positive = details.stream().filter(item -> item.status().positive()).count();
+                boolean anyNegative = details.stream()
+                        .anyMatch(item -> item.status().notEffective() || item.status() == StepStatus.LOCATED
+                                || item.status() == StepStatus.UNKNOWN);
+                if (positive == 0 || anyNegative) {
+                    throw new IllegalArgumentException("artifact.verdict=FULLY_EFFECTIVE 的构造条件不成立（" + name
+                            + "）：必须至少有一条正例，且没有任何负例/缺口/未知（正例 " + positive
+                            + "、存在负例或未知 " + anyNegative + "）；"
+                            + "「一条都没观察到」或「带着缺口」都不是完全生效");
+                }
+            }
         }
 
-        /** 由明细推出结论：没有正例 → 拒绝；正负都有 → 部分；全正 → 完全生效；一条都没有 → 不知道。 */
+        /**
+         * 由明细推出结论。**全类只有这一个推导函数**，{@link #deriveDelivered} 也委托到这里。
+         *
+         * <p>判据（两条轴分开，缺一个就会把「压根没有这一维」写成「被拒绝」）：
+         *
+         * <ul>
+         *   <li>没有明细 → {@code UNKNOWN}（我们什么都没观察到）；</li>
+         *   <li>没有正例、也没有负例（明细只有 {@code NOT_APPLICABLE}/{@code CARRIED} 这类）→ {@code UNKNOWN}。
+         *       **不许**推成 {@code REFUSED}：{@code REFUSED} 的含义是「没进运行期」，而一件只夹带库、
+         *       或者压根没有 mixin 的件是**装进去了**的，它只是没有这一维可观察；</li>
+         *   <li>{@code REFUSED} **必须有至少一条负例**（有反证才下拒绝）；</li>
+         *   <li>有正例且有负例/未知 → {@code PARTIALLY_EFFECTIVE}；全正 → {@code FULLY_EFFECTIVE}。</li>
+         * </ul>
+         */
         public static Verdict deriveVerdict(List<Detail> details) {
+            return derive(details, false);
+        }
+
+        /**
+         * 唯一的推导实现。
+         *
+         * @param delivered 这一件是否已经交给运行期：**已交付的永不为 {@code REFUSED}**
+         *                  （没进运行期才可能被拒；交出去了却没一条生效，那是「带着缺口在里面跑」）
+         */
+        private static Verdict derive(List<Detail> details, boolean delivered) {
             if (details.isEmpty()) {
                 return Verdict.UNKNOWN;
             }
@@ -412,11 +449,12 @@ public record LoadReport(
                     .filter(item -> item.status().notEffective() || item.status() == StepStatus.LOCATED)
                     .count();
             long unknown = details.stream().filter(item -> item.status() == StepStatus.UNKNOWN).count();
-            if (unknown > 0 && positive == 0 && negative == 0) {
+            if (positive == 0 && negative == 0) {
+                // 只有「不适用」「随包装载」「未知」这几种：没有正例也没有反证 ⇒ 算不清，不是拒绝。
                 return Verdict.UNKNOWN;
             }
             if (positive == 0) {
-                return Verdict.REFUSED;
+                return delivered ? Verdict.PARTIALLY_EFFECTIVE : Verdict.REFUSED;
             }
             if (negative > 0 || unknown > 0) {
                 return Verdict.PARTIALLY_EFFECTIVE;
@@ -434,22 +472,7 @@ public record LoadReport(
          * cloth_config 那种「入口点因缺垫片失败、游戏继续」被报表说成「算不清」——**它算得清，是我们记错轴了**。
          */
         public static Verdict deriveDelivered(List<Detail> details) {
-            if (details.isEmpty()) {
-                return Verdict.UNKNOWN;
-            }
-            long positive = details.stream().filter(item -> item.status().positive()).count();
-            long negative = details.stream()
-                    .filter(item -> item.status().notEffective() || item.status() == StepStatus.LOCATED)
-                    .count();
-            long unknown = details.stream().filter(item -> item.status() == StepStatus.UNKNOWN).count();
-            if (unknown > 0 && positive == 0 && negative == 0) {
-                return Verdict.UNKNOWN;
-            }
-            if (positive == 0 && negative == 0) {
-                // 明细只有「不适用」与「有意跳过」：进来了，但没有任何一条能证明它生效。
-                return Verdict.UNKNOWN;
-            }
-            return negative > 0 || unknown > 0 ? Verdict.PARTIALLY_EFFECTIVE : Verdict.FULLY_EFFECTIVE;
+            return derive(details, true);
         }
 
         /** 用一条 UNKNOWN 明细交代「为什么这一件没有结论」。 */

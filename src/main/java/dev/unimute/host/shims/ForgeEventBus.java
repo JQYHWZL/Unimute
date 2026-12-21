@@ -200,7 +200,7 @@ public final class ForgeEventBus implements IEventBus {
     @Override
     public void shutdown() {}
 
-    /** 这条总线是游戏总线还是某模组的 mod 总线（台账与自证行用）。 */
+    /** 这条总线是游戏总线还是某模组的 mod 总线（记录表与自证行用）。 */
     public String busName() {
         return bus + (modId.isEmpty() ? "" : ":" + modId);
     }

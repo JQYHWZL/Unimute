@@ -438,7 +438,7 @@ public final class LoaderPipeline {
      * @param artifact 制品文件名
      * @param modIds   这件制品声明并转换成功的模组 id
      * @param refusals 这件制品的拒绝记录；空表示它被放行
-     * @param debts    这件制品带的能力缺口（我方债），不构成拒绝
+     * @param debts    这件制品带的能力缺口（加载器自己的问题），不构成拒绝
      */
     public record ArtifactOutcome(
             String artifact,
@@ -466,10 +466,10 @@ public final class LoaderPipeline {
         }
 
         /**
-         * 这件制品的仪表归因（我方债 / 模组缺陷 / 冲突；干净通过时空）。
+         * 这件制品的仪表归因（加载器自己的问题 / 模组缺陷 / 冲突；干净通过时空）。
          *
          * <p>为什么长在判决记录上而不是在打印处现算：跑批产物、启动摘要、报表读的必须是同一份事实。
-         * 谁在打印处自己再数一遍拒绝记录，就会出现「产物说模组缺陷、报表说我方债」这种同一件两说的局面。
+         * 谁在打印处自己再数一遍拒绝记录，就会出现「产物说模组缺陷、报表说加载器自己的问题」这种同一件两说的局面。
          * 判据（含「缺口优先」「两张表打架算我们的」）只在 {@link DashboardBucket} 里写一次。
          */
         public dev.unimute.failure.DashboardBucket.Verdict dashboardVerdict() {
@@ -861,7 +861,7 @@ public final class LoaderPipeline {
      * 依赖求值：把「手上有哪些东西可以满足依赖」整份交给 {@link DependencyGraph}，不在装配层判版本。
      *
      * <p>为什么不是「先把宿主自带的身份从声明里扣掉，再按装载集合求值」：那条路上看不见第 3 档（制品自带 /
-     * JiJ）与第 5 档（我们的垫片），于是「找不到」只能记我方债——create 把 {@code flywheel} 打进
+     * JiJ）与第 5 档（我们的垫片），于是「找不到」只能记加载器自己的问题——create 把 {@code flywheel} 打进
      * {@code jarjar} 这类正常形态会被判成 {@code DEPENDENCY_MISSING}，那是**误杀**。素材给全之后，
      * 「找不到」才是模组真的没带，才允许归到模组头上。
      *
@@ -889,7 +889,7 @@ public final class LoaderPipeline {
             // 内嵌模块（JiJ）的 `artifact().fileName()` 是**内层 jar 名**，而 `bundledByArtifact` 与
             // `nestedInnerPath` 都按**外层制品名**登记：直接拿内层名去查必然落空，于是内嵌载荷被当成
             // 「外层没交出夹带清单」，整批 `allTiers` 降成 false——这一批所有落空的必需依赖都从模组缺陷
-            // 翻成我方债，条数不变、性质变坏。
+            // 翻成加载器自己的问题，条数不变、性质变坏。
             String innerPath = nestedInnerPath.getOrDefault(fileName + "|" + modId, "");
             String owner = fileName;
             if (innerPath.isEmpty()) {
@@ -1114,7 +1114,7 @@ public final class LoaderPipeline {
      * 所以两个父制品与各自版本必须在这一行里点出来。
      *
      * <p>缺口码 {@link dev.unimute.failure.CapabilityGapCodes.Code#NESTED_LIBRARY_UNISOLATED}：
-     * 跨父内嵌同名库、各自识别得出但运行期隔离不了，归我方债——默认继续加载，{@code --strict} 中止。
+     * 跨父内嵌同名库、各自识别得出但运行期隔离不了，归加载器自己的问题——默认继续加载，{@code --strict} 中止。
      * 与 {@code NESTED_LIBRARY_SKIPPED}（我们主动没装）、{@code MOD_ID_DUPLICATE}（同一作用域内碰撞）
      * 是三种不同的结局，不许并成一个码。
      */
@@ -1146,7 +1146,7 @@ public final class LoaderPipeline {
      *
      * <p>空集合是合法输入（只给宿主 jar 的启动）：内置注入源与模组无关，零个模组的启动正是
      * 「我们自己的加载器拉起原版」的最小形态。这里不做「空集合等于通过」的判决，判决由
-     * {@code planned.modIds()} 是否为空、以及注入台账里有没有 APPLIED 行来给出。
+     * {@code planned.modIds()} 是否为空、以及注入记录表里有没有 APPLIED 行来给出。
      */
     public static List<Path> ordered(List<Path> modJars) {
         List<Path> copy = new ArrayList<>(modJars);
@@ -1326,8 +1326,8 @@ public final class LoaderPipeline {
             }
             return duplicateId.get();
         }
-        // 未承载声明从硬拒改成**能力缺口 + 继续加载**（我方债）：CLS-006 的「要么完整要么拒绝」说的是
-        // 转换结果本身不完整，而一个我们不认识的声明键不等于制品不可加载——硬拒的后果是 trace 的 inputs 为空、
+        // 未承载声明从硬拒改成**能力缺口 + 继续加载**（加载器自己的问题）：CLS-006 的「要么完整要么拒绝」说的是
+        // 转换结果本身不完整，而一个我们不认识的声明键不等于模组文件不可加载——硬拒的后果是 trace 的 inputs 为空、
         // 比不了分歧，而 trace 是我们判断误杀的唯一工具。缺口逐条进启动摘要，--strict 下由入口中止。
         return new Stage.Converted(List.copyOf(mods), Map.copyOf(reconciliations),
                 LoadClassSet.of(containers, Map.copyOf(readers), uncovered.isEmpty()
@@ -1365,7 +1365,7 @@ public final class LoaderPipeline {
     }
 
     /**
-     * 这条拒绝能不能降级成「继续加载 + 记债」：<b>判决的唯一合成点</b>。
+     * 这条拒绝能不能降级成「继续加载 + 记待办」：<b>判决的唯一合成点</b>。
      *
      * <p>三处调用（转换期整件、依赖期、预检期缺口轮）此前各写各的判据，于是同一个码在不同阶段
      * 得到相反处置——最贵的一种是转换期按「要么完整要么拒绝」整件摘掉，而预检期同一个码却能摘掉声明继续跑。
@@ -1390,9 +1390,9 @@ public final class LoaderPipeline {
      *
      * <p>判据只有一句：<b>认了债就不能同时把责任推给模组</b>。实测形态（{@code boldf1b}）：
      * 同一次转换里我们对选择器 {@code com.example.mixin.Helper.render} 记下了
-     * {@code MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN}（我方债），预检又对同一处产出了
+     * {@code MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN}（加载器自己的问题），预检又对同一处产出了
      * {@code MIXIN_TARGET_MEMBER_MALFORMED}（按定义是「模组写坏了」）——两条记录指向同一个位置，
-     * 结论相反。此时正确的处置是<b>按已认的那条走</b>：继续加载 + 记债。
+     * 结论相反。此时正确的处置是<b>按已认的那条走</b>：继续加载 + 记待办。
      *
      * <p>为什么按证据而不是把码改登记：{@code MEMBER_MALFORMED} 的另一半形态（描述符真的不成形）
      * 上游同样会硬失败，把它整体挪进可放行集会顺带放行那一半。证据分得开两者：<i>同一件制品上有没有
@@ -1481,7 +1481,7 @@ public final class LoaderPipeline {
             }
             case LoaderClaims.NotAMod notAMod -> {
                 // 有正面证据说它不是模组（MANIFEST 声明为库 / 外层无描述符但装着内嵌 jar）：跳过。
-                // 不是拒绝、不进缺口台账——把它记成 MOD_METADATA_MISSING 是给玩家造一个不存在的错。
+                // 不是拒绝、不进缺口记录表——把它记成 MOD_METADATA_MISSING 是给玩家造一个不存在的错。
                 // 它的类仍进类集合：随包库的类可能被别的模组引用，丢掉就是又一例「我们视野里不存在」。
                 String line = dev.unimute.failure.EventCodes.LIBRARY_ARTIFACT_SKIPPED
                         + " artifact=" + jar.fileName()
@@ -1975,7 +1975,7 @@ public final class LoaderPipeline {
          * 「这是我们的缺口」与「这是模组的缺陷」两条记录——转换器已经认了债，整件却仍然被摘掉，
          * 于是玩家看到的是「模组装了但没生效」，日志里只有一行我们的缺口。
          *
-         * <p>现在的分界按 {@link dev.unimute.failure.BoldShapes}：可放行的码逐条记债（带码、带原文、
+         * <p>现在的分界按 {@link dev.unimute.failure.BoldShapes}：可放行的码逐条记待办（带码、带原文、
          * 带玩家读得懂的一行），其余原样进拒绝集合。制品压根没转换出 IR 时**一律拒绝**——
          * 「摘掉那一处声明继续跑」的前提是那件东西还在，转换不出 IR 就没有「其余部分」可言。
          */
@@ -2382,7 +2382,7 @@ public final class LoaderPipeline {
         }
         if (arguments instanceof EntrypointArgumentPreflight.Result.Accepted admitted) {
             // 入口点参数形态我们没实现：**这一条入口点本次不调用，模组其余部分照跑**。
-            // 整批拒绝的代价是「多装一件就全崩」，而玩家装的正是整包 forge 模组；按我方债逐条进摘要。
+            // 整批拒绝的代价是「多装一件就全崩」，而玩家装的正是整包 forge 模组；按加载器自己的问题逐条进摘要。
             for (LoadRefusal debt : admitted.debts()) {
                 String line = "放弃：" + debt.code() + " " + dev.unimute.failure.RefusalLine.fields()
                         .clause(debt.clause()).subject(debt.subject()).detail(debt.detail()).render();
@@ -2470,7 +2470,7 @@ public final class LoaderPipeline {
      * <p>为什么必须换：{@code TARGET_VERSION_MISMATCH} 的含义被定义得很死——制品声明的区间<b>解析成功</b>、
      * 而我们的目标版本不在里面（语法坏另有码）。它因此是<b>事实矛盾</b>：两句话摆在一起就有结论，
      * 不存在「上游也许跑得通」这个疑点。可它此前与别的模组缺陷一样被上游闸降级成 {@code LOADER_DEFECT}，
-     * 于是「模组要 1.21、我们给 1.20.1」被记成我们的债，我方债的数字虚高，而玩家看到的动作建议还是错的。
+     * 于是「模组要 1.21、我们给 1.20.1」被记成我们的债，加载器自己的问题的数字虚高，而玩家看到的动作建议还是错的。
      *
      * <p>换的是<b>证据形态</b>，不是判决：码、条款、对象、原文一个字不动，只把归因换成
      * {@link Attribution.IdentityContradiction}——于是 {@link UpstreamGate} 按类型认得出它，报表也能把两种证据

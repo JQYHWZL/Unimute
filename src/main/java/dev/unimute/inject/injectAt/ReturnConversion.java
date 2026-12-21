@@ -26,7 +26,7 @@ import org.objectweb.asm.Type;
  *       查不到（含 {@code void} 一侧）就拒绝；</li>
  *   <li><b>引用类型</b>：{@code Object} 一侧不查表（任何引用都能赋给 {@code Object}，是 JVM 层事实）；
  *       处理器声明宽（目标类型是它的子类型）要补 {@code CHECKCAST}，宽度由类型层级查询回答，
- *       {@code UNKNOWN} 归我方债、{@code NO} 归模组；</li>
+ *       {@code UNKNOWN} 归加载器自己的问题、{@code NO} 归模组；</li>
  *   <li><b>装箱 / 拆箱</b>：{@code I} ⇄ {@code Ljava/lang/Integer;} 这类精确的包装对，
  *       插 {@code Integer.valueOf} / {@code Integer.intValue}；拆箱前按包装类补 {@code CHECKCAST}。</li>
  * </ul>
@@ -43,7 +43,7 @@ public final class ReturnConversion {
         /** 把这一步写进方法体。 */
         void emit(MethodVisitor visitor);
 
-        /** 台账与用例里可读的文本（例如 {@code I2L}、{@code CHECKCAST bench/Ticker}）。 */
+        /** 记录表与用例里可读的文本（例如 {@code I2L}、{@code CHECKCAST bench/Ticker}）。 */
         String describe();
     }
 
@@ -132,7 +132,7 @@ public final class ReturnConversion {
     /**
      * 判决：从 {@code declared}（处理器声明的返回类型）到 {@code expected}（落点要求的类型）该怎么转。
      *
-     * @param subject       写进拒绝理由的主语（处理器名 + 描述符），用例与台账里能直接对上人
+     * @param subject       写进拒绝理由的主语（处理器名 + 描述符），用例与记录表里能直接对上人
      * @param declared      处理器声明的返回类型
      * @param expected      落点要求的类型
      * @param returnCoerced 处理器方法上有没有 {@code @Coerce}（只影响引用方向的宽松转换）
@@ -322,7 +322,7 @@ public final class ReturnConversion {
     private static ReturnConversion narrowTo(Type declared, Type expected, TypeAssignability types) {
         if (!types.suppliable(expected.getInternalName())) {
             // 目标类型运行期拿不出字节：补这条 CHECKCAST 就是把一个解析不到的引用写进宿主方法
-            // （真机 NoClassDefFoundError: class_3611）。返回 null 让调用方按「我方债」拒绝这一条。
+            // （真机 NoClassDefFoundError: class_3611）。返回 null 让调用方按「加载器自己的问题」拒绝这一条。
             return null;
         }
         if (!"Ljava/lang/Object;".equals(declared.getDescriptor())) {

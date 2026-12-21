@@ -51,7 +51,7 @@ public record ConstantMatch(Kind kind, Optional<Object> value, String type, int 
         }
     }
 
-    /** 确定性文本，用于台账与排序键。 */
+    /** 确定性文本，用于记录表与排序键。 */
     public String describe() {
         StringBuilder text = new StringBuilder(kind.name());
         value.ifPresent(found -> text.append('=').append(found));

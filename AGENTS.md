@@ -10,14 +10,14 @@
 2. **不允许隐藏错误**。禁止空 catch、仅记录日志的 catch、`if (x == null) return;` 式静默降级。
    由 `./gradlew staticCheck`（SC001–SC006）拦截，无排除名单。唯一豁免是 `@ExplicitAbstain`，且必须带条款与理由。
 3. **不确定时默认拒绝**。证据不足的失败归 `LOADER_DEFECT` 并拒绝加载，绝不放行后运行期再看。
-4. **失败三分法**。`LOADER_DEFECT` / `MOD_DEFECT` / `MOD_CONFLICT` 由证据形态判定，规则在
+4. **失败的三类原因**。`LOADER_DEFECT` / `MOD_DEFECT` / `MOD_CONFLICT` 由证据形态判定，规则在
    `dev.unimute.failure.FailureClassifier`：冲突必须有可重算的最小见证，否则降级为加载器缺陷。
 5. **两类缺口，两种结局**（2026-12-21 主导者改，代码政策以本条为准）。
    - **转换不完整**（同一件里有一半声明没翻译过来，`unmappedDeclarations` 里出现「语言层面没实现」的形态）：
      按 `CLS-006` 拒绝加载，不得部分加载。
-   - **能力缺口**（声明翻译得了，但对应的宿主能力还没实现；或写法我们还不支持）：
-     **记缺口台账 + 默认继续加载**（判决 `REFUSED（我方债）`、报表里不算通过、启动摘要逐条写「本次放弃了什么」），
-     `--strict` 下才中止。依据：2026-11-29「缺口是债，不是通过」那条裁定。
+   - **未实现的功能**（声明翻译得了，但对应的宿主能力还没实现；或写法我们还不支持）：
+     **记缺口 + 默认继续加载**（判定结果 `REFUSED（加载器自己的问题）`、报表里不算通过、启动摘要逐条写「本次放弃了什么」），
+     `--strict` 下才中止。依据：2026-11-29「缺口不算通过」那条裁定。
    - 判别必须由代码里的判据决定（`LoaderPipeline` 的口径 + `DependencyMappingResult` 的按条分类），
      **不许凭感觉**。这条与旧的「非空即拒绝」是替换关系，不是补充。
 6. **确定性**。转换输出不含时间戳、绝对路径；所有列表按固定排序键排序，结果与线程调度无关。
@@ -30,8 +30,8 @@
 9. **监测记录可追溯**。命名固定为 `records/roundN/monitoring-NNNN.json`（NNNN = 轮次 × 1000 + 序号），
    记录内 `artifactsReviewed` 必须覆盖所有被评审产出，违规项必须引用对应的 REJ/REG 记录编号。
 
-10. **统计表不得伪装成实测**。没有真实制品语料的统计表，标题不得使用「拒绝率」或「实测」字样，
-    必须在表格紧邻处标注「非真实模组语料」；用了真实下载制品的统计表必须写明制品名、校验和与下载来源。
+10. **统计表不得伪装成实测**。没有真实模组文件的统计表，标题不得使用「拒绝率」或「实测」字样，
+    必须在表格紧邻处标注「非真实模组（自己构造的测试 jar）」；用了真实下载模组文件的统计表必须写明模组文件名、校验和与下载来源。
     交付清单模板见 `docs/delivery-template.md`，规则由 `dev.unimute.contract.DeliveryDocLabelTest` 执行。
 
 ## 常用命令
@@ -52,7 +52,7 @@
 | `contracts/frozen-files.json` | 契约冻结清单（内容哈希，主 AI 维护） |
 | `schema/umir-v1.schema.json` | 中间表示规范（唯一权威载体） |
 | `schema/decision/` | 三类决策记录 schema + 固定监测清单 |
-| `src/main/java/dev/unimute/failure` | 三分法与拒绝记录 |
+| `src/main/java/dev/unimute/failure` | 三类失败原因与拒绝记录 |
 | `src/main/java/dev/unimute/convert` | 源加载器 → UMIR 转换器（能力白名单） |
 | `src/main/java/dev/unimute/preflight` | 插槽解析与冲突预检 |
 | `src/main/java/dev/unimute/check` | 静态检查规则 |

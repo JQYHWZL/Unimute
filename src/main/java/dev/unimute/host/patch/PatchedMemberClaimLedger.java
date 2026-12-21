@@ -40,7 +40,7 @@ public final class PatchedMemberClaimLedger {
     public static final String CHANNEL_MEMBER = "assembly-patched-member";
 
     /** 走不到时的码：与 {@code ClassPatchAppender}/{@code StaticMemberPatch} 的拒绝码同一枚。
-     *  引用台账码表里的常量——同一枚码写两处定义，码唯一性闸门会把它算成两个来源。 */
+     *  引用记录码表里的常量——同一枚码写两处定义，码唯一性闸门会把它算成两个来源。 */
     public static final String REACH_FAILURE_CODE = LedgerCodes.CLIENT_RENDER_TYPE_PATCH_ABSENT;
 
     /** 输入表里表示「AT 打不到」的 verdict 值；其它 verdict 的行不归本台账。 */

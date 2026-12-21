@@ -24,7 +24,7 @@ public final class RefusalTemplate {
     /** 原因段的兜底句：不含任何记号，也不承诺具体是哪一件——那种精度归模板。 */
     public static final String NEUTRAL_CAUSE = "这件内容这次没有加载进游戏。";
 
-    /** 我方债/我方缺陷的动作兜底：玩家确实不需要做任何事。 */
+    /** 加载器自己的问题/我方缺陷的动作兜底：玩家确实不需要做任何事。 */
     public static final String ACTION_NO_OP = "无需操作，已记录。";
 
     /** 其余归属的动作兜底：玩家能做的是把证据交出去。 */

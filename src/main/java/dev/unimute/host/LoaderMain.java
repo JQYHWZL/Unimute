@@ -131,7 +131,7 @@ public final class LoaderMain {
               <modJar>   零个或多个待加载的模组 jar（按文件名排序后依次转换）。只给宿主 jar 是合法调用：
                          内置注入源与模组无关，日志会写「本次没有任何模组」
             退出码: 0=通过（打印 mod id 与插槽，--run 时再打印执行记录，--assemble-only 时是「注入面已量到」）,
-                    1=拒绝（逐条打印拒绝记录与分桶计数）, 2=参数错误, 3=未捕获异常（环境故障，不是判决）
+                    1=拒绝（逐条打印拒绝记录与分桶计数）, 2=参数错误, 3=未捕获异常（环境故障，不是判定结果）
             """;
 
     private LoaderMain() {}
@@ -163,6 +163,43 @@ public final class LoaderMain {
             HostJournal.out().flush();
             System.err.flush();
             System.exit(code);
+        }
+    }
+
+    /**
+     * 终态 `PASS`：一行一件，只给**真的走到了终态**的那些件。
+     *
+     * <p>词形约定：转换面结论是 `PLAN=PASS|REFUSED`，**终态只有 `PASS`/`REFUSED`**，判分脚本只认终态词。
+     * 分开的理由是一次真实事故：`PASS <artifact>` 印在注入装配之前，一件「转换过、注入被拒」的制品在报表里
+     * 于是成了 PASS——账面比事实好看，而玩家看到的是加载失败。
+     */
+    /**
+     * 终态判决：**整条流水线走完之后**印一次（首行），随后按件印明细。
+     *
+     * <p>首行只有两个词（`PASS` / `REFUSED`），判分脚本按它取数；明细行以 `verdict ` 开头，
+     * 不参与取数——这样「一条制品一行结论」与「首行总判决」两份事实不会互相冒充。
+     */
+    /**
+     * 终态词（三值，与 {@code LoadReport} 的三态一一对应）：
+     *
+     * <pre>
+     *   PASS             进了运行期、gaps=0
+     *   PASS_WITH_GAPS   进了运行期、有缺口（**仍是我们自己的问题**：不进通过率分子，但「装上了」）
+     *   REFUSED          没进运行期（只允许模组↔模组冲突 / 同 modId 重复件 / 文件物理坏）
+     * </pre>
+     *
+     * <p>**用 {@code REFUSED} 表示「有缺口」是事故**：那种件其实被装上并继续加载了，记成 REFUSED 会让读者以为
+     * 我们没装它，也会让「45 件全通过」的分母算错（把装上了的件从分母里拿掉，等于自欺）。
+     */
+    private static void printTerminalVerdict(
+            boolean allClean, List<LoaderPipeline.ArtifactOutcome> converted, PrintStream out) {
+        String word = allClean ? "PASS" : "PASS_WITH_GAPS";
+        out.println(word);
+        // 明细：一行一件，**不带判决语义**（以 `verdict ` 开头），避免与首行分辨不出谁是结论。
+        for (LoaderPipeline.ArtifactOutcome outcome : converted) {
+            out.println("verdict artifact=" + outcome.artifact() + " mods="
+                    + String.join(",", outcome.modIds()) + " units=" + outcome.units().size()
+                    + " state=" + word);
         }
     }
 
@@ -246,7 +283,7 @@ public final class LoaderMain {
      * 而他实际要做的是把 {@code -Xmx} 调大。这里给两个数字：本机实测需要约多少（{@link #MINIMUM_HEAP_MIB}），
      * 以及当前堆上限是多少（{@code Runtime.maxMemory()}，是 JVM 真给的值，不是我们以为的值）。
      *
-     * <p>退出码用 {@value #EXIT_REFUSED} 而不是 {@value #EXIT_ERROR}：这是一条**带码的判决**（我方债，
+     * <p>退出码用 {@value #EXIT_REFUSED} 而不是 {@value #EXIT_ERROR}：这是一条**带码的判决**（加载器自己的问题，
      * 完全没有任何可造的计划），不是一个没有身份的内部故障。码归 {@code LOADER_DEFECT}——同一件模组
      * 在足够大的堆下能过，说明缺的是我们的容量，不是制品坏了。
      */
@@ -879,7 +916,7 @@ public final class LoaderMain {
                     + " source=" + upstreamOracle
                     + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明加载器能不能进游戏）");
         } else {
-            // 这一行必须每次都说：没有对照时每一项 MOD_DEFECT 判决都会降级，读者要知道为什么那一栏变成了我方债。
+            // 这一行必须每次都说：没有对照时每一项 MOD_DEFECT 判决都会降级，读者要知道为什么那一栏变成了加载器自己的问题。
             out.println("upstream-oracle records=0 artifacts=0 source=absent"
                     + "（未给 " + UPSTREAM_ORACLE_FLAG + "：任何「模组缺陷」判决都会降级为加载器缺陷）"
                     + " scope=upstream-only（这道闸只说明上游跑不跑得通，不说明加载器能不能进游戏）");
@@ -923,6 +960,11 @@ public final class LoaderMain {
         // 逐件判决先行：组模式下每件制品都要有一行，被拒的那件只记它自己。
         // 此前聚合处遇到第一件拒绝就整批结束，45 件语料那次只有 1 件有判决行、44 件连转换都没做——
         // 没有逐件判决就没有通过率。
+        // 转换面通过的件：**这里不许印 `PASS`**。`PASS` 是终态词，而这条路后面还有注入装配，它会拒绝
+        // （`refuseInjection` → EXIT_REFUSED）。此前 `PASS <artifact>` 在 `switch (verdict)` 之前就落地，
+        // 而判分脚本按「首个 PASS/REFUSED 行」取数：一件转换过、注入被拒的制品在报表里于是成了 PASS。
+        // 现在转换面只印 `PLAN=PASS`，终态 PASS 由 `printTerminalPass` 在流水线真的走完之后印。
+        List<LoaderPipeline.ArtifactOutcome> converted = new ArrayList<>();
         for (LoaderPipeline.ArtifactOutcome outcome : pipeline.artifactOutcomes()) {
             if (outcome.refused()) {
                 for (LoadRefusal refusal : outcome.refusals()) {
@@ -930,7 +972,8 @@ public final class LoaderMain {
                             .code(refusal.code()).detail(refusal.detail()).render());
                 }
             } else {
-                out.println("PASS " + outcome.artifact() + " mods=" + String.join(",", outcome.modIds())
+                converted.add(outcome);
+                out.println("PLAN=PASS " + outcome.artifact() + " mods=" + String.join(",", outcome.modIds())
                         + " units=" + outcome.units().size());
                 for (UmIr.LoadUnit unit : outcome.units()) {
                     out.println(UNITS_LINE_PREFIX + " artifact=" + outcome.artifact()
@@ -970,7 +1013,7 @@ public final class LoaderMain {
                     + " attrib_disagreements=" + outcome.dashboardVerdict().disagreements());
         }
         // 主仪表的三桶逐件行 + 汇总行：只在这里数一次。跑批产物、统计命令、报表都读这两个形状，
-        // 谁也不许按拒绝码再推一遍归属——那正是「我方债」在报表里被洗成「模组缺陷」的那条路。
+        // 谁也不许按拒绝码再推一遍归属——那正是「加载器自己的问题」在报表里被洗成「模组缺陷」的那条路。
         List<dev.unimute.failure.DashboardCensus.Item> dashboard = new ArrayList<>();
         for (LoaderPipeline.ArtifactOutcome outcome : pipeline.artifactOutcomes()) {
             dashboard.add(new dev.unimute.failure.DashboardCensus.Item(
@@ -1051,7 +1094,7 @@ public final class LoaderMain {
                 // 改走 EXIT_ERROR(3) + INTERNAL_DEFECT：退出码与判决行两个维度都把它与「模组被拒」分开。
                 requireSelfConsistentTrace(
                         TraceValidator.problems(trace, !planned.modIds().isEmpty()));
-                printPlanned(planned, modJars, index, out);
+                boolean allClean = printPlanned(planned, modJars, index, out);
                 // 第二层嵌套载荷的缺口：convert 侧已经产出到 pipeline.nestedNotes()，而 CLI 判决路径此前零引用，
                 // 于是三层嵌套的制品判 PASS、内层 jar 静默消失、stdout 一行都没有。这里逐条印出来。
                 for (String line : nestedNoteLines(pipeline.nestedNotes())) {
@@ -1079,7 +1122,7 @@ public final class LoaderMain {
                 RefusalTally tally = RefusalTally.of(List.of(), planned.plan().skipped());
                 // 跳过数分两级印，键名带作用域：`skipped.plan=` 是**静态计划**跳过的声明数（required=false
                 // 且目标类不在，整条配置缺席）。注入点级那个数此刻还算不出来——注入还没跑，
-                // 它在注入台账落地之后印（`skipped.injectionPoint=`，见 apply 之后那一行）。
+                // 它在注入记录表落地之后印（`skipped.injectionPoint=`，见 apply 之后那一行）。
                 // 合成一个裸 `skipped=` 时，读的人无法分辨这两件事，而它们对玩家说的话完全不同：
                 // 前者是「模组标了可选、目标缺失」，后者是「目标在、注入点一处都没匹配」。
                 out.println("skipped.plan=" + tally.planSkipped());
@@ -1097,9 +1140,16 @@ public final class LoaderMain {
                     // 与产品路径同一个装配点（`HostLauncher.assemble` 也调它）：两条路各写一份，
                     // 迟早只有一条被维护——产品那条就是这样丢掉整个装配步骤的。
                     InterfaceInjection.installForStartup(java.util.Optional.ofNullable(forgeInterfaces));
-                    yield runHost(planned.mods(), modJars, hostJar, mappings, libraryPaths, versionJson, strict,
-                            planned.classSet(), index, out);
+                    // 终态词只在**真的走到终态**之后印：`runHost` 里任何一条拒绝路径都会自己印 `REFUSED`
+                    // 并以非 0 返回，那时下面这行走不到；它成功返回 0 才轮到 PASS 落地。
+                    int hostExit = runHost(planned.mods(), modJars, hostJar, mappings, libraryPaths, versionJson,
+                            strict, planned.classSet(), index, out);
+                    if (hostExit == 0) {
+                        printTerminalVerdict(allClean, converted, out);
+                    }
+                    yield hostExit;
                 }
+                printTerminalVerdict(allClean, converted, out);
                 yield EXIT_PLANNED;
             }
             case LoaderPipeline.Verdict.Refused refused -> {
@@ -1129,7 +1179,7 @@ public final class LoaderMain {
      * （{@code HostLauncher#assemble}）的前半段。这样「注入汇总与真启动逐项相同」不是靠对齐口径，
      * 而是同一段代码、同一份 {@code InjectionWiring.Applied}、同一个打印函数。
      *
-     * <p><b>退出码三档照旧，而且不拿「没崩」当成功</b>：只有走到注入面并拿到台账才返回
+     * <p><b>退出码三档照旧，而且不拿「没崩」当成功</b>：只有走到注入面并拿到记录表才返回
      * {@value #EXIT_PLANNED}（成功行写明「停在哪一步」）；装配面带码拒绝返回 {@value #EXIT_REFUSED}；
      * 崩溃由 {@link #execute} 折成 {@value #EXIT_ERROR} 并带首帧。
      *
@@ -1312,7 +1362,7 @@ public final class LoaderMain {
      * 跨模组改写冲突（两个模组改另一个模组的同一处）同属「两件制品撞车」，归因与条款都按冲突那一档取；
      * 其余注入期拒绝仍是加载器缺陷。
      *
-     * <p>两条路各读一份台账（{@code --run} 的 {@code runHost} 与 {@code --assemble-only} 的装配面），
+     * <p>两条路各读一份记录表（{@code --run} 的 {@code runHost} 与 {@code --assemble-only} 的装配面），
      * 但**只在这里落成判决行**：各写一份措辞，两边的拒绝行迟早对不上，而读的人只会看到「同一件事两种说法」。
      */
     private static int refuseInjection(InjectionWiring.Applied.Refusal refused, PrintStream out) {
@@ -1376,7 +1426,7 @@ public final class LoaderMain {
      * 「本次加载我们放弃了什么」：逐行、不聚合、不省略，哪怕几十行。
      *
      * <p>玩家看的是「我少了什么功能」，不是「我们统计到了什么」，所以每条都写成「哪个模组的什么没生效 + 为什么」，
-     * 码放括号里。三类分开写：我们没做到（我方债）、别的制品或运行时提供（不适用）、不是缺口（无需处理）。
+     * 码放括号里。三类分开写：我们没做到（加载器自己的问题）、别的制品或运行时提供（不适用）、不是缺口（无需处理）。
      *
      * <p>这一节的存在本身就是口径：**「静默少做」不合法**。做了、带码拒绝、做了一部分并说明，只有这三种结局。
      */
@@ -1399,7 +1449,7 @@ public final class LoaderMain {
         for (HostBridge.FacadeGap gap : HostBridge.gaps()) {
             debt.add("宿主门面 " + gap.line());
         }
-        // 这句话的判据是**派发台账**，不是「订阅非空」：订阅登记了、也真的派发过了，就不许说「收不到回调」。
+        // 这句话的判据是**派发记录表**，不是「订阅非空」：订阅登记了、也真的派发过了，就不许说「收不到回调」。
         // 反过来说，「有回读但无决策」在这里正好是该死的形态——读数必须决定这句话说不说。
         if (!report.subscribed().isEmpty()) {
             int delivered = EventDispatch.deliveredCount();
@@ -1984,7 +2034,7 @@ public final class LoaderMain {
     static final String EXECUTE_FLAG = "--run";
 
     /**
-     * 只装配、不启动：走完转换 → 预检 → 注入装配，打印注入自证行与台账汇总，**在调游戏主类之前停住**。
+     * 只装配、不启动：走完转换 → 预检 → 注入装配，打印注入自证行与记录表汇总，**在调游戏主类之前停住**。
      *
      * <p>为什么需要这一档：注入面的读数此前只有「起一次游戏」一个出口，于是 45 件真实制品的注入面
      * 只能记 {@code not_reached}——面没量到，不等于能力没有，但对外只引用得到单元级证据。
@@ -2090,7 +2140,7 @@ public final class LoaderMain {
     }
 
     /**
-     * 严格模式：默认宽松+响亮（能做多少做多少，每条都说出来），{@code --strict} 下任何「我方债」直接拒绝并停止。
+     * 严格模式：默认宽松+响亮（能做多少做多少，每条都说出来），{@code --strict} 下任何「加载器自己的问题」直接拒绝并停止。
      *
      * <p>玩家自己决定要不要冒险，但知情权不能省——所以默认永不静默，严格模式只是把「说出来」升级成「停下来」。
      */
@@ -2304,7 +2354,7 @@ public final class LoaderMain {
             return refuseInjection(injection.refusal().get(), out);
         }
         out.println(injection.summary());
-        // 注入点级的跳过数直接取注入台账（`Applied.absent()` 就是台账里 SKIPPED 那一栏），装配层不重算第二份：
+        // 注入点级的跳过数直接取注入记录表（`Applied.absent()` 就是记录表里 SKIPPED 那一栏），装配层不重算第二份：
         // 两处各数一遍，迟早出现同一次跳过在两个数里各记一次。计划级那个数早已在判决行印出（`skipped.plan=`），
         // 两者分开印、各有作用域，任何一行自解释。
         out.println("skipped.injectionPoint=" + injection.absent());
@@ -2316,7 +2366,7 @@ public final class LoaderMain {
         for (String line : injection.absentLines()) {
             out.println(line);
         }
-        // 跨模组改写那一栏（自证行 + R4 的人话通知）自成一节：它不是判决台账，混进 `injection ` 明细行
+        // 跨模组改写那一栏（自证行 + R4 的人话通知）自成一节：它不是判决记录表，混进 `injection ` 明细行
         // 会把「每行以 `injection ` 开头」与「含 REFUSED 的行数 == refused()」两条冻结判据一起打破。
         for (String line : injection.crossModLines()) {
             out.println(line);
@@ -2330,7 +2380,7 @@ public final class LoaderMain {
         HostRunner.Outcome outcome;
         ForgeBusBridge.reset();
         // 注入产物按归属切开（与游戏路径同一条判据）：模组自有类的那一份交给模组加载器定义，
-        // 宿主那一份交给宿主加载器。切成两份的理由只有一条——不切就是「台账 APPLIED、字节没人装」。
+        // 宿主那一份交给宿主加载器。切成两份的理由只有一条——不切就是「记录表 APPLIED、字节没人装」。
         Map<String, byte[]> modClassProducts = new LinkedHashMap<>();
         Map<String, byte[]> hostClassProducts = new LinkedHashMap<>();
         for (Map.Entry<String, byte[]> product : injection.transformedClasses().entrySet()) {
@@ -2382,7 +2432,7 @@ public final class LoaderMain {
             dev.unimute.host.timings.PhaseTimings.end("hostdefine");
             // 注册与派发段：跑入口点、落注册表、订阅事件与 tick 钩子。
             dev.unimute.host.timings.PhaseTimings.begin("register+dispatch");
-            // 出口传进去：入口点台账与落地台账走同一条流，不在这里写死 System.out。
+            // 出口传进去：入口点记录表与落地记录表走同一条流，不在这里写死 System.out。
             outcome = HostRunner.run(
                     mods, jarsByFileName, hostLoader, arguments, declarations(mods, jarsByFileName), TRACE_TICKS,
                     classes, modClassProducts, out::println);
@@ -2436,7 +2486,7 @@ public final class LoaderMain {
             }
         }
         // 落地程度三态与通过率判决是两条轴：这一行只说「进没进运行期、有没有缺口」。
-        // 缺口件在这里是 PARTIALLY_EFFECTIVE，而在通过率那一栏记的是「我方债」，不算通过。
+        // 缺口件在这里是 PARTIALLY_EFFECTIVE，而在通过率那一栏记的是「加载器自己的问题」，不算通过。
         out.println("verdict " + (report.gaps().isEmpty() ? "FULLY_EFFECTIVE" : "PARTIALLY_EFFECTIVE")
                 + " gaps=" + report.gaps().size());
         out.println(report.degradedSummary());
@@ -2454,7 +2504,7 @@ public final class LoaderMain {
         }
         out.println(ModList.summary(entries));
         if (strict && !report.gaps().isEmpty()) {
-            // 严格模式下「我方债」不是可接受的风险：拒绝并停止，不带着缺口继续跑。
+            // 严格模式下「加载器自己的问题」不是可接受的风险：拒绝并停止，不带着缺口继续跑。
             out.println("STRICT-REFUSED gaps=" + report.gaps().size());
             for (HostRunner.Gap gap : report.gaps()) {
                 out.println("refusal STRICT/" + gap.code() + " subject=" + gap.modId() + " detail=" + gap.declaration());
@@ -2721,7 +2771,7 @@ public final class LoaderMain {
      *
      * <p>分工（与 L4 约定、不重不漏）：L5 读 {@code choiceLines} 与 {@code unjudgedMemberCount/hasProjection}
      * ——启动摘要面；L4 读 {@code unresolvedProjectionRefusal(subject)} 与 {@code targetOrigin(...)}
-     * ——注入台账面。两边各读一份子集，谁都不印对方的，避免同一件事在报表里出现两遍还算成两条证据。
+     * ——注入记录表面。两边各读一份子集，谁都不印对方的，避免同一件事在报表里出现两遍还算成两条证据。
      */
     static void printIndexSelfReport(JarInjectionTargetRegistry index, PrintStream out) {
         List<String> choices = index.choiceLines();
@@ -3130,16 +3180,21 @@ public final class LoaderMain {
         throw new IllegalStateException("内核返回了未登记的结果类型: " + outcome);
     }
 
-    private static void printPlanned(
+    /**
+     * 打印计划面的事实行，并回答「这一次全部干净吗」。
+     *
+     * <p><b>判决词不在这里印。</b>这里是转换与预检之后、注入装配之前——在这里印 `PASS` 就是「先宣布通过、
+     * 再让后面的装配有机会拒绝」。判决由 {@link #printTerminalVerdict} 在流水线真的走完之后印一次。
+     */
+    private static boolean printPlanned(
             LoaderPipeline.Verdict.Planned planned, List<Path> modJars,
             JarInjectionTargetRegistry index, PrintStream out) {
-        // 判决行只打一次，且由逐件结果算：只要有一件 gaps>0 或对账不出来，首行就是 REFUSED。
+        // 判决由逐件结果算：只要有一件 gaps>0 或对账不出来，终态就是 REFUSED。
         // 曾经这里无条件打 PASS、下面再逐件打 REFUSED，任何脚本读第一行都会把 15 条缺口的制品记成通过。
         boolean allClean = planned.modIds().stream().allMatch(modId -> {
             GapLedger.Reconciliation reconciliation = planned.reconciliationOf(modId);
             return reconciliation != null && reconciliation.gaps() == 0;
         });
-        out.println(allClean ? "PASS" : "REFUSED");
         // 声明面对账：这一行是「PASS 到底读过什么」的证据，不是日志装饰。
         // gaps>0 的制品在这一行就看得出来它是债，不许读成 clean。
         for (String modId : planned.modIds()) {
@@ -3150,7 +3205,7 @@ public final class LoaderMain {
                         + " gaps=unaccounted (对账缺失，按加载器能力缺口计入分母)");
                 continue;
             }
-            // 缺口是债不是通过：gaps>0 的制品在我们的明细里明确标成我方债，首行判决也随之变 REFUSED。
+            // 缺口是债不是通过：gaps>0 的制品在我们的明细里明确标成加载器自己的问题，首行判决也随之变 REFUSED。
             // registeredMixins 说的是「进了对账面的条数」（carried + gaps 恰好等于它），不是「制品声明了多少」——
             // 一个字段答两个问题的那种错，读的人会把这一栏当分母。
             boolean clean = reconciliation.gaps() == 0;
@@ -3219,11 +3274,12 @@ public final class LoaderMain {
         for (String notice : dev.unimute.preflight.host.MappingLibrary.fallbackNotices()) {
             out.println(notice);
         }
-        // 计划期攒下的宿主缺口（跨父同名库未隔离等）：与启动摘要同一个台账，谁先读到谁打印，
+        // 计划期攒下的宿主缺口（跨父同名库未隔离等）：与启动摘要同一个记录表，谁先读到谁打印，
         // 这样「只出计划不启动」的那条路上这些行也不会消失——否则同一批制品走两条路径会有两份不同的话。
         for (String gap : ModByteProjection.drainHostGaps()) {
             out.println(gap);
         }
+        return allClean;
     }
 
     /**
@@ -3236,7 +3292,7 @@ public final class LoaderMain {
             out.println("refusal " + refusal);
         }
         // 拒绝路径也要把计划期攒的宿主缺口打出来：拒了一部分不等于其余制品的缺口不存在，
-        // 而本条路径不经过 printPlanned，漏了这里那些行就只在台账里躺着。
+        // 而本条路径不经过 printPlanned，漏了这里那些行就只在记录表里躺着。
         for (String gap : ModByteProjection.drainHostGaps()) {
             out.println(gap);
         }        RefusalTally tally = RefusalTally.of(refusals);
@@ -3256,7 +3312,7 @@ public final class LoaderMain {
      * 只有桶时，一次运行里几十条拒绝全落在 {@code LOADER_DEFECT}，人还得自己数哪一类占了多少；
      * 只有码时，读的人分不清这是我们没做到还是模组写错。
      *
-     * <p>数据一律取 {@link RefusalTally#byCode()}，<b>不在打印点按台账重数一遍</b>：两处各数一次，
+     * <p>数据一律取 {@link RefusalTally#byCode()}，<b>不在打印点按记录表重数一遍</b>：两处各数一次，
      * 迟早出现同一批拒绝在两个读数里不一致，而那种不一致没人查得出是谁错。
      *
      * <p>0 条要自己说 0：一行都不印的话，读的人无法区分「没有拒绝」与「这一栏没接上」。

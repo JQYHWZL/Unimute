@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
  * {@code docs/known-gaps.md} 第八节）同一个身份
  * （{@code registryKey} + {@code identifier}），但少了「值是什么」——计划期只关心「同一格被几个单元抢」，
  * 值长什么样是注册落地那一步的事。{@code sourceRef} 是可复查的来处（类#成员或声明指针），
- * 台账里每条合并/拒绝都必须带着它，否则读台账的人只知道「撞了」，不知道撞的是哪两行。
+ * 记录表里每条合并/拒绝都必须带着它，否则读记录表的人只知道「撞了」，不知道撞的是哪两行。
  *
  * @param unitId      声称它的装载单元标识（与 {@link UnitCode#unitId()} 同一套取值）
  * @param registryKey 注册表键，形如 {@code minecraft:block}
@@ -35,7 +35,7 @@ public record RegistrationFact(String unitId, String registryKey, String identif
         }
     }
 
-    /** 「同一格」的键：注册表 + 注册项 id。台账与判重都用它，不许一处拼字符串、一处用 record 相等。 */
+    /** 「同一格」的键：注册表 + 注册项 id。记录表与判重都用它，不许一处拼字符串、一处用 record 相等。 */
     public String slot() {
         return registryKey + "#" + identifier;
     }

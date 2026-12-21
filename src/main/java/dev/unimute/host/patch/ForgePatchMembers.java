@@ -171,7 +171,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
     }
 
     /**
-     * 每装配一个<b>字段</b>记一行台账：哪个类、哪个字段、什么描述符、来自表里哪一行、动作是什么。
+     * 每装配一个<b>字段</b>记一行记录：哪个类、哪个字段、什么描述符、来自表里哪一行、动作是什么。
      *
      * <p><b>为什么字段要单独记</b>：方法和字段在上游是两件事——方法有体，落地之后模组那次调用能解析；
      * 字段只是一个槽，落地之后「模组能读到它」与「它一直是默认值」在日志里长得一样。不记这一行，
@@ -212,7 +212,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
      * 一批字节相对另一批变了的字段，按「名字 + 描述符」排序。
      *
      * <p>两种动作分开记：<b>APPEND</b> 是这批字节里多出来的字段，<b>REPLACE</b> 是原本就有、这一次
-     * 声明被换掉的字段（访问标志 / 泛型签名 / 常量值）。混成一个值会让台账读不出「这个槽是新长的，
+     * 声明被换掉的字段（访问标志 / 泛型签名 / 常量值）。混成一个值会让记录表读不出「这个槽是新长的，
      * 还是原来那个被改了」——那正是查看补丁效果时要问的第一个问题。
      */
     private static List<FieldChange> fieldChanges(byte[] before, byte[] after) {
@@ -259,7 +259,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
         }
     }
 
-    /** 台账一行：哪个字段、动了什么（APPEND / REPLACE）。 */
+    /** 记录表一行：哪个字段、动了什么（APPEND / REPLACE）。 */
     private record FieldChange(FieldKey field, String action) {}
 
     /**

@@ -161,7 +161,7 @@ public final class CapabilityMemberState {
             this.family = family;
         }
 
-        /** 台账/诊断用：这一份属于哪一族。 */
+        /** 记录表/诊断用：这一份属于哪一族。 */
         String family() {
             return family;
         }

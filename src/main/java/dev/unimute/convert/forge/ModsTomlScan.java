@@ -228,7 +228,7 @@ final class ModsTomlScan {
         /** 块里见到但解不了的内容（数组形态、非文本、畸形行）：原文留在这里进缺口行，不许静默丢。 */
         private final List<String> accessTransformerUndecoded = new ArrayList<>();
         private final List<UmIr.UnmappedDeclaration> unmapped = new ArrayList<>();
-        /** 我们没映射的元数据键的声明名：键进缺口台账，不进 CLS-006 的硬拒通道。 */
+        /** 我们没映射的元数据键的声明名：键进缺口记录表，不进 CLS-006 的硬拒通道。 */
         private final Set<String> metadataKeys = new LinkedHashSet<>();
         private final List<Ignored> ignored = new ArrayList<>();
         private final Map<String, Integer> owners = new TreeMap<>();
@@ -420,7 +420,7 @@ final class ModsTomlScan {
                 unmapped.add(new UmIr.UnmappedDeclaration(
                         accessTransformerDeclarationName(), pointer(), accessTransformerReason()));
             } else if (kind == Kind.UNSUPPORTED) {
-                // 整块未承载的表是「上游有这个语义、我们没实现」= 缺口（我方债），继续加载。
+                // 整块未承载的表是「上游有这个语义、我们没实现」= 缺口（加载器自己的问题），继续加载。
                 // 坏表头不是这一族：它已经记了 *_METADATA_INVALID，那块按制品缺陷走。
                 if (headerBroken) {
                     unmapped.add(new UmIr.UnmappedDeclaration(header(), pointer(), unsupportedReason()));

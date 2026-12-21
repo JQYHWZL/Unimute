@@ -455,7 +455,7 @@ public final class SrgMapping {
 
         /**
          * 这一次根本没有两表合成链（{@code tiny == null}）或发行物里缺这两张表：带登记过的缺口码，
-         * 下游按我方债记账，<b>不许</b>当成「表里没有这个名字」。
+         * 下游按加载器自己的问题记账，<b>不许</b>当成「表里没有这个名字」。
          */
         record TableUnavailable(String code, String detail) implements BareLookup {
 

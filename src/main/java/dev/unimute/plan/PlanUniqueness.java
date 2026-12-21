@@ -26,10 +26,10 @@ import java.util.TreeSet;
  *
  * <ol>
  *   <li><b>字节相同</b>：按类条目的内容 sha256 归一。同摘要的类只留一个主人（单元标识字典序最小的那个），
- *       台账逐条写「与哪一份同字节」——同一份字节被两份声明指向时，两个单元都在，只是字节只算一份。</li>
+ *       记录表逐条写「与哪一份同字节」——同一份字节被两份声明指向时，两个单元都在，只是字节只算一份。</li>
  *   <li><b>注册 id 相同</b>：同一个 {@code registryKey#namespace:path} 被两个单元同时声称 → 计划期没有产出唯一性，
  *       按 {@link Refusals#PLAN_REGISTRATION_ID_TWICE} 显式拒绝（{@code LOADER_DEFECT}）。不同 id 并存不是问题，
- *       逐条写进台账即可。</li>
+ *       逐条写进记录表即可。</li>
  * </ol>
  *
  * <h2>空事实表不是「干净」，是「没收上来」</h2>
@@ -37,7 +37,7 @@ import java.util.TreeSet;
  * <p>第二档的输入（{@link RegistrationFact}）在被调方手里可能是一张空表。空表与「收集过了、一个 id 都没撞」
  * 在旧写法里都长成同一个 {@link Applied}，于是报表上「这一档判过了」与「这一档从没判过」一模一样——
  * 这正是静默错误清单里的第一类假动作。所以第二档的采集结果必须作为 {@link FactSheet} 显式交上来，
- * 台账第一行永远是 {@code uniqueness.facts=<n> state=collected|not-collected}：
+ * 记录表第一行永远是 {@code uniqueness.facts=<n> state=collected|not-collected}：
  * <b>空表只能得出 {@code not-collected}，不许被读成 pass</b>。
  *
  * <p>注入落点等价那一档**不在这里**：它要读注入方法的指令序列，与注入层共用归一化判据，
@@ -45,7 +45,7 @@ import java.util.TreeSet;
  *
  * <h2>确定性</h2>
  *
- * <p>主人按单元标识字典序取，台账按槽键排序：同一份输入换一个列表顺序，产出的台账逐字节相同。
+ * <p>主人按单元标识字典序取，记录表按槽键排序：同一份输入换一个列表顺序，产出的记录表逐字节相同。
  */
 public final class PlanUniqueness {
 
@@ -100,7 +100,7 @@ public final class PlanUniqueness {
             return collected() ? "collected" : "not-collected";
         }
 
-        /** 台账第一行：数量 + 状态 + 站点数 + 理由，四样同处一行，读的人不必去别处拼。 */
+        /** 记录表第一行：数量 + 状态 + 站点数 + 理由，四样同处一行，读的人不必去别处拼。 */
         public String line() {
             return LEDGER_FACTS + facts.size() + " state=" + state() + " units=" + units + " sites=" + sitesSeen
                     + " reason=" + (collected() ? "-" : reason);
@@ -112,7 +112,7 @@ public final class PlanUniqueness {
      *
      * @param owners   字节层面的主人：单元标识 → 它独有的类清单（同字节的其余单元不在其中）
      * @param idOwners 注册项槽键 → 拥有它的单元标识
-     * @param ledger   逐条台账（排序固定）
+     * @param ledger   逐条记录表（排序固定）
      * @param facts    注册事实那一档的采集结果：{@code facts.collected()==false} 时这一档**没判过**
      */
     public record Applied(
@@ -140,17 +140,17 @@ public final class PlanUniqueness {
         }
     }
 
-    /** 台账行首：字节相同。下游按行首聚合，改一次就是一次破坏性变更。 */
+    /** 记录行首：字节相同。下游按行首聚合，改一次就是一次破坏性变更。 */
     public static final String LEDGER_SAME_BYTES = "SAME_BYTES";
 
-    /** 台账行首：注册项 id 归属。 */
+    /** 记录行首：注册项 id 归属。 */
     public static final String LEDGER_REGISTRATION = "REGISTRATION";
 
-    /** 台账行首：这一份声明没有点名任何类，因此没有可比的代码事实（不是「比过了、相同」）。 */
+    /** 记录行首：这一份声明没有点名任何类，因此没有可比的代码事实（不是「比过了、相同」）。 */
     public static final String LEDGER_NO_UNIT_CODE = "NO_UNIT_CODE";
 
     /**
-     * 台账行首：注册事实这一档本次的采集读数。**每一次都必须有这一行**——它是「这一档判没判过」的唯一凭据，
+     * 记录行首：注册事实这一档本次的采集读数。**每一次都必须有这一行**——它是「这一档判没判过」的唯一凭据，
      * 缺了它就只剩一个没有行首的静默通过。
      */
     public static final String LEDGER_FACTS = "uniqueness.facts=";
@@ -191,7 +191,7 @@ public final class PlanUniqueness {
      * 裸清单入口：非空即 {@code collected}，空表按 {@code not-collected} 记账。
      *
      * <p>它存在的理由只有一个：调用方手上确实只有一张清单（例如只关心字节归一的场合）。
-     * 空表在这里**不会**被折成「干净」——{@link FactSheet#notCollected} 会带着理由进台账。
+     * 空表在这里**不会**被折成「干净」——{@link FactSheet#notCollected} 会带着理由进记录表。
      */
     public static Outcome apply(String artifact, List<UnitCode> units, List<RegistrationFact> facts) {
         Objects.requireNonNull(facts, "facts");
@@ -203,7 +203,7 @@ public final class PlanUniqueness {
     /**
      * 字节层面归一：同一个类摘要只留一个主人，主人取单元标识字典序最小的那个。
      *
-     * <p>台账两句：逐类一句（{@code class=… owner=… as=…}）说明这一份字节归谁，逐单元一句
+     * <p>记录表两句：逐类一句（{@code class=… owner=… as=…}）说明这一份字节归谁，逐单元一句
      * （{@code unit=… as=… classes=…}）说明「这个单元的整份代码与谁同字节」——只给类级的那一句，
      * 读的人还得自己做加法才知道是同一整份。
      */
@@ -215,7 +215,7 @@ public final class PlanUniqueness {
             List<String> own = new ArrayList<>();
             if (unit.classes().isEmpty()) {
                 // 这一份声明一个类都没点名：**没有可比的代码事实**。不许拿「空集合的摘要」去和别人比——
-                // 那样两份都没点名类的声明会必然相等，台账就会写出一句从没比较过的「同字节」。
+                // 那样两份都没点名类的声明会必然相等，记录表就会写出一句从没比较过的「同字节」。
                 ledger.add(LEDGER_NO_UNIT_CODE + " unit=" + unit.unitId()
                         + " reason=该声明没有点名任何类，本单元没有可比的代码事实，不参与归一");
                 owners.put(unit.unitId(), own);

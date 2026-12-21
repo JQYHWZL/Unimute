@@ -504,7 +504,7 @@ final class AccessTransformers {
         String name = paren < 0 ? member : member.substring(0, paren);
         if (name.equals("<init>")) {
             // 构造器在字节码里就叫 <init>，映射表不重命名它。真机 Forge 的 468 条里有 136 条是这个形态，
-            // 若拿它去查 SRG 表会全部落空、产出 136 条假缺口——那比不应用更贵（台账从此不可读）。
+            // 若拿它去查 SRG 表会全部落空、产出 136 条假缺口——那比不应用更贵（记录表从此不可读）。
             return java.util.Optional.of(new Rule(name, "", true, head.access(), head.finalMode(), raw));
         }
         boolean method = paren >= 0 || name.startsWith("m_");
@@ -775,7 +775,7 @@ final class AccessTransformers {
      * 同一个类里两个同名重载会被一起改可见性。对 {@code public}（放宽）无所谓——两条本来就都该公开；
      * 对 {@code private}/{@code protected}/{@code default}（收窄）就是缺陷：那条不该动的成员被我们改窄了，
      * 模组在运行期撞 {@code IllegalAccessError}，而报错指向的是模组。此前这件事只写在 javadoc 里，
-     * 日志、台账、启动摘要一个字都没有——「不确定时默认拒绝」的分支里，我们实际上选择了静默。
+     * 日志、记录表、启动摘要一个字都没有——「不确定时默认拒绝」的分支里，我们实际上选择了静默。
      *
      * <p><b>谁在什么时候读它。</b>与 {@code access-transformers applied …} 同一处、同一批读者：AT 应用期的
      * 自证行，进启动日志，由执行器 harness 与看日志的人读。不新开通道，也不进制品声明那一栏——

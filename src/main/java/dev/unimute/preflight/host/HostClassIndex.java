@@ -439,7 +439,7 @@ public final class HostClassIndex {
      */
     public record Shadowed(String className, String keptSource, String discardedSource) {
 
-        /** 台账行：一行一个被遮蔽的类。 */
+        /** 记录行：一行一个被遮蔽的类。 */
         public String line() {
             return "shadowed " + className + " from " + discardedSource + "（保留 " + keptSource + "）";
         }
@@ -1478,7 +1478,7 @@ public final class HostClassIndex {
                 // 宿主与任何源重名、或两份制品重名且事实不同：classpath 语义解释不了，必须人看。
                 throw new ConflictingClassException(className, origins.get(className), source.label());
             }
-            // 两个库 jar 重名：真启动时 JVM 也只加载第一个，先到者胜，被丢弃的记一行台账，绝不静默。
+            // 两个库 jar 重名：真启动时 JVM 也只加载第一个，先到者胜，被丢弃的记一行记录，绝不静默。
             shadowed.add(new Shadowed(className, origins.get(className), source.label()));
             return;
         }

@@ -318,7 +318,7 @@ final class ClientModelScanner {
             return;
         }
         String parent = root.path("parent").asText("");
-        // 这一格从缺口台账里消失了，必须留下它去哪了的证据（与 no-parent 同一约定）：
+        // 这一格从缺口记录表里消失了，必须留下它去哪了的证据（与 no-parent 同一约定）：
         // ambientocclusion 由原版反序列化器读、真实渲染器兑现，收下它不改变任何观感。
         JsonNode ambientOcclusion = root.get("ambientocclusion");
         if (ambientOcclusion != null && ambientOcclusion.isBoolean()) {
@@ -339,7 +339,7 @@ final class ClientModelScanner {
         if (parent.isBlank()) {
             // 缺省 parent 是**上游合法形态**（原版 ModelResolver 把缺省当 null，只有几何的模型不带父模型）。
             // 此前这里把它记成「我们承载不了」——那是把上游允许的形态写成我方缺口；现在收成声明，
-            // 并打一行可 grep 的自证（这一格从缺口台账里消失了，必须留下它去哪了的证据）。
+            // 并打一行可 grep 的自证（这一格从缺口记录表里消失了，必须留下它去哪了的证据）。
             withoutParent[0]++;
             HostJournal.out().println("client-model no-parent model=" + identifier + " source=" + entryName);
             mapped.add(new ModelDeclaration(identifier, java.util.Optional.empty(), textures, entryName));

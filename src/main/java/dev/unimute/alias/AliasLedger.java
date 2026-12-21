@@ -10,9 +10,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 别名查询的台账：<b>每一次查询都进这里，未命中必然留下一行。</b>
+ * 别名查询的记录表：<b>每一次查询都进这里，未命中必然留下一行。</b>
  *
- * <h2>为什么查询要经过台账，而不是让调用方自己判完再记</h2>
+ * <h2>为什么查询要经过记录表，而不是让调用方自己判完再记</h2>
  *
  * <p>「未命中必须留一行」如果靠调用方自觉，就会有第三个调用方忘了写。这里的做法是：调用方只调
  * {@link #resolve} / {@link #translate}，<b>这两条路里就带着记账</b>；返回值仍然是三档结局，
@@ -31,8 +31,8 @@ import java.util.Set;
  * <p>只报其中一个的报表一律不完整：只报 {@code considered} 会把原版的量算成我们的失败，
  * 只报 {@code in_scope} 则是自己划分母——那正是「无条件分母」要防的事。
  *
- * <p>去重：同一个 (kind, 原文, 原因) 只留一行台账（查询可能每帧发生），但<b>计数仍按次</b>——
- * 台账是给人读的，计数是给比率用的，两件事不该因为去重而互相污染。
+ * <p>去重：同一个 (kind, 原文, 原因) 只留一条记录（查询可能每帧发生），但<b>计数仍按次</b>——
+ * 记录表是给人读的，计数是给比率用的，两件事不该因为去重而互相污染。
  */
 public final class AliasLedger {
 
@@ -52,7 +52,7 @@ public final class AliasLedger {
         this.table = table;
     }
 
-    /** 随包那张表的台账。 */
+    /** 随包那张表的记录。 */
     public static AliasLedger catalog() {
         return new AliasLedger(AliasTable.catalog());
     }
@@ -115,7 +115,7 @@ public final class AliasLedger {
         return List.copyOf(lines);
     }
 
-    /** 记下来的未命中（结构化形态；台账之外还要按原因聚合时读它）。 */
+    /** 记下来的未命中（结构化形态；记录表之外还要按原因聚合时读它）。 */
     public List<AliasMiss> misses() {
         return List.copyOf(misses);
     }

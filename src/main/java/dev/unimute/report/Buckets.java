@@ -193,8 +193,8 @@ public final class Buckets {
     /**
      * {@link HostCodes#attribution(String)} 的人话栏 → 玩家侧归属。
      *
-     * <p>按顺序判：先判更具体的（我方缺陷 / 环境 / 冲突 / 模组缺陷），最后才是「我方债」。
-     * 反过来会让 {@code "我方缺陷（INTERNAL_DEFECT，exit 3）"} 先命中「我方债」，把 bug 说成待偿清单。
+     * <p>按顺序判：先判更具体的（我方缺陷 / 环境 / 冲突 / 模组缺陷），最后才是「加载器自己的问题」（表里那一栏写作「我方债」）。
+     * 反过来会让 {@code "我方缺陷（INTERNAL_DEFECT，exit 3）"} 先命中「我方债」，把 bug 说成未完成项清单。
      */
     static Zone zoneOfHostAttribution(String attribution) {
         if (attribution.contains("环境")) {

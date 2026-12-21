@@ -41,7 +41,7 @@ public enum InstallCodes {
     /** 备份写失败（空间、占用、权限）。 */
     INSTALL_BACKUP_FAILED("关掉启动器、确认磁盘空间后重试；备份没成功加载器不会改动任何文件。"),
 
-    /** 已经装过（台账与文件都对得上）。 */
+    /** 已经装过（记录表与文件都对得上）。 */
     INSTALL_ALREADY_INSTALLED("已经装好了；要重装请加 --reinstall。"),
 
     /** 回滚时备份不完整（清单缺失或某条哈希不符）。 */

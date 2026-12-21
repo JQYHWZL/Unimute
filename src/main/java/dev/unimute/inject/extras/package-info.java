@@ -1,7 +1,7 @@
 /**
  * MixinExtras 注入器的落地：七族注解（{@code @WrapOperation}、{@code @ModifyExpressionValue}、
  * {@code @WrapWithCondition} v1/v2、{@code @ModifyReturnValue}、{@code @WrapMethod}、
- * {@code @ModifyReceiver}）的解析、落点定位、字节码改写、台账记账与带码拒绝。
+ * {@code @ModifyReceiver}）的解析、落点定位、字节码改写、记录表记账与带码拒绝。
  *
  * <h2>入口只有一个</h2>
  *
@@ -31,7 +31,7 @@
  *       <td>{@code KIND_UNSUPPORTED}</td></tr>
  * </table>
  *
- * <p><b>「未到」= 我们的债</b>，不是模组写错：台账记 {@code KIND_UNSUPPORTED} 并在 detail 里写明
+ * <p><b>「未到」= 我们的债</b>，不是模组写错：记录表记 {@code KIND_UNSUPPORTED} 并在 detail 里写明
  * 「解析、定位、计数已就位，缺的是写字节那一步」。玩家少一处功能，但启动摘要里数得出来。
  *
  * <h2>上游依据（哪一条语义是从哪儿抄的）</h2>

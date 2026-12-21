@@ -50,11 +50,11 @@ import org.objectweb.asm.signature.SignatureVisitor;
  * <p><b>「目标真的没有」与「我们没取到」必须能分开。</b>{@link Naming} 的回答是三态，不是布尔：
  * {@link Standing.Mapped}（表里有那一行）、{@link Standing.Uncovered}（这一类名字我们的表**结构上**
  * 就不覆盖，证据随答复一起带上：查过几张表、多少行、别名表多少行）、{@link Standing.Neither}
- * （与投影无关：模组自己的类、{@code java/**}、我们提供的垫片）。判不出来的一律不进缺口台账——
+ * （与投影无关：模组自己的类、{@code java/**}、我们提供的垫片）。判不出来的一律不进缺口记录表——
  * 把「我们视野外的正常名字」记成债会凭空造出几百条假缺口（{@code ModByteProjection} 里那条
  * 「按前缀筛会造出两三百条假债」的实测记录说的就是这件事）。
  *
- * <p><b>观测不进制品声明通道。</b>本类记的缺口交给调用方走宿主缺口台账；一个字节都不写进
+ * <p><b>观测不进制品声明通道。</b>本类记的缺口交给调用方走宿主缺口记录表；一个字节都不写进
  * {@code UnmappedDeclaration}——那里只装制品自己的声明，塞进去等于替模组伪造一条它没说过的话。
  */
 final class ModByteResidueGate {
@@ -88,7 +88,7 @@ final class ModByteResidueGate {
         String describe();
     }
 
-    /** 一处「表里没有这一行」的残留：调用方把它记进能力缺口台账，**不拒**。 */
+    /** 一处「表里没有这一行」的残留：调用方把它记进能力缺口记录表，**不拒**。 */
     record Gap(String name, String where, String detail) {}
 
     /**

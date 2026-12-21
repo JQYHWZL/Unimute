@@ -21,7 +21,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
 /**
- * MixinExtras 七族注入的入口：吃注入引擎的产物，接着往下改字节码，并把每一族的结果记进同一份台账。
+ * MixinExtras 七族注入的入口：吃注入引擎的产物，接着往下改字节码，并把每一族的结果记进同一份记录表。
  *
  * <p>为什么是「接着改」而不是「并进引擎的解析/变换开关」：引擎的解析器接口与计划类型都是包内可见的，
  * 而 {@code inject/**} 的既有文件在另一条线上正在改。所以本包按归属自成一条通路，只向引擎暴露
@@ -47,10 +47,10 @@ public final class ExtrasStage {
     /**
      * 在注入引擎的产物上追加 MixinExtras 七族的改写。
      *
-     * @param base   引擎的产物（已改写成功的宿主字节 + 台账）
+     * @param base   引擎的产物（已改写成功的宿主字节 + 记录表）
      * @param mixins 本批 Mixin 类（含 MixinExtras 声明）
      * @param targets 宿主/模组字节与目标名翻译口
-     * @return 新的产物：{@code APPLIED} 的那些类换成新字节，台账追加七族的行
+     * @return 新的产物：{@code APPLIED} 的那些类换成新字节，记录表追加七族的行
      */
     public static InjectionEngine.Outcome install(InjectionEngine.Outcome base,
             List<InjectionEngine.MixinSource> mixins, InjectionEngine.Targets targets) {
@@ -186,7 +186,7 @@ public final class ExtrasStage {
                 byte[] carrier = carrierSink.get(index);
                 String name = carrierName(carrier);
                 transformed.put(name, carrier);
-                // 台账里要有一行「生成了实参载体子类 X 给 Y」：它是我们写进去的一个类，
+                // 记录表里要有一行「生成了实参载体子类 X 给 Y」：它是我们写进去的一个类，
                 // 不是作者声明的，也不能只在代码里出现。
                 ledger.add(row(carrierPlans.get(index), Status.APPLIED, "", "generated " + name,
                         "生成了实参载体子类 " + name.replace('/', '.') + " 给 "
@@ -203,7 +203,7 @@ public final class ExtrasStage {
      *
      * <p>判据是常量池里的注解描述符原文（{@code Lcom/llamalad7/mixinextras/injector/}）：注解类型必须出现在
      * 常量池里，字节级搜索就够了，不必先解一遍类。没有就整段跳过——跳过的是「这里没有活」，
-     * 不是「有活我们不做」，后者必须留台账。
+     * 不是「有活我们不做」，后者必须留记录表。
      */
     private static boolean declaresExtras(List<InjectionEngine.MixinSource> mixins) {
         for (ExtrasKind kind : ExtrasKind.values()) {
@@ -305,7 +305,7 @@ public final class ExtrasStage {
      * {@code Object[]}，把这种抱怨当成「我们把字节改坏了」会让这一族在真机上永远不落地——那是我们的
      * 工具缺口冒充成能力缺口，比不判更贵。
      *
-     * <p>判不了时的处置：字节照交，但台账每一行都写明「这一条没过输出校验」——不静默。
+     * <p>判不了时的处置：字节照交，但记录表每一行都写明「这一条没过输出校验」——不静默。
      */
     private static boolean unjudgeable(OutputBytecodeVerifier.Failure failure) {
         String text = failure.describe();

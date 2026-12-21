@@ -22,7 +22,7 @@ import java.util.Objects;
  * 「提示说版本不对，日志却说满足」。所以 {@link Request} 里带的是<b>已经判好的</b>结论。
  *
  * <p>三种结局分别对应三个码：没装/版本不落在范围内是 {@code DEPENDENCY_MISSING}，
- * 范围语法我们读不了是 {@code DEPENDENCY_UNRESOLVABLE}（我方债），成环是 {@code DEPENDENCY_CYCLE}。
+ * 范围语法我们读不了是 {@code DEPENDENCY_UNRESOLVABLE}（加载器自己的问题），成环是 {@code DEPENDENCY_CYCLE}。
  * 「读不懂」不许写成「不满足」——那是把我们的未知记成制品的错。
  */
 public final class DependencyHints {
@@ -33,7 +33,7 @@ public final class DependencyHints {
         MISSING("这个前置没有装"),
         /** 装了，但版本不落在它要求的范围里。 */
         RANGE_UNSATISFIED("装了，但版本不在它要求的范围里"),
-        /** 范围写法合法但我们求值不了。归我方债。 */
+        /** 范围写法合法但我们求值不了。归加载器自己的问题。 */
         RANGE_UNPARSEABLE("加载器读不了这个版本范围"),
         /** 两件模组互相必需依赖，排不出顺序。 */
         CYCLE("这两件模组互相依赖成环");

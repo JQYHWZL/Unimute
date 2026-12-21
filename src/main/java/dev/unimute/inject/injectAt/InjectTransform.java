@@ -983,14 +983,14 @@ public final class InjectTransform {
      * 我们却一律拒绝整条注入，把写对的模组判死。三档现在各有各的去处：
      *
      * <ul>
-     *   <li>{@code CAPTURE_FAILSOFT} → 仍然记一条台账行（跳过不是静默），但状态是 SKIPPED，
+     *   <li>{@code CAPTURE_FAILSOFT} → 仍然记一条记录行（跳过不是静默），但状态是 SKIPPED，
      *       不把整件制品判成 REFUSED；</li>
      *   <li>{@code CAPTURE_FAILHARD} → 拒绝，带上具体原因码（缺 LVT / 空帧 / 形参不符）；</li>
      *   <li>{@code CAPTURE_FAILEXCEPTION} → 拒绝，用专属码 {@code INJECT_LOCALS_FAIL_EXCEPTION}：
      *       上游在这一档生成必抛桩，我们把失败提到变换期并点名。</li>
      * </ul>
      *
-     * <p>三种模式在台账上因此是三种可分辨的结局（状态或码不同），不是一个布尔的两个分支。
+     * <p>三种模式在记录表上因此是三种可分辨的结局（状态或码不同），不是一个布尔的两个分支。
      */
     private static Optional<java.util.List<CapturedLocal>> captureFailure(
             InjectionPlan plan,

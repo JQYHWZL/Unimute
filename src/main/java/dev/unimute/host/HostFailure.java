@@ -103,7 +103,7 @@ public record HostFailure(String code, String subject, String clause, String det
      *
      * <p>归 {@code LOADER_DEFECT}：写盘路径与序列化都是我们自己的装配，模组没参与这一步。
      * 它<b>不阻断启动</b>——报告发生在游戏跑完之后，拿一次成功启动换一份文件是拿大换小——但绝不静默：
-     * 码、路径与原因一起进台账，日志上能看到「这次没有报表」。
+     * 码、路径与原因一起进记录表，日志上能看到「这次没有报表」。
      */
     public static final String REPORT_WRITE_FAILED = "REPORT_WRITE_FAILED";
     /**

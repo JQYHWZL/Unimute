@@ -42,7 +42,7 @@ public final class EventBusSubscribers {
      * @param declarations 扫描结果（{@link HostRunner.ModDeclarations#busSubscribers()} 是唯一输入，不重扫）
      * @param loaders      模组 id → 模组类加载器（订阅者类必须由**它自己的**加载器解析）
      * @param clientSide   本次运行是不是客户端侧（决定 {@code Dist} 过滤方向）
-     * @param out          台账输出：注册了几条、跳过了哪几条、为什么
+     * @param out          记录表输出：注册了几条、跳过了哪几条、为什么
      * @return 解析不了的订阅者，每条一个缺口（不是拒绝：制品已在运行期，缺的是这一条订阅）
      */
     static List<HostRunner.Gap> register(
@@ -134,7 +134,7 @@ public final class EventBusSubscribers {
     /**
      * 这条订阅者在本次运行侧生不生效。
      *
-     * @return 生效时返回 {@code CLIENT}/{@code SERVER} 字样（进台账），不生效返回 {@code null}
+     * @return 生效时返回 {@code CLIENT}/{@code SERVER} 字样（进记录表），不生效返回 {@code null}
      */
     private static String sideOf(
             EventSubscriberScanner.SubscriberClass subscriber, boolean clientSide) {

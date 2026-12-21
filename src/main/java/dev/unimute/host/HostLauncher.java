@@ -63,8 +63,8 @@ import java.util.function.Supplier;
  * <p><b>接缝的顺序是固定的，且由本类自己走完</b>：
  *
  * <pre>
- *   建加载器 → 登记本次加载的入口点（台账 entrypoints deferred pending=N）→ 调 Main
- *   → 游戏自己走到 Bootstrap.bootStrap() 的 RETURN → 点火（台账 entrypoints ran=N）→ 核对 pending==ran
+ *   建加载器 → 登记本次加载的入口点（记录表 entrypoints deferred pending=N）→ 调 Main
+ *   → 游戏自己走到 Bootstrap.bootStrap() 的 RETURN → 点火（记录表 entrypoints ran=N）→ 核对 pending==ran
  *   → 落报告 {@code <gameDir>/unimute-report.json}（写不出只记账，不改变这次的判决）
  * </pre>
  *
@@ -99,7 +99,7 @@ public final class HostLauncher {
      * {@code capabilityPersistenceGap(Set.of())}：容器真的注入过才产，否则本次启动没有能力可丢。
      * 归属分 {@code scope=host|artifact} 两级，默认宿主级——逐件归属等监听者→模组归属落地。
      * 同一条事实在启动摘要里另有一行 {@code capability-storage}——两处是同一件事的两个出口，
-     * 不是两份判据（摘要给人看，台账给统计用）。
+     * 不是两份判据（摘要给人看，记录表给统计用）。
      */
     public static final String CAPABILITY_PERSISTENCE_GAP =
             dev.unimute.failure.CapabilityGapCodes.Code.CAPABILITY_DATA_NOT_PERSISTED.code();
@@ -114,7 +114,7 @@ public final class HostLauncher {
      * <p>这不是死代码而是能力缺口：它必须出现在启动摘要「本次加载我们放弃了什么」里，否则
      * 「我们没做到」与「模组写错了」在日志上完全同形。接线（扫描声明 → 生成字节 → 装表）另立一件。
      *
-     * <p>码已在 {@code CapabilityGapCodes} 登记（缺口家族、我方债、默认 {@code scope=host}）：这里只引用，
+     * <p>码已在 {@code CapabilityGapCodes} 登记（缺口家族、加载器自己的问题、默认 {@code scope=host}）：这里只引用，
      * 不再持字面量——同一枚码两处各持一份，改一次名就会静默分成两个值，报表会把其中一个算成「未登记码」。
      */
     public static final String STATIC_MEMBER_PATCH_UNAVAILABLE =
@@ -285,7 +285,7 @@ public final class HostLauncher {
 
         /**
          * 三分法标签。接缝上的失败默认归加载器缺陷：薄启动之外的一切都是我们自己的装配（加载器、类表、注入、
-         * 登记台账），证据不足时归 {@code LOADER_DEFECT} 而不是推给模组（规则 3：不确定就默认拒绝）。
+         * 登记记录表），证据不足时归 {@code LOADER_DEFECT} 而不是推给模组（规则 3：不确定就默认拒绝）。
          */
         public FailureKind kind() {
             return kind;
@@ -300,7 +300,7 @@ public final class HostLauncher {
      * @param mappings official→intermediary 的 Tiny v2 映射；不为 {@code null} 时宿主类会被改写成 intermediary
      * @param libraries 第三方库 jar：游戏类的父链、帧计算与 {@code ClassLoader} 的父范围都要它
      * @param modJars  待加载的模组 jar；零个是合法调用（只加载宿主类与内置注入源）
-     * @throws LaunchRefused 接缝上的失败之一（码见本类常量），带证据：加载器/主类/兜底/入口点台账不齐
+     * @throws LaunchRefused 接缝上的失败之一（码见本类常量），带证据：加载器/主类/兜底/入口点记录表不齐
      * @throws IOException   输入不可读（坏 jar、坏映射），由调用方按 {@code LIBRARY_JAR_UNUSABLE} 处理
      */
     public static void launch(
@@ -550,7 +550,7 @@ public final class HostLauncher {
         // 在那条 classpath 上没有 nightconfig，直接引用会把整族拖进去而 compileAtgenJava 当场红。
         ModConfigLoading.bindGameDir(LoadReportWriter.gameDirOf(gameArgs).orElse(null));
         PendingEntrypoints.onEntrypointsFinished(ModConfigLoading::afterEntrypoints);
-        // 事实到这里就齐了（注入台账 + 适配面缺口），**必须在第一次要报告之前**交给已登记好的来源：
+        // 事实到这里就齐了（注入记录表 + 适配面缺口），**必须在第一次要报告之前**交给已登记好的来源：
         // 标题屏要读的数字与落盘写的是同一个对象，两边各算一遍就是「界面说 0 项、文件里 3 条」的土壤。
         // 适配面的缺口（认不出的注册/订阅/钩子形态）与注入面的缺口进同一份报告：
         // 「缺口是债」这条要求只认一个地方能查到全部债，分两个来源就没人能数清。
@@ -563,7 +563,7 @@ public final class HostLauncher {
         // 写盘前的不变式 requireRefusedNotDelivered 见到「REFUSED 且已交付」会直接抛，于是任何有重复注册的模组
         // 都会把整场启动打成 EXIT=3「加载器崩了」，而真因只是模组自己写重了一条。
         // 正确的那一栏是「已交付 + 部分生效」：报告里它们仍是进运行期的一行（结论 PARTIALLY_EFFECTIVE），
-        // 每条失败进缺口台账——启动摘要的 abandoned 一节、unimute-report.json、Mods 屏读的是同一份明细，
+        // 每条失败进缺口记录表——启动摘要的 abandoned 一节、unimute-report.json、Mods 屏读的是同一份明细，
         // 所以「玩家会看到什么」在这里只印一行指路，不另写一份文案。
         List<LoadRefusal> bindingFailures = binding.failures();
         if (!bindingFailures.isEmpty()) {
@@ -579,7 +579,7 @@ public final class HostLauncher {
         reportSource.partialRefusals(partialRefusals);
         reportSource.deliveredFailures(bindingFailures);
         // 五路事实在这里合成**一批**，并且当场断言 declared == carried + refused + absent。
-        // 此前只有注入台账/适配面/落地这三路进得去，`pipeline.unmappedDebts()` 与 `abandonedInjections()`
+        // 此前只有注入记录表/适配面/落地这三路进得去，`pipeline.unmappedDebts()` 与 `abandonedInjections()`
         // ——「我们摘掉了一整块 mixin 配置继续加载」的那两路——在产品面零读者：玩家少一整块功能，
         // 而摘要 / unimute-report.json / Mods 屏三处都说「没放弃任何东西」。合成点只有一个，就在这一行。
         List<HostRunner.Gap> hostGaps = combine(injection.gaps(), adapterGaps, capabilityGaps,
@@ -706,7 +706,7 @@ public final class HostLauncher {
      * 而另写一条装配（镜像入口）就是本项目反复吃亏的形态——两边的数会分叉，分叉之后谁也说不清哪个是真的。
      *
      * <p>因此这里不做任何「验收专用」的裁剪：它就是启动路径那一段，返回的 {@link InjectionWiring.Applied}
-     * 与启动路径是同一个类型、同一批台账行、同一个打印函数（{@link #reportInjection}）。
+     * 与启动路径是同一个类型、同一批记录行、同一个打印函数（{@link #reportInjection}）。
      */
     private static Prepared prepare(
             List<String> gameArgs,
@@ -727,7 +727,7 @@ public final class HostLauncher {
         // 交接点（原版 Window 构造器）属 313 的补丁面，所以状态最多到「已初始化、未交接」，并带码说明。
         dev.unimute.host.early.EarlyWindow.reset();
         dev.unimute.host.early.EarlyWindow.load("unimuteclient", new String[0], List.of());
-        // 启动服务阶段台账：次序照上游 initialize → beginScanning → completeScan → onLoad → transformers。
+        // 启动服务阶段记录表：次序照上游 initialize → beginScanning → completeScan → onLoad → transformers。
         dev.unimute.host.early.LaunchServices.reset();
         // 监听器失败的行跟着本次启动的输出走：派发机默认打标准输出，那是「宁可吵」，不是「接得上」。
         EventDispatch.failureSink(out);
@@ -980,7 +980,7 @@ public final class HostLauncher {
         ProjectedTargetCoverage.install(index.hostView());
         out.accept(ProjectedTargetCoverage.evidence());
         // 类型层级端口接本次启动真正在用的那份索引：{@code @Coerce} 的宽返回靠它判三态，
-        // 没有它就永远落 UNKNOWN（我方债），有它才能在确知可赋值时补 CHECKCAST。
+        // 没有它就永远落 UNKNOWN（加载器自己的问题），有它才能在确知可赋值时补 CHECKCAST。
         // 玩家的 --strict 原样往下传：宿主不解释它，引擎按这一个布尔定结局（缺口继续记 vs 带同一个码拒绝）。
         // 模组表要在注入之前就位：mixin 配置插件判的第一件事几乎都是「某个模组在不在」
         // （sodium 在场就开、缺席就整份关），而这些答案由我们的垫片作答、来源就是这张表。
@@ -1003,7 +1003,7 @@ public final class HostLauncher {
                         HostTypeAssignability.of(index),
                         internal -> HostClassLoader.hasShimBytes(internal) || classTable.containsKey(internal)),
                 strict);
-        // mixin 配置插件的台账（每份配置一行 + 每条否决一行）：与注入面其余各节同源同时序，
+        // mixin 配置插件的记录表（每份配置一行 + 每条否决一行）：与注入面其余各节同源同时序，
         // 紧跟在注入自证之前印，读者不必翻两处才能把「谁把哪些类关了」对上。
         for (String pluginLine : dev.unimute.host.early.MixinPluginHost.evidenceLines()) {
             out.accept(pluginLine);
@@ -1047,9 +1047,9 @@ public final class HostLauncher {
     /**
      * 注入面：{@link #prepare} 跑完就返回，**不调游戏主类、也不建宿主加载器**。
      *
-     * <p>给 {@code LoaderMain --assemble-only} 用。它与真启动读的是同一段装配：注入自证行、台账汇总、
+     * <p>给 {@code LoaderMain --assemble-only} 用。它与真启动读的是同一段装配：注入自证行、记录表汇总、
      * 缺席与内置站点那两节都由 {@code prepare} 里的 {@link #reportInjection} 打出来，
-     * 这里只是把结论（模组清单 + 注入台账）交回调用方，由它决定退出码。
+     * 这里只是把结论（模组清单 + 注入记录表）交回调用方，由它决定退出码。
      *
      * @throws LaunchRefused 装配面上的失败之一（码见本类常量）；拒绝事实在这条路上由调用方落成判决行
      */
@@ -1091,7 +1091,7 @@ public final class HostLauncher {
     }
 
     /**
-     * 注入面的结论：被接受的模组与那一份注入台账（{@code LoaderMain} 只读这两个）。
+     * 注入面的结论：被接受的模组与那一份注入记录表（{@code LoaderMain} 只读这两个）。
      *
      * <p>{@code injection().refusal()} 是**注入阶段自己判出的拒绝**（例如 {@code --strict} 下的落点冲突）。
      * 启动路径今天不看它（{@code assemble} 继续往下走），命令行那条路看——两处的差别写在
@@ -1242,7 +1242,7 @@ public final class HostLauncher {
     private static final String HOST_SCOPE = "host";
 
     /**
-     * 「能力数据不落盘」这条债进缺口台账。
+     * 「能力数据不落盘」这条债进缺口记录表。
      *
      * <p><b>归属分两级</b>：受影响的是**我们的容器**，不是某个模组写错了，所以默认按
      * {@code scope=host} 记（{@code mod=host}）。逐件归属要等「监听者→模组归属」
@@ -1429,7 +1429,7 @@ public final class HostLauncher {
          *
          * <p>与 {@link #partialRefusals} 的分界只有一条判据：这张纸到底进没进运行期。
          * 这里进来的都是进过的（类加载器已建、入口点已登记），所以它们只能是
-         * {@code PARTIALLY_EFFECTIVE} + 缺口台账。
+         * {@code PARTIALLY_EFFECTIVE} + 缺口记录表。
          */
         void deliveredFailures(List<LoadRefusal> refusals) {
             this.deliveredFailures = List.copyOf(refusals);
@@ -1646,13 +1646,13 @@ public final class HostLauncher {
     }
 
     /**
-     * 落一份加载报告到 {@code <gameDir>/unimute-report.json}，拿不到游戏目录则只记一行台账。
+     * 落一份加载报告到 {@code <gameDir>/unimute-report.json}，拿不到游戏目录则只记一行记录。
      *
      * <p>gameDir 只从透传的启动参数里取（{@link LoadReportWriter#gameDirOf}，与
      * {@code UnimuteEntry} 同一取法）：参数是玩家/启动器给的唯一事实，我们不改、不猜，
      * 拿不到就不写——编一个默认目录等于把报告塞到别的地方去。
      *
-     * <p>包内可见是给夹具用的：这条路上「拿不到 gameDir」只打一行台账，起一次真实启动才能碰到它，
+     * <p>包内可见是给夹具用的：这条路上「拿不到 gameDir」只打一行记录，起一次真实启动才能碰到它，
      * 而「没写报表要在日志里留痕」必须能在不起游戏的情况下验。
      *
      * <p>不带 phase 的这个重载按「主循环已结束」（{@link LoadReportWriter.Phase#EXITED}）写，与
@@ -1704,7 +1704,7 @@ public final class HostLauncher {
     /**
      * 打印并装填「缺依赖照装清单」。
      *
-     * <p>空清单时**整节不印**，但留一行台账：那一行存在的唯一目的，是让「本次确实没有缺件」与
+     * <p>空清单时**整节不印**，但留一行记录：那一行存在的唯一目的，是让「本次确实没有缺件」与
      * 「这一节根本没跑」在日志里分得开。没有它，两种情形在日志上都表现为「没有这一段」，
      * 而验收脚本会把前者读成后者。
      *
@@ -1726,7 +1726,7 @@ public final class HostLauncher {
     /**
      * 启动参数里没有 {@code --gameDir}：本次不写盘。
      *
-     * <p>码 {@value HostFailure#REPORT_GAME_DIR_ABSENT} 与理由一起进台账——**没有报告**这件事本身
+     * <p>码 {@value HostFailure#REPORT_GAME_DIR_ABSENT} 与理由一起进记录表——**没有报告**这件事本身
      * 必须留痕，否则验收脚本会以为「这次加载没有放弃任何东西」。
      */
     private static void refuseReportWithoutGameDir(Consumer<String> out) {
@@ -1736,7 +1736,7 @@ public final class HostLauncher {
     }
 
     /**
-     * 注入摘要：与 {@code LoaderMain.runHost} 逐字一致的三段（类表行、计数行、逐条台账），外加缺口行。
+     * 注入摘要：与 {@code LoaderMain.runHost} 逐字一致的三段（类表行、计数行、逐条记录表），外加缺口行。
      *
      * <p>为什么接缝必须自己打这几行：{@code aa52b71a} 那次启动只看到
      * {@code UNIMUTE_ENTRY delegating to … passThroughArguments=24}、一条 {@code injection applied} 都没有，
@@ -1863,7 +1863,7 @@ public final class HostLauncher {
      * 所以这里只加一节头与前缀，不二次聚合、不再数一遍。
      *
      * <p>为什么它必须在摘要里而不只在文件里：{@code LoadReport.abandonedLines()} 此前全仓只有测试在调，
-     * 于是「本次加载我们放弃了什么」这一屏在真实启动里从没出现过——台账算出 1887 条缺口也没人看得见。
+     * 于是「本次加载我们放弃了什么」这一屏在真实启动里从没出现过——记录表算出 1887 条缺口也没人看得见。
      *
      * <p><b>测试专用镜像</b>：这个两参数版本只给用例用（{@code FacadeGapReachesAbandonedSummaryTest} 等），
      * 它等价于「没有被拒的制品、因此没有预检计划」那一档，实现上直接转发到三参数版本，
@@ -1930,7 +1930,7 @@ public final class HostLauncher {
         for (String line : gaveUp.lines()) {
             out.accept("gaveup " + line);
         }
-        // 玩家那一版：一件一行、人话、自带「还能不能玩」。上面那批是台账（机器可读），
+        // 玩家那一版：一件一行、人话、自带「还能不能玩」。上面那批是记录表（机器可读），
         // 这一批是屏幕与摘要里给人读的同一件事——两批同源（同一份 LoadReport），不各算一遍。
         for (GapNotice.Row row : GapNotice.notices(report)) {
             out.accept("gap-line " + row.line());
@@ -1962,13 +1962,13 @@ public final class HostLauncher {
      * 接缝的顺序本体——「解析参数之后、起游戏之前」的一切都在这里，按固定次序：
      *
      * <pre>
-     *   登记（台账 entrypoints deferred pending=N）→ preLaunch（主类之前，台账 phase=prelaunch）
+     *   登记（记录表 entrypoints deferred pending=N）→ preLaunch（主类之前，记录表 phase=prelaunch）
      *   → ② 未装上时兜底点火并立刻核对
-     *   → 调 Main（② 在 Bootstrap.bootStrap() 的 RETURN 上点火，台账 entrypoints ran=N）→ 核对 pending==ran
+     *   → 调 Main（② 在 Bootstrap.bootStrap() 的 RETURN 上点火，记录表 entrypoints ran=N）→ 核对 pending==ran
      * </pre>
      *
      * <p>包内可见是为了让夹具能不起游戏就验这个顺序：假 Main 是一段记录「轮到我时 ran 是几」的动作，
-     * 兜底那一步换成直接点火。顺序一旦被改写（例如先调 Main 再登记），探针与台账立刻对不上。
+     * 兜底那一步换成直接点火。顺序一旦被改写（例如先调 Main 再登记），探针与记录表立刻对不上。
      *
      * @param hook            ② 的落地状态；{@code applied=true} 时点火发生在 Main 内部，这里不提前引导
      * @param bootstrapIfAbsent ① 兜底：② 没装上时在 Main 之前补一次引导（本身就是点火，会打 ran=N）
@@ -2007,7 +2007,7 @@ public final class HostLauncher {
     }
 
     /**
-     * 核对台账：登记了几个入口点，就必须执行几个。
+     * 核对记录表：登记了几个入口点，就必须执行几个。
      *
      * <p>为什么是拒绝而不是日志：两行数字不相等时，玩家看到的是「模组装了却不生效」，而那两行挨着印在日志里、
      * 谁也不看。证据必须写清 pending 与 ran 各是多少、差的是哪几条（登记项自己的类#方法），以及执行期失败

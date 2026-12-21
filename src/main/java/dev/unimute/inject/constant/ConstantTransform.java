@@ -286,7 +286,7 @@ public final class ConstantTransform {
                             + "（被判别的常量类型），实际是 "
                             + (params.length == 0 ? "无参数" : params[0].getDescriptor()));
         }
-        // 与 @Redirect 同一分法、同一份判据：标了 @Coerce 而层级查不到，归我方债；确知不可赋值才归模组。
+        // 与 @Redirect 同一分法、同一份判据：标了 @Coerce 而层级查不到，归加载器自己的问题；确知不可赋值才归模组。
         HandlerMethod.ReturnCoercion coercion = handler.returnCoercion(
                 constantType, types, TransformRejectionCode.CONSTANT_HANDLER_SHAPE_UNSUPPORTED);
         if (!coercion.accepted()) {

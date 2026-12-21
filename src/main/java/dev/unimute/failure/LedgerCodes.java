@@ -5,22 +5,22 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * 注入台账码：**第三族**——既不进通过率分母，也不进 {@link RefusalTally}。
+ * 注入记录表码：**第三族**——既不进通过率分母，也不进 {@link RefusalTally}。
  *
  * <p>为什么必须是第三族，而不是塞进前两族里近的那个：
  *
  * <ul>
  *   <li>{@link Refusals} 管的是<b>制品级拒绝</b>：一条下来整件制品不加载，它进 tally 的桶，而通过率的
- *       分母就是那些桶。台账码恰恰相反——一件制品可以同时有很多条，制品照常加载。</li>
+ *       分母就是那些桶。记录码恰恰相反——一件制品可以同时有很多条，制品照常加载。</li>
  *   <li>{@link EventCodes} 管的是<b>记账事件</b>：我们看见了、做了判断，但不是失败（比如忽略一个加载器桩）。
- *       台账码多数是失败：某条注入点没落地、某个处理器找不到。把它记成事件，启动摘要里那句
+ *       记录码多数是失败：某条注入点没落地、某个处理器找不到。把它记成事件，启动摘要里那句
  *       「我们放弃了什么」就会少掉真正的放弃。</li>
  * </ul>
  *
- * <p>所以第三族的定义是：<b>一条注入计划没按原样执行的原因</b>。它逐条出现在注入台账里，
+ * <p>所以第三族的定义是：<b>一条注入计划没按原样执行的原因</b>。它逐条出现在注入记录表里，
  * 汇进启动摘要的「本次加载我们放弃了什么」，<b>不参与判决</b>。
  *
- * <p>三条硬规矩，写给下一个新增台账码的人：
+ * <p>三条硬规矩，写给下一个新增记录码的人：
  *
  * <ol>
  *   <li>产出侧引用这里的常量，<b>不许写裸字符串</b>：裸串在报表聚合里会被算成「未登记码」，
@@ -298,7 +298,7 @@ public final class LedgerCodes {
     /**
      * 我们把一个<b>字段</b>装配到了原版类上（Forge 补丁形态的字段：上游在原版类上补了这个槽）。
      *
-     * <p>这是「我们做的一件事」，不是拒绝——所以进台账码这一族，不进拒绝码族。记账的用途只有一个：
+     * <p>这是「我们做的一件事」，不是拒绝——所以进记录码这一族，不进拒绝码族。记账的用途只有一个：
      * 字段与方法不一样，方法落地之后模组那次调用能解析；字段落地之后「模组能读到它」与「它一直是默认值」
      * 在日志里长得一样，没有这一行就说不清补了哪个槽、它从表里哪一行来。
      *
@@ -400,7 +400,7 @@ public final class LedgerCodes {
      */
     public static final String MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE = "MIXIN_EXTRAS_CARRIER_UNCONSTRUCTIBLE";
 
-    /** 全部台账码，顺序固定；{@link #all()}、{@link #describe(String)} 与 {@link #isLedgerCode(String)} 都读这一份。 */
+    /** 全部记录码，顺序固定；{@link #all()}、{@link #describe(String)} 与 {@link #isLedgerCode(String)} 都读这一份。 */
     private static final Map<String, String> DESCRIPTIONS = descriptions();
 
     private LedgerCodes() {}
@@ -464,7 +464,7 @@ public final class LedgerCodes {
         map.put(GROUP_MIN_UNMET, "{@code @Group} 要求组内至少落成 N 处，实际不足（上游 {@code InjectorGroupInfo");
         map.put(GROUP_MAX_EXCEEDED, "{@code @Group} 允许组内至多落成 N 处，实际超出（上游同方法的 {@code total > max} ");
 
-    // 台账码全表：上面两族逐条登记在这里，报表按码聚合时只认这一份。
+    // 记录码全表：上面两族逐条登记在这里，报表按码聚合时只认这一份。
         map.put(UNREADABLE_CLASS, "混入类的字节加载器读不动（ASM 解析失败），这个类里声明的注入一条都没被看见");
         map.put(MIXIN_ANNOTATION_MISSING, "类上没有 @Mixin，注入目标类无从确定，这个类里的声明全部放弃");
         map.put(MIXIN_TARGETS_MISSING, "@Mixin 既没写 value 也没写 targets，不知道要改哪个类");
@@ -593,9 +593,9 @@ public final class LedgerCodes {
     }
 
     /**
-     * 这个码是不是**台账码**（既不是制品级拒绝码，也不是记账事件码）。
+     * 这个码是不是**记录码**（既不是制品级拒绝码，也不是记账事件码）。
      *
-     * <p>统计与摘要都该问它：台账码出现在 {@link RefusalTally} 的桶里就是记账错了——
+     * <p>统计与摘要都该问它：记录码出现在 {@link RefusalTally} 的桶里就是记账错了——
      * 一件制品不会因为一条注入点没落地就整件被拒。
      */
     public static boolean isLedgerCode(String code) {
@@ -603,7 +603,7 @@ public final class LedgerCodes {
     }
 
     /**
-     * 全部台账码，按名字升序。
+     * 全部记录码，按名字升序。
      *
      * <p>顺序固定是为了让导出物（{@code docs/refusal-codes.json}）与统计逐字节可比：
      * 同一份登记两次导出必须相同，否则「产物与生成结果逐字节相等」那条判据每天都会误报。

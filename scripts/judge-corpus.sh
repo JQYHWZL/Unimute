@@ -118,6 +118,14 @@ ARGS=(--mappings "$MAPPINGS" --libraries "$LIBRARIES")
 
 rm -rf "$OUT"; mkdir -p "$OUT/logs" "$OUT/runs"
 OUT_ABS="$(cd "$OUT" && pwd)"
+# `java` 是原生程序：MSYS 形态的 `/c/...` 它打不开，父目录会被判成「不存在」，
+# 于是 `--dump-unmapped /c/.../x.tsv` 让每一件**在打印判决之后** `exit 2`，一份 dump 都拿不到。
+# 与下面 `CP_ARG_FILE` 同一条理由、同一处修法（同一份脚本里两处口径必须一致）。
+if command -v cygpath >/dev/null 2>&1; then
+    OUT_ABS_NATIVE="$(cygpath -m "$OUT_ABS")"
+else
+    OUT_ABS_NATIVE="$OUT_ABS"
+fi
 # Windows 的 argv 上限约 32 KB，而一个真实库根（meta/libraries 几千个 jar）拼出来的 classpath
 # 轻松超过它：实测 `Argument list too long`、自检 exit=126，而那个形态读起来像「主类找不到」。
 # JVM 的 @argfile 不受这个上限约束，Linux 上行为完全一致，所以 classpath 一律走参数文件。
@@ -279,7 +287,7 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
     if [ "${UNIMUTE_DUMP_UNMAPPED:-0}" = "1" ]; then
       # **必须绝对路径**：下面的 java 是在 `cd "$rundir"` 之后起的，相对路径会在那个子目录里解析，
       # 而 `dumpUnmapped` 不建父目录 → `NoSuchFileException` → 每件都 `EXIT=3`（实测：整批 45 件全崩）。
-      per_args+=(--dump-unmapped "$OUT_ABS/logs/$name.unmapped.tsv")
+      per_args+=(--dump-unmapped "$OUT_ABS_NATIVE/logs/$name.unmapped.tsv")
     fi
     ( cd "$rundir" || exit 3; timeout "$LIMIT" java "@$CP_ARG_FILE" dev.unimute.host.LoaderMain "${per_args[@]}" "$HOST" "$jar" ) \
       > "$OUT/logs/$name.stdout" 2> "$OUT/logs/$name.stderr"
@@ -287,7 +295,9 @@ if [ "$MODE" = single ] || [ "$MODE" = both ]; then
     seconds=$(( $(date +%s) - started ))
     judged=$((judged + 1))
     log="$OUT/logs/$name.stdout"
-    verdict=$(grep -m1 -E '^(PASS|REFUSED)' "$log" || true)
+    # 终态词三值（docs/verdict-words.md）：PASS / PASS_WITH_GAPS / REFUSED。
+    # PASS_WITH_GAPS = 装上了但有缺口（我们自己的问题、不进通过率分子），与 REFUSED（没进运行期）是两件事。
+    verdict=$(grep -m1 -E '^(PASS_WITH_GAPS|PASS|REFUSED)' "$log" || true)
     gaps=$(gaps_of_log "$log")
     bucket=""; code=""; envfirst=""; structural=""
     if [ -n "$verdict" ]; then
@@ -375,7 +385,7 @@ if [ "$MODE" = batch ] || [ "$MODE" = both ]; then
     klass=$(classify "$verdict" "$bucket" "$code" "$gaps" "$surface")
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
       "$file" "$klass" "${verdict:-<none>}" "${bucket:-}" "${code:-}" "$gaps" "$brc" "$bseconds" "-" "-" >> "$BSUMMARY"
-  done < <(awk '/^PASS /{print $2} /^REFUSED [^ ]+ /{ if ($2 !~ /^code=/) print $2 }' "$blog" | sort -u)
+  done < <(awk '/^PASS(_WITH_GAPS)? /{print $2} /^REFUSED [^ ]+ /{ if ($2 !~ /^code=/) print $2 }' "$blog" | sort -u)
 
   # 整批级拒绝（**没有点名制品**的那些）才单列一行；已经按制品记过的，不再补一行假的。
   if grep -qE '^REFUSED$' "$blog" && ! grep -qE '^REFUSED [^ ]+ ' "$blog"; then

@@ -62,7 +62,7 @@ public final class MixinPluginHost implements AutoCloseable {
     /** 本次装配里「插件说可以、因而真的进了注入」的 mixin 类名（点分与斜杠两种写法都收）。 */
     private static final Set<String> APPLIED = new LinkedHashSet<>();
 
-    /** 本次装配的台账行（每份配置一行 + 每条否决一行）：由装配层统一印，不散在几个流里。 */
+    /** 本次装配的记录行（每份配置一行 + 每条否决一行）：由装配层统一印，不散在几个流里。 */
     private static final List<String> LINES = new ArrayList<>();
 
     /**
@@ -131,7 +131,7 @@ public final class MixinPluginHost implements AutoCloseable {
      * 打开一份配置声明的插件。**不抛**：取不到就把原因记在实例上，由调用方决定宽容还是严格。
      *
      * @param jar             插件类所在的制品
-     * @param artifact        制品名（台账里点名用）
+     * @param artifact        制品名（记录表里点名用）
      * @param pluginClassName 配置里 {@code plugin} 的值
      */
     public static MixinPluginHost open(Path jar, String artifact, String pluginClassName) {
@@ -248,7 +248,7 @@ public final class MixinPluginHost implements AutoCloseable {
         }
     }
 
-    /** 一行台账：这份配置的插件叫什么、问了几次、否决了几条。 */
+    /** 一行记录：这份配置的插件叫什么、问了几次、否决了几条。 */
     public String evidenceLine(String configId) {
         return "mixin-plugin config=" + configId + " plugin=" + pluginClass + " artifact=" + artifact
                 + " state=" + (available() ? "READY" : "UNAVAILABLE")
@@ -273,12 +273,12 @@ public final class MixinPluginHost implements AutoCloseable {
         LINES.clear();
     }
 
-    /** 记一行台账（每份配置一行 + 每条否决一行）。 */
+    /** 记一行记录（每份配置一行 + 每条否决一行）。 */
     public static void noteLine(String line) {
         LINES.add(Objects.requireNonNull(line, "line"));
     }
 
-    /** 本次装配的台账行，顺序即发生顺序。 */
+    /** 本次装配的记录行，顺序即发生顺序。 */
     public static List<String> evidenceLines() {
         return List.copyOf(LINES);
     }

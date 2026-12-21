@@ -3,7 +3,10 @@ package dev.unimute.failure;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import dev.unimute.failure.LoadReport.Artifact;
+import dev.unimute.failure.LoadReport.Detail;
+import dev.unimute.failure.LoadReport.Kind;
 import dev.unimute.failure.LoadReport.Loader;
+import dev.unimute.failure.LoadReport.StepStatus;
 import dev.unimute.failure.LoadReport.Summary;
 import dev.unimute.failure.LoadReport.Verdict;
 import java.util.List;
@@ -59,7 +62,16 @@ class LoadReportSummaryTest {
         assertEquals(0, summary.gaps(), "没有 PARTIALLY 件时 gaps 必须是 0");
     }
 
+    /**
+     * 一件制品；明细按结论给最小合法形态。
+     *
+     * <p>`FULLY_EFFECTIVE` 现在要求「至少一条正例」（2026-12-21 加的构造条件：否则把一条缺口明细
+     * 改成 `NOT_APPLICABLE` 就能宣称完全生效）。本用例只数桶，不验条款——所以给它一条正例即可。
+     */
     private static Artifact artifact(String name, Verdict verdict) {
-        return new Artifact(name, Loader.FORGE, verdict, List.of());
+        List<Detail> details = verdict == Verdict.FULLY_EFFECTIVE
+                ? List.of(new Detail(Kind.INJECTION, name + "#tick", StepStatus.APPLIED, null, "synthetic"))
+                : List.of();
+        return new Artifact(name, Loader.FORGE, verdict, details);
     }
 }

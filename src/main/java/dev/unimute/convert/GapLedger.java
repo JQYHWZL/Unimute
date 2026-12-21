@@ -47,11 +47,11 @@ public final class GapLedger {
      * {@code ModifyConstantParser} 解析、{@code constant/ConstantTransform} 改写字节，
      * 台账记 {@code APPLIED}（{@code host/ModifyConstantThroughWiringTest} 把这条钉在产品入口
      * {@code InjectionWiring#apply} 上：IR 一条注入都不携带时它照样改写了宿主字节、返回值从 1+41 变成 1+82）。
-     * 名单里留着它会让同一处注入在账上记「没承载」、在运行期又真的改了字节——那件制品被按我方债
+     * 名单里留着它会让同一处注入在账上记「没承载」、在运行期又真的改了字节——那件制品被按加载器自己的问题
      * 记 PARTIAL 的原因就是这条重复记账。
      *
      * <p>每个名字都必须能回答「注入层到底做到哪一步」：{@code @ModifyArgs} 留在名单里是因为它只到
-     * {@code LOCATED}（台账码 {@code ARG_TRANSFORM_UNIMPLEMENTED}，见 {@code arg/ModifyArgsLedgerRowTest}），
+     * {@code LOCATED}（记录码 {@code ARG_TRANSFORM_UNIMPLEMENTED}，见 {@code arg/ModifyArgsLedgerRowTest}），
      * 那条变换确实不存在。
      */
     private static final Set<String> INJECTOR_ANNOTATIONS = Set.of(
@@ -76,7 +76,7 @@ public final class GapLedger {
      * <p>靠字段名或声明名前缀去区分它们，迟早会混——混掉的后果是「把负债说成通过」。
      *
      * <ul>
-     *   <li>{@link #GAP}：我们没承载一条制品<b>声明过</b>的东西，码已登记。本件制品按 REFUSED（我方债）计，
+     *   <li>{@link #GAP}：我们没承载一条制品<b>声明过</b>的东西，码已登记。本件制品按 REFUSED（加载器自己的问题）计，
      *       不进通过率的分子；默认运行行为仍然继续加载，把「放弃了什么」打进启动摘要，{@code --strict} 才中止。</li>
      *   <li>{@link #BLOCKED}：连已登记的码都挂不上，等于我们既没承载也说不清为什么——拒绝加载。</li>
      *   <li>{@link #OBSERVATION}：制品<b>没有声明</b>，我们只是把观察记下来（如未声明 minecraft 版本）。
@@ -125,7 +125,7 @@ public final class GapLedger {
      * <h2>为什么键的身份由产出点给出，而不是从声明名猜</h2>
      *
      * <p>「键不认识」与「声明没承载」是两种东西：前者是 v1 还没有该键的映射，玩家少一个元数据字段但制品照跑
-     * （我方债）；后者是丢了一条有行为语义的声明，按 CLS-006 拒绝。曾经用前缀表去猜哪条属于哪一种，
+     * （加载器自己的问题）；后者是丢了一条有行为语义的声明，按 CLS-006 拒绝。曾经用前缀表去猜哪条属于哪一种，
      * 结果是只要形态不在表里就一律落进拒绝——`c2me` 的 `parent` 键就这样把 20 个模块判死过。
      * 形态清单永远补不全，所以现在改成：产出点写键名时同时点名它是键，{@link #codeOf} 不再看字符串长相。
      */
@@ -219,7 +219,7 @@ public final class GapLedger {
         }
         if (declaration.startsWith("mixinSlice.at (")) {
             // 端点用了我们不解释的注入点种类（`@At("STORE")` 这类上游合法简写）：不是「没写 slice」，
-            // 也不按全方法注入——那条注入整条不落地，记我方债、制品照常加载。
+            // 也不按全方法注入——那条注入整条不落地，记加载器自己的问题、制品照常加载。
             // 拒绝那一档（种类词根本不成形）在转换期就拒了，不进这张表。
             return CapabilityGapCodes.Code.MIXIN_SLICE_UNSUPPORTED.code();
         }
@@ -246,7 +246,7 @@ public final class GapLedger {
         }
         if (declaration.startsWith("entrypoint.method-reference")) {
             // 「类在、方法那一侧不是我们认识的写法」（::new、带参数表的引用、多候选挑不出来）：
-            // 合法的 Java 写法，我们没承载 —— 我方债，不是模组写错。
+            // 合法的 Java 写法，我们没承载 —— 加载器自己的问题，不是模组写错。
             return CapabilityGapCodes.Code.ENTRYPOINT_METHOD_REFERENCE_UNRESOLVED.code();
         }
         if (declaration.startsWith("mixinMember.unique")) {
@@ -256,7 +256,7 @@ public final class GapLedger {
         }
         if (declaration.equals("Unique")) {
             // 类级 @Unique 是合法上游用法（Unique.java:69 的 @Target 含 TYPE，MixinInfo 也接受），我们没承载它：
-            // 记我方债、继续加载。真实输入：architectury-9.2.14-fabric.jar 的 MixinEffectInstance / MixinMinecraft。
+            // 记加载器自己的问题、继续加载。真实输入：architectury-9.2.14-fabric.jar 的 MixinEffectInstance / MixinMinecraft。
             return CapabilityGapCodes.Code.UNIQUE_CLASS_LEVEL_UNSUPPORTED.code();
         }
         if (declaration.startsWith("mixinConfig.refmap-absent")) {
@@ -281,7 +281,7 @@ public final class GapLedger {
 
     /**
      * 一条未承载声明的身份：{@link Kind#OBSERVATION}（制品没声明）、{@link Kind#BLOCKED}
-     * （连码都挂不上）、其余是 {@link Kind#GAP}（已登记的能力缺口，我方债）。
+     * （连码都挂不上）、其余是 {@link Kind#GAP}（已登记的能力缺口，加载器自己的问题）。
      */
     public static Kind kindOf(String declaration) {
         return kindOf(declaration, Set.of());
@@ -312,7 +312,7 @@ public final class GapLedger {
         // 曾经 `mc-version-undeclared` 在 codeOf 里留了一条 `MC_VERSION_UNDECLARED` 的分支，
         // 而这条声明永远先在这里被拦下，那段代码一次都没执行过——留着它就等于留一条假判据。
         // `custom` 是 fabric.mod.json 顶层的自由格式区（上游规范：给"其它工具/加载器"放的自由数据，
-        // 加载器可以不理解它）。把它记成我方债，等于把「规范允许我们忽略」写成「我们欠了东西」——
+        // 加载器可以不理解它）。把它记成加载器自己的问题，等于把「规范允许我们忽略」写成「我们欠了东西」——
         // 实测 161 条、压在 19 件里的大多数上，是这一栏里最贵的一笔假缺口。
         return declaration.equals("mc-version-undeclared")
                 || declaration.equals("custom")
@@ -326,7 +326,7 @@ public final class GapLedger {
                 //   @Dynamic 标记动态生成的成员，上游语义是「抑制『目标成员不存在』的检查」——**我们没实现这项抑制**，
                 //            所以它只能是留痕：成品照常判、行为上我们没按其语义放宽，这一句是事实陈述，
                 //            不许被读成「我们支持 @Dynamic」。
-                // 三者都不改变任何判决，所以落观测桶而不是缺口桶：记成我方债等于把「我们照做了」记成「我们欠着」。
+                // 三者都不改变任何判决，所以落观测桶而不是缺口桶：记成加载器自己的问题等于把「我们照做了」记成「我们欠着」。
                 || declaration.equals("Coerce")
                 || declaration.equals("Group")
                 || declaration.equals("Dynamic");
@@ -348,7 +348,7 @@ public final class GapLedger {
     }
 
     /**
-     * 把缺口台账装配成 {@link LoadReport} 的明细：<b>一条缺口一行，不聚合</b>。
+     * 把缺口记录表装配成 {@link LoadReport} 的明细：<b>一条缺口一行，不聚合</b>。
      *
      * <p>玩家要看到的是「少了哪个功能」，不是「有 7 条缺口」。所以每条缺口单独一个
      * {@link LoadReport.Detail}：subject 是可读的声明与位置，code 是已登记的缺口码，
@@ -377,7 +377,7 @@ public final class GapLedger {
         return gap.declaration() + " @ " + gap.location();
     }
 
-    /** 按缺口台账判定注入能力：出现 plugin 缺口即 UNKNOWN，其余一律 KNOWN。 */
+    /** 按缺口记录表判定注入能力：出现 plugin 缺口即 UNKNOWN，其余一律 KNOWN。 */
     public static InjectionCapability injectionCapability(List<CapabilityGap> gaps) {
         for (CapabilityGap gap : gaps) {
             if (CapabilityGapCodes.Code.MIXIN_PLUGIN_UNSUPPORTED.code().equals(gap.code())) {

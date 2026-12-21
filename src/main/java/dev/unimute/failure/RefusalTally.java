@@ -30,7 +30,7 @@ public final class RefusalTally {
      * 统计桶。前三个对应失败三分法，能力缺口与「我方实现错了」各单列。
      *
      * <p>{@link #LOADER_SELF_DEFECT} 与 {@link #CAPABILITY_GAP} 分开，是因为两者对玩家说的话完全不同：
-     * 缺口是「这个功能我们还没做」，自缺陷是「这个功能我们做了，但做错了」——前者是待偿清单，
+     * 缺口是「这个功能我们还没做」，自缺陷是「这个功能我们做了，但做错了」——前者是未完成项清单，
      * 后者是 bug。印成同一栏时，{@code ENTRYPOINT_NOT_REACHED} 这类自缺陷会被读成
      * 「还没实现」，修的人方向就错了。
      */
@@ -87,7 +87,7 @@ public final class RefusalTally {
      * <ul>
      *   <li>{@code planSkipped}：{@code required=false} 且<b>目标类不在</b>，静态计划把整条声明跳过了
      *       ——「可选目标不在」；</li>
-     *   <li>{@code injectionPointSkipped}：目标类<b>在</b>，但注入点一处都没找到，注入台账里记 SKIPPED
+     *   <li>{@code injectionPointSkipped}：目标类<b>在</b>，但注入点一处都没找到，注入记录表里记 SKIPPED
      *       ——「目标在但注入点没找到」。</li>
      * </ul>
      *
@@ -99,7 +99,7 @@ public final class RefusalTally {
      *
      * @param planSkipped          静态计划跳过的声明数；不得为负
      * @param injectionPointSkipped 目标在而注入点未找到的数；不得为负，且<b>不许</b>在这里重算
-     *                             （唯一来源是注入台账的 SKIPPED 行，重算即第二份判据）
+     *                             （唯一来源是注入记录表的 SKIPPED 行，重算即第二份判据）
      */
     public static RefusalTally of(List<LoadRefusal> refusals, int planSkipped, int injectionPointSkipped) {
         if (refusals == null) {

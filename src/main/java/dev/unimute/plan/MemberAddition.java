@@ -14,7 +14,7 @@ import java.util.Objects;
  * @param identity      身份串 {@code modId@version#sha12}：进指纹，标识「这一方是谁」
  * @param rank          确定性排序位次（大者被改）
  * @param key           成员身份键
- * @param sourceRef     这条事实的来处（混合类#成员），读台账的人据此复查
+ * @param sourceRef     这条事实的来处（混合类#成员），读记录表的人据此复查
  * @param renamable     是否属于「可以改名」的类别；false 表示命中四类禁止项之一（覆写/接口/<init>/@Shadow）
  */
 public record MemberAddition(

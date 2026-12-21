@@ -190,7 +190,7 @@ public record InjectionPlan(
      * 目标成员，{@code name+descriptor}，与 {@code InjectionTargetRegistry} 的成员格式一致。
      *
      * <p>{@code @Accessor} 的目标是<b>字段</b>，按 {@code HostMembers} 的字段键写成 {@code name:descriptor}：
-     * 字段没有括号，把它也拼成 {@code nameD} 会让「名字 + 描述符」在台账上退化成不可分辨的一串。
+     * 字段没有括号，把它也拼成 {@code nameD} 会让「名字 + 描述符」在记录表上退化成不可分辨的一串。
      */
     /**
      * 已解析描述符的全参构造重载：供「描述符必然存在」的既有调用点（生成式成员、覆写、既有用例）使用。

@@ -42,7 +42,7 @@ import org.objectweb.asm.Opcodes;
  *       UMIR v1 没有对应槽位，{@code shadowMembers} 也不能装它——那一栏的语义是「宿主已有这个成员」，
  *       装进来会让下游拿它去宿主里找并报 {@code MERGE_SHADOW_MEMBER_ABSENT}（balm 的
  *       {@code @Accessor @Mutable} 就是这么误报过一次）。所以本条只留在 {@link Enrichment#members()}
- *       与未映射清单里：{@code GapLedger} 按 {@code Unique} 这个稳定键把它分流成能力缺口（我方债、继续加载、
+ *       与未映射清单里：{@code GapLedger} 按 {@code Unique} 这个稳定键把它分流成能力缺口（加载器自己的问题、继续加载、
  *       {@code --strict} 才中止），不是整件拒绝。它仍然**没有 IR 载体**——补槽位（L3）之后这条缺口才退役。</li>
  * </ul>
  *
@@ -202,7 +202,7 @@ public final class MemberAnnotations {
      * <p><b>裸名选择器（{@code method = "tick"}）在转换期不作为未承载声明上报</b>：它是上游合规写法，
      * 读取器把它原样下发成一条注入，落点数量由 preflight 的 selector 解析按宿主索引判（只有名字没有描述符 →
      * {@code dev.unimute.host.ViewTargetRegistry} 产出 {@code MIXIN_TARGET_MEMBER_AMBIGUOUS}，通配量词 →
-     * {@code MIXIN_TARGET_WILDCARD_UNSUPPORTED}，都是我方债、继续加载并逐条点名）。转换期把它记成缺口会
+     * {@code MIXIN_TARGET_WILDCARD_UNSUPPORTED}，都是加载器自己的问题、继续加载并逐条点名）。转换期把它记成缺口会
      * 把「我们还没做多值落点」写成模组的债；在转换层拒绝更是误杀——`method = "tick"` 换到别的宿主上本来能应用。
      *
      * @param loader     来源加载器标识，写进每条记载的 {@link UmIr.Origin}

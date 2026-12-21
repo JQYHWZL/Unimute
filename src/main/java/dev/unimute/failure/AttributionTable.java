@@ -47,7 +47,7 @@ public final class AttributionTable {
          * 环境不满足：这次装载集合里缺了制品合法声明的必需件。
          *
          * <p>与 {@link FailureKind#ENVIRONMENT} 同一条理由：既不是我们没做到，也不是模组写错。
-         * 仪表那一侧按既有口径折进「我方债」（宁可高估我们的债），但在<b>通过率</b>里它不进分子。
+         * 仪表那一侧按既有口径折进「加载器自己的问题」（宁可高估我们的债），但在<b>通过率</b>里它不进分子。
          */
         ENVIRONMENT
     }
@@ -107,7 +107,7 @@ public final class AttributionTable {
         table.put(Refusals.MIXIN_REQUIRE_COUNT_UNMET, Debt.MOD_DEFECT);
         // 落点代码比不出来：判据在我们这边（归一化拿不到载荷），按不确定默认拒绝。
         table.put(Refusals.INJECT_LANDING_COMPARISON_FAILED, Debt.OUR_DEBT);
-        // 选择文件读不出来：文件与格式都是我们的，归我方债。
+        // 选择文件读不出来：文件与格式都是我们的，归加载器自己的问题。
         table.put(Refusals.LAUNCH_CHOICES_UNREADABLE, Debt.OUR_DEBT);
         table.put(Refusals.REGISTRY_IDENTIFIER_REDECLARED, Debt.MOD_DEFECT);
         // 冲突侧：撞车只在「来源不同」时成立，所以与同制品重定义分属两栏。
@@ -124,13 +124,13 @@ public final class AttributionTable {
         // 跨平台双开与关键依赖冲突：都是「两个东西撞车」，归冲突档；取证要求见各自 javadoc 的命中判据。
         table.put(Refusals.CROSS_PLATFORM_API_CONFLICT, Debt.MOD_CONFLICT);
         table.put(Refusals.CRITICAL_DEPENDENCY_CONFLICT, Debt.MOD_CONFLICT);
-        // 我们自己记的东西出错：注入台账记重这类，是加载器缺陷。
+        // 我们自己记的东西出错：注入记录表记重这类，是加载器缺陷。
         // 「有声明我们没承载」是我们没接住合法声明，不是模组写错。
         table.put(Refusals.UNMAPPED_DECLARATIONS, Debt.OUR_DEBT);
         // 依赖与入口点/注入类的声明缺失：声明是制品写的，归模组（冲突那条按见证归冲突档）。
         table.put(Refusals.DEPENDENCY_CONFLICT, Debt.MOD_CONFLICT);
         table.put(Refusals.ENTRYPOINT_CONSTRUCTOR_ABSENT, Debt.MOD_DEFECT);
-        // 不可访问是我们没做 setAccessible：记我方债，不记模组。
+        // 不可访问是我们没做 setAccessible：记加载器自己的问题，不记模组。
         table.put(Refusals.ENTRYPOINT_INACCESSIBLE, Debt.OUR_DEBT);
         // 声明必需依赖是合法写法，缺的是「这次装了哪些件」：环境不满足，不是模组写错（2026-12-20 裁定）。
         table.put(Refusals.DEPENDENCY_MISSING, Debt.ENVIRONMENT);
@@ -139,7 +139,7 @@ public final class AttributionTable {
         // 我们自己写坏了字节：加载器缺陷，进 LOADER_SELF_DEFECT（与「我们设的限额」不同桶）。
         table.put(Refusals.WRITTEN_BYTECODE_INVALID, Debt.OUR_DEBT);
         // 通配送进单值入口：已有入口却走错，是我方接线错，归加载器缺陷（与「还没做多值入口」不是同一件事）。
-        // 入口点声明了却没跑到：可能是我们的调度，也可能是制品自身链接失败，先记我方债，具体原因由更细的明细说。
+        // 入口点声明了却没跑到：可能是我们的调度，也可能是制品自身链接失败，先记加载器自己的问题，具体原因由更细的明细说。
         table.put(Refusals.ENTRYPOINT_NOT_REACHED, Debt.OUR_DEBT);
         // 计划期自身判据出错：我们没在计划期算出唯一性 / 算不出两条注入是否等价。
         // 明确登记为 LOADER_DEFECT，不落默认桶——落默认桶意味着「换个 kind 推导就换一个桶」，
@@ -228,7 +228,7 @@ public final class AttributionTable {
     }
 
     /**
-     * 「断言宿主里不存在某物」的码 → 视野不全时该用的我方债码。
+     * 「断言宿主里不存在某物」的码 → 视野不全时该用的加载器自己的问题码。
      *
      * <p>为什么是**换一个码**而不是「同一个码改归因」：{@link RefusalTally#bucketOf} 对已登记的码只读本表
      * （按码定桶），同一个码改单条归因会得到 {@code kind()=OUR_DEBT} 而打印桶是 {@code MOD_DEFECT} 的半状态——
@@ -274,7 +274,7 @@ public final class AttributionTable {
      * 于是报表会把一条**有证据**的模组缺陷印成我们的债——两份产物对同一件事给出相反的归属，而读的人无从知道
      * 该信谁。反过来，这里也**不会**凭空升级：只有「原码」这一档才记模组，降级对家永远记我们。
      *
-     * @return 空表示这个码没有登记归因（台账/事件码），不猜一档
+     * @return 空表示这个码没有登记归因（记录表/事件码），不猜一档
      */
     public static Optional<Debt> debtOfCode(String code) {
         return tryOf(code).map(debt -> COVERAGE_DEPENDENT.contains(code) ? coverageAware(code) : debt);

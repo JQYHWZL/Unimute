@@ -397,7 +397,7 @@ public final class RefMap {
         /** 翻到了：{@code ownerInternal} 是映射表声明的真实声明类（内部名），表里没写时回落调用方给的 owner。 */
         record Translated(String ownerInternal, String member) implements MemberTranslation {}
 
-        /** 同名多条且描述符不足以区分：不猜。{@code candidates} 是键原文，供台账点名。 */
+        /** 同名多条且描述符不足以区分：不猜。{@code candidates} 是键原文，供记录表点名。 */
         record Ambiguous(String mixinClass, String selector, List<String> candidates) implements MemberTranslation {}
 
         /**

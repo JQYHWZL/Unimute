@@ -49,7 +49,7 @@ final class TableNameQuery implements NameQuery {
             } catch (IOException unreadableTable) {
                 // 读不出来是一种答案，不是崩溃（open 不许抛），但**必须同时进拒绝记录**：
                 // 只塞进本地 list 就是静默处理——SC002 与 uniform-lint 都这么判，而且判得对：
-                // 台账没有这一行，报表就只剩「没有表」，看不出「哪张表坏了」。
+                // 记录表没有这一行，报表就只剩「没有表」，看不出「哪张表坏了」。
                 String detail = path + "：" + unreadableTable.getClass().getSimpleName()
                         + (unreadableTable.getMessage() == null ? "" : " " + unreadableTable.getMessage());
                 dev.unimute.host.HostBridge.recordGap(

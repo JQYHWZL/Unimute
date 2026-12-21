@@ -39,10 +39,10 @@ public final class SplashStatus {
     /** 原版加载屏的中间名：我们的绘制只跟着它走（它不渲染，我们就不存在）。 */
     static final String LOADING_OVERLAY = "net.minecraft.class_425";
 
-    /** 原版清空 overlay 时打的台账行；判据是这一整行前缀，别改措辞（验收按它数）。 */
+    /** 原版清空 overlay 时打的记录行；判据是这一整行前缀，别改措辞（验收按它数）。 */
     static final String DETACHED_LEDGER = "unimute ui loading-overlay detached";
 
-    /** 当前屏字段：{@code private Screen currentScreen}，台账里 {@code screen=} 说的就是它。 */
+    /** 当前屏字段：{@code private Screen currentScreen}，记录表里 {@code screen=} 说的就是它。 */
     private static final String SCREEN_FIELD = "field_1755";
 
     private static final int BRAND_COLOR = 0xFFFF80;
@@ -62,11 +62,11 @@ public final class SplashStatus {
 
     private static Api api;
 
-    /** 本阶段我们真的画过帧。只用于「停」这件事的台账，<b>不参与要不要画的判断</b>。 */
+    /** 本阶段我们真的画过帧。只用于「停」这件事的记录表，<b>不参与要不要画的判断</b>。 */
     private static final java.util.concurrent.atomic.AtomicBoolean DRAWN =
             new java.util.concurrent.atomic.AtomicBoolean();
 
-    /** 「已经停了」这句台账只打一次，避免原版每换一次 overlay 就重复一行。 */
+    /** 「已经停了」这句记录表只打一次，避免原版每换一次 overlay 就重复一行。 */
     private static final java.util.concurrent.atomic.AtomicBoolean DETACHED_REPORTED =
             new java.util.concurrent.atomic.AtomicBoolean();
 
@@ -113,7 +113,7 @@ public final class SplashStatus {
      * 原版换了 overlay（{@code class_310#method_18502} 的 RETURN；由 {@code LoadingPhaseHook} 的注入处理器调用）。
      *
      * <p>原版加载屏自己在收工时把 overlay 换成 {@code null}，所以这一步是「原版收工」的原始信号：
-     * 换成别的（含 {@code null}）就是**我们从此不再绘制**，此刻打一行台账，
+     * 换成别的（含 {@code null}）就是**我们从此不再绘制**，此刻打一行记录，
      * 让日志能证明时序——截图只能看到一瞬间，日志能证明「音乐响的时候我们没在写正在加载」。
      *
      * <p><b>必须 public</b>：处理器被合进 {@code net.minecraft.class_310}，调用点就住在那个类里，
@@ -231,7 +231,7 @@ public final class SplashStatus {
         };
     }
 
-    /** 失败的可读汇：一条带码台账 + 一行 stdout。闸门认这个名字，保证「画不出来」不是静默降级。 */
+    /** 失败的可读汇：一条带码记录表 + 一行 stdout。闸门认这个名字，保证「画不出来」不是静默降级。 */
     private static void reportDefect(Throwable failed) {
         if (reportedFailure) {
             return;
