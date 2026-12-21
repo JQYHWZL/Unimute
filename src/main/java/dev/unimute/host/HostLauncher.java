@@ -358,9 +358,11 @@ public final class HostLauncher {
          * 归属 → 判决行 {@code subject=} 那一格：**只有这一张表**，入口与装配面读同一份。
          *
          * <p>为什么必须由归属算，而不能由码名算：{@code LaunchRefused} 的归属是**抛出点**给的证据
-         * （{@code AT} 冲突记 {@code MOD_CONFLICT}、模组 id 重名记 {@code MOD_DEFECT}），而入口此前只拿码串
-         * 去问 {@code BootJudgement.layerOf}，那张表只认 {@code GAME_MAIN_THREW} 与崩溃码，其余一律
-         * {@code host-loader}——于是「两件模组撞车」在判决行上变成「加载器坏了」，玩家根本看不到是哪两件。
+         * （{@code AT} 冲突记 {@code MOD_CONFLICT}、模组 id 重名记 {@code MOD_DEFECT}），而入口只拿码串
+         * 去问 {@code BootJudgement.layerOf}——那一层回答的是「崩/拒在哪一层」（{@code game-main} /
+         * {@code host-loader} / {@code boot}），它**答不出**「是不是两件模组撞了」——于是「两件模组撞车」
+         * 在判决行上会变成「加载器坏了」，玩家根本看不到是哪两件。
+         * 两个问题的答案分别是「哪一层」与「谁的锅」，各有一张表，不互相顶替。
          *
          * <p>四个值各有排查入口：{@code host-loader}（我们的装配）、{@code mod-artifact}（单件制品内部）、
          * {@code mod-conflict}（两件撞车，两边都要点出来）、{@code install}（这一次装了哪些件）。

@@ -106,14 +106,10 @@ class FailureDispositionTableTest {
 
         String launcher = Files.readString(
                 MAIN.resolve("dev/unimute/host/HostLauncher.java"), StandardCharsets.UTF_8);
-        assertEquals(
-                HostCodes.BOOTSTRAP_FALLBACK_UNRESOLVED,
-                constantIn(launcher, "BOOTSTRAP_FALLBACK_UNRESOLVED"),
-                "码串只许有一个值：HostLauncher 里那份常量必须与码表逐字相同");
-        assertEquals(
-                HostCodes.BOOTSTRAP_FALLBACK_THREW,
-                constantIn(launcher, "BOOTSTRAP_FALLBACK_THREW"),
-                "同上");
+        // 两种合法写法都认：①字面量与码表逐字相同；②**别名**指向码表（331 收「唯一声明点」时改成的形态）。
+        // 不许出现的是第三种——自己再写一份字面量，将来悄悄改掉其中一个字。
+        assertAgreesWithTheTable(launcher, HostCodes.BOOTSTRAP_FALLBACK_UNRESOLVED);
+        assertAgreesWithTheTable(launcher, HostCodes.BOOTSTRAP_FALLBACK_THREW);
     }
 
     /**
@@ -173,10 +169,19 @@ class FailureDispositionTableTest {
     }
 
     /** 码表里 {@code NAME = "VALUE";} 那一行的值。 */
-    private static String constantIn(String source, String name) {
-        Matcher matcher = Pattern.compile("String\\s+" + name + "\\s*=\\s*\"([A-Z0-9_]+)\";")
-                .matcher(source);
-        assertTrue(matcher.find(), "HostLauncher 里找不到常量 " + name + " 的声明");
-        return matcher.group(1);
+    private static String declaredValueOf(String source, String name) {
+        Matcher matcher = Pattern.compile("String\\s+" + name + "\\s*=\\s*([^;]+);").matcher(source);
+        assertTrue(matcher.find(), "找不到常量 " + name + " 的声明（判据的对象变了）");
+        return matcher.group(1).trim();
+    }
+
+    /** 产出点那份常量要么写着同一个字面量，要么指向码表里那一枚（别名）。 */
+    private static void assertAgreesWithTheTable(String source, String code) {
+        String declared = declaredValueOf(source, code);
+        boolean sameLiteral = declared.equals("\"" + code + "\"");
+        boolean alias = declared.endsWith("HostCodes." + code);
+        assertTrue(
+                sameLiteral || alias,
+                "HostLauncher 里 " + code + " 的值既不是同一个字面量、也不是指向码表的别名: " + declared);
     }
 }
