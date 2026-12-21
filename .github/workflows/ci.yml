@@ -782,13 +782,29 @@ jobs:
               echo "LOADER_DIST_FAILED kind=skip-without-reason assembly=$skipped"
               exit 3
             fi
-            case "$run_code:$run_verdict" in
-              0:PASS*) : ;;
+            # `run-exit=1` 是**合法判决**（本仓退出码表：0 计划 / 1 拒绝 / 2 参数错 / 3 加载器崩溃），
+            # 前提是有一行判决行、且为 1 时确实有 `refusal` 行——「带码拒绝」与「崩了」必须分得开。
+            # 原来这里写死 0，于是「skipped + 一次合法拒绝」被判成红：判据比事实窄。
+            case "$run_code" in
+              0|1) : ;;
               *)
                 echo "LOADER_DIST_FAILED kind=skip-without-pass run-exit=$run_code verdict=$run_verdict"
                 exit 3
                 ;;
             esac
+            if [ -z "$run_verdict" ]; then
+              echo "LOADER_DIST_FAILED kind=skip-without-verdict run-exit=$run_code"
+              exit 3
+            fi
+            if [ "$run_code" = "1" ]; then
+              refused_lines=$(grep -c -E '^(  )?refusal' /tmp/run.txt || true)
+              echo "skip-run-refusals=$refused_lines"
+              if [ "$refused_lines" = "0" ]; then
+                echo "LOADER_DIST_FAILED kind=exit-1-without-refusal-line"
+                tail -n 20 /tmp/run.txt
+                exit 3
+              fi
+            fi
             echo "LOADER_DIST_ASSEMBLY ok skipped reason=$reason (合法结局：本次没有制品引用补丁表成员)"
           fi
           echo "LOADER_DIST_ASSEMBLY ok line=$assembly"
