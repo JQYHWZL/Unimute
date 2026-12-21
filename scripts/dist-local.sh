@@ -148,8 +148,10 @@ if [ "$CANONICAL" = "1" ]; then
   echo "DIST_STAGE canonical"
   # 同一份字节先落到暂存名再换回去：`CanonicalJar pack` 的输入与输出是两只文件，
   # 直接写同名会在读端已打开时把它自己截断。
-  java "$(native_path "$REPO/scripts/dist-canonical/CanonicalJar.java")" pack build/loader-dist/unimute-loader.jar \
-      build/loader-dist/unimute-loader.jar.canonical "$EPOCH" 2>&1 | tee "$LOGDIR/canonical.log"
+  canonical_in=$(native_path build/loader-dist/unimute-loader.jar)
+  canonical_out=$(native_path build/loader-dist/unimute-loader.jar.canonical)
+  java "$(native_path "$REPO/scripts/dist-canonical/CanonicalJar.java")" pack "$canonical_in" \
+      "$canonical_out" "$EPOCH" 2>&1 | tee "$LOGDIR/canonical.log"
   rc=${PIPESTATUS[0]}
   [ "$rc" = "0" ] || fail canonical "规范化失败：rc=$rc（完整输出 $LOGDIR/canonical.log）" "$LOGDIR/canonical.log"
   mv build/loader-dist/unimute-loader.jar.canonical build/loader-dist/unimute-loader.jar \
