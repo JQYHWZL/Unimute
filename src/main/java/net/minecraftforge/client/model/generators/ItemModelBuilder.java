@@ -58,5 +58,23 @@ public class ItemModelBuilder extends ModelBuilder<ItemModelBuilder> {
             this.parent = Objects.requireNonNull(parent, "parent");
         }
 
+        /**
+         * 上游：这条覆盖的条件——一个属性（{@code ResourceLocation}）+ 阈值。
+         *
+         * <p>上游字节就是把这对值存进字段再 {@code areturn this}；我们照做。条件本身不在这里求值，
+         * 装配成 json 的那一步（我们还没有数据生成输出端，见 {@link ItemModelBuilder} 类注释）才读它。
+         */
+        public OverrideBuilder predicate(class_2960 type, float value) {
+            this.predicateType = type;
+            this.predicateValue = value;
+            return this;
+        }
+
+        /** 条件属性名（上游同名字段；装配 json 时读）。 */
+        private class_2960 predicateType;
+
+        /** 条件阈值（上游同名字段；装配 json 时读）。 */
+        private float predicateValue;
+
     }
 }
