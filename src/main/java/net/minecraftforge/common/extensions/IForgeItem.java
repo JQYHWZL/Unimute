@@ -124,4 +124,44 @@ public interface IForgeItem {
         }
         return null;
     }
+
+    // ---- 以下是 IForgeItemStack 热路径成员的物品侧实现（上游 IForgeItem 的 default，字节码逐条抄） ----
+
+    /**
+     * 上游 {@code IForgeItem#getEnchantmentLevel(ItemStack, Enchantment)}：字节码
+     * {@code EnchantmentHelper.getTagEnchantmentLevel(enchantment, stack)}（static）。
+     * 映射：{@code class_1890.method_8225(class_1887, class_1799)int}。
+     */
+    default int getEnchantmentLevel(class_1799 stack, net.minecraft.class_1887 enchantment) {
+        return net.minecraft.class_1890.method_8225(enchantment, stack);
+    }
+
+    /** 上游 {@code IForgeItem#getShareTag(ItemStack)}：字节码 {@code stack.getTag()}（{@code class_1799.method_7969}）。 */
+    default net.minecraft.class_2487 getShareTag(class_1799 stack) {
+        return stack.method_7969();
+    }
+
+    /** 上游 {@code IForgeItem#canPerformAction(ItemStack, ToolAction)}：字节码只有 {@code iconst_0/ireturn}，即默认不支持工具动作。 */
+    default boolean canPerformAction(class_1799 stack, net.minecraftforge.common.ToolAction toolAction) {
+        return false;
+    }
+
+    /**
+     * 上游 {@code IForgeItem#isEnderMask(ItemStack, Player, EnderMan)}：字节码
+     * {@code stack.getItem() == Blocks.CARVED_PUMPKIN.asItem()}（本意：南瓜面具才免疫末影人）。
+     * 映射：{@code class_1799.method_7909} = getItem，{@code class_2246.field_10147} = CARVED_PUMPKIN，
+     * {@code class_2248.method_8389} = Block.asItem。
+     */
+    default boolean isEnderMask(class_1799 stack, net.minecraft.class_1657 player, net.minecraft.class_1560 enderman) {
+        return stack.method_7909() == net.minecraft.class_2246.field_10147.method_8389();
+    }
+
+    /**
+     * 上游 {@code IForgeItem#canEquip(ItemStack, EquipmentSlot, Entity)}：字节码
+     * {@code armorType == Mob.getEquipmentSlotForItem(stack)}（static）。
+     * 映射：{@code class_1309.method_32326(class_1799)class_1304}（declaring class = LivingEntity）。
+     */
+    default boolean canEquip(class_1799 stack, net.minecraft.class_1304 armorType, net.minecraft.class_1297 entity) {
+        return armorType == net.minecraft.class_1309.method_32326(stack);
+    }
 }

@@ -98,7 +98,12 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现标签承载与比较语义；返回 {@code false} 会让模组误判两个物品栈标签一致并静默合堆。
      */
     default boolean areShareTagsEqual(class_1799 other) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#areShareTagsEqual：共享标签比较依赖未落地的标签承载与比较语义，返回 false 会让模组误判两栈标签一致并静默合堆");
+        class_2487 a = this.getShareTag();
+        class_2487 b = ((IForgeItemStack) (Object) other).getShareTag();
+        if (a == null) {
+            return b == null;
+        }
+        return b != null && a.equals(b);
     }
 
     /**
@@ -122,7 +127,8 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧装备判定与装备槽语义；返回 {@code false} 会让模组静默拒绝本可装备的物品。
      */
     default boolean canEquip(class_1304 slot, class_1297 entity) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#canEquip：装备判定依赖物品侧实现与装备槽语义，返回 false 会让模组静默拒绝本可装备的物品");
+        class_1799 stack = self();
+        return ((IForgeItem) (Object) stack.method_7909()).canEquip(stack, slot, entity);
     }
 
     /**
@@ -138,7 +144,8 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧工具动作判定；返回 {@code false} 会让模组静默禁用本可执行的工具行为。
      */
     default boolean canPerformAction(ToolAction action) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#canPerformAction：工具动作判定依赖 ToolAction 与物品侧实现，返回 false 会让模组静默禁用本可执行的工具行为");
+        class_1799 stack = self();
+        return ((IForgeItem) (Object) stack.method_7909()).canPerformAction(stack, action);
     }
 
     /**
@@ -195,7 +202,8 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现附魔存储；返回 {@code 0} 会让模组静默判定该附魔不存在。
      */
     default int getEnchantmentLevel(class_1887 enchantment) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getEnchantmentLevel：附魔等级依赖附魔存储，返回 0 会让模组静默判定该附魔不存在");
+        class_1799 stack = self();
+        return ((IForgeItem) (Object) stack.method_7909()).getEnchantmentLevel(stack, enchantment);
     }
 
     /**
@@ -243,7 +251,8 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现 NBT 承载；返回 {@code null} 会让模组静默认为物品没有共享数据。
      */
     default class_2487 getShareTag() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getShareTag：共享标签依赖 NBT 承载，返回 null 会让模组静默认为物品无共享数据");
+        class_1799 stack = self();
+        return ((IForgeItem) (Object) stack.method_7909()).getShareTag(stack);
     }
 
     /**
@@ -283,7 +292,8 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧面具判定；返回 {@code false} 会让模组静默激怒末影人。
      */
     default boolean isEnderMask(class_1657 player, class_1560 enderman) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#isEnderMask：末影人面具判定依赖物品侧实现，返回 false 会让模组静默激怒末影人");
+        class_1799 stack = self();
+        return ((IForgeItem) (Object) stack.method_7909()).isEnderMask(stack, player, enderman);
     }
 
     /**
