@@ -164,7 +164,7 @@ class PurposeMapsTest {
         Path dir = fixture(temp.resolve("ambiguous"), "1.20.1", List.of(
                 "client-render\tnet/minecraft/client/Foo\tnet/minecraft/class_1\ta\t[1.20.1]\tdeadbeef"));
         // 第二张表声明同一段区间、同一个符号：两张都成立时挑一行就是把错误钉进读数。
-        writeTableWithProperties(dir, "1.20.1-purpose-maps-cafebabe.tsv.gz",
+        writeTableWithProperties(dir.resolve("1.20.1-purpose-maps-cafebabe.tsv.gz"),
                 List.of("client-render\tnet/minecraft/client/Foo\tnet/minecraft/class_9\tz\t[1.20.1]\tcafebabe"),
                 "[1.20.1]");
         writeManifest(dir, List.of("1.20.1-purpose-maps-deadbeef.tsv.gz", "1.20.1-purpose-maps-cafebabe.tsv.gz"));

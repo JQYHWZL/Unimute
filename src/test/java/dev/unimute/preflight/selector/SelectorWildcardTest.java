@@ -84,7 +84,10 @@ class SelectorWildcardTest {
                 SelectorResolver.Code.SELECTOR_UNRESOLVED,
                 ((SelectorResolver.Resolution.Unresolved) SelectorResolver.resolve(index, TARGET, "jump")).code(),
                 "宿主里没有的名字仍是「查不到」");
-        assertTrue(SelectorResolver.resolve(index, TARGET, "jump*").detail().contains("没有"),
+        SelectorResolver.Resolution zeroMatch = SelectorResolver.resolve(index, TARGET, "jump*");
+        assertInstanceOf(SelectorResolver.Resolution.Unresolved.class, zeroMatch,
+                "零命中必须落在 Unresolved：它既不是缺口也不是多命中");
+        assertTrue(((SelectorResolver.Resolution.Unresolved) zeroMatch).detail().contains("没有"),
                 "零命中的理由要说清探过哪儿");
     }
 
