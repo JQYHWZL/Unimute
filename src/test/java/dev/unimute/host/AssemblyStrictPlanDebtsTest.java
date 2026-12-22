@@ -15,6 +15,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 /**
  * `--strict` 在装配面必须把**计划期债务**也算进去（D15'）。
@@ -96,9 +99,46 @@ class AssemblyStrictPlanDebtsTest {
         return ModJarBuilder.write(directory, "debtmod.jar", entries);
     }
 
+    private static final String HOST = "bench/Host";
+    private static final String SINK = "bench/Sink";
+
+    /**
+     * 宿主 jar 的字节**运行时用 ASM 造**，不从测试 classpath 取。
+     *
+     * <p>{@code ModJarBuilder.classBytes("bench.Host")} 要求那个类真的编译进测试产物；它不存在时抛
+     * 「测试类不在类路径上」，用例连装配面都没进就红——那是夹具在自证环境，不是被测行为。
+     * 与 {@code LoaderMainAssembleOnlyTest} 同一个写法：一个 `run()V`、方法体里调一次 `bench/Sink.mix()V`。
+     */
     private static Path hostJar(Path directory) throws IOException {
         return ModJarBuilder.write(
-                directory, "host.jar", Map.of("bench/Host.class", ModJarBuilder.classBytes("bench.Host")));
+                directory,
+                "host.jar",
+                Map.of(HOST + ".class", hostClass(), SINK + ".class", sinkClass()));
+    }
+
+    private static byte[] hostClass() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, HOST, null, "java/lang/Object", null);
+        MethodVisitor run = writer.visitMethod(Opcodes.ACC_PUBLIC, "run", "()V", null, null);
+        run.visitCode();
+        run.visitMethodInsn(Opcodes.INVOKESTATIC, SINK, "mix", "()V", false);
+        run.visitInsn(Opcodes.RETURN);
+        run.visitMaxs(0, 0);
+        run.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    private static byte[] sinkClass() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, SINK, null, "java/lang/Object", null);
+        MethodVisitor mix = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "mix", "()V", null, null);
+        mix.visitCode();
+        mix.visitInsn(Opcodes.RETURN);
+        mix.visitMaxs(0, 0);
+        mix.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
     }
 
     /** 一份真的会改名的 Tiny v2：恒等映射会被装配按 `MOD_MAPPINGS_ABSENT` 拒。 */
