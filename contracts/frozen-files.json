@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.464",
+  "frozenVersion" : "1.2.465",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 4 项（src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java、src/test/java/dev/unimute/failure/SoftProbeShapesTest.java、src/test/java/dev/unimute/failure/UnknownContainmentTest.java、src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java：未知面/软探测的判据与用例，均不放松既有断言）、变更 0 项、移除 0 项；CLS-001 与 CLS-006 未放宽",
-    "added" : [ "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java", "src/test/java/dev/unimute/failure/SoftProbeShapesTest.java", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java", "src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java" ],
-    "changed" : [ ],
+    "reason" : "新增 0 项、变更 3 项、移除 0 项（contracts/test-ratchet.json：用例改名后重生成；src/test/java/dev/unimute/inject/ZeroMatchSkipReachesAbandonedSummaryTest.java：零匹配按 A 档口径；其余两份为 385 分诊用例；未放宽任何判据）；CLS-001 与 CLS-006 未放宽",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（9ab465c1de39996ad13ec179600b29a8c3e7cc56a79bbe4ebe58d120d03c39c3 → 48d6ab1a4db4c430de621f12ed10ff92352722db586bfc2b6dbbcd1a3e1cf0ff）", "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java（de0b3127a898d0c7f96423d0e26225c9c35c9b94feb0fe79791ffcde44ad2a50 → f240eedb97528cbeae6306cf4257e9eb420970b035f70aa36021d19076c53619）", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java（8ea4d7c3138a63e9c271f0bafdc82bcd972156f3880db93c8ab5c5aa5160b452 → e1f9cc8188ce2ff88a8f6e6cef1b943d590556b3eceef433825980329163a9cf）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2233,6 +2233,11 @@
     "added" : [ "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java", "src/test/java/dev/unimute/failure/SoftProbeShapesTest.java", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java", "src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java" ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 3 项、移除 0 项（contracts/test-ratchet.json：用例改名后重生成；src/test/java/dev/unimute/inject/ZeroMatchSkipReachesAbandonedSummaryTest.java：零匹配按 A 档口径；其余两份为 385 分诊用例；未放宽任何判据）；CLS-001 与 CLS-006 未放宽",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（9ab465c1de39996ad13ec179600b29a8c3e7cc56a79bbe4ebe58d120d03c39c3 → 48d6ab1a4db4c430de621f12ed10ff92352722db586bfc2b6dbbcd1a3e1cf0ff）", "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java（de0b3127a898d0c7f96423d0e26225c9c35c9b94feb0fe79791ffcde44ad2a50 → f240eedb97528cbeae6306cf4257e9eb420970b035f70aa36021d19076c53619）", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java（8ea4d7c3138a63e9c271f0bafdc82bcd972156f3880db93c8ab5c5aa5160b452 → e1f9cc8188ce2ff88a8f6e6cef1b943d590556b3eceef433825980329163a9cf）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3173,7 +3178,7 @@
     "src/test/java/dev/unimute/preflight/RequiredOverwriteSkippedRefusedTest.java" : [ "aRequiredInjectWhoseChainBreaksIsAlsoRefused", "anOptionalInjectWhoseChainBreaksIsStillJustSkipped", "anOverwriteWhoseChainBreaksOnAnAbsentThirdPartyIsRefused" ],
     "src/test/java/dev/unimute/preflight/SideCompatibilityTest.java" : [ "clientModLoadsOnTheIntegratedHostAndKeepsItsSideInThePlan", "compatibilityOnlyCaresAboutTheDeclaredSidesNotAboutWhichClassesExist", "serverOnlyModIsSkippedWithEvidenceInsteadOfRefusedOnAClientOnlyHost", "sideIncompatibleClaimsAreSkippedBeforeTargetResolution", "sideIncompatibleClaimsCannotCauseAConflict" ],
     "src/test/java/dev/unimute/preflight/SlotClaimDeclaredByTest.java" : [ "blankDeclaredByIsRejectedInsteadOfSilentlyDegradingTheKey", "twoMixinsOfTheSameModDeclaringOneMemberCarryDifferentDeclaredBy" ],
-    "src/test/java/dev/unimute/preflight/SoftProbeMixinShapesTest.java" : [ "probesNeverEnterTheStaticPlan", "pseudoMixinOnAnotherModsClassIsAProbeNotAGap", "requireZeroOnAnotherModsMemberIsAProbeEvenWhenTheConfigIsRequired", "requiredFalseOnAnotherModsClassIsAProbeNotAGiveUp" ],
+    "src/test/java/dev/unimute/preflight/SoftProbeMixinShapesTest.java" : [ "memberLevelAbsenceIsApplicableButUnlandableNotAProbe", "probesNeverEnterTheStaticPlan", "pseudoMixinOnAnotherModsClassIsObservedAndKeepsItsSkipRow", "requireZeroDoesNotExcuseAMissingTargetClass" ],
     "src/test/java/dev/unimute/preflight/SoftProbeReverseCaseTest.java" : [ "decisionTableNeverShieldsOurOwnNamespaces", "pseudoOnAVanillaTargetWeLackIsStillADebt" ],
     "src/test/java/dev/unimute/preflight/host/AccessTransformerSurfaceSpellingTest.java" : [ "aBareSrgFieldNameIsTranslatedBeforeTheByteCheck", "aSrgMethodWithDescriptorIsTranslatedToo", "anSrgNameTheSpellingTableCannotTranslateIsOurGapNotAByteFact", "restore", "setUp" ],
     "src/test/java/dev/unimute/preflight/host/AccessTransformerSurfaceTest.java" : [ "aMalformedLineKeepsItsOwnRowItsOwnCodeAndItsRawText", "aMemberTheTableHasNoRowForIsOurDebtAndUsesTheUnresolvedCode", "aTableWhoseBytesAreNotTheDeclaredOneIsRefusedWithItsCode", "aTargetThatOnlyThePatchedClientHasIsNotCarriedAndSaysWhy", "notCarried", "onlyTable", "setUp", "theSameInputsProduceTheSameTableBytesTwice", "theThreeShapesVanillaBytesCanCarryAreAllCarried" ],
@@ -3397,7 +3402,7 @@
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "9ab465c1de39996ad13ec179600b29a8c3e7cc56a79bbe4ebe58d120d03c39c3"
+    "sha256" : "48d6ab1a4db4c430de621f12ed10ff92352722db586bfc2b6dbbcd1a3e1cf0ff"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -3874,7 +3879,7 @@
     "sha256" : "c82ad4bf14bdecf8bc247c1cca9341d4e79a04f32ec0aa968520a998418e1891"
   }, {
     "path" : "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java",
-    "sha256" : "de0b3127a898d0c7f96423d0e26225c9c35c9b94feb0fe79791ffcde44ad2a50"
+    "sha256" : "f240eedb97528cbeae6306cf4257e9eb420970b035f70aa36021d19076c53619"
   }, {
     "path" : "src/test/java/dev/unimute/failure/SoftProbeShapesTest.java",
     "sha256" : "a3cb72f20e5bad9625001607d1ac326a2445cf1508079338427b14fc1bbe2ef8"
@@ -3886,7 +3891,7 @@
     "sha256" : "1dbdb5786cf357b5f8f7d0b4a3710d6b564477989dbe496b2fef8f0f076ee8d9"
   }, {
     "path" : "src/test/java/dev/unimute/failure/UnknownContainmentTest.java",
-    "sha256" : "8ea4d7c3138a63e9c271f0bafdc82bcd972156f3880db93c8ab5c5aa5160b452"
+    "sha256" : "e1f9cc8188ce2ff88a8f6e6cef1b943d590556b3eceef433825980329163a9cf"
   }, {
     "path" : "src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java",
     "sha256" : "4591deb7c1b9748390989aee283e598cced6ffa58a108e5cd6cd64c9610c8995"
