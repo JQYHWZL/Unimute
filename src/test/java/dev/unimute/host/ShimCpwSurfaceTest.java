@@ -66,8 +66,12 @@ class ShimCpwSurfaceTest {
         assertEquals(6, matched, "上游有六个 from 重载（Path... / BiPredicate / Function / 组合），我们少声明了");
 
         Method simplest = secureJar.getMethod("from", Path[].class);
+        // 注意 `(Object)` 这个转型：{@code invokeStatic(Method, Object...)} 收到一个 {@code Path[]} 时，
+        // 编译器会把它当成 **varargs 数组本身**（= 0 个参数），于是反射报 IllegalArgumentException，
+        // 看起来像「产品抛了别的异常」。转型成 Object 才是「一个参数，值是空 Path[]」。
         UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
-                () -> invokeStatic(simplest, new Path[0]), "本宿主不提供 SecureJar 实例，必须带码拒绝而不是返回 null");
+                () -> invokeStatic(simplest, (Object) new Path[0]),
+                "本宿主不提供 SecureJar 实例，必须带码拒绝而不是返回 null");
         assertTrue(refused.getMessage().startsWith(CODE), "拒绝消息必须以码开头: " + refused.getMessage());
     }
 

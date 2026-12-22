@@ -42,11 +42,6 @@ import java.util.jar.Manifest;
  */
 public interface SecureJar {
 
-    /**
-     * 成员未实现的码：与 {@code CapabilityGapCodes} 同值——**带码拒绝**，不返回假值。
-     */
-    String SHIM_MEMBER_UNIMPLEMENTED = dev.unimute.failure.CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code();
-
     // ---- 上游的六个静态工厂（javap -p 原文，securejarhandler 2.1.10，全部 access=137 = public static）----
     //
     // 全部恒抛：本宿主不提供 SecureJar 实例（我们的 jar 走自己的类加载器，没有 securejarhandler 的
@@ -56,7 +51,7 @@ public interface SecureJar {
     /**
      * {@code from(Path...)}。
      *
-     * @throws UnsupportedOperationException 恒抛（{@link #SHIM_MEMBER_UNIMPLEMENTED}）
+     * @throws UnsupportedOperationException 恒抛（{@code SHIM_MEMBER_UNIMPLEMENTED}）
      */
     static SecureJar from(java.nio.file.Path... paths) {
         throw fromUnavailable("from(Path...)");
@@ -65,7 +60,7 @@ public interface SecureJar {
     /**
      * {@code from(BiPredicate, Path...)}。
      *
-     * @throws UnsupportedOperationException 恒抛（{@link #SHIM_MEMBER_UNIMPLEMENTED}）
+     * @throws UnsupportedOperationException 恒抛（{@code SHIM_MEMBER_UNIMPLEMENTED}）
      */
     static SecureJar from(java.util.function.BiPredicate filter, java.nio.file.Path... paths) {
         throw fromUnavailable("from(BiPredicate, Path...)");
@@ -74,7 +69,7 @@ public interface SecureJar {
     /**
      * {@code from(Function, Path...)}。
      *
-     * @throws UnsupportedOperationException 恒抛（{@link #SHIM_MEMBER_UNIMPLEMENTED}）
+     * @throws UnsupportedOperationException 恒抛（{@code SHIM_MEMBER_UNIMPLEMENTED}）
      */
     static SecureJar from(java.util.function.Function metadataReader, java.nio.file.Path... paths) {
         throw fromUnavailable("from(Function, Path...)");
@@ -83,7 +78,7 @@ public interface SecureJar {
     /**
      * {@code from(Function, BiPredicate, Path...)}。
      *
-     * @throws UnsupportedOperationException 恒抛（{@link #SHIM_MEMBER_UNIMPLEMENTED}）
+     * @throws UnsupportedOperationException 恒抛（{@code SHIM_MEMBER_UNIMPLEMENTED}）
      */
     static SecureJar from(java.util.function.Function metadataReader, java.util.function.BiPredicate filter,
             java.nio.file.Path... paths) {
@@ -93,7 +88,7 @@ public interface SecureJar {
     /**
      * {@code from(Supplier, Function, Path...)}。
      *
-     * @throws UnsupportedOperationException 恒抛（{@link #SHIM_MEMBER_UNIMPLEMENTED}）
+     * @throws UnsupportedOperationException 恒抛（{@code SHIM_MEMBER_UNIMPLEMENTED}）
      */
     static SecureJar from(java.util.function.Supplier pathSupplier, java.util.function.Function metadataReader,
             java.nio.file.Path... paths) {
@@ -103,17 +98,25 @@ public interface SecureJar {
     /**
      * {@code from(Supplier, Function, BiPredicate, Path...)}。
      *
-     * @throws UnsupportedOperationException 恒抛（{@link #SHIM_MEMBER_UNIMPLEMENTED}）
+     * @throws UnsupportedOperationException 恒抛（{@code SHIM_MEMBER_UNIMPLEMENTED}）
      */
     static SecureJar from(java.util.function.Supplier pathSupplier, java.util.function.Function metadataReader,
             java.util.function.BiPredicate filter, java.nio.file.Path... paths) {
         throw fromUnavailable("from(Supplier, Function, BiPredicate, Path...)");
     }
 
-    /** 六个工场共用的一处拒绝：理由与成员名一起给出，码在前。 */
+    /**
+     * 六个工场共用的一处拒绝：理由与成员名一起给出，**码在前**。
+     *
+     * <p>码直接内联引用（不在接口上放一个 public 字段）：接口的字段是可见面的一部分，
+     * 声明出来会被「上游有、我们有」的比对算成 {@code EXTRA}——多一个上游没有的公开常量，
+     * 与少一个成员一样会让模组按不存在的形状走分支。
+     */
     private static UnsupportedOperationException fromUnavailable(String member) {
-        return new UnsupportedOperationException(SHIM_MEMBER_UNIMPLEMENTED + ": 本宿主不提供 SecureJar 实例，" + member
-                + " 无处可答；返回 null 会被读成「这个 jar 没有模块数据」");
+        return new UnsupportedOperationException(
+                dev.unimute.failure.CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code()
+                        + ": 本宿主不提供 SecureJar 实例，" + member
+                        + " 无处可答；返回 null 会被读成「这个 jar 没有模块数据」");
     }
 
     /** 该 jar 的模块数据提供者。 */
@@ -196,14 +199,15 @@ public interface SecureJar {
          * 上游 {@code public static Provider fromPath(Path, BiPredicate)}（securejarhandler 2.1.10，access=9）：
          * 从一个 jar 里读出 {@code META-INF/services/<服务名>} 的实现清单。
          *
-         * @throws UnsupportedOperationException 恒抛（{@link SecureJar#SHIM_MEMBER_UNIMPLEMENTED}）：
+         * @throws UnsupportedOperationException 恒抛（{@code SHIM_MEMBER_UNIMPLEMENTED}）：
          *         上游那个 {@code BiPredicate} 的筛选对象（服务名与 jar 路径怎么配）只能从字节码看到两个 lambda，
          *         看不出它筛的是哪一侧；猜一个就是把「服务发现」写成另一件事——比不实现更糟
          */
         public static Provider fromPath(java.nio.file.Path path, java.util.function.BiPredicate filter) {
-            throw new UnsupportedOperationException(SecureJar.SHIM_MEMBER_UNIMPLEMENTED
-                    + ": 本宿主不提供 SecureJar.Provider 的读取，fromPath(Path, BiPredicate) 无处可答；"
-                    + "上游 BiPredicate 的筛选语义无法从字节码确定，猜一个会把服务发现写成另一件事");
+            throw new UnsupportedOperationException(
+                    dev.unimute.failure.CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code()
+                            + ": 本宿主不提供 SecureJar.Provider 的读取，fromPath(Path, BiPredicate) 无处可答；"
+                            + "上游 BiPredicate 的筛选语义无法从字节码确定，猜一个会把服务发现写成另一件事");
         }
     }
 
