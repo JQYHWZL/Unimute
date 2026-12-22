@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "c707a305f153f3484179044907135f1011936cbed99e848432236182b508fe75",
+  "sha256" : "b457d284bb7465d88c87e7f8e4806b5225cac01233936530eb0055fcf44f9b01",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "整合树重算（16 条修复分支合并后）：新增 1 项（src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java）、变更 4 项（build.gradle、contracts/compat.json、contracts/test-ratchet.json、src/test/java/dev/unimute/ir/IrFixtures.java）、移除 0 项；CLS-001 与 CLS-006 均未放宽，另 records 侧无改动",
-  "chainVersion" : "1.2.460"
+  "lastChangeReason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：新增 ModListSurfaceBatch3Test 等用例文件）；CLS-001 与 CLS-006 未放宽",
+  "chainVersion" : "1.2.462"
 }

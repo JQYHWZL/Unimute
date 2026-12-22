@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.460",
+  "frozenVersion" : "1.2.462",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "整合树重算（16 条修复分支合并后）：新增 1 项（src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java）、变更 4 项（build.gradle、contracts/compat.json、contracts/test-ratchet.json、src/test/java/dev/unimute/ir/IrFixtures.java）、移除 0 项；CLS-001 与 CLS-006 均未放宽，另 records 侧无改动",
-    "added" : [ "src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java" ],
-    "changed" : [ "build.gradle（f7d0e025cb0aa99928cf6ef0fdb3e44c2822785be4a8df224ab05b5bfbec5349 → b0e7ec90eaffbeac7110ddf7a6881e2d7a2785a0e6df76ded6a7f5ee5472c514）", "contracts/compat.json（900c97d506a593649e187f68be1829420886fd641f23c9d0b999c78b37b2aa6f → b2d2f2e4a1629e851a30c3628cd4a92e0e0c73b6d66d4e2574c5d341e45aec64）", "contracts/test-ratchet.json（c2a79984768c284a03175a6ffa2941c5a7aadfa887de6a5a5fe608a775dfa9fc → 3b0f02675e51b02d6712ab64a5af8cb98bb4136a34f70101c9702d1b1ef36251）", "src/test/java/dev/unimute/testsupport/IrFixtures.java（56f2bb0bb801c5158a6eb47395bf03984b75337cd8f3a990a0a864fd92d2a389 → a57611a2fed75b707d655a4d62836f6d10a5bd504158494272e7597d35562a27）" ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：新增 ModListSurfaceBatch3Test 等用例文件）；CLS-001 与 CLS-006 未放宽",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（6112e077cbf910233c4446988de93cdaed8e1a9d32c144c7a502e80aad6b4a1c → aaa1e26f475963942131036c0838ba6e6a33d94d7602b1913b888a9b5c29afe6）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2213,6 +2213,16 @@
     "added" : [ "src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java" ],
     "changed" : [ "build.gradle（f7d0e025cb0aa99928cf6ef0fdb3e44c2822785be4a8df224ab05b5bfbec5349 → b0e7ec90eaffbeac7110ddf7a6881e2d7a2785a0e6df76ded6a7f5ee5472c514）", "contracts/compat.json（900c97d506a593649e187f68be1829420886fd641f23c9d0b999c78b37b2aa6f → b2d2f2e4a1629e851a30c3628cd4a92e0e0c73b6d66d4e2574c5d341e45aec64）", "contracts/test-ratchet.json（c2a79984768c284a03175a6ffa2941c5a7aadfa887de6a5a5fe608a775dfa9fc → 3b0f02675e51b02d6712ab64a5af8cb98bb4136a34f70101c9702d1b1ef36251）", "src/test/java/dev/unimute/testsupport/IrFixtures.java（56f2bb0bb801c5158a6eb47395bf03984b75337cd8f3a990a0a864fd92d2a389 → a57611a2fed75b707d655a4d62836f6d10a5bd504158494272e7597d35562a27）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：新测试文件落入 net/minecraftforge 与 shim 包）；CLS-001 与 CLS-006 未放宽",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（3b0f02675e51b02d6712ab64a5af8cb98bb4136a34f70101c9702d1b1ef36251 → 6112e077cbf910233c4446988de93cdaed8e1a9d32c144c7a502e80aad6b4a1c）" ],
+    "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：新增 ModListSurfaceBatch3Test 等用例文件）；CLS-001 与 CLS-006 未放宽",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（6112e077cbf910233c4446988de93cdaed8e1a9d32c144c7a502e80aad6b4a1c → aaa1e26f475963942131036c0838ba6e6a33d94d7602b1913b888a9b5c29afe6）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2640,6 +2650,7 @@
     "src/test/java/dev/unimute/host/FabricLauncherMembersTest.java" : [ "clearHandle", "getClassByteArrayGivesTheJarBytesAndTheBytesWeWouldDefine", "getClassByteArrayNamesACodedAbsenceInsteadOfAPlainIoFailure", "getClassByteArrayTransformedDiffersFromTheJarBytesWhenInjectionRewroteIt", "isClassLoadedAnswersForClassesThisLoaderDefined", "proposeMakesClassesInThatUrlActuallyLoadable" ],
     "src/test/java/dev/unimute/host/FabricLoaderEntrypointsTest.java" : [ "anUnknownKeyIsAnEmptyList", "askingBeforeTheRegistryExistsIsNotAnEmptyList", "containersCarryTheProviderMod", "invokeEntrypointsCallsEveryEntrypointOnce", "onInitialize", "tearDown", "theEntrypointApiAnswersWithTheRealEntryAndTheSameInstance" ],
     "src/test/java/dev/unimute/host/FabricLoaderShimTest.java" : [ "entrypointCanAskTheLoaderWhichModsAreLoaded", "getCommonSuperClass", "printModLoaded", "println", "run", "unimplementedSurfacesThrowInsteadOfInventingAnswers", "versionParsingComparesByComponentsAndRefusesGarbage" ],
+    "src/test/java/dev/unimute/host/FabricSpongeP0Batch1Test.java" : [ "declares", "upstreamP0MembersAreDeclaredWithUpstreamDescriptors" ],
     "src/test/java/dev/unimute/host/FacadeGapReachesAbandonedSummaryTest.java" : [ "addingMoreGapsNeverRemovesOrRewritesTheExistingLines", "addingPlayerLinesDoesNotChangeTheExistingAbandonedHostSet", "clearLedger", "eachGapCarriesThreePlayerLinesAndTheDeveloperLineStays", "isSubsequencePreservingOrder", "noGapStillPrintsAnExplicitNone", "recordedFacadeGapIsPrintedWithItsCodeSubjectAndAttribution", "unattributedGapSaysUnattributedInsteadOfGuessing" ],
     "src/test/java/dev/unimute/host/ForgeAttributionTest.java" : [ "forgesConstructorArgumentsTheHostCannotSupplyAreACapabilityGap", "legalForgeArtifactReachesTheStaticPlan", "multiModForgeArtifactLoadsEveryDeclaredModId" ],
     "src/test/java/dev/unimute/host/ForgeCancelableClassSurfaceTest.java" : [ "bareEventIsStillRefused", "cancelableEventAcceptsSetCanceled", "renderHandEventCarriesClassLevelCancelable", "renderTooltipPreIsCancelableButPostAndColorAreNot" ],
@@ -2694,6 +2705,7 @@
     "src/test/java/dev/unimute/host/InjectionWiringTwoPhaseTest.java" : [ "aBlockedResolutionRefusesWithoutRunningTheSettledPass", "aCleanExplorationIsReturnedWithoutRollingBackOrRerunning", "aDiscardedExplorationPassIsReplacedByTheSettledPass", "aRefusedBatchStillCarriesTheGapsRecordedBeforeTheDecision" ],
     "src/test/java/dev/unimute/host/InputSortingTest.java" : [ "aThousandPacksInOneFolderWouldNotClobberThePlayersOwnFile", "compositeExportsEveryNestedPackWithItsOwnOutcome", "modsThatAreModsAreKeptUntouched", "pathTraversalIsRefusedWithItsCodeAndEscapesNothing", "playerManagedDataPackIsOnlyRegisteredNotApplied", "pureResourcePackInModsIsMovedAndNeverJudgedAsAModDefect", "shaderPackIsMovedAndSaysWhoReadsIt", "unrecognisedInputStaysPutWithItsCode", "writeJar", "zipBombIsRefusedWithItsCodeAndWritesNothing" ],
     "src/test/java/dev/unimute/host/InterfaceInjectionIdempotenceTest.java" : [ "aMissingTargetIsReportedWithACode", "anUnresolvableSuperIsRefusedAtRuntime", "anUnresolvableSuperIsSkippedInTheBuildTimeViewAndReportedAsAFact", "applyingTwiceYieldsTheSameBytes", "capture", "clear", "everyInjectionPrintsOneLineWithItsNumbers", "install", "theDeclaredInterfaceReallyLandsOnTheClass" ],
+    "src/test/java/dev/unimute/host/InterfaceInjectionSelfProofGapTest.java" : [ "aViewThatClaimsAClassItCannotLoadBecomesACodedGap", "clearLoaderHandle", "theSameFailureIsRecordedAsOurGapSoTheSummaryCanSayWhatWasGivenUp", "whenBothTheFactAndTheViewSayAbsentItStaysNotApplicable" ],
     "src/test/java/dev/unimute/host/InterfaceInjectionStartupInstallTest.java" : [ "defaultTableInstallsWithoutAbsence", "externalTableThatDoesNotExistIsNotSilentlyIgnored" ],
     "src/test/java/dev/unimute/host/InterfaceShimAbsentTest.java" : [ "aPresentInterfaceShimKeepsTheOldBehaviour", "anAbsentInterfaceShimIsNotWrittenAndLeavesOneCodedFact", "containsType", "narrowingToATypeWeCanSupplyStillWorks", "narrowingToATypeWeCannotSupplyIsRefusedInsteadOfCast", "theCodedFactNamesTheClassTheInterfaceAndTheReason" ],
     "src/test/java/dev/unimute/host/IntermediaryNamesColumnParityTest.java" : [ "remapAndMapClassAgreeOnTheSameName" ],
@@ -2814,9 +2826,11 @@
     "src/test/java/dev/unimute/host/ServerLifecycleHooksShapeTest.java" : [ "everyLifecycleHookUpstreamHasIsDeclaredWithItsRealBehaviour", "getCurrentServerAnswersTheCorpusDescriptor", "hasStaticFieldOfType", "isFinal", "isInterface", "isPublic", "shapeReaderGetsTheFieldTable", "skipAttributes", "u2", "u4", "unimplementedMembersThrowWithAReasonInsteadOfFakingAValue" ],
     "src/test/java/dev/unimute/host/ShimClassShapeAlignedTest.java" : [ "classShapeTableIsReadableAndDroppedTheFixedRows", "demonstratesInterface", "everyUpstreamNonFinalShimClassIsExtensible", "implementsInterface", "shapeRowThatNoLongerDiffersIsRejected", "subclassOfUpstreamNonFinalClassLinks", "upstreamDeclaredInterfacesAreImplemented", "upstreamExceptionParentsCatchOurExceptions" ],
     "src/test/java/dev/unimute/host/ShimClassShapeSecondBatchTest.java" : [ "environmentImplementsIEnvironment", "localVariableDiscriminatorContextImplementsPrettyPrintable", "permissionDynamicContextKeyIsRecordWithUpstreamComponents", "serverStatusPingChannelDataIsRecord" ],
+    "src/test/java/dev/unimute/host/ShimCpwSurfaceTest.java" : [ "jarCarriesTheFiveMissingMembers", "modlauncherEntryPointRefusesInsteadOfPretendingToStart", "secureJarHasTheSixUpstreamStaticFactoriesAndTheyRefuseWithACode", "serviceProviderFactoryExistsAndRefusesWithACode" ],
     "src/test/java/dev/unimute/host/ShimDefinedByOneLoaderTest.java" : [ "add", "addAll", "containerHandedToAModSurvivesTheModSideCast", "delegatedFamiliesReferenceOnlyApplicationVisibleTypes", "envTypeEnumConstantsAreTheSameObjectsAcrossLoaders", "installOneMod", "isDelegatedFamily", "isForbidden", "objectShareCrossesTheBoundary", "oneNameHasOneDefinerInBothLoaders", "shimFamiliesStayInTheExclusiveTable", "versionParsedOnTheProductPathIsAcceptedByTheModSide", "visit", "visitFieldInsn", "visitMethodInsn", "visitTypeInsn" ],
     "src/test/java/dev/unimute/host/ShimDemandReportReferencesTest.java" : [ "collectFromJarsSeesDescriptorAndAnnotationReferences", "missingLineNamesEveryDemandedShimWhoseBytesAreAbsent" ],
     "src/test/java/dev/unimute/host/ShimFabricSurfaceBatch2Test.java" : [ "triConsumerMatchesTheErasedDescriptorModsActuallyReference" ],
+    "src/test/java/dev/unimute/host/ShimOptionTableTest.java" : [ "allowOverrideCanBeSwitchedOffExplicitlyAndAlwaysFalseIgnoresItsProperty", "clearOptionProperties", "inheritFollowsTheParentWhileIndependentDoesNot", "stringAndEnumOptionsFallBackToTheirDefaultWhenTheValueIsNotUsable", "theConstantTableMatchesUpstreamAndPropertiesAreNamespacedUnderTheirParent", "theSwitchIsCachedAtStartupSoLaterPropertyChangesDoNotMoveIt" ],
     "src/test/java/dev/unimute/host/ShimSurfaceBaseline.java" : [ "compareTo", "declaration", "ofKind", "readInto", "requireProvenance", "requireRowCount", "requireTable", "sha256", "visibleMemberCount" ],
     "src/test/java/dev/unimute/host/ShimSurfaceCompletenessTest.java" : [ "classLevelDifferencesAreReportedSeparately", "classRowAcceptsDeclaredGapButNotFill", "declaredGapSettlesTheMissingMember", "everySurfaceDifferenceIsRegistered", "explain", "extraMemberTurnsTheGateRedAndNamesIt", "fillRowWithoutOwnerOrCriterionIsRejected", "gapTableHasNoStaleRows", "hasDisposition", "missingMemberTurnsTheGateRedAndNamesIt", "privateMembersStayOutOfTheComparison", "ratchetOnlyBlocksGrowth", "report", "reportLine", "surfaceCountsDoNotExceedTheRatchetBaseline" ],
     "src/test/java/dev/unimute/host/ShimSurfaceDiff.java" : [ "describe", "key" ],
@@ -3306,12 +3320,17 @@
     "src/test/java/net/minecraftforge/common/capabilities/CapabilitySurfaceTest.java" : [ "erased", "extrasAreNotUpstreamMembers", "implSurfaceIsUpstreamMinusWhitelist", "parameters", "providerSurfaceIsUpstreamMinusWhitelistPlusExtras", "simpleName", "whitelistsOnlyNameUpstreamMembers" ],
     "src/test/java/net/minecraftforge/common/capabilities/CapabilityTokenToStringTest.java" : [ "getTypeStillThrowsWithOurCodeWhenTheArgumentIsAbsent", "toStringCarriesTheUpstreamBracketShape", "toStringDoesNotThrowWithoutAGenericArgument", "type", "typedTokenAnswersItsArgument" ],
     "src/test/java/net/minecraftforge/common/data/SoundDefinitionTest.java" : [ "customizedSoundSerializesOnlyTheKeysThatDeviate", "defaultSoundSerializesToABareString", "defaultsAreOmittedFromTheObjectForm", "definitionStartsWithNoSoundsAndChainsOnTheSameInstance", "emptyDefinitionIsRejectedAtSerialization", "minecraftPrefixIsStripped" ],
+    "src/test/java/net/minecraftforge/common/extensions/IForgeItemStackHotPathDelegationTest.java" : [ "areShareTagsEqualDelegatesToShareTag", "assertDelegates", "canEquipDelegatesToItem", "canPerformActionDelegatesToItem", "constructsUoe", "getEnchantmentLevelDelegatesToItem", "getShareTagDelegatesToItem", "invokes", "isEnderMaskDelegatesToItem", "itemSideDefaultsAreImplementedNotStubs" ],
     "src/test/java/net/minecraftforge/common/loot/LootContextPatchFaceTest.java" : [ "failsWithThePatchMemberCodeWhenTheClassLacksTheMember", "resolvesTheMemberWhenThePatchFaceIsPresent" ],
     "src/test/java/net/minecraftforge/common/loot/RefusingCodecTest.java" : [ "assertRefusal", "constantsCanBeReadWithoutThrowing", "decodingThroughConditionsCodecNamesTheMissingRegistry", "encodingThroughDirectCodecNamesTheMissingRegistry" ],
+    "src/test/java/net/minecraftforge/common/util/ConcatenatedListViewTest.java" : [ "emptyInputIsAnEmptyViewAndNullSegmentIsNamedEarly", "isAViewNotACopy", "readsAcrossSegmentsInOrder", "varargsFactoryReturnsTheTypedView", "writesAreRefused" ],
     "src/test/java/net/minecraftforge/common/util/MavenVersionStringHelperTest.java" : [ "artifactVersionUsesTheVersionsOwnToString", "rangeHelperAlsoRefuses", "unimplementedMembersRefuseWithTheGapCode" ],
     "src/test/java/net/minecraftforge/common/util/RecipeMatcherTest.java" : [ "ambiguousButSolvableYieldsAValidBijection", "differentSizesYieldNull", "ingredientWithNoCandidateYieldsNull", "uniqueCandidatesAreTakenDirectly" ],
     "src/test/java/net/minecraftforge/event/ForgeEventFactoryReadMemberTest.java" : [ "absentMemberStillAnswersNull", "getPlayerDataFolder", "privateFieldIsReadable", "remoteCauseIsPreserved", "throwingMemberIsNotReportedAsAbsent" ],
+    "src/test/java/net/minecraftforge/fluids/FluidTypeFieldDefaultsTest.java" : [ "assertReturnsField", "canDrownInReturnsCanDrown", "canPushEntityReturnsCanPushEntity", "getAdjacentBlockPathTypeReturnsField", "getBlockPathTypeReturnsField", "getFallDistanceModifierReturnsField", "getRenderPropertiesInternalReturnsNull", "getsField", "hasOpcode", "motionScaleReturnsField", "moveReturnsFalse", "supportsBoatingReturnsField", "throwsUoe" ],
+    "src/test/java/net/minecraftforge/fml/FmlSurfaceBatch2Test.java" : [ "getCurrentStateRefusesInsteadOfFakingAStage", "getCustomExtensionRejectsAnUnregisteredPoint", "getCustomExtensionReturnsTheRegisteredExtension", "matches", "modFileInfoCarriesTheSixMembersAsDefaultMethods", "modLoaderPipelineStepsRefuseWithTheSameCode", "registerDisplayTestRefusesBecauseThereIsNoHandshake" ],
     "src/test/java/net/minecraftforge/fml/ForgeFmlLifecycleShimsTest.java" : [ "aFailingDeferredTaskIsRethrownAfterTheOthersRan", "configEventFactoriesBuildTheThreeDistinctSubtypes", "deferredWorkDoesNotRunUntilTheStageFlushes", "matches" ],
+    "src/test/java/net/minecraftforge/fml/ModListSurfaceBatch3Test.java" : [ "applyForEachModContainerStreamsTheSameTable", "forEachModFileVisitsTheSameFiles", "getModContainerByObjectUsesIdentityNotEquals", "getModObjectByIdAgreesWithGetModContainerById", "ofRefusesToCreateASecondSingleton" ],
     "src/test/java/net/minecraftforge/fml/config/ConfigFileDegradationCodeTest.java" : [ "backupFailureIsReportedWithItsCode", "brokenReloadIsReportedWithItsCodeAndKeepsRunning", "captured", "everyConfigDegradationCodeIsRegistered", "watchRemovalCodeHasAProducingSite" ],
     "src/test/java/net/minecraftforge/fml/config/ConfigFileTypeHandlerTomlTest.java" : [ "aMissingFileIsReportedAsAbsentAndTheDefaultStand", "aValueInTheFileIsWhatTheModReads", "brokenSyntaxIsRefusedWithTheLineAndTheRawText", "write" ],
     "src/test/java/net/minecraftforge/fml/loading/ForgeFmlLoadingShimsTest.java" : [ "effectiveSideFollowsTheThreadGroup", "fmlEnvironmentAnswersRuntimeIdentity", "obfuscationReflectionHelperReadsAndWritesPrivateFields", "pathsResolveUnderGameDirAndCreateDirectories", "remapNameReturnsTheNameItWasGivenWhenTheHostAlreadyProjectedIt", "versionInfoJoinsMcWithForgeAndMcp" ],
@@ -3324,6 +3343,7 @@
     "src/test/java/net/minecraftforge/registries/ForgeRegistryNetworkSurfaceTest.java" : [ "bothImplementationsDeclareTheSameMembers", "codecLivesInOneSharedClass", "deferredHandlesCarryRegistryIdentity", "forgeOwnedRegistryFieldsAreSuppliers", "iforgeRegistryDeclaresUpstreamCodecAndHolderFamily", "packetDistributorHasBiFunctionConstructor" ],
     "src/test/java/net/minecraftforge/registries/ForgeRegistrySixthBatchSurfaceTest.java" : [ "bakeIsANoOpBecauseNoBakeCallbackIsInstalled", "freezeRefusesWithCodeInsteadOfFakingALockState", "getMissingEventIsDeclaredWithTheUpstreamShape", "getRawIsDeclaredReturningObject", "loadIdsRefusesWithCodeInsteadOfSilentlySkippingTheRemap", "makeSnapshotAndSnapshotsMembersMatchTheUpstreamSurface", "registriesMarkerIsDeclaredWithTheUpstreamName", "unfreezeRefusesWithTheSameCodeAsFreeze" ],
     "src/test/java/net/minecraftforge/registries/ForgeRegistryThirdBatchSurfaceTest.java" : [ "customPayloadEventsExist", "dataPackRegistryEventMatchesUpstream", "forgeRegistryHasAddAlias", "gameDataReturnsTheVanillaBlockStateIdMap", "objectHolderRegistryMatchesUpstream" ],
+    "src/test/java/net/minecraftforge/registries/RegistryBuilderCallbacksTest.java" : [ "addCallbackDispatchesByCallbackType", "addCallbackRejectsObjectsThatAreNotCallbacks", "addOverloadsAndSetShareTheSameSlots", "defaultsArePresentAndInert", "sixSettersStoreAndReturnThis" ],
     "src/test/java/org/apache/logging/log4j/LoggerFixedArityTest.java" : [ "aTrailingThrowableStaysAnExceptionAndNeverEntersTheMessage", "close", "fixedArityKeepsTheSamePlaceholderRuleAsTheVarargsForm", "flush", "publish", "theTenFixedArityOverloadsExistOnTheInterface" ],
     "src/test/java/org/jetbrains/annotations/Nullable.java" : [ ],
     "src/test/java/org/spongepowered/asm/service/UnimuteMixinServiceChannelTest.java" : [ "captured", "invalidClassRegistrationIsRecordedAndTraced", "repeatedExclusionPrintsOnce", "theCodeIsRegisteredAsAnEventCode", "transformerExclusionIsRecordedAndTraced" ]
@@ -3342,7 +3362,7 @@
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "3b0f02675e51b02d6712ab64a5af8cb98bb4136a34f70101c9702d1b1ef36251"
+    "sha256" : "aaa1e26f475963942131036c0838ba6e6a33d94d7602b1913b888a9b5c29afe6"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"

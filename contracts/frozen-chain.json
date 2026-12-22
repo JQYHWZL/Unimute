@@ -4824,5 +4824,29 @@
     "changed" : [ "build.gradle", "contracts/compat.json", "contracts/test-ratchet.json", "src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java", "src/test/java/dev/unimute/testsupport/IrFixtures.java" ],
     "removed" : [ ],
     "reason" : "整合树重算（16 条修复分支合并后）：新增 1 项（src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java）、变更 4 项（build.gradle、contracts/compat.json、contracts/test-ratchet.json、src/test/java/dev/unimute/ir/IrFixtures.java）、移除 0 项；CLS-001 与 CLS-006 均未放宽，另 records 侧无改动"
+  }, {
+    "seq" : 434,
+    "version" : "1.2.461",
+    "manifestSha256" : "17ee6b2631a5c0e19d2857c62b9ee22b7b93c489db16e16b1a3dc95f6c620f14",
+    "anchorSha256" : "de9fcdab9aa7217fb6e15f4e24eb2c4bdc43718dcfc8725bb4a9154bf80aef0b",
+    "previousEntrySha256" : "0b46578d66fb3dc6786b9e71c2902963e21f6585545189c7ed5671b660df1f6d",
+    "commit" : "68d8c1eb57770e71f9851f9215f5031f91f63c8d",
+    "parentCommit" : "63953d9351083cb8593c8524a5162c729800cced",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：新测试文件落入 net/minecraftforge 与 shim 包）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 435,
+    "version" : "1.2.462",
+    "manifestSha256" : "b457d284bb7465d88c87e7f8e4806b5225cac01233936530eb0055fcf44f9b01",
+    "anchorSha256" : "4849afe0414261995544e1d623656cb99f7356930d0075b12c25683f75742f8d",
+    "previousEntrySha256" : "e1330cb30bbab45ba1c2c7ac394e819bee4bc3a66a2d01f9365e560ed1b25da9",
+    "commit" : "9580143856ecb24afb55bc729874f74154bf5964",
+    "parentCommit" : "67f1a0da52c089265c4ce7b7a0bb4a78ae2bfa9c",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：新增 ModListSurfaceBatch3Test 等用例文件）；CLS-001 与 CLS-006 未放宽"
   } ]
 }
