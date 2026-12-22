@@ -120,6 +120,28 @@ final class AccessWidenerEngine {
         public void skipped(WideningRule rule, String member, int actual, boolean innerEntry) {
             noteMatched(rule);
         }
+
+        /**
+         * 声明写了描述符、字节里却没有那个签名：核心已经退回按名字落地，这里必须留一行。
+         *
+         * <p>没有这一行，漂移兜底在 AW 这一侧就是「多放宽了一个成员而没人知道」——
+         * 与 {@code host/AccessTransformers} 那条 AT 路径同一条规矩：放宽面变大本身可以接受，
+         * 但读者必须看得见是哪一条声明、按名字命中了谁。
+         */
+        @Override
+        public void descriptorDrifted(WideningRule rule, java.util.List<String> members) {
+            String where = rule.source() + " " + rule.raw() + " descriptor=" + rule.descriptor()
+                    + " matched=" + String.join(",", members);
+            HostJournal.out().println(COMPONENT + " descriptor-drift " + where + "（已退回按名字匹配）");
+        }
+
+        /** 没写描述符的声明命中多个同名成员：同一件事在 AW 侧也要有一行。 */
+        @Override
+        public void ambiguous(WideningRule rule, java.util.List<String> members) {
+            String where = rule.source() + " " + rule.raw() + " matched=" + members.size()
+                    + " members=" + String.join(",", members);
+            HostJournal.out().println(COMPONENT + " ambiguous " + where + "（这条声明只写了名字）");
+        }
     };
 
     private AccessWidenerEngine() {}
