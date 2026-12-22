@@ -1303,17 +1303,19 @@ public final class LoaderMain {
         }
         // 严格档在**装配面**也要成立（D15）：`--run` 那条路上早就有「有债就停」，而这一档此前没有——
         // 同一个制品、同一批缺口，带不带 `--strict` 得到同一个退出码，等于严格档在这一面失效。
-        // 判据与判决路径同一条：缺口（我们没做到）在严格档下中止，默认档只记录、继续装配。
-        int strictGaps = face.gaps().size() + face.injection().refused();
-        if (strict && strictGaps > 0) {
-            out.println("STRICT-REFUSED gaps=" + strictGaps);
-            for (String gap : face.gaps()) {
-                out.println("refusal STRICT/UNMAPPED_DEBT detail=" + gap);
+        // 判据与判决路径**同一处**：`LandingConclusion` 的三数（宿主缺口 / 注入拒绝 / 计划期债）。
+        // 计划期债（`unmappedDebts`）此前没进这一支，于是「转换期有债、注入面干净」的制品在 `--strict`
+        // 下照样装配成功——同一件事两处表态，严格档等于漏了半边。
+        LandingConclusion conclusion = face.landing();
+        if (strict && !conclusion.fullyEffective()) {
+            out.println("STRICT-REFUSED gaps=" + conclusion.planDebts());
+            for (String debt : face.planDebts()) {
+                out.println("refusal STRICT/UNMAPPED_DEBT detail=" + debt);
             }
-            if (face.injection().refused() > 0) {
-                out.println("refusal STRICT/INJECTION_REFUSED count=" + face.injection().refused());
+            if (conclusion.injectionRefused() > 0) {
+                out.println("refusal STRICT/INJECTION_REFUSED count=" + conclusion.injectionRefused());
             }
-            out.println("tally CAPABILITY_GAP=" + strictGaps + " LOADER_SELF_DEFECT=0 LOADER_DEFECT=0"
+            out.println("tally CAPABILITY_GAP=" + conclusion.planDebts() + " LOADER_SELF_DEFECT=0 LOADER_DEFECT=0"
                     + " MOD_DEFECT=0 MOD_CONFLICT=0 total=0（严格档：缺口不带着继续装配）");
             return EXIT_REFUSED;
         }
@@ -1386,7 +1388,7 @@ public final class LoaderMain {
                 HostLauncher.InjectionFace face = HostLauncher.injectionFace(
                         List.of("--gameDir", gameDir.toString()),
                         hostJar, mappings, libraries, List.of(jar), modJars, strict, targetNamespace, out::println);
-                gaps.addAll(face.gaps());
+                gaps.addAll(face.planDebts());
                 if (face.injection().refusal().isEmpty()) {
                     clean++;
                     continue;

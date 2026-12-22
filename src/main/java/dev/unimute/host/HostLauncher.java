@@ -1224,11 +1224,23 @@ public final class HostLauncher {
      *                  {@code --strict}（D15）：严格档下「我们没做到」必须中止，而判据只许从这里读，
      *                  不许在装配面再数一遍（同一条事实两处各算一遍，迟早给出两个数）
      */
-    record InjectionFace(List<UmIr.Mod> mods, InjectionWiring.Applied injection, List<String> gaps) {
+    record InjectionFace(List<UmIr.Mod> mods, InjectionWiring.Applied injection, List<String> planDebts) {
         InjectionFace {
             mods = List.copyOf(mods);
             Objects.requireNonNull(injection, "injection");
-            gaps = List.copyOf(gaps);
+            planDebts = List.copyOf(planDebts);
+        }
+
+        /**
+         * 装配面的落地程度：与判决路径同一个判据（{@link LandingConclusion}）。
+         *
+         * <p>这一档没有 {@code HostRunner.Report}，所以 {@code gaps} 恒为 0；另外两个数都是真的——
+         * {@code injectionRefused} 来自注入记录表，{@code planDebts} 是计划期记下的债
+         * （本记录的第三个分量就是 {@code LoaderPipeline#unmappedDebts()}）。
+         * 三个数只有一处判据、一处取法：装配面与 {@code --run} 不各写一份。
+         */
+        LandingConclusion landing() {
+            return LandingConclusion.of(0, injection.refused(), planDebts.size());
         }
     }
 
