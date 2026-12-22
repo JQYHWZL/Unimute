@@ -1,11 +1,14 @@
 package dev.unimute.preflight.version;
 
+import dev.unimute.preflight.host.MappingTables;
+import dev.unimute.preflight.host.PurposeMaps;
 import dev.unimute.preflight.host.VersionBucket;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * 判定入口：一件制品 + 一个目标版本 → 三条结论（CALLS / MODIFIES / TARGETS），带码、带证据、进台账。
@@ -322,6 +325,16 @@ public final class XVersionMain {
         } catch (IOException error) {
             return failWith(XVersionCodes.TABLE_REJECTED, "读符号表目录失败：" + tables + "（" + error + "）");
         }
+        PurposeMaps maps;
+        try {
+            maps = PurposeMaps.open();
+        } catch (IOException error) {
+            return failWith(XVersionCodes.TABLE_REJECTED, "跨版本映射库读不动：" + error);
+        } catch (MappingTables.RefusedException refused) {
+            return failWith(XVersionCodes.TABLE_REJECTED, refused.getMessage());
+        } catch (PurposeMaps.MalformedDataException broken) {
+            return failWith(XVersionCodes.TABLE_REJECTED, "跨版本映射数据不合格：" + broken.getMessage());
+        }
         List<Renames.Candidate> candidates = Renames.between(fromTable, toTable);
         for (Map.Entry<Renames.Evidence, Integer> entry : Renames.tally(candidates).entrySet()) {
             System.out.println("renames-group evidence=" + entry.getKey() + " count=" + entry.getValue());
@@ -331,6 +344,44 @@ public final class XVersionMain {
         }
         System.out.println("renames-total from=" + from + " to=" + to + " namespace=" + namespace
                 + " candidates=" + candidates.size());
+        printDecisions(maps, from, candidates);
         return EXIT_JUDGED;
+    }
+
+    /**
+     * 把每一档候选交回决策表，按 (用途, 模式, 结局) 汇总成几行。
+     *
+     * <p>为什么按档汇总而不是逐条印：候选动辄上千条，逐条印等于把一屏证据淹掉；而读者要问的从来是
+     * 「这一版之间有哪几类变化、我们各自怎么处理」。汇总行带上决策表里的理由原文，读的人不必再翻数据。
+     */
+    private static void printDecisions(PurposeMaps maps, String from, List<Renames.Candidate> candidates) {
+        Map<String, Integer> counts = new TreeMap<>();
+        Map<String, String> reasons = new LinkedHashMap<>();
+        for (Renames.Candidate candidate : candidates) {
+            String purpose = maps.purposeOf(from, candidate.from());
+            String mode = modeOf(candidate.evidence());
+            PurposeMaps.Decision decision = maps.decide(purpose, mode);
+            String key = "purpose=" + purpose + " mode=" + mode + " decision=" + decision.id();
+            counts.merge(key, 1, Integer::sum);
+            reasons.putIfAbsent(key, decision.reason());
+        }
+        counts.forEach((key, count) -> System.out.println(
+                "renames-decision " + key + " count=" + count + " reason=" + reasons.get(key)));
+        System.out.println("renames-decision-summary from=" + from + " purposes=" + maps.purposes()
+                + " modes=" + maps.modes() + " groups=" + counts.size());
+    }
+
+    /**
+     * 候选的证据档 → 决策表里的变化模式 id。
+     *
+     * <p>三档一一对应：挪包、换名、一类拆多。id 写字面量是有意的——万一决策表改了名，
+     * {@link PurposeMaps#decide} 会以「决策表里没有这个变化模式」拒绝并列出登记过的那些，**不会**静默按别的模式走。
+     */
+    private static String modeOf(Renames.Evidence evidence) {
+        return switch (evidence) {
+            case MOVED_SIMPLE_NAME -> "moved";
+            case SAME_MEMBER_SURFACE -> "renamed";
+            case AMBIGUOUS -> "split";
+        };
     }
 }

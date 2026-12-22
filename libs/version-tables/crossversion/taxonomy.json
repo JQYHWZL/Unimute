@@ -1,0 +1,210 @@
+{
+  "formatVersion": 1,
+  "note": "跨版本差异的**决策表**：把「换个版本会遇到哪几种变化」按用途分类写下来，每一行给出我们怎么处理。它是数据不是代码——加一个用途、改一档处理方式都是加一行，不动 Java。",
+  "versionScope": [
+    "决策行与 Minecraft 版本无关：键只有 purpose / mode / outcome / reason，任何一行都不许以版本号为键。",
+    "版本只在映射行的「适用版本区间」里出现（见 purpose-maps 表），那是数据，不是判据。",
+    "理由：1.20.1 上成立的「同一个包里的类不会拆开」这类经验，在 26.x 上不成立；把它写进键里，等于用一个版本的经验回答所有版本。"
+  ],
+  "resolution": {
+    "order": "先查 (purpose, mode) 这一行；没有再查 (*, mode)；都没有就是 default。",
+    "why": "先具体后通配，谁都不会被另一条悄悄覆盖；通配行是「这一类变化对所有用途都一个答案」，而不是「懒得写」。",
+    "default": {
+      "outcome": "refuse",
+      "reason": "这一对 (用途类别, 变化模式) 没有登记过结局：没决定过的事不放行，先把它写进 policy 再谈"
+    }
+  },
+  "outcomes": [
+    {
+      "id": "carry",
+      "zh": "沿用",
+      "means": "两版之间这个符号没有需要我们处理的差异，按原名直接用"
+    },
+    {
+      "id": "evidence",
+      "zh": "按证据映射",
+      "means": "按声明的证据档自动映射，但每一处都要落一行证据（谁、哪一档、目标是什么）；证据不唯一就不映射"
+    },
+    {
+      "id": "signed",
+      "zh": "要签字",
+      "means": "只有存在一条人工签字过的映射行时才动；没有就按 refuse 处理，不许「看起来像就改」"
+    },
+    {
+      "id": "refuse",
+      "zh": "不放行",
+      "means": "不做映射，并给出 reason：这一档变化我们判不了或不该猜，猜错的后果在本仓已经出现过（打在同描述符的另一个成员上）"
+    }
+  ],
+  "purposes": [
+    {
+      "id": "client-render",
+      "zh": "渲染",
+      "definition": "客户端渲染管线与 GUI：最容易崩的一组，按组单独验收，不许和其它用途共用一套宽容度",
+      "signals": [
+        {"kind": "package-prefix", "value": "net/minecraft/client/renderer/"},
+        {"kind": "package-prefix", "value": "net/minecraft/client/gui/"},
+        {"kind": "package-prefix", "value": "com/mojang/blaze3d/"}
+      ],
+      "provenance": "crew AGENTS「最终章负载」第 4 条：渲染类（Sodium / Iris）单独成组——最容易崩，前人死在这上面；docs/architecture-map.md 的 L3 渲染组"
+    },
+    {
+      "id": "client-hook",
+      "zh": "客户端钩子",
+      "definition": "窗口、输入、资源加载这些客户端入口（模组在这些点上挂钩子）",
+      "signals": [
+        {"kind": "package-prefix", "value": "net/minecraft/client/resources/"},
+        {"kind": "package-prefix", "value": "net/minecraft/client/"}
+      ],
+      "provenance": "crew AGENTS 架构分层 L5「客户端钩子」；docs/architecture-map.md"
+    },
+    {
+      "id": "registry-site",
+      "zh": "注册与资源",
+      "definition": "注册表与资源定位：注册 id 是资源位置，不是类名，类挪包通常不改注册 id",
+      "signals": [
+        {"kind": "package-prefix", "value": "net/minecraft/core/registries/"},
+        {"kind": "package-prefix", "value": "net/minecraft/resources/"},
+        {"kind": "package-prefix", "value": "net/minecraft/core/component/"}
+      ],
+      "provenance": "crew AGENTS 架构分层 L5「注册（物品/方块/实体）」与距离表「注册/事件 API」；docs/architecture-map.md"
+    },
+    {
+      "id": "event-target",
+      "zh": "事件",
+      "definition": "事件类与监听器方法：事件类改名常见，形状一致时能对上",
+      "signals": [],
+      "why.no-signal": "事件身份靠「类在事件总线上的注册关系」判，不靠包前缀：事件类散在 net/minecraft/ 各处，任何包前缀判据都会把普通类误收进来。今天的判法在事件身份表与调用点扫描里，不在这张表能看的输入里——所以这一类符号今天落 unclassified，不假装判得出",
+      "provenance": "crew AGENTS 架构分层 L5「事件」；docs/architecture-map.md"
+    },
+    {
+      "id": "injection-target",
+      "zh": "注入目标",
+      "definition": "Mixin 注解指向的宿主类或成员：注入目标写的是名字 + 描述符，名字对上不等于同一个成员",
+      "signals": [],
+      "why.no-signal": "注入目标是「某个 mixin 声明要改谁」，是制品里的注解，不是宿主类的属性：同一个宿主类对一件模组是注入目标、对另一件是普通引用。把它当类的固有用途会让所有 net/minecraft 类都变成注入目标——那个结论没有任何信息量",
+      "provenance": "crew AGENTS「同一个类里同描述符两个成员是常态」与「判定落点前必须先有注解原文」"
+    },
+    {
+      "id": "unclassified",
+      "zh": "未分类",
+      "definition": "上面任何一条信号都没命中的符号：它是显式的一桶，不是「其余都算普通」的默认值",
+      "signals": [],
+      "why.no-signal": "这一桶的定义就是「没有信号命中」，所以它没有信号。写在这里是为了让「没分类」在报表上可见——否则它会被读成「普通符号，随便映射」",
+      "provenance": "本仓「查不到 ≠ 不存在」：没有信号命中的符号不等于没有问题，等于我们说不清它是什么"
+    }
+  ],
+  "modes": [
+    {
+      "id": "identity",
+      "zh": "同名同形",
+      "means": "两个版本里同名、同描述符",
+      "detect": "两张符号表里同一个名字都在、成员描述符多重集相同",
+      "provenance": "Renames：两表都有的名字不是改名问题（Renames.between 的跳过条件）"
+    },
+    {
+      "id": "moved",
+      "zh": "挪包",
+      "means": "简单名相同、包不同，且目标版本里只有一处候选",
+      "detect": "Renames.Evidence.MOVED_SIMPLE_NAME（目标侧唯一）",
+      "provenance": "preflight/version/Renames.java:23 那一档证据；docs 里 FQN 归位规则（docs/fqn-winner-rules.md）"
+    },
+    {
+      "id": "renamed",
+      "zh": "换名",
+      "means": "形状相同（成员描述符多重集一致、成员数不少于门槛）、名字不同，且目标版本里只有一处候选",
+      "detect": "Renames.Evidence.SAME_MEMBER_SURFACE（目标侧唯一）",
+      "provenance": "preflight/version/Renames.java:26 那一档证据；成员数门槛 Renames.MIN_SURFACE_MEMBERS=4"
+    },
+    {
+      "id": "descriptor-changed",
+      "zh": "签名变了",
+      "means": "名字还在，但描述符变了（参数或返回类型换过）",
+      "detect": "同一个 name 在两张表里都在，但描述符集合不同",
+      "provenance": "crew AGENTS「注入点默认 = 全部匹配」与「名字 + 描述符缺一不可」：签名变了注入点不成立"
+    },
+    {
+      "id": "split",
+      "zh": "一类拆多",
+      "means": "一个类在目标版本里变成多个候选（同名多处、或形状多处）",
+      "detect": "Renames.Evidence.AMBIGUOUS（候选不唯一）",
+      "provenance": "preflight/version/Renames.java:44「候选不唯一时不猜」"
+    },
+    {
+      "id": "removed",
+      "zh": "没了",
+      "means": "目标版本里没有这个符号，且我们的覆盖是完整的（ViewCoverage.COVERED）",
+      "detect": "目标表里查不到 + 该包前缀在目标表的覆盖范围内",
+      "provenance": "XVersionCodes.CALL_CLASS_ABSENT / CALL_MEMBER_ABSENT 的前置判据：覆盖不完整时只能说「未证」，不能说「不存在」"
+    },
+    {
+      "id": "unproven",
+      "zh": "判不了",
+      "means": "我们的视野不完整（表只收了类名、包前缀不在覆盖里、期望不可比）：既不能映射，也不能断言不存在",
+      "detect": "ViewCoverage 判为未覆盖，或版本区间求值给 UNCERTAIN",
+      "provenance": "preflight/version/ViewCoverage + depend/VersionRange.Match.UNCERTAIN；crew AGENTS「查不到 ≠ 不存在」"
+    }
+  ],
+  "policy": [
+    {
+      "purpose": "*",
+      "mode": "identity",
+      "outcome": "carry",
+      "reason": "同名同形：两版之间没有差异要处理，任何用途都一样"
+    },
+    {
+      "purpose": "*",
+      "mode": "removed",
+      "outcome": "refuse",
+      "reason": "目标版本里没有这个符号且我们的覆盖是完整的：放行只会把问题推到运行期 NoClassDefFoundError，而那时已经看不出是哪一步"
+    },
+    {
+      "purpose": "*",
+      "mode": "split",
+      "outcome": "refuse",
+      "reason": "一类拆多：落点必须唯一才谈得上映射，而这里不唯一；挑一个就是把错误钉进读数"
+    },
+    {
+      "purpose": "*",
+      "mode": "unproven",
+      "outcome": "refuse",
+      "reason": "我们的视野不完整：既不能说是同一个，也不能说它不存在；记我方缺口，不记模组头上"
+    },
+    {
+      "purpose": "*",
+      "mode": "moved",
+      "outcome": "evidence",
+      "reason": "简单名相同、目标侧唯一：可以按这一档证据映射，每处落一行证据；证据不唯一时自动落到 split"
+    },
+    {
+      "purpose": "client-render",
+      "mode": "moved",
+      "outcome": "signed",
+      "reason": "渲染组单独成组验收：同名类在渲染包里撞车代价最高（崩的是画面，而且往往在进世界之后），要签字行，不靠证据自动改"
+    },
+    {
+      "purpose": "*",
+      "mode": "renamed",
+      "outcome": "refuse",
+      "reason": "形状相同只是「可能」：同一个类里同描述符两个成员是常态，形状一致不能证明是同一个东西——名字对不上的时候，宁可不动"
+    },
+    {
+      "purpose": "event-target",
+      "mode": "renamed",
+      "outcome": "evidence",
+      "reason": "事件类改名在两版之间常见，形状一致时按 SAME_MEMBER_SURFACE 落证据行；这一档只对事件用途放开，因为它的形状来自事件总线契约，比普通类的巧合小"
+    },
+    {
+      "purpose": "*",
+      "mode": "descriptor-changed",
+      "outcome": "refuse",
+      "reason": "名字还在、签名变了：这不是同一个成员，注入点与覆写都随之不成立；按名字硬套就会打在另一个重载上，而症状是「注入成功了但没人走」"
+    },
+    {
+      "purpose": "unclassified",
+      "mode": "moved",
+      "outcome": "signed",
+      "reason": "连它是什么用途都说不清的时候，自动改名落在哪个面（渲染 / 注册 / 事件）也不知道，后果无从评估——只认签字行。要放开，就先把这个符号分进某个用途，别靠通配把「说不清」当成「普通」"
+    }
+  ]
+}

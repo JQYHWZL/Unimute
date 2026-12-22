@@ -1,0 +1,192 @@
+{
+  "formatVersion": 1,
+  "loader": "neoforge",
+  "subject": "neoforge 编号 ↔ Minecraft 版本 对照表（加载器身份求值要用的那一张）",
+  "why": "模组声明的依赖区间常是加载器版本（[21.1,)），相容性判定要拿一个 Minecraft 版本去比；这张表就是两套编号之间唯一的对照。取不到就不填——编一条比缺一条更贵",
+  "probe": {
+    "at": "2026-12-22T15:02:02Z",
+    "os": "windows-amd64",
+    "timeout.seconds": 8.0,
+    "tool": "tools/version-table/probe-neoforge.py",
+    "tool.sha256": "7035382ba4dddd405b3a09b2ce0e93cd90900e72f4fd51248bcc6dcfca90355f",
+    "note": "通道结果与探它的机器和网络有关：换一台机器要重跑本脚本，**不许**拿这份台账当作「官方通道永久不可达」的结论"
+  },
+  "channels": [
+    {
+      "id": "maven-metadata",
+      "url": "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml",
+      "expect": "<version> 列表：每个已发布的 neoforge 版本各一行",
+      "role": "authoritative",
+      "check": "maven-metadata",
+      "result": "unreachable",
+      "error": "URLError: timed out",
+      "at": "2026-12-22T15:01:52Z"
+    },
+    {
+      "id": "installer-version-json",
+      "url": "https://maven.neoforged.net/releases/net/neoforged/neoforge/<version>/neoforge-<version>-installer.jar",
+      "expect": "installer 里的 version.json#inheritsFrom：这个 neoforge 版本继承哪个 Minecraft 版本",
+      "role": "authoritative",
+      "requires": "maven-metadata",
+      "check": "not-probed",
+      "result": "not-probed",
+      "error": "依赖的通道 maven-metadata 不可达：没有版本号可填进 URL",
+      "at": "2026-12-22T15:01:52Z"
+    },
+    {
+      "id": "github-releases",
+      "url": "https://api.github.com/repos/neoforged/NeoForge/releases",
+      "expect": "发布页的 tag 与正文里的 MC 版本（与 maven 互为佐证）",
+      "role": "authoritative-mirror",
+      "check": "github-releases",
+      "http.status": 200,
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "result": "reachable-but-empty",
+      "content.check": "正文里找不到 \"tag_name\"：正文里至少一个带 tag_name 的发布条目——通道在，内容不在，不能算取到",
+      "at": "2026-12-22T15:01:53Z"
+    },
+    {
+      "id": "control-fabric-maven",
+      "url": "https://maven.fabricmc.net/net/fabricmc/fabric-loader/maven-metadata.xml",
+      "expect": "对照：这条通说明网络本身是通的",
+      "role": "control",
+      "check": "maven-metadata",
+      "result": "unreachable",
+      "error": "TimeoutError: The read operation timed out",
+      "at": "2026-12-22T15:02:02Z"
+    }
+  ],
+  "verdict": "unreachable",
+  "verdict.basis": "没有一条官方通道取到内容（见 channels 逐条的 result）；其中 github-releases 是 200 但正文里没有可用行（通道在、内容不在）；对照通道 unreachable —— 网络本身也不稳，先查网络再谈通道",
+  "needed": {
+    "keys": [
+      "line",
+      "minecraftVersion"
+    ],
+    "must.cover": [
+      "20.2",
+      "20.4",
+      "20.6",
+      "21.0",
+      "21.1",
+      "47.1"
+    ],
+    "assertions": [
+      "mapped > 0：至少一条 line→minecraftVersion 是从发布物里读出来的，不是按编号顺推的",
+      "每条都带 source.url 与 source.sha256：没有指纹的行不进表"
+    ]
+  },
+  "selfProof": {
+    "file.name": "neoforge-lines-<sha8>.tsv（<sha8> = 内容 sha256 的前 8 位，内容寻址，不用「最新版」）",
+    "manifest": [
+      "sha256：表内容（未压缩）的 SHA-256，与文件名那 8 位同源",
+      "source.url：哪一条通道（必须出现在本台账 channels 里且 result=reachable）",
+      "source.http.status / source.bytes / source.fetched.at：取件当时的事实",
+      "source.upstream.sha256：被读的那份发布物（metadata 或 installer）字节的 sha256",
+      "generator / generator.sha256：谁生成的、那份字节的指纹",
+      "rows / rows.mapped：总行数与其中真正读到 inheritsFrom 的行数（两者都要 >0）"
+    ],
+    "before.read": "读表前核 sha256 与 manifest；不符按 XV_TABLE_FINGERPRINT_MISMATCH 拒，条目缺 provenance 按 XV_TABLE_REJECTED 拒——与 libs/maps 的表同一口径",
+    "how.to.fill": [
+      "1. 探通 maven-metadata → 拿到版本清单",
+      "2. 对每个要收的线，取该线下的最高版本 installer jar",
+      "3. 读 jar 内 version.json#inheritsFrom → 那一行 line→minecraftVersion 才算读到",
+      "4. 记 installer 的 sha256 与 fetched.at，写进 manifest",
+      "5. 重跑本脚本：可达时它会把 carried 的 basis 换成 sourced: 并退出码 2 提醒补表"
+    ]
+  },
+  "carried": [
+    {
+      "source": "libs/version-tables/profiles/1.21.1.json",
+      "loader": "neoforge",
+      "line": "20.2",
+      "minecraftVersion": "1.20.2",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "src/main/resources/dev/unimute/version/profiles/1.20.1.json",
+      "loader": "neoforge",
+      "line": "20.2",
+      "minecraftVersion": "1.20.2",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "libs/version-tables/profiles/1.21.1.json",
+      "loader": "neoforge",
+      "line": "20.4",
+      "minecraftVersion": "1.20.4",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "src/main/resources/dev/unimute/version/profiles/1.20.1.json",
+      "loader": "neoforge",
+      "line": "20.4",
+      "minecraftVersion": "1.20.4",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "libs/version-tables/profiles/1.21.1.json",
+      "loader": "neoforge",
+      "line": "20.6",
+      "minecraftVersion": "1.20.6",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "src/main/resources/dev/unimute/version/profiles/1.20.1.json",
+      "loader": "neoforge",
+      "line": "20.6",
+      "minecraftVersion": "1.20.6",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "libs/version-tables/profiles/1.21.1.json",
+      "loader": "neoforge",
+      "line": "21.0",
+      "minecraftVersion": "1.21",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "src/main/resources/dev/unimute/version/profiles/1.20.1.json",
+      "loader": "neoforge",
+      "line": "21.0",
+      "minecraftVersion": "1.21",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "libs/version-tables/profiles/1.21.1.json",
+      "loader": "neoforge",
+      "line": "21.1",
+      "minecraftVersion": "1.21.1",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "src/main/resources/dev/unimute/version/profiles/1.20.1.json",
+      "loader": "neoforge",
+      "line": "21.1",
+      "minecraftVersion": "1.21.1",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "libs/version-tables/profiles/1.21.1.json",
+      "loader": "neoforge",
+      "line": "47.1",
+      "minecraftVersion": "1.20.1",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    },
+    {
+      "source": "src/main/resources/dev/unimute/version/profiles/1.20.1.json",
+      "loader": "neoforge",
+      "line": "47.1",
+      "minecraftVersion": "1.20.1",
+      "basis": "unverified:官方通道本次没有取到内容（见 channels 逐条），这一行在档案里但没有可复算的来源；按「无来源」如实记录，不声称它是核对过的——补来源的唯一办法是探通官方通道后重跑本脚本"
+    }
+  ],
+  "carried.rule": "由本脚本从 profiles/*.json 现数，**不手写**；basis 只能是 `sourced:<channels[].url>#sha256=<hex>`（要求该通道本次 result=reachable）或 `unverified:<一句原因>`",
+  "carried.summary": {
+    "rows": 12,
+    "sourced": 0,
+    "unverified": 12
+  },
+  "loader-versions.rows": 0
+}

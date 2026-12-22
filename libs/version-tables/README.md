@@ -130,6 +130,79 @@ python tools/version-table/verify-symbols.py --table libs/version-tables/<表>.t
 没有 Forge 发布物的版本（例如 1.13、1.17、1.20.5）在表里是 `forge: null` 加一句原因——
 「Forge 没发布过」与「我们没查」是两件事，表里分开写。
 
+### 取不到时的证据：`reachability/neoforge.json`
+
+「NeoForge 那一档取不到」不再是几段文字，而是一份可复算的台账
+（`python tools/version-table/probe-neoforge.py` 生成，**不许手写**）：
+
+- **缺哪张表**：`needed` 段写明要哪些键、要覆盖哪些线；
+- **从哪能拿到**：`channels` 逐条列官方通道，每条带 URL、期望的内容、本次的 `result`、
+  HTTP 状态或错误原文、探测时间。`result` 有四档，不许折成一个布尔：`reachable` /
+  `reachable-but-empty`（200 但正文里一条可用行都没有）/ `unreachable` / `not-probed`（依赖通道不可达，
+  无从构造 URL）。还有一条 `role=control` 的对照通道（fabric maven）：它通而官方通道不通，
+  才说明是这几个域名取不到，而不是这台机器没网；
+- **拿到后怎么自证**：`selfProof` 段给出文件名形态（内容寻址）、manifest 必填字段
+  （sha256 / source.url / 取件时间 / 上游字节 sha256 / generator）、读前校验口径
+  （不符按 `XV_TABLE_FINGERPRINT_MISMATCH`、缺 provenance 按 `XV_TABLE_REJECTED`）；
+- **档案里现存的数字**：`carried` 段由脚本从所有版本档案现数，每条只能写
+  `sourced:<通道 url>#sha256=<hex>`（要求该通道本次 `reachable`）或 `unverified:<一句原因>`。
+
+`NeoForgeCorrespondenceProvenanceTest` 把它钉成判据：`verdict` 必须能从 `channels` 重算；
+档案里每一行 neoforge 编号都要在 `carried` 里有一格（反方向也查）；`verdict` 不是 `reachable` 时
+`loader-versions.json` 一条 neoforge 行都不许有。**补一个数字就必须同时给出通道和它当时的回应。**
+
+## 跨版本差异怎么处理：`crossversion/`
+
+换一个版本会遇到哪几种变化、按**用途**分类之后各自怎么处理——这是数据，不是代码
+（`libs/version-tables/crossversion/taxonomy.json`）：
+
+- **三种东西分开放**：`purposes`（用途类别）、`modes`（变化模式：同名同形 / 挪包 / 换名 / 签名变了 /
+  一类拆多 / 没了 / 判不了）、`policy`（每一对 `(用途, 模式)` 的结局）。结局只有四条：
+  `carry`（沿用）、`evidence`（按证据映射，每处落一行证据）、`signed`（要签字行）、`refuse`（不放行）。
+- **查表顺序先具体后通配**：`(用途, 模式)` 没有再查 `(*, 模式)`；都没有就是 `resolution.default`，
+  而默认结局写死是 **refuse**——没想过的事不许发生。
+- **每一项都要说出凭什么**：每个用途、每个模式都带 `provenance`（指向本仓哪条规矩或哪个类），
+  没有信号可判的用途必须写 `why.no-signal`。没有信号的用途不许只写个名字。
+- **决策行与版本无关**：键只有 `purpose` / `mode` / `outcome` / `reason`。版本只出现在映射行的
+  「适用版本区间」里——1.20.1 上成立的「同一个包里的类不会拆开」在 26.x 上不成立，把这种经验写进键，
+  等于用一个版本的经验回答所有版本。
+
+清单 `crossversion/manifest.json` 记每份字节的 sha256（**未压缩内容**的指纹），由
+`python tools/version-table/crossversion-manifest.py` 生成，`--check` 可核对是否过期。
+`CrossVersionTaxonomyTest` 把它钉成判据：指纹对不上、默认结局不是拒绝、某个模式没有任何决策行、
+用途没有信号又不说为什么、决策行的键里混进版本号——任何一条都红。
+
+### 映射行：`<版本>-purpose-maps-<sha8>.tsv.gz`
+
+每行六列：`用途类别 / 上游名 / 中间名 / 官方名 / 适用版本区间 / 来源`。上游名、中间名、官方名分别是哪个
+命名空间**由数据自己回答**——文件第二行是列声明 `# upstream=mojmap middle=intermediary official=official`，
+读侧（`PurposeMaps`）按这一行绑定，**不是按列位猜**；声明缺失或与本层期望不一致就拒。三列换位不报错，
+它只会让每条查询查的是隔壁那一列的名字，报表上全是「目标不存在」——这个仓库因为这件事已经错过一次。
+
+生成：`python tools/version-table/purpose-maps.py --version 1.20.1 --tiny libs/maps/official-mojmap-intermediary-*.tiny`。
+分类规则只有一份——就是决策表里的 `purposes[].signals`；没有信号命中的落 `unclassified`（显式一桶）。
+生成器写完先断言再落盘：`rows > 0`、`mapped > 0`、`intermediary`（`class_` 形态）计数 > 0、
+`official > 0`。任一条为零就不写表，因为**方向反了的表会全 identity 假绿**：每一行上下游同名，
+查什么都能查到，报表上每一条都是「已映射」。
+
+读法与查询：`dev.unimute.preflight.host.PurposeMaps`。它一次读两件东西（决策表与映射行），
+逐份核指纹（表与它的 `.properties` 自述各核一次；不符按 `MAPPING_TABLE_SHA_MISMATCH`、缺登记按
+`MAPPING_TABLE_UNPINNED`、清单缺席按 `MAPPING_TABLE_ABSENT`；目录里有表没进清单也是 `UNPINNED`；
+行不成形/列声明缺失/清单代次不对另用 `MalformedDataException`，不借「指纹不符」这个码撒谎），
+然后回答两类问题：
+
+- `find(版本, 用途, 名字)` → `Single` / `Ambiguous`（两行以上都成立，不挑）/ `Unproven`（区间判不了，
+  不等于没有）/ `Missing`（reason 会区分「这一版没有表」与「这一版的表里没有这个符号」）；
+- `decide(用途, 模式)` → 决策表给出的结局与理由；用途或模式不在表里时直接**拒绝**（fail-closed）。
+
+2026-12-22 首次生成的覆盖率（1.20.1，7423 行）：`client-render` 1099、`client-hook` 674、
+`registry-site` 24、`unclassified` 5626。**unclassified 占 75.8%**——这是当前的实测读数，
+不是「其余都算普通」：信号只覆盖了包前缀能判的那几类，事件与注入目标是制品上的注解，不在类的属性里。
+
+`unclassified` 这一桶**不吃通配**：决策表里有它自己的 `moved → signed` 一行。理由是「连它是什么用途都
+说不清时，自动改名落在哪个面（渲染 / 注册 / 事件）也不知道」，要放开就先把这个符号分进某个用途。
+这条是这条数据里唯一一处「按桶」的例外，写在这儿是为了防止有人以后觉得它多余。
+
 ## 存储形态
 
 - 表存成 `.tsv.gz`：全长构建那一次 53 张表从 768MB 降到 **53.9MB**（一张 21.6MB 的表解压 0.075 秒；随仓的只有 3 张）。文件名与 `sha256` 始终是
