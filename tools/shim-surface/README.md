@@ -78,3 +78,50 @@ shim.surface missing=1601 referenced=245 extra=252 gaps=1059 unassigned=98 table
    后者尤其坏，因为 `null` 在上游语义里明确表示「注入没在跑」。
 4. **基线只在「逐项对得上」之后才动**：写清每个计数的增减由谁带来（旧表与新表按成员键做差集，
    按 owner 归组），对不上不改基线。
+
+## `pretend-success.py`：「返回默认值假装成功」的候选表（问题表 P3）
+
+`hidden_audit.py` 的形态 2（`stub-return` / `stub-empty-collection`）判的是**我们自己的源码形态**，
+两条判据把它和真正危险的那批挡开了：带 `@Override` 的直接跳过，`Optional` 返回值也跳过——
+而垫片里「返回假值假装成功」九成带 `@Override`。它也没有上游证据：`ChunkRenderTypeSet.None#contains`
+返回 `false` 是上游语义，`ForgeRegistry#isLocked` 返回 `false` 是没实现，两者在源码上长得一模一样。
+
+`pretend-success.py` 就是补这一格的三条判据：
+
+1. **我们的方法体**：整段方法体只有一条 `return <默认值>;`（`null` / `false` / `true` / `0` /
+   `-1` / `""` / `Optional.empty()` / `List.of()` / `Map.of()` / `Set.of()` / `Collections.empty*()` /
+   `new ArrayList<>()` 一族）。方法体里出现第二句（判断、日志、记账）就不算——那已经有形了。
+2. **上游的方法体**：从 `upstream-src.manifest` 点名的上游 jar 里读同名同参数个数方法的 `Code`
+   属性，按字节码判 `constant`（整段只有压常量 + 返回）还是 `computed`（有调用/字段/新建/分支/
+   数组/算术）。**我们常量 + 上游 `computed`** 才是候选。
+3. **引用面**：`--refs` 读语料扫描表，被真实制品调用过的排最前（`REAL-RISK`）。
+
+档位（`bucket`）只由证据决定，不设「必须为 0」的闸门：
+
+| bucket | 含义 | 该怎么处置 |
+| --- | --- | --- |
+| `REAL-RISK` | 上游算过 + 语料里有制品调用 | 先补，补不了记缺口 |
+| `CANDIDATE` | 上游算过、语料没调用 | 人读一遍，别批量改 |
+| `SEMANTIC-CONSTANT` | 上游自己也是常量 | 不是缺口（这是**证据**，不是安慰） |
+| `NOT-UPSTREAM` | 上游没有这个方法 | 我们自造的 API，恒值可疑 |
+| `UNVERIFIED` | 上游 jar 缺件 / 类读不动 / 同名多义 | **不猜**：查不到不等于不存在 |
+
+人工裁定写 `libs/shim-surface/pretend-success-marks.tsv`（`class<TAB>member<TAB>disposition<TAB>reason`），
+重生成时叠加；指向已消失候选的 marks 行会以 `unused mark` 打出来。
+
+本机复跑（2026-12-22，`D:/Minecraft/meta/libraries` 为上游根，fabric-api 从 `~/.capy/work/upstream-src` 回落）：
+
+```bash
+python tools/shim-surface/pretend-success.py --self-test
+python tools/shim-surface/pretend-success.py --repo . \
+    --upstream-root D:/Minecraft/meta/libraries \
+    --refs ~/.capy/work/corpus-scan \
+    --out libs/shim-surface/pretend-success-candidates.tsv
+```
+
+实测读数：`candidates=56 real-risk=0 candidate=16 semantic-constant=16 unverified=24`。
+`unverified` 的 21 条全部来自 `net.fabricmc:fabric-loader:0.15.11` 与 `org.apache.ant:ant` 两件上游 jar
+本机缺失（下载超时），另有 3 条同名多义——这两类都**没并进「不是缺陷」**。
+
+**边界**：本工具只看**一条 return**的方法体。多分支但每条都返回常量的方法它不抓（`hidden_audit`
+形态 2 的「末尾无条件返回」那一档管那种）；它也不判语义——`CANDIDATE` 是候选，不是结论。

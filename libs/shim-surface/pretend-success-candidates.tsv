@@ -1,0 +1,62 @@
+# pretend-success candidate table; produced by tools/shim-surface/pretend-success.py 1.0.0
+# judgements: ours-body-is-single-default-return,upstream-code-computed-vs-constant,corpus-refs-owner
+# inputs: upstream=31 jars sha256=8fe75447469ea936 | refs=refs.absent
+# columns: bucket	class	member	our.body	our.line	override	refs	upstream	upstream.match	upstream.body	disposition	reason
+# bucket: REAL-RISK(上游算过、语料调用过) | CANDIDATE(上游算过、语料没调用) | NOT-UPSTREAM(上游没有这个方法) | SEMANTIC-CONSTANT(上游自己也是常量) | UNVERIFIED(读不出/多义)
+# upstream jars absent: org.apache.ant:ant:1.10.13, net.fabricmc:fabric-loader:0.15.11
+CANDIDATE	net.minecraftforge.client.ChunkRenderTypeSet.None	None#asList	List.of()	206	True	0	computed	name+arity	1 条同名同参数个数：()Ljava/util/List;	unreviewed	
+CANDIDATE	net.minecraftforge.common.crafting.CompoundIngredient	CompoundIngredient#isSimple	false	64	True	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
+CANDIDATE	net.minecraftforge.data.loading.DatagenModLoader	DatagenModLoader#isRunningDataGen	false	47	False	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
+CANDIDATE	net.minecraftforge.eventbus.ListenerList.ListenerListInst	ListenerListInst#shouldRebuild	false	134	False	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
+CANDIDATE	net.minecraftforge.fml.ModLoader	ModLoader#isDataGenRunning	false	64	False	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
+CANDIDATE	net.minecraftforge.fml.ModLoader	ModLoader#isLoadingStateValid	true	59	False	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
+CANDIDATE	net.minecraftforge.fml.loading.FMLLoader	FMLLoader#isProduction	true	72	False	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
+CANDIDATE	net.minecraftforge.fml.loading.LoadingModList	LoadingModList#getErrors	List.of()	92	False	0	computed	name+arity	1 条同名同参数个数：()Ljava/util/List;	unreviewed	
+CANDIDATE	net.minecraftforge.registries.ForgeRegistry	ForgeRegistry#isLocked	false	764	True	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
+CANDIDATE	org.apache.logging.log4j.core.config.LoggerConfig	LoggerConfig#requiresLocation	false	65	True	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
+CANDIDATE	org.apache.logging.log4j.message.StringFormattedMessage	StringFormattedMessage#getThrowable	null	64	True	0	computed	name+arity	1 条同名同参数个数：()Ljava/lang/Throwable;	unreviewed	
+CANDIDATE	org.spongepowered.asm.mixin.MixinEnvironment	MixinEnvironment#getToken	null	90	True	0	computed	name+arity	1 条同名同参数个数：(Ljava/lang/String;)Ljava/lang/Integer;	unreviewed	
+CANDIDATE	org.spongepowered.asm.mixin.injection.struct.InjectionInfo	InjectionInfo#getSlice	null	88	True	0	computed	name+arity	1 条同名同参数个数：(Ljava/lang/String;)Lorg/spongepowered/asm/mixin/injection/code/MethodSlice;	unreviewed	
+CANDIDATE	org.spongepowered.asm.mixin.injection.struct.MemberInfo	MemberInfo#next	null	121	True	0	computed	name+arity	1 条同名同参数个数：()Lorg/spongepowered/asm/mixin/injection/selectors/ITargetSelector;	unreviewed	
+CANDIDATE	org.spongepowered.asm.mixin.struct.AnnotatedMethodInfo	AnnotatedMethodInfo#getSelectorAnnotation	null	82	True	0	computed	name+arity	1 条同名同参数个数：()Lorg/spongepowered/asm/util/asm/IAnnotationHandle;	unreviewed	
+CANDIDATE	org.spongepowered.asm.mixin.struct.AnnotatedMethodInfo	AnnotatedMethodInfo#getSelectorCoordinate	null	88	True	0	computed	name+arity	1 条同名同参数个数：(Z)Ljava/lang/String;	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.client.ChunkRenderTypeSet.All	All#isEmpty	false	223	True	0	constant	name+arity	1 条同名同参数个数：()Z	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.client.ChunkRenderTypeSet.None	None#contains	false	196	True	0	constant	name+arity	1 条同名同参数个数：(Lnet/minecraft/client/renderer/RenderType;)Z	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.client.ChunkRenderTypeSet.None	None#isEmpty	true	191	True	0	constant	name+arity	1 条同名同参数个数：()Z	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.client.model.generators.ModelBuilder	ModelBuilder#exists	true	139	False	0	constant	name+arity	1 条同名同参数个数：()Z	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.fml.InterModComms.QueueFilteringSpliterator	QueueFilteringSpliterator#trySplit	null	147	True	0	constant	name+arity	1 条同名同参数个数：()Ljava/util/Spliterator;	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.fml.loading.FMLLoader	FMLLoader#isSecureJarEnabled	true	77	False	0	constant	name+arity	1 条同名同参数个数：()Z	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.items.ItemStackHandler	ItemStackHandler#isItemValid	true	169	True	0	constant	name+arity	1 条同名同参数个数：(ILnet/minecraft/world/item/ItemStack;)Z	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.items.wrapper.EmptyHandler	EmptyHandler#getSlotLimit	0	65	True	0	constant	name+arity	1 条同名同参数个数：(I)I	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.items.wrapper.EmptyHandler	EmptyHandler#getSlots	0	35	True	0	constant	name+arity	1 条同名同参数个数：()I	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.items.wrapper.EmptyHandler	EmptyHandler#isItemValid	false	71	True	0	constant	name+arity	1 条同名同参数个数：(ILnet/minecraft/world/item/ItemStack;)Z	unreviewed	
+SEMANTIC-CONSTANT	net.minecraftforge.items.wrapper.EntityEquipmentInvWrapper	EntityEquipmentInvWrapper#isItemValid	true	191	True	0	constant	name+arity	1 条同名同参数个数：(ILnet/minecraft/world/item/ItemStack;)Z	unreviewed	
+SEMANTIC-CONSTANT	org.apache.logging.log4j.message.SimpleMessage	SimpleMessage#getThrowable	null	95	True	0	constant	name+arity	1 条同名同参数个数：()Ljava/lang/Throwable;	unreviewed	
+SEMANTIC-CONSTANT	org.spongepowered.asm.mixin.injection.selectors.ElementNode	ElementNode#getField	null	48	False	0	constant	name+arity	1 条同名同参数个数：()Lorg/objectweb/asm/tree/FieldNode;	unreviewed	
+SEMANTIC-CONSTANT	org.spongepowered.asm.mixin.injection.selectors.ElementNode	ElementNode#getInsn	null	52	False	0	constant	name+arity	1 条同名同参数个数：()Lorg/objectweb/asm/tree/AbstractInsnNode;	unreviewed	
+SEMANTIC-CONSTANT	org.spongepowered.asm.mixin.injection.selectors.ElementNode	ElementNode#getMethod	null	44	False	0	constant	name+arity	1 条同名同参数个数：()Lorg/objectweb/asm/tree/MethodNode;	unreviewed	
+SEMANTIC-CONSTANT	org.spongepowered.asm.mixin.struct.AnnotatedMethodInfo	AnnotatedMethodInfo#getParent	null	50	True	0	constant	name+arity	1 条同名同参数个数：()Lorg/spongepowered/asm/mixin/injection/selectors/ISelectorContext;	unreviewed	
+UNVERIFIED	net.fabricmc.loader.api.FabricLoader.Instance	Instance#isDevelopmentEnvironment	false	212	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	net.fabricmc.loader.api.metadata.version.VersionComparisonOperator	VersionComparisonOperator#maxVersion	null	177	False	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	net.fabricmc.loader.api.metadata.version.VersionComparisonOperator	VersionComparisonOperator#minVersion	null	173	False	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	net.minecraftforge.client.ClientCommandSourceStack	ClientCommandSourceStack#method_9211	null	136	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
+UNVERIFIED	net.minecraftforge.client.ClientCommandSourceStack	ClientCommandSourceStack#method_9225	null	130	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
+UNVERIFIED	net.minecraftforge.common.crafting.DifferenceIngredient	DifferenceIngredient#method_8103	false	111	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
+UNVERIFIED	net.minecraftforge.common.crafting.IntersectionIngredient	IntersectionIngredient#method_8103	false	125	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
+UNVERIFIED	net.minecraftforge.fml.ModWorkManager.Driven	Driven#selfDriven	true	144	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	net.minecraftforge.items.wrapper.RecipeWrapper	RecipeWrapper#method_5443	false	117	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
+UNVERIFIED	net.minecraftforge.items.wrapper.RecipeWrapper	RecipeWrapper#method_5444	0	107	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
+UNVERIFIED	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#contains	false	484	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#isBound	false	496	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#isEmpty	true	474	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#size	0	479	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	org.apache.logging.log4j.LogManager	LogManager#exists	true	173	False	0	ambiguous	name-only	上游同名 1 条、参数个数都对不上	unreviewed	
+UNVERIFIED	org.apache.logging.log4j.LogManager	LogManager#isShutdown	false	183	False	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
+UNVERIFIED	org.spongepowered.asm.obfuscation.mapping.common.MappingField	MappingField#getSuper	null	70	True	0	ambiguous	name+arity	上游 2 条同名同参数个数、形态不一（computed,constant）	unreviewed	
+UNVERIFIED	org.spongepowered.asm.obfuscation.mapping.common.MappingMethod	MappingMethod#getSuper	null	74	True	0	ambiguous	name+arity	上游 2 条同名同参数个数、形态不一（computed,constant）	unreviewed	
+UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getAuditTrail	null	179	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getMaxCompatibilityLevel	null	237	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getMinCompatibilityLevel	null	232	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getPlatformAgents	List.of()	185	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#isValid	true	93	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService.HostTransformerProvider	HostTransformerProvider#getDelegatedTransformers	List.of()	330	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
