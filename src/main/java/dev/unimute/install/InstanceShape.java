@@ -114,9 +114,23 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
             evidence.add("target chosen by --version-id=" + forced);
             return forced;
         }
+        // 我们自己落的那份 `1.20.1-unimute` **不是候选**：它是产物，不是用户的版本基线。
+        // 不排除它的话，「官方实例装过一次再装」必然出现两个 1.20.1 族目录 → 判 AMBIGUOUS，
+        // 于是官方实例上的 --reinstall 永远走不通（D-34）。
+        List<String> userVersions = new ArrayList<>();
+        for (String id : ids) {
+            if (!InstallTransaction.VERSION_ID.equals(id)) {
+                userVersions.add(id);
+            }
+        }
+        if (userVersions.isEmpty()) {
+            throw new InstallRefusal(InstallCodes.INSTALL_VERSION_ABSENT,
+                    "versions/ 下只有我们自己的安装目录（" + InstallTransaction.VERSION_ID
+                            + "），没有用户的版本基线可作目标；请先确认实例里有一个 1.20.1 版本目录");
+        }
         List<String> vanilla = new ArrayList<>();
         List<String> twentyOhOne = new ArrayList<>();
-        for (String id : ids) {
+        for (String id : userVersions) {
             JsonNode json = readParent(root, id);
             if ("1.20.1".equals(id) && json.path("inheritsFrom").asText("").isEmpty()) {
                 vanilla.add(id);
