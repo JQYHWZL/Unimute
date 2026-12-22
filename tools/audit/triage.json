@@ -460,10 +460,10 @@
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java|LoadOutcomeModel#countsLineUnavailable",
-   "disposition": "needs-wiring",
+   "disposition": "wired",
    "owner": "L5",
    "place": "src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java:196",
-   "action": "同一条 UI 路径"
+   "action": "有产品消费：ModsScreen.java:1059 `orElseGet(LoadOutcomeModel::countsLineUnavailable)`——方法引用，不是 `name(` 形态"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java|LoadOutcomeModel#displayLines",

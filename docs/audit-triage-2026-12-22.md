@@ -19,11 +19,11 @@
 
 | 档 | 条数 | 判法 |
 | --- | --- | --- |
-| **真缺陷** | **84** | 判据/数据算得出来，产品里 0 消费点；或码登记了从没有产出点；或同一事实两处实现且没有等价断言 |
-| **审计误报** | **38** | 消费方在扫描器的视野外（表驱动、垫片由模组字节码消费、Gradle/脚本路径、测试辅助、已消失），或扫描器的「无留痕」词表没认这里的记账函数 |
+| **真缺陷** | **83** | 判据/数据算得出来，产品里 0 消费点；或码登记了从没有产出点；或同一事实两处实现且没有等价断言 |
+| **审计误报** | **39** | 消费方在扫描器的视野外（表驱动、垫片由模组字节码消费、Gradle/脚本路径、测试辅助、已消失），或扫描器的「无留痕」词表没认这里的记账函数 |
 | **环境红** | **0** | 本批全部来自源码静态审计，不依赖语料/`client.jar`/编译产物；**没有一条是因为缺输入才红** |
 
-**两个计数脚注**：84 条真缺陷里，1 条在本树**已修**（`CrossModPatch#refusedClaims`，`InjectionEngine.java:2988` 有调用点），
+**两个计数脚注**：83 条真缺陷里，1 条在本树**已修**（`CrossModPatch#refusedClaims`，`InjectionEngine.java:2988` 有调用点），
 待办实为 83 条；122 行里 1 条是**幽灵**（`PhaseTimings#FLAG`，当前树 fresh audit 无此键，按误报记），
 所以本树仍成立的共 121 条。
 
@@ -31,7 +31,7 @@
 另外那批基线失败（`P12` 临时 git 夹具缺身份 8 条、`P13` 链断链 2 条、`P15` 缺语料/client.jar 28 条），
 不在这一批。
 
-### 真缺陷的六种形态（84 条）
+### 真缺陷的六种形态（83 条）
 
 | 形态 | 例子 |
 | --- | --- |
@@ -45,7 +45,7 @@
 派活归属见每行的 `owner` 栏（按 AGENTS 的文件归属表）。**最容易先做的**是「码没产出点」那 6 条与
 `GapLedger#reportDetails`——它们直接决定报表敢不敢说「通过了」。
 
-### 审计误报的六种原因（38 条）
+### 审计误报的六种原因（39 条）
 
 | 原因 | 例子 | 判据缺口 |
 | --- | --- | --- |
@@ -54,7 +54,7 @@
 | 垫片公开面由模组字节码消费 | `ForgeConfig` 10 个配置字段、`ModelBuilder#customLoader`、`InjectorData#coerceReturnType` | 已按 AGENTS 立了垫片豁免；这批是它在 write-only 栏的投影 |
 | 接口 default / 模板默认值 | `LaunchServices.Service#transformers` | `stub-empty-collection` 不看「接口 default + 实现覆写」 |
 | 书面裁定的恒值答案 | `ForgeLineIdentity#isNeoForge`（类注释：只答 Forge 线） | 恒值本身不是缺陷；要有办法登记「这是裁定值」 |
-| 方法引用/反射消费 | `HealthMonitor#isBlocked`/`#blockedReason`（`WatchdogHooks.java:82/84` 作为 `BooleanSupplier`/`Supplier` 交给看门狗） | 扫描器看不见 `::isBlocked` 与方法引用传参；仓内确实有人读，只是不以调用点的形式 |
+| 方法引用/反射消费 | `HealthMonitor#isBlocked`/`#blockedReason`（`WatchdogHooks.java:82/84`）、`LoadOutcomeModel#countsLineUnavailable`（`ModsScreen.java:1059`） | 扫描器看不见 `::name` 与方法引用传参（分词器把 `::` 拆成两个 `:`，判据从上线起失效；2026-12-22 已修并补样本）；仓内确实有人读，只是不以调用点的形式 |
 | 测试辅助 / 已消失 | `SrgMapping#resetForTest`、`MappingTables#resetForTest`、`PhaseTimings#FLAG`（新树上已无此条） | 前者名字即用途；后者是拿旧树数据比新树 |
 
 **这些都不改判据、不降阈值**：本批只写去向。要收紧 `registered-only`/`silent-skip` 的词表，
@@ -143,7 +143,6 @@
 | 真缺陷 | `TraceDiffer.java:33` | TraceDiffer#identical | test-only | 与 firstDivergence() 是同一事实的两份判据（identical ⇔ 分歧为空） | duplicate-delete | L5 |
 | 真缺陷 | `DependencyClosure.java:196` | DependencyClosure#levelLines | test-only | 层级扁平表（「日志与界面共用一个来源」）没人打印 | needs-wiring | L5 |
 | 真缺陷 | `LoadOutcomeModel.java:154` | LoadOutcomeModel#buttonLabel | test-only | 入口按钮文案没人用 → 数字进不了按钮（UI 缺这一格） | needs-wiring | L5 |
-| 真缺陷 | `LoadOutcomeModel.java:196` | LoadOutcomeModel#countsLineUnavailable | test-only | 同一条 UI 路径 | needs-wiring | L5 |
 | 真缺陷 | `LoadOutcomeModel.java:221` | LoadOutcomeModel#displayLines | test-only | 报告的折行文本没人渲染：玩家看不到「缺了什么」那一段 | needs-wiring | L5 |
 | 真缺陷 | `ModsButton.java:523` | ModsButton#geometryFor | test-only | 按钮几何判据没人用；实机「Mods 与 Multiplayer 同格」那次事故靠的就是这条判据 | needs-wiring | L5 |
 | 真缺陷 | `UpstreamPatchDemand.java:122` | Plan#demands | test-only | 「这一批要不要某个上游补丁」的判据没人查 | needs-wiring | L5 |
@@ -172,6 +171,7 @@
 | 审计误报 | `HealthMonitor.java:149` | HealthMonitor#blockedReason | test-only | WatchdogHooks.java:84 把 HealthMonitor::blockedReason 交给看门狗，Watchdog.java:541-543 打进 watchdog kill 依据行 | wired | L5 |
 | 审计误报 | `HealthMonitor.java:139` | HealthMonitor#isBlocked | test-only | 产品里有消费点：WatchdogHooks.java:82 把 HealthMonitor::isBlocked 作为 BooleanSupplier 反射交给看门狗，Watchdog.java:536 读取判定 | wired | L5 |
 | 审计误报 | `DisabledMods.java:247` | dev.unimute.host.arbitration.DisabledMods#restore | silent-skip | 每次跳过前打印 restore-skip + reason + detail，并有 skipped 计数 | judgment-fix | L5 |
+| 审计误报 | `LoadOutcomeModel.java:196` | LoadOutcomeModel#countsLineUnavailable | test-only | 有产品消费：ModsScreen.java:1059 `orElseGet(LoadOutcomeModel::countsLineUnavailable)`——方法引用，不是 `name(` 形态 | wired | L5 |
 | 审计误报 | `LaunchServices.java:57` | Service#transformers | stub-empty-collection | 接口 default 方法，上游同样是 default 实现（模板默认值形态），实现类各自覆写 | exemption | L5 |
 | 审计误报 | `PhaseTimings.java:` | PhaseTimings#FLAG | write-only-field | 当前树（4deb19383）上该条已不存在：fresh audit 无此键，打包数据取自旧树 | judgment-fix | L5 |
 | 审计误报 | `ModelBuilder.java:72` | ModelBuilder#customLoader | write-only-field | 垫片公开字段（上游 customLoader 字段），读它的是模组字节码；我们只赋值。缺的是字段背后的行为，那另记能力缺口——按 write-only 判死是误报 | exemption | L5 |
@@ -187,23 +187,6 @@
 | 审计误报 | `ForgeConfig.java:52` | Server#removeErroringEntities | write-only-field | ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报 | exemption | L5 |
 | 审计误报 | `ArbitrationArtifact.java:161` | ArbitrationArtifact#ofFile | test-only | javadoc 明写「镜像入口 + 同一输入同结论」并点名 ArbitrationArtifactMirrorTest 守着 | exemption | L6 |
 
-## 复查修正（本轮自查，6 条改判）
-
-第一版有三处把「javadoc 里的 `{@link}`/`{@code}`」当成了消费点（标识符索引没剥注释），另两处把
-「冻结清单里的**路径字符串**」当成调用。复查后用真实调用点逐个复核，全部改判：
-
-| 条目 | 第一版 | 改判 | 依据 |
-| --- | --- | --- | --- |
-| `NativePackage` | 误报·wired | 真缺陷·needs-wiring | `Refusals.java:950-954` 是 javadoc；真实读取只在 `NativePackageTest`/`TruncatedDescriptorRefusalTest` |
-| `ClassificationExport` | 误报·wired | 真缺陷·needs-wiring | `ClassificationCache.java:32` 是 `{@link}`；真实调用只在 `ClassificationSourcesTest` |
-| `HostClassBridge` | 误报·wired | 真缺陷·needs-wiring | `HostClassUnloadable.java:56` 是 `{@link}`；真实调用只在 `HostClassBridgeTest` |
-| `DecisionRecordValidator`（类级） | 误报·wired | 真缺陷·needs-wiring | `ContractFreezer.java:54` 是清单里的路径字符串；`validateIn/validateDirectory` 0 调用（原先类级与成员级自相矛盾） |
-| `EffectiveRecords`（类级） | 误报·wired | 真缺陷·needs-wiring | `ContractFreezer.java:38/52` 是 javadoc 与路径字符串 |
-| `HealthMonitor#isBlocked` / `#blockedReason` | 真缺陷·needs-wiring | 误报·wired | `WatchdogHooks.java:82/84` 用方法引用把两个读口交给看门狗，`Watchdog.java:536/541-543` 消费：看门狗是真的接上了 |
-
-另修一处依据写错：`RegistryKind#CREATIVE_MODE_TAB` 第一版说经 `whitelist()` 消费（该方法 0 调用），
-实际是 `RegistryBinder.java:110/141` 与 `RegistryCall.java:23` 走 `RegistryKind.byKey()` 查表。
-
 ## 与既有裁定的关系
 
 - `triage.json` 原有 24 条；本批 122 键里有 **14 条已在册**，去向与既有裁定一致（`needs-wiring` / `duplicate-delete`
@@ -215,7 +198,7 @@
 ## 边界（读这份表前必须知道）
 
 1. **只看消费点存不存在，不看语义对不对。** 「有人调」不等于调用方读懂了值。
-2. 反射 / 按名字装载 / 生成代码里的消费，静态索引看不见；本批 38 条误报里有一部分就是这类，
+2. 反射 / 按名字装载 / 生成代码里的消费，静态索引看不见；本批 39 条误报里有一部分就是这类，
    依据都写到具体行（表驱动、`valueOf`、字符串装载），没有一条仅凭「应该有人用」。
 3. 122 条里没有一条需要真语料或真客户端，所以「环境红」为 0；**这不代表真制品矩阵已经跑过**。
 4. 本批**未跑构建**（用户口径：不起 Java，统一由主导者派 CI）。改动只有 `tools/audit/triage.json` 与本文档。
