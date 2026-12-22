@@ -415,6 +415,9 @@ public final class MemberAnnotations {
                         ? item
                         : new MixinClassReader.Unmapped(item.declaration(), item.location(), item.reason() + evidence));
             }
+            // 必须走 8 元件构造：`priority` 是 `@Mixin(priority=N)` 的那一格，7 参便捷构造会把它折成
+            // OptionalInt.empty()（见 MixinClassReader:186-197），而三个转换器只消费 enrichment.declared()，
+            // 于是优先级在多件模组打同一目标时静默丢失、顺序回落配置缺省（D-27）。
             return new MixinClassReader.Declared(
                     declared.className(),
                     declared.targetClasses(),
@@ -422,7 +425,8 @@ public final class MemberAnnotations {
                     List.copyOf(enriched),
                     declared.ignoredAnnotations(),
                     declared.optional(),
-                    declared.side());
+                    declared.side(),
+                    declared.priority());
         }
     }
 
