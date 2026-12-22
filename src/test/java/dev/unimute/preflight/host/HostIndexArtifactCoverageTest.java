@@ -32,7 +32,7 @@ class HostIndexArtifactCoverageTest {
     @Test
     void anArtifactThatMergedEveryDeclaredLibraryCanClaimComplete(@TempDir Path dir) throws IOException {
         Path indexJar = indexJar(dir.resolve("index.jar"), "com/example/Host");
-        HostIndexJarBuilder.writeLibraryInventory(indexJar, 3, 3);
+        HostIndexProvenance.writeLibraryInventory(indexJar, 3, 3);
 
         JarInjectionTargetRegistry registry = registryOf(indexJar, dir.resolve("mod.jar"));
 
@@ -44,7 +44,7 @@ class HostIndexArtifactCoverageTest {
     @Test
     void anArtifactThatLostALibraryStaysIncomplete(@TempDir Path dir) throws IOException {
         Path indexJar = indexJar(dir.resolve("index.jar"), "com/example/Host");
-        HostIndexJarBuilder.writeLibraryInventory(indexJar, 3, 2);
+        HostIndexProvenance.writeLibraryInventory(indexJar, 3, 2);
 
         JarInjectionTargetRegistry registry = registryOf(indexJar, dir.resolve("mod.jar"));
 
@@ -71,16 +71,16 @@ class HostIndexArtifactCoverageTest {
         Path indexJar = indexJar(dir.resolve("index.jar"), "com/example/Host");
 
         assertThrows(IllegalArgumentException.class,
-                () -> HostIndexJarBuilder.writeLibraryInventory(indexJar, 2, 3),
+                () -> HostIndexProvenance.writeLibraryInventory(indexJar, 2, 3),
                 "并进来的比声明的还多：数不成立就不许写进产物");
-        assertEquals(1, HostIndexJarBuilder.provenanceState(indexJar) == HostIndexJarBuilder.ProvenanceState.PRESENT ? 1 : 0,
+        assertEquals(1, HostIndexProvenance.provenanceState(indexJar) == HostIndexJarBuilder.ProvenanceState.PRESENT ? 1 : 0,
                 "写失败不许把产物留在半改状态");
     }
 
     @Test
     void theVersionManifestAndTheArtifactMustAgreeBeforeAnyCompleteClaim(@TempDir Path dir) throws IOException {
         Path indexJar = indexJar(dir.resolve("index.jar"), "com/example/Host");
-        HostIndexJarBuilder.writeLibraryInventory(indexJar, 3, 3);
+        HostIndexProvenance.writeLibraryInventory(indexJar, 3, 3);
         Path modJar = modJar(dir.resolve("mod.jar"));
 
         JarInjectionTargetRegistry agreeing = withArtifacts(JarInjectionTargetRegistry.fromHostJar(

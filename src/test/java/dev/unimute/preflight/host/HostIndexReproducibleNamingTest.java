@@ -136,7 +136,7 @@ class HostIndexReproducibleNamingTest {
                 "固定名的字节必须与按内容寻址那份逐字节相同");
         assertEquals(
                 HostIndexJarBuilder.ProvenanceState.PRESENT,
-                HostIndexJarBuilder.provenanceState(alias),
+                HostIndexProvenance.provenanceState(alias),
                 "固定名副本必须自证得出处，否则消费方读到的是一份说不出是谁写的索引");
     }
 
@@ -152,7 +152,7 @@ class HostIndexReproducibleNamingTest {
         Path output = Files.createDirectories(directory.resolve("out"));
 
         generate(fixture, output);
-        Map<String, String> provenance = HostIndexJarBuilder.verifyProvenance(onlyJar(output));
+        Map<String, String> provenance = HostIndexProvenance.verifyProvenance(onlyJar(output));
 
         assertEquals("client.jar", provenance.get("source.jar"),
                 "来源 jar 名必须是真 client jar：" + provenance);
@@ -224,11 +224,11 @@ class HostIndexReproducibleNamingTest {
                 .filter(name -> name.startsWith("HostMemberProjection"))
                 .findFirst()
                 .orElseThrow());
-        HostIndexJarBuilder.writeProvenanceEntries(jar, Map.of("generator.class.sha256", digestOf(withoutOne)));
+        HostIndexProvenance.writeProvenanceEntries(jar, Map.of("generator.class.sha256", digestOf(withoutOne)));
 
         IllegalStateException refused = assertThrows(
                 IllegalStateException.class,
-                () -> HostIndexJarBuilder.verifyProvenance(jar),
+                () -> HostIndexProvenance.verifyProvenance(jar),
                 "指纹对不上的索引必须被拒：拿它当基准得出的结论会集体指向模组，而模组是对的");
         assertTrue(refused.getMessage().contains(HostIndexJarBuilder.generatorFingerprint()),
                 "拒绝理由里要给出期望值，读的人才能判断是索引过期还是我们的尺子变了：" + refused.getMessage());

@@ -64,7 +64,7 @@ class HostIndexSourceVersionRefusalTest {
 
         assertEquals(
                 HostIndexJarBuilder.ProvenanceState.FOREIGN,
-                HostIndexJarBuilder.provenanceState(foreign),
+                HostIndexProvenance.provenanceState(foreign),
                 "三态与拒绝判据必须是同一份：拒绝它却印 present，归因行就会替一份过期索引背书");
     }
 
@@ -78,9 +78,9 @@ class HostIndexSourceVersionRefusalTest {
     void indexWithoutItsSourceVersionIsReportedAsAbsentRatherThanPassingQuietly(@TempDir Path directory)
             throws IOException {
         Path stripped = rewriteSourceVersion(indexJar(directory), directory.resolve("no-version.jar"), null);
-        Map<String, String> properties = HostIndexJarBuilder.provenanceIfPresent(stripped).orElseThrow();
+        Map<String, String> properties = HostIndexProvenance.provenanceIfPresent(stripped).orElseThrow();
 
-        HostIndexJarBuilder.ProvenanceCheck versionAxis = HostIndexJarBuilder.provenanceChecks(properties).stream()
+        HostIndexJarBuilder.ProvenanceCheck versionAxis = HostIndexProvenance.provenanceChecks(properties).stream()
                 .filter(check -> check.dimension().equals(HostIndexJarBuilder.SOURCE_MINECRAFT_VERSION))
                 .findFirst()
                 .orElseThrow();
@@ -99,18 +99,17 @@ class HostIndexSourceVersionRefusalTest {
     /** 三条轴逐条印出来（自检入口读的就是这份清单）。 */
     @Test
     void checksListEveryAxisWithItsExpectedValue(@TempDir Path directory) throws IOException {
-        Map<String, String> properties = HostIndexJarBuilder
-                .provenanceIfPresent(indexJar(directory))
+        Map<String, String> properties = HostIndexProvenance.provenanceIfPresent(indexJar(directory))
                 .orElseThrow();
 
-        List<String> described = HostIndexJarBuilder.provenanceChecks(properties).stream()
+        List<String> described = HostIndexProvenance.provenanceChecks(properties).stream()
                 .map(HostIndexJarBuilder.ProvenanceCheck::describe)
                 .toList();
 
         assertEquals(3, described.size(), "格式 / 生成器指纹 / 来源版本，一条都不许少: " + described);
         assertTrue(described.get(0).startsWith("dimension=format state=match expected=" + HostIndexJarBuilder.INDEX_FORMAT),
                 "每一行都要带期望值，只印实际值等于让人自己猜标准: " + described);
-        assertTrue(HostIndexJarBuilder.provenanceChecks(properties).stream()
+        assertTrue(HostIndexProvenance.provenanceChecks(properties).stream()
                         .allMatch(HostIndexJarBuilder.ProvenanceCheck::ok),
                 "当前生成器产出的索引三条轴都该对得上: " + described);
     }

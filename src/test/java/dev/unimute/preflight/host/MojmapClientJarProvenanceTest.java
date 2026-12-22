@@ -64,7 +64,7 @@ class MojmapClientJarProvenanceTest {
 
         assertEquals(0, exit, "mojmap 投影必须正常产出（非零只该出现在参数错/输入缺/自证不成立）");
         Path jar = onlyJar(out);
-        Map<String, String> provenance = HostIndexJarBuilder.provenanceIfPresent(jar)
+        Map<String, String> provenance = HostIndexProvenance.provenanceIfPresent(jar)
                 .orElseThrow(() -> new IllegalStateException("产物里没有 provenance：" + jar.getFileName()));
 
         assertEquals("mojmap", provenance.get("namespace"), "产物自称的命名空间必须是 mojmap");
@@ -111,7 +111,7 @@ class MojmapClientJarProvenanceTest {
 
         IllegalStateException refused = assertThrows(
                 IllegalStateException.class,
-                () -> HostIndexJarBuilder.writeProvenanceEntries(bare, Map.of("mapping.table.sha256", "0".repeat(64))));
+                () -> HostIndexProvenance.writeProvenanceEntries(bare, Map.of("mapping.table.sha256", "0".repeat(64))));
         assertTrue(
                 refused.getMessage().contains("provenance"),
                 "拒绝的理由必须点明「这个 jar 没有 provenance」，而不是悄悄写进去一条没人能核的身份：" + refused.getMessage());

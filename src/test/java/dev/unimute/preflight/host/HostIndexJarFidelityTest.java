@@ -94,7 +94,7 @@ class HostIndexJarFidelityTest {
         assertEquals(first.sha256(), second.sha256(), "内容寻址下重跑的 sha 不许变");
         assertEquals(
                 "1",
-                HostIndexJarBuilder.verifyProvenance(second.jar()).get("source.interfaces"),
+                HostIndexProvenance.verifyProvenance(second.jar()).get("source.interfaces"),
                 "自证信息要能被消费方读回并核对");
     }
 

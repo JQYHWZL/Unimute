@@ -59,7 +59,7 @@ class SyntheticMemberIndexTest {
     @Test
     void theArtifactCountsItsSyntheticMembers(@TempDir Path directory) throws IOException {
         Path indexJar = indexJar(directory);
-        String recorded = HostIndexJarBuilder.verifyProvenance(indexJar).get("source.synthetic.members");
+        String recorded = HostIndexProvenance.verifyProvenance(indexJar).get("source.synthetic.members");
         assertEquals(
                 "2",
                 recorded,

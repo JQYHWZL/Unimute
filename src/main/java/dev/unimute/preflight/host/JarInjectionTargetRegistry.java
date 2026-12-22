@@ -608,7 +608,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     public JarInjectionTargetRegistry withShimList(Path distJar) throws IOException {
         Objects.requireNonNull(distJar, "发行件路径不得为空");
         return withShimClasses(
-                HostIndexJarBuilder.shimClassesOf(distJar), "shim-list:" + distJar.getFileName());
+                HostIndexProvenance.shimClassesOf(distJar), "shim-list:" + distJar.getFileName());
     }
 
     private JarInjectionTargetRegistry withShimFace(ShimSource face) {
@@ -809,11 +809,11 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     }
 
     private static ProvenanceState provenanceStateOf(Path jar) {
-        // 判据只有一份，在产出方那里（HostIndexJarBuilder.provenanceState）。本类只把它翻译成自己的枚举：
+        // 判据只有一份，在产出方那里（HostIndexProvenance.provenanceState）。本类只把它翻译成自己的枚举：
         // 两份判断并存时，「有清单但缺必填项」这一形态就会一边算 ABSENT、一边算 MISMATCH，
         // 而这两种标签在归因行里的意思相反——前者说「没有可核对的指纹」，后者说「自称过又对不上」。
         try {
-            return switch (HostIndexJarBuilder.provenanceState(jar)) {
+            return switch (HostIndexProvenance.provenanceState(jar)) {
                 case PRESENT -> ProvenanceState.PRESENT;
                 case ABSENT -> ProvenanceState.ABSENT;
                 case FOREIGN -> ProvenanceState.MISMATCH;
@@ -892,13 +892,13 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <p>核对的判据只有 {@link HostIndexJarBuilder#verifyProvenance} 一处，本方法不另写一份比较。
      */
     private static void requireVerifiedIndex(Path jar) throws IOException {
-        Optional<Map<String, String>> claimed = HostIndexJarBuilder.provenanceIfPresent(jar);
+        Optional<Map<String, String>> claimed = HostIndexProvenance.provenanceIfPresent(jar);
         // 「没有清单」不是放弃，而是这类建源本来就没有指纹可核对（原始客户端 jar），
         // 它由归因行里的 provenance=none 如实说出来。核对整段放进「有清单」那一支，
         // 「守卫 + return」在静态检查里与静默降级长得一样，读的人分不出两者。
         if (claimed.isPresent()) {
             try {
-                HostIndexJarBuilder.verifyProvenance(jar);
+                HostIndexProvenance.verifyProvenance(jar);
             } catch (IllegalStateException mismatch) {
                 throw new HostIndexProvenanceMismatch(indexMismatchRefusal(jar, claimed.get()), mismatch);
             }
@@ -920,12 +920,12 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         // 三条轴**逐条印**（对上印对上），不是只印不符的那条：拒绝行要让人一眼看出「该重建索引」
         // 还是「生成器变了」——只印坏的那一维，读的人无从排除另一种解释。
         List<String> axes = new java.util.ArrayList<>();
-        for (HostIndexJarBuilder.ProvenanceCheck check : HostIndexJarBuilder.provenanceChecks(claimed)) {
+        for (HostIndexJarBuilder.ProvenanceCheck check : HostIndexProvenance.provenanceChecks(claimed)) {
             axes.add(check.describe());
         }
         // 缺项与「值不一样」在读数里就能分开：缺项那一行印 actual=absent。必填项另有清单，
         // 逐项印出来是为了让重建索引的人知道这份产物是「哪一版的老格式」。
-        List<String> missing = HostIndexJarBuilder.missingProvenanceKeys(claimed);
+        List<String> missing = HostIndexProvenance.missingProvenanceKeys(claimed);
         if (!missing.isEmpty()) {
             axes.add("provenance 缺项 " + String.join(", ", missing));
         }
@@ -977,8 +977,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         // 来源维度：产物自带垫片类清单时，把这些类重标成 SHIM——它们的成员覆盖是 PARTIAL，
         // 「它没有成员 X」不许当结论。老格式产物没有这张表，读出来是空集合，行为与上一版逐字相同。
         HostClassIndex base = HostClassIndex.ofJar(jarPath)
-                .withShimClasses(HostIndexJarBuilder.shimClassesOf(jarPath))
-                .withVerifiedShimClasses(HostIndexJarBuilder.verifiedShimClassesOf(jarPath));
+                .withShimClasses(HostIndexProvenance.shimClassesOf(jarPath))
+                .withVerifiedShimClasses(HostIndexProvenance.verifiedShimClassesOf(jarPath));
         return installAliases(base, HostTypeAliases.ofJar(jarPath));
     }
 
@@ -1034,7 +1034,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             Path jarPath, Optional<LibraryInventory> declaredByVersionJson) throws IOException {
         requireVerifiedIndex(jarPath);
         AliasedIndex aliased = aliasedIndex(jarPath);
-        Optional<Map<String, String>> properties = HostIndexJarBuilder.provenanceIfPresent(jarPath);
+        Optional<Map<String, String>> properties = HostIndexProvenance.provenanceIfPresent(jarPath);
         Objects.requireNonNull(declaredByVersionJson, "版本清单（没有就传 Optional.empty）不得为空");
         Optional<LibraryInventory> libraries = properties.flatMap(JarInjectionTargetRegistry::declaredLibraries);
         boolean artifactMerged =
@@ -1069,7 +1069,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         provenanceStateOf(jarPath)));
         registry.aliasAudit = aliased.audit();
         // 产物自带清单就是它的垫片源声明：有就按它收，没有就交给调用方按本加载器自己的字节收（withOwnShimFace）。
-        return HostIndexJarBuilder.shimClassesOf(jarPath).isEmpty() ? registry : registry.withShimList(jarPath);
+        return HostIndexProvenance.shimClassesOf(jarPath).isEmpty() ? registry : registry.withShimList(jarPath);
     }
 
     /**

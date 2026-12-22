@@ -488,7 +488,7 @@ public final class HostIndexJarMain {
         int inventoryDeclared = counts == null ? librariesDeclared : counts.declared();
         int inventoryResolved = counts == null ? librariesDeclared : counts.resolved();
         java.util.Map<String, String> inventory = libraryInventoryPresent
-                ? HostIndexJarBuilder.libraryInventoryEntries(inventoryDeclared, inventoryResolved)
+                ? HostIndexProvenance.libraryInventoryEntries(inventoryDeclared, inventoryResolved)
                 : java.util.Map.of();
         java.util.Map<String, String> provenanceExtras = new java.util.LinkedHashMap<>(mappingIdentity);
         provenanceExtras.putAll(inventory);
@@ -506,11 +506,11 @@ public final class HostIndexJarMain {
                     srgToIntermediary, yarnAlias, shimJar);
             // 显式给了文件名时，名字由调用方决定、与内容寻址无关，所以这几步写在这里不会让名字失真；
             // 键值仍取自同一个产出方（sourceIdentityEntries / libraryInventoryEntries），不与按内容寻址那条路分叉。
-            HostIndexJarBuilder.writeProvenanceEntries(projection.jar(), mappingIdentity);
+            HostIndexProvenance.writeProvenanceEntries(projection.jar(), mappingIdentity);
             if (libraryInventoryPresent) {
-                HostIndexJarBuilder.writeLibraryInventory(projection.jar(), inventoryDeclared, inventoryResolved);
+                HostIndexProvenance.writeLibraryInventory(projection.jar(), inventoryDeclared, inventoryResolved);
             }
-            HostIndexJarBuilder.rewriteSourceIdentity(projection.jar(), clientJar);
+            HostIndexProvenance.rewriteSourceIdentity(projection.jar(), clientJar);
             // 字节刚被改过，报出去的 sha 必须按**现在盘上这份**重算，不许沿用改名之前的那个数。
             projection = new HostIndexJarBuilder.Projection(
                     projection.jar(),
@@ -585,7 +585,7 @@ public final class HostIndexJarMain {
             throw new IllegalStateException(
                     "固定名的字节与按内容寻址的产物不一致（" + written + " vs " + projection.sha256() + "）: " + alias);
         }
-        HostIndexJarBuilder.ProvenanceState state = HostIndexJarBuilder.provenanceState(alias);
+        HostIndexJarBuilder.ProvenanceState state = HostIndexProvenance.provenanceState(alias);
         if (state != HostIndexJarBuilder.ProvenanceState.PRESENT) {
             throw new IllegalStateException("固定名的 provenance 不是 PRESENT（是 " + state.label() + "）: " + alias);
         }

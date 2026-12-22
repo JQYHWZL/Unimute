@@ -177,7 +177,7 @@ class IndexSourceDimensionTest {
         assertTrue(registry.index().facts(SHIM_CLASS).isPresent(), "夹具前提：垫片类已在索引里");
         assertEquals(
                 HostIndexJarBuilder.INDEX_FORMAT,
-                HostIndexJarBuilder.verifyProvenance(indexJarOf(directory)).get("format"),
+                HostIndexProvenance.verifyProvenance(indexJarOf(directory)).get("format"),
                 "产物必须自证格式版本；消费方读到别的版本要带码拒，不许按老格式硬读");
     }
 
@@ -222,7 +222,7 @@ class IndexSourceDimensionTest {
                         shimJar)
                 .jar();
         if (attestLibraries) {
-            HostIndexJarBuilder.writeLibraryInventory(jar, 1, 1);
+            HostIndexProvenance.writeLibraryInventory(jar, 1, 1);
         }
         return jar;
     }
