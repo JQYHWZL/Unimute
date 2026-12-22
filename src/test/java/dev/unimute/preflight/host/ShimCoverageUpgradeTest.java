@@ -91,18 +91,18 @@ class ShimCoverageUpgradeTest {
 
         assertEquals(
                 "0",
-                HostIndexJarBuilder.verifyProvenance(before).get("source.shim.classes.complete"),
+                HostIndexProvenance.verifyProvenance(before).get("source.shim.classes.complete"),
                 "没声明时自证行要写 0，不许省掉这一格");
         assertEquals(
                 "1",
-                HostIndexJarBuilder.verifyProvenance(after).get("source.shim.classes.complete"),
+                HostIndexProvenance.verifyProvenance(after).get("source.shim.classes.complete"),
                 "声明一个就写 1：这一格是「升级了几个类」的唯一凭据");
         assertEquals(
                 java.util.Set.of(SHIM_CLASS),
-                HostIndexJarBuilder.verifiedShimClassesOf(after),
+                HostIndexProvenance.verifiedShimClassesOf(after),
                 "产物里的已核对名单要能被消费方独立读出");
         assertTrue(
-                HostIndexJarBuilder.verifiedShimClassesOf(before).isEmpty(),
+                HostIndexProvenance.verifiedShimClassesOf(before).isEmpty(),
                 "没有那张表就是空集合：一个都还没核过");
 
         // 名单里写一个**不在垫片 jar 里**的类（宿主类），生成器必须丢掉它：
@@ -110,7 +110,7 @@ class ShimCoverageUpgradeTest {
         Path forged = indexJar(directory.resolve("forged"), HOST_CLASS);
         assertEquals(
                 "0",
-                HostIndexJarBuilder.verifyProvenance(forged).get("source.shim.classes.complete"),
+                HostIndexProvenance.verifyProvenance(forged).get("source.shim.classes.complete"),
                 "声明里点名的类不在垫片 jar 里，就不许进「已核对」那张表");
         assertEquals(
                 HostClassIndex.MemberCoverage.PARTIAL,

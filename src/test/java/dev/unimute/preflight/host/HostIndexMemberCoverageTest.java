@@ -163,7 +163,7 @@ class HostIndexMemberCoverageTest {
     }
 
     private static Map<String, String> provenanceOf(Path product) throws IOException {
-        return HostIndexJarBuilder.provenanceIfPresent(product).orElseThrow(() -> new AssertionError("产物没有 provenance"));
+        return HostIndexProvenance.provenanceIfPresent(product).orElseThrow(() -> new AssertionError("产物没有 provenance"));
     }
 
     /** 源 jar 里声明的成员总数：直接按字节数，不经过生成器的模型（那样就成了自己验自己）。 */    private static int sourceMemberCount(Path jar) throws IOException {
