@@ -1422,8 +1422,12 @@ public final class LoaderMain {
                 reportDefect(defects, artifact, refused.kind(), refused.code(), refused.getMessage());
             } catch (IOException | RuntimeException single) {
                 // 单件的读盘/解析异常也只算这一件：没把它读进来，归加载器侧，继续下一件。
+                // 码用**登记在册**的那一枚：装配面单件抛出是「我们没兜住」，对应的登记码是
+                // `CrashDiagnostic.CODE`（`INTERNAL_DEFECT`）。此前这里现编了
+                // `ASSEMBLE_ONLY_SINGLE_ARTIFACT_THREW`——四张表里都没有，按码聚合会多出一栏「未登记」
+                // （主导者 2026-12-22 裁定：换成登记在册的码，不用观测前缀——它是真的失败，不是观测）。
                 reportDefect(defects, artifact, dev.unimute.failure.FailureKind.LOADER_DEFECT,
-                        "ASSEMBLE_ONLY_SINGLE_ARTIFACT_THREW",
+                        dev.unimute.failure.CrashDiagnostic.CODE,
                         single.getClass().getName() + ": " + single.getMessage());
             }
         }
