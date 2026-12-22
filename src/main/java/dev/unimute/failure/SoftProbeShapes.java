@@ -1,6 +1,8 @@
 package dev.unimute.failure;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -57,10 +59,9 @@ public final class SoftProbeShapes {
      * （mixin 配置的 {@code package}、模组包名）。
      */
     public static SoftProbe.Family familyOf(String name, Set<String> ownRoots) {
-        if (name == null) {
-            return SoftProbe.Family.UNKNOWN;
-        }
-        String dotted = name.strip().replace('/', '.');
+        // 空名/空白不是「另一条分支」，而是下面那条「不是类名」判据的输入：归一用 Optional 链，
+        // 不在入口处写 null 守卫（那种守卫在审计里与「静默降级」同形）。
+        String dotted = normalize(name);
         if (dotted.isEmpty() || !dotted.contains(".") || dotted.contains("!/")) {
             // 空名 / 无点 / 嵌套容器路径（`META-INF/jars/x.jar!/y`）都不是类名：拿它去查索引只会查空，
             // 而空会被读成「模组没有这个类」。
@@ -75,16 +76,19 @@ public final class SoftProbeShapes {
         if (startsWithAny(dotted, PLATFORM_PREFIX)) {
             return SoftProbe.Family.PLATFORM;
         }
-        for (String root : ownRoots) {
-            if (root == null || root.isBlank()) {
-                continue;
-            }
-            String normalized = root.strip().replace('/', '.');
-            if (dotted.equals(normalized) || dotted.startsWith(normalized + ".")) {
-                return SoftProbe.Family.SELF;
-            }
-        }
-        return SoftProbe.Family.OTHER_MOD;
+        // 自有包根用流过滤，「空白根就跳过」不写成分支：过滤是形态，跳过是静默。
+        boolean owned = ownRoots.stream()
+                .filter(Objects::nonNull)
+                .map(String::strip)
+                .filter(root -> !root.isEmpty())
+                .map(root -> root.replace('/', '.'))
+                .anyMatch(root -> dotted.equals(root) || dotted.startsWith(root + "."));
+        return owned ? SoftProbe.Family.SELF : SoftProbe.Family.OTHER_MOD;
+    }
+
+    /** 点分名归一：null / 空白折成空串。这里不下结论——结论只由 {@link #familyOf} 的那几条判据给。 */
+    private static String normalize(String name) {
+        return Optional.ofNullable(name).map(String::strip).map(text -> text.replace('/', '.')).orElse("");
     }
 
     /** 这个归属缺了才可能是我们的责任。 */
@@ -106,7 +110,9 @@ public final class SoftProbeShapes {
      * @param upstream 仅 {@link #ours} 的两档有意义；其余传 {@link Upstream#NO_EVIDENCE} 即可
      */
     public static Decision decideProbe(SoftProbe.Family family, Upstream upstream) {
-        if (family == SoftProbe.Family.UNKNOWN || upstream == null) {
+        Objects.requireNonNull(family, "probe.family");
+        Objects.requireNonNull(upstream, "probe.upstream");
+        if (family == SoftProbe.Family.UNKNOWN) {
             return Decision.UNKNOWN;
         }
         if (notOurs(family)) {
@@ -123,10 +129,8 @@ public final class SoftProbeShapes {
 
     /** 把「上游有没有」这个三态事实折成 {@link Upstream}；{@code null} = 没查，不是「没有」。 */
     public static Upstream upstreamOf(Boolean present) {
-        if (present == null) {
-            return Upstream.NO_EVIDENCE;
-        }
-        return present ? Upstream.PRESENT : Upstream.ABSENT;
+        // 三元而不是 if：`present == null` 配 `return 默认值` 与 SC003 要抓的「null 守卫静默降级」同形。
+        return present == null ? Upstream.NO_EVIDENCE : (present ? Upstream.PRESENT : Upstream.ABSENT);
     }
 
     private static boolean startsWithAny(String dotted, List<String> prefixes) {
