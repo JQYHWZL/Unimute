@@ -43,7 +43,8 @@ public interface StaticMemberPatch {
      *
      * <p>由 L1 登记（{@code 主} 已在码表里加上这一条）；这里持常量是为了让产出点与登记逐字一致。
      */
-    String CLIENT_RENDER_TYPE_PATCH_ABSENT = "CLIENT_RENDER_TYPE_PATCH_ABSENT";
+    // 唯一声明点在 `LedgerCodes`：这里抄第二份就是「同一个码两处定义」。
+    String CLIENT_RENDER_TYPE_PATCH_ABSENT = dev.unimute.failure.LedgerCodes.CLIENT_RENDER_TYPE_PATCH_ABSENT;
 
     /** 这份补丁负责的类（内部名，{@code net/minecraft/class_4696} 这种形态）。 */
     Set<String> targetClasses();

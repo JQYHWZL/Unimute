@@ -39,7 +39,8 @@ public final class InstallerMain {
     /** 一次调用，返回退出码（用例可复用）。 */
     static int run(String[] args, PrintStream out) {
         if (args.length == 0 || args[0].startsWith("--")) {
-            out.println("USAGE");
+            // 参数错那一档的判决词与引导链同源：引用常量，别抄字面量。
+            out.println(dev.unimute.boot.BootCode.USAGE.name());
             out.println(USAGE);
             return 2;
         }
@@ -76,7 +77,8 @@ public final class InstallerMain {
                     return 0;
                 }
                 default -> {
-                    out.println("USAGE");
+                    // 参数错那一档的判决词与引导链同源：引用常量，别抄字面量。
+                    out.println(dev.unimute.boot.BootCode.USAGE.name());
                     out.println(USAGE);
                     return 2;
                 }
