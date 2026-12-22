@@ -351,10 +351,14 @@ final class InterfaceInjection {
     /**
      * 同上，另回答「这个接口本身在我们的视图里取不取得到」。
      *
-     * <p>为什么必须问：表里那一行要点名一个接口，而**垫片可能根本没实现**（实测 `IForgePlayer`：
-     * 表里有这行、`net/minecraftforge/common/extensions/` 下没有这个类）。把不存在的接口写进
+     * <p>为什么必须问：表里那一行要点名一个接口，而**垫片可能根本没实现**。把不存在的接口写进
      * {@code interfaces} 表，运行期是 {@code NoClassDefFoundError}，编译期是 javac 直接编不过——
      * 两种都比「这一行我们这次没做」贵得多。所以取不到就跳过并逐条留一行带码的事实，不静默。
+     *
+     * <p><b>别把「这个视图看不见」当成「我们没实现」</b>：编译视图由 {@code atgen} 跑，它的 classpath 上
+     * 没有本工程主输出，早先那条判据因此把 49 个我们自己有的接口全判成缺席（见 {@code CompileView}
+     * 里 {@code suppliesInCompileView} 为什么多问一条源码路）。这条判据的答案是「我们将不将通过它」，
+     * 不是「我们有没有这个垫片」——两者混起来，读日志的人会去补 49 个根本不缺的类。
      */
     static byte[] apply(
             String internalName,
