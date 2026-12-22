@@ -60,16 +60,42 @@ public class FarmlandWaterManager {
 
     public static AABBTicket addAABBTicket(class_1937 level, class_238 ball) {
         AABBTicket ticket = new AABBTicket(ball);
-        class_1923 min = new class_1923((int) ball.field_1323, (int) ball.field_1322);
-        class_1923 max = new class_1923((int) ball.field_1320, (int) ball.field_1325);
+        java.util.List<class_1923> chunks = chunksCovering(ball);
+        class_1923 first = chunks.remove(0);
+        return addCustomTicket(level, ticket, first, chunks.toArray(new class_1923[0]));
+    }
+
+    /**
+     * 一只 AABB 覆盖到的**区块**列表（按 x 再 z 顺序，首个元素是主管理者）。
+     *
+     * <p><b>两个坐标都要换算</b>：AABB 给的是**方块坐标**，区块坐标是 {@code floor(方块坐标) >> 4}。
+     * 此前这里直接把方块坐标当区块坐标用（缺 {@code >>4}），而且第二维取的是 {@code minY}
+     * （{@code field_1322}）而不是 {@code minZ}（{@code field_1324}）——后果是「农田保湿范围全错」：
+     * 一个 15 格见方的水池会被当成 15×15 个**区块**去申请票证，Z 方向还落在 Y 值上。
+     *
+     * <p>取 {@code floor} 而不是直接截断：小数为负时截断向零取整，会把 {@code -0.5} 算成区块 0
+     * （真实区块是 -1）。上游同样用 {@code Mth.floor}。
+     */
+    static java.util.List<class_1923> chunksCovering(class_238 ball) {
+        int minChunkX = chunkCoordinate(ball.field_1323);
+        int minChunkZ = chunkCoordinate(ball.field_1324);
+        int maxChunkX = chunkCoordinate(ball.field_1320);
+        int maxChunkZ = chunkCoordinate(ball.field_1325);
         java.util.List<class_1923> chunks = new java.util.ArrayList<>();
-        for (int x = min.field_9181; x <= max.field_9181; x++) {
-            for (int z = min.field_9180; z <= max.field_9180; z++) {
+        for (int x = minChunkX; x <= maxChunkX; x++) {
+            for (int z = minChunkZ; z <= maxChunkZ; z++) {
                 chunks.add(new class_1923(x, z));
             }
         }
-        class_1923 first = chunks.remove(0);
-        return addCustomTicket(level, ticket, first, chunks.toArray(new class_1923[0]));
+        if (chunks.isEmpty()) {
+            throw new IllegalStateException("AABB 一个区块都没覆盖到（min>max？）：" + ball);
+        }
+        return chunks;
+    }
+
+    /** 方块坐标 → 区块坐标：{@code floor(v) >> 4}（负数按 floor 取整，不向零截断）。 */
+    static int chunkCoordinate(double blockCoordinate) {
+        return (int) Math.floor(blockCoordinate) >> 4;
     }
 
     public static boolean hasBlockWaterTicket(class_4538 level, class_2338 pos) {
