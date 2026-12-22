@@ -105,7 +105,10 @@ public final class XrefCoverageMain {
             Path artifact = Path.of(args[index]);
             Counts per = measure(artifact, mojmapToIntermediary, srgToMojmap, hostClasses);
             total = total.plus(per);
-            out.println("artifact " + artifact.getFileName()
+            // 前缀 `xref-artifact`：这是覆盖率工具的逐件行，**不是**启动摘要（`artifact-summary`）
+            // 也不是报告面（`artifact`）那条。三条同前缀曾让按行解析的人分不清，契约见
+            // `docs/loader-cli-contract.md` §3.1.1。
+            out.println("xref-artifact " + artifact.getFileName()
                     + " class.refs=" + per.classRefs
                     + " class.translated=" + per.classTranslated
                     + " class.unmapped=" + per.classUnmapped.size()

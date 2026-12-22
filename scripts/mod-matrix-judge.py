@@ -30,12 +30,15 @@ HANDOVER_RE = re.compile(r"UNIMUTE_PROGRESS .*handover=([a-zA-Z-]+)")
 REFUSAL_RE = re.compile(r"UNIMUTE_LAUNCH_REFUSED code=([A-Z0-9_]+)")
 INJECTION_RE = re.compile(r"injection applied=(\d+) located=(\d+) refused=(\d+) classes=(\d+)")
 AT_MOD_RE = re.compile(r"\bat mod:([A-Za-z0-9_.\-]+)//")
-# 每件一行：`artifact mod=<名字> gaps=<n> verdict=<VERDICT>`（`HostLauncher.java:1198` 产出）。
+# 每件一行：`artifact-summary mod=<名字> gaps=<n> verdict=<VERDICT>`（`HostLauncher#reportAbandoned` 产出）。
 # 这是**判定面**（加载器对每件的判决），与组级运行结论是两条轴，两列分别落表，不许互相代替。
 # 机器逐外层文件证据（HostLauncher#reportMatrixArtifacts 产出）：严格一行一 jar。
 MATRIX_ARTIFACT_LINE_RE = re.compile(
     r"^matrix-artifact file=(?P<file>.*?) gaps=(?P<gaps>\d+) verdict=(?P<verdict>[A-Z_]+)\s*$")
-ARTIFACT_LINE_RE = re.compile(r"^artifact mod=(?P<name>.+?) gaps=(?P<gaps>\d+) verdict=(?P<verdict>[A-Z_]+)")
+# 前缀是 `artifact-summary` 而不是 `artifact`：后者是 `LoaderMain` 的报告面逐件行
+# （`ArtifactOutcome`），字段集不同、另有消费方（`docs/acceptance/check-true-pass.py`）。
+# 三条行形态写死在 `docs/loader-cli-contract.md` §3.1.1，本文件按前缀各认一条。
+ARTIFACT_LINE_RE = re.compile(r"^artifact-summary mod=(?P<name>.+?) gaps=(?P<gaps>\d+) verdict=(?P<verdict>[A-Z_]+)")
 # 冲突的最小见证：`mod-id-scope-duplicate id=… sources=a.jar#…,b.jar#…`（仲裁）
 # 与 `模组 X 声明 BREAKS Y`（依赖冲突）——两处都点名了「哪两件」，此前没进结论。
 DUP_WITNESS_RE = re.compile(r"mod-id-scope-duplicate id=(?P<id>\S+) sources=(?P<sources>[^\s]+)")

@@ -105,6 +105,21 @@ refusal <桶>/<码> code=<码名> clause=<CLS-0NN|-> subject=<类#成员 或 模
 
 稳定判据只有**行首 token**：`PASS `、`REFUSED`、`refusal `、`dump-unmapped `、`trace-diff `。行的其余措辞**不稳定**（见 §5）。
 
+#### 3.1.1 逐件行有两种，前缀必须不同
+
+同一个词「artifact」曾经有两种行，字段集不同、消费方也不同，前缀却相同（都写 `artifact mod=`）——
+按行解析的工具只能先猜「这是哪条路打的」，猜错就是「把未实现项算成通过」那类错。契约写死两条：
+
+| 前缀 | 产出点 | 字段 | 消费者 |
+| --- | --- | --- | --- |
+| `artifact-summary mod=<名字> gaps=<n> verdict=<VERDICT>` | `host/HostLauncher#reportAbandoned`（**启动摘要面**：这一次游戏会话对每件的判决） | 3 段，固定顺序 | `scripts/mod-matrix-judge.py`（`ARTIFACT_LINE_RE`） |
+| `artifact mod=<id,id> gaps=<n> refused=<n> surface=<evaluated\|skipped> file=<路径> attrib=<桶> attrib_disagreements=<n>` | `host/LoaderMain` 的逐件行（**报告面**：批处理/CLI 的逐件账） | 7 段，固定顺序 | `docs/acceptance/check-true-pass.py`、跑批脚本 |
+| `xref-artifact <文件名> class.refs=… member.refs=… …` | `preflight/host/XrefCoverageMain`（**覆盖率工具**的逐件行） | 该工具自己的列 | 无（人工核对） |
+
+- **两条都是稳定判据的第四个 token 之后的部分吗？不是**：稳定判据只有行首 token（`artifact-summary ` 与 `artifact `），字段位置按上表钉死；要按字段取值就按表取值，不要用「`artifact` 之后第一个 `gaps=`」这种上下文无关的找法。
+- 新增任何逐件行**必须**用上表之外的第三个前缀，并同时更新本表与它的消费者；两条行合并成一个格式的前提是两者的字段集与消费者都收敛成一个，任一不成立就不许合。
+- 守卫：`ArtifactLinePrefixTest`（扫描 `src/main/java`：两个前缀各恰好一个产出点，且没有第三处写 `artifact ` 逐件行）。
+
 ### 3.2 落盘 `unimute-report.json`
 
 写在游戏目录下（`<gameDir>/unimute-report.json`），由 `host/LoadReportWriter` 用 `LoadReport#toJson()` 唯一生成；启动界面与 Mods 屏读同一份（**报告里写什么就显示什么**，不许自己再数一遍）。
