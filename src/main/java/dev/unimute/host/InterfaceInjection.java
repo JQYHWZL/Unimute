@@ -630,7 +630,7 @@ final class InterfaceInjection {
         return "interface-injection self-proof class_1799=" + subject + " ok=no code=" + code
                 + " diagnostic=" + HostCodes.INTERFACE_INJECTION_SELF_PROOF_FAILED
                 + " reason=" + reason + " detail=" + detail + " load=" + LOAD.get()
-                + "（记我方缺口，本次继续加载：观测不成立不等于我们崩了）";
+                + "（记加载器侧缺口，本次继续加载：观测不成立不等于加载器崩溃）";
     }
 
     /** 表里所有被补上去的接口（内部名），给「模组引用了表里没有的接口」那条缺口用。 */
