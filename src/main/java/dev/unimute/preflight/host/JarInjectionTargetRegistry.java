@@ -50,9 +50,9 @@ import org.objectweb.asm.Type;
  *   <li>{@code MIXIN_TARGET_MEMBER_MALFORMED}：成员声明不是合法的 name+descriptor。</li>
  *   <li>{@code MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED}：refmap 里的**类型引用**条目（整条类型路径，
  *       没有成员名与描述符），不是成员选择器。</li>
- *   <li>{@code MIXIN_TARGET_WILDCARD_UNSUPPORTED}：通配选择器在单值入口上命中多处。命中的每一条都是确定要
- *       全应用的，单值入口表达不了多个落点，调用方改用 {@link #resolvePrefix} 取集合——不是歧义（歧义是
- *       「缺描述符无法定夺」），也不是模组写错。</li>
+ *   <li>通配选择器（{@code name*} / {@code name+} / 裸 {@code *} / 裸 {@code +}）不再进否定分支：命中一处给
+ *       {@link Resolution.Resolved}，命中多处给 {@link Resolution.Multiple}（上游语义是「全部应用」），
+ *       零命中按继承链证据给成员缺席码。集合入口另有 {@link #resolvePrefix}，两条路同一份展开判据。</li>
  *   <li>{@code MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED}：选择器写成正则。正则的匹配语义不在本类推断。</li>
  *   <li>{@code MIXIN_TARGET_NAME_NOT_PROJECTED}：目标写的是官方名，而本次没有 mojmap↔intermediary 投影，
  *       「在不在」无从判定——归加载器自己的问题，不记模组缺陷。</li>
@@ -81,16 +81,6 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     private static final String INVARIANT =
             "宿主注入目标必须是宿主类或其直接父类字节码中真实声明的方法：类名存在且 name+descriptor 精确匹配";
     private static final int MAX_LISTED_METHODS = 8;
-    /**
-     * 通配选择器的能力缺口码，引用登记处的常量。
-     *
-     * <p>此前这里是一份字面量的第二定义，理由是「登记由主做，登记前 isCapabilityGap 返回 false」——
-     * 那个理由已经过期：码在 {@link CapabilityGapCodes.Code} 里登记了。两份并存时，产出点写裸串的那一条
-     * 在报表里会被算成「未登记码」，一次真实拒绝就这么消失在「其它」里。
-     */
-    private static final String WILDCARD_UNSUPPORTED =
-            CapabilityGapCodes.Code.MIXIN_TARGET_WILDCARD_UNSUPPORTED.code();
-
     /** 正则选择器的能力缺口码，与通配分开：修复动作不同（正则要改写，通配可以补精确名）。 */
     private static final String REGEX_UNSUPPORTED =
             CapabilityGapCodes.Code.MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED.code();
@@ -1504,7 +1494,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             return unresolved(refuseRegexUnsupported(className, memberText, regex.pattern()));
         }
         if (parsed instanceof SelectorResolver.Parsed.Wildcard wildcard) {
-            return resolveWildcard(className, wildcard.selector(), wildcard.quantifier());
+            return resolveWildcard(className, wildcard.selector());
         }
         if (parsed instanceof SelectorResolver.Parsed.Qualified qualified) {
             if (qualified.member().isBlank()) {
@@ -1589,9 +1579,11 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     /**
      * 通配选择器（{@code setupAnim*}）的全部落点，按成员文本排序。
      *
-     * <p>Mixin 的语义是「匹配该类所有以该前缀开头的方法，全部应用」，所以它是一个<b>集合</b>，
-     * 不能压成「解析成功/歧义/畸形」里的任何一格。字段不参与：方法选择器够不到字段，
-     * 把它算进来只会凭空造出歧义（ArmorTrim 的 innerTexture 就是字段与方法同名）。
+     * <p>Mixin 的语义是「匹配该类所有同名重载（裸量词取全部方法），全部应用」，所以它是一个<b>集合</b>，
+     * 不能压成「解析成功/歧义/畸形」里的任何一格。三个边界与上游一致，写在这里而不是靠小字：
+     * <b>只看目标类自己声明的方法</b>（上游在 {@code targetClass.methods} 里找落点，父类/接口上的方法
+     * 注入不了）、<b>字段不参与</b>（方法选择器够不到字段）、<b>构造器/静态初始化器不随通配展开</b>
+     * （要显式写 {@code <init>}/{@code <clinit>}）。
      */
     public List<Resolution.Resolved> resolvePrefix(String targetClass, String pattern) {
         return expandPrefix(targetClass, pattern).matches();
@@ -1600,31 +1592,45 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     /** 通配展开连同继承链遍历的事实一起带出——零命中时要靠它说清我们探了哪儿、断在谁身上。 */
     private PrefixExpansion expandPrefix(String targetClass, String pattern) {
         String className = intoIndexNamespace(requireText(targetClass, "targetClass").replace('/', '.'));
-        String prefix = wildcardPrefix(requireText(pattern, "pattern"));
-        // 前缀为空是裸量词（* / +）的合法取值：上游语义是「全部方法」，不是「没有方法」。
+        String name = wildcardPrefix(requireText(pattern, "pattern"));
+        // 名字为空是裸量词（* / +）的合法取值：上游语义是「全部方法」，不是「没有方法」。
+        // 继承链遍历只为零命中的证据服务；命中集合只取目标类自己声明的那一层。
         ChainWalk walk = walkChain(
                 className,
-                member -> prefix.isEmpty() || member.startsWith(prefix + "("),
+                member -> wildcardMethodMatches(member, name),
                 member -> false);
         List<Resolution.Resolved> matches = new java.util.ArrayList<>();
-        for (Map.Entry<String, String> entry : walk.declarers().entrySet()) {
-            matches.add(new Resolution.Resolved(className, entry.getKey(), entry.getValue()));
+        for (String member : factsAt(className)) {
+            if (wildcardMethodMatches(member, name)) {
+                matches.add(new Resolution.Resolved(className, member, className));
+            }
         }
         return new PrefixExpansion(List.copyOf(matches), walk);
+    }
+
+    /** 通配命中判据：方法（不是字段）、不是构造器/静态初始化器、名字全等（裸量词名字为空即全部）。 */
+    private static boolean wildcardMethodMatches(String member, String name) {
+        if (member.indexOf('(') < 0) {
+            return false;
+        }
+        if (member.startsWith("<init>") || member.startsWith("<clinit>")) {
+            return false;
+        }
+        return name.isEmpty() || member.startsWith(name + "(");
     }
 
     /** 通配展开的结果：命中集合 + 那一趟继承链遍历的全部事实。 */
     private record PrefixExpansion(List<Resolution.Resolved> matches, ChainWalk walk) {}
 
     /**
-     * 单值入口遇到通配时的去向：恰好一个就当成单值解析，其余两档各自明说。
+     * 通配选择器（{@code setupAnim*} / 裸 {@code *}）的落点：上游语义是「同名全部重载、全部应用」
+     * （{@code MemberInfo.matches} 用名字全等；裸量词的名字为空，匹配全部方法），
+     * 所以多命中是 {@link Resolution.Multiple}，不是歧义、也不是我们的未承载。
      *
-     * <p>多于一个不能伪装成「歧义」——歧义是「缺描述符无法定夺」，而通配的多个落点是确定要全应用的；
-     * 也不能伪装成「畸形」，模组没写错。这是一条我们的未承载，所以给专门的码，并把全部落点列在理由里，
-     * 让调用方立刻能改用 {@link #resolvePrefix} 拿到集合。
+     * <p>恰好一条走 {@link Resolution.Resolved}；零命中分两档：链上有未索引类型就报继承链断点，
+     * 全探过则按成员缺席（量词 {@code +} 要求至少一个，{@code *} 允许零个——后者由调用方按 require 判）。
      */
-    private Resolution resolveWildcard(
-            String className, String memberText, SelectorResolver.Quantifier quantifier) {
+    private Resolution resolveWildcard(String className, String memberText) {
         PrefixExpansion expansion = expandPrefix(className, memberText);
         List<Resolution.Resolved> matches = expansion.matches();
         noteHits(bareHitView(className, memberText, expansion.walk()));
@@ -1637,28 +1643,16 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             }
             return concludeMemberAbsent(className, memberText, expansion.walk().explored(), factsAt(className));
         }
-        Set<String> names = new TreeSet<>();
+        // 多命中不是缺陷：把每一处都交出去，由预检逐条展开成插槽（MixinPreflight 已按 Multiple 展开）。
+        List<Resolution.Member> members = new ArrayList<>(matches.size());
         for (Resolution.Resolved match : matches) {
-            names.add(match.member() + " @" + match.declaredBy());
+            Hit hit = hitOf(match.member(), match.declaredBy());
+            members.add(new Resolution.Member(hit.name(), hit.descriptor(), hit.access()));
         }
-        return unresolved(Refusals.capabilityGap(
-                COMPONENT,
-                INVARIANT,
-                CLAUSE,
-                WILDCARD_UNSUPPORTED,
-                className + "#" + memberText,
-                "通配选择器 \"" + memberText + "\"（量词 " + quantifier.marker() + "，"
-                        + (quantifier == SelectorResolver.Quantifier.PLUS ? "至少一个匹配" : "全部匹配")
-                        + "）在 " + className + " 上命中 " + matches.size()
-                        + " 个方法: " + describe(names)
-                        + "；Mixin 语义要求全部应用，单值解析入口表达不了多个落点——"
-                        + "这是加载器没实现（不是模组写错，也不是歧义），调用方改用 resolvePrefix 取集合",
-                // 这里与视野无关：命中是数出来的（names 就在上面），缺的是「多值入口」。带整命名空间视野是如实陈述，
-                // 不是给这条码降级找理由——它没有降级对家。
-                viewForNamespace()));
+        return new Resolution.Multiple(className, memberText, members);
     }
 
-    /** 通配前缀：末尾的量词字符去掉，遇到不认识的形态就按整串当前缀（不猜）。 */
+    /** 通配的名字：末尾的量词字符去掉；不认识的形态整串当名字（不猜）。 */
     private static String wildcardPrefix(String pattern) {
         String text = pattern.trim();
         if (text.endsWith("*") || text.endsWith("+")) {
@@ -3651,7 +3645,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <ul>
      *   <li><b>没有描述符</b>（{@code thenApply}）：合法形态，由宿主方法表解析，解析不到才算宿主的事；</li>
      *   <li><b>通配量词</b>（{@code *} / {@code name*} / {@code name+}）：也是合法形态，走 {@link #resolveWildcard}
-     *       落能力缺口，继续加载。</li>
+     *       取同名全部重载（一条给 {@code Resolved}、多条给 {@code Multiple}）。</li>
      * </ul>
      *
      * <p>把它们折回这里，就是「解析器说合法、消费方说畸形」那次漂移——同一个写法两处两种命运，

@@ -1,5 +1,6 @@
 package dev.unimute.inject;
 
+import dev.unimute.preflight.selector.SelectorResolver;
 import dev.unimute.preflight.selector.SelectorShapes;
 import java.util.ArrayList;
 import java.util.List;
@@ -126,7 +127,7 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                     }
                     continue;
                 }
-                // 形态判据只有一份：SelectorShapes（裸名照解析结果往下走、量词/正则记缺口、畸形才拒）。
+                // 形态判据只有一份：SelectorShapes（裸名与通配照解析结果往下走、正则记缺口、畸形才拒）。
                 // 每个解析点自己写一份「有没有描述符」，就是同一份期望在两个地方漂。
                 SelectorShapes.Disposition disposition = SelectorShapes.dispositionOf(selector);
                 if (disposition == SelectorShapes.Disposition.REFUSE) {
@@ -135,6 +136,15 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                 }
                 if (disposition == SelectorShapes.Disposition.GAP) {
                     gaps.addAll(shapeGaps(context, selector));
+                    continue;
+                }
+                // 通配量词（`name*` / `name+` / 裸 `*` / 裸 `+`）在上游是「同名全部重载（裸量词是全部方法）」，
+                // 不是「我们解释不了」：按裸名展开那一套成员清单把命中逐条建成计划，注入全部落地。
+                if (SelectorResolver.parse(selector) instanceof SelectorResolver.Parsed.Wildcard wildcard) {
+                    if (at.isPresent()) {
+                        collectWildcard(context, selector, wildcard, at, slice, cancellable(annotation), locals,
+                                require, expect, allow, constants, plans, rejections, gaps);
+                    }
                     continue;
                 }
                 if (SelectorShapes.classOf(selector) == SelectorShapes.Shape.BARE_NAME) {
@@ -352,7 +362,82 @@ abstract class SelectorParser implements InjectionAnnotationParser {
         }
     }
 
-    /** 量词/正则形态（{@link SelectorShapes.Disposition#GAP}）：合法，但我们只解释精确选择器与裸名。 */
+    /**
+     * 通配量词的展开：{@code name*} / {@code name+} 取同名全部重载（{@code MemberInfo.matches} 用名字全等），
+     * 裸 {@code *} / 裸 {@code +} 取全部方法；
+     * 每一条命中各产出一条计划——上游语义就是「全部应用」，挑一条或不注入都是替模组少做。
+     *
+     * <p>零命中的两档按量词分：{@code +} 是「至少一个」，零命中即不成立，记 {@code TARGET_METHOD_ABSENT}；
+     * {@code *} 是「全部匹配」，零命中是合法结局（上游 soft-fail），记一条 SKIPPED 缺口行而不是拒绝——
+     * 玩家的功能缺席必须在台账上有一行，但不该因此把整件制品判死。
+     */
+    private void collectWildcard(
+            ParseContext context,
+            String selector,
+            SelectorResolver.Parsed.Wildcard wildcard,
+            InjectionPoint at,
+            Optional<dev.unimute.inject.arg.Slice> slice,
+            boolean cancellable,
+            LocalsCapture locals,
+            OptionalInt require,
+            OptionalInt expect,
+            OptionalInt allow,
+            List<ConstantMatch> constants,
+            List<InjectionPlan> plans,
+            List<InjectionRejection> rejections,
+            List<SelectorGap> gaps) {
+        for (String targetClass : context.targetClasses()) {
+            switch (BareNameExpansion.expandWildcard(context.inventory(), targetClass, wildcard.prefix())) {
+                case BareNameExpansion.Result.Expanded expanded -> {
+                    for (String resolved : expanded.methods()) {
+                        Optional<Member> parsed = Member.parse(resolved);
+                        if (parsed.isEmpty()) {
+                            rejections.add(refuse(context, InjectionRejectionCode.SELECTOR_MALFORMED,
+                                    "成员表里的 " + resolved + " 解析不出 name+descriptor：清单本身有病，"
+                                            + "不能静默丢掉这个命中"));
+                            continue;
+                        }
+                        // 计划里的 selector 保留制品原文（带量词），落点写展开出来的重载：
+                        // 记录表上一眼能看出「这条是按同名重载展开的」，而不是以为模组写了精确选择器。
+                        collect(context, selector, parsed.get(), at, slice, cancellable, locals, require, expect,
+                                allow, constants, plans, rejections);
+                    }
+                }
+                case BareNameExpansion.Result.Absent absent ->
+                        recordWildcardZeroMatch(context, selector, wildcard, absent, rejections, gaps);
+                case BareNameExpansion.Result.Unresolvable unresolvable ->
+                        rejections.add(refuse(context, InjectionRejectionCode.TARGET_CLASS_ABSENT,
+                                "宿主清单里没有目标类 " + unresolvable.targetClass() + "，无法展开通配选择器 "
+                                        + selector + "；" + unresolvable.reason()));
+            }
+        }
+    }
+
+    /** 通配零命中：{@code +} 不成立（拒绝），{@code *} 合法（记一条缺口跳过，不判死制品）。 */
+    private void recordWildcardZeroMatch(
+            ParseContext context,
+            String selector,
+            SelectorResolver.Parsed.Wildcard wildcard,
+            BareNameExpansion.Result.Absent absent,
+            List<InjectionRejection> rejections,
+            List<SelectorGap> gaps) {
+        String evidence = "在 " + absent.targetClass() + " 的成员表（含父类与接口，" + absent.declaredMethods()
+                + " 条方法）里没有名为 \"" + wildcard.prefix() + "\" 的方法";
+        if (wildcard.quantifier() == SelectorResolver.Quantifier.PLUS) {
+            rejections.add(refuse(context, InjectionRejectionCode.TARGET_METHOD_ABSENT,
+                    "@" + annotationName() + " 的通配选择器 " + selector + " 要求至少一个匹配，" + evidence));
+            return;
+        }
+        // `*` 的零命中是合法结局：上游 soft-fail，这条注入不落地、整件制品照常加载。
+        // 静默少做不合法，所以记一条带码的跳过行（缺口不是拒绝）：码说明「目标方法不存在」，
+        // 理由写明量词 `*` 允许零命中。不许落成 TARGET_METHOD_ABSENT 的拒绝——那会把合法零命中判成模组写坏。
+        gaps.add(new SelectorGap(LedgerCodes.TARGET_METHOD_ABSENT, context.mixinClass(),
+                context.handlerMember(), absent.targetClass(), selector,
+                "@" + annotationName() + " 的通配选择器 " + selector + " 按上游宽容放行（量词 * 不是「至少一个」），"
+                        + evidence + "；这条注入本次不落地"));
+    }
+
+    /** 正则形态（{@link SelectorShapes.Disposition#GAP}）：合法，但我们只解释精确选择器、裸名与通配。 */
     private List<SelectorGap> shapeGaps(ParseContext context, String selector) {
         List<SelectorGap> out = new ArrayList<>();
         // 每个目标类一行：`owner` 是从目标类算出来的，拼成 "A,B" 会让这一行谁也归不上。
@@ -360,7 +445,7 @@ abstract class SelectorParser implements InjectionAnnotationParser {
             out.add(new SelectorGap(LedgerCodes.SELECTOR_SHAPE_UNIMPLEMENTED, context.mixinClass(),
                     context.handlerMember(), target, selector,
                     "@" + annotationName() + " 的选择器 " + selector + " 是 " + SelectorShapes.classOf(selector)
-                            + " 形态：上游按量词/正则匹配全部成员，本骨架只解释精确选择器与裸名，"
+                            + " 形态：上游按正则匹配成员，本骨架只解释精确选择器、裸名与通配，"
                             + "因此这条声明不注入，同一类的其余声明照常加载"));
         }
         return out;
