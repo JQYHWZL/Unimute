@@ -64,7 +64,9 @@ class WildcardSelectorEngineTest {
         List<String> codes = outcome.of(InjectionEngine.Status.REFUSED).stream()
                 .map(InjectionEngine.LedgerEntry::code)
                 .toList();
-        assertTrue(codes.contains("TARGET_METHOD_ABSENT"),
+        // 台账码走 InjectionEngine.ledgerCodeOf：拒绝码 TARGET_METHOD_ABSENT 在台账里登记成
+        // LedgerCodes.TARGET_MEMBER_UNRESOLVED（同一条事实的台账写法），断言按台账读。
+        assertTrue(codes.contains(LedgerCodes.TARGET_MEMBER_UNRESOLVED),
                 "量词 + 要求至少一处，零命中是模组侧不成立：" + outcome.ledger());
     }
 
