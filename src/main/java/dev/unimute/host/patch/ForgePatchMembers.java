@@ -149,10 +149,21 @@ public final class ForgePatchMembers implements StaticMemberPatch {
         // 先判 skipped：表里「没有这一行」时 applyTo 会把原始字节原样回传，只看 applied() 会把
         // 「没轮到它补」误读成「补成功了」。
         if (result.skipped()) {
+            // 「追加器无事可做」有两个来源，处置不同：
+            //   ① 字节已经带着表里要求的全部成员——上游 AT 等前序层先落了同一条改动（例：ExperienceOrb
+            //      的 f_20770_ private→public，恒开的 forge-47.4.28.cfg 与我们这张表都写了）。这不是缺陷，
+            //      但要有正面证据：逐条在字节里指得出名字与形状，指不出来仍按缺失抛；
+            //   ② 表里根本没有这一行（目标集与表不一致）——那仍然是加载器缺陷。
+            if (alreadyCarries(internalName, original, donors, demandedMemberKeys)) {
+                HostJournal.out().println("patch-already-present target=" + internalName
+                        + "（字节已是补丁后的形态，前序层已落了同一条改动：" + result.detail() + "）");
+                return original;
+            }
             throw new IllegalStateException(CLIENT_RENDER_TYPE_PATCH_ABSENT + ": " + internalName
                     + " 被声明成静态成员补丁的目标类，追加器却跳过了（" + result.detail() + "）——"
-                    + "两种来源都不许当成功：表里其实没有这一行（目标集与表不一致），或字节已是补丁后形态"
-                    + "（首次定义不该出现）。跳过会让成员的缺失变成运行期的 NoSuchMethodError");
+                    + "且字节里指不出表里要求的成员："
+                    + "表里其实没有这一行（目标集与表不一致），或字节是补丁后形态但我们核不出成员。"
+                    + "跳过会让成员的缺失变成运行期的 NoSuchMethodError");
         }
         if (result.applied()) {
             return result.bytes();
@@ -168,6 +179,39 @@ public final class ForgePatchMembers implements StaticMemberPatch {
             }
         }
         throw new IllegalStateException(result.code() + ": " + internalName + " 补成员失败：" + result.detail());
+    }
+
+    /**
+     * 目标字节是不是已经带着表里要求的全部成员（形状与来源类一致）。
+     *
+     * <p>不看「追加器说了什么」，只看字节：表里每一行的每一个成员都要能在目标类里按
+     * 「名字 + 描述符」找到，字段还要与来源类逐位相同，方法若声明为 REPLACE 还要逐条指令相同。
+     * 有一条指不出来就是 {@code false}——那时跳过仍是缺失，照旧带码抛。
+     */
+    static boolean alreadyCarries(String internalName, byte[] bytes, java.util.function.Function<String, byte[]> donors,
+            Set<String> demandedMemberKeys) {
+        boolean matched = false;
+        for (ForgeVanillaPatchTable.Entry entry : ForgeVanillaPatchTable.entries(demandedMemberKeys)) {
+            if (!entry.targetClass().equals(internalName)) {
+                continue;
+            }
+            matched = true;
+            byte[] donorBytes = donors.apply(entry.donorClass());
+            if (donorBytes == null) {
+                return false;
+            }
+            if (!ClassPatchAppender.alreadyCarries(bytes, donorBytes, entry.donorClass(),
+                    entry.targetClass(), entry.members())) {
+                return false;
+            }
+        }
+        // 一行都没匹配上 = 目标集与表不一致（上面那种「表里没有这一行」的形态）：不许当成已落。
+        return matched;
+    }
+
+    @Override
+    public boolean alreadyCarries(String internalName, byte[] bytes) {
+        return alreadyCarries(internalName, bytes, donors, demandedMemberKeys);
     }
 
     /**
@@ -446,7 +490,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
                 String shortTarget = entry.targetClass().substring(entry.targetClass().lastIndexOf('/') + 1);
                 for (ClassPatchAppender.Member member : entry.members()) {
                     HostJournal.out().println("patch-donor target=" + shortTarget + " member=" + member.name()
-                            + member.descriptor() + " source=programmatic");
+                            + ":" + member.descriptor() + " source=programmatic");
                 }
             });
         }

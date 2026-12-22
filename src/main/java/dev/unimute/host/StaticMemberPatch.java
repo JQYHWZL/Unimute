@@ -64,6 +64,19 @@ public interface StaticMemberPatch {
      *
      * @param patches 补丁列表；目标类重复直接失败并点名两个来源
      */
+    /**
+     * 这份字节是不是已经带着本补丁要落的全部成员（本次因此无事可做）。
+     *
+     * <p>存在的理由：前序层可能已经把同一件事做了——上游 AT（恒开的 {@code forge-47.4.28.cfg}）与我们
+     * 自己的补丁表对同一条成员主张同一件事时，AT 先跑，补丁到时字节已经是对的（例：
+     * {@code ExperienceOrb#f_20770_} 的 private→public）。这不算失败，但**必须有正面证据**：
+     * 返回 {@code true} 的实现要在字节里逐条指得出名字与形状；指不出来就返回 {@code false}，
+     * 那时 {@link #apply} 仍按 {@link #CLIENT_RENDER_TYPE_PATCH_ABSENT} 抛。
+     */
+    default boolean alreadyCarries(String internalName, byte[] bytes) {
+        return false;
+    }
+
     static void install(Collection<StaticMemberPatch> patches) {
         Objects.requireNonNull(patches, "patches");
         Map<String, StaticMemberPatch> byClass = new LinkedHashMap<>();
@@ -132,6 +145,11 @@ public interface StaticMemberPatch {
         }
         byte[] patched = patch.patch(internalName, bytes);
         if (patched == bytes) {
+            if (patch.alreadyCarries(internalName, bytes)) {
+                HostJournal.out().println("static-member-patch already-present internal=" + internalName
+                        + "（字节已经带着补丁要求的全部成员：前序层先落了同一条改动，不重复追加、按已落记）");
+                return bytes;
+            }
             throw new IllegalStateException(CLIENT_RENDER_TYPE_PATCH_ABSENT + ": " + internalName
                     + " 声明了静态成员补丁（" + patch.getClass().getName() + "），但补丁返回的是原始字节——"
                     + "成员没长上去，模组会撞 NoSuchMethodError；归 LOADER_DEFECT（补丁数据与机制对不上）");
