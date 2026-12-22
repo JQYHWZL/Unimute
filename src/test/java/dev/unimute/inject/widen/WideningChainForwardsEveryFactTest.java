@@ -54,7 +54,8 @@ class WideningChainForwardsEveryFactTest {
 
     @Test
     void descriptorDriftReachesTheFrontendListenerThroughTheChain() {
-        WideningPlan plan = WideningPlan.ofKeyed(Map.of(TARGET, List.of(rule("(J)V", "public net.minecraft.class_990041 m")),
+        WideningPlan plan = WideningPlan.ofKeyed(Map.of(TARGET,
+                List.of(rule("(J)V", "public net.minecraft.class_990041 m"))),
                 false);
         List<String> seen = new ArrayList<>();
         WideningChain.install(WideningRule.Frontend.ACCESS_TRANSFORMER, () -> plan, name -> new WideningListener() {
