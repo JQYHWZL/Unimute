@@ -734,6 +734,9 @@ public final class HostLauncher {
             for (String unattributed : reportSource.moreGaps(landingGaps)) {
                 out.accept("abandoned-unattributed " + unattributed);
             }
+            // 运行期（RegisterEvent#register / DeferredRegister#register(bus)）攒下的冲突也并进同一份报告：
+            // 那条路在模组字节码里被调用，冲突此前没有消费方，等于「两个模组抢同一个 id」在报表里不存在。
+            landingConflicts.addAll(RegistryBridge.drainRuntimeConflicts());
             reportSource.moreConflicts(landingConflicts);
             registry.set(landed);
             // 落地之后再投 FMLCommonSetupEvent：上游的次序是 RegisterEvent（落地）→ COMMON_SETUP，

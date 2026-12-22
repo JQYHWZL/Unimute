@@ -175,6 +175,17 @@ public final class RegistryBridge {
     private static List<Pending> pendings = new ArrayList<>();
 
     /**
+     * 运行期（{@code RegisterEvent#register} / {@code DeferredRegister#register(bus)} 那两条路）产生的
+     * **模组间冲突**：先攒在这里，由报告那一路 {@link #drainRuntimeConflicts()} 取走。
+     *
+     * <p>为什么必须攒：这两条路在模组字节码里被调用，它们拿到的冲突此前只写进一个**没有消费方**的局部表，
+     * 然后 {@code return}——于是「两个模组抢同一个注册 id」在日志里、报表里、拒绝记录里都不存在，
+     * 只表现为「某个注册项凭空没落地」。项目口径是冲突必须**显式拒绝并点名两侧**，所以这里把它接回
+     * 同一个消费点（{@code HostLauncher.ReportSource#moreConflicts} 与 {@code HostRunner.execute}）。
+     */
+    private static final List<Conflict> RUNTIME_CONFLICTS = new ArrayList<>();
+
+    /**
      * {@code install} 之前发生的延迟登记：**先记账、不拒绝**，install 时并进 {@link #pendings}。
      *
      * <p>为什么留这一格：模组的静态初始化时机由**类加载**决定，不由我们的装配顺序决定——
@@ -688,14 +699,53 @@ public final class RegistryBridge {
         } catch (Absent absent) {
             refuseLanding(gaps, pending, absent.code, absent.detail);
         }
-        if (landed.isEmpty() && gaps.isEmpty()) {
-            throw new IllegalStateException("registerNow 既没落地也没记缺口：" + declaration
+        // 冲突是第三种结局：这条注册没落地，但**不是**「凭空消失」，也不是我们的缺口——
+        // 它必须带着两个来源进报表（否则两个模组抢同一个 id 这件事哪儿都看不见）。
+        recordRuntimeConflicts(conflicts);
+        if (landed.isEmpty() && gaps.isEmpty() && conflicts.isEmpty()) {
+            throw new IllegalStateException("registerNow 既没落地、没记缺口、也没记冲突：" + declaration
                     + " —— 这条注册会凭空消失");
         }
         if (!gaps.isEmpty()) {
             synchronized (LOCK) {
                 recordedGaps.addAll(gaps);
             }
+        }
+    }
+
+    /**
+     * 把运行期冲突攒进 {@link #RUNTIME_CONFLICTS}，并**逐条印一行**（{@link Conflict#line()}）。
+     *
+     * <p>两件事都做：印行保证日志当场可读（报告取不走的场合也不丢），攒队列保证报表能按制品挂行。
+     */
+    private static void recordRuntimeConflicts(List<Conflict> conflicts) {
+        if (conflicts.isEmpty()) {
+            return;
+        }
+        List<Conflict> copy = List.copyOf(conflicts);
+        synchronized (LOCK) {
+            RUNTIME_CONFLICTS.addAll(copy);
+        }
+        for (Conflict conflict : copy) {
+            HostJournal.out().println(conflict.line());
+        }
+    }
+
+    /**
+     * 取走运行期攒下的冲突（取走即清空：同一份报告只该见到一次）。
+     *
+     * <p>唯一消费方是报告那一路（{@code HostLauncher.ReportSource#moreConflicts} 与
+     * {@code HostRunner.execute} 的冲突列表）；没有消费者时它们会一直攒着——所以接上消费点是这条修复的一半，
+     * 另一半见 {@code RegistryBridgeRuntimeConflictTest}。
+     */
+    public static List<Conflict> drainRuntimeConflicts() {
+        synchronized (LOCK) {
+            if (RUNTIME_CONFLICTS.isEmpty()) {
+                return List.of();
+            }
+            List<Conflict> drained = List.copyOf(RUNTIME_CONFLICTS);
+            RUNTIME_CONFLICTS.clear();
+            return drained;
         }
     }
 
@@ -750,10 +800,12 @@ public final class RegistryBridge {
                 refuseLanding(gaps, pending, absent.code, absent.detail);
             }
         }
+        // 同上：冲突是第三种结局，先攒进报告队列再判「是不是真的什么都没发生」。
+        recordRuntimeConflicts(conflicts);
         synchronized (LOCK) {
             recordedGaps.addAll(gaps);
-            if (landed.isEmpty() && gaps.isEmpty()) {
-                throw new IllegalStateException("延迟项既没落地也没记缺口：" + namespace
+            if (landed.isEmpty() && gaps.isEmpty() && conflicts.isEmpty()) {
+                throw new IllegalStateException("延迟项既没落地、没记缺口、也没记冲突：" + namespace
                         + " 的 " + mine.size() + " 条 —— 这些注册会凭空消失");
             }
         }

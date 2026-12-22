@@ -1187,6 +1187,12 @@ public final class HostRunner implements AutoCloseable {
             conflicts.add(conflict);
             out.accept(conflict.line());
         }
+        // 运行期攒下的冲突（RegisterEvent#register / DeferredRegister#register(bus) 那两条路）：
+        // 与落地期冲突走同一个出口——同一份报表里只该有一种「冲突」事实。
+        for (RegistryBridge.Conflict conflict : RegistryBridge.drainRuntimeConflicts()) {
+            conflicts.add(conflict);
+            out.accept(conflict.line());
+        }
         for (Gap gap : readbackGaps) {
             gaps.add(gap);
             out.accept(gap.line());
