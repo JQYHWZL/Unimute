@@ -150,6 +150,16 @@ public final class WideningChain {
                 sinkOf(rule).unmatched(rule);
             }
 
+            @Override
+            public void ambiguous(WideningRule rule, List<String> members) {
+                sinkOf(rule).ambiguous(rule, members);
+            }
+
+            @Override
+            public void descriptorDrifted(WideningRule rule, List<String> members) {
+                sinkOf(rule).descriptorDrifted(rule, members);
+            }
+
             private WideningListener sinkOf(WideningRule rule) {
                 for (Map.Entry<WideningRule.Frontend, WideningListener> sink : sinks) {
                     if (sink.getKey() == rule.frontend()) {
