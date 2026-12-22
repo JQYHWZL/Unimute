@@ -359,6 +359,12 @@ public final class ClassPatchAppender {
                 if (existing == null || from == null) {
                     return false;
                 }
+                if ((existing.access & LINKING_ACCESS) != (from.access & LINKING_ACCESS)) {
+                    // static 与可见性决定了链接结果：只比名字+描述符会把「一边 static、一边实例」
+                    // 也判成已落，补丁因此被跳过——模组在运行期撞 IncompatibleClassChangeError /
+                    // IllegalAccessError，而日志上印着 patch-already-present。
+                    return false;
+                }
                 if (member.mode() == Mode.REPLACE && !sameInstructions(existing, from, donorName, targetName)) {
                     return false;
                 }
@@ -372,6 +378,16 @@ public final class ClassPatchAppender {
         }
         return true;
     }
+
+    /**
+     * 决定链接结果的访问位：{@code static}、可见性、{@code final}。
+     *
+     * <p>只比「名字 + 描述符」时，一边 {@code static} 一边实例方法、或 public 与 private 的差别
+     * 在判据里根本不存在——那种差别落到运行期是 {@link IncompatibleClassChangeError} /
+     * {@link IllegalAccessError}，而调用点看不出是我们少补了一个成员。
+     */
+    private static final int LINKING_ACCESS = Opcodes.ACC_STATIC | Opcodes.ACC_PUBLIC | Opcodes.ACC_PRIVATE
+            | Opcodes.ACC_PROTECTED | Opcodes.ACC_FINAL;
 
     private static boolean sameDeclaration(FieldNode existing, FieldNode donor) {
         // 两个参数都不做 null 判断，因为调用点已经把缺席判成了别的东西：donor 没有这条字段时在装配前就带码拒，

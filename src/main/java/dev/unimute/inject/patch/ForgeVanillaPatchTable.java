@@ -86,6 +86,12 @@ public final class ForgeVanillaPatchTable {
             targetClass = requireText(targetClass, "patch.entry.targetClass");
             officialName = requireText(officialName, "patch.entry.officialName");
             donorClass = requireText(donorClass, "patch.entry.donorClass");
+            if (donorClass.equals(targetClass)) {
+                // 自己补自己：追加时成员会与自身重复，而「已落」判据也会永远成立——
+                // 两条后果都不在日志里显形，只在运行期以 ClassFormatError 或 NoSuchMethodError 出现。
+                throw new IllegalArgumentException("补丁表的来源类与目标类相同（" + targetClass
+                        + "）：来源必须是另一个类，自己补自己既落不出成员，也让「已落」判据恒真");
+            }
             Objects.requireNonNull(members, "patch.entry.members");
             if (members.isEmpty()) {
                 throw new IllegalArgumentException(targetClass + " 这一行没有任何成员："
