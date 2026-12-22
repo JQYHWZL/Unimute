@@ -835,13 +835,30 @@ final class ModByteProjection {
     }
 
     private byte[] projectCached(byte[] classBytes, String binaryName, String modId, Path artifact) {
-        byte[] inMemory = projected.get(binaryName);
+        String key = memoryCacheKey(binaryName, modId, artifact, classBytes);
+        byte[] inMemory = projected.get(key);
         if (inMemory != null) {
             return inMemory;
         }
         byte[] computed = fromPersistentCacheOrProject(classBytes, binaryName, modId, artifact);
-        projected.put(binaryName, computed);
+        projected.put(key, computed);
         return computed;
+    }
+
+    /**
+     * 内存投影缓存的键（D-04）。此前只用类内部名做键，而这份缓存是**单例、全进程共享**的：两件制品夹带
+     * 同名不同版本的类（各自 {@code kotlin/*}、{@code org/slf4j/*}）时，后加载者会拿到前一件的投影字节——
+     * 症状是 {@code NoSuchMethodError}，或注入落在被顶替的那一侧，而报错指着正确的那件模组。
+     *
+     * <p>键里必须带齐「来源制品标识 + 目标命名空间 + 类名 + 类字节指纹」：制品不同、或同一制品里同名不同字节，
+     * 都不许互相顶替。
+     */
+    private String memoryCacheKey(String binaryName, String modId, Path artifact, byte[] classBytes) {
+        String source = artifact == null
+                ? "mod:" + modId
+                : "artifact:" + artifact.toAbsolutePath().normalize();
+        return source + '|' + mappingFingerprint + '|' + binaryName + '|'
+                + classBytes.length + ':' + java.util.Arrays.hashCode(classBytes);
     }
 
     /**
