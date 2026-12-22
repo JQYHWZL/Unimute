@@ -534,10 +534,21 @@ def match_upstream(classes: dict, internal: str, name: str, arity: int,
         if by_name:
             return {"shape": "ambiguous", "match": "name-only",
                     "detail": "上游同名 %d 条、参数个数都对不上" % len(by_name)}
-        if not complete:
-            return _surface_only(surface, internal, name, arity,
-                                 "member-absent-with-missing-jars", gaps)
-        return {"shape": "absent", "match": "member-not-in-upstream", "detail": ""}
+        # 这个类的字节码已经读到了，但可能是**另一套命名空间**：forge 的 universal jar 里是
+        # `m_81377_`，我们源码里写的是 intermediary 的 `method_9211`。面基线两套都登记过，
+        # 拿它把两种拼写对上，才不会把「拼写不同」读成「上游没有这个方法」。
+        pair = _surface_pair(surface, internal, name, arity)
+        if pair is not None:
+            counterpart = pair[1] if pair[0] == name else pair[0]
+            if counterpart and counterpart != name and any(
+                    mname == counterpart and _arity_of(desc) == arity
+                    for (mname, desc) in methods):
+                return {"shape": "unverified", "match": "namespace-mismatch",
+                        "detail": "上游面登记 %s↔%s，jar 里是 %s：两套拼写要先映射才能比字节码"
+                                  % (pair[0], pair[1], counterpart)}
+        # 类字节码在手、成员不在里面、也不是拼写问题：就是上游没有这个方法。
+        return {"shape": "absent", "match": "member-not-in-upstream-bytecode",
+                "detail": "上游这个类的字节码已读到，里面没有同名同参数个数的成员"}
     shapes = {shape for _desc, shape in hits}
     if len(shapes) > 1:
         return {"shape": "ambiguous", "match": "name+arity",
@@ -551,11 +562,43 @@ def match_upstream(classes: dict, internal: str, name: str, arity: int,
 # 清单里每一件上游 jar 的包前缀都写在这里；没列到的坐标按「不影响符号归属」处理（不会因此判成 own-type）。
 FAMILY_PREFIXES = {
     "net.fabricmc:fabric-loader": ("net/fabricmc/loader/",),
+    "net.fabricmc:fabric-api": ("net/fabricmc/fabric/", "net/fabricmc/api/"),
     "org.apache.ant:ant": ("org/apache/tools/", "org/apache/ant/"),
     "org.apache.maven:maven-artifact": ("org/apache/maven/",),
     "org.apache.logging.log4j:log4j-api": ("org/apache/logging/",),
     "org.apache.logging.log4j:log4j-core": ("org/apache/logging/",),
+    "org.spongepowered:mixin": ("org/spongepowered/",),
+    "net.minecraftforge:forge": ("net/minecraftforge/", "net/neoforged/"),
+    "net.minecraftforge:fmlloader": ("net/minecraftforge/fml/",),
+    "net.minecraftforge:fmlcore": ("net/minecraftforge/fml/",),
+    "net.minecraftforge:fmlearlydisplay": ("net/minecraftforge/fml/earlydisplay/",),
+    "net.minecraftforge:eventbus": ("net/minecraftforge/eventbus/",),
+    "net.minecraftforge:forgespi": ("net/minecraftforge/forgespi/", "net/minecraftforge/api/"),
+    "net.minecraftforge:accesstransformers": ("net/minecraftforge/accesstransformers/",),
+    "net.minecraftforge:coremods": ("net/minecraftforge/coremods/",),
+    "net.minecraftforge:srgutils": ("net/minecraftforge/srgutils/",),
+    "net.minecraftforge:installertools": ("net/minecraftforge/installertools/",),
+    "net.minecraftforge:jarsplitter": ("net/minecraftforge/jarsplitter/",),
+    "net.minecraftforge:unsafe": ("net/minecraftforge/unsafe/",),
+    "net.minecraftforge:JarJarSelector": ("net/minecraftforge/jarjar/",),
+    "net.minecraftforge:JarJarMetadata": ("net/minecraftforge/jarjar/",),
+    "net.minecraftforge:JarJarFileSystems": ("net/minecraftforge/jarjar/",),
+    "net.minecraftforge:binarypatcher": ("net/minecraftforge/binpatches/",),
+    "net.minecraftforge:mergetool": ("net/minecraftforge/mergetool/",),
+    "com.electronwill.night-config:core": ("com/electronwill/",),
+    "com.electronwill.night-config:toml": ("com/electronwill/",),
+    "cpw.mods:securejarhandler": ("cpw/mods/",),
+    "cpw.mods:modlauncher": ("cpw/mods/",),
+    "cpw.mods:bootstraplauncher": ("cpw/mods/",),
 }
+
+
+def _surface_pair(surface: dict, internal: str, name: str, arity: int):
+    """在面基线里按名字或 upstream 名找这个成员，返回 (member, member.upstream)。"""
+    for (member, upstream, size) in surface.get(internal) or ():
+        if size == arity and name in (member, upstream):
+            return member, upstream
+    return None
 
 
 def _surface_only(surface: dict, internal: str, name: str, arity: int, why: str,
@@ -725,6 +768,28 @@ def self_test() -> int:
     table = read_class_methods(blob)
     check("synthetic: constFalse=constant", table.get(("constFalse", "()Z")) == "constant", str(table))
     check("synthetic: computedAdd=computed", table.get(("computedAdd", "(II)I")) == "computed", str(table))
+
+    # 2b) own-type / unverified / not-upstream 的分界：三条反向夹具（直接判 match_upstream）
+    fake_classes = {("net/minecraftforge/fx/Live"): {("present", "()Z"): "constant"}}
+    r1 = match_upstream(fake_classes, "net/minecraftforge/fx/Live", "missing", 0,
+                        complete=False, surface={"net/minecraftforge/fx/Live": set()})
+    check("class-readable+member-missing -> absent（不许回退缺件）",
+          r1["shape"] == "absent", str(r1))
+    r2 = match_upstream({}, "net/fabricmc/loader/api/Foo", "bar", 0, complete=False,
+                        surface={"net/minecraftforge/fx/Other": set()},
+                        surface_gaps=["net.fabricmc:fabric-loader:0.15.11"])
+    check("class-missing+该族缺件 -> unverified",
+          r2["shape"] == "unverified" and r2["match"] == "class-not-in-surface-with-missing-jars",
+          str(r2))
+    r3 = match_upstream({}, "net/minecraftforge/fx/Ours", "bar", 0, complete=False,
+                        surface={"net/minecraftforge/fx/Other": set()},
+                        surface_gaps=["net.fabricmc:fabric-loader:0.15.11"])
+    check("class-missing+该族在基线里 -> own-type", r3["shape"] == "own-type", str(r3))
+    r4 = match_upstream({("net/minecraftforge/fx/Live"): {("m_81377_", "()Z"): "computed"}},
+                        "net/minecraftforge/fx/Live", "method_9211", 0, complete=True,
+                        surface={"net/minecraftforge/fx/Live": {("method_9211", "m_81377_", 0)}})
+    check("两套拼写不算「上游没有」 -> namespace-mismatch",
+          r4["shape"] == "unverified" and r4["match"] == "namespace-mismatch", str(r4))
 
     # 3) 端到端夹具：@Override 的假值要抓、有第二句的不抓、marks 要盖住 disposition
     tmp = Path(tempfile.mkdtemp(prefix="pretend-success-selftest-"))

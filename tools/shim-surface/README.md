@@ -133,10 +133,12 @@ python tools/shim-surface/pretend-success.py --repo . \
 `--refs` 必须给**真实路径**：Git-Bash 会把 `~` 展开成 `/c/...`，Windows 的 python 读不了那个形式；
 目录不存在时脚本打一行 `WARN --refs 指向的目录不存在`（不许静默缺席——引用面缺席时 `REAL-RISK` 判不出来）。
 
-实测读数：`candidates=56 real-risk=0 candidate=16 semantic-constant=16 own-type=11 unverified=13`；
-`unverified` 按原因拆开：`class-not-in-surface-with-missing-jars=4`（fabric-loader 3 + log4j 1）、
-`declared-upstream-no-bytecode=6`（上游面登记过 `m_xxxxx_`/`method_xxxx`，MC 客户端字节码本机没有）、
-`name+arity=2`/`name-only=1`（同名多义）。这三类都**没并进「不是缺陷」**。
+实测读数：`candidates=56 real-risk=0 candidate=16 semantic-constant=16 own-type=11 unverified=12 not-upstream=1`。
+`unverified` 按原因拆开：`class-not-in-surface-with-missing-jars=3`（fabric-loader 那一族本机没有）、
+`namespace-mismatch=6`（上游面登记 `method_9211↔m_81377_`，jar 里是 `m_81377_`：**两套拼写**，
+要比字节码得先映射）、`name+arity=2`/`name-only=1`（同名多义）。这三类都**没并进「不是缺陷」**。
+`not-upstream=1` 是 `LogManager#isShutdown`：它的类字节码已读到、里面没有这个方法，属自造 API。
 
-**边界**：本工具只看**一条 return**的方法体。多分支但每条都返回常量的方法它不抓（`hidden_audit`
+**边界**：`namespace-mismatch` 那 6 条只做到「如实说明为什么没比」，**没有**真的套映射比字节码——
+那需要 mojmap↔intermediary 的成员表，留给 P3 的下一批。本工具只看**一条 return**的方法体。多分支但每条都返回常量的方法它不抓（`hidden_audit`
 形态 2 的「末尾无条件返回」那一档管那种）；它也不判语义——`CANDIDATE` 是候选，不是结论。
