@@ -1313,14 +1313,31 @@ public final class LoaderMain {
         LandingConclusion conclusion = face.landing();
         if (strict && !conclusion.fullyEffective()) {
             out.println("STRICT-REFUSED gaps=" + conclusion.planDebts());
-            for (String debt : face.planDebts()) {
-                out.println("refusal STRICT/UNMAPPED_DEBT detail=" + debt);
+            if (conclusion.planDebts() > 0) {
+                // 判决行用**登记在册的码**：此前这里印 `refusal STRICT/UNMAPPED_DEBT detail=…`——码表里
+                // 没有这个名字，按码聚合的报表会凭空多一栏「未登记码」（逻辑审计 D-16）。计划期
+                // 未承载的声明，对应的登记码就是 `UNMAPPED_DECLARATIONS`；字段也走 `RefusalLine` 的唯一拼法
+                // （此前只有 `detail=`，缺 `code=`/`clause=`/`subject=`，按契约 §3.1 会被读成解析失败）。
+                out.println(dev.unimute.failure.RefusalLine.refusal(
+                        "STRICT",
+                        dev.unimute.failure.Refusals.UNMAPPED_DECLARATIONS,
+                        "plan-debts",
+                        "计划期记下 " + conclusion.planDebts() + " 条未承载声明；逐条见下面的 strict-debt 行"));
+                // 逐条明细走**观测前缀**：这一档手边只有一句话（`List<String>`），取不到每条债自己的码，
+                // 编一个码就是往码表外造词。观测行不进拒绝码统计，也不会被当成判决行。
+                for (String debt : face.planDebts()) {
+                    out.println("strict-debt " + debt);
+                }
             }
             if (conclusion.injectionRefused() > 0) {
-                out.println("refusal STRICT/INJECTION_REFUSED count=" + conclusion.injectionRefused());
+                // 同样不造码：没有「注入被拒」这个登记码（每条注入拒绝有自己的码与行），这里只报数。
+                out.println("strict-injection-refused count=" + conclusion.injectionRefused());
             }
+            // `total` 是各桶之和：此前写死 `total=0` 而同一行的 `CAPABILITY_GAP=N`，两个口径互斥，
+            // 按 total 求和的脚本会读到 0。
+            int strictTotal = conclusion.planDebts();
             out.println("tally CAPABILITY_GAP=" + conclusion.planDebts() + " LOADER_SELF_DEFECT=0 LOADER_DEFECT=0"
-                    + " MOD_DEFECT=0 MOD_CONFLICT=0 total=0（严格档：缺口不带着继续装配）");
+                    + " MOD_DEFECT=0 MOD_CONFLICT=0 total=" + strictTotal + "（严格档：缺口不带着继续装配）");
             return EXIT_REFUSED;
         }
         // 成功行必须写明「停在哪一步」：只说 0 的话，「装配完成」与「中途什么都没做就退出」在日志上同形。
