@@ -3,11 +3,11 @@ package dev.unimute.boot;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.boot.ui.BootFailure;
-import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,9 +32,6 @@ class EntryGameDirectoryJudgementTest {
 
     /** 契约 §2 的第三档：加载器自身崩溃。 */
     private static final int EXIT_CRASHED = 3;
-
-    private static final boolean WINDOWS =
-            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
 
     /**
      * 证据来源那一半：{@link UnimuteEntry#valueAfter} 在缺席时给的就是 {@link UnimuteEntry#ABSENT}。
@@ -90,23 +87,32 @@ class EntryGameDirectoryJudgementTest {
     }
 
     /**
-     * 「非法」与「没给」必须分得开：前者是一条**拒绝**（码 {@code USAGE}、带着原文），后者是一个值。
+     * D2 的根落在**两档给的不是同一个码**上：给了但非法 ⇒ 参数错那一档（{@code USAGE}），
+     * 没给 ⇒ 游戏目录缺失那一档（{@code GAME_DIRECTORY_MISSING}）。旧写法把两者折成一个
+     * {@code Optional.empty()}，调用方只能再猜一次，猜的结果就是把「给了、只是非法」写成
+     * 「连 --gameDir 都没解析出来」——一句话在同一份日志里描述两件相反的事。
      *
-     * <p>这一格是 D2 的根：旧写法把两者折成一个 {@code Optional.empty()}，于是调用方只能再猜一次，
-     * 猜的结果就是把「给了、只是非法」写成「连 --gameDir 都没解析出来」。
+     * <h2>这条用例钉的是哪一面</h2>
      *
-     * <p>2026-12-22 改成抛出（SC002）：非法路径是「拒绝」而不是「可以让调用方拿在手里的值」，
-     * 判据点直接走唯一的拒绝汇（{@link BootRefusal#refuse}），码由它给定、退出码仍由 {@code refuse} 那张表定。
-     * 原文与异常原因都要在拒绝里，否则现场只看到「参数错」而不知道是哪一段。
+     * <p><b>码的分叉</b>：非法那一档不许落到「没有游戏目录」那个码上，且拒绝里带着命令行给的原文。
+     * 拒绝的**类型**（{@code BootRefusal}）与「判据点自己不打印」由 {@code EntryUnparsablePathRefusesTest}
+     * 钉——那两条不在本文件里重写一遍（同一事实两处维护，迟早一处退回旧写法另一处还绿着）。
+     *
+     * <p><b>输入为什么是 NUL</b>：{@code a<b} 只在 Windows 非法，CI 跑在 Linux 上，它是合法相对路径，
+     * 这条因此恒 SKIPPED——覆盖写在注释里而没有写在 CI 里。NUL 在 Windows 与 POSIX 上都不是合法路径字符。
      */
     @Test
     void anUnparsableValueKeepsItsOriginalText() {
-        org.junit.jupiter.api.Assumptions.assumeTrue(WINDOWS, "只有 Windows 有「非法路径字符」这一档");
+        String illegal = "a\u0000b";
+        assertEquals(illegal, UnimuteEntry.valueAfter(new String[] {"--gameDir", illegal}, "--gameDir"),
+                "先确认这一档是「给了值」：原样读回来的是命令行里那一串，不是缺席哨兵");
         BootRefusal refusal = assertThrows(BootRefusal.class,
-                () -> UnimuteEntry.gameDirectoryOf(new String[] {"--gameDir", "a<b"}),
+                () -> UnimuteEntry.gameDirectoryOf(new String[] {"--gameDir", illegal}),
                 "非法路径必须是一条拒绝，不许并进「没给」、也不许悄悄返回一个值");
         assertEquals(BootCode.USAGE, refusal.code(), "非法路径是参数错那一档的码");
-        assertTrue(refusal.detail().contains("a<b"), "原文要原样留着，拒绝时贴给人看: " + refusal.detail());
+        assertNotEquals(BootCode.GAME_DIRECTORY_MISSING.text(), refusal.code(),
+                "「给了、只是非法」与「连 --gameDir 都没解析出来」必须是两个码：折成一个，玩家就分不清该改哪一处");
+        assertTrue(refusal.detail().contains(illegal), "原文要原样留着，拒绝时贴给人看: " + refusal.detail());
         assertFalse(refusal.detail().isBlank(), "拒绝必须带证据: " + refusal.detail());
     }
 
