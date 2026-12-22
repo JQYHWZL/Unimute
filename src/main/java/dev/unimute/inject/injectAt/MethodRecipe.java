@@ -66,6 +66,27 @@ public final class MethodRecipe extends MethodVisitor {
         steps.add(target -> target.visitVarInsn(opcode, slot));
     }
 
+    /**
+     * {@code iinc}：自增/自减指令（{@code i++}、{@code for} 循环的计数器）。
+     *
+     * <p>漏掉它时重放出的方法体少这一条：循环变量不再前进（死循环），或计数值少加一次。
+     * <b>栈形状不变</b>，两道写回校验都抓不到——所以它必须在这里显式记下来，而不是等校验器。
+     */
+    @Override
+    public void visitIincInsn(int slot, int increment) {
+        steps.add(target -> target.visitIincInsn(slot, increment));
+    }
+
+    /**
+     * {@code multianewarray}：多维数组创建。描述符里的类引用由重放侧同一处改写
+     * （{@link RewritingVisitor#visitMultiANewArrayInsn}），这里负责把指令本身记下来——
+     * 漏掉它时栈上少一个数组引用，重放出的字节码连校验都过不了。
+     */
+    @Override
+    public void visitMultiANewArrayInsn(String descriptor, int dimensions) {
+        steps.add(target -> target.visitMultiANewArrayInsn(descriptor, dimensions));
+    }
+
     @Override
     public void visitTypeInsn(int opcode, String type) {
         references.add(new Reference(Reference.Kind.TYPE, opcode, type, "", ""));

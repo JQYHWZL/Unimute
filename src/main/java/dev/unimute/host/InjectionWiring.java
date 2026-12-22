@@ -474,20 +474,12 @@ public final class InjectionWiring {
         // 插件记录表属于这一次装配：先清空，跨启动不许串（同一个 JVM 里跑第二次启动会读到上一次的否决行）。
         dev.unimute.host.early.MixinPluginHost.resetEvidence();
         List<InjectionEngine.MixinSource> mixins = new ArrayList<>();
-        // 宿主自有的注入源排在最前：门面（标题界面的 Mods 按钮）与入口点触发点，都不依赖任何模组声明。
-        // 它们不属于任何模组配置，所以下界由我们显式声明为 0（不要求）：缺了会抛，而不是由 0 兜底——
-        // 「内置站点零匹配」按缺席记（builtin-site state=absent），那是既有的口径。
+        // 宿主自有的注入源由 {@link #applyForBatch} **一处**登记（含下界与登记序），这里不再加一遍：
+        // 两处都加时同一站点在台账里翻倍、同一钩子被写两次调用，priority 也被第二份顶掉。
+        // 登记序：内置源占前 BUILTIN_HOOK_CLASSES.size() 个号，模组从它之后接着排。
         // 配置登记序：装载序（`LoadOrder`，已含 `mods.toml` 的 ordering 弱边）× 制品内配置顺序 × 类名顺序。
         // 上游 0.8.5 在 priority 相同的同落点注入上退到这一维；我们这边它必须是**同一个数**，不许各层各推一份。
-        // 内置源排在最前（它们先被装配，也先被注册），上游缺省 priority 1000。
-        int[] registrationRank = {0};
-        for (String builtin : BUILTIN_HOOK_CLASSES) {
-            mixins.add(new InjectionEngine.MixinSource(builtin, builtinHookBytes(builtin), 0, true,
-                    new InjectionEngine.Ordering(
-                            java.util.OptionalInt.of(UmIr.MixinConfig.DEFAULT_PRIORITY),
-                            java.util.OptionalInt.of(registrationRank[0]++),
-                            java.util.Map.of())));
-        }
+        int[] registrationRank = {BUILTIN_HOOK_CLASSES.size()};
         List<HostRunner.Gap> gaps = new ArrayList<>();
         // 制品自有类按「一件制品一个包」交出去，并表规则在 {@link #applyForBatch} 里，不在这里再写一遍。
         List<ArtifactClasses> artifacts = new ArrayList<>();
@@ -960,9 +952,17 @@ public final class InjectionWiring {
                 }
             }
         }
+        // 内置注入源在这里**唯一一次**登记：门面（标题界面的 Mods 按钮）与入口点触发点，不依赖任何模组声明。
+        // 下界显式声明为 0（不要求）：缺了会抛，而不是由 0 兜底；「内置站点零匹配」按缺席记
+        // （builtin-site state=absent）。登记序排在最前（它们先被装配，也先被注册），缺省 priority 1000。
         List<InjectionEngine.MixinSource> all = new ArrayList<>();
+        int builtinRank = 0;
         for (String builtin : BUILTIN_HOOK_CLASSES) {
-            all.add(new InjectionEngine.MixinSource(builtin, builtinHookBytes(builtin), 0));
+            all.add(new InjectionEngine.MixinSource(builtin, builtinHookBytes(builtin), 0, true,
+                    new InjectionEngine.Ordering(
+                            java.util.OptionalInt.of(UmIr.MixinConfig.DEFAULT_PRIORITY),
+                            java.util.OptionalInt.of(builtinRank++),
+                            java.util.Map.of())));
         }
         all.addAll(mixins);
         return run(all, hostClasses, modClasses, classTableNotes, artifacts.size(), new ArrayList<>(), refMaps,
