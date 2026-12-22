@@ -131,7 +131,11 @@ public final class EntrypointInvoker {
                     "描述符不是合法方法描述符: " + entrypoint.descriptor() + "（" + malformedDescriptor.getMessage() + "）");
         }
 
+        System.err.println("entrypoint-start class=" + entrypoint.className() + " method="
+                + entrypoint.methodName() + entrypoint.descriptor() + " mod=" + modId);
         Class<?> declared = loader.load(entrypoint.className());
+        System.err.println("entrypoint-loaded class=" + declared.getName() + " classLoader="
+                + declared.getClassLoader() + " super=" + declared.getSuperclass());
         Class<?>[] parameters = parameterClasses(loader, modId, entrypoint, parameterTypes);
         // 实参能不能凑出来先判：那是我们的能力缺口（LOADER_DEFECT），比「模组方法不在」更该先说。
         // 顺序反过来会把「宿主喂不了参数」一路掩盖成「模组方法不存在」，玩家看到的是指责模组。
