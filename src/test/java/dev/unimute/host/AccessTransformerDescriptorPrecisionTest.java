@@ -66,6 +66,22 @@ class AccessTransformerDescriptorPrecisionTest {
     }
 
     @Test
+    void typesTheTableDoesNotCoverKeepTheirNameInsteadOfKillingTheDescriptor(@TempDir Path directory)
+            throws IOException {
+        installSrgToIntermediary(directory);
+        // java/lang/String 不在「需要重命名的原版类」表里——它本来就叫这个名。一见它就把整条描述符丢掉，
+        // 会让带 JDK 类型的规则全部退化成按名字匹配（实测 251 条里有 42 条带这类类型）。
+        Path cfg = writeCfg(directory, "public " + MOJMAP_CLASS + " m_12345_(Ljava/lang/String;L" + MOJMAP_ARG + ";)V");
+
+        AccessTransformers at = AccessTransformers.parse(List.of(), cfg);
+        List<WideningRule> rules = at.plan().rules();
+
+        assertEquals(1, rules.size(), "这条规则必须还在：" + rules);
+        assertEquals("(Ljava/lang/String;L" + INTERMEDIARY_ARG + ";)V", rules.get(0).descriptor(),
+                "表里没有的类型沿用原名，能投影的类型照投影——整条不该被丢：" + rules.get(0).raw());
+    }
+
+    @Test
     void onlyTheConstructorTheRuleNamesIsNarrowed(@TempDir Path directory) throws IOException {
         installSrgToIntermediary(directory);
         Path cfg = writeCfg(directory, "protected " + MOJMAP_CLASS + " <init>()V");

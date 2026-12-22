@@ -522,9 +522,16 @@ final class AccessTransformers {
     /**
      * 描述符里的官方类名 → intermediary（{@code (Lnet/minecraft/…;)V} 里的 {@code L…;} 逐段投影）。
      *
-     * <p>有任何一个类型投影不到就给空串：空串的含义是「按名字匹配」，比拿一份翻译了一半的描述符去比
-     * 更安全——半份描述符不但匹配不上，还会让 {@link Rule#descriptor()} 看起来是精确的。
-     * 原始描述符仍留在 {@link Rule#raw()} 里，缺口行贴的就是它。
+     * <p><b>表里没有的类型沿用原名，不丢整条描述符。</b>映射表只收「需要重命名」的原版类，
+     * {@code java/lang/String}、{@code java/util/List}、DFU 的 {@code Codec} 这些本来就走同一个名字；
+     * 一见它们就整条放弃，会把本来完全能精确比对的规则降级成按名字匹配（实测：{@code forge-47.4.28.cfg}
+     * 的 251 条方法规则里 42 条带 JDK 或库类型，一降级就全变成同名重载一起改）。
+     * 这与 {@code preflight/host/AccessTransformerResolver#projectDescriptor} 同一口径——两处对同一份 cfg
+     * 必须给出同一种精度，否则编译面与运行期的放宽面会各走各的。
+     *
+     * <p><b>但原版类型（{@code net/minecraft/}）投影不到就是真缺口</b>：那是我们自己的表缺行，
+     * 记一条缺口（描述符仍按原名带上，本轮能不能命中由 {@link #apply} 的漂移判据说清）。
+     * 真投影不到时描述符匹配不上，会走「按名字 + 记缺口」那条路——两种结局都留痕，没有静默。
      */
     private static String projectDescriptor(String descriptor, String member,
             ModByteProjection.SrgBridge bridge) {
@@ -542,18 +549,17 @@ final class AccessTransformers {
             }
             int semi = descriptor.indexOf(';', index + 1);
             if (semi < 0) {
-                HostBridge.recordGap(UNRESOLVED, member, "AT 描述符没有收尾分号，退回按名字匹配：" + descriptor
+                HostBridge.recordGap(UNRESOLVED, member, "AT 描述符没有收尾分号：" + descriptor
                         + "（成员 " + member + "）", HostBridge.ATTRIBUTION_OURS);
-                return "";
+                return descriptor;
             }
             String type = descriptor.substring(index + 1, semi);
             java.util.Optional<String> intermediary = bridge.intermediaryClassOf(type);
-            if (intermediary.isEmpty()) {
-                HostBridge.recordGap(UNRESOLVED, member, "AT 描述符里的类型投影不到，退回按名字匹配：" + type
+            if (intermediary.isEmpty() && type.startsWith("net/minecraft/")) {
+                HostBridge.recordGap(UNRESOLVED, member, "AT 描述符里的原版类型投影不到（沿用原名）：" + type
                         + "（成员 " + member + "）", HostBridge.ATTRIBUTION_OURS);
-                return "";
             }
-            projected.append('L').append(intermediary.get()).append(';');
+            projected.append('L').append(intermediary.orElse(type)).append(';');
             index = semi + 1;
         }
         return projected.toString();
