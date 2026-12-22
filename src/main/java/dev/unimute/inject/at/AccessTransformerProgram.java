@@ -399,6 +399,22 @@ public final class AccessTransformerProgram {
                     + "（上游语义：可见性只会变宽；这条是更窄的请求）");
         }
 
+        /**
+         * 规则没写描述符、又命中了多个同名成员：记一条缺口，而不是替人挑一个。
+         *
+         * <p>此前这一档只有 {@code access-transform-name-only} 一行日志：读者看得见，但台账与启动摘要里
+         * 看不见，于是「我们欠这一行一个描述符」从来不计入缺口。同一条事实两个落点（日志 / 台账）都要有，
+         * 判据与 {@code host/AccessTransformers} 那一侧完全一致——那边不猜，这边也不猜。
+         */
+        @Override
+        public void ambiguous(WideningRule rule, java.util.List<String> members) {
+            ResolvedRule resolved = ordered.get(rule.id());
+            recordGap(AccessTransformerCodes.UNRESOLVED, resolved.target() + "#" + resolved.memberLabel(),
+                    "AT 规则没有描述符，却命中 " + members.size() + " 个同名成员：" + resolved.raw()
+                            + "（命中 " + String.join(",", members) + "；按名字一起处理了，没有替人挑一个。"
+                            + "把描述符补进 AT 原文即可精确）");
+        }
+
         @Override
         public void unmatched(WideningRule rule) {
             ResolvedRule resolved = ordered.get(rule.id());

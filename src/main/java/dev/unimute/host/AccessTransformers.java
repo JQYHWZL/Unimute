@@ -807,6 +807,34 @@ final class AccessTransformers {
                 reportNarrowingImprecise(internalName, Map.of(resolved, List.copyOf(hit)));
             }
         }
+
+        /**
+         * 一条没写描述符的规则命中了多个同名成员：**不替人挑一个**，记成缺口。
+         *
+         * <p>与 {@code narrowing-imprecise} 分工不同：那一行说的是「我们把几个重载一起改窄了」（收窄才有害），
+         * 这一条说的是「这条规则本身判不出指的是谁」——放宽型规则也会走到这里（把两个重载一起公开，
+         * 访问面比上游写的那一条大）。缺口行让人在启动摘要里就看得到「我们欠这一行一个描述符」，
+         * 而不是等某个重载在运行期撞上不该有的可见性。
+         */
+        @Override
+        public void ambiguous(WideningRule rule, List<String> members) {
+            Rule resolved = ruleById.get(rule.id());
+            if (resolved == null) {
+                return;
+            }
+            HostBridge.recordGap(UNRESOLVED, internalName + "#" + resolved.member(),
+                    "AT 规则没有描述符，却在这份字节里命中 " + members.size() + " 个同名成员：" + resolved.raw()
+                            + "（命中 " + String.join(",", members) + "；按名字一起处理了，没有替人挑一个。"
+                            + "把描述符补进 AT 原文即可精确）", HostBridge.ATTRIBUTION_OURS);
+            if (!"public".equals(resolved.access())) {
+                // 收窄那一档已经有 narrowing-imprecise 一行，这里不再重复；放宽那一档此前完全看不见。
+                return;
+            }
+            HostJournal.out().println("access-transformers ambiguous class=" + internalName
+                    + " rule=" + resolved.raw() + " matched=" + members.size()
+                    + " members=" + String.join(",", members)
+                    + "（这条规则只写了名字：命中的同名成员都被放宽了，访问面可能比上游写的那一条大）");
+        }
     }
 
     /**

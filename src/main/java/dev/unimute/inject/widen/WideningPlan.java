@@ -189,6 +189,10 @@ public final class WideningPlan {
         Rewriter rewriter = new Rewriter(internalName, rules, sink);
         new ClassReader(bytes).accept(rewriter, 0);
         for (WideningRule rule : rules) {
+            List<String> nameOnly = rewriter.nameOnlyMembers(rule);
+            if (nameOnly != null) {
+                sink.ambiguous(rule, nameOnly);
+            }
             if (!rewriter.hit(rule)) {
                 sink.unmatched(rule);
             }
@@ -227,6 +231,15 @@ public final class WideningPlan {
         private final WideningListener sink;
 
         private final Set<String> hits = new HashSet<>();
+
+        /**
+         * 没写描述符的规则命中了哪些成员（成员标签 = {@code 名字 + 描述符}）。
+         *
+         * <p>这一格存在的理由：AT 老写法与字段规则都是裸名字，同名重载在字节里是两条不同的成员，
+         * 而规则只说得出「名字」。命中两条以上时，规则本身不精确——这件事在改写核心里才看得见
+         * （只有这里逐个读得到成员表），所以在这里收，交给监听者记成缺口，不猜其中一条。
+         */
+        private final Map<String, Set<String>> nameOnlyHits = new java.util.LinkedHashMap<>();
 
         private final ClassWriter writer;
 
@@ -289,7 +302,23 @@ public final class WideningPlan {
             List<WideningRule> matched = rules.stream()
                     .filter(rule -> rule.target() == kind && rule.coversMember(name, descriptor))
                     .toList();
+            for (WideningRule rule : matched) {
+                // 只登记「没写描述符」的那一档：写了描述符还命中，说明匹配是精确的，没有歧义可言。
+                if (rule.descriptor().isEmpty()) {
+                    nameOnlyHits.computeIfAbsent(rule.key(), unused -> new java.util.LinkedHashSet<>())
+                            .add(name + descriptor);
+                }
+            }
             return applyRules(access, matched, name + descriptor, false);
+        }
+
+        /** 这条规则在没有描述符的情况下命中的成员（≥2 个才算歧义）；写了描述符或没命中给 {@code null}。 */
+        List<String> nameOnlyMembers(WideningRule rule) {
+            Set<String> members = nameOnlyHits.get(rule.key());
+            if (members == null || members.size() < 2) {
+                return null;
+            }
+            return List.copyOf(members);
         }
 
         /**
