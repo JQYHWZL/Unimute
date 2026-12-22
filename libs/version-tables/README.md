@@ -151,6 +151,27 @@ python tools/version-table/verify-symbols.py --table libs/version-tables/<表>.t
 档案里每一行 neoforge 编号都要在 `carried` 里有一格（反方向也查）；`verdict` 不是 `reachable` 时
 `loader-versions.json` 一条 neoforge 行都不许有。**补一个数字就必须同时给出通道和它当时的回应。**
 
+## 跨版本差异怎么处理：`crossversion/`
+
+换一个版本会遇到哪几种变化、按**用途**分类之后各自怎么处理——这是数据，不是代码
+（`libs/version-tables/crossversion/taxonomy.json`）：
+
+- **三种东西分开放**：`purposes`（用途类别）、`modes`（变化模式：同名同形 / 挪包 / 换名 / 签名变了 /
+  一类拆多 / 没了 / 判不了）、`policy`（每一对 `(用途, 模式)` 的结局）。结局只有四条：
+  `carry`（沿用）、`evidence`（按证据映射，每处落一行证据）、`signed`（要签字行）、`refuse`（不放行）。
+- **查表顺序先具体后通配**：`(用途, 模式)` 没有再查 `(*, 模式)`；都没有就是 `resolution.default`，
+  而默认结局写死是 **refuse**——没想过的事不许发生。
+- **每一项都要说出凭什么**：每个用途、每个模式都带 `provenance`（指向本仓哪条规矩或哪个类），
+  没有信号可判的用途必须写 `why.no-signal`。没有信号的用途不许只写个名字。
+- **决策行与版本无关**：键只有 `purpose` / `mode` / `outcome` / `reason`。版本只出现在映射行的
+  「适用版本区间」里——1.20.1 上成立的「同一个包里的类不会拆开」在 26.x 上不成立，把这种经验写进键，
+  等于用一个版本的经验回答所有版本。
+
+清单 `crossversion/manifest.json` 记每份字节的 sha256（**未压缩内容**的指纹），由
+`python tools/version-table/crossversion-manifest.py` 生成，`--check` 可核对是否过期。
+`CrossVersionTaxonomyTest` 把它钉成判据：指纹对不上、默认结局不是拒绝、某个模式没有任何决策行、
+用途没有信号又不说为什么、决策行的键里混进版本号——任何一条都红。
+
 ## 存储形态
 
 - 表存成 `.tsv.gz`：全长构建那一次 53 张表从 768MB 降到 **53.9MB**（一张 21.6MB 的表解压 0.075 秒；随仓的只有 3 张）。文件名与 `sha256` 始终是

@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "note": "跨版本映射数据的总清单：每个文件的 sha256 都是**未压缩内容**的指纹，读前核对；不符按 XV_TABLE_FINGERPRINT_MISMATCH 拒，缺条目按 XV_TABLE_REJECTED 拒。documents 是手写的数据（决策表），tables 是生成器产出的映射行（自述在各自的 .properties 里）。本文件由 tools/version-table/crossversion-manifest.py 生成，不许手写。",
+  "generator": "tools/version-table/crossversion-manifest.py",
+  "documents": [
+    {
+      "file": "taxonomy.json",
+      "sha256": "87013e684e1b88408e0b52f3c4e22540c272b04866cb83fa2df4c651ef6f5271",
+      "bytes": 10681,
+      "what": "跨版本差异的**决策表**：把「换个版本会遇到哪几种变化」按用途分类写下来，每一行给出我们怎么处理。"
+    }
+  ],
+  "tables": []
+}
