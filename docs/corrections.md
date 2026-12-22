@@ -359,6 +359,49 @@ awk -F'	' 'NR>1{g[$1]++} END{for(k in g) print k, g[k]; print "total", NR-1}' sc
 
 ---
 
+## 12. 以为「合进 main 就绿」，实际那两条链条目锚在一条已被改写掉的历史上
+
+**当时怎么说的。** 2026-12-22 清理 ci run `51088096705`（`review/arch-audit`，tip `87d871af9`）那六条真红时，
+`ChainRewriteBoundaryTest#realChainHasNoProblemsLeftAfterTheBoundary` 与
+`ContractIntegrityTest#chainIsAnchoredToGitHistory` 报「链条目第 425 条的 commit 2c764486… 不在 HEAD 的祖先链里」
+「第 426 条 4faaccb4…」。当时按「链要求锚点是主干祖先，集成分支上必然不成立」判成**预期红**，
+并写下一句「这两条若是 `main` 的祖先，等合进 main 就绿」。
+
+**实际是什么。那句「等合进 main 就绿」是错的。** 两条 commit 不是 `main`（`118b80c7d`）的祖先，
+也不在集成分支 tip（`87d871af9`）的祖先链上——它们只活在两条**未合并**的分支里。
+
+**【凭据】** 2026-12-22 在本机复算（`git cat-file -t` 先确认两者都是真提交，不是编出来的 sha）：
+
+```bash
+git merge-base --is-ancestor 2c7644868 118b80c7d ; echo $?   # 1 ＝ 不是祖先
+git merge-base --is-ancestor 4faaccb45 118b80c7d ; echo $?   # 1
+git branch -a --contains 2c7644868
+#   fix/staticcheck-silent-branches-2026-12-22
+#   fix/takeover-1222
+git rev-list --count main..fix/takeover-1222                          # 6452，tip 4faaccb4559fb55d8283d744a233accc2b8f0125
+git rev-list --count main..fix/staticcheck-silent-branches-2026-12-22 # 6453，tip 0f04a3d5699393ecca4ab12d6e28f70e75dab0f5
+```
+
+六千多个「不在 main 的提交」只能说明这两条分支建在 **2026-12-22 两次 `git filter-repo` 改写之前的那条历史**上
+（一次抹掉内部文档、一次清掉 `Co-authored-by` 尾注）。那条历史已经不存在，所以 425/426 不是「还没合」，
+是**锚在了一条被改写掉的历史上**——这正是 `historyRewrite` 边界要声明的事，不是门禁该放宽的地方。
+
+同一个读数还纠正了边界的落点：`seq 427`（`50b3386e6`）、`428`（`6b403a5fb`）、`429`（`47907fe9e`）、`430`（`38ad3c6db`）
+只锚在**集成分支的上游**，在 `main` 上同样解析不到。所以边界若只挪到 426 之后，`main` 上还会接着红四条；
+必须落在 `seq 431`（把 425–430 一并纳入豁免段），而这要求链里至少还有 `seq 432` 一条可解析条目——
+`ChainRewriteBoundaryTest` 的 `boundary < entries.size()` 这条判据就是防「边界把整条链都划进去」。
+
+**现在怎么改的。** 按「冻结链只许 append 边界」的规矩：在 `contracts/frozen-chain.json` 的 `historyRewrite`
+上追加一条新边界（`atEntrySeq` 从 425 挪到 431，旧边界原文整段收进 `previousBoundary`，理由点名两条 commit、
+各自所在分支与 tip、`merge-base --is-ancestor` 的两个非 0、两次 `filter-repo`、以及「seq 431 之后每条仍必须可解析
+且 `previousEntrySha256` 连续」）。**旧条目一条未删，任何 `previousEntrySha256` 未重算**，`CLS-024` 没有放宽。
+边界之后的两条链条目由 `freezeContract` 产出（先出一条把边界锚进历史，再出一条使 `boundary < 条数` 成立）。
+
+**位置与提交。** `contracts/frozen-chain.json`（`historyRewrite.atEntrySeq = 431`）、本条；
+提交见 §附 表格第 12 行。
+
+---
+
 ## 附：位置与提交一览
 
 | # | 条目 | 主要位置 | 提交 | 状态 |
@@ -375,6 +418,7 @@ awk -F'	' 'NR>1{g[$1]++} END{for(k in g) print k, g[k]; print "total", NR-1}' sc
 | 9 | 两个对外分母（34 与 45）没说清是分组关系 | `RELEASE.md:1-20` | `25f5127c6` | 已改 |
 | 10 | 「44/45 零缺口」与「0/45」不是同一把尺 | `KNOWN-ISSUES.md:64-70`、`docs/acceptance-definition.md` §1.1、`docs/artifacts-45.md` | `b50703884`、`aa7343436`、`9f9747881` | 已记清 |
 | 11 | 英文 README 自称过期 vs 提交标题「按实际状态重写」 | `README.en.md:3-7` | `c5637176f`、`b3ef163da` | 已改 |
+| 12 | 「合进 main 就绿」的链条目 425/426 其实锚在已改写的历史上 | `contracts/frozen-chain.json`（`historyRewrite` 边界 431）、`docs/corrections.md` §12 | 见 §12 末（边界 → 冻结 → 再冻结） | 已改 |
 
 表里凡带数字的读数，凭据都在对应条目的【凭据】/【自述】里：能当场复算的给了命令与输入 sha256，
 复算不了的标明出自哪一笔提交或哪一份记录，并给出复现命令。
