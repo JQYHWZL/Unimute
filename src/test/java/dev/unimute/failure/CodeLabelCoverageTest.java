@@ -109,16 +109,9 @@ class CodeLabelCoverageTest {
         // 将来若出现「有产出点、还没文案」的码，**必须在这里登记一条**，写清归属层、消解条件与产出点路径；
         // 不登记的话 everyProducibleCodeHasALabel 会直接点名（那是刻意的：清单不是豁免，是待办）。
         //
-        // 审⑤ T5-01：引导链那 27 枚整表进清单。这条判据此前的候选集只有「拒绝码 + 缺口码」两张表，
-        // 于是「入口拒绝没有玩家能读懂的那句话」这半张码表从来没被它看过——而入口拒绝正是玩家遇到得
-        // 最早的一类失败。逐条登记而不是留一张豁免，符合「清单只许变小」的用法：补一条划掉一条。
-        for (dev.unimute.boot.BootCode code : dev.unimute.boot.BootCode.values()) {
-            pending.put(code.name(), new Pending(
-                    code.name(),
-                    "L6 引导链（boot/**）",
-                    "补玩家文案（CodeLabels）并重生 docs/refusal-codes.json；补一条划掉一条",
-                    "src/main/java/dev/unimute/boot/BootCode.java"));
-        }
+        // 清单又空了：审⑤ T5-01 那 27 枚引导链码已经全部补上文案（`e9eba9bd8`）并进生成表，
+        // 逐条划掉之后剩 0 条。将来若再出现「有产出点、还没文案」的码，**必须在这里登记一条**
+        // （归属层 + 消解条件 + 真实路径），清单只许变小。
         return Map.copyOf(pending);
     }
 
