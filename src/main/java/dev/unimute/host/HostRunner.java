@@ -91,15 +91,6 @@ public final class HostRunner implements AutoCloseable {
     }
 
     /**
-     * 「看见了、但接不上」的一句话（**客户端那一栏**用）：Forge 的客户端事件总线还没接进启动路径。
-     *
-     * <p>事件那一栏已经不用它了：{@link #FORGE_EVENT_KINDS} 覆盖的六种订阅现在真的挂表并派发，
-     * 剩下的按「我们不认识这个事件类型」逐条记缺口，理由要说准是哪一种，不许共用一句含糊话。
-     */
-    private static final String SUBSCRIBER_REASON =
-            "Forge 客户端事件总线的派发还没接进启动路径，这个订阅类里的客户端钩子不会被调用";
-
-    /**
      * Forge 事件类（内部名）→ 宿主的规范事件身份（{@link EventKind}）。
      *
      * <p><b>为什么要有这张表</b>：{@link EventKind} 是**版本与加载器都无关**的规范身份
@@ -1495,9 +1486,13 @@ public final class HostRunner implements AutoCloseable {
     }
 
     /**
-     * 同一批类在客户端声明那一栏的形式：客户端侧的总线同样没接。
+     * 同一批类在客户端声明那一栏的形式：客户端注册点（{@link ClientHookScanner}）与模型资源
+     * （{@link ClientModelScanner}）的认不出的部分。
      *
-     * <p>与 {@link #eventScansOf} 共用一份扫描结果：两栏各扫一遍就是两份判据，将来必然对不上。
+     * <p>与 {@link #eventScansOf} 共用一份类扫描结果：两栏各扫一遍就是两份判据，将来必然对不上。
+     * 事件订阅者（{@code @Mod.EventBusSubscriber}）**不在这一栏记**：它们的编码结局在事件面
+     * （{@code EVENT_UNMAPPED}，由 {@code ModDeclarations#events()} 带出），侧别与总线要到运行期绑定那条
+     * （{@code EventBusSubscribers#sideOf}）才判；这里再记一次就是同一个类两个码（依据见本体里的自证行）。
      *
      * <p><b>包内可见仅供同包用例走产品记录路径</b>（{@code ClientDeclarationsReportTest} 用它验
      * 「第二次扫描不残留第一次条目」）；产品调用点只有 {@link HostRunner} 自己。
@@ -1514,13 +1509,19 @@ public final class HostRunner implements AutoCloseable {
         List<ClientRegistration> registrations = new ArrayList<>(hooks.mapped());
         unmapped.addAll(hooks.unmapped());
         unmapped.addAll(models.unmapped());
-        for (String className : subscribers.subscriberClasses()) {
-            unmapped.add(new UnmappedClientDeclaration(
-                    ClientRule.HOOK,
-                    ClientRule.HOOK.field(),
-                    "@Mod.EventBusSubscriber",
-                    SUBSCRIBER_REASON,
-                    className));
+        if (!subscribers.subscriberClasses().isEmpty()) {
+            // 这一格从前给每个 @Mod.EventBusSubscriber 类记一条 CLIENT_UNMAPPED。撤掉它有两条依据：
+            // ① 同一个类在事件面已经有结局（产出点 {@link #eventScansOf}）：可映射的 @SubscribeEvent
+            //    变成 EventSubscription，不可映射的逐条落 EVENT_UNMAPPED，类里没有可映射回调时再补一条
+            //    类级证据——同一个类挂两个不同的码，报表按码聚合会把它数两次；
+            // ② 注解里的 bus() 是 MOD 的类挂的是 FML 生命周期总线，不是客户端事件订阅；dist() 只写
+            //    DEDICATED_SERVER 的类在客户端也不生效。总线与侧别的判定在运行期绑定那条
+            //    （EventBusSubscribers#sideOf / EventDispatch.registerStatic），不在这一栏，这里也给不出更准的结论。
+            // 所以这里只留一行自证，说明这些类去哪了，而不是静默少一栏。
+            HostJournal.out().println("client subscriber-classes mod=" + modId
+                    + " count=" + subscribers.subscriberClasses().size()
+                    + "（按事件面记：逐条 @SubscribeEvent → EVENT_UNMAPPED，侧别由注解 dist 决定；"
+                    + "这里不重复记 CLIENT_UNMAPPED）");
         }
         // 人话行：**缺省 parent 的模型不再是缺口**——原版把它当 null、属于合法形态，我们已按声明收下。
         // 所以这里从「缺口记录表里数」改成「扫描结果自报」，行尾也从 skipped-no-parent 改成 models-without-parent：
