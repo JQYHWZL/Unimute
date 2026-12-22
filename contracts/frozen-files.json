@@ -1,9 +1,9 @@
 {
-  "frozenVersion" : "1.2.458",
+  "frozenVersion" : "1.2.459",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 0 项、移除 0 项：本次重算只为把 historyRewrite 边界 431 锚进提交历史（边界声明与 docs/corrections.md 都不在内容哈希面），CLS-024 的祖先链判据未放宽",
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：第二发重算只为在边界 431 之后再追加一条链条目，使 boundary < entries.size() 成立（CLS-024 要求边界之后仍有可解析条目），内容哈希面无变化",
     "added" : [ ],
     "changed" : [ ],
     "removed" : [ ]
@@ -2200,6 +2200,11 @@
     "removed" : [ ]
   }, {
     "reason" : "新增 0 项、变更 0 项、移除 0 项：本次重算只为把 historyRewrite 边界 431 锚进提交历史（边界声明与 docs/corrections.md 都不在内容哈希面），CLS-024 的祖先链判据未放宽",
+    "added" : [ ],
+    "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：第二发重算只为在边界 431 之后再追加一条链条目，使 boundary < entries.size() 成立（CLS-024 要求边界之后仍有可解析条目），内容哈希面无变化",
     "added" : [ ],
     "changed" : [ ],
     "removed" : [ ]

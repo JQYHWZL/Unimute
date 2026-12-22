@@ -4800,5 +4800,17 @@
     "changed" : [ ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 0 项、移除 0 项：本次重算只为把 historyRewrite 边界 431 锚进提交历史（边界声明与 docs/corrections.md 都不在内容哈希面），CLS-024 的祖先链判据未放宽"
+  }, {
+    "seq" : 432,
+    "version" : "1.2.459",
+    "manifestSha256" : "1d41e47fa067ccf58b01a57e04fbf48635fc4e92f6275b09c87baa3f8c92426e",
+    "anchorSha256" : "b0476cbb2a911d8d5983988d3924eabd0d502f422988f45ca0dea0ac8567b81b",
+    "previousEntrySha256" : "94ca1053bad1fecacddc1cb121ae7da0512dcc56fa3c024f8557439b2f85e627",
+    "commit" : "5ab196ed088b2fe235d6f7371f7518cfc32c5fc8",
+    "parentCommit" : "097d79a91a635dad9ba75145ef7d5f5f09ef2332",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：第二发重算只为在边界 431 之后再追加一条链条目，使 boundary < entries.size() 成立（CLS-024 要求边界之后仍有可解析条目），内容哈希面无变化"
   } ]
 }
