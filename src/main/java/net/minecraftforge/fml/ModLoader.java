@@ -83,6 +83,59 @@ public class ModLoader {
         return List.copyOf(warnings);
     }
 
+    // ---- 上游的装填期三个步骤 + 事件生成器（2026-12-23 补齐声明，全部带码抛） ----
+    //
+    // 本宿主的装填不在 ModLoader 里：`dev.unimute.host.HostLauncher` 按阶段向总线投事件推进
+    // （RegistryBridge.postLifecycleStage 一族），LoaderMain 负责命令行/报告。这四个入口在
+    // FML 里是「驱动装填机」的把手，我们这里没有对应的机器可驱动——空实现会让调它们的模组
+    // 以为装填跑过了，所以一律带码抛，并在消息里指出现实的推进点。
+
+    /** 上游 {@code gatherAndInitializeMods(DrivenExecutor, Executor, Runnable)}：发现 + 初始化模组。 */
+    public static void gatherAndInitializeMods(ModWorkManager.DrivenExecutor syncExecutor,
+            java.util.concurrent.Executor executor, Runnable errorHandler) {
+        throw unimplementedStep("gatherAndInitializeMods");
+    }
+
+    /** 上游 {@code loadMods(DrivenExecutor, Executor, Runnable)}：把模组推进到 CONSTRUCT/COMMON_SETUP。 */
+    public static void loadMods(ModWorkManager.DrivenExecutor syncExecutor,
+            java.util.concurrent.Executor executor, Runnable errorHandler) {
+        throw unimplementedStep("loadMods");
+    }
+
+    /** 上游 {@code finishMods(DrivenExecutor, Executor, Runnable)}：收尾（COMPLETE/DONE）。 */
+    public static void finishMods(ModWorkManager.DrivenExecutor syncExecutor,
+            java.util.concurrent.Executor executor, Runnable errorHandler) {
+        throw unimplementedStep("finishMods");
+    }
+
+    /**
+     * 上游 {@code runEventGenerator(Function)}：用模组的阶段生成器并发投递事件。
+     *
+     * <p>本宿主没有「阶段 → 事件生成器」这一层（阶段事件按固定次序直接投递，见
+     * {@code HostLauncher} 里 FMLConstructModEvent → … → FMLLoadCompleteEvent 那一段），所以带码抛。
+     */
+    public static void runEventGenerator(java.util.function.Function<?, ?> generator) {
+        throw unimplementedStep("runEventGenerator");
+    }
+
+    /**
+     * 上游 {@code postEventWrapContainerInModOrder(Event)}：按模组次序把事件包进容器里投递。
+     *
+     * <p>与 {@link #postEventWithWrapInModOrder} 同一条理由：我们的总线不记录监听者的模组归属。
+     */
+    public static void postEventWrapContainerInModOrder(Event event) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "ModLoader.postEventWrapContainerInModOrder: 我们的总线不记录监听者的模组归属，无法按模组次序包装投递；"
+                        + "事件类型 " + (event == null ? "null" : event.getClass().getName()));
+    }
+
+    /** 三个装填步骤的同一句拒绝（码 + 现实推进点），避免三处措辞分叉。 */
+    private static UnsupportedOperationException unimplementedStep(String step) {
+        return new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "ModLoader." + step + ": 本宿主的装填由 dev.unimute.host.HostLauncher 按阶段向总线投事件推进"
+                        + "（RegistryBridge.postLifecycleStage），ModLoader 不是装填机；调用它会把「装填跑过了」变成假事实");
+    }
+
     /**
      * 上游语义见类注释。<b>这里必定抛</b>：我们的总线没有「监听者属于哪个模组」的归属信息，
      * 无法在逐模组粒度上包 pre/post。

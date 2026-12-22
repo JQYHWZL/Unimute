@@ -21,12 +21,13 @@ import java.util.function.Supplier;
  *
  * <p><b>未实现</b>（上游有、我们没有，调用即 {@code NoSuchMethodError}，不返回假值）：
  * <ul>
- *   <li>{@code ModContainer(IModInfo)} 构造器、{@code getModInfo()}、{@code getCustomExtension(...)}——
+ *   <li>{@code ModContainer(IModInfo)} 构造器、{@code getModInfo()}——
  *       需要一个 {@code net.minecraftforge.forgespi.language.IModInfo} 垫片，而它的成员又牵出
  *       {@code VersionRange}（maven-artifact）与 {@code IModFileInfo}。这一族还没做，记我方债；</li>
- *   <li>{@code getCurrentState()}（{@code ModLoadingStage}）与阶段转换（{@code buildTransitionHandler}）：
- *       我们的阶段机还没接，声明了只能返回假阶段；</li>
- *   <li>{@code registerDisplayTest(...)}：FML 的内部联机版本协商，我们不做服务端握手。</li>
+ *   <li>{@code buildTransitionHandler(...)}：形参 {@code IModStateTransition$EventGenerator} 这个类型本仓没有；</li>
+ *   <li>{@code getCurrentState()}、{@code acceptEvent(Event)}、{@code registerDisplayTest(...)}：已声明，
+ *       调用即带码抛（{@code SHIM_MEMBER_UNIMPLEMENTED}），理由在各方法 javadoc；
+ *       {@code getCustomExtension(Class)} 已真实现（登记过给实例，没登记过抛 {@code IllegalArgumentException}，与上游同）。</li>
  * </ul>
  *
  * <p><b>配置面</b>：{@link #addConfig(net.minecraftforge.fml.config.ModConfig)} 与
@@ -78,6 +79,83 @@ public abstract class ModContainer {
     public <T extends Record & IExtensionPoint<T>> void registerExtensionPoint(
             Class<? extends IExtensionPoint<T>> point, Supplier<T> extension) {
         dev.unimute.host.shims.ExtensionPoints.register(getModId(), point, extension);
+    }
+
+    /**
+     * 上游 {@code public <T ...> Optional<T> getCustomExtension(Class)}：按扩展点类型取本容器登记过的实例。
+     *
+     * <p>上游两步：登记过就 {@code Optional.of(实例)}；**没登记过就抛 {@link IllegalArgumentException}**
+     * ——上游把「在登记之前访问扩展点」当调用方错误，不当「没有」。我们照上游，消息里带模组 id 与类型名。
+     */
+    @SuppressWarnings("unchecked")
+    public <T> java.util.Optional<T> getCustomExtension(Class<T> point) {
+        Objects.requireNonNull(point, "point");
+        Supplier<?> supplier = dev.unimute.host.shims.ExtensionPoints.find(getModId(), point).orElseThrow(
+                () -> new IllegalArgumentException("Trying to access extension point before it's registered: mod="
+                        + getModId() + " point=" + point.getName()));
+        return java.util.Optional.of((T) supplier.get());
+    }
+
+    /**
+     * 上游 {@code public ModLoadingStage getCurrentState()}：这个容器当前处在哪个生命周期阶段。
+     *
+     * <p><b>带码抛</b>：本宿主的阶段是以「按阶段向总线投事件」的方式推进的
+     * （{@code RegistryBridge.postLifecycleStage}），**没有 per-container 的阶段值**。
+     * 编一个阶段（例如恒 {@code VALIDATE}）会让模组按错的阶段分支，而症状出现在模组的初始化里。
+     */
+    public ModLoadingStage getCurrentState() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.fml.ModContainer#getCurrentState()："
+                        + "本宿主按阶段投事件推进生命周期，没有 per-container 的阶段值；"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。mod=" + getModId());
+    }
+
+    /**
+     * 上游 {@code protected void acceptEvent(Event)}：把一个事件投给这个容器自己的监听者。
+     *
+     * <p><b>带码抛</b>：我们按「模组 id 过滤 + 总线投递」的方式派发（{@code RegistryBridge}），
+     * 没有 per-container 的监听者集合可投。空实现会让「事件投了但没人收」看起来像正常。
+     */
+    protected void acceptEvent(net.minecraftforge.eventbus.api.Event event) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.fml.ModContainer#acceptEvent(Event)："
+                        + "本宿主没有 per-container 的监听者集合（事件按模组 id 过滤后直接投总线）；"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。mod=" + getModId());
+    }
+
+    /** 上游 {@code registerDisplayTest(String, BiPredicate)}：同上，版本串直接给。 */
+    public void registerDisplayTest(String version, java.util.function.BiPredicate<String, String> predicate) {
+        throw unimplementedDisplayTest();
+    }
+
+    /** 上游 {@code registerDisplayTest(Supplier)}：只给供应者的那条重载。 */
+    public void registerDisplayTest(Supplier<?> displayTest) {
+        throw unimplementedDisplayTest();
+    }
+
+    /** 上游 {@code registerDisplayTest(IExtensionPoint.DisplayTest)}：直接给一个 DisplayTest 实例。 */
+    public void registerDisplayTest(IExtensionPoint.DisplayTest displayTest) {
+        throw unimplementedDisplayTest();
+    }
+
+    /** 四条 {@code registerDisplayTest} 重载的同一句拒绝（避免四处措辞分叉）。 */
+    private UnsupportedOperationException unimplementedDisplayTest() {
+        return new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.fml.ModContainer#registerDisplayTest(...)："
+                        + "本宿主没有服务端版本协商，登记了没有消费者；"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。mod=" + getModId());
+    }
+
+    /**
+     * 上游 {@code public void registerDisplayTest(Supplier&lt;DisplayTest&gt;, BiPredicate&lt;String,String&gt;)}：
+     * 登记一条「联机版本协商」的显示测试。
+     *
+     * <p><b>带码抛</b>：我们不做服务端握手/版本协商（{@code DisplayTest} 这个类型本仓也没有），
+     * 收下这个登记而没有消费者，等于告诉模组「你的显示测试会生效」。
+     */
+    public void registerDisplayTest(Supplier<?> displayTest,
+            java.util.function.BiPredicate<String, String> predicate) {
+        throw unimplementedDisplayTest();
     }
 
     /**
