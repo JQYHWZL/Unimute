@@ -441,7 +441,10 @@ def marks_path_rows(path: Path | None) -> dict:
 def scan(repo: Path, upstream_root: Path | None, refs_dir: Path | None, marks: dict):
     hidden = audit_module()
     upstream_classes, upstream_missing, upstream_desc = load_upstream(repo, upstream_root)
-    surface, _surface_sources, surface_gaps = load_surface(repo)
+    surface, _surface_sources, surface_baseline_gaps = load_surface(repo)
+    # 判 own-type 时只认「jar 物理缺件」：基线没收录（如 log4j 在场却没进基线）说明不了上游没有，
+    # 那种类要么字节码能读到（走 absent）、要么根本不在 jar 里（才轮得到 own-type）。
+    surface_gaps = [coord for coord in upstream_missing if "（" not in coord]
     refs, refs_desc = load_refs(refs_dir) if refs_dir is not None else ({}, "refs.off")
     rows = []
     for path, rel in java_source_units(repo):
@@ -490,6 +493,7 @@ def scan(repo: Path, upstream_root: Path | None, refs_dir: Path | None, marks: d
         "upstream": upstream_desc,
         "upstream.missing": upstream_missing,
         "refs": refs_desc,
+        "surface.baseline_gaps": surface_baseline_gaps,
         "unused_marks": sorted(marks),
         "tool": "pretend-success.py %s" % TOOL_VERSION,
         "judgements": JUDGEMENTS,
@@ -579,6 +583,10 @@ FAMILY_PREFIXES = {
     "net.minecraftforge:srgutils": ("net/minecraftforge/srgutils/",),
     "net.minecraftforge:installertools": ("net/minecraftforge/installertools/",),
     "net.minecraftforge:jarsplitter": ("net/minecraftforge/jarsplitter/",),
+    "net.minecraftforge:ForgeAutoRenamingTool": ("net/minecraftforge/fart/",),
+    "net.minecraftforge:javafmllanguage": ("net/minecraftforge/fml/javafml/",),
+    "net.minecraftforge:lowcodelanguage": ("net/minecraftforge/fml/lowcode/",),
+    "net.minecraftforge:mclanguage": ("net/minecraftforge/fml/mclanguage/",),
     "net.minecraftforge:unsafe": ("net/minecraftforge/unsafe/",),
     "net.minecraftforge:JarJarSelector": ("net/minecraftforge/jarjar/",),
     "net.minecraftforge:JarJarMetadata": ("net/minecraftforge/jarjar/",),
@@ -688,6 +696,9 @@ def render(rows: list[dict], meta: dict) -> str:
     ]
     if meta["upstream.missing"]:
         lines.append("# upstream jars absent: " + ", ".join(meta["upstream.missing"]))
+    if meta.get("surface.baseline_gaps"):
+        lines.append("# upstream surface baseline did not record (only informational): "
+                     + ", ".join(meta["surface.baseline_gaps"]))
     for row in rows:
         lines.append("\t".join(str(row[key]) for key in (
             "bucket", "class", "member", "our.body", "our.line", "override", "refs",
@@ -790,6 +801,20 @@ def self_test() -> int:
                         surface={"net/minecraftforge/fx/Live": {("method_9211", "m_81377_", 0)}})
     check("两套拼写不算「上游没有」 -> namespace-mismatch",
           r4["shape"] == "unverified" and r4["match"] == "namespace-mismatch", str(r4))
+
+    # 2c) 不变量：清单里每个 group:artifact 都要有包前缀（否则缺件时它的类会被判成我方自有类型）
+    manifest = Path(__file__).resolve().parent.parent.parent / MANIFEST
+    if manifest.is_file():
+        coords = set()
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            if not line.strip() or line.startswith("#") or line.startswith("coordinate"):
+                continue
+            coord = ":".join(line.split("\t")[0].split(":")[:2])
+            coords.add(coord)
+        missing_family = sorted(c for c in coords if c not in FAMILY_PREFIXES)
+        check("manifest 每一族都有前缀映射", not missing_family, str(missing_family))
+    else:
+        check("manifest 不在本机（跳过族前缀不变量）", True, str(manifest))
 
     # 3) 端到端夹具：@Override 的假值要抓、有第二句的不抓、marks 要盖住 disposition
     tmp = Path(tempfile.mkdtemp(prefix="pretend-success-selftest-"))

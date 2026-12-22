@@ -111,16 +111,27 @@ shim.surface missing=1601 referenced=245 extra=252 gaps=1059 unassigned=98 table
 
 1. **上游成员面基线**（`libs/shim-upstream-surface-<sha8>.tsv.gz`，jar 在场时生成、带 sha）：
    类/成员在不在上游面里，不依赖这一次能不能读到 jar；
-2. **基线自身的缺件清单**（清单里有、基线 `source.jar` 列里没有的坐标）：缺的是
-   `fabric-loader`/`log4j`/`ant`/`maven` 时，只有 `net/fabricmc/loader/**`、`org/apache/logging/**`
-   这些包会受影响，`net/minecraftforge/**` 的类不可能是它们提供的——于是「forge 包下、面里没有」
-   判 `OWN-TYPE`，不是含糊的 `UNVERIFIED`。
+2. **jar 的物理缺件清单**（清单坐标对应文件在本机取不到）：缺 `fabric-loader` 时只有
+   `net/fabricmc/loader/**` 会受影响，`net/minecraftforge/**` 的类不可能是它提供的——于是
+   「forge 包下、面里没有、jar 在盘上」判 `OWN-TYPE`，不是含糊的 `UNVERIFIED`。
+
+两条容易混的事实，工具里分开印：
+
+- **jar 物理缺件**（`# upstream jars absent:`）：这些类可能就在缺的那件里 → `UNVERIFIED`；
+- **基线没收录但在场**（`# upstream surface baseline did not record:`）：只作提示，不参与判 own-type——
+  `log4j-api` 就是这种（jar 在场、基线没收录），它的类字节码读得到，成员不在里面就是**上游没有**
+  （`LogManager#isShutdown` 判 `NOT-UPSTREAM`）。把「基线没收录」当「缺件」，就会把这类说成「也许在缺件里」。
+
+`FAMILY_PREFIXES` 表必须覆盖清单里每一个 `group:artifact`——**漏一个坐标就是漏一族**。自测里有一条
+不变量用例专门咬这个（读 `upstream-src.manifest`，缺一族就红）。
 
 人工裁定写 `libs/shim-surface/pretend-success-marks.tsv`（`class<TAB>member<TAB>disposition<TAB>reason`），
 重生成时叠加；指向已消失候选的 marks 行会以 `unused mark` 打出来。
 
 本机复跑（2026-12-22，`D:/Minecraft/meta/libraries` 为上游根，fabric-api、fabric-loader 从
 `~/.capy/work/upstream-src` 回落；fabric-loader 与 ant 两件本机没有、下载超时）：
+
+自测 19 条（含 4 条 `OWN-TYPE`/`UNVERIFIED` 反向夹具、1 条「清单每一族都有前缀映射」不变量）。
 
 ```bash
 python tools/shim-surface/pretend-success.py --self-test

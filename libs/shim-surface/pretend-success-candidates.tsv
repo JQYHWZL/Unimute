@@ -4,6 +4,7 @@
 # columns: bucket	class	member	our.body	our.line	override	refs	upstream	upstream.match	upstream.body	disposition	reason
 # bucket: REAL-RISK(上游算过、语料调用过) | CANDIDATE(上游算过、语料没调用) | NOT-UPSTREAM(上游面里没有这个方法) | OWN-TYPE(上游面里没有这个类：我方自有类型) | SEMANTIC-CONSTANT(上游自己也是常量) | UNVERIFIED(成员已登记但字节码取不到/同名多义)
 # upstream jars absent: org.apache.ant:ant:1.10.13, net.fabricmc:fabric-loader:0.15.11
+# upstream surface baseline did not record (only informational): org.apache.logging.log4j:log4j-api:2.19.0, org.apache.logging.log4j:log4j-core:2.19.0, org.apache.maven:maven-artifact:3.8.5, org.apache.ant:ant:1.10.13, net.fabricmc:fabric-loader:0.15.11
 CANDIDATE	net.minecraftforge.client.ChunkRenderTypeSet.None	None#asList	List.of()	206	True	0	computed	name+arity	1 条同名同参数个数：()Ljava/util/List;	unreviewed	
 CANDIDATE	net.minecraftforge.common.crafting.CompoundIngredient	CompoundIngredient#isSimple	false	64	True	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
 CANDIDATE	net.minecraftforge.data.loading.DatagenModLoader	DatagenModLoader#isRunningDataGen	false	47	False	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
