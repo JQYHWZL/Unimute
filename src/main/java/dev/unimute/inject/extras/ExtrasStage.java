@@ -77,8 +77,11 @@ public final class ExtrasStage {
 
         List<LedgerEntry> ledger = new ArrayList<>(base.ledger());
         for (ExtrasRefusal refusal : refusals) {
-            ledger.add(new LedgerEntry(refusal.mixinClass(), refusal.annotation(), "", refusal.targetClass(),
-                    refusal.subject(), "", "", Status.REFUSED, refusal.code(), "", refusal.reason()));
+            // kind 栏与改写期产出的行同一套值：缺它时这条拒绝在报表里没有族可归，
+            // 按族聚合的读数会把「@WrapOperation 的解析期拒绝」算进「其它」。
+            ledger.add(new LedgerEntry(refusal.mixinClass(), refusal.annotation(), refusal.kind(),
+                    refusal.targetClass(), refusal.subject(), "", "", Status.REFUSED, refusal.code(), "",
+                    refusal.reason()));
         }
         if (byTarget.isEmpty()) {
             return copyOf(base, base.transformedClasses(), ledger);

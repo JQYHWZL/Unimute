@@ -369,7 +369,7 @@ final class ExtrasTransform {
                 body.add(new InsnNode(Opcodes.SWAP));
             }
         }
-        body.add(new InsnNode(Opcodes.POP));
+        popTrailingArray(body, targetArgs.length);
         body.add(new MethodInsnNode(instance ? Opcodes.INVOKESPECIAL : Opcodes.INVOKESTATIC, classNode.name,
                 wrappedName, original.desc, false));
         if (returnType == Type.VOID_TYPE) {
@@ -805,7 +805,7 @@ final class ExtrasTransform {
                 body.add(new InsnNode(Opcodes.SWAP));
             }
         }
-        body.add(new InsnNode(Opcodes.POP));
+        popTrailingArray(body, effectiveArgs.length);
         body.add(landing.clone(Map.of()));
         if (returnType == Type.VOID_TYPE) {
             body.add(new InsnNode(Opcodes.ACONST_NULL));
@@ -817,6 +817,22 @@ final class ExtrasTransform {
         body.add(new InsnNode(Opcodes.ARETURN));
         classNode.methods.add(bridge);
         return name;
+    }
+
+    /**
+     * 桥方法末尾那个「删掉残留实参数组引用」的 {@code POP}，只在真的有实参时才有东西可删。
+     *
+     * <p>循环每拆一格实参都会在栈顶留下一个 {@code Object[]} 引用（供下一格 {@code AALOAD} 用），
+     * 末尾靠这一条 {@code POP} 收尾。<b>零实参时栈上没有那个引用</b>——常量落点
+     * （{@code @WrapOperation(constant = @Constant(…))}）与无参静态方法都会走到这里，
+     * 以前无条件 {@code POP} 会在第一条指令就把栈弹空：校验器报
+     * 「Cannot pop operand off an empty stack at instruction 4」，整个类被撤回成
+     * {@code INJECT_OUTPUT_BYTECODE_INVALID}——看起来像我们把字节改坏了，其实是桥少了这一格判断。
+     */
+    private static void popTrailingArray(InsnList body, int argumentCount) {
+        if (argumentCount > 0) {
+            body.add(new InsnNode(Opcodes.POP));
+        }
     }
 
     private static boolean hasMethod(ClassNode classNode, String name) {
