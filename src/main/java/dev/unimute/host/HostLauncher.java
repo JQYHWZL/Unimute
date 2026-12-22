@@ -2031,11 +2031,16 @@ public final class HostLauncher {
         for (String gap : ModByteProjection.drainHostGaps()) {
             out.accept(gap);
         }
+        // 逐件一行，前缀 `artifact-summary`：**这是启动摘要面**（这一次游戏会话对每件的判决），
+        // 与 `LoaderMain` 的 `artifact mod=… gaps=… refused=… surface=… file=… attrib=…` 是两件事——
+        // 那边是报告面的逐件行，字段集不同、消费方也不同（`docs/acceptance/check-true-pass.py`）。
+        // 两者曾共用 `artifact mod=` 前缀：任何按行解析的工具都得先猜「这是哪条路打的」，读错列就是
+        // 「把未实现项算成通过」那类错。契约见 `docs/loader-cli-contract.md` §3.1 的两条行形态。
         for (LoadReport.Artifact artifact : report.artifacts()) {
             long gaps = artifact.details().stream()
                     .filter(detail -> detail.kind() == LoadReport.Kind.GAP)
                     .count();
-            out.accept("artifact mod=" + artifact.name() + " gaps=" + gaps
+            out.accept("artifact-summary mod=" + artifact.name() + " gaps=" + gaps
                     + " verdict=" + artifact.verdict());
         }
         List<String> lines = report.abandonedLines();
