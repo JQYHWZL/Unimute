@@ -166,7 +166,24 @@ public final class EntrypointInvoker {
         Object instance = Modifier.isStatic(method.getModifiers())
                 ? null
                 : entrypointInstance(loader, modId, entrypoint);
-        call(method, instance, loader, modId, entrypoint, supplied);
+        // 诊断：入口点到底调了没、在哪个加载器里调的、类对象是谁。stderr 不被用例的 System.setOut 收走，
+        // 下一次 JUnit XML 的 system-err 能看到——「跑过但计数为 0」只可能是调失败或调进了另一个同名类。
+        System.err.println("entrypoint-invoke class=" + declared.getName()
+                + " classLoader=" + declared.getClassLoader()
+                + " method=" + method.getName() + Type.getMethodDescriptor(method)
+                + " static=" + Modifier.isStatic(method.getModifiers())
+                + " instanceLoader=" + (instance == null ? "null" : instance.getClass().getClassLoader())
+                + " mod=" + modId + " thread=" + Thread.currentThread().getName());
+        try {
+            call(method, instance, loader, modId, entrypoint, supplied);
+        } catch (ModClassLoader.HostFailureException failure) {
+            System.err.println("entrypoint-invoke-failed class=" + declared.getName()
+                    + " classLoader=" + declared.getClassLoader()
+                    + " code=" + failure.failure().code()
+                    + " detail=" + failure.failure().detail());
+            throw failure;
+        }
+        System.err.println("entrypoint-invoke-ok class=" + declared.getName());
         return new Execution(
                 entrypoint.slot(), modId, entrypoint.className(), entrypoint.methodName(), entrypoint.descriptor());
     }
