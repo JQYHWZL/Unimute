@@ -44,17 +44,56 @@ freeze_reason_blank() {
   esac
 }
 
+# 日志的「可读视图」：判据的原话是中文，而 JDK 在 Windows 上按**平台代码页**（GBK）写 stderr，
+# 在 CI 上按 UTF-8。按字节 grep 只在其中一种上成立——2026-12-22 在本机实测：同一条不合格理由
+# 落到 rc 1 而不是 rc 3，码和「要填什么」都没出来，与这次要治的形态一模一样。
+# 所以先按 UTF-8 直读，不行再把整段按 GBK 转一次。
+freeze_reason_log_view() { # $1 = 原始日志 → 打印可读的那一版
+  local log=${1-} converted
+  if grep -qE '重算理由不合格|重算冻结清单必须给出理由' <<< "$log"; then
+    printf '%s' "$log"
+    return 0
+  fi
+  if command -v iconv >/dev/null 2>&1; then
+    converted=$(printf '%s' "$log" | iconv -f GBK -t UTF-8 2>/dev/null) || converted=""
+    if [ -n "$converted" ] && grep -qE '重算理由不合格|重算冻结清单必须给出理由' <<< "$converted"; then
+      printf '%s' "$converted"
+      return 0
+    fi
+  fi
+  printf '%s' "$log"
+}
+
+# 这一档失败到底是不是「理由不合格」。$1 = 原始日志，$2 = 可读视图。
+freeze_reason_is_rejection() {
+  local log=${1-} view=${2-}
+  if grep -qE '重算理由不合格|重算冻结清单必须给出理由' <<< "$view"; then
+    return 0
+  fi
+  # 最后一道与字符集无关的记号：契约判据的拒绝只有一处，就是 `ContractFreezer.freeze` 抛
+  # IllegalArgumentException（ContractFreezer.java:101）。两个记号都是 ASCII，两种代码页下字节相同。
+  grep -qF 'IllegalArgumentException' <<< "$log" && grep -qF 'ContractFreezer.freeze(' <<< "$log"
+}
+
 # 把权威判据的失败归类成码。$1 = gradle 日志原文，$2 = gradle 的退出码。
 # 返回：0 = 不算理由问题（调用方按 $2 透出）；3 = 理由不合格（已带码说明）。
 freeze_reason_classify() {
-  local log=${1-} rc=${2-1} reason=${CONTRACT_CHANGE_REASON-}
-  if ! grep -qE '重算理由不合格|重算冻结清单必须给出理由' <<< "$log"; then
+  local log=${1-} rc=${2-1} reason=${CONTRACT_CHANGE_REASON-} view
+  view=$(freeze_reason_log_view "$log")
+  if ! freeze_reason_is_rejection "$log" "$view"; then
     return 0
   fi
   {
     echo "${FREEZE_REASON_INVALID_CODE} reason=\"${reason}\"（判据：ContractFreezer#reasonProblems，未重算任何清单）"
     # 权威判据自己的原话一行不删：它点名了「缺数量」还是「缺条款」，改写它就等于把证据换成我们的说法。
-    grep -aE '重算理由|重算冻结清单|IllegalArgumentException' <<< "$log" | head -5 | sed 's/^/  /'
+    # 但**被代码页吃掉的原话不许当成原话印**：Windows 上 gradle 转述子进程输出时会把不可映射的字节
+    # 换成 U+FFFD，那时再把这行贴出来，读的人会把乱码当成「判据就是这么写的」。这种情况改印一句
+    # 说明并指向日志文件——留痕，但不伪装成证据（2026-12-22 本机实测就是这个形态）。
+    if grep -qF $'�' <<< "$view"; then
+      echo "  （判据原话在本机的输出流里已被代码页吃掉（U+FFFD），完整原文见 build/gradle-attempt-1.log；下面的要求即它要的东西）"
+    else
+      grep -aE '重算理由|重算冻结清单|IllegalArgumentException' <<< "$view" | head -5 | sed 's/^/  /'
+    fi
     freeze_reason_recipe
   } >&2
   return 3

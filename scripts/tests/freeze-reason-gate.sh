@@ -9,6 +9,7 @@
 #   blank      空理由                    → rc 2 + FREEZE_REASON_MISSING + 填写样例，**不启动 gradle**
 #   spaces     纯空白理由                → 同上（空白等于没填，不许被当成「填过了」）
 #   invalid    权威判据拒了这条理由      → rc 3 + FREEZE_REASON_INVALID + 原话 + 填写样例
+#   invalid-gbk 同一句话被 JDK 按 GBK 写成 stderr（Windows 上的真实形态）→ 同一档 rc 3，不许退化成 rc 1
 #   otherfail  gradle 因别的原因失败     → rc 原样透出，**不许**伪装成理由问题
 #   ok         真合格的理由               → rc 0 + FREEZE_REASON_OK
 #   default    默认 runner 指向仓里真有的脚本（那个缝不许指向不存在的路径）
@@ -103,6 +104,62 @@ else
   fail "invalid：没附填写样例（out=$out）"
 fi
 
+# ---- invalid（GBK）：判据的原话按平台代码页写出时，分类器不许沉默 ----
+# 2026-12-22 本机实测的形态：Windows 上 JDK 把异常消息按 GBK 写进 stderr，按 UTF-8 字节 grep 找不到它，
+# 于是同一条不合格理由退化成 rc 1（没有码、没有样例）。这条用例就是钉住那一次。
+if ! command -v iconv >/dev/null 2>&1; then
+  fail "invalid-gbk：本机没有 iconv，这条用例造不出 GBK 日志（缺口不许被跳过）"
+else
+  # 日志按 GBK 字节落到一个文件里，stub 原样 `cat` 出来：模拟 Windows 上 JDK 的写出口径。
+  printf 'Exception in thread "main" java.lang.IllegalArgumentException: 重算理由不合格，拒绝重算: [重算理由必须写出增删改数量]
+'     | iconv -f UTF-8 -t GBK > "$TMP/gbk-message.bin"
+  {
+    echo '#!/usr/bin/env bash'
+    printf 'cat "%s"
+' "$TMP/gbk-message.bin"
+    printf 'printf "\tat dev.unimute.contract.ContractFreezer.freeze(ContractFreezer.java:101)\n"
+'
+    echo 'exit 1'
+  } > "$TMP/invalid-reason-gbk.sh"
+  out=$(run_gate "$INVALID_REASON" "$TMP/invalid-reason-gbk.sh")
+  if [ "$(tail -1 <<< "$out")" = "RC=3" ] && grep -q 'FREEZE_REASON_INVALID' <<< "$out"; then
+    pass "invalid-gbk：GBK 写出的理由不合格仍是 rc 3（不退化成 rc 1）"
+  else
+    fail "invalid-gbk：GBK 写出的拒绝被判成了普通失败（out=$out）"
+  fi
+  if grep -q '必须写出增删改数量' <<< "$out"; then
+    pass "invalid-gbk：转码后仍保留了判据原话"
+  else
+    fail "invalid-gbk：GBK 日志的原话没能读出来（out=$out）"
+  fi
+fi
+
+# ---- invalid（原话被代码页吃掉）：仍要带码，但不许把乱码当成判据原话 ----
+# gradle 转述子进程输出时会把不可映射字节换成 U+FFFD（Windows 实测）。这时 rc 必须是 3，
+# 并且那一行要换成「原话被吃掉、原文见日志」的说明，而不是把乱码贴出来冒充证据。
+cat > "$TMP/invalid-reason-lossy.sh" <<'STUB'
+#!/usr/bin/env bash
+printf 'Exception in thread "main" java.lang.IllegalArgumentException: ���
+'
+printf '	at dev.unimute.contract.ContractFreezer.freeze(ContractFreezer.java:101)
+'
+exit 1
+STUB
+out=$(run_gate "$INVALID_REASON" "$TMP/invalid-reason-lossy.sh")
+if [ "$(tail -1 <<< "$out")" = "RC=3" ] && grep -q 'FREEZE_REASON_INVALID' <<< "$out"; then
+  pass "invalid-lossy：原话被代码页吃掉时仍带码（rc 3）"
+else
+  fail "invalid-lossy：原话不可读就退化成普通失败（out=$out）"
+fi
+# 原始 gradle 日志本来就会照原样透出（不吞日志），所以判的是**引用行**：缩进两格、以判据原话自居的那几行，
+# 在乱码形态下必须一条都没有，取而代之的是一句「原话被吃掉、原文见日志」。
+quoted=$(grep -cE '^  .*IllegalArgumentException' <<< "$out")
+if grep -q '已被代码页吃掉' <<< "$out" && [ "$quoted" -eq 0 ]; then
+  pass "invalid-lossy：没有把乱码当成判据原话（改印说明 + 原文位置）"
+else
+  fail "invalid-lossy：乱码被当成证据引用了（quoted=$quoted out=$out）"
+fi
+
 # ---- otherfail：非理由类失败不许被分类器吞掉 ----
 out=$(run_gate "新增 2 项（contracts/compat.json、records/x.json）、变更 1 项、移除 0 项；影响 CLS-012" "$TMP/compile-failure.sh")
 if [ "$(tail -1 <<< "$out")" = "RC=1" ] && ! grep -q 'FREEZE_REASON_INVALID' <<< "$out"; then
@@ -134,7 +191,7 @@ else
 fi
 
 if [ "$FAILED" -eq 0 ]; then
-  echo "FREEZE_REASON_GATE ok cases=8"
+  echo "FREEZE_REASON_GATE ok cases=12"
   exit 0
 fi
 echo "FREEZE_REASON_GATE failed=$FAILED"
