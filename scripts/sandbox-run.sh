@@ -217,7 +217,13 @@ elif [ "$SELF_BUILD_ENTRY_JAR" = "1" ]; then
     cp -r "$WORKTREE/build/classes/java/main"/. "$STAGE"/ || fail "拷贝 build/classes 失败"
     for tool in "$SANDBOX"/tools/*.jar; do
         [ -f "$tool" ] || continue
+        tool_files_before=$(find "$STAGE" -type f | wc -l | tr -d ' ')
         unzip -o -q "$tool" -d "$STAGE" || fail "解包 tool jar 失败: $tool"
+        # 返回 0 也可能一个文件都没写（本机 Git Bash 的 unzip 有这个形态）：数一遍再往下走，
+        # 否则自打的入口 jar 会缺整个 tool，而报错要到启动时才出现。
+        tool_files_after=$(find "$STAGE" -type f | wc -l | tr -d ' ')
+        [ "$tool_files_after" -gt "$tool_files_before" ] \
+            || fail "解包没写出任何文件: $tool（文件数 ${tool_files_before}→${tool_files_after}）"
     done
     rm -rf "$STAGE/META-INF"
     (

@@ -72,8 +72,16 @@ while IFS=$'\t' read -r coordinate jar; do
     # （实测 `unzip ... 'org/*'` 退出码 0 却一个文件都不出），那就不要依赖模式。
     # 但**失败不许吞**：吞掉之后清单照旧写坐标，产物就会「宣称带 jackson、实际一个类都没有」，
     # 玩家那边才 NoClassDefFoundError。打包后的核对在最后一步，这条是它的第一道闸。
+    stage_files_before=$(find "$STAGE" -type f | wc -l | tr -d ' ')
     if ! unzip -o -q "$jar" -d "$STAGE"; then
         echo "解包失败：$jar（入口 jar 会缺它的类，而 bundled= 仍会写它——不静默跳过）" >&2
+        exit 1
+    fi
+    # 返回 0 不等于写了东西：本机 Git Bash 的 unzip 有「退出码 0、一个文件都不出」的形态（上面那条注释）。
+    # 只信返回码时，这里会静默少一整个库，而 bundled= 照旧写坐标——改成数一遍。
+    stage_files_after=$(find "$STAGE" -type f | wc -l | tr -d ' ')
+    if [ "$stage_files_after" -le "$stage_files_before" ]; then
+        echo "解包没写出任何文件：$jar（文件数 ${stage_files_before}→${stage_files_after}）：unzip 返回 0 不等于做了事" >&2
         exit 1
     fi
 done < "$LIBS_FILE"

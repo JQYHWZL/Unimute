@@ -218,8 +218,21 @@ bundle_donor_entries() {
 
   local stage
   stage=$(mktemp -d 2>/dev/null) || fail "donor-stage" "建不出暂存目录（mktemp -d 失败）"
-  unzip -q -o "$donor_jar" -d "$stage" >/dev/null 2>&1 \
-    || { rm -rf "$stage"; fail "donor-extract" "把 $path 解开到暂存目录失败"; }
+  # **一条一条取，不用 `unzip -d`，取完数一遍。**
+  # 实测事故：`unzip -q -o <jar> -d <stage>` 返回 0 却一个文件都没写，于是下面 `jar --update -C`
+  # 报「没有这个文件或目录」，读日志的人顺着那句话去查 jar / 路径，而真正没发生的事是「解压什么也没做」。
+  # 「工具返回 0」不等于「它做了事」——这一处必须自己核（`entry-jar.sh` 里那条 `'org/*'` 的注释是同一族）。
+  for entry in "${donor_entries[@]}"; do
+    mkdir -p "$stage/$(dirname "$entry")" \
+      || { rm -rf "$stage"; fail "donor-extract" "建不出 $entry 的父目录（暂存 $stage）"; }
+    unzip -p "$donor_jar" "$entry" > "$stage/$entry" 2>/dev/null \
+      || { rm -rf "$stage"; fail "donor-extract" "从 $path 取出 $entry 失败（unzip -p 返回非 0）"; }
+  done
+  local written_files
+  written_files=$(find "$stage" -type f | wc -l | tr -d ' ')
+  [ "$written_files" = "${#donor_entries[@]}" ] \
+    || { rm -rf "$stage"; fail "donor-extract" \
+      "解出来的文件数 ${written_files} ≠ 条目数 ${#donor_entries[@]}（$path）：解压工具可能返回 0 但什么都没写"; }
   # 每个条目成一组 `-C dir file`：`-C` 只作用在紧跟的那一个文件上，一条 `-C` 后面挂一串名字，
   # 第二个起会按当前目录解析（实测 jar 25.0.1：`-C stage a b` 报 `b: 没找到该文件或目录`、退出 1）。
   # 只加文件条目、不加目录条目：`-C stage .` 会连 `dev/`、`META-INF/` 这些目录项一起写进来，jar 的形态就变了。
@@ -406,6 +419,12 @@ else
 fi
 unzip -q -o "$loader_native" 'META-INF/unimute-tables/*' -d "$TABLE_CHECK" >/dev/null 2>&1 \
   || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" "从 jar 里取不回 META-INF/unimute-tables/**"; }
+# 模式解压「返回 0 但一个文件都不出」在本机 Git Bash 上实测过（同一族见 donor 那一步与 entry-jar.sh）。
+# 空目录交给 `--verify` 去自证，等于让「什么都没读到」冒充「都验过了」——所以先数一遍。
+table_check_files=$(find "$TABLE_CHECK" -type f | wc -l | tr -d ' ')
+[ "$table_check_files" -gt 0 ] \
+  || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" \
+    "unzip 返回 0 但一个表文件都没解出来（$loader_native）：回读会拿空目录自证，那种通过是假的"; }
 if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain --verify "$table_check_native"; then
   rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"
   fail "tables-verify" "回读出来的表没通过自证（哈希或清单不符）"
