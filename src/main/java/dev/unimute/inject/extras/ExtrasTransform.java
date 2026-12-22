@@ -211,7 +211,7 @@ final class ExtrasTransform {
     private static Refused unsupportedLanding(ExtrasPlan plan, AbstractInsnNode landing) {
         return new Refused(LedgerCodes.KIND_UNSUPPORTED,
                 plan.kind().annotationName() + " 的落点 " + describe(landing)
-                        + " 加载器还没承载这一形态（我们的缺口，声明本身合法）："
+                        + " 加载器还没承载这一形态（加载器的缺口，声明本身合法）："
                         + "同一方法里其余注入照常落地，这一条不写字节");
     }
 
@@ -555,7 +555,7 @@ final class ExtrasTransform {
             Type[] effectiveArgs = effectiveArgs(landing);
             if (effectiveArgs == null || effectiveArgs.length == 0) {
                 return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        "@ModifyReceiver 的落点指令 " + describe(landing) + " 加载器还没承载（我们的缺口）");
+                        "@ModifyReceiver 的落点指令 " + describe(landing) + " 加载器还没承载（加载器的缺口）");
             }
             Refused shape = checkReceiverShape(plan, handler, effectiveArgs, method);
             if (shape != null) {
@@ -631,7 +631,7 @@ final class ExtrasTransform {
             if (effectiveArgs == null || returnType == null) {
                 return new Refused(LedgerCodes.KIND_UNSUPPORTED,
                         plan.kind().annotationName() + " 的落点指令 " + describe(landing)
-                                + " 加载器还没承载（我们的缺口，同一方法里其余注入照常落地）");
+                                + " 加载器还没承载（加载器的缺口，同一方法里其余注入照常落地）");
             }
             Refused shape = checkConditionShape(plan, handler, effectiveArgs, method);
             if (shape != null) {
