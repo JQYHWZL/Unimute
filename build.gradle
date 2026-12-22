@@ -768,9 +768,14 @@ tasks.register('widenCompileView', JavaExec) {
         // 在产物上长得一样，所以路径与存在性一起打。
         println "compile-view aw=${awListFile.absolutePath} exists=${awListFile.exists()}"
     }
+    // 接口注入的判据问「本进程 classpath + 本树源码」两路：atgen 的 classpath 上没有主输出（也就没有
+    // net/minecraftforge/** 那批垫片），源码这一路必须显式给，否则表里 49 个接口会在编译期被静默跳过，
+    // 而运行期照样注入——同一个类在两种视图里落出不同的 interfaces 集合。
+    def shimSourceDir = file('src/main/java')
+    inputs.dir(shimSourceDir)
     args = ['--source', file('libs/minecraft-1.20.1-intermediary.jar').absolutePath,
             '--out', atViewJarFile.get().asFile.absolutePath] + mappingsArg +
-            ['--aw', awListFile.absolutePath]
+            ['--aw', awListFile.absolutePath, '--shim-source', shimSourceDir.absolutePath]
 }
 
 tasks.register('verifyCompileView', JavaExec) {
