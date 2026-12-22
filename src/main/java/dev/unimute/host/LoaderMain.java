@@ -559,12 +559,6 @@ public final class LoaderMain {
                 upstreamOraclePending = true;
                 continue;
             }
-            if (injectionSurfacePending) {
-            return usage(err, INJECTION_SURFACE_FLAG + " 缺少目录路径");
-        }
-        if (upstreamOraclePending) {
-            return usage(err, UPSTREAM_ORACLE_FLAG + " 缺少上游对照记录文件路径");
-        }
         if (dumpPending) {
                 dumpUnmapped = pathArgument(argument);
                 dumpPending = false;
@@ -684,6 +678,16 @@ public final class LoaderMain {
         }
         if (targetNamespacePending) {
             return usage(err, TARGET_NAMESPACE_FLAG + " 缺少命名空间名（例：intermediary、mojmap、named）");
+        }
+        // D-28（2026-12-22 审计）：这两条以前写在参数循环**体**里，而且写在各自的消费块之后——
+        // 于是「开关放在最后一个参数、后面没有值」这一档永远走不到（循环再没下一轮），静默当成没给：
+        // 不报 usage、继续跑，日志里再印一句「未提供 --injection-surface」；缺 --upstream-oracle 时
+        // 还会把「模组缺陷」的判决整体降级成加载器缺陷。pending 检查必须和其余开关一样放在**循环之后**。
+        if (injectionSurfacePending) {
+            return usage(err, INJECTION_SURFACE_FLAG + " 缺少目录路径");
+        }
+        if (upstreamOraclePending) {
+            return usage(err, UPSTREAM_ORACLE_FLAG + " 缺少上游对照记录文件路径");
         }
         if (targetNamespace == null) {
             // 默认值跟着 --mojmap 走：那个入口的语义本来就是「模组写的是官方名」。
