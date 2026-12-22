@@ -1,8 +1,0 @@
-# shim-gen 的补充上游清单：共享清单 `tools/shim-surface/upstream-src.manifest` 之外、
-# 但上游面里确实有成员的那些 jar。
-#
-# 为什么单独一张表、不改共享清单：那张清单是 `tools/shim-surface/shim-surface.py` 的输入，
-# 改它就是改别人的产出方。本表只给生成器补「这一份字节在哪」。
-#
-# 逐行：coordinate<TAB>path（相对落盘根）<TAB>sha256<TAB>source
-org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0	org/apache/logging/log4j/log4j-slf4j2-impl/2.19.0/log4j-slf4j2-impl-2.19.0.jar	825605eacb2d5605b105c53d4108c18125e0f82f62960d0be583278b9c524f3c	slf4j2 绑定：`org/apache/logging/slf4j/**` 的 142 条成员由它供面，共享清单里没有这一行
