@@ -346,7 +346,7 @@ public final class PurposeMaps {
                     + purpose + "、名字 " + wanted + ") 这一行；表覆盖的版本=" + versions());
         }
         return new Query.Missing("没有一张表声明覆盖版本 " + version + "（表覆盖的版本=" + versions()
-                + "）：这是「我们没做这一版」，不是「这个符号不存在」");
+                + "）：这是「加载器没做这一版」，不是「这个符号不存在」");
     }
 
     /**

@@ -1224,8 +1224,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         HostJournal.out().println("classloader-propose url=" + url + " count=" + total
                 + "（FabricLauncherBase.propose：加进宿主类加载器的类路径，只影响此后第一次解析；"
                 + "这条 URL 由 findClass 的最后一条来源消费，见 proposedFromUrl。"
-                + "注意这条路的字节不经过我们的写回校验 MemberNameSyntax/WrittenBytecodeVerification——"
-                + "它本来就不是我们生成的字节）");
+                + "注意这条路的字节不经过加载器的写回校验 MemberNameSyntax/WrittenBytecodeVerification——"
+                + "它本来就不是加载器生成的字节）");
     }
 
     /**
@@ -1256,7 +1256,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         try {
             Class<?> fromUrl = super.findClass(name);
             HostJournal.out().println("classload-from-proposed name=" + internal
-                    + "（这个类来自 propose(URL) 加进类路径的那一条，不是我们自己的字节来源）");
+                    + "（这个类来自 propose(URL) 加进类路径的那一条，不是加载器自己的字节来源）");
             return fromUrl;
         } catch (ClassNotFoundException alsoAbsent) {
             // 不是吞：把「连 propose 的那几条 URL 也查过了」并进带码的拒绝，调用方拿到的仍是同一种事实。

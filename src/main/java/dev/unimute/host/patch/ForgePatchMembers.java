@@ -162,7 +162,7 @@ public final class ForgePatchMembers implements StaticMemberPatch {
             throw new IllegalStateException(CLIENT_RENDER_TYPE_PATCH_ABSENT + ": " + internalName
                     + " 被声明成静态成员补丁的目标类，追加器却跳过了（" + result.detail() + "）——"
                     + "且字节里指不出表里要求的成员："
-                    + "表里其实没有这一行（目标集与表不一致），或字节是补丁后形态但我们核不出成员。"
+                    + "表里其实没有这一行（目标集与表不一致），或字节是补丁后形态但核不出成员。"
                     + "跳过会让成员的缺失变成运行期的 NoSuchMethodError");
         }
         if (result.applied()) {

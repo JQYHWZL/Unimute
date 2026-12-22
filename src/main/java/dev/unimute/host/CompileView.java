@@ -546,7 +546,7 @@ public final class CompileView {
             // 与 COMPILE_VIEW_AW_ABSENT / COMPILE_VIEW_NARROWED 同族：构建期用法错误，不进面向模组的缺口码表。
             throw new IllegalStateException("COMPILE_VIEW_SHIM_SOURCE_ABSENT"
                             + ": 找不到垫片源码根 " + (root == null ? "(未指定)" : root.toAbsolutePath())
-                            + "——编译视图靠它回答「表里这个接口我们有吗」。缺了它就只能靠本进程 classpath，"
+                            + "——编译视图靠它回答「表里有没有这个接口」。缺了它就只能靠本进程 classpath，"
                             + "而 atgen 的 classpath 上没有主输出，于是全部接口注入会在编译期被静默跳过"
                             + "（运行期照样注入，两套视图从此不一致）。用 --shim-source 指定，默认 src/main/java");
         }
