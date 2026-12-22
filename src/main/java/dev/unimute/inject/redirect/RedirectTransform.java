@@ -246,11 +246,14 @@ public final class RedirectTransform {
                     "方法 " + plan.targetSelector() + " 里没有对 " + callTarget.describe() + " 的调用"));
             return;
         }
-        if (!countsAgree(plan, sites.size(), "INVOKE " + callTarget.describe(), sink)) {
-            return;
-        }
+        // 次序与上游一致：**先 ordinal 收窄，再判 require/expect**（Mixin 在取点阶段应用 @At.ordinal，
+        // 计数核的是收窄之后剩下的注入点数）。反过来的话，`@Redirect(expect = 1)` + `@At(ordinal = 0)`
+        // 在一个调用出现两次的方法里会按 2 判 expect 不符、整类回滚——那是误杀，不是模组写错。
         List<Integer> selected = selectMatches(
                 sites.size(), at.ordinal(), plan, "INVOKE " + callTarget.describe(), sink);
+        if (!countsAgree(plan, selected.size(), "INVOKE " + callTarget.describe(), sink)) {
+            return;
+        }
         for (int index : selected) {
             HostScan.Instruction instruction = sites.get(index);
             int opcode = instruction.opcode();

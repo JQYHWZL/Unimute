@@ -2586,6 +2586,13 @@ public final class InjectionEngine {
             return new LedgerEntry(planned.mixinClass(), plan.annotation(), plan.kind().name(), plan.targetClass(),
                     plan.targetSelector(), at, slice, Status.REFUSED, ledgerCodeOf(first.code()), "", first.reason());
         }
+        if (resolved instanceof ArgResolveResult.Skipped skipped) {
+            // 零匹配且作者没有计数要求（require=0）：上游 soft-fail，记一条跳过，不判死制品。
+            // 跳过必须留一行——否则玩家少了一处功能而日志里什么都没有（「静默少做」）。
+            return new LedgerEntry(planned.mixinClass(), plan.annotation(), plan.kind().name(), plan.targetClass(),
+                    plan.targetSelector(), at, slice, Status.SKIPPED, LedgerCodes.ARG_POINT_UNMATCHED, "",
+                    skipped.reason());
+        }
         List<ArgPoint> points = ((ArgResolveResult.Resolved) resolved).points();
         String site = points.isEmpty() ? "" : points.get(0).describe();
         return new LedgerEntry(planned.mixinClass(), plan.annotation(), plan.kind().name(), plan.targetClass(),

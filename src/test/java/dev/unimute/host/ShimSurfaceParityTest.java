@@ -71,7 +71,7 @@ class ShimSurfaceParityTest {
     void injectShimDeclaresTheShapeFixturesWrite() {
         assertEquals(expected(
                         "method", "String[]",
-                        "at", "At",
+                        "at", "At[]",
                         "cancellable", "boolean",
                         "locals", "LocalCapture"),
                 elementsOf(Inject.class),

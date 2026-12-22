@@ -113,6 +113,11 @@ public final class ArgPointResolver {
 
         Optional<List<Integer>> matched = matchQuery(plan, method, range.get(), refusals);
         if (matched.isEmpty()) {
+            if (refusals.isEmpty()) {
+                return new ArgResolveResult.Skipped(plan,
+                        "@" + plan.annotation() + " 的 at=" + plan.at().describe() + " 在 " + plan.slice().describe()
+                                + " 内零匹配；这条声明没有计数要求（require=0），按上游 soft-fail 跳过，不判死制品");
+            }
             return refused(plan, refusals);
         }
 
@@ -148,6 +153,13 @@ public final class ArgPointResolver {
      * <p>{@code allow} 的上限不在这里判：{@code ArgRefusalCode} 里没有「超出上限」这一档，而落地闸
      * （{@code InjectionEngine#countViolation}）本来就会按同一份 bounds 判到它——两处都挂码等于一个越界数两遍。
      */
+    /** 这条声明有没有计数要求：{@code require} 未写 / 0 时零匹配是 soft-fail，不是失败。 */
+    private static boolean requiresMatch(ArgPlan plan) {
+        int[] bounds = CountRequirement.bounds(
+                plan.require(), plan.expect(), java.util.OptionalInt.empty(), NO_CONFIG_BOUND);
+        return bounds[0] > 0;
+    }
+
     private boolean countsAgree(ArgPlan plan, int matches, List<ArgRefusal> sink) {
         int[] bounds = CountRequirement.bounds(
                 plan.require(), plan.expect(), java.util.OptionalInt.empty(), NO_CONFIG_BOUND);
@@ -268,9 +280,14 @@ public final class ArgPointResolver {
         }
         List<Integer> candidates = candidates(method, plan.at(), range.from(), range.to(), OptionalInt.empty());
         if (candidates.isEmpty()) {
-            sink.add(refuse(plan, ArgRefusalCode.POINT_UNMATCHED,
-                    "@" + plan.annotation() + " 的 at=" + plan.at().describe() + " 在 " + plan.slice().describe()
-                            + "（第 " + range.from() + ".." + range.to() + " 条指令）内没有匹配到任何指令"));
+            // 零匹配分两档：作者写了 require>=1 才是不成立（拒绝）；缺省 require=0 是上游的「fail soft」，
+            // 由调用方记一条跳过。把两档折成拒绝，会把 `@ModifyArg` 上没写 require 的声明判死——
+            // 而同一形态写成 `@Inject` 是 SKIPPED，一写法两种结局。
+            if (requiresMatch(plan)) {
+                sink.add(refuse(plan, ArgRefusalCode.POINT_UNMATCHED,
+                        "@" + plan.annotation() + " 的 at=" + plan.at().describe() + " 在 " + plan.slice().describe()
+                                + "（第 " + range.from() + ".." + range.to() + " 条指令）内没有匹配到任何指令"));
+            }
             return Optional.empty();
         }
         if (plan.at().ordinal().isPresent()) {
