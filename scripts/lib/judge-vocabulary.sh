@@ -10,7 +10,12 @@
 # `judge_corpus_vocabulary_self_test`：反例自测（喂 PASS / FROBNICATED / 空类别），
 #   不通过就返回 1。judge-corpus.sh 每次运行都会先跑它——闸门本身也要被验过。
 
-JUDGE_VOCABULARY_ALLOWED_RE='^(PLAN_OK|PLAN_PARTIAL|REFUSED_OURS|REFUSED_MOD_CONFLICT|REFUSED_MOD_DEPENDENCY|REFUSED_MOD_DEFECT|NOT_RUN|NOT_MEASURED)$'
+# `REFUSED_ENV`（必需依赖落在别的分片：安装侧临界，不是我们的债）在 2026-12-22 之前**不在表里**，
+# 而 `judge-classify.sh` 的 `ENVIRONMENT` 那一支一直在产它——单件判分撞上这一档就被判成
+# `JUDGE_VOCABULARY_VIOLATION` 并让判分步 exit 3（373 实测 7 行，产物靠 `always()` 才拿到）。
+# 补词不是「放宽闸门」：它让词表与分类器说的同一件事，而「表外值一律红」的判据一个字没动。
+# 再往下那一条 `judge_corpus_vocabulary_classifier_drift` 就是防这个缝再裂开。
+JUDGE_VOCABULARY_ALLOWED_RE='^(PLAN_OK|PLAN_PARTIAL|REFUSED_OURS|REFUSED_ENV|REFUSED_MOD_CONFLICT|REFUSED_MOD_DEPENDENCY|REFUSED_MOD_DEFECT|NOT_RUN|NOT_MEASURED)$'
 
 # $@ = summary tsv 文件（可多个）。表头以 # 开头的行不算数据行。
 judge_corpus_vocabulary_check() {
@@ -29,12 +34,41 @@ judge_corpus_vocabulary_check() {
   return "$rc"
 }
 
+# 词表与分类器**同源**：`judge-classify.sh` 里 `printf '<类别>'` 出现过的每一个值，都必须在上面那张表里。
+#
+# 为什么要有这条判据：词表与分类器是两份文件，`REFUSED_ENV` 就是从这个缝里掉出去的——
+# 分类器产它、词表不认它，于是「任何撞上 ENVIRONMENT 的单件被判成词表违规」。这形态最贵的地方在于
+# 它在报表上长得像「零违规」：闸门红了，但红的原因被读成「输入有问题」而不是「词表只有一半」。
+#
+# 只验一个方向（分类器 → 词表）。反方向（词表里有、分类器从不产）不在这里判：`summary.tsv` 的
+# 类别列不止一个产出者（`acceptance-ci-report.sh` 会补 `NOT_MEASURED` 行），拿分类器单文件反推它会误报。
+JUDGE_VOCABULARY_CLASSIFIER_LIB="${BASH_SOURCE[0]%/*}/judge-classify.sh"
+
+# $1 = 分类器源码路径（默认本目录的 judge-classify.sh）。返回 0 表示词表覆盖了分类器能产的所有类别。
+judge_corpus_vocabulary_classifier_drift() {
+  local source=${1:-$JUDGE_VOCABULARY_CLASSIFIER_LIB} value drift=0
+  if [ ! -f "$source" ]; then
+    echo "JUDGE_VOCABULARY_CLASSIFIER_DRIFT source=missing path=$source" >&2
+    return 1
+  fi
+  while read -r value; do
+    [ -n "$value" ] || continue
+    if ! grep -qE "$JUDGE_VOCABULARY_ALLOWED_RE" <<< "$value"; then
+      echo "JUDGE_VOCABULARY_CLASSIFIER_DRIFT class=$value source=$(basename "$source") why=分类器会产出它、词表不认它（表外值会让判分步 exit 3）" >&2
+      drift=1
+    fi
+  done < <(grep -oE "printf '(PLAN_[A-Z_]+|REFUSED_[A-Z_]+|NOT_[A-Z_]+)'" "$source"              | sed "s/printf '//;s/'$//" | sort -u)
+  return "$drift"
+}
+
 # 反例自测：三条坏输入必须被拒（且点名那一行），一条好输入必须被放行。
 judge_corpus_vocabulary_self_test() {
   local dir rc=0 out
   dir=$(mktemp -d) || { echo "VOCAB_SELFTEST failed reason=mktemp" >&2; return 1; }
   printf 'artifact\tclass\n' > "$dir/good.tsv"
-  printf 'a.jar\tPLAN_OK\nb.jar\tNOT_MEASURED\nc.jar\tREFUSED_MOD_CONFLICT\n' >> "$dir/good.tsv"
+  # `REFUSED_ENV` 就在这一行里：它在 2026-12-22 之前不在表里，于是这条「好输入必须放行」当场红——
+  # 这正是要的形态（词表漏一档时，自测先红，而不是等 45 件判分跑到一半 exit 3）。
+  printf 'a.jar\tPLAN_OK\nb.jar\tNOT_MEASURED\nc.jar\tREFUSED_MOD_CONFLICT\ne.jar\tREFUSED_ENV\n' >> "$dir/good.tsv"
   printf 'artifact\tclass\n' > "$dir/legacy.tsv"
   printf 'a.jar\tPASS\n' >> "$dir/legacy.tsv"
   printf 'artifact\tclass\n' > "$dir/unknown.tsv"
@@ -65,7 +99,20 @@ judge_corpus_vocabulary_self_test() {
       rc=1
     fi
   done
+  # 词表要覆盖分类器真的会产出的每一档（这条抓的是「词表只有一半」，人工比对抓不住）。
+  if ! judge_corpus_vocabulary_classifier_drift; then
+    echo "VOCAB_SELFTEST failed case=classifier-drift detail=分类器产出的类别里有词表不认的" >&2
+    rc=1
+  fi
+  # 反例：分类器多产一档而词表没跟上时，上面那条判据必须点名它——否则它只是「恰好这一次通过」。
+  printf "\n  printf 'REFUSED_FROBNICATED'\n" > "$dir/classify-drifted.sh"
+  cat "$JUDGE_VOCABULARY_CLASSIFIER_LIB" >> "$dir/classify-drifted.sh"
+  out=$(judge_corpus_vocabulary_classifier_drift "$dir/classify-drifted.sh" 2>&1)
+  if [ "$?" -eq 0 ] || ! grep -q 'class=REFUSED_FROBNICATED' <<< "$out"; then
+    echo "VOCAB_SELFTEST failed case=classifier-drift-should-fail detail=词表外的分类器产出没有被点名 out=$out" >&2
+    rc=1
+  fi
   rm -rf "$dir"
-  [ "$rc" -eq 0 ] && echo "VOCAB_SELFTEST ok cases=good,legacy,unknown,empty"
+  [ "$rc" -eq 0 ] && echo "VOCAB_SELFTEST ok cases=good,legacy,unknown,empty,classifier-drift"
   return "$rc"
 }
