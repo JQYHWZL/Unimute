@@ -32,7 +32,7 @@ import org.objectweb.asm.Opcodes;
  */
 class AccessTransformerDescriptorDriftTest {
 
-    private static final String TARGET = "net/minecraft/class_1041";
+    private static final String TARGET = "net/minecraft/class_990041";
 
     @BeforeEach
     @AfterEach

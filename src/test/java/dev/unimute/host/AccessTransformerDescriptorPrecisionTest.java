@@ -21,6 +21,10 @@ import org.objectweb.asm.Opcodes;
 /**
  * AT 原文写了描述符，装配后就必须**还在**——否则同名重载会被一起改（P16 的 {@code ItemOverrides <init>}）。
  *
+ * <p>类名与构造器签名照真机来（{@code ItemOverrides} → {@code class_806}，两个构造器是 {@code ()V} 与
+ * {@code (class_7775, class_793, List)V}），成员名 {@code m_12345_} 是夹具里的合成名——这一条用例验的是
+ * 「描述符会不会在翻译那一跳活下来」，不是某一版真实成员名。
+ *
  * <p>真机证据：{@code protected net.minecraft.client.renderer.block.model.ItemOverrides <init>()V}
  * 这条规则本来只点名无参构造器，而 {@code AccessTransformers.ruleOf} 过去把描述符整段丢掉
  * （{@code new Rule(name, "", …)}），于是类里两个构造器被一起收窄，日志只留下
@@ -36,9 +40,12 @@ import org.objectweb.asm.Opcodes;
 class AccessTransformerDescriptorPrecisionTest {
 
     private static final String MOJMAP_CLASS = "net/minecraft/client/renderer/block/model/ItemOverrides";
-    private static final String INTERMEDIARY_CLASS = "net/minecraft/class_1041";
+    private static final String INTERMEDIARY_CLASS = "net/minecraft/class_806";
     private static final String MOJMAP_ARG = "net/minecraft/client/renderer/block/model/BlockModel";
-    private static final String INTERMEDIARY_ARG = "net/minecraft/class_1043";
+
+    /** 真机那一版 {@code ItemOverrides} 的第二个构造器：{@code (ModelBaker, BlockModel, List)}。 */
+    private static final String INTERMEDIARY_BAKER = "net/minecraft/class_7775";
+    private static final String INTERMEDIARY_ARG = "net/minecraft/class_793";
 
     @BeforeEach
     @AfterEach
@@ -92,8 +99,8 @@ class AccessTransformerDescriptorPrecisionTest {
         Map<String, Integer> access = accessOf(transformed);
         assertEquals(Opcodes.ACC_PROTECTED, visibility(access.get("<init>()V")),
                 "规则点名的那一个构造器必须被改成 protected：" + access);
-        assertEquals(Opcodes.ACC_PUBLIC, visibility(access.get("<init>(L" + INTERMEDIARY_ARG
-                        + ";Ljava/util/List;)V")),
+        assertEquals(Opcodes.ACC_PUBLIC, visibility(access.get("<init>(L" + INTERMEDIARY_BAKER + ";L"
+                        + INTERMEDIARY_ARG + ";Ljava/util/List;)V")),
                 "另一个构造器**一个位都不许动**——它就是 P16 里被一起收窄的那条：" + access);
     }
 
@@ -140,7 +147,7 @@ class AccessTransformerDescriptorPrecisionTest {
         writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, INTERMEDIARY_CLASS, null,
                 "java/lang/Object", null);
         method(writer, "<init>", "()V");
-        method(writer, "<init>", "(L" + INTERMEDIARY_ARG + ";Ljava/util/List;)V");
+        method(writer, "<init>", "(L" + INTERMEDIARY_BAKER + ";L" + INTERMEDIARY_ARG + ";Ljava/util/List;)V");
         writer.visitEnd();
         return writer.toByteArray();
     }

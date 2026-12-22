@@ -23,6 +23,11 @@
 | `FIELD` | 字段规则 | 保持裸名字（AT 语法没有字段描述符段，硬塞会被 `AccessTransformerParser` 判 `MOD_DEFECT`） |
 | `VERSION_UNVERIFIED` | 这份 cfg 的 MC 版本与核对用的字节版本不同 | 不比对（跨版本比对会造出整片假缺口） |
 
+**投影策略（运行期那一跳）**：描述符里的 `L…;` 逐段投到 intermediary，**表里没有的类型沿用原名**
+（`java/lang/String`、DFU 的 `Codec` 这类本来就不重命名；一见它们就整条放弃会让 42/251 条规则退化成按名字匹配）；
+只有 `net/minecraft/` 前缀的原版类投影不到时才记一条缺口（那是我们自己的表缺行）。
+描述符最终匹配不上时，运行期退回按名字落地并记 `access-transformers descriptor-drift`，不会静默失效。
+
 版本口径从 `index.txt` 读（`1.20.1-forge-47.4.28 forge-47.4.28.cfg`），核对用的字节版本从 jar 文件名读；
 两侧任一侧认不出来就不拦。
 
@@ -39,8 +44,9 @@ upstream-only-47.4.28.cfg   方法:带描述符=41   方法:无描述符=0  字�
 
 **P16 的前提被证伪了**：三份资产里 514 条方法规则**一条不缺地带着描述符**，没有任何一条是「只有名字」。
 缺的不是数据，是翻译那一步——`AccessTransformers.ruleOf` 把描述符整段丢掉了（`new Rule(name, "", …)`）。
-真机 `ItemOverrides <init>` 那条正是这么被一起收窄的：类里有 `<init>()V` 与
-`<init>(LBlockModel;Ljava/util/List;)V` 两条，规则只写了前者，而丢掉描述符之后两条都命中了。
+真机 `ItemOverrides <init>` 那条正是这么被一起收窄的：`class_806` 里有 `<init>()V` 与
+`<init>(Lclass_7775;Lclass_793;Ljava/util/List;)V`（ModelBaker / BlockModel / List）两条，
+规则只写了前者，而丢掉描述符之后两条都命中了。
 
 再看待核那一栏（只有 1.20.1 的两份能核；1.21.1 的在仓里没有对应字节）：
 
