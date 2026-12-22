@@ -26,24 +26,28 @@ import java.util.function.Supplier;
  *
  * <p><b>语义</b>：只读视图——读操作按「列表顺序、元素顺序」拼接；写操作按上游拒绝（{@code UnsupportedOperationException}，
  * 由 {@link AbstractList} 的默认实现给出，与上游效果一致：上游那几个方法体同样是拒绝）。
- * <b>不复制</b>：内层列表后续改动会反映到这个视图上（上游同样是视图语义，调用方据此避免每次渲染重建一份大列表）。
+ *
+ * <p><b>不复制、也不缓存长度</b>：内层列表后续改动**立刻**反映到视图上（{@code size()}/{@code get(i)} 现算段长度）。
+ * 曾经在构造期缓存段偏移与总长度，结果是「内层改了两处，视图还报旧长度」——那不是视图而是快照，
+ * 而调用方用它正是为了避免每次渲染重建一份大列表（实测由 `isAViewNotACopy` 抓出：期望 3、实得 2）。
  *
  * <p><b>空输入</b>：零个内层列表 → 空视图（{@code size()==0}），这是合法输入；{@code null} 元素在构造期拒绝
  * （上游对 null 的后果是遍历时的 NPE，这里提前到构造期，且消息点名是哪一位）。
  */
 public final class ConcatenatedListView<T> extends AbstractList<T> {
 
+    /**
+     * 内层列表本身（**不复制**）。
+     *
+     * <p><b>段长度一律现算</b>：构造期把每段长度缓存下来会让「内层列表改了、视图不跟着变」——
+     * 那就不再是视图而是一份快照，而上游要的正是视图（渲染每帧重建大列表就是为了不复制）。
+     * 这条是实测抓到的（`isAViewNotACopy`：期望 3、实得 2）。
+     */
     private final List<List<T>> lists;
-
-    private final int[] offsets;
-
-    private final int size;
 
     private ConcatenatedListView(List<List<T>> lists) {
         Objects.requireNonNull(lists, "lists");
         List<List<T>> copies = new ArrayList<>(lists.size());
-        int[] offsets = new int[lists.size() + 1];
-        int total = 0;
         for (int index = 0; index < lists.size(); index++) {
             List<T> inner = lists.get(index);
             if (inner == null) {
@@ -51,13 +55,9 @@ public final class ConcatenatedListView<T> extends AbstractList<T> {
                         + "（null 会在遍历时变成 NPE，与「没有元素」分不开）");
             }
             copies.add(inner);
-            offsets[index] = total;
-            total = Math.addExact(total, inner.size());
         }
-        offsets[lists.size()] = total;
-        this.lists = List.copyOf(copies);
-        this.offsets = offsets;
-        this.size = total;
+        // 只固定「有哪几段」，不固定每段的长度：后者属于内层列表，随时可能变。
+        this.lists = java.util.Collections.unmodifiableList(copies);
     }
 
     /** 上游：把每个内层列表拼成一个只读列表（返回类型就是本类，便于链式再拼）。 */
@@ -74,55 +74,62 @@ public final class ConcatenatedListView<T> extends AbstractList<T> {
 
     @Override
     public int size() {
-        return size;
+        int total = 0;
+        for (List<T> segment : lists) {
+            total = Math.addExact(total, segment.size());
+        }
+        return total;
     }
 
     @Override
     public boolean isEmpty() {
-        return size == 0;
+        for (List<T> segment : lists) {
+            if (!segment.isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
     public T get(int index) {
-        if (index < 0 || index >= size) {
-            throw new IndexOutOfBoundsException("index=" + index + " size=" + size);
+        if (index < 0) {
+            throw new IndexOutOfBoundsException("index=" + index);
         }
-        int segment = segmentOf(index);
-        return lists.get(segment).get(index - offsets[segment]);
-    }
-
-    /** 二分找「第 index 个元素落在哪一段」：段数多时也不逐个走（上游是顺序走，语义相同、复杂度不同）。 */
-    private int segmentOf(int index) {
-        int low = 0;
-        int high = lists.size() - 1;
-        while (low < high) {
-            int middle = (low + high + 1) >>> 1;
-            if (offsets[middle] <= index) {
-                low = middle;
-            } else {
-                high = middle - 1;
+        // 上游同样是「顺序减掉每段长度」：段长度现算，所以内层变化立刻反映出来。
+        int remaining = index;
+        for (List<T> segment : lists) {
+            int length = segment.size();
+            if (remaining < length) {
+                return segment.get(remaining);
             }
+            remaining -= length;
         }
-        return low;
+        throw new IndexOutOfBoundsException("index=" + index + " size=" + size());
     }
 
     @Override
     public int indexOf(Object element) {
-        for (int segment = 0; segment < lists.size(); segment++) {
-            int found = lists.get(segment).indexOf(element);
+        int base = 0;
+        for (List<T> segment : lists) {
+            int found = segment.indexOf(element);
             if (found >= 0) {
-                return offsets[segment] + found;
+                return base + found;
             }
+            base = Math.addExact(base, segment.size());
         }
         return -1;
     }
 
     @Override
     public int lastIndexOf(Object element) {
-        for (int segment = lists.size() - 1; segment >= 0; segment--) {
-            int found = lists.get(segment).lastIndexOf(element);
+        int base = size();
+        for (int position = lists.size() - 1; position >= 0; position--) {
+            List<T> segment = lists.get(position);
+            base -= segment.size();
+            int found = segment.lastIndexOf(element);
             if (found >= 0) {
-                return offsets[segment] + found;
+                return base + found;
             }
         }
         return -1;
