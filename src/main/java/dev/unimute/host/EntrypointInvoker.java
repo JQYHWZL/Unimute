@@ -139,9 +139,10 @@ public final class EntrypointInvoker {
         Class<?>[] parameters = parameterClasses(loader, modId, entrypoint, parameterTypes);
         // 实参能不能凑出来先判：那是我们的能力缺口（LOADER_DEFECT），比「模组方法不在」更该先说。
         // 顺序反过来会把「宿主喂不了参数」一路掩盖成「模组方法不存在」，玩家看到的是指责模组。
-        Object[] supplied = CONSTRUCTOR.equals(entrypoint.methodName())
-                ? new Object[0]
-                : arguments(loader, modId, entrypoint, parameterTypes);
+        // 构造器入口点与实例方法入口点走**同一份**实参来源：上游按构造器签名给参数（Forge @Mod 的
+        // (IEventBus, ModContainer) 是常规形态）。写死 new Object[0] 会让带参构造器在 newInstance 时抛
+        // IllegalArgumentException，而它不在下面的 catch 覆盖里——入口点不执行，也不成带码缺口。
+        Object[] supplied = arguments(loader, modId, entrypoint, parameterTypes);
         // 构造器入口点（Forge @Mod 的常规形态）必须先于方法查找：反射的方法列表里没有 <init>，
         // 先查方法会让「构造器明明在」的制品被判成 ENTRYPOINT_METHOD_ABSENT，那是误报不是缺口。
         if (CONSTRUCTOR.equals(entrypoint.methodName())) {
