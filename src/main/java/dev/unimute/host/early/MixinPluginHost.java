@@ -249,13 +249,13 @@ public final class MixinPluginHost implements AutoCloseable {
             String refmap = plugin.getRefMapperConfig();
             if (refmap != null && !refmap.isBlank()) {
                 note.append("插件 getRefMapperConfig() 返回 ").append(refmap)
-                        .append("，我们忽略这份 refmap 覆盖（仍按配置名推约定文件）；");
+                        .append("，加载器忽略这份 refmap 覆盖（仍按配置名推约定文件）；");
             }
             List<String> extra = plugin.getMixins();
             if (extra != null && !extra.isEmpty()) {
                 note.append("插件 getMixins() 追加了 ").append(extra.size()).append(" 条 mixin 类（")
                         .append(String.join(",", extra))
-                        .append("），我们只执行了 onLoad/shouldApplyMixin、不应用这些追加类，整条通道消失；");
+                        .append("），加载器只执行了 onLoad/shouldApplyMixin、不应用这些追加类，整条通道消失；");
             }
         } catch (Throwable thrown) {
             // 插件自己的取值方法抛出：按插件缺陷记（模组级），不升成整次启动失败。

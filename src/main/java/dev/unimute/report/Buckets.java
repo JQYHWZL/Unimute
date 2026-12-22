@@ -213,7 +213,9 @@ public final class Buckets {
         // 加载器自己的、「债」只可能是加载器的债。按这两个中性词判，是为了不再把「我方缺陷 / 我方债」
         // 这类**表键片段**抄进本类：那些标签正在被重写成第三方口吻（UNIM-131），抄片段等于把本类
         // 钉在别人的措辞上，改一次表就要回来改一次这里。
-        if (attribution.contains("缺陷") || attribution.contains("INTERNAL_DEFECT")) {
+        // 崩溃码那一档：引用常量而不是抄字面量——`docs/refusal-codes.json` 一登记它，
+        // 「产出点写裸串」那条闸门就会点名（同一个码两处定义，改名只改一处就漂移）。
+        if (attribution.contains("缺陷") || attribution.contains(dev.unimute.failure.CrashDiagnostic.CODE)) {
             return Zone.OUR_DEFECT;
         }
         if (attribution.contains("能力缺口")

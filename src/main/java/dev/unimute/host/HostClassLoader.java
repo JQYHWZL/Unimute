@@ -1540,7 +1540,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     public static final class UnusableJarException extends IOException {
 
         /** 拒绝码：库/宿主 jar 的字节本身不可用。 */
-        public static final String CODE = "LIBRARY_JAR_UNUSABLE";
+        // 码串的唯一声明点在 `BootCode`：这里抄第二份，改码表时就会漂移。
+        public static final String CODE = dev.unimute.boot.BootCode.LIBRARY_JAR_UNUSABLE.name();
 
         private final transient Path jar;
         private final String reason;

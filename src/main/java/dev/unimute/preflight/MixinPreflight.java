@@ -757,7 +757,7 @@ public final class MixinPreflight {
                                                     ? "（@Overwrite）" : "")
                                             + "，required=" + config.required()
                                             + "；这条注入的继承链断在本次集合之外的第三方类型上，"
-                                            + "我们判不了该成员在不在，而它是"
+                                            + "加载器判不了该成员在不在，而它是"
                                             + (config.required() ? "required=true" : "@Overwrite")
                                             + "（不许缺席）——按「不确定时默认拒绝」停下，不静默跳过；"
                                             + evidence.describe()
