@@ -338,13 +338,31 @@ final class ModByteProjection {
                 + " declaredIn=" + declaredIn + " mapped=" + mapped);
     }
 
-    /** 「没能上溯」的留痕：它是**我们的视野不够**，不是「成员不存在」。 */
+    /**
+     * 「没能上溯」的留痕：它是**我们的视野不够**，不是「成员不存在」。
+     *
+     * <p>只对**我们负责投影的命名空间**留痕。模组自己的类（{@code com/example/hook/HookTarget}）不在任何
+     * 投影表里，对它上溯失败不是我们的视野缺口——它本来就不该被投影。此前每一处模组自有成员的引用都会打一行
+     * {@code mod-mappings.walk-miss}，把玩家摘要与测试断言用的 stdout 一起淹掉（两条真实用例因此红）。
+     */
     private static void reportNotWalked(
             String owner, String name, String descriptor,
             dev.unimute.preflight.host.MemberLookup.Result.NotWalked notWalked) {
+        if (!isProjectedNamespace(owner)) {
+            return;
+        }
         HostJournal.out().println("mod-mappings.walk-miss owner=" + owner + " member=" + name + descriptor
                 + " reason=" + notWalked.reason() + " trail=" + notWalked.trail());
         recordWalkMissGap(owner, name, descriptor, notWalked.reason());
+    }
+
+    /** 我们负责投影的命名空间：原版（mojmap/intermediary）与两条模组 API 线。 */
+    private static boolean isProjectedNamespace(String owner) {
+        String internal = owner.replace('.', '/');
+        return internal.startsWith("net/minecraft/")
+                || internal.startsWith("com/mojang/")
+                || internal.startsWith("net/minecraftforge/")
+                || internal.startsWith("net/neoforged/");
     }
 
     /** 摘要里最多记这么多条 walk-miss：同一个模组会为几十个成员各走一次，逐次记会把玩家摘要淹掉。 */
