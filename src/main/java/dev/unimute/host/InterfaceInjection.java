@@ -510,64 +510,125 @@ final class InterfaceInjection {
                 + " table=present provenance=" + provenance + " load=" + LOAD.get() + " phase=" + phase;
     }
 
+    /** 「事实层面这个类拿得到吗」：自证只认这一路的**事实**（生产是宿主加载器，测试可替身）。 */
+    @FunctionalInterface
+    interface ClassProbe {
+        Class<?> load(String binaryName) throws ClassNotFoundException;
+    }
+
     /**
-     * 自证：加载之后反射看 {@code class_1799}（{@code ItemStack}）的接口表里到底有没有 {@code IForgeItemStack}。
+     * 自证：加载之后反射看 {@code class_1799}（{@code ItemStack}）的接口表里到底有没有表里要补的接口。
      *
      * <p>只有这一条能把「表读了」与「类真被改了」分开——{@link #line()} 数的是我们改了几份字节，
      * 读者一侧看到的变化必须由读者自己证明。
      */
     static String selfProof(HostClassLoader loader) {
-        String probe = "net/minecraft/class_1799";
-        String wanted = "net/minecraftforge/common/extensions/IForgeItemStack";
+        return selfProof(loader::supplies, name -> Class.forName(name, false, loader));
+    }
+
+    /**
+     * 自证的核心：**事实（{@code probe}）说了算，视图（{@code claimsPresent}）只用来解释「事实为什么拿不到」**。
+     *
+     * <p>三种结局，**一种都不许把整次加载打死**（2026-12-22 真机：一件模组让 `architectury`+`fabric-api`
+     * 那批以 `INTERNAL_DEFECT` 崩在自证上，其余件全没跑）：
+     *
+     * <ul>
+     *   <li>{@code ok=yes}：表里要补的接口与超类都真的落在类上；</li>
+     *   <li>{@code ok=no code=…}：视图说有、字节里没有；或表说要补、字节里没补上 —— **记一条我方缺口，继续加载**。
+     *       它是一次**可归因的缺口**（`InterfaceInjection` 的视图与真实字节不一致），不是一个处理器缺陷；</li>
+     *   <li>{@code not-applicable reason=host-class-absent}：事实与视图都说没有这个类，本次没有可证的对象。</li>
+     * </ul>
+     *
+     * <p>判据只认事实：早先这一档先问 {@code supplies}（视图），视图说「有」就直接反射，反射抛就把整批打死；
+     * 视图说「没有」则连试都不试——**两头都是拿视图当事实**。现在先试事实，再用视图给失败分类。
+     */
+    static String selfProof(java.util.function.Predicate<String> claimsPresent, ClassProbe probe) {
+        String probeInternal = "net/minecraft/class_1799";
+        String probeBinary = "net.minecraft.class_1799";
         Map<String, Row> current = table;
         if (current == null) {
-            return "interface-injection self-proof class_1799=" + probe + " implements " + wanted
-                    + "=no reason=table-absent load=" + LOAD.get();
-        }
-        if (!loader.supplies("net.minecraft.class_1799")) {
-            // 「宿主里没有这个类」不是「自证失败」：没有可证的对象。把它折成 SELF_PROOF_FAILED 并抛出，
-            // 等于让一次看不见变成一次判决、把整次加载打死——夹具里的宿主本来就不含这个类。
-            // 判据是加载器自己的提供清单（一个返回布尔的查询），不是「反射抛了没有」：
-            // 用异常当判据时，「没有这个类」与「有这个类但加载失败」长得一模一样。
-            return "interface-injection self-proof class_1799=" + probe + " implements " + wanted
-                    + "=unknown selfProof=not-applicable reason=host-class-absent load=" + LOAD.get()
-                    + "（宿主里没有这个类：本次没有可证的对象，记加载器侧缺口，继续加载）";
+            return "interface-injection self-proof class_1799=" + probeInternal + "=no reason=table-absent"
+                    + " load=" + LOAD.get();
         }
         Class<?> type;
         try {
-            type = Class.forName("net.minecraft.class_1799", false, loader);
-        } catch (ClassNotFoundException inconsistent) {
-            // 提供清单说它在、加载却抛：清单与加载器不一致，这才是我们坏了，得让人看见。
-            throw new IllegalStateException(HostCodes.INTERFACE_INJECTION_SELF_PROOF_FAILED
-                    + ": 提供清单里有 class_1799，加载却抛 ClassNotFoundException——索引与加载器不一致",
-                    inconsistent);
+            type = probe.load(probeBinary);
+        } catch (ClassNotFoundException unexplained) {
+            if (!claimsPresent.test(probeBinary)) {
+                // 事实与视图一致地「没有这个类」：没有可证的对象。夹具里的宿主本来就不含它。
+                return "interface-injection self-proof class_1799=" + probeInternal
+                        + "=unknown selfProof=not-applicable reason=host-class-absent load=" + LOAD.get()
+                        + "（宿主里没有这个类：本次没有可证的对象，继续加载）";
+            }
+            // 视图说在、字节里取不到：这是「我们回答『有没有』的那一面与真实字节不一致」。
+            return selfProofGap(probeInternal,
+                    "视图（supplies）说 " + probeInternal + " 在，Class.forName 却抛 ClassNotFoundException"
+                            + "（" + unexplained.getClass().getName() + "）——索引/视图与真实字节不一致，"
+                            + "补进 interfaces 的接口在这个类上一个都取不到",
+                    CapabilityGapCodes.Code.INTERFACE_INJECTION_REFERENCE_UNREACHED.code(),
+                    "view-says-present-bytes-absent");
         }
-        boolean found = false;
+        Row row = current.get(probeInternal);
+        // 期望值取自**表里那一行**，不写死在这里：写死的话，表改了而自证不改，会拿旧常量判新表
+        // （上一版把 IForgeItemStack 与 CapabilityProvider 两个常量写死在方法体里，正是这一类）。
+        List<String> wanted = row == null || row.addedInterfaces().isEmpty()
+                ? List.of(IFORGE_ITEM_STACK)
+                : row.addedInterfaces();
+        Set<String> presentInterfaces = new LinkedHashSet<>();
         for (Class<?> implemented : type.getInterfaces()) {
-            if (implemented.getName().replace('.', '/').equals(wanted)) {
-                found = true;
-                break;
+            presentInterfaces.add(implemented.getName().replace('.', '/'));
+        }
+        List<String> missing = new ArrayList<>();
+        for (String wantedInterface : wanted) {
+            if (!presentInterfaces.contains(wantedInterface)) {
+                missing.add(wantedInterface);
             }
         }
-        if (!found) {
-            throw new IllegalStateException(HostCodes.INTERFACE_INJECTION_SELF_PROOF_FAILED
-                    + ": class_1799 的接口表里没有 " + wanted + "，实际有 " + type.getInterfaces().length
-                    + " 个——表装了却没生效，接口注入那一步没走到定义期");
+        if (!missing.isEmpty()) {
+            return selfProofGap(probeInternal,
+                    "表里这一行要补 " + wanted.size() + " 个接口，类上少了 " + missing
+                            + "（实际有 " + presentInterfaces.size() + " 个）——表装了却没生效，"
+                            + "接口注入那一步没走到定义期",
+                    CapabilityGapCodes.Code.INTERFACE_INJECTION_REFERENCE_UNREACHED.code(),
+                    "table-says-apply-but-missing interfaces=" + missing);
         }
-        // 第二条自证：换超类有没有真的落到类上。只看「我们改了几份字节」证明不了读者的视角，
-        // 所以这里反射问一遍 class_1799 的父类是谁——它必须是那个真容器，不是 java.lang.Object。
+        // 第二条自证：换超类有没有真的落到类上。期望值同样取自表里那一行；表里没要求换就不判这一条。
         Class<?> actualSuper = type.getSuperclass();
         String superName = actualSuper == null ? "" : actualSuper.getName().replace('.', '/');
-        String expectedSuper = "net/minecraftforge/common/capabilities/CapabilityProvider";
-        if (!superName.equals(expectedSuper)) {
-            throw new IllegalStateException(HostCodes.INTERFACE_INJECTION_SELF_PROOF_FAILED
-                    + ": class_1799 的父类是 " + (superName.isEmpty() ? "(无)" : superName)
-                    + "，表里要求的是 " + expectedSuper + "——换超类那一步没走到定义期，"
-                    + "能力容器不在继承链上，getCapability 永远是空");
+        String expectedSuper = row == null ? null : row.superClass();
+        if (expectedSuper != null && !superName.equals(expectedSuper)) {
+            return selfProofGap(probeInternal,
+                    "类上父类是 " + (superName.isEmpty() ? "(无)" : superName) + "，表里要求换成 " + expectedSuper
+                            + "——换超类那一步没走到定义期，能力容器不在继承链上",
+                    CapabilityGapCodes.Code.INTERFACE_INJECTION_SUPER_UNSUPPORTED.code(),
+                    "super-not-on-class expected=" + expectedSuper);
         }
-        return "interface-injection self-proof class_1799=" + probe + " implements " + wanted + "=yes"
-                + " interfaces=" + type.getInterfaces().length
-                + " super=" + superName + " expected=" + expectedSuper + " ok=yes load=" + LOAD.get();
+        return "interface-injection self-proof class_1799=" + probeInternal + " implements "
+                + String.join(",", wanted) + "=yes interfaces=" + presentInterfaces.size()
+                + " super=" + superName + " expected="
+                + (expectedSuper == null ? "(表里没要求换超类)" : expectedSuper) + " ok=yes load=" + LOAD.get();
+    }
+
+    /** 自证要探的那个接口：表里那一行没写时用的兜底（只为「有东西可证」，不当作表的第二份来源）。 */
+    private static final String IFORGE_ITEM_STACK = "net/minecraftforge/common/extensions/IForgeItemStack";
+
+    /**
+     * 自证不成立时的唯一出口：**记一条我方缺口 + 返回一行带码的事实**，绝不抛。
+     *
+     * <p>为什么不抛：这份自证是对「我们补进去了没有」的观测。观测失败说明我们的视图与字节不一致
+     * （那是缺口，玩家该知道），但它不该把整次加载变成加载器崩溃——真机代价是同一批里其余件全没跑。
+     * 码只用**已登记**的两枚（{@code INTERFACE_INJECTION_REFERENCE_UNREACHED} /
+     * {@code INTERFACE_INJECTION_SUPER_UNSUPPORTED}），不新造码。
+     */
+    private static String selfProofGap(String subject, String detail, String code, String reason) {
+        HostBridge.recordGap(code, "self-proof:" + subject, detail + "；" + reason, HostBridge.ATTRIBUTION_OURS);
+        // `diagnostic=` 那一格保留旧码名：它是「这一次自证没成立」的诊断名（`HostCodes` 表里仍登记着），
+        // 与上面记进缺口表的**缺口码**是两件事——一个是「哪一步的观测失败了」，一个是「玩家少了什么」。
+        // 两栏都真实，谁也不冒充谁；按旧码名 grep 日志的人仍能搜到。
+        return "interface-injection self-proof class_1799=" + subject + " ok=no code=" + code
+                + " diagnostic=" + HostCodes.INTERFACE_INJECTION_SELF_PROOF_FAILED
+                + " reason=" + reason + " detail=" + detail + " load=" + LOAD.get()
+                + "（记我方缺口，本次继续加载：观测不成立不等于我们崩了）";
     }
 
     /** 表里所有被补上去的接口（内部名），给「模组引用了表里没有的接口」那条缺口用。 */
