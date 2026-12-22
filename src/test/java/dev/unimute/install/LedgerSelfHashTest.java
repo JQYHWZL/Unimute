@@ -41,11 +41,17 @@ class LedgerSelfHashTest {
 
     @Test
     void reinstallLedgerDoesNotRecordItsOwnHash(@TempDir Path temp) throws IOException {
-        Path instance = TestInstance.official(temp);
+        // 夹具用 pcl2：与既有那条「重装失败要还原原件」的用例同一套（InstallerEndToEndTest
+        // aFailedReinstallGivesTheOriginalVersionJsonBack）。official 夹具装完一次之后，
+        // 实例里会同时有 versions/1.20.1 与我们装的 versions/1.20.1-unimute，
+        // 第二次安装会先被 SHAPE 探针判「两个版本目录」而拒——那是夹具形态问题，不是本用例要验的东西。
+        Path instance = TestInstance.pcl2(temp.resolve("instance"));
         Path bootJar = TestInstance.bootJar(temp, BOOT_VERSION);
 
-        run(instance, bootJar);
-        run(instance, bootJar, "--reinstall");
+        String first = run(instance, bootJar);
+        assertTrue(first.contains("INSTALL_OK"), "第一次安装要真的落下：" + first);
+        String second = run(instance, bootJar, "--reinstall");
+        assertTrue(second.contains("INSTALL_OK"), "重装要真的落下（这是本用例的前提）：" + second);
 
         InstallLedger ledger = InstallLedger.read(instance.resolve(InstallTransaction.LEDGER));
         assertFalse(ledger.files().containsKey(InstallTransaction.LEDGER),
