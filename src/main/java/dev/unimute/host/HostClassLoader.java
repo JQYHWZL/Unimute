@@ -1163,11 +1163,13 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     public byte[] classBytes(String binaryName, boolean transformed) throws ClassNotFoundException {
         Objects.requireNonNull(binaryName, "binaryName");
         String internal = binaryName.replace('.', '/');
-        // `transformed=false` 要的是**发出去的那份**：`ownBytes` 的第一来源是 `widenedView`（我们装配期
-        // 已经改过的字节），拿它当「原字节」等于把改过的当原件交出去。所以两档各走各的来源。
-        Optional<byte[]> shipped = shippedBytes(internal);
-        if (shipped.isPresent()) {
-            return transformed ? patchedBytes(internal, shipped.get()) : shipped.get();
+        // 两档必须是**两条不同的来源链**，否则总有一档在撒谎：
+        //   false → shippedBytes（发出去的原件：原版 jar 改写 / 宿主 jar / 垫片资源 / 库字节，跳过我们自己写的两份）
+        //   true  → ownBytes（与 findClass 同一个入口：注入变换字节与装配期改写视图优先）
+        // 早先两档共用 shippedBytes，`true` 就漏掉了注入改写——那正是这个成员存在的意义。
+        Optional<byte[]> source = transformed ? ownBytes(internal) : shippedBytes(internal);
+        if (source.isPresent()) {
+            return transformed ? patchedBytes(internal, source.get()) : source.get();
         }
         ModClassLoader owner = modClassOwner(binaryName);
         if (owner != null) {
@@ -1214,11 +1216,16 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      */
     public void propose(java.net.URL url) {
         Objects.requireNonNull(url, "url");
-        addURL(url);
+        // 先置位再加：反过来的话，两个线程之间有一个窗口「URL 已经在表里、标志还没置」，那窗口里
+        // 提出的 URL 会被静默跳过（正是这个成员要消灭的那种失败）。置位早于 addURL 只会多问一次空表。
         proposed.set(true);
-        HostJournal.out().println("classloader-propose url=" + url
+        addURL(url);
+        int total = proposedCount.incrementAndGet();
+        HostJournal.out().println("classloader-propose url=" + url + " count=" + total
                 + "（FabricLauncherBase.propose：加进宿主类加载器的类路径，只影响此后第一次解析；"
-                + "这条 URL 由 findClass 的最后一条来源消费，见 proposedFromUrl）");
+                + "这条 URL 由 findClass 的最后一条来源消费，见 proposedFromUrl。"
+                + "注意这条路的字节不经过我们的写回校验 MemberNameSyntax/WrittenBytecodeVerification——"
+                + "它本来就不是我们生成的字节）");
     }
 
     /**
@@ -1226,6 +1233,9 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 而本加载器的字节来自自己的那几张表——不显式去问，这条 URL 就只是「列在 getURLs() 里」而已。
      */
     private final java.util.concurrent.atomic.AtomicBoolean proposed = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** 主动 {@code propose} 的条数（{@code getURLs()} 里还含着宿主 jar 那一类，不能拿它当证据）。 */
+    private final java.util.concurrent.atomic.AtomicInteger proposedCount = new java.util.concurrent.atomic.AtomicInteger();
 
     /**
      * 从 {@code propose} 加进来的 URL 里定义这个类（最后一条来源，找不到就带码说明连它也查过了）。
@@ -1245,7 +1255,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         } catch (ClassNotFoundException alsoAbsent) {
             // 不是吞：把「连 propose 的那几条 URL 也查过了」并进带码的拒绝，调用方拿到的仍是同一种事实。
             throw new ClassNotFoundException(absence + "；另行查过 propose(URL) 加进来的 "
-                    + getURLs().length + " 条 URL，也没有这个名字", alsoAbsent);
+                    + proposedCount.get() + " 条 URL，也没有这个名字", alsoAbsent);
         }
     }
 
@@ -1303,8 +1313,14 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             }
             if (lookup instanceof HostClassView.Lookup.Uncovered uncovered) {
                 // 「我们答不了」不许变成一次成功的加载，也不许悄悄折成「不存在」。
-                throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 加载器答不了（"
-                        + uncovered.reason() + "）——未覆盖不等于不存在，requester=" + requesterOf());
+                // 但「我们答不了」与「有人把它塞进类路径了」是两件事：后者是真字节，先问它再决定要不要拒——
+                // 否则索引没建起来的那次加载里，每一个 propose 进来的类都会撞在这句上（列着却永远加载不到）。
+                String unanswered = HostCodes.HOST_CLASS_ABSENT + ": " + name + " 加载器答不了（"
+                        + uncovered.reason() + "）——未覆盖不等于不存在，requester=" + requesterOf();
+                if (proposed.get()) {
+                    return proposedFromUrl(name, internal, unanswered);
+                }
+                throw new ClassNotFoundException(unanswered);
             }
         }
         // 诊断行（只印不改行为）：缺类时把「谁在要它、那个类是谁定义的」打出来。
