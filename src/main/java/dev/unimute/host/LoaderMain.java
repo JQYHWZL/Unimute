@@ -1209,8 +1209,9 @@ public final class LoaderMain {
                     InterfaceInjection.installForStartup(java.util.Optional.ofNullable(forgeInterfaces));
                     // 终态词只在**真的走到终态**之后印：`runHost` 里任何一条拒绝路径都会自己印 `REFUSED`
                     // 并以非 0 返回，那时下面这行走不到；它成功返回 0 才轮到 PASS 落地。
+                    // 计划期债务一并交进去：终态结论要读同一份债，不许只读运行期那一半。
                     int hostExit = runHost(planned.mods(), modJars, hostJar, mappings, libraryPaths, versionJson,
-                            strict, planned.classSet(), index, out);
+                            strict, planned.classSet(), index, pipeline.unmappedDebts().size(), out);
                     if (hostExit == 0) {
                         printTerminalVerdict(allClean, converted, out);
                     }
@@ -2360,6 +2361,7 @@ public final class LoaderMain {
             boolean strict,
             dev.unimute.host.LoadClassSet classes,
             JarInjectionTargetRegistry hostIndex,
+            int planDebts,
             PrintStream out)
             throws IOException {
         // --strict 也管监听器：默认宽松（隔离、记全、继续派发），严格档第一个失败即中止。
@@ -2607,8 +2609,9 @@ public final class LoaderMain {
         // 56 条注入一处都没落下，结论却说「完全生效」。注入拒绝是**我方缺口**（不是没进运行期），
         // 所以这一档只说 PARTIALLY_EFFECTIVE，并用 `injection-refused=` 把那个数原样带出来。
         // 判断抽在 {@link LandingConclusion} 里（一条内联布尔没法验，W9 就是这么漏的）：
-        // 这里只把两个数交给它，行文也由它出——「判据」与「这句话长什么样」都不在这个方法里各写一遍。
-        out.println(LandingConclusion.of(report.gaps().size(), injection.refused()).line());
+        // 这里只把三个数交给它，行文也由它出——「判据」与「这句话长什么样」都不在这个方法里各写一遍。
+        // 第三个是**计划期债务**（P9）：只读运行期那一半，报表可以显示「完全生效」而预检早就记了债。
+        out.println(LandingConclusion.of(report.gaps().size(), injection.refused(), planDebts).line());
         out.println(report.degradedSummary());
         printGaveUp(report, injection, mods, out);
         List<LoadRefusal> refusalList = outcome instanceof HostRunner.Outcome.Refused refused

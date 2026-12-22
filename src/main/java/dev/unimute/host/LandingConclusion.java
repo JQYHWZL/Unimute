@@ -11,22 +11,25 @@ import java.util.Objects;
  * {@code injection applied=0 located=0 refused=56} 与 {@code verdict FULLY_EFFECTIVE gaps=0}，
  * 56 条注入一处都没落下，结论却说「完全生效」。
  *
- * <p>判据只有两条输入，且都来自记录表（不重新数一遍）：
+ * <p>三条输入，缺一不可（P9：计划期债务也必须进来）：
  *
  * <ul>
  *   <li>{@code gaps}：宿主没承载的声明条数（{@code HostRunner.Report#gaps().size()}）；</li>
- *   <li>{@code injectionRefused}：注入记录表里被拒的条数（{@code InjectionWiring.Applied#refused()}）。</li>
+ *   <li>{@code injectionRefused}：注入记录表里被拒的条数（{@code InjectionWiring.Applied#refused()}）；</li>
+ *   <li>{@code planDebts}：**计划期**记下的债（{@code LoaderPipeline#unmappedDebts().size()}）——
+ *       它此前没进这张表，于是报表可以显示「完全生效」而预检阶段早就为同一件制品记了债。
+ *       三条轴上是同一件事：**任何一条非零，都说明有我们没做到的部分**。</li>
  * </ul>
  *
- * <p><b>两者都是我方的债</b>（我们还没做到），不是模组写错，所以它们只让结论落到
+ * <p><b>三者都是我方的债</b>（我们还没做到），不是模组写错，所以它们只让结论落到
  * {@code PARTIALLY_EFFECTIVE}——绝不落 {@code REFUSED}：这些制品已经进了运行期，
  * 「没进运行期」与「进了但有缺口」是两条轴，混起来会把债记成拒绝、把拒绝记成债。
  */
-public record LandingConclusion(int gaps, int injectionRefused) {
+public record LandingConclusion(int gaps, int injectionRefused, int planDebts) {
 
-    /** 无缺口、无注入拒绝：这一次真的完全生效。 */
+    /** 无缺口、无注入拒绝、无计划期债务：这一次真的完全生效。 */
     public static final String FULLY_EFFECTIVE = "FULLY_EFFECTIVE";
-    /** 进了运行期但有缺口（含注入拒绝）：带着债继续跑，不算通过。 */
+    /** 进了运行期但有缺口（含注入拒绝与计划期债务）：带着债继续跑，不算通过。 */
     public static final String PARTIALLY_EFFECTIVE = "PARTIALLY_EFFECTIVE";
 
     public LandingConclusion {
@@ -36,6 +39,9 @@ public record LandingConclusion(int gaps, int injectionRefused) {
         if (injectionRefused < 0) {
             throw new IllegalArgumentException("注入拒绝条数不可能为负: " + injectionRefused);
         }
+        if (planDebts < 0) {
+            throw new IllegalArgumentException("计划期债务条数不可能为负: " + planDebts);
+        }
     }
 
     /**
@@ -43,14 +49,15 @@ public record LandingConclusion(int gaps, int injectionRefused) {
      *
      * @param gaps              {@code report.gaps().size()}
      * @param injectionRefused  {@code injection.refused()}
+     * @param planDebts         {@code pipeline.unmappedDebts().size()}
      */
-    public static LandingConclusion of(int gaps, int injectionRefused) {
-        return new LandingConclusion(gaps, injectionRefused);
+    public static LandingConclusion of(int gaps, int injectionRefused, int planDebts) {
+        return new LandingConclusion(gaps, injectionRefused, planDebts);
     }
 
-    /** 这一次的落地程度：两处缺口任一非零就只能说「部分生效」。 */
+    /** 这一次的落地程度：三处缺口任一非零就只能说「部分生效」。 */
     public boolean fullyEffective() {
-        return gaps == 0 && injectionRefused == 0;
+        return gaps == 0 && injectionRefused == 0 && planDebts == 0;
     }
 
     /** 结论名（{@link #FULLY_EFFECTIVE} 或 {@link #PARTIALLY_EFFECTIVE}）。 */
@@ -59,13 +66,13 @@ public record LandingConclusion(int gaps, int injectionRefused) {
     }
 
     /**
-     * 启动摘要里那一行的原文：结论 + 两个数原样带出；有注入拒绝时补一句人话，
+     * 启动摘要里那一行的原文：结论 + 三个数原样带出；有注入拒绝时补一句人话，
      * 否则玩家会把「部分生效」读成模组写坏了（那是我们的债）。
      */
     public String line() {
         Objects.requireNonNull(verdict(), "verdict");
         return "verdict " + verdict()
-                + " gaps=" + gaps + " injection-refused=" + injectionRefused
+                + " gaps=" + gaps + " injection-refused=" + injectionRefused + " plan-debts=" + planDebts
                 + (injectionRefused == 0 ? "" : "（注入拒绝属于加载器缺口：还没做到，不是模组写错）");
     }
 }
