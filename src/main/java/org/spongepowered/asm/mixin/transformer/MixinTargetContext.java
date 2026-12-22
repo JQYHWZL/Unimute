@@ -73,6 +73,17 @@ public class MixinTargetContext extends ClassContext implements IMixinContext {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getPriority：见类注释");
     }
 
+    /**
+     * 上游 {@code MixinTargetContext#getOption(Option)}：转问当前环境的开关缓存。
+     *
+     * <p>为什么不在本类另读系统属性：开关在环境建立那一刻就定下来了（见 {@code MixinEnvironment#options}），
+     * 两处各读一次会出现「注入器看到开着、宿主看到关着」，而这正是模组最难查的一类不一致。
+     */
+    @Override
+    public boolean getOption(org.spongepowered.asm.mixin.MixinEnvironment.Option option) {
+        return org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().getOption(option);
+    }
+
     @Override
     public ClassNode getClassNode() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getClassNode：见类注释");

@@ -43,6 +43,12 @@ public interface IMixinContext {
     /** 上游: 混合优先级。 */
     int getPriority();
 
-    /** 上游: 这个 mixin 上下文是否开启了某个 {@code MixinEnvironment.Option}。 */
+    /**
+     * 上游 {@code IMixinContext#getOption(MixinEnvironment$Option)Z}：这条注入链上某个运行期开关的取值。
+     *
+     * <p>注入器子类问它来判断「严格校验开没开 / 要不要重映射 refmap」。实现必须落到
+     * {@code MixinEnvironment.getCurrentEnvironment().getOption(option)} —— 开关只有一份缓存，
+     * 在这里另读一次系统属性会得到与宿主不同的答案。
+     */
     boolean getOption(org.spongepowered.asm.mixin.MixinEnvironment.Option option);
 }
