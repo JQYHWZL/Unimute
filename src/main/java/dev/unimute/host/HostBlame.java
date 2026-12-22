@@ -29,14 +29,13 @@ import java.util.Set;
  */
 final class HostBlame {
 
-    /** 我们提供的包的根：宿主、垫片、以及上游包名前缀下的兼容面。 */
-    static final java.util.List<String> OUR_PACKAGES = java.util.List.of(
-            "dev.unimute.",
-            "net.minecraftforge.",
-            "net.fabricmc.",
-            "org.spongepowered.",
-            "cpw.mods.",
-            "org.apache.logging.log4j.");
+    /**
+     * 我们提供的包的根：宿主、垫片、以及上游包名前缀下的兼容面。
+     *
+     * <p>判据只有一份，在 {@link dev.unimute.failure.FailureDisposition#OUR_PACKAGES}：崩溃分层
+     * （{@code source=} 与判决行 {@code subject=}）与这里的归属判定必须给出同一个答案。
+     */
+    static final java.util.List<String> OUR_PACKAGES = dev.unimute.failure.FailureDisposition.OUR_PACKAGES;
 
     /**
      * 我们自己在异常消息里留的标记串：命中即我方，不看帧。

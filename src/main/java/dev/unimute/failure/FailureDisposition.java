@@ -35,6 +35,20 @@ import java.util.Optional;
  */
 public final class FailureDisposition {
 
+    /**
+     * 我们提供的包的根：引导链、宿主装配，以及上游包名前缀下的兼容垫片。
+     *
+     * <p>{@code host/HostBlame} 的归属判定读的也是这一份（那边只留一个别名）：两处各写一份，
+     * 「垫片算不算我们的」会在两条路径上给出两个答案，而这两条路径都印进同一行日志。
+     */
+    public static final java.util.List<String> OUR_PACKAGES = java.util.List.of(
+            "dev.unimute.",
+            "net.minecraftforge.",
+            "net.fabricmc.",
+            "org.spongepowered.",
+            "cpw.mods.",
+            "org.apache.logging.log4j.");
+
     /** 这一条属于哪一层：三档的排查入口完全不同。 */
     public enum Layer {
         /** 游戏主类、原版引导、模组代码在游戏侧抛出。 */
@@ -208,12 +222,16 @@ public final class FailureDisposition {
     /**
      * 崩在哪：按**首帧**判，不按码判。
      *
-     * <p>{@link CrashDiagnostic} 已经算出「属于我们的帧」，这里用最内那一帧的包名分档：
-     * {@code dev.unimute.boot.**} → {@link Layer#BOOT}，其余 {@code dev.unimute.**} → {@link Layer#HOST_LOADER}；
-     * 一帧都不在 {@code dev.unimute} 里 → {@link Layer#GAME_MAIN}（崩在游戏或模组代码里）。
+     * <p>{@link CrashDiagnostic} 已经算出「属于我们的帧」，这里用最内那一帧的类名分档：
+     * {@code dev.unimute.boot.**} → {@link Layer#BOOT}，其余我们的实现（{@code dev.unimute.**} 与
+     * {@link #OUR_PACKAGES} 里那些上游包名前缀的垫片）→ {@link Layer#HOST_LOADER}，
+     * 落在别人家里 → {@link Layer#GAME_MAIN}（崩在游戏或模组代码里）。
      *
      * <p>为什么必须按首帧：{@code INTERNAL_DEFECT} 这个码对**任何**非 {@code LinkageError} 的崩溃都成立，
      * 于是「按码判层」只能得到「一律 boot」——而崩溃的首帧明明写着 {@code dev.unimute.host.*}。
+     *
+     * <p>这与崩溃行 {@code source=} 是同一个问题，所以判据只在这里一份：
+     * {@code host/CrashSource} 已删，{@code dev.unimute.boot.BootJudgement#layerOf} 读的就是这里。
      */
     public static Layer layerOfThrown(Throwable thrown) {
         if (thrown == null) {
@@ -221,19 +239,38 @@ public final class FailureDisposition {
         }
         // 取**根因**的首帧：逃到进程边界的那条异常常常是我们自己包的 `InvocationTargetException`，
         // 它的首帧永远是 `dev.unimute.host.*`（反射执行器那一段）——拿它判，等于把所有游戏崩溃都认成
-        // 我们的。这一点与 `host/CrashSource` 同一口径（那边也是走根因），两处给出的分层必须一致。
+        // 我们的。
         Throwable root = thrown;
         for (int guard = 0; root.getCause() != null && root.getCause() != root && guard < 64; guard++) {
             root = root.getCause();
         }
         StackTraceElement[] frames = root.getStackTrace();
         if (frames.length == 0) {
-            return Layer.UNDETERMINED;
+            // 证据不足归加载器（规则 3）：读不出帧时不许把锅推给游戏或模组。
+            return Layer.HOST_LOADER;
         }
-        String owner = frames[0].getClassName();
-        if (owner == null || !owner.startsWith("dev.unimute.")) {
-            return Layer.GAME_MAIN;
+        return layerOfThrowingClass(frames[0].getClassName());
+    }
+
+    /**
+     * 单个抛出类名属于哪一层。
+     *
+     * <p>{@link #OUR_PACKAGES} 里那些上游包名前缀（{@code net.minecraftforge.**}、{@code org.spongepowered.**} …）
+     * 下是**我们写的兼容垫片**（唯一主导原则：上游 jar 不进运行期），崩在那里是我们的实现，不是游戏的。
+     * 少了这一条，垫片自己的 {@code SHIM_MEMBER_UNIMPLEMENTED} 会被记成 {@code game-main}——
+     * 把我们的债记到游戏或模组头上，是归因上最不能接受的方向。
+     */
+    static Layer layerOfThrowingClass(String throwingClass) {
+        if (throwingClass == null || throwingClass.isBlank()) {
+            return Layer.HOST_LOADER;
         }
-        return owner.startsWith("dev.unimute.boot.") ? Layer.BOOT : Layer.HOST_LOADER;
+        String name = throwingClass.replace('/', '.');
+        if (name.startsWith("dev.unimute.boot.")) {
+            return Layer.BOOT;
+        }
+        if (OUR_PACKAGES.stream().anyMatch(name::startsWith)) {
+            return Layer.HOST_LOADER;
+        }
+        return Layer.GAME_MAIN;
     }
 }
