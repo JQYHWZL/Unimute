@@ -121,6 +121,12 @@ def tokenize(src: str):
             w = src[i:j]
             toks.append(Tok("kw" if w in KEYWORDS else "id", w, line))
             i = j
+        elif src.startswith("::", i):
+            toks.append(Tok("op", "::", line))
+            i += 2
+        elif c == ":":
+            toks.append(Tok("op", ":", line))
+            i += 1
         elif c.isdigit():
             j = i
             while j < n and (src[j].isalnum() or src[j] in "._"):
@@ -582,7 +588,9 @@ def classify_refs(unit: Unit) -> FileIndex:
     """把编译单元里所有标识符出现点分类。
 
     qualified  : 前面是 '.'      —— `Type.x` / `obj.x`，最硬的消费证据
-    methodref  : 前面是 '::'     —— 方法引用
+    methodref  : 前面是 '::'     —— 方法引用（`Type::name` 传给 Supplier/BooleanSupplier 一类函数式接口）。
+                 分词器必须把 `::` 合成一个 token：拆成两个 ':' 时 `prev == "::"` 永不成立，
+                 这条判据会静默失效（2026-12-22 实测：HealthMonitor::isBlocked 因此被判 0 消费）。
     call       : 后面是 '('      —— 调用（含静态导入后的裸调用）
     switchlabel: 前面是 'case'   —— 枚举常量作 case 标签
     bare       : 其余            —— 可能是同名局部变量，弱证据
