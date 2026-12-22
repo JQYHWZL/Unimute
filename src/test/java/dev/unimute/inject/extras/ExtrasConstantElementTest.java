@@ -101,11 +101,19 @@ class ExtrasConstantElementTest {
                 .build();
 
         InjectionEngine.Outcome outcome = install(host, mixin);
-        InjectionEngine.LedgerEntry row = only(outcome);
+        List<InjectionEngine.LedgerEntry> rows = outcome.ledger().stream()
+                .filter(row -> row.kind().equals(ExtrasKind.WRAP_OPERATION.name()))
+                .toList();
 
-        assertEquals(InjectionEngine.Status.APPLIED, row.status(), row.describe());
-        assertTrue(row.site().startsWith("2 处"),
-                "两份 @Constant 各是一个注入点；只取第一份会把第二条静默丢掉：" + row.site());
+        assertEquals(2, rows.size(),
+                "两份 @Constant 各是一个注入点、各一条台账行；压成一条说明第二份被静默丢了：" + rows);
+        assertTrue(rows.stream().allMatch(row -> row.status() == InjectionEngine.Status.APPLIED),
+                "两份都该落地：" + rows);
+        assertTrue(rows.stream().allMatch(row -> row.site().startsWith("1 处")),
+                "每份 @Constant 在方法里各命中一处：" + rows);
+        // 两行的判别式必须互不相同：同一份被记两次会给出同一个 constant=，那样「2 行」就只是重复计数。
+        assertEquals(2L, rows.stream().map(InjectionEngine.LedgerEntry::at).distinct().count(),
+                "两行必须分别对应 intValue=5 与 intValue=3：" + rows);
         assertEquals(80, runStatic(outcome, mixin, "pick"), "5*10 + 3*10 = 80；只取第一份会得到 53");
     }
 

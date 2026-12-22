@@ -86,7 +86,9 @@ class ExtrasUnsupportedLandingTest {
         assertEquals(LedgerCodes.KIND_UNSUPPORTED, row.code(), row.describe());
         assertTrue(row.detail().contains("NEW " + NEW_INTERNAL),
                 "拒绝理由必须点名是哪条指令（以前是「opcode 187」）：" + row.detail());
-        assertTrue(row.detail().contains("我们的缺口"), "归因必须写清是谁没做到：" + row.detail());
+        // 只钉「有没有把责任写清」，不钉具体措辞：术语口径会被统一改写（「我们的缺口」→「加载器的缺口」
+        // 这一族改动已经发生过一次），把整句钉死会让一条正确的归因在换词时变红。
+        assertTrue(row.detail().contains("缺口"), "归因必须写清是谁没做到：" + row.detail());
         assertTrue(outcome.transformedClasses().isEmpty(), "写不出字节时不许交出一份「改过」的字节");
     }
 

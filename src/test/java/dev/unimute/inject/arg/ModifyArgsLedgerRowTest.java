@@ -11,6 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.AnnotationVisitor;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 /**
  * {@code @ModifyArgs} 的台账只有一条：extras 那条 APPLIED，不再有实参族的「定位到了、我们没实现」。
@@ -42,13 +47,35 @@ class ModifyArgsLedgerRowTest {
                 .build();
     }
 
+    /**
+     * 处理器写成 <b>static</b>，因为 extras 现在只认静态处理器（实例处理器要像 Mixin 那样把方法体并进
+     * 目标类，本层还没做——见报告「实例处理器 290/368 被拒」）。{@code at} 按真实形态写成单个嵌套注解。
+     */
     private static byte[] mixin() {
-        return ArgFixture.mixin(MIXIN)
-                .targets(HOST)
-                .handler("onArgs", "(" + ArgFixture.ARGS + ")V", ArgFixture.MODIFY_ARGS, elements -> elements
-                        .selectors("call()V")
-                        .at("INVOKE", "L" + SINK + ";mix(II)V", 0))
-                .build();
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, MIXIN.replace('.', '/'), null, "java/lang/Object", null);
+        AnnotationVisitor mixin = writer.visitAnnotation("Lorg/spongepowered/asm/mixin/Mixin;", true);
+        AnnotationVisitor targets = mixin.visitArray("value");
+        targets.visit(null, Type.getObjectType(HOST.replace('.', '/')));
+        targets.visitEnd();
+        mixin.visitEnd();
+        MethodVisitor handler = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "onArgs",
+                "(" + ArgFixture.ARGS + ")V", null, null);
+        AnnotationVisitor annotation = handler.visitAnnotation(ArgFixture.MODIFY_ARGS, true);
+        AnnotationVisitor methods = annotation.visitArray("method");
+        methods.visit(null, "call()V");
+        methods.visitEnd();
+        AnnotationVisitor at = annotation.visitAnnotation("at", ArgFixture.AT);
+        at.visit("value", "INVOKE");
+        at.visit("target", "L" + SINK + ";mix(II)V");
+        at.visitEnd();
+        annotation.visitEnd();
+        handler.visitCode();
+        handler.visitInsn(Opcodes.RETURN);
+        handler.visitMaxs(0, 0);
+        handler.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
     }
 
     @Test
