@@ -2026,6 +2026,8 @@ jobs:
   # `judge-class-vocabulary.sh` 原先被排在名单外（当时觉得它要输入），实测它只读仓里的
   # `rules/code-owners.tsv`，不起 JVM、不碰语料——「不跑的夹具」正是这一步存在的原因，所以列进来。
   # `freeze-reason-gate.sh` 同理：gradle 那一次由 stub 代替，验的是「理由为空/不合格时带码且说清要填什么」。
+  # `judge-artifact-regex-portable.sh` 要 python（runner 自带）：它必须**真的**用 Python 方言编译一次，
+  # 只做文本比对的版本会放过「两边写法不同」这一半。
   # 每条都打 `SHELL_TEST file=… cases=… failed=…`，所以「跑了几条用例」是可读的，不是只有「步骤成功」。
   shell-tests:
     name: shell tests (判据夹具真的跑)
@@ -2058,6 +2060,7 @@ jobs:
             mod-matrix-gate.sh
             judge-class-vocabulary.sh
             freeze-reason-gate.sh
+            judge-artifact-regex-portable.sh
           )
           files=0
           failed=0
