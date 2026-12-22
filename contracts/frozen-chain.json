@@ -4758,5 +4758,17 @@
     "changed" : [ "contracts/test-ratchet.json", "docs/refusal-codes.json", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/testsupport/PluginJarFixture.java" ],
     "removed" : [ ],
     "reason" : "集成：新增 0 项、变更 4 项（contracts/test-ratchet.json、docs/refusal-codes.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java、src/test/java/dev/unimute/testsupport/PluginJarFixture.java）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
+  }, {
+    "seq" : 429,
+    "version" : "1.2.456",
+    "manifestSha256" : "5b34e98c1feba5b8dd5de99fdb4fcb57dffc54117140074463b426108a7c562c",
+    "anchorSha256" : "ccdd46ba21197efbe5ae82c9cacf5c0eeb18be29e144e857a70a486b2a2da61a",
+    "previousEntrySha256" : "d101543dc361b705575d0ead1bebf112525d1b43ae20f3900456fc02092f52c7",
+    "commit" : "47907fe9e904f53c34cf510f92b8d95469679e4a",
+    "parentCommit" : "6b403a5fbe35fec3101bf40422a0bc140feb9b01",
+    "added" : [ "src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java", "src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java", "src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "集成：新增 3 项（src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java、src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java、src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java）、变更 1 项（contracts/test-ratchet.json）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
   } ]
 }

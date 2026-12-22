@@ -64,9 +64,9 @@ import javax.lang.model.element.Modifier;
  * 规则实现。全部基于 javac 的语法树，而不是正则：正则无法区分“catch 里抛异常”与
  * “catch 里把异常变量名当字符串提到”。
  *
- * <p>合法的失败出路只有一种形态：抛出，或调用以 {@code refuse}/{@code reportDefect}/
- * {@code emitRefusal}/{@code requirePresent}/{@code failWith} 命名的拒绝汇。这条约定让
- * “有没有报告失败”成为语法可判定的事实。
+ * <p>合法的失败出路：抛出、调用拒绝汇、或 {@code return new …} 一个显式实现
+ * {@link dev.unimute.failure.RefusalEvidence} 的失败证据类型。最后一种只让「判据点产失败值、
+ * 唯一裁决点定码与退出码」的写法按类型被认出，普通 DTO 记录或改名方法都不能借此绕过。
  */
 final class RuleScanner extends TreePathScanner<Void, Void> {
 
@@ -170,6 +170,7 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
     private final SealedIndex sealedIndex;
     /** 跨包同名类目录（SC010）：单看一个编译单元看不出「这个名字在别的包里也有一个 public 类」。 */
     private final PublicTypeIndex publicTypes;
+    private final RefusalEvidenceIndex refusalEvidenceIndex;
     /** 本编译单元内声明为 Optional 的变量名 —— javac 只 parse 不 analyze，Optional 归属靠这个语法事实判定。 */
     private final Set<String> optionalVariables;
     /** 本编译单元内「拒绝汇名 + 声明全是空体」的方法名：调用它们等于什么都没做，不构成提出路。 */
@@ -191,12 +192,19 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
     private RuleScanner(
             CompilationUnitTree unit, Trees trees, String file, List<Finding> findings, SealedIndex sealedIndex,
             PublicTypeIndex publicTypes) {
+        this(unit, trees, file, findings, sealedIndex, publicTypes, RefusalEvidenceIndex.of(List.of(unit)));
+    }
+
+    private RuleScanner(
+            CompilationUnitTree unit, Trees trees, String file, List<Finding> findings, SealedIndex sealedIndex,
+            PublicTypeIndex publicTypes, RefusalEvidenceIndex refusalEvidenceIndex) {
         this.unit = unit;
         this.trees = trees;
         this.file = file;
         this.findings = findings;
         this.sealedIndex = sealedIndex;
         this.publicTypes = publicTypes;
+        this.refusalEvidenceIndex = refusalEvidenceIndex;
         this.optionalVariables = optionalVariables(unit);
         this.emptySinkDeclarations = collectEmptySinkDeclarations(unit);
         this.hostCodeRegistry = isHostCodeRegistry(unit);
@@ -215,8 +223,14 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
 
     static List<Finding> scan(
             CompilationUnitTree unit, Trees trees, String file, SealedIndex sealedIndex, PublicTypeIndex publicTypes) {
+        return scan(unit, trees, file, sealedIndex, publicTypes, RefusalEvidenceIndex.of(List.of(unit)));
+    }
+
+    static List<Finding> scan(
+            CompilationUnitTree unit, Trees trees, String file, SealedIndex sealedIndex, PublicTypeIndex publicTypes,
+            RefusalEvidenceIndex refusalEvidenceIndex) {
         List<Finding> findings = new ArrayList<>();
-        new RuleScanner(unit, trees, file, findings, sealedIndex, publicTypes).scan(unit, null);
+        new RuleScanner(unit, trees, file, findings, sealedIndex, publicTypes, refusalEvidenceIndex).scan(unit, null);
         return findings;
     }
 
@@ -1039,7 +1053,7 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
         return Set.copyOf(names);
     }
 
-    /** 在 catch / null 守卫的子树里找“提出路”：throw 或调用拒绝汇。 */
+    /** 在 catch / null 守卫的子树里找“提出路”：throw、调用拒绝汇，或直接 {@code return new RefusalEvidence 实现(...)}。 */
     boolean reportsFailure(Tree subtree) {
         boolean[] found = {false};
         new TreeScanner<Void, Void>() {
@@ -1056,6 +1070,16 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
                     return null;
                 }
                 return super.visitMethodInvocation(node, unused);
+            }
+
+            @Override
+            public Void visitReturn(ReturnTree node, Void unused) {
+                if (node.getExpression() instanceof NewClassTree creation
+                        && refusalEvidenceIndex.isEvidence(creation, unit)) {
+                    found[0] = true;
+                    return null;
+                }
+                return super.visitReturn(node, unused);
             }
         }.scan(subtree, null);
         return found[0];

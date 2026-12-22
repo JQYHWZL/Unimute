@@ -32,11 +32,11 @@
 | C | 没崩 | stdout 与 stderr 都无 `Exception in thread "main"` |
 | D | 本件判决行是 `PASS` | `^PASS <artifact> mods=<非空>` |
 | E | `mods=` 非空 | 空跑（`mods=` 或 `mods=-`）不算通过 |
-| F | 本件零缺口 | `^artifact … gaps=0 … file=<artifact>` |
-| G | 缺口计数与明细不矛盾 | 本件 modId 命中的 `^DEBT ` 行数为 0 |
+| F | 本件零缺口且整面已评估 | 精确 `file=<artifact>` 行上 `gaps=0`、`refused=0`、`surface=evaluated` 三者同时成立；字段缺失、`file=` 子串撞名、`surface=skipped` 都不算 |
+| G | 缺口计数与明细不矛盾 | 本件 modId 命中的 `^DEBT ` 行数为 0（单件模式任何 `^DEBT ` 都算本件；组模式按 `模组=<id>` 归属，不把他件 DEBT 记到本件） |
 | H | 本件未被拒绝 | 无 `^REFUSED <artifact>`；单件模式下无任何 `^refusal ` |
 | I | 装载面跑到了（终态行存在） | `^verdict (FULLY_EFFECTIVE\|PARTIALLY_EFFECTIVE) gaps=N`。**只证明到了装载完成点，不用它的值下判断**（见 §1.4） |
-| K | 逐模组记录表零缺口 | 每个 modId 的 `^mod <id> … gaps=N` 里 N=0 |
+| K | 逐模组记录表零缺口 | `mods=` 里每个 modId 都必须存在对应的 `^mod <id> … gaps=0` 行；缺行按 `MOD_ROW_MISSING` 判不通过，不能因循环没命中而跳过 |
 | L | 单件模式下注入面零拒绝 | `^injection applied=… located=… refused=0 …`（组模式下该行是全体的数，不能按件归因，故不判） |
 | J | **本件自己的证据行** | 命中任一：`^executed <modId>@`、`^registered … @<modId>`、`^subscribed … @<modId>`、`^clientHook … @<modId>`、`^APPLIED … <modId>`、`… modId=<modId>` |
 

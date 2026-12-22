@@ -2014,6 +2014,8 @@ jobs:
             char-literal-guard.sh
             fqn-winners.sh
             handoff-materials-gate.sh
+            true-pass-gate.sh
+            mod-matrix-gate.sh
           )
           files=0
           failed=0

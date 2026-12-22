@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.455",
+  "frozenVersion" : "1.2.456",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "集成：新增 0 项、变更 4 项（contracts/test-ratchet.json、docs/refusal-codes.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java、src/test/java/dev/unimute/testsupport/PluginJarFixture.java）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽",
-    "added" : [ ],
-    "changed" : [ "contracts/test-ratchet.json（ae3e5994607c437680fc4cb2feee766dc754f540983a1082baee9244295d4e9a → 0e99fce633d05e4406616497056898e6c0ec9f714b9c99cb70d93ffaa7fcf405）", "docs/refusal-codes.json（f8d50ba524ad426719091580b86ecf935c728583bee4da84bfaf69d1bd062c57 → 791787d81bb4d92f21575f6640b3051882a390ad285aa65aa5cd1e66353a9f8a）", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java（35a68274f43eafc8955c8d019bf7090c590ce5afbaef94c2355ab35bb5a9e173 → a8343eed35844794e0f37188743289e98c847860a0f0cbf8427c0e05de035576）", "src/test/java/dev/unimute/testsupport/PluginJarFixture.java（07914ffcdf1a13f6132356432d3cef4475ac1f8f73dd8a7740a3401c32d13d0f → 86074c3919acbaae449a2d9415287128827a578349af1e60da75a5ce17adcf50）" ],
+    "reason" : "集成：新增 3 项（src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java、src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java、src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java）、变更 1 项（contracts/test-ratchet.json）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽",
+    "added" : [ "src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java", "src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java", "src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java" ],
+    "changed" : [ "contracts/test-ratchet.json（0e99fce633d05e4406616497056898e6c0ec9f714b9c99cb70d93ffaa7fcf405 → 20ce08f45a457c55eac030df64005387cdbaf44cabd398272f33c044d6008436）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2188,6 +2188,11 @@
     "added" : [ ],
     "changed" : [ "contracts/test-ratchet.json（ae3e5994607c437680fc4cb2feee766dc754f540983a1082baee9244295d4e9a → 0e99fce633d05e4406616497056898e6c0ec9f714b9c99cb70d93ffaa7fcf405）", "docs/refusal-codes.json（f8d50ba524ad426719091580b86ecf935c728583bee4da84bfaf69d1bd062c57 → 791787d81bb4d92f21575f6640b3051882a390ad285aa65aa5cd1e66353a9f8a）", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java（35a68274f43eafc8955c8d019bf7090c590ce5afbaef94c2355ab35bb5a9e173 → a8343eed35844794e0f37188743289e98c847860a0f0cbf8427c0e05de035576）", "src/test/java/dev/unimute/testsupport/PluginJarFixture.java（07914ffcdf1a13f6132356432d3cef4475ac1f8f73dd8a7740a3401c32d13d0f → 86074c3919acbaae449a2d9415287128827a578349af1e60da75a5ce17adcf50）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "集成：新增 3 项（src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java、src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java、src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java）、变更 1 项（contracts/test-ratchet.json）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽",
+    "added" : [ "src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java", "src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java", "src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java" ],
+    "changed" : [ "contracts/test-ratchet.json（0e99fce633d05e4406616497056898e6c0ec9f714b9c99cb70d93ffaa7fcf405 → 20ce08f45a457c55eac030df64005387cdbaf44cabd398272f33c044d6008436）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2286,6 +2291,7 @@
     "src/test/java/dev/unimute/check/HostCodeDuplicateConstantTest.java" : [ "aCopyOfARegisteredCodeOutsideHostCodesIsReported", "anInterfaceConstantIsAConstantEvenWithoutModifiers", "ask", "constantsOfOtherValuesAreNotReported", "describe", "theRegistryItselfMayDeclareItsOwnCodes", "theSameValueOutsideAStaticFinalConstantIsOutOfScope" ],
     "src/test/java/dev/unimute/check/ModIdentityLiteralTest.java" : [ "abstainAnnotationDoesNotSilenceIt", "fingerprintedTableEntryIsAccepted", "identityLiteralInAMatchPositionIsReported", "tableEntryWithoutFingerprintIsReported", "vocabularyIsTheCorpusAndNotAnEmptyList" ],
     "src/test/java/dev/unimute/check/RecordGapSinkTest.java" : [ "aCatchThatRecordsNothingIsStillReported", "qualifiedAndBareRecordGapBothCountAsReporting" ],
+    "src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java" : [ "explicitRefusalEvidenceReturnCountsAsFailureExit" ],
     "src/test/java/dev/unimute/check/SealedFailureBranchTest.java" : [ "compliantSealedSwitchesProduceNoFindings", "constantFallbackIsReportedOnTheCaseLine", "count", "existingViolationFixtureGainsNoNewFindings", "missingCoverageIsReportedAsLeavesNotIntermediateNodes", "mixedFallbackOfFieldAccessAndBareCallIsReported", "nestedSealedLeafCoverageIsExhaustive", "outOfScopeSelectorsAreNotJudged", "parentTypeFallbackCountsAsCoveringEveryPermittedSubtype", "ruleIsBoundToTheSealedConsumptionClause", "scanningTheWholeGapDirectoryYieldsTheSameFindingsAsEachFileAlone", "sealedFindingsAreOrderedByLine", "sealedFindingsPointAtSwitchOrCaseLine", "sealedViolationsHitExactlyTheMarkedLines", "sourceLine", "wholeTableConstantsAreNotPlaceholderFallbacks" ],
     "src/test/java/dev/unimute/check/SealedQualifiedLabelTest.java" : [ "count", "droppingOneQualifiedBranchStillTripsAndNamesTheDroppedType", "first", "judge", "qualifiedNestedLabelsCoveringEveryBranchAreClean", "second" ],
     "src/test/java/dev/unimute/check/StaticCheckRulesTest.java" : [ "abstainAnnotationMustCiteExistingClause", "abstainAnnotationSilencesRules", "cleanFixtureProducesNoFindings", "emptyInputIsNotAPass", "emptyRefusalSinkDeclarationsDoNotCountAsReporting", "mainSourcesProduceZeroFindings", "ruleFixturesProduceExpectedFindings", "ruleIdsAreUniqueAndBoundToClauses", "rulesAreDocumented", "sourceLine", "unparsableSourceFailsInsteadOfBeingSkipped", "x" ],
@@ -2695,6 +2701,7 @@
     "src/test/java/dev/unimute/host/MappingRoleHeaderTest.java" : [ "malformedHeadersAreRefusedWithTheActualHeader", "threeColumnHeaderIsReadAsOfficialToIntermediary", "twoColumnHeaderKeepsItsRole" ],
     "src/test/java/dev/unimute/host/MappingTablePinningTest.java" : [ "aDevelopmentTreeWithoutAnyManifestIsOnlyRecordedNotRefused", "aMatchingManifestLetsTheTablesThroughAndCountsBoth", "aTableWithoutItsManifestLineIsRefused", "captureRepoRoot", "oneChangedByteIsRefusedWithTheTableNameAndBothHashes", "reset", "sha256" ],
     "src/test/java/dev/unimute/host/MappingsAbsentRefusalTest.java" : [ "launchRefusesWithoutMappingsInsteadOfThrowingNullPointer", "loaderItselfGuardsAgainstNullPaths", "refusedAssemblyStillHasAReportSource" ],
+    "src/test/java/dev/unimute/host/MatrixArtifactLineTest.java" : [ "reportDefectKeepsArtifactFile", "reportLinesUseOuterArtifactFileRatherThanModId" ],
     "src/test/java/dev/unimute/host/MemberNamespaceFactsTest.java" : [ "overwrittenAccessorAndInvokerMembersAreNotAdditions", "shadowedMembersAreNotAdditions", "theSameBytesWithoutTheAnnotationStayAdditions" ],
     "src/test/java/dev/unimute/host/MemberNamespacePlanGateTest.java" : [ "anotherMixinWithAPlanOnTheSameHostDoesNotOpenTheDoor", "factsOnAHostClassWithoutAnAcceptedPlanAreDropped", "reset", "theGateLineIsPrintedEvenWhenNothingWasDropped", "theGateLineReachesStdoutBeforeAnyRefusal", "theSameMixinWithAPlanOnAnotherHostDoesNotOpenTheDoor", "theSamePipelineJudgesOnceAcrossRoundsAndAFreshOneJudgesAgain", "withTheGateOffTheSafetyNetStillFires", "withoutAnyAcceptedPlanNoRenameIsInstalled" ],
     "src/test/java/dev/unimute/host/MemberNamespaceRewriteTest.java" : [ "aCleanRewritePassesVerification", "aMissingDeclarationIsRefusedWithTheAbsentCode", "aStaleReferenceIsRefusedWithTheStaleCode", "anOverloadReferenceIsReportedAsAmbiguousNeverAsStale", "contains", "renamedMemberAndItsCallSiteAreBothRewritten", "reset", "rewriteIsDeterministicForTheSameInput", "withoutAPlanTheSameArrayComesBack" ],
@@ -2903,6 +2910,7 @@
     "src/test/java/dev/unimute/inject/CountMinusOneMeansUnsetTest.java" : [ "allowBelowOneIsIgnoredRatherThanZeroOrAnError", "expectMinusOneIsTheSameAsNotWritingIt", "requireMinusOneFallsBackToTheConfigBound" ],
     "src/test/java/dev/unimute/inject/CrossModPatchEngineTest.java" : [ "aLandingOnAHostClassIsNotJudgedHere", "anExtensionAloneIsAppliedAndLedgered", "constructor", "simpleMethod", "twoModsOnDifferentLandingsAreBothAppliedWithOneNotice", "twoModsOnTheSameLandingAreRefusedBeforeAnyByteIsWritten" ],
     "src/test/java/dev/unimute/inject/CrossModPatchRulesTest.java" : [ "aClaimWithoutAnOwnerIsCountedInsteadOfSilentlyDropped", "aSingleWriterOnAnExistingMemberIsAllowed", "anAbsentFactsTableSaysSoInsteadOfPretendingZero", "anExtensionAloneIsAllowedAndCounted", "hostOwnedLandingsAreNotJudgedHereAndAreCounted", "theIdentityKeyCarriesTheDescriptorSoOverloadsAreNotOneLanding", "thePlayerLineNamesBothModsWhatChangedAndTheStance", "twoModsOnDifferentLandingsOfTheSameHostProduceOneNotice", "twoModsOnTheSameLandingAreRefusedWithLandingSourcesAndReadings" ],
+    "src/test/java/dev/unimute/inject/CrossModRefusalLedgerTest.java" : [ "everyWitnessOfTheLandingStaysInTheDetail", "noByteIsWrittenWhenTheWholeLoadingBandIsRefused", "oneRefusedClaimProducesExactlyOneLedgerRow" ],
     "src/test/java/dev/unimute/inject/ExpectUnsetLabelledAsConfigTest.java" : [ "expectUnsetTakesTheConfigBoundAndSaysSo", "expectZeroIsAttributedToTheAnnotationNotToTheConfig" ],
     "src/test/java/dev/unimute/inject/ExpectZeroCountTest.java" : [ "expectZeroWithOneMatchIsRefused", "noExpectOnTheSameFixtureIsApplied" ],
     "src/test/java/dev/unimute/inject/HostLoaderDeliveryTest.java" : [ "absentLoaderIsDeliveredAsNullAndNotReplacedByTheContextLoader", "sinkReceivesTheExactSameLoaderInstance", "targetsWithoutLoaderSaySoInsteadOfPretending" ],
@@ -3282,7 +3290,7 @@
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "0e99fce633d05e4406616497056898e6c0ec9f714b9c99cb70d93ffaa7fcf405"
+    "sha256" : "20ce08f45a457c55eac030df64005387cdbaf44cabd398272f33c044d6008436"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -3520,6 +3528,9 @@
   }, {
     "path" : "src/test/java/dev/unimute/check/RecordGapSinkTest.java",
     "sha256" : "929a30887fd4179bdb6a955de1272e49ff52867b8070433d133d9b488c4ed61d"
+  }, {
+    "path" : "src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java",
+    "sha256" : "972450f1006c6b00f32bef9d09517465af122b2c77a2ea321885d8da2abde863"
   }, {
     "path" : "src/test/java/dev/unimute/check/SealedFailureBranchTest.java",
     "sha256" : "77023342dc3447437d80ad8898083846739a2d97c43573864fdba317401e48e6"
@@ -3908,8 +3919,14 @@
     "path" : "src/test/resources/staticcheck/gap/SealedViolations.java",
     "sha256" : "dc23b55383c67e9345ff983f20ae640155213bb173a587959487fe6807188974"
   }, {
+    "path" : "src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java",
+    "sha256" : "068c2e87001dc9154b7cd617990d1bb9e73e083363d7c754c5cb113d51ff10a1"
+  }, {
     "path" : "src/test/resources/staticcheck/sc002/QualifiedRecordGap.java",
     "sha256" : "00a22d4b0881d0f46d8391c20e6e8fb347b9a0af4dd6b1953f38b68ee7d32f0d"
+  }, {
+    "path" : "src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java",
+    "sha256" : "b6a0b97e251b1a2b907723f4a9731a9c7464c3a4d5e1e822d6ad29314d631eb4"
   }, {
     "path" : "src/test/resources/staticcheck/sc002/SilentCatch.java",
     "sha256" : "57acd46a7a0b37b2c65b9faa2f897a89acc06c2e3b09236e2ddde4671a4cbcf7"

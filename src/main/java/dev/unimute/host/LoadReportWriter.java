@@ -217,7 +217,7 @@ public final class LoadReportWriter {
                     details.addAll(prefixed(carried.label(), inner));
                 }
                 artifacts.add(artifactOf(name, loaderOf(group.outer().sourceLoader()), details,
-                        identityOf(group.outer())));
+                        identityOf(group.outer()), group.outer().artifact().fileName()));
             } catch (RuntimeException broken) {
                 // 「描述这次加载」失败，不许等于「这次加载不发生」。
                 // 真实事故：台账里一条配置级拒绝（`targetClass` 为空）让 Detail 的不变式抛出来，
@@ -232,7 +232,9 @@ public final class LoadReportWriter {
                         name,
                         loaderOf(group.outer().sourceLoader()),
                         LoadReport.Verdict.PARTIALLY_EFFECTIVE,
-                        List.copyOf(details)));
+                        List.copyOf(details),
+                        LoadReport.Identity.unknown(),
+                        group.outer().artifact().fileName()));
             }
         }
         return new LoadReport(artifacts, java.util.Optional.empty(), fold.bundled());
@@ -579,7 +581,8 @@ public final class LoadReportWriter {
             List<LoadReport.Detail> details = new ArrayList<>(artifact.details());
             details.addAll(extra);
             artifacts.add(new LoadReport.Artifact(artifact.name(), artifact.loader(),
-                    LoadReport.Artifact.deriveDelivered(details), List.copyOf(details)));
+                    LoadReport.Artifact.deriveDelivered(details), List.copyOf(details), artifact.identity(),
+                    artifact.artifactFile()));
         }
         if (!unplaced.isEmpty()) {
             List<LoadReport.Detail> details = new ArrayList<>();
@@ -634,7 +637,9 @@ public final class LoadReportWriter {
                 row,
                 loaderOf(mod.sourceLoader()),
                 LoadReport.Verdict.PARTIALLY_EFFECTIVE,
-                List.copyOf(details));
+                List.copyOf(details),
+                LoadReport.Identity.unknown(),
+                mod.artifact().fileName());
     }
 
     /**
@@ -764,7 +769,8 @@ public final class LoadReportWriter {
                         + "：这一路每一件都没进运行期，明细只能推出 REFUSED；"
                         + "推出别的值说明明细里混进了「生效」的记录（L1 的不变式：REFUSED 严格等于没进运行期）");
             }
-            artifacts.add(new LoadReport.Artifact(row.getKey(), row.getValue(), verdict, details));
+            artifacts.add(new LoadReport.Artifact(row.getKey(), row.getValue(), verdict, details,
+                    LoadReport.Identity.unknown(), rows.files().get(row.getKey())));
         }
         return new LoadReport(artifacts);
     }
@@ -825,7 +831,8 @@ public final class LoadReportWriter {
                             artifact.loader(),
                             LoadReport.Artifact.deriveDelivered(details),
                             details,
-                            artifact.identity())
+                            artifact.identity(),
+                            artifact.artifactFile())
                     : artifact);
         }
         List<LoadRefusal> unattached = new ArrayList<>();
@@ -858,7 +865,8 @@ public final class LoadReportWriter {
      *
      * <p>值是一组行名：同一个身份（尤其是一份被两件外层夹带的库）可以落到多行，只挂一行等于替另一件隐去责任。
      */
-    private record Rows(Map<String, LoadReport.Loader> loaders, Map<String, List<String>> rowsByIdentity) {
+    private record Rows(Map<String, LoadReport.Loader> loaders, Map<String, List<String>> rowsByIdentity,
+                        Map<String, String> files) {
 
         /** 并进报表自己的身份索引（随包依赖的 mod id 与实际行名的对应只在那份报表里有）。 */
         Rows with(Map<String, List<String>> extra) {
@@ -872,7 +880,7 @@ public final class LoadReportWriter {
                     }
                 }
             });
-            return new Rows(loaders, merged);
+            return new Rows(loaders, merged, files);
         }
     }
 
@@ -883,6 +891,7 @@ public final class LoadReportWriter {
         }
         Map<String, LoadReport.Loader> loaders = new LinkedHashMap<>();
         Map<String, List<String>> rowsByIdentity = new LinkedHashMap<>();
+        Map<String, String> files = new LinkedHashMap<>();
         // 行名去重沿用 main 的 {@link #uniqueName}：裸 id 先到先得，撞名才带外层文件名、再撞才加序号。
         Set<String> used = new LinkedHashSet<>();
         for (Path jar : modJars) {
@@ -896,13 +905,14 @@ public final class LoadReportWriter {
                 name = uniqueName(mod, used);
             }
             loaders.putIfAbsent(name, mod == null ? LoadReport.Loader.UNKNOWN : loaderOf(mod.sourceLoader()));
+            files.put(name, fileName);
             identity(rowsByIdentity, fileName, name);
             identity(rowsByIdentity, undeclaredId(fileName), name);
             if (mod != null) {
                 identity(rowsByIdentity, mod.mod().id(), name);
             }
         }
-        return new Rows(loaders, rowsByIdentity);
+        return new Rows(loaders, rowsByIdentity, files);
     }
 
     /** 一个身份落到一行；同一身份多处出现时按首次出现序累积，重复的不重记。 */
@@ -1213,7 +1223,7 @@ public final class LoadReportWriter {
 
     private static LoadReport.Artifact artifactOf(
             String name, LoadReport.Loader loader, List<LoadReport.Detail> details,
-            LoadReport.Identity identity) {
+            LoadReport.Identity identity, String artifactFile) {
         LoadReport.Verdict verdict = verdictFor(details);
         List<LoadReport.Detail> reported = new ArrayList<>(details);
         if (verdict == LoadReport.Verdict.UNKNOWN
@@ -1226,7 +1236,7 @@ public final class LoadReportWriter {
                     "已交给加载器，但没有任何一条注入或入口点落到生效状态（明细里全是「有意跳过」），"
                             + "所以不能判它生效"));
         }
-        return new LoadReport.Artifact(name, loader, verdict, reported, identity);
+        return new LoadReport.Artifact(name, loader, verdict, reported, identity, artifactFile);
     }
 
     /** 制品行的名字：模组 id（schema 保证非空），不是 jar 文件名。 */

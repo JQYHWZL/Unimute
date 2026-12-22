@@ -5,6 +5,7 @@ import dev.unimute.boot.ui.BootFailureWindow;
 import dev.unimute.boot.ui.BootProgress;
 import dev.unimute.boot.ui.BrandPack;
 import dev.unimute.failure.HostCodes;
+import dev.unimute.failure.RefusalEvidence;
 import dev.unimute.boot.ui.WindowTitle;
 import dev.unimute.boot.watchdog.Watchdog;
 import java.io.IOException;
@@ -442,6 +443,7 @@ public final class UnimuteEntry {
          * （前者是没写这个参数，后者是写了却留空），证据行必须能把它们分开。
          */
         record Absent(String value) implements GameDirectory {}
+
     }
 
     /**

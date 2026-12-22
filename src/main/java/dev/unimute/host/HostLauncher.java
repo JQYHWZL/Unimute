@@ -759,6 +759,7 @@ public final class HostLauncher {
                 // 没有这一份，「落地到底发生没发生」在文件里与日志里都没有证据。
                 writeReport(gameArgs, armedReport, armedModIds, out, LoadReportWriter.Phase.LOADED, landed);
                 reportAbandoned(armedReport, java.util.Optional.of(planned.plan()), out);
+                reportMatrixArtifacts(armedReport, out);
             });
         });
         // 注册表在这一刻之后才「已激活」：模组构造期读 ForgeRegistries.ITEMS 拿到的是句柄（我们不给 null），
@@ -952,6 +953,7 @@ public final class HostLauncher {
                 writeReport(gameArgs, reportSource.get(), Set.of(), out, LoadReportWriter.Phase.LOADED);
                 // 预检整批拒绝：一件都没放行，没有静态计划可报，所以三节里的 plugin-gated 只能是「0 条」。
                 reportAbandoned(reportSource.get(), java.util.Optional.empty(), out);
+                reportMatrixArtifacts(reportSource.get(), out);
                 throw new LaunchRefused(
                         refused.refusals().isEmpty() ? INTERNAL_DEFECT : refused.refusals().get(0).code(),
                         refused.refusals().isEmpty() ? "预检拒绝但没有给出拒绝记录" : refused.refusals().get(0).detail(),
@@ -2026,6 +2028,26 @@ public final class HostLauncher {
      * 它等价于「没有被拒的制品、因此没有预检计划」那一档，实现上直接转发到三参数版本，
      * {@code StartupGaveUpSectionsTest} 断言两者在同一输入上逐行相同，所以它不是第二条渲染路径。
      */
+    /**
+     * 给矩阵/发布闸门读的逐外层输入文件证据行：{@code matrix-artifact file=<jar> gaps=<n> verdict=<V>}。
+     *
+     * <p>与给玩家看的 {@link #reportAbandoned} 分开：后者的 {@code artifact.name()} 是 mod id（撞名才带文件名），
+     * 不能当 jar 文件名聚合。这里的文件名只取 {@link LoadReport.Artifact#artifactFile()}；未归属行写固定占位
+     * {@code <unattributed>}，由判据拒绝，绝不猜一件文件替它背书。
+     */
+    static void reportMatrixArtifacts(LoadReport report, Consumer<String> out) {
+        // 机器输出按外层文件名固定排序，不跟展示用行名（mod id / 撞名后缀）的排序绑在一起。
+        List<LoadReport.Artifact> ordered = new ArrayList<>(report.artifacts());
+        ordered.sort((a, b) -> a.artifactFile().compareTo(b.artifactFile()));
+        for (LoadReport.Artifact artifact : ordered) {
+            long gaps = artifact.details().stream()
+                    .filter(detail -> detail.kind() == LoadReport.Kind.GAP)
+                    .count();
+            String file = artifact.artifactFile().isBlank() ? "<unattributed>" : artifact.artifactFile();
+            out.accept("matrix-artifact file=" + file + " gaps=" + gaps + " verdict=" + artifact.verdict());
+        }
+    }
+
     static void reportAbandoned(LoadReport report, Consumer<String> out) {
         reportAbandoned(report, java.util.Optional.empty(), out);
     }
