@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "8d439e6ab6838161546a6e2104e22fed48fecf5f2feb093deac2d396584da21a",
+  "sha256" : "1d41e47fa067ccf58b01a57e04fbf48635fc4e92f6275b09c87baa3f8c92426e",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 0 项、变更 0 项、移除 0 项（树已干净：上一发冻结产出已提交，本次只把链条目锚到含清单的提交上）；CLS-001 与 CLS-006 未放宽",
-  "chainVersion" : "1.2.463"
+  "lastChangeReason" : "新增 0 项、变更 0 项、移除 0 项：第二发重算只为在边界 431 之后再追加一条链条目，使 boundary < entries.size() 成立（CLS-024 要求边界之后仍有可解析条目），内容哈希面无变化",
+  "chainVersion" : "1.2.459"
 }
