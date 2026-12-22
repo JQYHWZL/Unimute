@@ -12,31 +12,31 @@
  "entries": [
   {
    "key": "S1|class-test-only|src/main/java/dev/unimute/convert/classification/ClassificationExport.java|ClassificationExport",
-   "disposition": "wired",
+   "disposition": "needs-wiring",
    "owner": "L2",
    "place": "src/main/java/dev/unimute/convert/classification/ClassificationExport.java:25",
-   "action": "ClassificationCache.java:32 使用"
+   "action": "src/main 里只有 ClassificationCache.java:32 的 {@link}，不是调用；真实调用只在 ClassificationSourcesTest"
   },
   {
    "key": "S1|class-test-only|src/main/java/dev/unimute/convert/nativepackage/NativePackage.java|NativePackage",
-   "disposition": "wired",
+   "disposition": "needs-wiring",
    "owner": "主",
    "place": "src/main/java/dev/unimute/convert/nativepackage/NativePackage.java:51",
-   "action": "failure/Refusals.java:950 使用"
+   "action": "src/main 里只有 Refusals.java:950-954 的 javadoc 提到它（产出点注释），没有调用；真实读取只在 NativePackageTest/TruncatedDescriptorRefusalTest：原生包自证链没上产品路径"
   },
   {
    "key": "S1|class-test-only|src/main/java/dev/unimute/decision/DecisionRecordValidator.java|DecisionRecordValidator",
-   "disposition": "wired",
+   "disposition": "needs-wiring",
    "owner": "主",
    "place": "src/main/java/dev/unimute/decision/DecisionRecordValidator.java:41",
-   "action": "ContractFreezer.java:54 使用（冻结流程）"
+   "action": "ContractFreezer.java:54 是冻结清单里的路径字符串，不是调用；validateIn/validateDirectory 本身 0 调用（与成员级一致）"
   },
   {
    "key": "S1|class-test-only|src/main/java/dev/unimute/decision/EffectiveRecords.java|EffectiveRecords",
-   "disposition": "wired",
+   "disposition": "needs-wiring",
    "owner": "主",
    "place": "src/main/java/dev/unimute/decision/EffectiveRecords.java:24",
-   "action": "ContractFreezer.java:38 使用"
+   "action": "ContractFreezer.java:38/52 是 javadoc 与清单路径字符串，不是调用；读取侧（有效值叠加）只在测试里跑"
   },
   {
    "key": "S1|class-test-only|src/main/java/dev/unimute/host/IntermediaryClassRewriter.java|IntermediaryClassRewriter",
@@ -54,10 +54,10 @@
   },
   {
    "key": "S1|class-test-only|src/main/java/dev/unimute/preflight/host/HostClassBridge.java|HostClassBridge",
-   "disposition": "wired",
+   "disposition": "needs-wiring",
    "owner": "L3",
    "place": "src/main/java/dev/unimute/preflight/host/HostClassBridge.java:46",
-   "action": "HostClassUnloadable.java:56 使用"
+   "action": "src/main 里只有 HostClassUnloadable.java:56 的 {@link}，不是调用；真实调用只在 HostClassBridgeTest"
   },
   {
    "key": "S1|class-test-only|src/main/java/dev/unimute/schema/UmIrSchemas.java|UmIrSchemas",
@@ -85,7 +85,7 @@
    "disposition": "wired",
    "owner": "主",
    "place": "src/main/java/dev/unimute/adapt/registry/RegistryKind.java:51",
-   "action": "白名单表项，经 RegistryKind.whitelist() 查表消费；不是按名引用"
+   "action": "白名单表项：RegistryBinder.java:110/141 与 RegistryCall.java:23 经 RegistryKind.byKey() 查表消费，不是按名引用"
   },
   {
    "key": "S1|registered-only|src/main/java/dev/unimute/adapt/registry/RegistryRule.java|RegistryRule#REGISTRY_KEY",
@@ -218,7 +218,7 @@
    "disposition": "needs-wiring",
    "owner": "主",
    "place": "src/main/java/dev/unimute/convert/adapter/AdapterRegistry.java:292",
-   "action": "启动摘要缺一行：装配结束时调 registry.absenceNotes()，把「这一版不带哪种格式」放进启动摘要「本次加载我们放弃了什么」一节（类 javadoc 已写明这是它的用途，测试也断言了这条；产品侧没有调用点）。"
+   "action": "已裁定 needs-wiring：启动摘要缺这一行"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/convert/classification/ClassificationCache.java|ClassificationCache#grantUpload",
@@ -295,49 +295,49 @@
    "disposition": "duplicate-delete",
    "owner": "主",
    "place": "src/main/java/dev/unimute/failure/BoldShapes.java:238",
-   "action": "与同文件 public 常量 ADMISSIBLE_CODES 同一份事实的第二份实现；产品只走 admitsAsGap/ADMISSIBLE_CODES。删方法，BoldWritingMatrixTest:226 改用 BoldShapes.ADMISSIBLE_CODES。"
+   "action": "已裁定 duplicate-delete"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#familyCount",
    "disposition": "duplicate-delete",
    "owner": "主",
    "place": "src/main/java/dev/unimute/failure/BoldShapes.java:228",
-   "action": "Family.values().length 的等价读出口，产品无消费者（只有 BoldWritingMatrixTest:223 用它当分母断言 9）。删方法或让测试直接用枚举长度。"
+   "action": "已裁定 duplicate-delete"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#refusalCount",
    "disposition": "duplicate-delete",
    "owner": "主",
    "place": "src/main/java/dev/unimute/failure/BoldShapes.java:233",
-   "action": "Refusal.values().length 的等价读出口，同上（BoldWritingMatrixTest:225）。"
+   "action": "已裁定 duplicate-delete"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#DYNAMIC_MEMBER",
    "disposition": "needs-wiring",
    "owner": "主",
    "place": "src/main/java/dev/unimute/failure/BoldShapes.java:160",
-   "action": "同 Family#SELECTOR_NON_OBFUSCATED：族规格表只被测试读，按族接线或移进 src/test。"
+   "action": "已裁定 needs-wiring（族只由规格表读）"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#SELECTOR_NON_OBFUSCATED",
    "disposition": "needs-wiring",
    "owner": "主",
    "place": "src/main/java/dev/unimute/failure/BoldShapes.java:144",
-   "action": "反矩阵规格表的一行，只有 BoldWritingMatrixTest 驱动；产品的 on/off 走的是 BoldShapes.of(code)。二选一：①把「本轮命中了哪个族」按 Family 打进启动摘要/报表（记 Family 的 expectation 一眼可见）；②这张规格表整体移进 src/test。不许留在 src/main 只给测试读。"
+   "action": "已裁定 needs-wiring"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#UNIQUE_WITH_SHADOW",
    "disposition": "needs-wiring",
    "owner": "主",
    "place": "src/main/java/dev/unimute/failure/BoldShapes.java:158",
-   "action": "同 Family#SELECTOR_NON_OBFUSCATED：族规格表只被测试读，按族接线或移进 src/test。"
+   "action": "已裁定 needs-wiring"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Refusal#SAME_ID_ACROSS_ARTIFACTS",
    "disposition": "needs-wiring",
    "owner": "主",
    "place": "src/main/java/dev/unimute/failure/BoldShapes.java:200",
-   "action": "四条「真冲突」拒绝行之一，只有 BoldWritingMatrixTest:135 按码比对。要么把拒绝行接进报表（冲突类判决按 Refusal 分组），要么随规格表移进 src/test。"
+   "action": "已裁定 needs-wiring"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/failure/CapabilityGapCodes.java|CapabilityGapCodes#codesOf",
@@ -358,7 +358,7 @@
    "disposition": "needs-wiring",
    "owner": "主",
    "place": "src/main/java/dev/unimute/failure/UpstreamGate.java:80",
-   "action": "主导者 2026-12-20 已裁定「两种证据形态分开计数」，判据也写好了，但产品从不调它（LoaderPipeline:2374 只在 javadoc 里提到）。接口：判决汇总时对每条 MOD_DEFECT 调 evidenceKindOf(refusal).label()，把 upstream-oracle / identity-table 两档分开打印并进报表。"
+   "action": "已裁定 needs-wiring（两档证据分开计数）"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamOracle.java|Outcome#FAILS",
@@ -372,7 +372,7 @@
    "disposition": "duplicate-delete",
    "owner": "主",
    "place": "src/main/java/dev/unimute/failure/UpstreamOracle.java:101",
-   "action": "同一判据两份实现：UpstreamGate#publish 用的是 missingProvenance().isEmpty()，而 UpstreamLedger:111 的 javadoc 要求「调用方要自己再判 provenanceComplete()」——那个调用方不存在。删掉本方法并把 javadoc 指向真正在用的那一条（或让 gate 调它、删另一份）。"
+   "action": "已裁定 duplicate-delete"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/host/EventDispatch.java|EventDispatch#listenerFailures",
@@ -383,17 +383,17 @@
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/host/HealthMonitor.java|HealthMonitor#blockedReason",
-   "disposition": "needs-wiring",
+   "disposition": "wired",
    "owner": "L5",
    "place": "src/main/java/dev/unimute/host/HealthMonitor.java:149",
-   "action": "卡住原因算出来了但没人写进摘要/日志：玩家只看到卡、看不到为什么"
+   "action": "WatchdogHooks.java:84 把 HealthMonitor::blockedReason 交给看门狗，Watchdog.java:541-543 打进 watchdog kill 依据行"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/host/HealthMonitor.java|HealthMonitor#isBlocked",
-   "disposition": "needs-wiring",
+   "disposition": "wired",
    "owner": "L5",
    "place": "src/main/java/dev/unimute/host/HealthMonitor.java:139",
-   "action": "类注释写「看门狗只读这一个值」，而全仓没有读它的人：看门狗判据不存在"
+   "action": "产品里有消费点：WatchdogHooks.java:82 把 HealthMonitor::isBlocked 作为 BooleanSupplier 反射交给看门狗，Watchdog.java:536 读取判定"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/host/InputSorting.java|InputSorting#candidatesIn",
@@ -517,9 +517,9 @@
   {
    "key": "S1|test-only|src/main/java/dev/unimute/inject/CrossModPatch.java|Report#refusedClaims",
    "disposition": "needs-wiring",
-   "owner": "主",
-   "place": "src/main/java/dev/unimute/inject/CrossModPatch.java:328",
-   "action": "R3 冲突时引擎只印冲突数与第一条见证（InjectionEngine#crossModRefusal），「哪些声称一条都没落地」只在测试里查得到。接口：crossModRefusal(...) 用 refusedClaims() 逐条写 ledger 的 REFUSED 行（零 APPLIED 的前提要可核）。"
+   "owner": "L4",
+   "place": "src/main/java/dev/unimute/inject/CrossModPatch.java:0",
+   "action": "已裁定 needs-wiring；本树已修：InjectionEngine.java:2988 有调用点"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/inject/InjectionEngine.java|MixinSource#withOrdering",
@@ -687,14 +687,14 @@
    "disposition": "duplicate-delete",
    "owner": "主",
    "place": "src/main/java/dev/unimute/preflight/selector/NamedSelectorAttribution.java:101",
-   "action": "与 kind() == Kind.GAP 同一判据的第二份实现，产品（JarInjectionTargetRegistry:2178 起）用的是 kind() 直判。删方法；若保留，则产品必须改调它（两处实现只会漂移）。"
+   "action": "已裁定 duplicate-delete"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/preflight/selector/YarnMemberTable.java|YarnMemberTable#exportRows",
    "disposition": "needs-wiring",
-   "owner": "主",
+   "owner": "L3",
    "place": "src/main/java/dev/unimute/preflight/selector/YarnMemberTable.java:377",
-   "action": "javadoc 写的是「没有这一格，别人复算哪几条靠 yarn 表翻案就只能重写一遍解析」，但没有任何 readout 调它（只在 NamedSelectorAttributionTest:57 用）。接口：L3 的 readout 产物里落一份 yarn-rows.tsv（走 ci 的 l3-readouts 上传）；不接就删。"
+   "action": "已裁定 needs-wiring（L3 readout 落表）"
   },
   {
    "key": "S1|test-only|src/main/java/dev/unimute/preflight/version/CompatibilityJudge.java|CompatibilityJudge#producedCodes",
@@ -736,7 +736,7 @@
    "disposition": "judgment-fix",
    "owner": "L5",
    "place": "src/main/java/dev/unimute/host/timings/PhaseTimings.java:0",
-   "action": "当前树上该条已消失（fresh audit 无此键）：打包数据取自旧树，本条不再成立"
+   "action": "当前树（4deb19383）上该条已不存在：fresh audit 无此键，打包数据取自旧树"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/client/model/generators/ModelBuilder.java|ModelBuilder#customLoader",
@@ -750,77 +750,77 @@
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:107",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Client#experimentalForgeLightPipelineEnabled",
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:109",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Client#stabilizeDirectionGetNearest",
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:117",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Client#useCombinedDepthStencilAttachment",
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:113",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Common#channelListLimit",
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:93",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#advertiseDedicatedServerToLan",
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:58",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#fullBoundingBoxLadders",
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:54",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#permissionHandler",
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:56",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#removeErroringBlockEntities",
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:50",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#removeErroringEntities",
    "disposition": "exemption",
    "owner": "L5",
    "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:52",
-   "action": "ForgeConfig 垫片公开配置字段：读它的是模组字节码，我们只赋值。真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
   },
   {
    "key": "S1|write-only-field|src/main/java/org/apache/tools/ant/taskdefs/Copy.java|Copy#verbosity",
    "disposition": "exemption",
-   "owner": "主",
+   "owner": "L2",
    "place": "src/main/java/org/apache/tools/ant/taskdefs/Copy.java:90",
-   "action": "已登记人工豁免（类别 shim-upstream-reader）：读者是上游 execute()，我们按边界不实现 execute()。理由与证据见 tools/audit/exemptions.json。"
+   "action": "已裁定（triage.json 既有条目）"
   },
   {
    "key": "S1|write-only-field|src/main/java/org/spongepowered/asm/mixin/injection/code/Injector.java|InjectorData#coerceReturnType",
