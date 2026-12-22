@@ -1,8 +1,8 @@
 # pretend-success candidate table; produced by tools/shim-surface/pretend-success.py 1.0.0
 # judgements: ours-body-is-single-default-return,upstream-code-computed-vs-constant,corpus-refs-owner
-# inputs: upstream=31 jars sha256=8fe75447469ea936 | refs=refs.absent
+# inputs: upstream=31 jars sha256=8fe75447469ea936 | refs=45 artifacts digest=0950507ed665c4db
 # columns: bucket	class	member	our.body	our.line	override	refs	upstream	upstream.match	upstream.body	disposition	reason
-# bucket: REAL-RISK(上游算过、语料调用过) | CANDIDATE(上游算过、语料没调用) | NOT-UPSTREAM(上游没有这个方法) | SEMANTIC-CONSTANT(上游自己也是常量) | UNVERIFIED(读不出/多义)
+# bucket: REAL-RISK(上游算过、语料调用过) | CANDIDATE(上游算过、语料没调用) | NOT-UPSTREAM(上游面里没有这个方法) | OWN-TYPE(上游面里没有这个类：我方自有类型) | SEMANTIC-CONSTANT(上游自己也是常量) | UNVERIFIED(成员已登记但字节码取不到/同名多义)
 # upstream jars absent: org.apache.ant:ant:1.10.13, net.fabricmc:fabric-loader:0.15.11
 CANDIDATE	net.minecraftforge.client.ChunkRenderTypeSet.None	None#asList	List.of()	206	True	0	computed	name+arity	1 条同名同参数个数：()Ljava/util/List;	unreviewed	
 CANDIDATE	net.minecraftforge.common.crafting.CompoundIngredient	CompoundIngredient#isSimple	false	64	True	0	computed	name+arity	1 条同名同参数个数：()Z	unreviewed	
@@ -20,6 +20,17 @@ CANDIDATE	org.spongepowered.asm.mixin.injection.struct.InjectionInfo	InjectionIn
 CANDIDATE	org.spongepowered.asm.mixin.injection.struct.MemberInfo	MemberInfo#next	null	121	True	0	computed	name+arity	1 条同名同参数个数：()Lorg/spongepowered/asm/mixin/injection/selectors/ITargetSelector;	unreviewed	
 CANDIDATE	org.spongepowered.asm.mixin.struct.AnnotatedMethodInfo	AnnotatedMethodInfo#getSelectorAnnotation	null	82	True	0	computed	name+arity	1 条同名同参数个数：()Lorg/spongepowered/asm/util/asm/IAnnotationHandle;	unreviewed	
 CANDIDATE	org.spongepowered.asm.mixin.struct.AnnotatedMethodInfo	AnnotatedMethodInfo#getSelectorCoordinate	null	88	True	0	computed	name+arity	1 条同名同参数个数：(Z)Ljava/lang/String;	unreviewed	
+OWN-TYPE	net.minecraftforge.fml.ModWorkManager.Driven	Driven#selfDriven	true	144	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#contains	false	484	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#isBound	false	496	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#isEmpty	true	474	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#size	0	479	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getAuditTrail	null	179	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getMaxCompatibilityLevel	null	237	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getMinCompatibilityLevel	null	232	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getPlatformAgents	List.of()	185	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#isValid	true	93	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
+OWN-TYPE	org.spongepowered.asm.service.UnimuteMixinService.HostTransformerProvider	HostTransformerProvider#getDelegatedTransformers	List.of()	330	True	0	own-type	class-not-in-upstream-surface	上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理	unreviewed	
 SEMANTIC-CONSTANT	net.minecraftforge.client.ChunkRenderTypeSet.All	All#isEmpty	false	223	True	0	constant	name+arity	1 条同名同参数个数：()Z	unreviewed	
 SEMANTIC-CONSTANT	net.minecraftforge.client.ChunkRenderTypeSet.None	None#contains	false	196	True	0	constant	name+arity	1 条同名同参数个数：(Lnet/minecraft/client/renderer/RenderType;)Z	unreviewed	
 SEMANTIC-CONSTANT	net.minecraftforge.client.ChunkRenderTypeSet.None	None#isEmpty	true	191	True	0	constant	name+arity	1 条同名同参数个数：()Z	unreviewed	
@@ -36,27 +47,16 @@ SEMANTIC-CONSTANT	org.spongepowered.asm.mixin.injection.selectors.ElementNode	El
 SEMANTIC-CONSTANT	org.spongepowered.asm.mixin.injection.selectors.ElementNode	ElementNode#getInsn	null	52	False	0	constant	name+arity	1 条同名同参数个数：()Lorg/objectweb/asm/tree/AbstractInsnNode;	unreviewed	
 SEMANTIC-CONSTANT	org.spongepowered.asm.mixin.injection.selectors.ElementNode	ElementNode#getMethod	null	44	False	0	constant	name+arity	1 条同名同参数个数：()Lorg/objectweb/asm/tree/MethodNode;	unreviewed	
 SEMANTIC-CONSTANT	org.spongepowered.asm.mixin.struct.AnnotatedMethodInfo	AnnotatedMethodInfo#getParent	null	50	True	0	constant	name+arity	1 条同名同参数个数：()Lorg/spongepowered/asm/mixin/injection/selectors/ISelectorContext;	unreviewed	
-UNVERIFIED	net.fabricmc.loader.api.FabricLoader.Instance	Instance#isDevelopmentEnvironment	false	212	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	net.fabricmc.loader.api.metadata.version.VersionComparisonOperator	VersionComparisonOperator#maxVersion	null	177	False	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	net.fabricmc.loader.api.metadata.version.VersionComparisonOperator	VersionComparisonOperator#minVersion	null	173	False	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	net.minecraftforge.client.ClientCommandSourceStack	ClientCommandSourceStack#method_9211	null	136	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
-UNVERIFIED	net.minecraftforge.client.ClientCommandSourceStack	ClientCommandSourceStack#method_9225	null	130	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
-UNVERIFIED	net.minecraftforge.common.crafting.DifferenceIngredient	DifferenceIngredient#method_8103	false	111	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
-UNVERIFIED	net.minecraftforge.common.crafting.IntersectionIngredient	IntersectionIngredient#method_8103	false	125	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
-UNVERIFIED	net.minecraftforge.fml.ModWorkManager.Driven	Driven#selfDriven	true	144	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	net.minecraftforge.items.wrapper.RecipeWrapper	RecipeWrapper#method_5443	false	117	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
-UNVERIFIED	net.minecraftforge.items.wrapper.RecipeWrapper	RecipeWrapper#method_5444	0	107	True	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
-UNVERIFIED	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#contains	false	484	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#isBound	false	496	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#isEmpty	true	474	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	net.minecraftforge.registries.StandaloneForgeRegistry.EmptyTag	EmptyTag#size	0	479	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
+UNVERIFIED	net.fabricmc.loader.api.FabricLoader.Instance	Instance#isDevelopmentEnvironment	false	212	True	0	unverified	class-not-in-surface-with-missing-jars	基线缺 net.fabricmc:fabric-loader:0.15.11，这个类可能就在那一件里	unreviewed	
+UNVERIFIED	net.fabricmc.loader.api.metadata.version.VersionComparisonOperator	VersionComparisonOperator#maxVersion	null	177	False	0	unverified	class-not-in-surface-with-missing-jars	基线缺 net.fabricmc:fabric-loader:0.15.11，这个类可能就在那一件里	unreviewed	
+UNVERIFIED	net.fabricmc.loader.api.metadata.version.VersionComparisonOperator	VersionComparisonOperator#minVersion	null	173	False	0	unverified	class-not-in-surface-with-missing-jars	基线缺 net.fabricmc:fabric-loader:0.15.11，这个类可能就在那一件里	unreviewed	
+UNVERIFIED	net.minecraftforge.client.ClientCommandSourceStack	ClientCommandSourceStack#method_9211	null	136	True	0	unverified	declared-upstream-no-bytecode	上游面登记过 method_9211/m_81377_，这次取不到它的字节码（member-absent-with-missing-jars）	unreviewed	
+UNVERIFIED	net.minecraftforge.client.ClientCommandSourceStack	ClientCommandSourceStack#method_9225	null	130	True	0	unverified	declared-upstream-no-bytecode	上游面登记过 method_9225/m_81372_，这次取不到它的字节码（member-absent-with-missing-jars）	unreviewed	
+UNVERIFIED	net.minecraftforge.common.crafting.DifferenceIngredient	DifferenceIngredient#method_8103	false	111	True	0	unverified	declared-upstream-no-bytecode	上游面登记过 method_8103/m_43947_，这次取不到它的字节码（member-absent-with-missing-jars）	unreviewed	
+UNVERIFIED	net.minecraftforge.common.crafting.IntersectionIngredient	IntersectionIngredient#method_8103	false	125	True	0	unverified	declared-upstream-no-bytecode	上游面登记过 method_8103/m_43947_，这次取不到它的字节码（member-absent-with-missing-jars）	unreviewed	
+UNVERIFIED	net.minecraftforge.items.wrapper.RecipeWrapper	RecipeWrapper#method_5443	false	117	True	0	unverified	declared-upstream-no-bytecode	上游面登记过 method_5443/m_6542_，这次取不到它的字节码（member-absent-with-missing-jars）	unreviewed	
+UNVERIFIED	net.minecraftforge.items.wrapper.RecipeWrapper	RecipeWrapper#method_5444	0	107	True	0	unverified	declared-upstream-no-bytecode	上游面登记过 method_5444/m_6893_，这次取不到它的字节码（member-absent-with-missing-jars）	unreviewed	
 UNVERIFIED	org.apache.logging.log4j.LogManager	LogManager#exists	true	173	False	0	ambiguous	name-only	上游同名 1 条、参数个数都对不上	unreviewed	
-UNVERIFIED	org.apache.logging.log4j.LogManager	LogManager#isShutdown	false	183	False	0	unverified	member-absent-with-missing-jars	上游 jar 不全，不能据此说上游没有这个方法	unreviewed	
+UNVERIFIED	org.apache.logging.log4j.LogManager	LogManager#isShutdown	false	183	False	0	unverified	class-not-in-surface-with-missing-jars	基线缺 org.apache.logging.log4j:log4j-api:2.19.0，这个类可能就在那一件里	unreviewed	
 UNVERIFIED	org.spongepowered.asm.obfuscation.mapping.common.MappingField	MappingField#getSuper	null	70	True	0	ambiguous	name+arity	上游 2 条同名同参数个数、形态不一（computed,constant）	unreviewed	
 UNVERIFIED	org.spongepowered.asm.obfuscation.mapping.common.MappingMethod	MappingMethod#getSuper	null	74	True	0	ambiguous	name+arity	上游 2 条同名同参数个数、形态不一（computed,constant）	unreviewed	
-UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getAuditTrail	null	179	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getMaxCompatibilityLevel	null	237	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getMinCompatibilityLevel	null	232	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#getPlatformAgents	List.of()	185	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService	UnimuteMixinService#isValid	true	93	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	
-UNVERIFIED	org.spongepowered.asm.service.UnimuteMixinService.HostTransformerProvider	HostTransformerProvider#getDelegatedTransformers	List.of()	330	True	0	unverified	class-absent-with-missing-jars	上游 jar 不全，不能据此说这个类上游没有	unreviewed	

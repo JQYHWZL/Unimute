@@ -321,6 +321,55 @@ def load_upstream(repo: Path, root: Path | None) -> tuple[dict, list[str], str]:
 # ---------------------------------------------------------------------------
 
 
+SURFACE = Path("libs")
+
+
+def load_surface(repo: Path) -> dict:
+    """上游成员面基线（`libs/shim-upstream-surface-<sha8>.tsv.gz`）：类名或 upstream 类名 → 成员集。
+
+    为什么要它：上游 jar 缺件时 `Code` 读不到，只剩「没找到」——而「没找到」既可能是上游没有，
+    也可能是我们没取到。这份基线是 jar 在场时生成、带 sha 登记过的成员声明，能回答前半句：
+    成员在上游面里，只是这次取不到字节码。
+    """
+    import glob
+    import gzip
+
+    candidates = sorted(glob.glob(str(repo / SURFACE / "shim-upstream-surface-*.tsv.gz")))
+    if not candidates:
+        return {}, set(), []
+    surface: dict = collections.defaultdict(set)
+    sources: set = set()
+    with gzip.open(candidates[-1], "rt", encoding="utf-8") as fh:
+        for line in fh:
+            if line.startswith("#"):
+                continue
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) < 8:
+                continue
+            if len(parts) >= 10 and parts[0] in ("CLASS", "MEMBER"):
+                sources.add(parts[9])
+            if parts[0] == "CLASS":
+                surface.setdefault(parts[1], set())
+                surface.setdefault(parts[6], set())
+            elif parts[0] == "MEMBER" and parts[2] == "M":
+                size = _arity_of(parts[4])
+                surface[parts[1]].add((parts[3], parts[7], size))
+                surface[parts[6]].add((parts[3], parts[7], size))
+    # 基线自己是「按清单生成」的：清单里有、基线里没有的 jar，它的类不可能出现在 surface 里。
+    # 少算这一格，就会把「这份基线根本没收录那一件」读成「上游没有这个类」。
+    have = {":".join(src.split(":")[:2]) for src in sources}
+    incomplete = []
+    manifest = repo / MANIFEST
+    if manifest.is_file():
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            if not line.strip() or line.startswith("#") or line.startswith("coordinate"):
+                continue
+            coordinate = line.split("\t")[0]
+            if ":".join(coordinate.split(":")[:2]) not in have:
+                incomplete.append(coordinate)
+    return surface, sources, incomplete
+
+
 def load_refs(directory: Path) -> tuple[dict, str]:
     counts: dict = collections.Counter()
     if not directory.is_dir():
@@ -392,6 +441,7 @@ def marks_path_rows(path: Path | None) -> dict:
 def scan(repo: Path, upstream_root: Path | None, refs_dir: Path | None, marks: dict):
     hidden = audit_module()
     upstream_classes, upstream_missing, upstream_desc = load_upstream(repo, upstream_root)
+    surface, _surface_sources, surface_gaps = load_surface(repo)
     refs, refs_desc = load_refs(refs_dir) if refs_dir is not None else ({}, "refs.off")
     rows = []
     for path, rel in java_source_units(repo):
@@ -417,7 +467,8 @@ def scan(repo: Path, upstream_root: Path | None, refs_dir: Path | None, marks: d
                 and owner.replace(".", "/").split("/")[-1] == simple_owner
             )
             matched = match_upstream(upstream_classes, internal_name(unit, member.owner),
-                                     member.name, member.arity, complete=not upstream_missing)
+                                     member.name, member.arity, complete=not upstream_missing,
+                                     surface=surface, surface_gaps=surface_gaps)
             row = {
                 "class": key_class,
                 "member": key_member,
@@ -445,7 +496,7 @@ def scan(repo: Path, upstream_root: Path | None, refs_dir: Path | None, marks: d
     }
 
 
-BUCKET_ORDER = ["REAL-RISK", "CANDIDATE", "NOT-UPSTREAM", "SEMANTIC-CONSTANT", "UNVERIFIED"]
+BUCKET_ORDER = ["REAL-RISK", "CANDIDATE", "NOT-UPSTREAM", "OWN-TYPE", "SEMANTIC-CONSTANT", "UNVERIFIED"]
 
 
 def bucket_of(row: dict) -> str:
@@ -456,19 +507,23 @@ def bucket_of(row: dict) -> str:
         return "SEMANTIC-CONSTANT"
     if shape == "absent":
         return "NOT-UPSTREAM"
+    if shape == "own-type":
+        return "OWN-TYPE"
     return "UNVERIFIED"
 
 
 def match_upstream(classes: dict, internal: str, name: str, arity: int,
-                   complete: bool) -> dict:
+                   complete: bool, surface: dict | None = None,
+                   surface_gaps: list | None = None) -> dict:
     """上游同名同参数个数的方法形态。多义、缺类、读不动、上游不全都不猜。"""
+    surface = surface or {}
+    gaps = surface_gaps or []
     if not classes:
-        return {"shape": "unverified", "match": "no-upstream-input", "detail": ""}
+        return _surface_only(surface, internal, name, arity, "no-upstream-input", gaps)
     if internal not in classes:
-        if not complete:
-            return {"shape": "unverified", "match": "class-absent-with-missing-jars",
-                    "detail": "上游 jar 不全，不能据此说这个类上游没有"}
-        return {"shape": "absent", "match": "class-not-in-upstream", "detail": ""}
+        return _surface_only(surface, internal, name, arity,
+                             "class-absent-with-missing-jars" if not complete
+                             else "class-not-in-upstream", gaps)
     methods = classes[internal]
     if methods is None:
         return {"shape": "unreadable", "match": "class-error", "detail": ""}
@@ -480,8 +535,8 @@ def match_upstream(classes: dict, internal: str, name: str, arity: int,
             return {"shape": "ambiguous", "match": "name-only",
                     "detail": "上游同名 %d 条、参数个数都对不上" % len(by_name)}
         if not complete:
-            return {"shape": "unverified", "match": "member-absent-with-missing-jars",
-                    "detail": "上游 jar 不全，不能据此说上游没有这个方法"}
+            return _surface_only(surface, internal, name, arity,
+                                 "member-absent-with-missing-jars", gaps)
         return {"shape": "absent", "match": "member-not-in-upstream", "detail": ""}
     shapes = {shape for _desc, shape in hits}
     if len(shapes) > 1:
@@ -490,6 +545,41 @@ def match_upstream(classes: dict, internal: str, name: str, arity: int,
                           % (len(hits), ",".join(sorted(shapes)))}
     return {"shape": shapes.pop(), "match": "name+arity",
             "detail": "%d 条同名同参数个数：%s" % (len(hits), hits[0][0])}
+
+
+# 基线缺件时，只有它自己那一族的包会受影响：fabric-loader 不可能提供 net/minecraftforge/** 的类。
+# 清单里每一件上游 jar 的包前缀都写在这里；没列到的坐标按「不影响符号归属」处理（不会因此判成 own-type）。
+FAMILY_PREFIXES = {
+    "net.fabricmc:fabric-loader": ("net/fabricmc/loader/",),
+    "org.apache.ant:ant": ("org/apache/tools/", "org/apache/ant/"),
+    "org.apache.maven:maven-artifact": ("org/apache/maven/",),
+    "org.apache.logging.log4j:log4j-api": ("org/apache/logging/",),
+    "org.apache.logging.log4j:log4j-core": ("org/apache/logging/",),
+}
+
+
+def _surface_only(surface: dict, internal: str, name: str, arity: int, why: str,
+                  gaps: list | None = None) -> dict:
+    """字节码取不到时，用上游成员面基线回答「上游到底有没有这个类/成员」。"""
+    if not surface:
+        return {"shape": "unverified", "match": "no-upstream-surface", "detail": why}
+    declared = surface.get(internal)
+    if declared is None:
+        # 缺件只影响它自己那一族的包：fabric-loader 不可能提供 net/minecraftforge/** 的类。
+        for gap in gaps or ():
+            prefixes = FAMILY_PREFIXES.get(":".join(gap.split(":")[:2]), ())
+            if any(internal.startswith(prefix) for prefix in prefixes):
+                return {"shape": "unverified", "match": "class-not-in-surface-with-missing-jars",
+                        "detail": "基线缺 %s，这个类可能就在那一件里" % gap}
+        return {"shape": "own-type", "match": "class-not-in-upstream-surface",
+                "detail": "上游成员面基线里没有这个类，且它不在任何缺件 jar 的包下：按我方自有类型处理"}
+    hit = next(((member, upstream) for (member, upstream, size) in declared
+                if name in (member, upstream) and size == arity), None)
+    if hit is not None:
+        return {"shape": "unverified", "match": "declared-upstream-no-bytecode",
+                "detail": "上游面登记过 %s/%s，这次取不到它的字节码（%s）" % (hit[0], hit[1], why)}
+    return {"shape": "absent", "match": "member-not-in-upstream-surface",
+            "detail": "上游面里这个类没有同名同参数个数的成员（%s）" % why}
 
 
 def _arity_of(descriptor: str) -> int:
@@ -550,7 +640,8 @@ def render(rows: list[dict], meta: dict) -> str:
         "# columns: bucket\tclass\tmember\tour.body\tour.line\toverride\trefs\tupstream\t"
         "upstream.match\tupstream.body\tdisposition\treason",
         "# bucket: REAL-RISK(上游算过、语料调用过) | CANDIDATE(上游算过、语料没调用) |"
-        " NOT-UPSTREAM(上游没有这个方法) | SEMANTIC-CONSTANT(上游自己也是常量) | UNVERIFIED(读不出/多义)",
+        " NOT-UPSTREAM(上游面里没有这个方法) | OWN-TYPE(上游面里没有这个类：我方自有类型) |"
+        " SEMANTIC-CONSTANT(上游自己也是常量) | UNVERIFIED(成员已登记但字节码取不到/同名多义)",
     ]
     if meta["upstream.missing"]:
         lines.append("# upstream jars absent: " + ", ".join(meta["upstream.missing"]))
@@ -717,7 +808,10 @@ def main(argv=None) -> int:
     repo = Path(args.repo).resolve()
     upstream_root = Path(args.upstream_root) if args.upstream_root else None
     marks = marks_path_rows(Path(args.marks))
-    rows, meta = scan(repo, upstream_root, Path(args.refs), marks)
+    refs_dir = Path(os.path.expanduser(args.refs))
+    if not refs_dir.is_dir():
+        print("WARN --refs 指向的目录不存在：%s（引用面为 absent，REAL-RISK 无法判定）" % refs_dir)
+    rows, meta = scan(repo, upstream_root, refs_dir, marks)
     text = render(rows, meta)
     if args.out:
         out = repo / args.out
@@ -728,9 +822,13 @@ def main(argv=None) -> int:
 
     counts = collections.Counter(row["bucket"] for row in rows)
     print("pretend-success candidates=%d real-risk=%d candidate=%d not-upstream=%d "
-          "semantic-constant=%d unverified=%d"
+          "own-type=%d semantic-constant=%d unverified=%d"
           % (len(rows), counts["REAL-RISK"], counts["CANDIDATE"], counts["NOT-UPSTREAM"],
-             counts["SEMANTIC-CONSTANT"], counts["UNVERIFIED"]))
+             counts["OWN-TYPE"], counts["SEMANTIC-CONSTANT"], counts["UNVERIFIED"]))
+    reasons = collections.Counter(row["upstream.match"] for row in rows
+                                  if row["bucket"] in ("UNVERIFIED", "OWN-TYPE"))
+    if reasons:
+        print("unresolved by reason: " + ", ".join("%s=%d" % kv for kv in sorted(reasons.items())))
     if meta["upstream.missing"]:
         print("upstream jars absent: " + ", ".join(meta["upstream.missing"]))
     for unused in meta["unused_marks"]:
