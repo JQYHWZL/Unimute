@@ -2,12 +2,12 @@
 # generated from tree unknown (main unknown): a conclusion without these two shas cannot be re-evaluated
 # the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline the gate names out loud
 # update this file in the same commit that changes the table
-missing.total=927
+missing.total=926
 missing.open=433
-extra.total=133
-extra.open=49
+extra.total=132
+extra.open=48
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
 # owner.missing.total.<thread> counts every missing row of that owner, open only the fill ones
-owner.missing.total.unassigned=927
+owner.missing.total.unassigned=926
 owner.missing.open.unassigned=433
