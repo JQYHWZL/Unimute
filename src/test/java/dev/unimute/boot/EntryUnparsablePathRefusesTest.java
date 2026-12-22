@@ -10,7 +10,6 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Locale;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,12 +32,17 @@ import org.junit.jupiter.api.Test;
  */
 class EntryUnparsablePathRefusesTest {
 
-    private static final boolean WINDOWS =
-            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+    /**
+     * 跨平台都非法的路径：POSIX 只禁 NUL，Windows 禁的是 {@code < > : " | ? *} 里的字符。
+     * 想同时命中两边的「非法路径字符」这一档，只有 NUL 一个选择——所以这条用例不再按平台跳过，
+     * 而是先断言这个输入在当前平台真的会抛（抛不出来就是夹具坏了，硬失败，不是「这次没验」）。
+     */
+    private static final String ILLEGAL_PATH = "a\u0000b";
 
     @Test
     void anIllegalPathIsARefusalWithItsOriginalText() {
-        Assumptions.assumeTrue(WINDOWS, "只有 Windows 有「非法路径字符」这一档");
+        assertThrows(java.nio.file.InvalidPathException.class, () -> java.nio.file.Path.of(ILLEGAL_PATH),
+                "夹具坏了：这个输入在本平台没有触发非法路径，用例就没在验那一档");
 
         PrintStream original = System.out;
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
@@ -46,14 +50,14 @@ class EntryUnparsablePathRefusesTest {
         try {
             System.setOut(new PrintStream(buffer, true, StandardCharsets.UTF_8));
             refusal = assertThrows(BootRefusal.class,
-                    () -> UnimuteEntry.gameDirectoryOf(new String[] {"--gameDir", "a<b"}),
+                    () -> UnimuteEntry.gameDirectoryOf(new String[] {"--gameDir", ILLEGAL_PATH}),
                     "非法路径必须是一条拒绝：既不是「没给」，也不是一个悄悄返回的值");
         } finally {
             System.setOut(original);
         }
 
         assertEquals(BootCode.USAGE, refusal.code(), "非法路径走参数错那一档的码");
-        assertTrue(refusal.detail().contains("a<b"),
+        assertTrue(refusal.detail().contains(ILLEGAL_PATH),
                 "原文要原样留着，拒绝时贴给人看：" + refusal.detail());
         assertEquals("", buffer.toString(StandardCharsets.UTF_8),
                 "判据点打印了东西：判决行与退出码只有一个产出口（refuse），判据点只给码与证据。实际输出：" + buffer);
