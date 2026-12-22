@@ -188,25 +188,16 @@ public final class ForgePatchMembers implements StaticMemberPatch {
      * 「名字 + 描述符」找到，字段还要与来源类逐位相同，方法若声明为 REPLACE 还要逐条指令相同。
      * 有一条指不出来就是 {@code false}——那时跳过仍是缺失，照旧带码抛。
      */
-    static boolean alreadyCarries(String internalName, byte[] bytes, java.util.function.Function<String, byte[]> donors,
-            Set<String> demandedMemberKeys) {
-        boolean matched = false;
-        for (ForgeVanillaPatchTable.Entry entry : ForgeVanillaPatchTable.entries(demandedMemberKeys)) {
-            if (!entry.targetClass().equals(internalName)) {
-                continue;
-            }
-            matched = true;
-            byte[] donorBytes = donors.apply(entry.donorClass());
-            if (donorBytes == null) {
-                return false;
-            }
-            if (!ClassPatchAppender.alreadyCarries(bytes, donorBytes, entry.donorClass(),
-                    entry.targetClass(), entry.members())) {
-                return false;
-            }
-        }
-        // 一行都没匹配上 = 目标集与表不一致（上面那种「表里没有这一行」的形态）：不许当成已落。
-        return matched;
+    static boolean alreadyCarries(String internalName, byte[] bytes,
+            java.util.function.Function<String, byte[]> donors, Set<String> demandedMemberKeys) {
+        List<ForgeVanillaPatchTable.Entry> rows = ForgeVanillaPatchTable.entries(demandedMemberKeys).stream()
+                .filter(entry -> entry.targetClass().equals(internalName))
+                .toList();
+        return !rows.isEmpty() && rows.stream().allMatch(entry -> Optional
+                .ofNullable(donors.apply(entry.donorClass()))
+                .map(donorBytes -> ClassPatchAppender.alreadyCarries(bytes, donorBytes,
+                        entry.donorClass(), entry.targetClass(), entry.members()))
+                .orElse(false));
     }
 
     @Override

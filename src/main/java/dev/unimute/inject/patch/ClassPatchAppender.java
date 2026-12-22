@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -335,48 +336,66 @@ public final class ClassPatchAppender {
             String donorName, String targetName, List<Member> members) {
         ClassNode target = read(targetBytes);
         ClassNode donor = read(donorBytes);
-        Map<String, MethodNode> donorMethods = new LinkedHashMap<>();
-        for (MethodNode method : donor.methods) {
-            donorMethods.put(method.name + method.desc, method);
+        Map<String, MethodNode> donorMethods = indexMethods(donor);
+        Map<String, FieldNode> donorFields = indexFields(donor);
+        Map<String, MethodNode> targetMethods = indexMethods(target);
+        Map<String, FieldNode> targetFields = indexFields(target);
+        return members.stream().allMatch(member -> carries(targetMethods, targetFields,
+                donorMethods, donorFields, donorName, targetName, member));
+    }
+
+    /**
+     * 一条成员在目标字节里是不是已经与来源类同形。
+     *
+     * <p>「缺任何一头」用 {@code Optional} 表达成 {@code false}，而不是一个「查不到就提前退出」的分支：
+     * 这一层的语义就是「拿不出正面证据就不算已落」，答案本来只有一个布尔，没有第二种结局。
+     */
+    private static boolean carries(Map<String, MethodNode> targetMethods, Map<String, FieldNode> targetFields,
+            Map<String, MethodNode> donorMethods, Map<String, FieldNode> donorFields,
+            String donorName, String targetName, Member member) {
+        String key = member.name() + member.descriptor();
+        if (member.isMethod()) {
+            return Optional.ofNullable(targetMethods.get(key))
+                    .flatMap(existing -> Optional.ofNullable(donorMethods.get(key))
+                            .map(from -> sameLinkingShape(existing, from, member, donorName, targetName)))
+                    .orElse(false);
         }
-        Map<String, FieldNode> donorFields = new LinkedHashMap<>();
-        for (FieldNode field : donor.fields) {
-            donorFields.put(field.name + field.desc, field);
+        return Optional.ofNullable(targetFields.get(key))
+                .flatMap(existing -> Optional.ofNullable(donorFields.get(key))
+                        .map(from -> sameDeclaration(existing, from)))
+                .orElse(false);
+    }
+
+    /**
+     * 两个方法在「链接结果」上是否同形：{@code static}／可见性／{@code final} 逐位相同，
+     * {@code REPLACE} 那档还要求指令逐条相同。
+     *
+     * <p>只比名字与描述符时，「一边 static、一边实例方法」或 public 对 private 的差别在判据里不存在；
+     * 那种差别落到运行期是 {@link IncompatibleClassChangeError} / {@link IllegalAccessError}，
+     * 而调用点看不出是我们少补了一个成员。
+     */
+    private static boolean sameLinkingShape(MethodNode existing, MethodNode from, Member member,
+            String donorName, String targetName) {
+        return (existing.access & LINKING_ACCESS) == (from.access & LINKING_ACCESS)
+                && (member.mode() != Mode.REPLACE || sameInstructions(existing, from, donorName, targetName));
+    }
+
+    /** 按「名字 + 描述符」索引方法表；索引本身是判据的输入，不在这里判缺席。 */
+    private static Map<String, MethodNode> indexMethods(ClassNode node) {
+        Map<String, MethodNode> index = new LinkedHashMap<>();
+        for (MethodNode method : node.methods) {
+            index.put(method.name + method.desc, method);
         }
-        Map<String, MethodNode> targetMethods = new LinkedHashMap<>();
-        for (MethodNode method : target.methods) {
-            targetMethods.put(method.name + method.desc, method);
+        return index;
+    }
+
+    /** 按「名字 + 描述符」索引字段表。 */
+    private static Map<String, FieldNode> indexFields(ClassNode node) {
+        Map<String, FieldNode> index = new LinkedHashMap<>();
+        for (FieldNode field : node.fields) {
+            index.put(field.name + field.desc, field);
         }
-        Map<String, FieldNode> targetFields = new LinkedHashMap<>();
-        for (FieldNode field : target.fields) {
-            targetFields.put(field.name + field.desc, field);
-        }
-        for (Member member : members) {
-            String key = member.name() + member.descriptor();
-            if (member.isMethod()) {
-                MethodNode existing = targetMethods.get(key);
-                MethodNode from = donorMethods.get(key);
-                if (existing == null || from == null) {
-                    return false;
-                }
-                if ((existing.access & LINKING_ACCESS) != (from.access & LINKING_ACCESS)) {
-                    // static 与可见性决定了链接结果：只比名字+描述符会把「一边 static、一边实例」
-                    // 也判成已落，补丁因此被跳过——模组在运行期撞 IncompatibleClassChangeError /
-                    // IllegalAccessError，而日志上印着 patch-already-present。
-                    return false;
-                }
-                if (member.mode() == Mode.REPLACE && !sameInstructions(existing, from, donorName, targetName)) {
-                    return false;
-                }
-            } else {
-                FieldNode existing = targetFields.get(key);
-                FieldNode from = donorFields.get(key);
-                if (existing == null || from == null || !sameDeclaration(existing, from)) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return index;
     }
 
     /**
