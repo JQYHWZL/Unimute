@@ -4770,5 +4770,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
     "removed" : [ ],
     "reason" : "集成：新增 3 项（src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java、src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java、src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java）、变更 1 项（contracts/test-ratchet.json）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
+  }, {
+    "seq" : 430,
+    "version" : "1.2.457",
+    "manifestSha256" : "4e1aa1dc89cce2748819fcba75511d57957c18eafccfdf43896446f59caa6ea7",
+    "anchorSha256" : "f1d5bc3db875bb7733468b2b485ded7a81cd663e10d47126b63e42eaa8311310",
+    "previousEntrySha256" : "4dc49e606e87aed91e58d1d9ed2fd4b70cdd8b41102aeb5ef1aa9b43d8998a36",
+    "commit" : "38ad3c6dbe5ac25a73cdde0d439ec025dddcb080",
+    "parentCommit" : "9785f9291f5e8ad0d52e7a9301b1ba414e180076",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java" ],
+    "removed" : [ ],
+    "reason" : "集成：新增 0 项、变更 2 项（contracts/test-ratchet.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
   } ]
 }
