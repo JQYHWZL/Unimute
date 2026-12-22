@@ -134,11 +134,21 @@ group_ns() { # $1 dir
 # 判决行的判据（与 docs/loader-cli-contract.md §3.1 同一套行首 token）：只认这几种。
 # **没有判决行 = 没跑起来**，不进拒绝、也不进通过——真实教训是验收脚本 classpath 写错时，
 # 13 件全部 exit=1 且零 refusal 行，那个分布与「全部被拒」一模一样。
-verdict_of() { # $1 stdout 文件 → pass|refused|crashed|none
-  local file=$1
-  if grep -aqE 'Exception in thread "main"' "$file"; then printf 'crashed'; return; fi
-  if grep -aqE '^PASS ' "$file"; then printf 'pass'; return; fi
-  if grep -aqE '^REFUSED|^refusal |UNIMUTE_LAUNCH_REFUSED code=|^gap ' "$file"; then printf 'refused'; return; fi
+# $1 stdout 文件，$2 stderr 文件，$3 退出码 -> pass|refused|crashed|none
+#
+# **崩溃先判，且要看 stderr**：加载器的崩溃行（`ERROR 加载器自身崩溃 …`，带 `[INTERNAL_DEFECT]`、
+# 制品名与首三帧）是打给 stderr 的，只看 stdout 会把 rc=3 的一件读成「没跑起来」——实测在
+# architectury-9.2.14-fabric 上就是这样：rc=3、stderr 有 INTERNAL_DEFECT、runs.tsv 却写 did_not_run。
+# 「没跑起来」（什么都没发生）与「崩了」（有异常首帧）必须分开：前者不进任何统计，后者是一条崩溃。
+verdict_of() {
+  local out=$1 err=$2 rc=$3
+  if [ "$rc" = 3 ] \
+      || grep -aqE 'Exception in thread "main"' "$out" "$err" \
+      || grep -aq '加载器自身崩溃' "$err"; then
+    printf 'crashed'; return
+  fi
+  if grep -aqE '^PASS ' "$out"; then printf 'pass'; return; fi
+  if grep -aqE '^REFUSED|^refusal |UNIMUTE_LAUNCH_REFUSED code=|^gap ' "$out"; then printf 'refused'; return; fi
   printf 'none'
 }
 
@@ -168,7 +178,7 @@ run_set() { # $1 label, $2 stage dir, $3 ns
       "$HOST_NT" "${args[@]}" ) > "$OUT/logs/$label.stdout" 2> "$OUT/logs/$label.stderr"
   rc=$?
   seconds=$(( $(date +%s) - started ))
-  verdict=$(verdict_of "$OUT/logs/$label.stdout")
+  verdict=$(verdict_of "$OUT/logs/$label.stdout" "$OUT/logs/$label.stderr" "$rc")
   if [ "$verdict" = none ]; then
     # 有 stderr 就说清楚它说了什么；没有就说没有——两种都只说明「没跑起来」。
     echo "NO_VERDICT_LINE label=$label rc=$rc（stdout 里没有 PASS/REFUSED/refusal 判决行 = 没跑起来，不进拒绝也不进通过）" \
