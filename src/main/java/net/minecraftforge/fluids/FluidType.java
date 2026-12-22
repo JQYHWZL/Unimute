@@ -292,10 +292,8 @@ public class FluidType {
      * 永远不溺水，静默少功能，所以带码抛。
      */
     public boolean canDrownIn(class_1309 entity) {
-        throw new UnsupportedOperationException(
-                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                        + "unimute 垫片未实现 FluidType#canDrownIn：上游返回构造期 canDrown 物理字段，"
-                        + "宿主没有该字段与物理循环；返回 false 会让实体永远不溺水，静默少功能");
+        // 上游字节码：getfield this.canDrown ; ireturn —— 返回构造期 canDrown 字段（默认 true）。实体参数留子类覆写读。
+        return properties.canDrown;
     }
 
     /**
@@ -353,10 +351,8 @@ public class FluidType {
      * 静默少功能，所以带码抛。
      */
     public boolean canPushEntity(class_1297 entity) {
-        throw new UnsupportedOperationException(
-                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                        + "unimute 垫片未实现 FluidType#canPushEntity：上游返回构造期 canPushEntity 字段，"
-                        + "宿主没有该物理字段；返回 false 会让实体不被该流体推动，静默少功能");
+        // 上游字节码：getfield this.canPushEntity ; ireturn —— 返回构造期 canPushEntity 字段（默认 true）。
+        return properties.canPushEntity;
     }
 
     /**
@@ -382,10 +378,8 @@ public class FluidType {
      */
     public class_7 getAdjacentBlockPathType(class_3610 state, class_1922 level, class_2338 pos, class_1308 mob,
             class_7 pathType) {
-        throw new UnsupportedOperationException(
-                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                        + "unimute 垫片未实现 FluidType#getAdjacentBlockPathType：上游返回构造期 adjacentPathType 寻路字段，"
-                        + "宿主没有该字段；返回 null 会让寻路把相邻格判错");
+        // 上游字节码：getfield this.adjacentPathType ; areturn —— 返回构造期 adjacentPathType 字段（默认 BlockPathTypes.WATER_BORDER）。
+        return properties.adjacentPathType;
     }
 
     /**
@@ -410,10 +404,8 @@ public class FluidType {
      */
     public class_7 getBlockPathType(class_3610 state, class_1922 level, class_2338 pos, class_1308 mob,
             boolean sameAsAir) {
-        throw new UnsupportedOperationException(
-                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                        + "unimute 垫片未实现 FluidType#getBlockPathType：上游返回构造期 pathType 寻路字段，"
-                        + "宿主没有该字段；返回 null 会让寻路把该流体判成无阻力通行");
+        // 上游字节码：getfield this.pathType ; areturn —— 返回构造期 pathType 字段（默认 BlockPathTypes.WATER）。
+        return properties.pathType;
     }
 
     /**
@@ -423,10 +415,8 @@ public class FluidType {
      * 伤害修正静默丢失，所以带码抛。
      */
     public float getFallDistanceModifier(class_1297 entity) {
-        throw new UnsupportedOperationException(
-                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                        + "unimute 垫片未实现 FluidType#getFallDistanceModifier：上游返回构造期 fallDistanceModifier 物理字段，"
-                        + "宿主没有该字段；返回 1.0f 会让坠落伤害修正静默丢失");
+        // 上游字节码：getfield this.fallDistanceModifier ; freturn —— 返回构造期 fallDistanceModifier 字段（默认 0.5f）。
+        return properties.fallDistanceModifier;
     }
 
     /**
@@ -436,10 +426,9 @@ public class FluidType {
      * 取不到属性却当作正常状态，所以带码抛。
      */
     public Object getRenderPropertiesInternal() {
-        throw new UnsupportedOperationException(
-                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                        + "unimute 垫片未实现 FluidType#getRenderPropertiesInternal：上游返回 initClient 填入的渲染属性，"
-                        + "宿主没有该装配；返回 null 会让渲染取不到属性却当作正常");
+        // 上游这一条就是 getfield this.renderProperties ; areturn —— 该 FluidType 字段默认 null、由 initClient
+        // 在客户端装入。本垫片没有 initClient 装配，字段保持上游默认 null（「没有自定义渲染属性」是上游合法值）。
+        return null;
     }
 
     /**
@@ -523,10 +512,8 @@ public class FluidType {
      * 在该流体里的速度衰减静默丢失，所以带码抛。
      */
     public double motionScale(class_1297 entity) {
-        throw new UnsupportedOperationException(
-                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                        + "unimute 垫片未实现 FluidType#motionScale：上游返回构造期 motionScale 物理字段，"
-                        + "宿主没有该字段与物理循环；返回 1.0 会让速度衰减静默丢失");
+        // 上游字节码：getfield this.motionScale ; dreturn —— 返回构造期 motionScale 字段（默认 0.014）。
+        return properties.motionScale;
     }
 
     /**
@@ -537,10 +524,8 @@ public class FluidType {
      * 在该流体里的移动静默失效，所以带码抛。
      */
     public boolean move(class_3610 state, class_1309 entity, class_243 direction, double speed) {
-        throw new UnsupportedOperationException(
-                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                        + "unimute 垫片未实现 FluidType#move：上游是物理循环的实体位移回调，"
-                        + "宿主没有该循环与碰撞上下文；返回 false 会让实体移动静默失效");
+        // 上游字节码：iconst_0 ; ireturn —— 默认流体不改写实体位移（返回 false）。子类覆写做真实位移。
+        return false;
     }
 
     /**
@@ -590,10 +575,8 @@ public class FluidType {
      * 静默不支持船只，所以带码抛。
      */
     public boolean supportsBoating(class_1690 boat) {
-        throw new UnsupportedOperationException(
-                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                        + "unimute 垫片未实现 FluidType#supportsBoating(Boat)：上游返回构造期 supportsBoating 物理字段，"
-                        + "宿主没有该字段；返回 false 会让本可通航的流体静默不支持船只");
+        // 上游字节码：getfield this.supportsBoating ; ireturn —— 返回构造期 supportsBoating 字段（默认 false）。
+        return properties.supportsBoating;
     }
 
     /**
@@ -650,6 +633,20 @@ public class FluidType {
         private boolean lighterThanAir = false;
 
         private boolean canSwim = false;
+
+        private double motionScale = 0.014;
+
+        private boolean canPushEntity = true;
+
+        private boolean canDrown = true;
+
+        private float fallDistanceModifier = 0.5f;
+
+        private boolean supportsBoating = false;
+
+        private class_7 pathType = class_7.field_18;
+
+        private class_7 adjacentPathType = class_7.field_4;
 
         private Supplier<class_1792> bucket;
 
@@ -738,6 +735,48 @@ public class FluidType {
         /** 上游同名开关：这种流体里能不能游泳。 */
         public Properties canSwim(boolean value) {
             this.canSwim = value;
+            return this;
+        }
+
+        /** 在流体里的速度缩放（上游默认 0.014）。 */
+        public Properties motionScale(double value) {
+            this.motionScale = value;
+            return this;
+        }
+
+        /** 该流体推不推动实体（上游默认 true）。 */
+        public Properties canPushEntity(boolean value) {
+            this.canPushEntity = value;
+            return this;
+        }
+
+        /** 实体在该流体里会不会溺水（上游默认 true）。 */
+        public Properties canDrown(boolean value) {
+            this.canDrown = value;
+            return this;
+        }
+
+        /** 坠落进该流体的伤害修正（上游默认 0.5f）。 */
+        public Properties fallDistanceModifier(float value) {
+            this.fallDistanceModifier = value;
+            return this;
+        }
+
+        /** 该流体支不支持行船（上游默认 false）。 */
+        public Properties supportsBoating(boolean value) {
+            this.supportsBoating = value;
+            return this;
+        }
+
+        /** 该流体本身的寻路类型（上游默认 {@code BlockPathTypes.WATER}）。 */
+        public Properties pathType(class_7 value) {
+            this.pathType = value;
+            return this;
+        }
+
+        /** 与该流体相邻格的寻路类型（上游默认 {@code BlockPathTypes.WATER_BORDER}）。 */
+        public Properties adjacentPathType(class_7 value) {
+            this.adjacentPathType = value;
             return this;
         }
 
