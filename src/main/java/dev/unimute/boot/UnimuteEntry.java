@@ -652,7 +652,10 @@ public final class UnimuteEntry {
             progress.succeeded();
             return 0;
         } catch (HostLauncher.LaunchRefused refused) {
-            return refuse(Optional.of(gameDirectory), kindOf(refused.code()), refused.code(), String.valueOf(refused.getMessage()),
+            // 归属从异常对象上读：这是抛出处拿着证据给的，不按码名重算。
+            return refuse(Optional.of(gameDirectory), kindOf(refused.code()), refused.code(),
+                    Optional.of(HostLauncher.LaunchRefused.subjectOf(refused.kind())),
+                    String.valueOf(refused.getMessage()),
                     Optional.ofNullable(refused.getCause()).orElse(refused), Optional.of(progress));
         } catch (IOException unreadable) {
             return refuse(Optional.of(gameDirectory), BootFailure.Kind.REFUSED, BootCode.LIBRARY_JAR_UNUSABLE.text(),
@@ -730,9 +733,25 @@ public final class UnimuteEntry {
      * <p>崩溃不打 {@code REFUSED}：崩溃不是拒绝，契约 §2 给崩溃的是 {@code UNIMUTE_CRASH} 与栈。
      */
     static void printVerdict(PrintStream out, BootFailure.Kind kind, String code, String detail) {
+        printVerdict(out, kind, code, Optional.empty(), detail);
+    }
+
+    /**
+     * 判决行：{@code subject=} 那一格**优先用抛出处给的归属**。
+     *
+     * <p>接缝抛 {@code LaunchRefused} 时，归属（加载器装配 / 单件制品 / 两件撞车 / 安装环境）是
+     * <b>抛出点拿着证据给的</b>（例如 AT 冲突记 {@code MOD_CONFLICT}、模组 id 重名记 {@code MOD_DEFECT}）。
+     * 入口此前只拿码串去问 {@code BootJudgement.subjectOf}，那张表只认 {@code GAME_MAIN_THREW} 与崩溃码、
+     * 其余一律 {@code host-loader}——于是「两件模组撞车」在判决行上被描述成「加载器坏了」，
+     * 玩家看不到是哪两件。有归属就给归属，没有才按码名算。
+     */
+    static void printVerdict(PrintStream out, BootFailure.Kind kind, String code, Optional<String> subject,
+                             String detail) {
         String evidence = detail == null || detail.isBlank() ? "(这一条没有携带明细，需要复查产出点)" : detail;
         if (kind == BootFailure.Kind.REFUSED) {
-            BootJudgement.print(out, BootJudgement.OWNER, code, BootJudgement.subjectOf(code), evidence);
+            // 有归属用归属；没有才回落到码名。两档都只产出一行，不出现「两处各算一次」。
+            String line = subject.orElseGet(() -> BootJudgement.subjectOf(code));
+            BootJudgement.print(out, BootJudgement.OWNER, code, line, evidence);
         }
         out.println("UNIMUTE_LAUNCH_REFUSED code=" + code + " detail=" + evidence);
         out.flush();
@@ -755,13 +774,25 @@ public final class UnimuteEntry {
      */
     private static int refuse(Optional<Path> gameDirectory, BootFailure.Kind kind, String code, String detail,
                             Throwable original, Optional<BootProgress> progress) {
+        return refuse(gameDirectory, kind, code, Optional.empty(), detail, original, progress);
+    }
+
+    /**
+     * 同一收尾，但带着**抛出处给的归属**（{@link #printVerdict(PrintStream, BootFailure.Kind, String, Optional, String)}）。
+     *
+     * <p>只有「异常对象就在手里」的那一路会用它——接缝的 {@code LaunchRefused}。其余码没有归属可给，
+     * 走六参那一版、按码名算。
+     */
+    private static int refuse(Optional<Path> gameDirectory, BootFailure.Kind kind, String code,
+                              Optional<String> subject, String detail,
+                              Throwable original, Optional<BootProgress> progress) {
         int exit = verdictExit(kind, code);
         if (exit == BootMain.EXIT_USAGE) {
             System.err.println(code + ": " + detail);
             System.err.flush();
             return exit;
         }
-        printVerdict(System.out, kind, code, detail);
+        printVerdict(System.out, kind, code, subject, detail);
         // 结论已定：先把看门狗收了，再去做「等人读完」这件事。
         // 收了之后剩下的等待是给人看的（失败页上屏、玩家点关闭），不是启动卡住——两者在日志里长得一样，
         // 所以必须在这里把那条线划出来，而不是让它自己 20 秒后再落一行 stage-timeout。
