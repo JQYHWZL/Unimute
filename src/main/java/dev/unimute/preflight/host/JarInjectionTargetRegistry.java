@@ -652,7 +652,6 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <p>归因要的是这一格，不是 {@link #classCoverage}：后者答的是「宿主那份索引完不完整」，
      * 而「目标是另一个制品的内部类」既不是宿主缺，也不是模组写错——两句话压成一句，就会出一条指向我们自己的假债。
      */
-    @Override
     public HostClassBoundary.Origin targetOrigin(String className) {
         Objects.requireNonNull(className, "目标类名不得为空");
         return HostClassBoundary.originOf(index, artifactIndex, className);

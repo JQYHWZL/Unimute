@@ -2090,13 +2090,7 @@ public final class HostLauncher {
             long gaps = artifact.details().stream()
                     .filter(detail -> detail.kind() == LoadReport.Kind.GAP)
                     .count();
-            // `soft_probe=` 与 `gaps=` 并列但互不折算：探测不是债，把它并进 gaps 会把一件只是
-            // 探了一下外部模组的制品算成「部分生效」。
-            long softProbes = artifact.details().stream()
-                    .filter(detail -> detail.status() == LoadReport.StepStatus.SOFT_PROBE)
-                    .count();
             out.accept("artifact-summary mod=" + artifact.name() + " gaps=" + gaps
-                    + " soft_probe=" + softProbes
                     + " verdict=" + artifact.verdict());
         }
         List<String> lines = report.abandonedLines();

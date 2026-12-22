@@ -3451,8 +3451,6 @@ public final class LoaderMain {
             out.println("mod " + modId + (clean ? "" : " [加载器能力缺口]")
                     + " registeredMixins=" + reconciliation.declarations()
                     + " carriedMixins=" + reconciliation.carried() + " gaps=" + reconciliation.gaps()
-                    // 软依赖探测与 gaps 并列但互不折算：它不是债，也不是通过，是「模组只是探了一下」。
-                    + " soft_probe=" + planned.plan().softProbesFor(List.of(modId))
                     + (clean ? "" : " (加载器能力缺口：缺口未承载，按 REFUSED 计入通过率分母，不进分子)"));
         }
         out.println("modIds: " + String.join(", ", planned.modIds()));
@@ -3467,13 +3465,6 @@ public final class LoaderMain {
                         + " declaredAt=" + claim.origin().path() + " " + claim.origin().pointer());
             }
         }
-        // 软依赖探测逐条一行（`grep SOFT_PROBE` 捞得到全部），再接一行汇总。
-        // 它们**不进**下面 `conditionalSkipLine` 那一节，也不进启动摘要「本次放弃了什么」：
-        // 探不到一个没装的模组，我们并没有放弃任何东西。
-        for (String probeLine : planned.plan().softProbeLines()) {
-            out.println(probeLine);
-        }
-        out.println(planned.plan().softProbeSummaryLine());
         for (MixinPreflight.OptionalMixinInapplicable skipped : planned.plan().optionalInapplicable()) {
             out.println("skippedOptional mixin=" + skipped.mixinClass() + " target=" + skipped.target()
                     + " declaredBy=" + skipped.declaredBy() + " origin=" + skipped.origin().path() + " "

@@ -242,15 +242,6 @@ public record LoadReport(
          * 与「没有观察到不等于生效」正好相反。它也不是负例：随包装载本身不是缺口。
          */
         CARRIED,
-        /**
-         * 软依赖探测（UNIM-385）：模组只是问「某个外部东西在不在」，而它自己声明了可以不在。
-         *
-         * <p>既不是正例也不是负例：{@code @Pseudo} 指向没装的模组、{@code require=0} 零匹配被上游容许，
-         * 这些情形<b>上游同样什么也不做</b>——我们没有放弃任何东西。把它算进 {@link #notEffective()}，
-         * 一件只是探了一下别的模组的制品会被判「部分生效」（= 我方债），而它一切正常。
-         * 「同一件制品里确实少了一处功能」那一档仍走 {@link #SKIPPED}。
-         */
-        SOFT_PROBE,
         UNKNOWN;
 
         public boolean positive() {
@@ -640,7 +631,6 @@ public record LoadReport(
             case SUPERSEDED -> "被后续步骤覆盖（本来做了，没留下效果）";
             case NOT_APPLICABLE -> "不适用（这件制品没有这一维）";
             case CARRIED -> "随包依赖（不单独占制品行）";
-            case SOFT_PROBE -> "软依赖探测（探不到，什么都没放弃）";
             case UNKNOWN -> "算不出来";
         };
     }

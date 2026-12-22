@@ -81,15 +81,10 @@ public final class InjectionDetails {
             case APPLIED -> LoadReport.StepStatus.APPLIED;
             case LOCATED -> LoadReport.StepStatus.LOCATED;
             case REFUSED -> LoadReport.StepStatus.REFUSED;
-            // require=0 的零匹配是上游容许的探测：台账那一行照留（可复核），判决里不算「放弃」。
-            // 判据是码，不是状态名：别的 SKIPPED（生成成员跳过等）仍是真放弃，照旧进摘要。
-            case SKIPPED -> LedgerCodes.AT_TARGET_ABSENT_IN_METHOD.equals(entry.code())
-                    ? LoadReport.StepStatus.SOFT_PROBE
-                    : LoadReport.StepStatus.SKIPPED;
+            case SKIPPED -> LoadReport.StepStatus.SKIPPED;
         };
         String code = entry.code().isEmpty() ? null : entry.code();
-        if ((status == LoadReport.StepStatus.SKIPPED || status == LoadReport.StepStatus.SOFT_PROBE)
-                && entry.detail().isBlank()) {
+        if (status == LoadReport.StepStatus.SKIPPED && entry.detail().isBlank()) {
             throw new IllegalStateException("台账里的跳过没有写理由：" + entry.targetClass() + "#"
                     + entry.targetMember() + " 由 " + entry.mixinClass() + " 声明；"
                     + "启动摘要会把它印成「有意跳过：由 … 声明」而没有一句为什么——"
