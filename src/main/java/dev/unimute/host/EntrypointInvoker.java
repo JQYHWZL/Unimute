@@ -145,13 +145,21 @@ public final class EntrypointInvoker {
         }
         Method found = lookup(loader, modId, entrypoint, declared);
         if (found == null) {
+            String detail = "入口点 " + entrypoint.slot() + " 声明的 " + entrypoint.className() + "#"
+                    + entrypoint.methodName() + entrypoint.descriptor()
+                    + " 在类及其父类/接口链里不存在；声明与制品字节码不一致"
+                    + "；诊断=这个 Class 上实际声明的方法 " + declaredMethods(declared)
+                    + "，super=" + (declared.getSuperclass() == null ? "null" : declared.getSuperclass().getName())
+                    + "，classLoader=" + declared.getClassLoader()
+                    + "，jar=" + loader.jar();
+            // 诊断行走 stderr：用例普遍用 System.setOut 收 stdout，这一行因此会被收走、拿不到——
+            // 而它正是「findMethod 为什么全空」的唯一现场。stderr 不被收，落进 JUnit 的 system-err。
+            System.err.println("entrypoint-method-absent " + detail);
             throw new ModClassLoader.HostFailureException(HostFailure.refuseModDefect(
                     modId,
                     HostFailure.ENTRYPOINT_METHOD_ABSENT,
                     "CLS-022",
-                    "入口点 " + entrypoint.slot() + " 声明的 " + entrypoint.className() + "#"
-                            + entrypoint.methodName() + entrypoint.descriptor()
-                            + " 在类及其父类/接口链里不存在；声明与制品字节码不一致",
+                    detail,
                     List.of(entrypoint.classEntry(), entrypoint.origin().pointer())));
         }
         Method method = found;
@@ -746,6 +754,22 @@ public final class EntrypointInvoker {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * 诊断用：这个类**自己声明**的方法（{@code 名字+描述符}，排序），用于 {@code METHOD_ABSENT} 的现场。
+     *
+     * <p>为什么要有它：{@code METHOD_ABSENT} 是兜底码，它只说明「按名字+描述符没找到」，说不出
+     * 「这个 Class 到底有没有方法、是不是装载到了另一份字节」。把实际的成员表贴进 detail，读的人一眼能判
+     * 「类装载错了」还是「声明写错了」——而此前这句话只能靠再加一次断点。
+     */
+    private static String declaredMethods(Class<?> type) {
+        List<String> each = new ArrayList<>();
+        for (Method method : type.getDeclaredMethods()) {
+            each.add(method.getName() + Type.getMethodDescriptor(method));
+        }
+        java.util.Collections.sort(each);
+        return each.toString();
     }
 
     private static Set<Class<?>> allInterfaces(Class<?> type) {
