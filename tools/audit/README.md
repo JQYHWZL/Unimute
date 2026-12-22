@@ -97,8 +97,10 @@ HIGH 桶是可对外引用的结论；LOW 桶是「值低但仍列出」，逐�
 
 按标识符出现形态分级，避免「名字出现在注释/字符串里」和「同名局部变量」两种假消费：
 
-- **强证据**——`Type.name` / `obj.name`（前面是 `.`）、`Type::name`（方法引用）、`name(`（调用）、
-  `case NAME:`（枚举常量作 case 标签）；
+- **强证据**——`Type.name` / `obj.name`（前面是 `.`）、`Type::name`（方法引用，含作为
+  `Supplier`/`BooleanSupplier`/`Predicate` 实参的裸方法引用）、`name(`（调用）、
+  `case NAME:`（枚举常量作 case 标签）；成员名以**字符串字面量**出现、且声明类型的名字也以字符串
+  出现在同一个「按名装载」文件里时，同样算强证据（`string-consumed`）；
 - **弱证据**——其余裸标识符，可能是同名局部变量或参数。
 
 分词器在计数前剥掉注释与字符串字面量，所以 javadoc 里的 `{@link Slice#hasUnrecognized()}`
@@ -178,6 +180,13 @@ HIGH 总数 (101) / 已分诊 (14，其中豁免 1) / 未定 (87) / 真缺陷 (1
   `obj.size` 读取的公开字段、本文件内裸名使用的常量——**一条都不许报**。
 
 断言按「文件 + 行 + 类别 + 严重度」精确比对，所以指错行也会让反证失败。`run.sh` 每次先跑它。
+
+> **2026-12-22 补记（教训）**：上面两条反方向样本（`只经方法引用消费`、`按字符串名装载`）此前**并不存在**，
+> 而 `Type::name` 这条强证据也从上线起就静默失效——分词器把 `::` 拆成两个 `:`，`prev == "::"` 永不成立。
+> 症状是「已接线」被判成「零消费」：`HealthMonitor#isBlocked`（`WatchdogHooks.java:82`）与
+> `LoadOutcomeModel#countsLineUnavailable`（`ModsScreen.java:1059`）两条都因此进了 HIGH。
+> 现在这两条都是 `selfcheck.py` 里的正反样本（`fx9/MethodRefHost`、`fx9/ReflectiveHost`），
+> 把分词器改回去会立刻红。**规则与样本必须同批落地**，只写规则不写样本等于没有规则。
 
 ## 形态进度
 
