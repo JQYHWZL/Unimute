@@ -92,7 +92,11 @@ class FmlSurfaceBatch2Test {
     @Test
     void modFileInfoCarriesTheSixMembersAsDefaultMethods() throws Exception {
         Class<?> type = net.minecraftforge.forgespi.language.IModFileInfo.class;
-        assertEquals(java.util.Optional.class, type.getMethod("getConfig").getReturnType());
+        // 上游擦除后返回类型就是 IConfigurable（不是 Optional）：forgespi 7.0.1 的成员表原样
+        // `getConfig()Lnet/minecraftforge/forgespi/language/IConfigurable;`，
+        // 1.20.1-47.4.28 的 version json 也钉的就是 forgespi 7.0.1。
+        assertEquals(net.minecraftforge.forgespi.language.IConfigurable.class,
+                type.getMethod("getConfig").getReturnType());
         assertTrue(type.getMethod("getConfig").isDefault(), "承载不了的成员必须是 default（否则所有实现类都要改）");
         assertEquals(java.util.Map.class, type.getMethod("getFileProperties").getReturnType());
         assertEquals(String.class, type.getMethod("moduleName").getReturnType());
