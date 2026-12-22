@@ -66,8 +66,47 @@ class ExtrasConstantElementTest {
         InjectionEngine.LedgerEntry row = only(outcome);
 
         assertEquals(InjectionEngine.Status.APPLIED, row.status(), row.describe());
-        assertTrue(row.site().contains("1 处"), row.describe());
+        assertTrue(row.site().startsWith("1 处"), row.describe());
         assertEquals(105, runCall(outcome, mixin), "常量 5 被包成 Operation.call() → 5 + 100 = 105");
+    }
+
+    @Test
+    void everyConstantEntryBecomesItsOwnInjectionPointInsteadOfOnlyTheFirst() throws Exception {
+        byte[] host = ExtrasFixture.hostWithConstructor(HOST)
+                .method("pick", "()I", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, body -> {
+                    body.visitInsn(Opcodes.ICONST_5);
+                    body.visitInsn(Opcodes.ICONST_3);
+                    body.visitInsn(Opcodes.IADD);
+                    body.visitInsn(Opcodes.IRETURN);
+                })
+                .build();
+        byte[] mixin = ExtrasFixture.mixin(MIXIN)
+                .target(HOST)
+                .handler("timesTen", HANDLER, ExtrasFixture.WRAP_OPERATION,
+                        annotation -> annotation.strings("method", "pick()I")
+                                .constants(new String[] {"intValue=5"}, new String[] {"intValue=3"}),
+                        body -> {
+                            body.visitVarInsn(Opcodes.ALOAD, 0);
+                            body.visitInsn(Opcodes.ICONST_0);
+                            body.visitTypeInsn(Opcodes.ANEWARRAY, "java/lang/Object");
+                            body.visitMethodInsn(Opcodes.INVOKEINTERFACE, ExtrasFixture.OPERATION, "call",
+                                    "([Ljava/lang/Object;)Ljava/lang/Object;", true);
+                            body.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/Integer");
+                            body.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Integer", "intValue", "()I",
+                                    false);
+                            body.visitIntInsn(Opcodes.BIPUSH, 10);
+                            body.visitInsn(Opcodes.IMUL);
+                            body.visitInsn(Opcodes.IRETURN);
+                        })
+                .build();
+
+        InjectionEngine.Outcome outcome = install(host, mixin);
+        InjectionEngine.LedgerEntry row = only(outcome);
+
+        assertEquals(InjectionEngine.Status.APPLIED, row.status(), row.describe());
+        assertTrue(row.site().startsWith("2 处"),
+                "两份 @Constant 各是一个注入点；只取第一份会把第二条静默丢掉：" + row.site());
+        assertEquals(80, runStatic(outcome, mixin, "pick"), "5*10 + 3*10 = 80；只取第一份会得到 53");
     }
 
     @Test
@@ -121,12 +160,16 @@ class ExtrasConstantElementTest {
     }
 
     private static int runCall(InjectionEngine.Outcome outcome, byte[] mixin) throws Exception {
+        return runStatic(outcome, mixin, "call");
+    }
+
+    private static int runStatic(InjectionEngine.Outcome outcome, byte[] mixin, String method) throws Exception {
         Map<String, byte[]> classes = new TreeMap<>();
         classes.put(HOST, outcome.transformedClasses().get(HOST));
         classes.put(MIXIN.replace('.', '/'), mixin);
         classes.put(ExtrasFixture.OPERATION, ExtrasFixture.operationInterface());
         classes.put(ExtrasFixture.OPERATION_RUNTIME, ExtrasFixture.operationRuntime());
         Class<?> host = Class.forName(HOST.replace('/', '.'), true, ExtrasFixture.loaderOf(classes));
-        return (int) host.getMethod("call").invoke(null);
+        return (int) host.getMethod(method).invoke(null);
     }
 }

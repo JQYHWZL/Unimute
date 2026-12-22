@@ -14,8 +14,12 @@ import org.objectweb.asm.tree.LdcInsnNode;
  * <p>为什么要单独一个类：{@code @At("CONSTANT")} 的落点筛选（{@code ExtrasLocator}）与改写（
  * {@code ExtrasTransform}）都要读同一件事，而 {@code @WrapOperation(constant = @Constant(…))} 也要它。
  * 判据写两份，将来会在 {@code nullValue} / 类字面量这些边角上分叉——分叉的症状是一条注入「定位到了但
- * 改写时判成没有值」。取值口径本身只有一份实现：{@link ConstantValue#of}（与 {@code @ModifyConstant}
- * 共用），本类只补「值 → JVM 类型」这一步。
+ * 改写时判成没有值」。
+ *
+ * <p>取值口径用 {@link ConstantValue#of}（本包内两处消费点共用它），本类只补「值 → JVM 类型」这一步。
+ * <b>它不等于「全仓只有一份」</b>：{@code @ModifyConstant} 那一族在
+ * {@code inject/constant/ConstantTransform} 里另有一套取值实现（连 {@code TypeInsnNode} 都算常量），
+ * 与本类并不相同；两份尚未合并，读的人不要按「同一份」去推。
  */
 final class ExtrasConstantPoint {
 

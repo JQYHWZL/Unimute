@@ -42,7 +42,6 @@ import java.util.TreeSet;
 public final class ArgInjectionParser {
 
     private static final String MODIFY_ARG_DESCRIPTOR = dev.unimute.upstream.MixinAnnotations.MODIFY_ARG;
-    private static final String MODIFY_ARGS_DESCRIPTOR = dev.unimute.upstream.MixinAnnotations.MODIFY_ARGS;
     private static final String MODIFY_VARIABLE_DESCRIPTOR =
             dev.unimute.upstream.MixinAnnotations.MODIFY_VARIABLE;
 
@@ -866,10 +865,17 @@ public final class ArgInjectionParser {
                 "class 字节码无法解析: " + malformed.getMessage())));
     }
 
+    /**
+     * 实参族认领哪几个注解。
+     *
+     * <p>{@code @ModifyArgs} <b>不在其中</b>：整组实参的改写由 {@code inject/extras} 那条通道做
+     * （{@code ExtrasTransform#modifyArgs}，生成 {@code Args} 子类载体）。以前两族都认领它——实参族解析成计划、
+     * 在改写期以「本变换只承载改单个实参」拒绝，extras 那边照常把字节改好，同一条声明在台账上留下
+     * REFUSED 与 APPLIED 各一行。归属只留一处：这里返回空 = 这条声明不归实参族管，既不产出计划也不产出拒绝。
+     */
     private static Optional<ArgKind> kindOf(String descriptor) {
         return switch (descriptor) {
             case MODIFY_ARG_DESCRIPTOR -> Optional.of(ArgKind.MODIFY_ARG);
-            case MODIFY_ARGS_DESCRIPTOR -> Optional.of(ArgKind.MODIFY_ARGS);
             case MODIFY_VARIABLE_DESCRIPTOR -> Optional.of(ArgKind.MODIFY_VARIABLE);
             default -> Optional.empty();
         };

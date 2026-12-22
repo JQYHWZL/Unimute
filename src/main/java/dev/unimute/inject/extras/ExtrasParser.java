@@ -199,19 +199,25 @@ final class ExtrasParser {
             points.add(null);
         } else if (!constantElements.isEmpty()) {
             // @WrapOperation(constant = @Constant(...))：注入点由常量判别式定，at 必须缺席。
-            // 两个都写时上游只按 constant 定成 CONSTANT 落点，at 里写的注入点被静默忽略——
-            // 那种「作者写了、我们挑了一个」的形态不许自己解，带码交回去。
+            // 两个都写在上游是硬失败——@WrapOperation 的注入信息构造里原话是
+            // 「must specify exactly one of `at` and `constant`」并抛 IllegalStateException
+            // （证据：libs/mixinextras-common-0.4.1.jar 的 WrapOperationInjectionInfo 常量池里这条串
+            // 与 java/lang/IllegalStateException 相邻）。加载器同样拒绝，不替作者挑一个。
             if (!ats.isEmpty()) {
                 local.add(new ExtrasRefusal(LedgerCodes.ELEMENT_UNSUPPORTED, mixinClass, "", subject,
-                        kind.annotationName() + " 同时写了 at 与 constant：上游在这一档只按 constant 定 CONSTANT 落点，"
-                                + "at 里写的注入点会被丢掉；加载器不替作者挑一个"));
+                        kind.annotationName() + " 同时写了 at 与 constant：上游对这一档是硬失败"
+                                + "（must specify exactly one of `at` and `constant`）；加载器不替作者挑一个"));
             } else if (!listOf(elements.get("slice")).isEmpty()) {
                 local.add(new ExtrasRefusal(LedgerCodes.SLICE_ARRAY_UNSUPPORTED, mixinClass, "", subject,
                         kind.annotationName() + " 带了 @Slice：加载器还没有把 slice 区间带进 MixinExtras 的落点搜索，"
                                 + "按「不确定就拒绝」处理——按整个方法搜会把落点放大"));
             } else {
-                parseConstantElement(mixinClass, subject, kind, constantElements.get(0), local)
-                        .ifPresent(points::add);
+                // 上游 constant() 是数组，parseInjectionPoints 为每一份 @Constant 各建一个注入点。
+                // 只取第一份会把后面几份静默丢掉——那正是「静默少做」，玩家少功能而台账一条都不留。
+                for (Map<String, Object> constantElement : constantElements) {
+                    parseConstantElement(mixinClass, subject, kind, constantElement, local)
+                            .ifPresent(points::add);
+                }
             }
         } else {
             if (ats.isEmpty()) {
@@ -258,6 +264,10 @@ final class ExtrasParser {
      * <p>只搬音 {@code @Constant} 的元素：判别式本体走 {@link ConstantArgs#parse(java.util.Map)}
      * （与 {@code @At.args} 同一套读取），{@code ordinal} 落在注入点上（「同一次匹配里的第几个」），
      * {@code log} 承载但不解释（它只影响上游的日志输出）。
+     *
+     * <p>「同一套读取」指的是 {@code @At.args} 与 {@code @Constant} 这两条本层入口；{@code @ModifyConstant}
+     * 那一族另有一份实现（{@code inject/constant/ConstantTransform#constantValue}），两者尚未合并——
+     * 记在这里是为了别让人按「全仓只有一份」去读它。
      *
      * <p>一个判别式都没写时拒绝，而不是「按处理器返回类型匹配」：那是上游的另一条判据
      * （{@code ConstantMatch.Kind.BY_TYPE}），本层没承载；把「没写」当成「随便哪个常量」会让这条注入
@@ -452,9 +462,11 @@ final class ExtrasParser {
     private static String codeOf(ConstantArgs.Reason reason) {
         return switch (reason) {
             case DISCRIMINATOR_MISSING -> LedgerCodes.AT_CONSTANT_DISCRIMINATOR_MISSING;
-            case DISCRIMINATOR_CONFLICT -> LedgerCodes.AT_CONSTANT_DISCRIMINATOR_CONFLICT;
+            // 冲突与零比较各用「不加 AT_ 前缀」的那两枚：那是 AtReader 经 ledgerCodeOf 产出的码，
+            // 同一个 args 在两条解析路径下必须是同一枚（按码聚合的报表不会把一件事算成两件）。
+            case DISCRIMINATOR_CONFLICT -> LedgerCodes.CONSTANT_DISCRIMINATOR_CONFLICT;
             case VALUE_UNREADABLE, ELEMENT_UNKNOWN -> LedgerCodes.AT_ELEMENT_UNSUPPORTED;
-            case ZERO_CONDITION_UNSUPPORTED -> LedgerCodes.AT_CONSTANT_ZERO_CONDITION_UNSUPPORTED;
+            case ZERO_CONDITION_UNSUPPORTED -> LedgerCodes.CONSTANT_ZERO_CONDITION_UNSUPPORTED;
         };
     }
 

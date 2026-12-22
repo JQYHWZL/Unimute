@@ -201,6 +201,34 @@ final class ExtrasFixture {
             return this;
         }
 
+        /**
+         * {@code constant = {@Constant(…), @Constant(…)}}：上游 {@code constant()} 是数组，
+         * {@code parseInjectionPoints} 为每一份各建一个注入点。每一行按 {@code name=value} 写。
+         */
+        AnnotationDraft constants(String[]... entries) {
+            AnnotationVisitor array = annotation.visitArray("constant");
+            for (String[] pairs : entries) {
+                AnnotationVisitor constant = array.visitAnnotation(null, CONSTANT);
+                for (String pair : pairs) {
+                    int equals = pair.indexOf('=');
+                    String name = pair.substring(0, equals);
+                    String value = pair.substring(equals + 1);
+                    Object typed = switch (name) {
+                        case "intValue", "ordinal" -> Integer.valueOf(value);
+                        case "longValue" -> Long.valueOf(value);
+                        case "floatValue" -> Float.valueOf(value);
+                        case "doubleValue" -> Double.valueOf(value);
+                        case "nullValue", "log" -> Boolean.valueOf(value);
+                        default -> value;
+                    };
+                    constant.visit(name, typed);
+                }
+                constant.visitEnd();
+            }
+            array.visitEnd();
+            return this;
+        }
+
         /** 一条带 {@code opcode} 的 {@code @At}：语料里 12 条声明用它收窄同族注入点。 */
         AnnotationDraft atWithOpcode(String kind, String target, int opcode) {
             AnnotationVisitor array = annotation.visitArray("at");

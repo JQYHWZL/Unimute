@@ -93,9 +93,32 @@ public final class InjectionEngine {
     private final InjectionPlanParser injectParser = new InjectionPlanParser(
             List.of(new InjectParser(), new RedirectParser(), new OverwriteParser(),
                     new AccessorParser(), new InvokerParser(), new ModifyConstantParser()),
-            Set.of(dev.unimute.upstream.MixinAnnotations.MODIFY_ARG,
-                    dev.unimute.upstream.MixinAnnotations.MODIFY_ARGS,
-                    dev.unimute.upstream.MixinAnnotations.MODIFY_VARIABLE));
+            delegatedAnnotations());
+
+    /**
+     * 由别的通道承担的注入注解描述符。
+     *
+     * <p>实参族里的 {@code @ModifyArg}/{@code @ModifyVariable} 交给 {@code ArgInjectionParser}；
+     * {@code @ModifyArgs}（整组实参）与 MixinExtras 注入器族交给 {@link dev.unimute.inject.extras.ExtrasStage}。
+     * 委托名单从 {@link dev.unimute.inject.extras.ExtrasKind} 派生而不是再抄一份：抄一份的后果是
+     * 「extras 实现了某一族、这里忘了去掉」，同一条声明在台账上留下**一条 REFUSED（未映射注解）与
+     * 一条 APPLIED**——两条都在说同一件事，而其中一条是假的。
+     *
+     * <p>不在 {@code ExtrasKind} 里的 MixinExtras 注解（未来的新注入器、或者拼错的描述符）仍走
+     * {@code refuseUnmapped}：委托是「谁认领谁负责」，不是「凡是这个前缀都放过」。
+     */
+    private static Set<String> delegatedAnnotations() {
+        Set<String> delegated = new java.util.TreeSet<>(List.of(
+                dev.unimute.upstream.MixinAnnotations.MODIFY_ARG,
+                dev.unimute.upstream.MixinAnnotations.MODIFY_VARIABLE));
+        // `ExtrasKind` 里那 8 个描述符：7 个 MixinExtras 注入器 + `@ModifyArgs`（整组实参由
+        // `ExtrasTransform#modifyArgs` 改写）。取注册表原样、不按前缀过滤：被过滤掉的正好是
+        // `@ModifyArgs`，它由 extras 独占（实参族的 kindOf 已经不再认它）。
+        for (dev.unimute.inject.extras.ExtrasKind kind : dev.unimute.inject.extras.ExtrasKind.values()) {
+            delegated.add(kind.descriptor());
+        }
+        return java.util.Collections.unmodifiableSet(delegated);
+    }
 
     private InjectionEngine() {}
 
@@ -2473,7 +2496,10 @@ public final class InjectionEngine {
     /**
      * 本层有没有这个注解族的字节码改写实现。
      *
-     * <p>只对 {@code @ModifyArgs} 为否：它要 {@code org/spongepowered/…/invoke/arg/Args} 一族垫片。
+     * <p>实参族现在只认领 {@code @ModifyArg} 与 {@code @ModifyVariable}，两者都有改写，所以这里恒为真；
+     * {@code MODIFY_ARGS} 那一支保留为守卫：整组实参的改写已经由 {@code inject/extras} 承接
+     * （{@code ExtrasTransform#modifyArgs}），{@code ArgInjectionParser} 不再把它解析成计划——
+     * 走到这个谓词带着 {@code MODIFY_ARGS}，说明有人把认领又加回来了，那时这里要重新回答一次。
      *
      * <p>写成谓词而不是两处 {@code kind == MODIFY_ARGS}：合入实例处理器与落地改写都要问「这个族会不会真的
      * 写字节」，两处各写一遍，将来新增一个未实现的族时必有一处漏改；而漏在合入那一侧的后果不是「少一条注入」

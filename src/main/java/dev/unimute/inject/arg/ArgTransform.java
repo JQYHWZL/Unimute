@@ -167,7 +167,8 @@ public final class ArgTransform {
             case MODIFY_ARG -> InjectionKind.MODIFY_ARG;
             case MODIFY_VARIABLE -> InjectionKind.MODIFY_VARIABLE;
             case MODIFY_ARGS -> throw new IllegalStateException(
-                    "@ModifyArgs 在 rewriteOf 里已经被拒（KIND_UNSUPPORTED），走到产出站点说明那条判据被绕过了");
+                    "实参族不再认领 @ModifyArgs（整组实参的改写在 inject/extras 的 ExtrasTransform#modifyArgs）："
+                            + "走到产出站点说明 ArgInjectionParser 又把它解析成了计划");
         };
     }
 
@@ -223,17 +224,6 @@ public final class ArgTransform {
             rewritten = capture;
             return shape(plan, point, instruction, handler, rewritten,
                     instruction.isStore() ? Placement.BEFORE : Placement.AFTER, -1, types);
-        }
-        if (plan.kind() == ArgKind.MODIFY_ARGS) {
-            // @ModifyArgs 改的是<b>整组</b>实参：处理器收一个 Args 载体，我们把那一组包进去让它改。
-            // 本变换只承载「改单个实参」，所以这是我们的能力缺口，不是模组写错。此前它掉进下面
-            // @ModifyArg 那条路，因为 MODIFY_ARGS 的注入点没有实参序号，被报成
-            // 「@ModifyArg 没有确定要改第几个实参」——理由指着 @ModifyArg，模组作者会去改一个他根本没写的注解。
-            return new Attempt(Optional.empty(),
-                    Optional.of(refuse(plan, TransformRejectionCode.KIND_UNSUPPORTED,
-                            "@ModifyArgs 要改写一次调用的整组实参（处理器收 "
-                                    + "org.spongepowered.asm.mixin.injection.invoke.arg.Args 载体），"
-                                    + "本变换只承载改单个实参；缺的是加载器的能力，不是模组写错")));
         }
         if (!instruction.isMethodCall()) {
             return fail(plan, "@ModifyArg 的注入点必须是方法调用，而第 " + point.instructionIndex()

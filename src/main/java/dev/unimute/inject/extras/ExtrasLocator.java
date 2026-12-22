@@ -121,7 +121,8 @@ final class ExtrasLocator {
         }
         if (atKind == AtKind.CONSTANT) {
             // 常量指令：判别式来自 @At("CONSTANT") 的 args（解析期已保证它存在）。
-            // 判据只有一份：ConstantValue 读值、ConstantArgs 判匹配，与 @ModifyConstant 共用同一套。
+            // 读值走 ConstantValue、判匹配走 ConstantArgs；@ModifyConstant 那一族在 ConstantTransform 里
+            // 另有一套取值实现（两份尚未合并），这里不声称「全仓一份」。
             Optional<ConstantArgs> discriminator = at.constant();
             if (discriminator.isEmpty()) {
                 return matches;
