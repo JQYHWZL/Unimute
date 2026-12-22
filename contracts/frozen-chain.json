@@ -4860,5 +4860,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：三条用例改名 everyBuiltinSiteIsListedExactlyOnce → noBuiltinSourceIsRegisteredMoreThanOnce、theStrictPathNeverPrintsACodeThatIsNotRegistered → noProductFilePrintsACodeThatIsNotRegistered、theTallyLineDoesNotHardcodeATotalThatContradictsItsBuckets 并入后者，断言未删；unjudged 清单非放宽）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 437,
+    "version" : "1.2.464",
+    "manifestSha256" : "ab815eaa23c53fd14069523a7c01663409992b62fbad805aaed9b94e75281f56",
+    "anchorSha256" : "ca0422537ba6ab1bac46088556124c53e2f32e1708551cfa4334577b6bb1449f",
+    "previousEntrySha256" : "bfacbe0df7beacba46ba98aa8e992a273332cc6689b4aed0cf1891786752b26f",
+    "commit" : "3b5790196fd06d126952aa24a83cfe62fafcbdad",
+    "parentCommit" : "231c4d8b93efba53793da39870e79b8c0f5bacf3",
+    "added" : [ "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java", "src/test/java/dev/unimute/failure/SoftProbeShapesTest.java", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java", "src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java", "src/test/java/dev/unimute/failure/SoftProbeShapesTest.java", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java", "src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 4 项（src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java、src/test/java/dev/unimute/failure/SoftProbeShapesTest.java、src/test/java/dev/unimute/failure/UnknownContainmentTest.java、src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java：未知面/软探测的判据与用例，均不放松既有断言）、变更 0 项、移除 0 项；CLS-001 与 CLS-006 未放宽"
   } ]
 }
