@@ -15,24 +15,27 @@
  *
  * <table border="1">
  *   <caption>支持矩阵（写在这里而不是散在代码里）</caption>
- *   <tr><th>注解</th><th>解析</th><th>落点</th><th>字节码改写</th><th>做不到时的码</th></tr>
- *   <tr><td>{@code @WrapOperation}</td><td>是</td><td>INVOKE / FIELD</td>
- *       <td>是（建 {@code Operation} + 合成桥 + 倒序写调用点）</td>
- *       <td>{@code KIND_UNSUPPORTED}（{@code Operation} 垫片缺席时，理由里点名缺哪个类型）</td></tr>
- *   <tr><td>{@code @ModifyExpressionValue}</td><td>是</td><td>INVOKE / FIELD</td>
- *       <td>是（栈顶值过处理器）</td><td>{@code HANDLER_SHAPE_UNSUPPORTED}</td></tr>
- *   <tr><td>{@code @ModifyReturnValue}</td><td>是</td><td>RETURN / TAIL</td><td>是（同上一段指令）</td>
- *       <td>{@code HANDLER_SHAPE_UNSUPPORTED}</td></tr>
- *   <tr><td>{@code @WrapWithCondition} v1/v2</td><td>是</td><td>INVOKE / FIELD</td><td>未到</td>
- *       <td>{@code KIND_UNSUPPORTED}</td></tr>
- *   <tr><td>{@code @WrapMethod}</td><td>是</td><td>整方法</td><td>未到</td>
- *       <td>{@code KIND_UNSUPPORTED}</td></tr>
- *   <tr><td>{@code @ModifyReceiver}</td><td>是</td><td>INVOKE</td><td>未到</td>
- *       <td>{@code KIND_UNSUPPORTED}</td></tr>
+ *   <tr><th>注解</th><th>落点</th><th>字节码改写</th></tr>
+ *   <tr><td>{@code @WrapOperation}</td>
+ *       <td>INVOKE / FIELD / CONSTANT；另可直接写 {@code @Constant} 判别式</td>
+ *       <td>是（建 {@code Operation} + 合成桥 + 倒序写调用点）</td></tr>
+ *   <tr><td>{@code @ModifyExpressionValue}</td><td>INVOKE / FIELD / CONSTANT</td>
+ *       <td>是（栈顶值过处理器）</td></tr>
+ *   <tr><td>{@code @ModifyReturnValue}</td><td>RETURN / TAIL</td><td>是（同上一段指令）</td></tr>
+ *   <tr><td>{@code @WrapWithCondition} v1/v2</td><td>INVOKE / FIELD</td>
+ *       <td>是（处理器返回 false 时整条跳过）</td></tr>
+ *   <tr><td>{@code @WrapMethod}</td><td>整方法</td><td>是（原名位置换成包装方法，原体改名）</td></tr>
+ *   <tr><td>{@code @ModifyReceiver}</td><td>INVOKE（含接收者的调用）/ FIELD</td>
+ *       <td>是（接收者换成处理器返回值，其余实参原样压回）</td></tr>
+ *   <tr><td>{@code @ModifyArgs}（Mixin 本家）</td><td>INVOKE</td>
+ *       <td>是（生成 {@code Args} 子类载体，整组实参交给处理器）</td></tr>
  * </table>
  *
- * <p><b>「未到」= 我们的债</b>，不是模组写错：记录表记 {@code KIND_UNSUPPORTED} 并在 detail 里写明
- * 「解析、定位、计数已就位，缺的是写字节那一步」。玩家少一处功能，但启动摘要里数得出来。
+ * <p><b>还没承载的形态</b>（带码拒绝，一行一条，不静默）：{@code @At("NEW")} 与
+ * {@code invokedynamic} 的落点（{@code KIND_UNSUPPORTED}）、{@code @Slice}（
+ * {@code SLICE_ARRAY_UNSUPPORTED}，区间窗口还没接进落点搜索）、{@code @At.desc}、
+ * 处理器末尾的 sugar 形参（{@code @Local}/{@code @Share}，{@code HANDLER_SHAPE_UNSUPPORTED}）。
+ * 这些拒绝都写「我们的缺口」，因为声明本身是上游合法写法。
  *
  * <h2>上游依据（哪一条语义是从哪儿抄的）</h2>
  *

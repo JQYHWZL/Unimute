@@ -1,6 +1,8 @@
 package dev.unimute.inject.extras;
 
 import dev.unimute.inject.AtKind;
+import dev.unimute.inject.ConstantArgs;
+import dev.unimute.inject.ConstantValue;
 import dev.unimute.inject.InjectionPoint;
 import dev.unimute.inject.LedgerCodes;
 import java.util.ArrayList;
@@ -28,8 +30,8 @@ import org.objectweb.asm.tree.TypeInsnNode;
  *       静默夹到边界等于把注入挪到另一条指令上。</li>
  * </ol>
  *
- * <p>加载器只解释 {@code INVOKE}/{@code FIELD}/{@code NEW}/{@code RETURN}/{@code TAIL} 五类注入点；
- * 其余形态在解析期就被带码拒绝，走不到这里。
+ * <p>加载器只解释 {@code INVOKE}/{@code FIELD}/{@code NEW}/{@code CONSTANT}/{@code RETURN}/{@code TAIL}
+ * 这几类注入点；其余形态在解析期就被带码拒绝，走不到这里。
  */
 final class ExtrasLocator {
 
@@ -117,17 +119,46 @@ final class ExtrasLocator {
             }
             return matches;
         }
+        if (atKind == AtKind.CONSTANT) {
+            // 常量指令：判别式来自 @At("CONSTANT") 的 args（解析期已保证它存在）。
+            // 判据只有一份：ConstantValue 读值、ConstantArgs 判匹配，与 @ModifyConstant 共用同一套。
+            Optional<ConstantArgs> discriminator = at.constant();
+            if (discriminator.isEmpty()) {
+                return matches;
+            }
+            for (int index = 0; index < instructions.size(); index++) {
+                AbstractInsnNode instruction = instructions.get(index);
+                Optional<ConstantValue> constant = ExtrasConstantPoint.constantOf(instruction);
+                if (constant.isPresent() && ExtrasConstantPoint.matches(discriminator.get(), constant.get())
+                        && matchesOpcode(instruction, at)) {
+                    matches.add(index);
+                }
+            }
+            return matches;
+        }
         Optional<ExtrasTargetRef> target = at.target().flatMap(ExtrasTargetRef::parse);
         if (target.isEmpty()) {
             return matches;
         }
         ExtrasTargetRef wanted = target.get();
         for (int index = 0; index < instructions.size(); index++) {
-            if (matches(instructions.get(index), atKind, wanted)) {
+            AbstractInsnNode instruction = instructions.get(index);
+            if (matches(instruction, atKind, wanted) && matchesOpcode(instruction, at)) {
                 matches.add(index);
             }
         }
         return matches;
+    }
+
+    /**
+     * {@code @At.opcode} 的收窄：写了就只留这个操作码的指令。
+     *
+     * <p>它必须真的筛，不能承载后忽略：{@code @At(value="FIELD", target="Lhost;x:I")} 在
+     * {@code x = x + 1} 里同时命中 {@code GETFIELD} 与 {@code PUTFIELD}，忽略 opcode 会把注入多落一处，
+     * 而台账照样写 APPLIED——多出来的那一处在玩家眼里是一段没人要求的行为改变。
+     */
+    private static boolean matchesOpcode(AbstractInsnNode instruction, InjectionPoint at) {
+        return at.opcode().isEmpty() || instruction.getOpcode() == at.opcode().getAsInt();
     }
 
     private static boolean matches(AbstractInsnNode instruction, AtKind atKind, ExtrasTargetRef wanted) {
