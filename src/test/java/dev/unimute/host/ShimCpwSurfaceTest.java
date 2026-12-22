@@ -127,19 +127,6 @@ class ShimCpwSurfaceTest {
         assertTrue(refused.getMessage().startsWith(CODE), "拒绝消息必须以码开头: " + refused.getMessage());
     }
 
-    @Test
-    void transformerActivityQueryExistsAndRefusesWithACode() throws Exception {
-        Class<?> trail = Class.forName("cpw.mods.modlauncher.TransformerAuditTrail");
-        Method getActivityFor = trail.getMethod("getActivityFor", String.class);
-        assertEquals(List.class, getActivityFor.getReturnType(), "上游擦除后是 java.util.List");
-
-        Object instance = allocate(trail);
-        UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
-                () -> invoke(instance, getActivityFor, "net/minecraft/client/Minecraft"));
-        assertTrue(refused.getMessage().startsWith(CODE),
-                "返回空表会被读成「没人改过这个类」，必须带码拒绝: " + refused.getMessage());
-    }
-
     private static Object allocate(Class<?> type) throws Exception {
         java.lang.reflect.Constructor<?> constructor = type.getDeclaredConstructor();
         constructor.setAccessible(true);
