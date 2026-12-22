@@ -498,16 +498,38 @@ final class ExtrasParser {
         return List.of();
     }
 
+    /**
+     * 一个「注解或注解数组」元素 → 其中的注解表。
+     *
+     * <p>两种形态都要认，因为上游就是这么声明的（依据：{@code libs/mixinextras-common-0.4.1.jar} 的注解字节
+     * 与 45 件语料实测）：
+     *
+     * <ul>
+     *   <li>七族 MixinExtras 注解的 {@code at()} 是 {@code @At[]}（与 {@code @Inject} 同形），写出来是数组；</li>
+     *   <li>{@code @ModifyArgs} 是本家注解，{@code at()} 是**单个** {@code @At}——语料里 8 条声明全部是这种形态，
+     *       {@code @ModifyArg} 66/66、{@code @Redirect} 323/323、{@code @ModifyVariable} 84/85 也都是单数。</li>
+     * </ul>
+     *
+     * <p>只认数组的后果：整组实参那一族（本层已经承接）在真实制品上一条都读不到 at，全部落
+     * {@code AT_MISSING} 被拒——而作者手里的声明是对的。
+     */
     private static List<Map<String, Object>> annotationsOf(Object value) {
+        if (value instanceof Map<?, ?> single) {
+            return List.of(asMap(single));
+        }
         List<Map<String, Object>> annotations = new ArrayList<>();
         for (Object element : listOf(value)) {
             if (element instanceof Map<?, ?> map) {
-                Map<String, Object> typed = new java.util.LinkedHashMap<>();
-                map.forEach((key, item) -> typed.put(String.valueOf(key), item));
-                annotations.add(typed);
+                annotations.add(asMap(map));
             }
         }
         return List.copyOf(annotations);
+    }
+
+    private static Map<String, Object> asMap(Map<?, ?> map) {
+        Map<String, Object> typed = new java.util.LinkedHashMap<>();
+        map.forEach((key, item) -> typed.put(String.valueOf(key), item));
+        return java.util.Collections.unmodifiableMap(typed);
     }
 
     private static OptionalInt integerOf(Object value) {

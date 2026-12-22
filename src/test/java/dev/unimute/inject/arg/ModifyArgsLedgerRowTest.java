@@ -6,13 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.inject.InjectionEngine;
 import dev.unimute.inject.LedgerCodes;
-import dev.unimute.inject.extras.ExtrasFixture;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Opcodes;
 
 /**
  * {@code @ModifyArgs} 的台账只有一条：extras 那条 APPLIED，不再有实参族的「定位到了、我们没实现」。
@@ -22,35 +20,34 @@ import org.objectweb.asm.Opcodes;
  * 台账上两行，一行说「没实现」、一行说「已应用」。判据方向反过来：<b>假的那一行必须不存在</b>，
  * 真的那一行必须带改写后的字节。
  *
- * <p>Mixin 与宿主都用 {@code ExtrasFixture} 造：{@code ArgFixture} 写的 {@code at} 形态是给实参族读的，
- * extras 的扫描器读不到它（会落 `AT_MISSING`）——这条用例要验的是 extras 那条路，夹具就必须是它能读的形状。
+ * <p>夹具用 {@link ArgFixture}：它写的 {@code at} 是**单个**嵌套注解，正是 {@code @ModifyArgs} 的真实形态
+ * （语料 8/8 如此；上游 {@code ModifyArgs.at()} 声明的是 {@code At}，不是 {@code At[]}）。
+ * 这条用例因此同时钉住「extras 能读单数 at」——只认数组的读法会让整组实参在真实制品上全部
+ * {@code AT_MISSING}。
  */
 class ModifyArgsLedgerRowTest {
 
-    private static final String HOST = "com/example/host/RenderBridge";
+    private static final String HOST = "com.example.host.RenderBridge";
     private static final String MIXIN = "com.example.mixin.RenderMixin";
+    private static final String SINK = "com/example/host/Sink";
     private static final String ARGS = "org/spongepowered/asm/mixin/injection/invoke/arg/Args";
 
     private static byte[] host() {
-        return ExtrasFixture.hostWithConstructor(HOST)
-                .method("mix", "(II)V", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
-                        body -> body.visitInsn(Opcodes.RETURN))
-                .method("call", "()V", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, body -> {
-                    body.visitInsn(Opcodes.ICONST_1);
-                    body.visitInsn(Opcodes.ICONST_2);
-                    body.visitMethodInsn(Opcodes.INVOKESTATIC, HOST, "mix", "(II)V", false);
-                    body.visitInsn(Opcodes.RETURN);
-                })
+        return ArgFixture.host(HOST)
+                .staticMethod("call", "()V", steps -> steps
+                        .iconst(1)
+                        .iconst(2)
+                        .invokeStatic(SINK, "mix", "(II)V")
+                        .returnVoid())
                 .build();
     }
 
     private static byte[] mixin() {
-        return ExtrasFixture.mixin(MIXIN)
-                .target(HOST)
-                .handler("onArgs", "(L" + ARGS + ";)V", ExtrasFixture.MODIFY_ARGS,
-                        annotation -> annotation.strings("method", "call()V")
-                                .at("INVOKE", "L" + HOST + ";mix(II)V"),
-                        body -> body.visitInsn(Opcodes.RETURN))
+        return ArgFixture.mixin(MIXIN)
+                .targets(HOST)
+                .handler("onArgs", "(" + ArgFixture.ARGS + ")V", ArgFixture.MODIFY_ARGS, elements -> elements
+                        .selectors("call()V")
+                        .at("INVOKE", "L" + SINK + ";mix(II)V", 0))
                 .build();
     }
 
@@ -75,7 +72,7 @@ class ModifyArgsLedgerRowTest {
                 "整组实参的改写必须落成一条带落点的 APPLIED：" + outcome.ledger());
         assertTrue(applied.stream().anyMatch(entry -> entry.site().startsWith("generated ")),
                 "生成的实参载体子类也要有一行：" + outcome.ledger());
-        assertTrue(outcome.transformedClasses().containsKey(HOST),
+        assertTrue(outcome.transformedClasses().containsKey(HOST.replace('.', '/')),
                 "记了 APPLIED 就必须交回改写后的字节");
 
         assertEquals(0, outcome.ledger().stream()
@@ -87,7 +84,7 @@ class ModifyArgsLedgerRowTest {
 
     private static InjectionEngine.Targets targets() {
         Map<String, byte[]> hosts = new TreeMap<>();
-        hosts.put(HOST, host());
+        hosts.put(HOST.replace('.', '/'), host());
         hosts.put(ARGS, carrierShim());
         return InjectionEngine.Targets.ofHosts(hosts);
     }
