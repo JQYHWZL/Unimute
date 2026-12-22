@@ -2488,7 +2488,44 @@ public final class LoaderPipeline {
      * 漏掉任何一条都等于漏掉一次「把我们的债记给模组」。
      */
     public Verdict load(List<Path> modJars, List<Path> inventory, InjectionTargetRegistry host) throws IOException {
-        return gateUpstream(loadUngated(modJars, inventory, host), modJars);
+        Verdict gated = gateUpstream(loadUngated(modJars, inventory, host), modJars);
+        // 证据族计数是**产品行**，不是测试专用的读数（P10）：`UpstreamGate#evidenceKindOf` 此前只有冻结测试在调，
+        // 于是「模组缺陷靠哪种证明成立」在日志上没有出口，报表只能看到总数。
+        HostJournal.out().println(evidenceFamilies(gated));
+        return gated;
+    }
+
+    /**
+     * 拒绝按**证据族**计数的一行：模组缺陷靠哪种证明成立，与「不是模组缺陷」的条数分开数。
+     *
+     * <p>为什么必须分开：上游同一失败是「模组在上游也跑不通」，身份表矛盾是「它要的版本我们根本不是」——
+     * 两者对玩家的动作完全不同（改模组 vs 换版本），合成一个「模组缺陷数」就没人能据此做决定。
+     * 判据取自 {@link dev.unimute.failure.UpstreamGate#evidenceKindOf}（同一份判据，不在这里再写一遍）。
+     *
+     * <p>顺序按枚举，与调用顺序无关：同一批拒绝换个顺序，这一行不许变。
+     */
+    static String evidenceFamilies(Verdict verdict) {
+        java.util.EnumMap<dev.unimute.failure.UpstreamGate.EvidenceKind, Integer> counts =
+                new java.util.EnumMap<>(dev.unimute.failure.UpstreamGate.EvidenceKind.class);
+        int total = 0;
+        for (LoadRefusal refusal : refusalsOf(verdict)) {
+            counts.merge(dev.unimute.failure.UpstreamGate.evidenceKindOf(refusal), 1, Integer::sum);
+            total++;
+        }
+        StringBuilder line = new StringBuilder("upstream-evidence");
+        for (dev.unimute.failure.UpstreamGate.EvidenceKind kind : dev.unimute.failure.UpstreamGate.EvidenceKind.values()) {
+            line.append(' ').append(kind.label()).append('=').append(counts.getOrDefault(kind, 0));
+        }
+        return line.append(" total=").append(total).toString();
+    }
+
+    /** 判决里带出来的拒绝记录：放行没有拒绝，另外两档各读自己那一栏。 */
+    static List<LoadRefusal> refusalsOf(Verdict verdict) {
+        return switch (verdict) {
+            case Verdict.Planned planned -> List.of();
+            case Verdict.PartiallyRefused partial -> partial.refusals();
+            case Verdict.Refused refused -> refused.refusals();
+        };
     }
 
     /**
