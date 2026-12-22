@@ -741,7 +741,13 @@ tasks.register('widenCompileView', JavaExec) {
     dependsOn 'atgenClasses', 'verifyMapSnapshots'
     // `AccessTransformers.readBundled` 从 **classpath 资源** 读 `dev/unimute/host/at/index.txt` 与各份 cfg，
     // 而 `atgen` 只有编译产物、没有资源目录——不挂这一行就是「规则数 0 → 产物与源 jar 逐字节相同」。
-    classpath = sourceSets.atgen.runtimeClasspath + files('src/main/resources')
+    // 补丁 donor 产物也要在 classpath 上：编译视图现在按**全量**装静态成员补丁（与运行期同一张表、同一个
+    // ForgePatchMembers），而 donor 的 provenance 与条目是 `META-INF/unimute-patch-donors.*` 资源。
+    // 不挂它，`ForgePatchMembers.donorsBundled()` 为假，编译视图会带码拒（COMPILE_VIEW_PATCH_DONORS_ABSENT）——
+    // 那是故意的：静默少一档成员正是这次要消灭的形态。
+    def patchDonorJars = fileTree('libs/patch-donors') { include '*.jar' }
+    classpath = sourceSets.atgen.runtimeClasspath + files('src/main/resources') + patchDonorJars
+    inputs.files(patchDonorJars)
     mainClass = 'dev.unimute.host.CompileView'
     // 编译期 AW 清单：与 AT 并列的第二路输入。它不是 atgen 的 classpath 资源，必须以文件形式声明成 input
     // 并显式传参——否则缓存不认它（产物陈旧），而「没传」时编译视图会静默变窄。

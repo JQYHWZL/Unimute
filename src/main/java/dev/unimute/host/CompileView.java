@@ -359,6 +359,7 @@ public final class CompileView {
         // 而编译视图只装了 AT，于是 `extends class_1856`（Ingredient，原版 final）在 javac 眼里仍然编不过。
         // 两条路装的是同一批规则、走的是同一条次序（{@code ViewPatches}）。
         ClassTransforms.install();
+        installStaticMemberPatches();
         installInterfaceInjection();
         // 这条事实必须印：接口注入的判据是「本进程 classpath + 本树源码」两路，路径给错时第二路恒空，
         // 而症状是「一条都没补」与「我们真没这个垫片」长得一模一样。
@@ -564,6 +565,35 @@ public final class CompileView {
 
     static Path shimSource() {
         return shimSource;
+    }
+
+    /**
+     * 装**静态成员补丁**：运行期在 {@code HostPatches.install} 里装，编译视图此前没装过。
+     *
+     * <p>后果与接口注入那条一模一样：模组与我们的垫片调的是原版类上的补丁成员（{@code ItemStack#getCapability}、
+     * {@code BlockEntity#getCapability} 这类），而编译视图里那些成员**根本不存在**，于是「垫片里写一句真实现」
+     * 会在编译期就编不过——只有运行期做得到。两套视图对同一批类必须落出同一份成员集合。
+     *
+     * <p><b>判据与运行期共用同一份</b>：同一张 {@code ForgeVanillaPatchTable}、同一个 {@code ForgePatchMembers}、
+     * 同一个 {@code StaticMemberPatch.install}。唯一差别是「需求」：运行期按本次制品真正引用的成员过滤，
+     * 编译视图按**全量**（与上面 {@code UpstreamPatchLayer} 的 {@code Plan.all()} 同一条理由——垫片要能编过，
+     * 就得看见上游补丁后的完整面）。这里不另写一份「哪些成员要长上去」。
+     *
+     * <p>donor 产物不在时**带码抛**：静默少一档正是这条修复要消灭的形态（`COMPILE_VIEW_PATCH_DONORS_ABSENT`）。
+     */
+    static void installStaticMemberPatches() {
+        if (!dev.unimute.host.patch.ForgePatchMembers.donorsBundled()) {
+            throw new IllegalStateException("COMPILE_VIEW_PATCH_DONORS_ABSENT: 编译视图的 classpath 上没有 "
+                    + dev.unimute.host.patch.ForgePatchMembers.DONOR_PROVENANCE
+                    + "（补丁 donor 产物）。缺了它，原版类上的那些补丁成员一个都不会长出来，"
+                    + "而编译视图看起来完全正常——垫片里写一句「取 ItemStack 的能力」就编不过。"
+                    + "构建脚本要把 libs/patch-donors 下的 donor jar 挂到 atgen 的 classpath 上");
+        }
+        StaticMemberPatch.install(List.of(new dev.unimute.host.patch.ForgePatchMembers(
+                dev.unimute.host.patch.ForgePatchMembers.bundledDonors(), null)));
+        HostJournal.out().println("compile-view static-member-patch targets=" + StaticMemberPatch.targetCount()
+                + " table-rows=" + dev.unimute.inject.patch.ForgeVanillaPatchTable.entries().size()
+                + " demand=all（与运行期同一张表、同一个 ForgePatchMembers；运行期按制品引用过滤，编译期全量）");
     }
 
     /**
