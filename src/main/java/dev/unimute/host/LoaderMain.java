@@ -1432,8 +1432,16 @@ public final class LoaderMain {
         // 严格档在这一面同样成立（与单批装配同一条判据）：缺口是「我们没做到」，严格档下中止。
         if (strict && !gaps.isEmpty()) {
             out.println("STRICT-REFUSED gaps=" + gaps.size());
+            // 与单批装配那一面同一条修法（逻辑审计 D-16）：判决行用**登记在册的码**
+            // `UNMAPPED_DECLARATIONS`，不再印码表里没有的 `UNMAPPED_DEBT`；逐条明细走观测前缀
+            // （这一档只有一句话，取不到每条债自己的码，编一个码就是往码表外造词）。
+            out.println(dev.unimute.failure.RefusalLine.refusal(
+                    "STRICT",
+                    dev.unimute.failure.Refusals.UNMAPPED_DECLARATIONS,
+                    "plan-debts",
+                    "keep-going 这一面记下 " + gaps.size() + " 条未承载声明；逐条见下面的 strict-debt 行"));
             for (String gap : gaps) {
-                out.println("refusal STRICT/UNMAPPED_DEBT detail=" + gap);
+                out.println("strict-debt " + gap);
             }
             return EXIT_REFUSED;
         }
