@@ -87,10 +87,14 @@ public final class InjectionDetails {
                     ? LoadReport.StepStatus.SOFT_PROBE
                     : LoadReport.StepStatus.SKIPPED;
         };
-        String code = entry.code().isEmpty() ? null : entry.code();
+        // 软探测报的是**观察码**（第四族），不是产出点那条台账码：这一行回答的是「我们探了一下」，
+        // 而不是「哪一步的观测失败了」。观察码必须登记（`ObservationCodes`），聚合时才不会被算成拒绝。
+        String code = status == LoadReport.StepStatus.SOFT_PROBE
+                ? dev.unimute.failure.ObservationCodes.SOFT_PROBE
+                : entry.code().isEmpty() ? null : entry.code();
         if ((status == LoadReport.StepStatus.SKIPPED || status == LoadReport.StepStatus.SOFT_PROBE)
                 && entry.detail().isBlank()) {
-            throw new IllegalStateException("台账里的跳过没有写理由：" + entry.targetClass() + "#"
+            throw new IllegalStateException("台账里的跳过或观察都必须写理由：" + entry.targetClass() + "#"
                     + entry.targetMember() + " 由 " + entry.mixinClass() + " 声明；"
                     + "启动摘要会把它印成「有意跳过：由 … 声明」而没有一句为什么——"
                     + "玩家看到的是少了一处功能却不知道原因，那就是静默少做");
