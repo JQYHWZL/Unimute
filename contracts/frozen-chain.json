@@ -4848,5 +4848,17 @@
     "changed" : [ "contracts/compat.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/compat.json 重出：exitCodes 一档随产品文案与码表变更）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 436,
+    "version" : "1.2.463",
+    "manifestSha256" : "7c391a6945ca21dd4eb4b692970fd4dfb008fc3f4a6b153b28bfc30e582007e4",
+    "anchorSha256" : "eb576e9cc9f4b5bf3ab82b3819078e779938acccea092a5977cdcc7695a1d3f9",
+    "previousEntrySha256" : "e4baa75e7bb50f6f9b0d31dc720daac5ec43fe9f82e495029cc9e3e5ce138825",
+    "commit" : "c664217d0651094cca61915d0bc79aaa7f6f384a",
+    "parentCommit" : "b8972da67f37ac14381d8edc5771fd52a7d7fbc0",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：三条用例改名 everyBuiltinSiteIsListedExactlyOnce → noBuiltinSourceIsRegisteredMoreThanOnce、theStrictPathNeverPrintsACodeThatIsNotRegistered → noProductFilePrintsACodeThatIsNotRegistered、theTallyLineDoesNotHardcodeATotalThatContradictsItsBuckets 并入后者，断言未删；unjudged 清单非放宽）；CLS-001 与 CLS-006 未放宽"
   } ]
 }
