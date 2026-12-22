@@ -142,7 +142,7 @@ abstract class SelectorParser implements InjectionAnnotationParser {
                 // 不是「我们解释不了」：按裸名展开那一套成员清单把命中逐条建成计划，注入全部落地。
                 if (SelectorResolver.parse(selector) instanceof SelectorResolver.Parsed.Wildcard wildcard) {
                     if (at.isPresent()) {
-                        collectWildcard(context, selector, wildcard, at, slice, cancellable(annotation), locals,
+                        collectWildcard(context, selector, wildcard, at.get(), slice, cancellable(annotation), locals,
                                 require, expect, allow, constants, plans, rejections, gaps);
                     }
                     continue;
