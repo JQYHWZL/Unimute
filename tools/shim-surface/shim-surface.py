@@ -870,6 +870,14 @@ def main(argv):
     (out_root / "shim-surface" / "shim-surface-priority.tsv").write_text(
         "\n".join(priority) + "\n", encoding="utf-8", newline="\n")
 
+    # unjudged 清单（输入不全、上游有没有判不了的「我们的类」）：一行一个内部名、排序、无则空文件。
+    # 闸门读同一份做豁免；只在 upstream 缺 jar（provenance missing-jar>0）时才允许非空——完整输入下它必须是空的。
+    unjudged_names = sorted({name for name, _ in unjudged})
+    (out_root / "shim-surface" / "unjudged-classes.txt").write_text(
+        ("\n".join(unjudged_names) + "\n") if unjudged_names else "", encoding="utf-8", newline="\n")
+    assert len(unjudged_names) == len(unjudged), (
+        "unjudged 清单去重后条数与 unjudged 不一致：%d vs %d" % (len(unjudged_names), len(unjudged)))
+
     print("gap table: missing=%d (open %d) extra=%d (open %d) absent-class=%d own-class=%d "
           "undetermined=%d marks=%d unjudged_classes=%d"
           % (len(missing), len(open_missing), len(extra), len(open_extra),

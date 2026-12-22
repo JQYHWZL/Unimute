@@ -102,15 +102,25 @@ class ShimSurfaceCompletenessTest {
     @Test
     void everySurfaceDifferenceIsRegistered() {
         Path repo = ShimSurfaceBaseline.repoRoot();
-        List<Row> rows = ShimSurfaceDiff.diff(ShimSurfaceBaseline.read(repo).members(),
-                ShimSurfaceBaseline.ourClasses());
+        ShimSurfaceBaseline.Baseline baseline = ShimSurfaceBaseline.read(repo);
+        List<Row> rows = ShimSurfaceDiff.diff(baseline.members(), ShimSurfaceBaseline.ourClasses());
         ShimSurfaceGapTable table = ShimSurfaceGapTable.read(repo);
+        Set<String> unjudged = ShimSurfaceBaseline.unjudgedClasses(repo);
+        int missingJar = Integer.parseInt(baseline.provenance().getProperty("missing-jar", "0").strip());
+        assertTrue(unjudged.isEmpty() || missingJar > 0,
+                () -> "上游输入完整（missing-jar=0）却出现 " + unjudged.size() + " 个 unjudged 类：" + unjudged
+                        + " —— unjudged 只允许在缺上游 jar 时非空；否则就是把该判的塞进来规避闸门");
+        // unjudged 只豁免「我们的类、上游有没有判不了」的 OWN_CLASS 一档；判得了的类照判。
+        List<Row> judged = rows.stream()
+                .filter(row -> !(row.kind() == Kind.OWN_CLASS && unjudged.contains(row.owner())))
+                .toList();
         Map<Kind, Integer> tally = ShimSurfaceDiff.tally(rows);
-        List<Judgement> red = judge(rows, table).stream().filter(Judgement::red).toList();
+        List<Judgement> red = judge(judged, table).stream().filter(Judgement::red).toList();
 
-        System.out.println(reportLine(rows, table)
+        System.out.println(reportLine(judged, table)
                 + " absent-class=" + tally.get(Kind.ABSENT_CLASS)
-                + " own-class=" + tally.get(Kind.OWN_CLASS));
+                + " own-class=" + tally.get(Kind.OWN_CLASS)
+                + " unjudged=" + unjudged.size());
         assertTrue(red.isEmpty(), () -> report(red, tally, table));
     }
 
