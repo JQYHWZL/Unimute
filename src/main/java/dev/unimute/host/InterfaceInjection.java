@@ -561,7 +561,7 @@ final class InterfaceInjection {
                         + "（宿主里没有这个类：本次没有可证的对象，继续加载）";
             }
             // 视图说在、字节里取不到：这是「我们回答『有没有』的那一面与真实字节不一致」。
-            return selfProofGap(probeInternal,
+            return reportDefect(probeInternal,
                     "视图（supplies）说 " + probeInternal + " 在，Class.forName 却抛 ClassNotFoundException"
                             + "（" + unexplained.getClass().getName() + "）——索引/视图与真实字节不一致，"
                             + "补进 interfaces 的接口在这个类上一个都取不到",
@@ -585,7 +585,7 @@ final class InterfaceInjection {
             }
         }
         if (!missing.isEmpty()) {
-            return selfProofGap(probeInternal,
+            return reportDefect(probeInternal,
                     "表里这一行要补 " + wanted.size() + " 个接口，类上少了 " + missing
                             + "（实际有 " + presentInterfaces.size() + " 个）——表装了却没生效，"
                             + "接口注入那一步没走到定义期",
@@ -597,7 +597,7 @@ final class InterfaceInjection {
         String superName = actualSuper == null ? "" : actualSuper.getName().replace('.', '/');
         String expectedSuper = row == null ? null : row.superClass();
         if (expectedSuper != null && !superName.equals(expectedSuper)) {
-            return selfProofGap(probeInternal,
+            return reportDefect(probeInternal,
                     "类上父类是 " + (superName.isEmpty() ? "(无)" : superName) + "，表里要求换成 " + expectedSuper
                             + "——换超类那一步没走到定义期，能力容器不在继承链上",
                     CapabilityGapCodes.Code.INTERFACE_INJECTION_SUPER_UNSUPPORTED.code(),
@@ -613,14 +613,16 @@ final class InterfaceInjection {
     private static final String IFORGE_ITEM_STACK = "net/minecraftforge/common/extensions/IForgeItemStack";
 
     /**
-     * 自证不成立时的唯一出口：**记一条我方缺口 + 返回一行带码的事实**，绝不抛。
+     * **本类唯一的失败汇**：记一条我方缺口 + 返回一行带码的事实，绝不抛。
      *
      * <p>为什么不抛：这份自证是对「我们补进去了没有」的观测。观测失败说明我们的视图与字节不一致
      * （那是缺口，玩家该知道），但它不该把整次加载变成加载器崩溃——真机代价是同一批里其余件全没跑。
-     * 码只用**已登记**的两枚（{@code INTERFACE_INJECTION_REFERENCE_UNREACHED} /
-     * {@code INTERFACE_INJECTION_SUPER_UNSUPPORTED}），不新造码。
+     *
+     * <p>名字必须是 {@code reportDefect}：静态检查 SC008 只认这一个汇名，别名就是第二个入口，
+     * 重写时必然分叉（三次真实事故都是这么丢的）。码只用**已登记**的两枚
+     * （{@code INTERFACE_INJECTION_REFERENCE_UNREACHED} / {@code INTERFACE_INJECTION_SUPER_UNSUPPORTED}），不新造码。
      */
-    private static String selfProofGap(String subject, String detail, String code, String reason) {
+    private static String reportDefect(String subject, String detail, String code, String reason) {
         HostBridge.recordGap(code, "self-proof:" + subject, detail + "；" + reason, HostBridge.ATTRIBUTION_OURS);
         // `diagnostic=` 那一格保留旧码名：它是「这一次自证没成立」的诊断名（`HostCodes` 表里仍登记着），
         // 与上面记进缺口表的**缺口码**是两件事——一个是「哪一步的观测失败了」，一个是「玩家少了什么」。
