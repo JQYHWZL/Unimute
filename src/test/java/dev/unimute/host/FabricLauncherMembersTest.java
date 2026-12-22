@@ -77,6 +77,29 @@ class FabricLauncherMembersTest {
         }
     }
 
+    /**
+     * 「变换后」这一档必须真的拿**变换后**的字节——这是复查抓到的回归：两档共用一条来源链时，
+     * {@code true} 返回的是原件 + 补丁链，注入改写被漏掉，而这个成员存在的意义正是不漏。
+     *
+     * <p>夹具走 {@code open(jar, transformed)}：把注入阶段的产物直接放进加载器，两档的差别就只有来源链本身。
+     */
+    @Test
+    void getClassByteArrayTransformedDiffersFromTheJarBytesWhenInjectionRewroteIt(@TempDir Path directory)
+            throws Exception {
+        Path jar = jar(directory.resolve("host.jar"), SAMPLE);
+        byte[] rewritten = classBytesWithExtraMethod(SAMPLE, "injectedByHost");
+
+        try (HostClassLoader host = HostClassLoader.open(jar, Map.of(SAMPLE, rewritten))) {
+            HostLoaderHandle.set(host);
+            FabricLauncher launcher = FabricLauncherBase.getLauncher();
+
+            assertArrayEquals(rewritten, launcher.getClassByteArray("probe.Sample", true),
+                    "runTransformers=true 必须给注入改写后的那份；给原件等于把「我们改过」这件事抹掉");
+            assertArrayEquals(classBytes(SAMPLE), launcher.getClassByteArray("probe.Sample", false),
+                    "runTransformers=false 必须是 jar 里的原件，不能把改写后的当原件交出去");
+        }
+    }
+
     @Test
     void getClassByteArrayNamesACodedAbsenceInsteadOfAPlainIoFailure(@TempDir Path directory) throws Exception {
         Path jar = jar(directory.resolve("host.jar"), SAMPLE);
@@ -139,6 +162,15 @@ class FabricLauncherMembersTest {
     private static byte[] classBytes(String internalName) {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null);
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /** 同一类，外加一个方法：用来当「注入阶段改写过的字节」（与原件逐字节不同）。 */
+    private static byte[] classBytesWithExtraMethod(String internalName, String method) {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null);
+        writer.visitMethod(Opcodes.ACC_PUBLIC, method, "()V", null, null).visitEnd();
         writer.visitEnd();
         return writer.toByteArray();
     }

@@ -1245,6 +1245,12 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 「装作加了」：模组以为依赖已经在类路径上，链接期才炸在看不见的地方。
      *
      * <p>顺序放在最后：先问我们自己的字节来源（垫片、宿主 jar、索引、模组），都没有才轮到外面塞进来的 URL。
+     *
+     * <p><b>这条路不经过我们那两道闸</b>：{@code MemberNameSyntax}/{@code WrittenBytecodeVerification} 只
+     * 校验我们自己写出来的字节（这里不是），而 {@code game.requireNoResidue} 也只管主路径。所以
+     * 「原版 jar 里没有这个类 + 有人 propose 了同名类」时，游戏命名空间的字节会从这里进来。
+     * 记在这里是因为它听起来像漏洞，实际是 {@code propose} 的语义本身（上游也是「把外面那条 URL 加进
+     * 启动器类路径」）；要收紧就得先裁定「propose 是否允许提供 net/minecraft/**」。
      */
     private Class<?> proposedFromUrl(String name, String internal, String absence) throws ClassNotFoundException {
         try {
