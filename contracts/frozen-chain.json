@@ -4884,5 +4884,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json", "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 3 项、移除 0 项（contracts/test-ratchet.json：用例改名后重生成；src/test/java/dev/unimute/inject/ZeroMatchSkipReachesAbandonedSummaryTest.java：零匹配按 A 档口径；其余两份为 385 分诊用例；未放宽任何判据）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 439,
+    "version" : "1.2.466",
+    "manifestSha256" : "97cf3e85f83c11c3f4d858dfff531b00fdc8a4e40da03e8e12eb0728ae2962e2",
+    "anchorSha256" : "cc3ce50d79365ee206210b5a30b0b712638f9ccce100729b3764e20811877110",
+    "previousEntrySha256" : "864202022fc9514a8dca2d8445866b15e0d0add82aee7c90fd5d6c10f3bc5f5a",
+    "commit" : "ea6b2e175334561e560f1fe42de9cc7670747f0e",
+    "parentCommit" : "d25de49f0f4ac397211fe71d1137318a3c8084de",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：移除三条用例 pseudoMixinOnAnotherModsClassIsAProbeNotAGap / requireZeroOnAnotherModsMemberIsAProbeEvenWhenTheConfigIsRequired / requiredFalseOnAnotherModsClassIsAProbeNotAGiveUp——它们钉的是本轮被撤掉的「外部命名空间 ? 探测」分支，该分支会绕过既有归因裁定）；CLS-001 与 CLS-006 未放宽"
   } ]
 }
