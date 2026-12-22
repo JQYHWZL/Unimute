@@ -52,8 +52,15 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
         }
     }
 
-    /** 按已有内容建（大小取内容条数）。 */
-    public ItemStackHandler(List<class_1799> contents) {
+    /**
+     * 上游 {@code ItemStackHandler(NonNullList<ItemStack>)}（intermediary {@code (Lnet/minecraft/class_2371;)V}）：
+     * 按已有内容建，大小取内容条数。
+     *
+     * <p>参数类型必须是 {@code class_2371}（{@code NonNullList}）而不是 {@code List}——模组按上游描述符
+     * {@code (Lnet/minecraft/class_2371;)V} 链接，写成 {@code List} 就是 {@code NoSuchMethodError}
+     * （看起来像「没实现」，实际是签名写窄了）。{@code NonNullList} 是 {@code List} 的子类，内部照旧装箱。
+     */
+    public ItemStackHandler(net.minecraft.class_2371<class_1799> contents) {
         this.size = contents.size();
         this.stacks = new ArrayList<>(contents);
     }

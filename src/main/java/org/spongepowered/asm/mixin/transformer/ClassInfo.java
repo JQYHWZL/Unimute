@@ -35,4 +35,29 @@ public class ClassInfo {
     public boolean isMixin() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ClassInfo#isMixin：见类注释");
     }
+
+    /**
+     * 上游: 按内部名从静态缓存里取一个 {@code ClassInfo}（{@code fromCache(String)}）。
+     *
+     * <p>上游这张缓存由 <b>mixin 变换管线</b>在解析目标类时填充；我们没有那套管线（自己的类表在
+     * {@code dev.unimute.inject/**}），所以没有可取的缓存项。取不到时上游返回 {@code null}——
+     * 但这里是<b>能力缺口</b>而不是「这个类不在表里」，返回 {@code null} 会让调用方以为缓存查空、静默走缺省分支，
+     * 因此带码抛。
+     */
+    public static ClassInfo fromCache(String className) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ClassInfo#fromCache：缓存由上游 mixin 变换管线填充，我们的注入引擎不复刻它（见类注释）");
+    }
+
+    /** 上游: 已应用到这个类上的 mixin 集合。未实现（见类注释与 {@link #fromCache}）。 */
+    public java.util.Set<String> getAppliedMixins() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ClassInfo#getAppliedMixins：mixin 归属表属于上游变换管线（见类注释）");
+    }
+
+    /**
+     * 上游: 这个类的二进制名（点分，例如 {@code com.example.Foo}，与 {@link #getName()} 的内部名相对）。
+     * 未实现（见类注释）。
+     */
+    public String getClassName() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ClassInfo#getClassName：见类注释");
+    }
 }

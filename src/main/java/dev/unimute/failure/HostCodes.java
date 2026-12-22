@@ -51,6 +51,18 @@ public final class HostCodes {
     /** 游戏崩了，但我们没能把崩溃页接上。玩家看到的是：原版崩溃屏，不是我们的。 */
     public static final String CRASH_PAGE_UNAVAILABLE = "CRASH_PAGE_UNAVAILABLE";
 
+    /**
+     * 加载器自己没兜住：崩溃行上那一枚码（{@code UNIMUTE_CRASH code=…}）。
+     *
+     * <p>此前它只在 {@link CrashDiagnostic#CODE} 里声明，**不在任何码表**：报表按码聚合时算「未登记码」，
+     * 玩家页拿它算不出分区（于是把「加载器自己崩了」写成「还没能归类」）。**唯一声明点**在这里，
+     * {@code CrashDiagnostic.CODE} 指向它——与 `BOOTSTRAP_FALLBACK_*` 同一形态。
+     *
+     * <p>产出点：{@code boot/UnimuteEntry#crashSource} 与 {@code host/LoaderMain} 的崩溃出口
+     * （两者都经 {@code CrashDiagnostic.CODE}）。
+     */
+    public static final String INTERNAL_DEFECT = "INTERNAL_DEFECT";
+
     /** 模组屏这一档屏幕解析不到（建屏时找不到可用的父类/构造）。玩家看到的是：没进模组屏。 */
     public static final String UI_MODS_SCREEN_UNRESOLVED = "UI_MODS_SCREEN_UNRESOLVED";
 
@@ -333,6 +345,24 @@ public final class HostCodes {
     /** 游戏主类 {@code main} 抛了异常，证据带首帧。 */
     public static final String GAME_MAIN_THREW = "GAME_MAIN_THREW";
 
+    /**
+     * 兜底引导（② 没装上时我们反射调原版 {@code Bootstrap#bootStrap}）的类或方法解析不到。
+     *
+     * <p>此前这个码只在 {@code HostLauncher} 里定义了常量，**没有进任何码表**：报表按码聚合时它算「未登记码」，
+     * 一条真实的启动失败在统计里消失。**唯一声明点**在这里，{@code HostLauncher} 的同名常量指向它。
+     * 产出点：{@code host/HostLauncher.java:2117/2124}。
+     */
+    public static final String BOOTSTRAP_FALLBACK_UNRESOLVED = "BOOTSTRAP_FALLBACK_UNRESOLVED";
+
+    /**
+     * 兜底引导抛出：原版 {@code Bootstrap} 的代码炸了。
+     *
+     * <p>与 {@link #GAME_MAIN_THREW} 是同一类事实（游戏侧代码抛了），但抛在调 {@code Main} **之前**：
+     * 按项目口径「装配期失败 = 没进运行期 = exit 1」，所以它不进崩溃档（档位写在
+     * {@link FailureDisposition}，那里是唯一来源）。同上：**唯一声明点**在这里。产出点：{@code host/HostLauncher.java:2132}。
+     */
+    public static final String BOOTSTRAP_FALLBACK_THREW = "BOOTSTRAP_FALLBACK_THREW";
+
     /** 宿主加载器里找不到某个类：证据带缺失类名、加载器、codeSource 与 {@code resource=null}。 */
     public static final String HOST_CLASS_ABSENT = "HOST_CLASS_ABSENT";
 
@@ -550,14 +580,14 @@ public final class HostCodes {
                 "加载器侧缺陷（写方没写）"});
         table.put(UI_MODS_OPEN_FOLDER_UNAVAILABLE, new String[] {"打不开模组所在的文件夹", "环境或加载器侧债（按证据分）"});
         table.put(UI_MODS_CONFIG_UNAVAILABLE, new String[] {"这个模组的配置界面加载器还没建", "能力缺口（加载器侧债）"});
-        table.put(INTERFACE_INJECTION_ABSENT, new String[] {"接口注入表不在或还没装好", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
-        table.put(INTERFACE_INJECTION_SUPER_UNRESOLVED, new String[] {"要换的超类在宿主加载器里取不到，只能不换", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
-        table.put(INTERFACE_INJECTION_PROVENANCE_MISMATCH, new String[] {"接口注入表的指纹对不上，读到的是另一版", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
-        table.put(INTERFACE_INJECTION_SELF_PROOF_FAILED, new String[] {"接口注入没生效：自证目标类上没有补的接口", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
-        table.put(INTERFACE_INJECTION_APPLIED_TWICE, new String[] {"同一个类被补了两次接口", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
-        table.put(INTERFACE_INJECTION_TABLE_EMPTY_ROW, new String[] {"接口注入表里有空行", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
-        table.put(INTERFACE_INJECTION_TABLE_MALFORMED, new String[] {"接口注入表有一行列数不够", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
-        table.put(INTERFACE_INJECTION_TABLE_TWICE, new String[] {"本次启动装了两遍接口注入表", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(INTERFACE_INJECTION_ABSENT, new String[] {"接口注入表不在或还没装好", "加载器侧缺陷，装配期失败（没进运行期：判决 exit 1）"});
+        table.put(INTERFACE_INJECTION_SUPER_UNRESOLVED, new String[] {"要换的超类在宿主加载器里取不到，只能不换", "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
+        table.put(INTERFACE_INJECTION_PROVENANCE_MISMATCH, new String[] {"接口注入表的指纹对不上，读到的是另一版", "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
+        table.put(INTERFACE_INJECTION_SELF_PROOF_FAILED, new String[] {"接口注入没生效：自证目标类上没有补的接口", "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
+        table.put(INTERFACE_INJECTION_APPLIED_TWICE, new String[] {"同一个类被补了两次接口", "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
+        table.put(INTERFACE_INJECTION_TABLE_EMPTY_ROW, new String[] {"接口注入表里有空行", "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
+        table.put(INTERFACE_INJECTION_TABLE_MALFORMED, new String[] {"接口注入表有一行列数不够", "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
+        table.put(INTERFACE_INJECTION_TABLE_TWICE, new String[] {"本次启动装了两遍接口注入表", "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
         table.put(ANCHOR_ABSENT, new String[] {"这个钩子对应的游戏入口在新版没有了，相关功能不会生效",
                 "归属看 source：DECLARED_BY_US=加载器侧债；DECLARED_BY_UPSTREAM=只报警"});
         table.put(ANCHOR_RESHAPED, new String[] {"这个钩子的游戏入口签名变了，常用它做注入的模组会失效",
@@ -598,19 +628,34 @@ public final class HostCodes {
         table.put(GAME_BINDING_UNRESOLVED, new String[] {"游戏内加载期绑定建不起来（声明扫描 / 绑定点装配失败）", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(GAME_MAIN_NOT_INVOCABLE, new String[] {"主类在、方法签名也对，但 main 不可调用", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
         table.put(ENTRYPOINT_PENDING_MISMATCH, new String[] {"登记了 N 个入口点、只执行了 M 个（N≠M）", "加载器侧缺陷（LOADER_DEFECT，exit 3）"});
-        table.put(GAME_MAIN_ABSENT, new String[] {"宿主加载器里解析不到游戏主类", "环境或加载器侧缺陷（按证据分）"});
-        table.put(GAME_MAIN_THREW, new String[] {"游戏主类 main 抛了异常（证据带首帧）", "模组或加载器侧缺陷（按首帧归属）"});
-        table.put(HOST_CLASS_ABSENT, new String[] {"宿主加载器里找不到某个类", "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(GAME_MAIN_ABSENT, new String[] {"宿主加载器里解析不到游戏主类", "环境或加载器侧缺陷（按证据分）；装配期失败、没进运行期（判决 exit 1）"});
+        // 崩溃行上那一枚码：登记之后报表才能按码聚合它，玩家页也才能给它分区
+        // （此前「加载器自己崩了」在崩溃页上被写成「还没能归类」）。
+        table.put(INTERNAL_DEFECT, new String[] {
+                "加载器自己没兜住（崩溃行带制品名与首三帧）",
+                "加载器侧缺陷（INTERNAL_DEFECT，exit 3；崩在哪一层按首帧判，见 FailureDisposition）"});
+        // 兜底引导两枚此前**不在任何码表里**（`HostLauncher` 一直在抛它们：`:2117`/`:2124`/`:2132`）：
+        // 报表按码聚合时它们进「未登记码」，一条真实的启动失败在统计里消失。两枚都抛在调 `Main` 之前
+        // （② 没装时由我们反射调原版引导），按口径「装配期失败 = 没进运行期 = exit 1」。
+        // 档位不再写第二份：唯一来源是 `FailureDisposition`（码表的这一栏只写文字）。
+        table.put(BOOTSTRAP_FALLBACK_UNRESOLVED, new String[] {
+                "兜底引导的类或方法在宿主加载器里解析不到（入口点没有触发点）",
+                "加载器侧缺陷，装配期失败（没进运行期：判决 exit 1）"});
+        table.put(BOOTSTRAP_FALLBACK_THREW, new String[] {
+                "兜底引导抛出（原版 Bootstrap 的代码炸了，本进程还没进运行期）",
+                "模组或加载器侧缺陷（按首帧归属），装配期失败（没进运行期：判决 exit 1）"});
+        table.put(GAME_MAIN_THREW, new String[] {"游戏主类 main 抛了异常（证据带首帧）", "模组或加载器侧缺陷（按首帧归属；已进运行期，exit 3）"});
+        table.put(HOST_CLASS_ABSENT, new String[] {"宿主加载器里找不到某个类", "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
         table.put(HOST_CLASS_CONFLICT, new String[] {"同一个类被两份字节要求定义（同名不同源）", "冲突（带两边来源，停下让玩家决定）"});
         table.put(HOST_REBUILD_FAILED, new String[] {"补丁面的宿主重建失败（哪条补丁、哪个类、哪一步见行内 patch=/class=/step=）",
-                "加载器侧缺陷（INTERNAL_DEFECT，exit 3）"});
+                "加载器侧缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
 
         // 第四批：Forge 垫片运行期自报（H11 / UNIM-228）。归因只写两档：「加载器侧能力缺口」与「加载器侧内部缺陷」。
         table.put(ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED, new String[] {"datagen 未承载：save 无接收方", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(BLOCKSTATE_GENERATION_UNSUPPORTED, new String[] {"方块状态生成（datagen）整族未承载", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(BLOCK_EXTENSION_UNIMPLEMENTED, new String[] {"IForgeBlock/IForgeBaseRailBlock 六个成员恒抛（上游实现在补丁后的原版类里）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(CAPABILITIES_UNSUPPORTED, new String[] {"gatherCapabilities 需要 AttachCapabilitiesEvent 派发点，未接", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
-        table.put(CLIENT_COMMAND_DISPATCHER_ABSENT, new String[] {"客户端命令派发器没建：加载器侧状态错，不是模组问题", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(CLIENT_COMMAND_DISPATCHER_ABSENT, new String[] {"客户端命令派发器没建：加载器侧状态错，不是模组问题", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
         table.put(CLIENT_COMMAND_MERGE_UNIMPLEMENTED, new String[] {"客户端命令树合并未实现", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(CLIENT_COMMAND_SOURCE_UNIMPLEMENTED, new String[] {"CommandSourceStack#getAdvancement 未实现", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(CLIENT_EXTENSION_UNIMPLEMENTED, new String[] {"IForgeBakedModel 等客户端扩展成员未实现", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
@@ -621,27 +666,27 @@ public final class HostCodes {
         table.put(CLIENT_HUD_UNIMPLEMENTED, new String[] {"IForgeGuiGraphics 九宫格/复用绘制未实现", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(CLIENT_KEYMAP_UNIMPLEMENTED, new String[] {"KeyMapping#isActiveAndMatches 对未知绑定类型未实现", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(CLIENT_LIGHTING_UNIMPLEMENTED, new String[] {"Forge 光照算法未承载（当前只打一行）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
-        table.put(CLIENT_PERMISSION_LEVEL_INACCESSIBLE, new String[] {"反射取权限等级：不可访问", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
-        table.put(CLIENT_PERMISSION_LEVEL_THREW, new String[] {"反射取权限等级：被调方抛出", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(CLIENT_PERMISSION_LEVEL_INACCESSIBLE, new String[] {"反射取权限等级：不可访问", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
+        table.put(CLIENT_PERMISSION_LEVEL_THREW, new String[] {"反射取权限等级：被调方抛出", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
         table.put(CLIENT_PERMISSION_LEVEL_UNPROBED, new String[] {"权限等级成员面未探（Forge patch 成员）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
-        table.put(CLIENT_PLAYER_ABSENT, new String[] {"客户端没有玩家时被调用：调用点前提不成立", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(CLIENT_PLAYER_ABSENT, new String[] {"客户端没有玩家时被调用：调用点前提不成立", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
         table.put(COMMAND_SOURCE_SCOREBOARD_UNRESOLVED, new String[] {"IForgeCommandSourceStack#getScoreboard 反射解析失败", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(CONNECTION_CHANNEL_ACCESSOR_ABSENT, new String[] {"连接上的网络通道访问器缺席", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
-        table.put(CREATIVE_TAB_SEARCH_BAR_INACCESSIBLE, new String[] {"反射取 hasSearchBar：不可访问", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
-        table.put(CREATIVE_TAB_SEARCH_BAR_THREW, new String[] {"反射取 hasSearchBar：被调方抛出", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(CREATIVE_TAB_SEARCH_BAR_INACCESSIBLE, new String[] {"反射取 hasSearchBar：不可访问", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
+        table.put(CREATIVE_TAB_SEARCH_BAR_THREW, new String[] {"反射取 hasSearchBar：被调方抛出", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
         table.put(CREATIVE_TAB_SEARCH_BAR_UNPROBED, new String[] {"hasSearchBar 是 Forge 补丁成员，未探", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(DATAGEN_EVENT_UNFIRED, new String[] {"数据生成事件永不触发（整族未承载）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(ENCHANTMENT_ALLOWED_IN_TAB_UNIMPLEMENTED, new String[] {"isAllowedOnBooks 未承载", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(EVENT_CHUNK_LEVEL_UNRESOLVED, new String[] {"ChunkEvent 的 Forge 扩展方法取不到关卡", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(EVENT_LISTENER_THREW, new String[] {"监听器抛了（模组问题，但要有码 + 归因）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
-        table.put(FLUID_REGISTRY_KEY_ABSENT, new String[] {"流体不在注册表里：加载器侧写不出键", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(FLUID_REGISTRY_KEY_ABSENT, new String[] {"流体不在注册表里：加载器侧写不出键", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
         table.put(FLUID_STACK_DISPLAY_NAME_UNSUPPORTED, new String[] {"FluidStack 显示名（缺 FluidType 链）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(FLUID_STACK_ITEM_EQUAL_UNSUPPORTED, new String[] {"FluidStack#isFluidEqual(ItemStack) 缺 capability", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(FLUID_STACK_PACKET_UNSUPPORTED, new String[] {"FluidStack#writeToPacket 缺 FriendlyByteBuf 补丁成员", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(FLUID_STACK_TRANSLATION_KEY_UNSUPPORTED, new String[] {"FluidStack 翻译键（同显示名）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(FORGE_MILK_FLUID_UNSUPPORTED, new String[] {"牛奶流体整族未承载", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(FORGE_PATCH_MEMBER_ABSENT, new String[] {"补丁面成员缺席（IForgeEntity#getFluidTypeHeight 等）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
-        table.put(HOLDER_SET_SERIALIZATION_UNRESOLVED, new String[] {"标签集解包两侧都空：加载器侧定位错", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(HOLDER_SET_SERIALIZATION_UNRESOLVED, new String[] {"标签集解包两侧都空：加载器侧定位错", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
         table.put(ITEM_HANDLER_NBT_UNSUPPORTED, new String[] {"ItemStackHandler 落盘/读盘未实现（内存可用）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(JLINE_ABSENT, new String[] {"缺 jline 前置：终端控制台不启用", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(LEVEL_SUMMARY_LIFECYCLE_UNIMPLEMENTED, new String[] {"LevelSettings#getLifecycle 是补丁成员，未承载", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
@@ -653,7 +698,7 @@ public final class HostCodes {
         table.put(PATCH_SURFACE_ABSENT, new String[] {"补丁面缺席：PlayerDataStorage 存档目录取不到", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(SHIM_MEMBER_UNIMPLEMENTED, new String[] {"垫片成员未实现（docs 里已登记，码表里没有）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(SHIM_PATCH_MEMBER_ABSENT, new String[] {"补丁成员不在运行期类上", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
-        table.put(SHIM_PATCH_MEMBER_INVOKE, new String[] {"补丁成员调用失败（反射包装）", "加载器侧内部缺陷（INTERNAL_DEFECT，exit 3）"});
+        table.put(SHIM_PATCH_MEMBER_INVOKE, new String[] {"补丁成员调用失败（反射包装）", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
         table.put(TAG_APPENDER_GETKEY_UNIMPLEMENTED, new String[] {"标签 appender 的 getKey 未实现", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(TAG_APPENDER_INTERNAL_BUILDER_UNIMPLEMENTED, new String[] {"标签 appender 改内部 builder 未实现", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(MEMBER_OWNER_RELOCATION_ABSTAINED, new String[] {"重写后有一处成员引用没归位（父链上零处或多处同描述符声明）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});

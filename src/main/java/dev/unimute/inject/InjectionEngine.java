@@ -2975,17 +2975,22 @@ public final class InjectionEngine {
     private static Outcome crossModRefusal(CrossModPatch.Report report, List<LedgerEntry> parsed,
             List<String> evidenceLines) {
         List<LedgerEntry> rows = new ArrayList<>(parsed);
+        // 见证按落点聚合：同一个落点可能有多条碰撞记录（公开 Report 构造器不限制「一落点一条」），
+        // 但台账是按<b>声称</b>记账的——一条声称被拒就是一行，多出来的见证并进 detail，不复制行。
+        Map<String, List<String>> witnesses = new TreeMap<>();
         for (CrossModPatch.Collision collision : report.collisions()) {
-            String witness = collision.witness();
-            for (CrossModPatch.Claim claim : report.claims()) {
-                if (!claim.landing().key().equals(collision.landing().key())) {
-                    continue;
-                }
-                rows.add(new LedgerEntry(claim.mixinClass(), claim.annotation(), claim.kind(),
-                        claim.landing().dottedHost(), claim.landing().member() + claim.landing().descriptor(),
-                        "", "", Status.REFUSED, dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, "",
-                        tagged(dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, witness)));
-            }
+            witnesses.computeIfAbsent(collision.landing().key(), unused -> new ArrayList<>())
+                    .add(collision.witness());
+        }
+        witnesses.values().forEach(list -> list.sort(Comparator.naturalOrder()));
+        // 谁该被拒由 CrossModPatch 自己答（refusedClaims 是唯一权威）：引擎不再抄一份「按碰撞落点筛 claim」，
+        // 抄第二份的代价是两处口径迟早分叉，而这里是「零 APPLIED」的唯一执行点。
+        for (CrossModPatch.Claim claim : report.refusedClaims()) {
+            String witness = String.join("；", witnesses.getOrDefault(claim.landing().key(), List.of()));
+            rows.add(new LedgerEntry(claim.mixinClass(), claim.annotation(), claim.kind(),
+                    claim.landing().dottedHost(), claim.landing().member() + claim.landing().descriptor(),
+                    "", "", Status.REFUSED, dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, "",
+                    tagged(dev.unimute.failure.Refusals.CROSS_MOD_PATCH_COLLISION, witness)));
         }
         rows.sort(Comparator.comparing(LedgerEntry::mixinClass)
                 .thenComparing(LedgerEntry::targetClass)

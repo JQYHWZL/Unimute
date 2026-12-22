@@ -18,8 +18,14 @@ import java.util.List;
  */
 public record CrashDiagnostic(String code, String artifacts, List<String> frames, String detail) {
 
-    /** 崩溃码：加载器自己没兜住，既不是三档判决之一，也不归模组。 */
-    public static final String CODE = "INTERNAL_DEFECT";
+    /**
+     * 崩溃码：加载器自己没兜住，既不是三档判决之一，也不归模组。
+     *
+     * <p><b>唯一声明点在 {@link HostCodes#INTERNAL_DEFECT}</b>，这里只是别名：码串只许写一次。
+     * 此前它只在这里声明，「有产出点就必须登记」那条规矩下它等于一条未登记码——报表按码聚合时算「其它」，
+     * 玩家页也拿它算不出分区。
+     */
+    public static final String CODE = HostCodes.INTERNAL_DEFECT;
 
     /** 诊断里带几帧：够定位「崩在我们哪个方法」，又不会撑爆一行。 */
     public static final int FRAME_LIMIT = 3;

@@ -884,13 +884,26 @@ public final class HostRunner implements AutoCloseable {
         private static final long serialVersionUID = 1L;
 
         private final String code = Refusals.MOD_ID_DECLARED_TWICE;
+        /** 两件（及以上）制品文件名：出口行要能点名「删哪一个」，不能只有一句「重名了」。 */
+        private final List<String> parties;
 
         DuplicateModIdUnits(String modId, List<UmIr.Mod> units) {
             super(detail(modId, units));
+            List<String> each = new ArrayList<>();
+            for (UmIr.Mod unit : units) {
+                each.add(unit.artifact().fileName());
+            }
+            java.util.Collections.sort(each);
+            this.parties = List.copyOf(each);
         }
 
         String code() {
             return code;
+        }
+
+        /** 参与方（这一 id 落在哪几件制品上），按文件名排序，结果与输入顺序无关。 */
+        List<String> parties() {
+            return parties;
         }
 
         private static String detail(String modId, List<UmIr.Mod> units) {

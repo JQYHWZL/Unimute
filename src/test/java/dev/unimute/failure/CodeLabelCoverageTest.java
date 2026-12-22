@@ -69,7 +69,10 @@ class CodeLabelCoverageTest {
             "dev/unimute/failure/AttributionTable.java",
             "dev/unimute/failure/LedgerCodes.java",
             "dev/unimute/failure/EventCodes.java",
-            "dev/unimute/failure/HostCodes.java");
+            "dev/unimute/failure/HostCodes.java",
+            // 引导链的码表与「层 + 出口档」那张表同样只「说这个码存在」：它们不是产出点。
+            "dev/unimute/boot/BootCode.java",
+            "dev/unimute/failure/FailureDisposition.java");
 
     /** 人话里不该出现的词：与 {@link CodeLabels} 的判据同一份口径，这里只用来交叉核对。 */
     private static final List<String> BANNED_PLAYER_WORDS =
@@ -102,9 +105,20 @@ class CodeLabelCoverageTest {
 
     private static Map<String, Pending> pendingLabels() {
         Map<String, Pending> pending = new LinkedHashMap<>();
-        // 清单现在是空的：此前挂在这里的 14 条都已经补上文案（补一条就划掉一条，清单只许变小）。
+        // 此前挂在这里的 14 条都已经补上文案（补一条就划掉一条，清单只许变小）。
         // 将来若出现「有产出点、还没文案」的码，**必须在这里登记一条**，写清归属层、消解条件与产出点路径；
         // 不登记的话 everyProducibleCodeHasALabel 会直接点名（那是刻意的：清单不是豁免，是待办）。
+        //
+        // 审⑤ T5-01：引导链那 27 枚整表进清单。这条判据此前的候选集只有「拒绝码 + 缺口码」两张表，
+        // 于是「入口拒绝没有玩家能读懂的那句话」这半张码表从来没被它看过——而入口拒绝正是玩家遇到得
+        // 最早的一类失败。逐条登记而不是留一张豁免，符合「清单只许变小」的用法：补一条划掉一条。
+        for (dev.unimute.boot.BootCode code : dev.unimute.boot.BootCode.values()) {
+            pending.put(code.name(), new Pending(
+                    code.name(),
+                    "L6 引导链（boot/**）",
+                    "补玩家文案（CodeLabels）并重生 docs/refusal-codes.json；补一条划掉一条",
+                    "src/main/java/dev/unimute/boot/BootCode.java"));
+        }
         return Map.copyOf(pending);
     }
 
@@ -161,7 +175,7 @@ class CodeLabelCoverageTest {
                 continue;
             }
             String text = stripComments(Files.readString(file, StandardCharsets.UTF_8));
-            if (!mentions(text, pending.code())) {
+            if (!namesInSource(text, pending.code())) {
                 incomplete.add(pending.code() + " 的路径里根本没有这个码: " + pending.path()
                         + "（凭据必须是产出点本身，不是随便一个文件）");
             }
@@ -242,6 +256,23 @@ class CodeLabelCoverageTest {
         for (CapabilityGapCodes.Code code : CapabilityGapCodes.Code.values()) {
             codes.add(code.code());
         }
+        // 审⑤ T5-01：候选集加上之前被排除在外的两族。
+        // 引导链整表（27 枚）：它们的产出点是 `BootJudgement#print`（`BootCode.<码>` 递进拒绝行）。
+        // 这一族此前不在候选集里，于是「有产出点必须有文案」这条判据对它们从未生效——26 枚码的拒绝行
+        // 里 reason= 永远缺席，而反向那条（文案表里不许有码表外的码）却把它们算作已声明。
+        // 只做反向不做正向，等于只守了「别多写」、没守「别漏写」。
+        // 宿主码里**会出现在玩家面上**的那一批（决定进程出口的）：理由同上。
+        // 运行期自报的观测码（`CLIENT_*`、`CREATIVE_TAB_*` 等 68 枚）不进来——它们的出口只有日志，
+        // 给它们要求「给玩家的一句话」等于伪造一个不会出现的画面。
+        for (dev.unimute.boot.BootCode code : dev.unimute.boot.BootCode.values()) {
+            codes.add(code.name());
+        }
+        for (Map.Entry<String, FailureDisposition.Entry> each : FailureDisposition.registered().entrySet()) {
+            if (each.getValue().exit().decidesProcessExit()) {
+                codes.add(each.getKey());
+            }
+        }
+
         Set<String> found = new LinkedHashSet<>();
         try (Stream<Path> walk = Files.walk(MAIN)) {
             for (Path file : walk.filter(path -> path.toString().endsWith(".java")).toList()) {
@@ -263,7 +294,23 @@ class CodeLabelCoverageTest {
     private static boolean mentions(String text, String code) {
         return text.contains("\"" + code + "\"")
                 || text.contains("Refusals." + code)
-                || text.contains("CapabilityGapCodes.Code." + code);
+                || text.contains("CapabilityGapCodes.Code." + code)
+                // 引导链与宿主那两族的产出点写常量引用（`BootCode.GAME_DIRECTORY_MISSING` 这类），
+                // 只认前三种形态会把它们的每一处真实产出点都漏掉。
+                || text.contains("BootCode." + code)
+                || text.contains("HostCodes." + code);
+    }
+
+    /**
+     * 比 {@link #mentions} 更宽的一档：码名以**独立词**出现也算。
+     *
+     * <p>只给「待补清单的凭据是不是真的」那一条用：引导链的码在 {@code BootCode} 枚举里是裸名声明
+     * （{@code VERSION_JSON_MISSING("…")}），既没有引号也没有类名前缀。放进 {@code producibleCodes}
+     * 会太松（裸名在别处的 javadoc/分支里出现不代表有产出点），所以两处用两档。
+     */
+    private static boolean namesInSource(String text, String code) {
+        return mentions(text, code) || Pattern.compile("\\b" + code + "\\b").matcher(text).find();
+
     }
 
     /**

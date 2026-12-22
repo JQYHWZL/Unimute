@@ -5,7 +5,7 @@ package dev.unimute.check;
  */
 public enum RuleId {
     SC001("catch 块为空：异常被完全吞掉", "CLS-002"),
-    SC002("catch 块既不抛出也不生成拒绝记录（仅记录日志或仅兜底）；以 `.recordGap` 结尾的被调用表达式算已记账", "CLS-002"),
+    SC002("catch 块既不抛出也不生成拒绝记录（仅记录日志或仅兜底）；以 `.recordGap` 结尾的调用或返回 `RefusalEvidence` 实现类型算已记账", "CLS-002"),
     SC003("null 守卫分支静默退出或返回默认值", "CLS-003"),
     SC004("catch 块内以默认值兜底返回", "CLS-003"),
     SC005("Objects.isNull/Objects.nonNull 守卫分支静默退出或返回默认值", "CLS-003"),

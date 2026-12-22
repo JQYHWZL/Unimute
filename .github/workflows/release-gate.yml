@@ -1,0 +1,39 @@
+name: release-gate
+
+# 20×50（1000 个席位）发布底线入口：外层 release-gate job 绿，严格等于候选提交 50×20 全部通过。
+# 注意：candidate_sha 指向的提交必须包含本仓库这套 mod-matrix 脚本（含 matrix-artifact 与 --gate），
+# 因为 matrix/summarize 作业 checkout 的是 candidate_sha；若拿修复前的旧 sha 来跑，脚本不认识 --gate 会直接红（fail-closed）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: '被测候选提交完整 40 位 sha（该提交须含新矩阵脚本且已跑出成功 CI 产物）'
+        required: true
+        type: string
+      seed:
+        description: '抽样种子（必须与 50×20 清单抽样约定一致）'
+        required: false
+        default: '20261218'
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  release-gate:
+    uses: ./.github/workflows/mod-matrix.yml
+    with:
+      groups: '0-49'
+      mods_per_group: '20'
+      candidate_sha: ${{ inputs.candidate_sha }}
+      seed: ${{ inputs.seed }}
+      mc_version: '1.20.1'
+      manifest: ''
+      merge_runs: ''
+      timeout_seconds: '900'
+      max_parallel: '10'
+      same_mod_id_twice: false
+      enforce_release_gate: true
+    secrets: inherit

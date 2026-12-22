@@ -107,6 +107,9 @@ public final class RefusalLine {
     /**
      * 一行机器字段的唯一拼装处：{@code code=… clause=… subject=… reason=… detail=…}。
      *
+     * <p>逐条拒绝明细请走 {@link #refusal}（它把 {@code clause}/{@code reason} 按码填好）；本方法留给
+     * 那些只借这一行形状的调用点（台账行、报告明细格）。
+     *
      * <p>为什么是一个可链式构建的对象，而不是若干个重载：四个输出面手里的字段各不相同——逐件判决行只有码与理由、
      * 裁决观察行多一个 {@code reason}、报表摘要只要条款与对象。按组合数写重载会越写越多，而**字段顺序**一旦
      * 在每个调用点各写一次，下游按 {@code clause=} 切串的脚本就会静默拿到错的那一栏。这里把顺序定死，
@@ -117,6 +120,31 @@ public final class RefusalLine {
     }
 
     /**
+     * 按码取一份<b>已填好码属性</b>的字段行：{@code code=} 必在，{@code clause=} 与 {@code reason=} 跟着码走。
+     *
+     * <p>三格的关系写死在这里，是因为它们只有一个来源：{@link CodeLabels}。此前的形态是调用点各自去查
+     * 码表，于是「宿主那一侧记得填、引导链那一侧忘了填」——同一条拒绝在两个面上一个有 {@code reason=}
+     * 一个没有，而两处都以为自己是对的。
+     *
+     * <p>本方法只按码填 {@code clause=} 与 {@code reason=}；码不在 {@link CodeLabels} 里时两格都不填。
+     * 逐条拒绝明细请走 {@link #refusal}：它会在缺条款时补 {@code clause=-}，并按契约 §3.1 把
+     * {@code reason=} 留成「整格不出现」——{@code reason} 是码的属性，码没登记文案，加载器就说不出该对
+     * 玩家说什么，此时唯一的诚实形状是「这一段没有」（不印空值、不编「未知」）。
+     * 而「有产出点却没有文案」本身是缺陷：{@code CodeLabelCoverageTest} 会点名。
+     *
+     * @param code 稳定码名
+     */
+    public static Fields fieldsFor(String code) {
+        Fields fields = new Fields().code(code);
+        Optional<CodeLabels.Label> label = CodeLabels.of(code);
+        if (label.isPresent()) {
+            fields.clause(label.get().clause());
+            fields.reason(label.get().player());
+        }
+        return fields;
+    }
+
+    /**
      * 行头：{@code 桶/码}。
      *
      * <p>桶名不许在这里推导——它由 {@link RefusalTally#bucketOf} 唯一决定（见 {@link LoadRefusal#toString}）。
@@ -124,6 +152,34 @@ public final class RefusalLine {
      */
     public static String head(String bucketOrOwner, String code) {
         return requireText(bucketOrOwner, "head.owner") + "/" + requireText(code, "head.code");
+    }
+
+    /**
+     * 一条逐条拒绝明细的**唯一**形态（契约 §3.1）：
+     * {@code refusal <桶>/<码> code=<码> clause=<CLS-0NN|-> subject=… reason=<一句话> detail=<证据>}。
+     *
+     * <p>为什么要收成一个入口：此前这条行有三套形态——宿主面是 {@code 桶/码 clause subject detail}（没有
+     * {@code code=}、没有 {@code reason=}）、{@code --strict} 是 {@code STRICT/码 subject detail}（没有
+     * {@code clause=}）、{@code --plan-only} 又是 {@code code clause subject}。读的人按其中一套写解析，
+     * 另外两套就静默读成空；而闸门把这三套各自钉成期望值，等于把「判据改成迎合代码」写进了用例。
+     *
+     * <p>{@code clause} 与 {@code reason} **不是**调用方的自由文本：它们是码的属性，只由
+     * {@link CodeLabels} 给出（见 {@link #fieldsFor(String)}）。码没登记条款时这一格写 {@code -}
+     * ——**缺席会被读成「这一行不是拒绝行」**，所以它不许消失；码没登记文案时 {@code reason} 整格不印。
+     * 调用方在这里只需要知道三件事：这一行由谁打出、码是什么、受影响对象与证据是什么。
+     *
+     * @param owner   这一行由谁打出（统计桶名 {@code MOD_DEFECT} … 或 {@code BOOT}/{@code STRICT} 这类入口名）
+     * @param code    稳定码名，必须与 {@link CodeLabels} 的键逐字一致
+     * @param subject 受影响对象：{@code 类#成员}、模组 id 或加载器组件名
+     * @param detail  证据原文：符号、查过的表、sha/覆盖、条数
+     */
+    public static String refusal(String owner, String code, String subject, String detail) {
+        Fields fields = fieldsFor(code);
+        if (CodeLabels.of(code).isEmpty()) {
+            // 码没登记就没有条款可引，但这一格**不许缺席**：缺席的 clause= 会被下游读成「这一行不是拒绝行」。
+            fields = fields.clause("-");
+        }
+        return "refusal " + head(owner, code) + " " + fields.subject(subject).detail(detail).render();
     }
 
     /** 见 {@link #fields()}。 */

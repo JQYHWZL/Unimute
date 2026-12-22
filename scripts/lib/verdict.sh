@@ -12,8 +12,8 @@
 #
 #   PASS                     计划/装载通过（`PASS <制品> mods=…` 是逐件形态，同样算判决行）
 #   UNIMUTE_PROGRESS outcome=success … handover=<screen>   接缝把客户端交给了我们（见 RAN_HANDOVER）
-#   REFUSED                  拒绝（其下逐条 `refusal <类别>/<码> clause=… subject=… detail=…`）
-#   refusal <类别>/<码> …    单条拒绝明细；它自己就够定性
+#   REFUSED                  拒绝（其下逐条 `refusal <类别>/<码> code=… clause=… subject=… reason=… detail=…`）
+#   refusal <类别>/<码> code=<码> …   单条拒绝明细；它自己就够定性
 #   UNIMUTE_LAUNCH_REFUSED code=<码>   引导链在进加载器之前按条款拒绝
 #
 # 退出码语义（加载器侧，LoaderMain / BootMain 共用）：
@@ -48,9 +48,14 @@ UNIMUTE_GAME_CRASH_RE='#@!@# Game crashed!|crash-reports/crash-[0-9]{4}-[0-9]{2}
 # 行首不再是判决词本身。2026-12-17 实测：同一份日志里明明有 `UNIMUTE_LAUNCH_REFUSED code=…`，
 # 旧正则因为 `^` 锚定认不出来，于是一条**有判决行的拒绝**被记成 `UNKNOWN_STOP`（「没判决」）——
 # 「没跑起来」与「有判决但没认出」是两件事，混起来就把我们的债记到环境头上。
-# 只对两条机器形态放宽（`UNIMUTE_LAUNCH_REFUSED code=` 与 `refusal <类别>/<码>`）；
+# 只对三条机器形态放宽（`UNIMUTE_LAUNCH_REFUSED code=`、`refusal … code=<码>` 与旧的 `refusal <类别>/<码>`）；
 # 裸 `REFUSED` 仍要求行首——它在别处出现的概率不为零，放宽会把普通文本读成判决。
-UNIMUTE_REFUSAL_RE='(^|[[:space:]])UNIMUTE_LAUNCH_REFUSED[[:space:]]+code=|^REFUSED([[:space:]]|$)|(^|[[:space:]])refusal [A-Za-z_]+/[A-Za-z0-9_]+'
+#
+# **兼容窗口**：`refusal <类别>/<码>` 这一支是契约 §3.1 收敛之前的旧形态。产品自 2026-12-21 起一律打
+# `refusal <类别>/<码> code=<码> …`，但盘上的历史日志、别处脚本产出的日志仍可能是旧形态，所以两支并存。
+# 删除条件与负责人：等 `scripts/**` 里再没有按旧形态写判据的地方（`judge-corpus.sh` 的
+# `^refusal [A-Z_]*/` 两处、`env-observation.sh` 一处改完），由主导者裁定后连同这一处一起删。
+UNIMUTE_REFUSAL_RE='(^|[[:space:]])UNIMUTE_LAUNCH_REFUSED[[:space:]]+code=|^REFUSED([[:space:]]|$)|(^|[[:space:]])refusal[[:space:]]+[A-Za-z_]+/[A-Za-z0-9_]+|(^|[[:space:]])refusal[[:space:]]+code=[A-Za-z0-9_]+'
 UNIMUTE_PASS_RE='^PASS([[:space:]]|$)'
 # 目标式停止的判决行（BootMain 在到达 --stop-when 目标时打出）：它是**一个判决**，不是「没判决」。
 # 但它的含义窄：只证明「进世界 + 够数目的 END_CLIENT_TICK」，不证明此后的运行。
@@ -115,11 +120,19 @@ unimute_judgement() {
     fi
 }
 
-# 拒绝码：优先逐条 `refusal <类别>/<码>`，其次引导链的 `UNIMUTE_LAUNCH_REFUSED code=<码>`。
+# 拒绝码：优先逐条 `refusal … code=<码>`（契约 §3.1 的形态），其次引导链的
+# `UNIMUTE_LAUNCH_REFUSED code=<码>`，最后才回落到旧形态 `refusal <类别>/<码>`。
+#
+# 顺序即判据：`code=` 是契约钉死的那一格，行头只是同一件事的另一个视角；旧形态排在最后，
+# 于是一份新日志里两种形态并存时取到的一定是契约那一格。
 unimute_refusal_code() {
     local log=$1 code
     # 取码同样允许日志前缀：`-o` 只取命中的那一段，`sed` 把前缀一并吃掉。
-    code=$(grep -a -o -m1 -E 'refusal [A-Za-z_]+/[A-Za-z0-9_]+' "$log" 2>/dev/null | sed -E 's/.*refusal //')
+    code=$(grep -a -o -m1 -E 'refusal( [^ ]*)? code=[A-Za-z0-9_]+' "$log" 2>/dev/null \
+        | sed -E 's/^refusal( [^ ]*)? code=//')
+    if [ -z "${code:-}" ]; then
+        code=$(grep -a -o -m1 -E 'refusal [A-Za-z_]+/[A-Za-z0-9_]+' "$log" 2>/dev/null | sed -E 's/.*refusal //')
+    fi
     if [ -z "${code:-}" ]; then
         code=$(grep -a -o -m1 -E 'UNIMUTE_LAUNCH_REFUSED[[:space:]]+code=[A-Za-z0-9_]+' "$log" 2>/dev/null | sed -E 's/.*code=//')
     fi

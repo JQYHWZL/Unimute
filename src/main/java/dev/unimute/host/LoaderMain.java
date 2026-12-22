@@ -1035,8 +1035,14 @@ public final class LoaderMain {
         for (LoaderPipeline.ArtifactOutcome outcome : pipeline.artifactOutcomes()) {
             if (outcome.refused()) {
                 for (LoadRefusal refusal : outcome.refusals()) {
-                    out.println("REFUSED " + outcome.artifact() + " " + dev.unimute.failure.RefusalLine.fields()
-                            .code(refusal.code()).detail(refusal.detail()).render());
+                    // 首行保留「一行一件」的形态（契约 §3.1：`REFUSED <artifact> …`），但五格要齐：
+                    // 此前这里只有 code= 与 detail=，clause / subject / reason 三格整段缺席，
+                    // 于是同一条拒绝在逐件行上读不到「哪个对象、哪一条款、对玩家怎么说」。
+                    out.println("REFUSED " + outcome.artifact() + " " + dev.unimute.failure.RefusalLine
+                            .fieldsFor(refusal.code())
+                            .clause(refusal.clause())
+                            .subject(refusal.subject())
+                            .detail(refusal.detail()).render());
                 }
             } else {
                 converted.add(outcome);
@@ -1105,10 +1111,19 @@ public final class LoaderMain {
                 out.println(line);
             }
             if (pipeline.conversionGaps().isEmpty()) {
-                // 这批未完成项只有字符串形态（注入面的整组降级走的是那条）：逐条原文照印，
-                // 宁可多印也不许只给一个数——「说了几条」与「说是哪几条」是两件事。
-                for (String debt : pipeline.unmappedDebts()) {
-                    out.println("refusal STRICT/UNMAPPED_DEBT detail=" + debt);
+                // 这批未完成项来自注入面那几轮整组降级：没有 ConversionGap，但同源同序的 Debt 是结构化的
+                // （码 / 主体 / 证据都在）。此前这里印 `refusal STRICT/UNMAPPED_DEBT detail=<整句>`：
+                // 既编了一个码表里不存在的码，又把一句话塞进 detail 当证据。现在照样逐条点名，
+                // 但用的是那条债自己的码——按码聚合的报表不会因此多出一栏「UNMAPPED_DEBT」。
+                for (LoaderPipeline.Debt debt : pipeline.debtEntries()) {
+                    // 证据取不到时退回那条债自己的那一行：`detail=` 是必填格，空串会让拼行抛异常——
+                    // 拒绝路径上不许有新崩溃点。
+                    String detail = debt.detail().isBlank() ? debt.line() : debt.detail();
+                    out.println(dev.unimute.failure.RefusalLine.refusal(
+                            "STRICT",
+                            debt.code(),
+                            debtSubject(debt),
+                            detail + (debt.artifact().isBlank() ? "" : " artifact=" + debt.artifact())));
                 }
             }
             return EXIT_REFUSED;
@@ -1285,6 +1300,22 @@ public final class LoaderMain {
         if (face.injection().refusal().isPresent()) {
             return refuseInjection(face.injection().refusal().get(), out);
         }
+        // 严格档在**装配面**也要成立（D15）：`--run` 那条路上早就有「有债就停」，而这一档此前没有——
+        // 同一个制品、同一批缺口，带不带 `--strict` 得到同一个退出码，等于严格档在这一面失效。
+        // 判据与判决路径同一条：缺口（我们没做到）在严格档下中止，默认档只记录、继续装配。
+        int strictGaps = face.gaps().size() + face.injection().refused();
+        if (strict && strictGaps > 0) {
+            out.println("STRICT-REFUSED gaps=" + strictGaps);
+            for (String gap : face.gaps()) {
+                out.println("refusal STRICT/UNMAPPED_DEBT detail=" + gap);
+            }
+            if (face.injection().refused() > 0) {
+                out.println("refusal STRICT/INJECTION_REFUSED count=" + face.injection().refused());
+            }
+            out.println("tally CAPABILITY_GAP=" + strictGaps + " LOADER_SELF_DEFECT=0 LOADER_DEFECT=0"
+                    + " MOD_DEFECT=0 MOD_CONFLICT=0 total=0（严格档：缺口不带着继续装配）");
+            return EXIT_REFUSED;
+        }
         // 成功行必须写明「停在哪一步」：只说 0 的话，「装配完成」与「中途什么都没做就退出」在日志上同形。
         out.println("assemble-only reached=injection stopped-before=" + HostLauncher.GAME_MAIN
                 + " mods=" + face.mods().size()
@@ -1344,6 +1375,7 @@ public final class LoaderMain {
             Path gameDir,
             PrintStream out) {
         List<String[]> defects = new ArrayList<>();
+        List<String> gaps = new ArrayList<>();
         int clean = 0;
         for (Path jar : modJars) {
             String artifact = String.valueOf(jar.getFileName());
@@ -1353,6 +1385,7 @@ public final class LoaderMain {
                 HostLauncher.InjectionFace face = HostLauncher.injectionFace(
                         List.of("--gameDir", gameDir.toString()),
                         hostJar, mappings, libraries, List.of(jar), modJars, strict, targetNamespace, out::println);
+                gaps.addAll(face.gaps());
                 if (face.injection().refusal().isEmpty()) {
                     clean++;
                     continue;
@@ -1370,7 +1403,16 @@ public final class LoaderMain {
                         single.getClass().getName() + ": " + single.getMessage());
             }
         }
-        out.println("keep-going artifacts=" + modJars.size() + " clean=" + clean + " defects=" + defects.size());
+        out.println("keep-going artifacts=" + modJars.size() + " clean=" + clean + " defects=" + defects.size()
+                + " gaps=" + gaps.size());
+        // 严格档在这一面同样成立（与单批装配同一条判据）：缺口是「我们没做到」，严格档下中止。
+        if (strict && !gaps.isEmpty()) {
+            out.println("STRICT-REFUSED gaps=" + gaps.size());
+            for (String gap : gaps) {
+                out.println("refusal STRICT/UNMAPPED_DEBT detail=" + gap);
+            }
+            return EXIT_REFUSED;
+        }
         if (defects.isEmpty()) {
             out.println("keep-going verdict=PASS");
             return EXIT_PLANNED;
@@ -1415,10 +1457,18 @@ public final class LoaderMain {
      * <p>分桶按 {@link dev.unimute.failure.FailureKind} 落，与 {@code RefusalTally} 的规则同一条
      * （这些码都不是能力缺口码，所以不进 {@code CAPABILITY_GAP} 桶）。
      */
-    private static int refuseAssembled(HostLauncher.LaunchRefused refused, PrintStream out) {
+    static int refuseAssembled(HostLauncher.LaunchRefused refused, PrintStream out) {
         dev.unimute.failure.FailureKind kind = refused.kind();
+        // 归因（{@code kind}）与参与方（{@code parties}）都读**抛出处**给的证据，不按码名重算：
+        // 冲突类不点名两侧，读的人只知道「撞车了」，不知道该卸哪一个。
+        String parties = refused.parties().isEmpty()
+                ? ""
+                : " parties=" + String.join(",", refused.parties());
         out.println("REFUSED");
-        out.println("refusal " + kind.name() + "/" + refused.code() + " clause=none subject=assembly detail="
+        // subject 仍是 `assembly`（说的是「哪张脸判的」）；**归因在行首** `refusal <KIND>/<CODE>`，
+        // 参与方在 `parties=`，三者是三件事，不互相顶替。
+        out.println("refusal " + kind.name() + "/" + refused.code()
+                + " clause=none subject=assembly" + parties + " detail="
                 + String.valueOf(refused.getMessage()).replace(System.lineSeparator(), " ")
                 + "（装配面在调游戏主类之前失败：这个码由 HostLauncher 产出，不挂契约条款）");
         out.println("tally CAPABILITY_GAP=0 LOADER_SELF_DEFECT=0"
@@ -1632,10 +1682,8 @@ public final class LoaderMain {
                     out.println("refusal " + conflict.get());
                     return EXIT_REFUSED;
                 }
-                out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
-                        .subject(finding.subject())
-                        .reason("这条结论没有可选项（不是玩家能选的冲突）")
-                        .detail(finding.logLine()).render());
+                out.println("REFUSED");
+                out.println(launchChoiceRefusal(finding, "这条结论没有可选项（不是玩家能选的冲突）"));
                 return EXIT_REFUSED;
             }
         }
@@ -1651,8 +1699,13 @@ public final class LoaderMain {
         String arbitrationBody = String.join(System.lineSeparator(),
                 dev.unimute.host.arbitration.ArbitrationSummary.playerLines(
                         prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN));
-        Files.writeString(arbitrationFile, arbitrationBody);
-        out.println("arbitration file=" + arbitrationFile + " findings=" + prepared.result().findings().size());
+        // 与产品入口走同一个写方（{@link ArbitrationFile}）：这条路上写不出来此前是裸 IOException，
+        // 一路冒到 main 被记成「加载器崩溃」，而真因只是游戏目录不可写——它有自己的码与台账行。
+        java.util.Optional<Path> arbitrationWritten =
+                ArbitrationFile.write(arbitrationFile, arbitrationBody, out::println);
+        if (arbitrationWritten.isPresent()) {
+            out.println("arbitration file=" + arbitrationFile + " findings=" + prepared.result().findings().size());
+        }
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.toAsk()) {
             java.util.Optional<LaunchChoice> ui = LaunchChoice.installed();
             // 「两个模组抢同一个领域」有它自己的码；`LAUNCH_CHOICE_UNAVAILABLE` 只该说「问不到玩家」。
@@ -1666,11 +1719,10 @@ public final class LoaderMain {
                             + "这一条本来要玩家挑边，现在只能停在这里");
                     return EXIT_REFUSED;
                 }
-                out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
-                        .subject(finding.subject())
-                        .reason("有冲突需要玩家裁决，但当前没有可用的选择界面（无头启动或界面未装上）；"
-                                + "加载器不替玩家挑边")
-                        .detail(finding.logLine()).render());
+                out.println("REFUSED");
+                out.println(launchChoiceRefusal(finding,
+                        "有冲突需要玩家裁决，但当前没有可用的选择界面（无头启动或界面未装上）；"
+                                + "加载器不替玩家挑边"));
                 return EXIT_REFUSED;
             }
             dev.unimute.host.arbitration.LaunchChoiceModel model =
@@ -1683,10 +1735,8 @@ public final class LoaderMain {
                     out.println("arbitration note 玩家关窗或没有选择：加载器不替玩家挑边，冲突停在原地");
                     return EXIT_REFUSED;
                 }
-                out.println("REFUSED " + dev.unimute.failure.RefusalLine.fields().code(LaunchChoice.UNAVAILABLE)
-                        .subject(finding.subject())
-                        .reason("玩家关窗或没有选择；加载器不替玩家挑边")
-                        .detail(finding.logLine()).render());
+                out.println("REFUSED");
+                out.println(launchChoiceRefusal(finding, "玩家关窗或没有选择；加载器不替玩家挑边"));
                 return EXIT_REFUSED;
             }
             model.selectOption(picked);
@@ -2573,10 +2623,9 @@ public final class LoaderMain {
         // `injection applied=0 located=0 refused=56` 而 `verdict FULLY_EFFECTIVE gaps=0` ——
         // 56 条注入一处都没落下，结论却说「完全生效」。注入拒绝是**我方缺口**（不是没进运行期），
         // 所以这一档只说 PARTIALLY_EFFECTIVE，并用 `injection-refused=` 把那个数原样带出来。
-        boolean fullyEffective = report.gaps().isEmpty() && injection.refused() == 0;
-        out.println("verdict " + (fullyEffective ? "FULLY_EFFECTIVE" : "PARTIALLY_EFFECTIVE")
-                + " gaps=" + report.gaps().size() + " injection-refused=" + injection.refused()
-                + (injection.refused() == 0 ? "" : "（注入拒绝属于加载器缺口：还没做到，不是模组写错）"));
+        // 判断抽在 {@link LandingConclusion} 里（一条内联布尔没法验，W9 就是这么漏的）：
+        // 这里只把两个数交给它，行文也由它出——「判据」与「这句话长什么样」都不在这个方法里各写一遍。
+        out.println(LandingConclusion.of(report.gaps().size(), injection.refused()).line());
         out.println(report.degradedSummary());
         printGaveUp(report, injection, mods, out);
         List<LoadRefusal> refusalList = outcome instanceof HostRunner.Outcome.Refused refused
@@ -2595,7 +2644,8 @@ public final class LoaderMain {
             // 严格模式下「加载器自己的问题」不是可接受的风险：拒绝并停止，不带着缺口继续跑。
             out.println("STRICT-REFUSED gaps=" + report.gaps().size());
             for (HostRunner.Gap gap : report.gaps()) {
-                out.println("refusal STRICT/" + gap.code() + " subject=" + gap.modId() + " detail=" + gap.declaration());
+                out.println(dev.unimute.failure.RefusalLine.refusal(
+                        "STRICT", gap.code(), gap.modId(), gap.declaration()));
             }
             // 同一批里可能既有缺口又有已被拒的件：拒的记录不许因为「先看见缺口」而被吞掉，
             // 四个桶的数字必须是量出来的，不是照着「缺口之外都为 0」填的。
@@ -3169,10 +3219,73 @@ public final class LoaderMain {
     static java.util.List<String> strictRefusalLines(java.util.List<LoaderPipeline.ConversionGap> gaps) {
         java.util.List<String> lines = new ArrayList<>();
         for (LoaderPipeline.ConversionGap gap : gaps) {
-            lines.add("refusal STRICT/" + gap.code() + " subject=" + gap.modId()
-                    + " detail=" + gap.declaration() + " artifact=" + gap.artifact());
+            // 形态只由 RefusalLine 给：码原样进 STRICT 桶，条款与玩家那一句按码从码表取。
+            // 码为空的缺口写「未命名码」而不是空串：`code=` 是必填格，空串会让拼行抛异常（拒绝路径不许崩）。
+            String code = gap.code().isBlank() ? LoaderPipeline.UNNAMED_CODE : gap.code();
+            lines.add(dev.unimute.failure.RefusalLine.refusal("STRICT", code, gapSubject(gap), gapDetail(gap)));
         }
         return lines;
+    }
+
+    /** 缺口点名的是哪个模组：模组 id 优先，其次制品名；两级都空时写 {@code unattributed}（`subject=` 不许空）。 */
+    static String gapSubject(LoaderPipeline.ConversionGap gap) {
+        if (!gap.modId().isBlank()) {
+            return gap.modId();
+        }
+        if (!gap.artifact().isBlank()) {
+            return gap.artifact();
+        }
+        return "unattributed";
+    }
+
+    /** 缺口的证据：声明原文优先；声明读不出来时退回这条缺口自己的那一行——`detail=` 是必填格。 */
+    static String gapDetail(LoaderPipeline.ConversionGap gap) {
+        String declaration = gap.declaration().isBlank() ? gap.line() : gap.declaration();
+        return declaration + " artifact=" + gap.artifact();
+    }
+
+    /**
+     * 「问不到玩家」这条拒绝的唯一拼法：首行 {@code REFUSED}，其下一条契约形态的逐条拒绝行。
+     *
+     * <p>此前三处把字段行直接挂在 {@code REFUSED} 后面：既没有 {@code refusal} 行头，也没有
+     * {@code clause=}——同一个码在仲裁面与宿主面于是成了两种形状，按其中一种写解析的人拿到的是空字段。
+     * 桶名从码表那条标签取，不在这里另写一份「这个码算谁的」。
+     *
+     * @param reason 这一档的具体成因：同一条码有三种「问不到」（没有可选项 / 没有界面 / 玩家关窗），
+     *               码表那句是通用句，具体成因只有调用点知道
+     */
+    private static String launchChoiceRefusal(
+            dev.unimute.host.arbitration.ArbitrationFinding finding, String reason) {
+        String owner = dev.unimute.failure.CodeLabels.require(LaunchChoice.UNAVAILABLE)
+                .owner()
+                .map(registered -> registered.name())
+                .orElse("LOADER_DEBT");
+        return "refusal " + dev.unimute.failure.RefusalLine.head(owner, LaunchChoice.UNAVAILABLE) + " "
+                + dev.unimute.failure.RefusalLine.fieldsFor(LaunchChoice.UNAVAILABLE)
+                        .subject(finding.subject())
+                        .reason(reason)
+                        .detail(finding.logLine())
+                        .render();
+    }
+
+    /**
+     * 一条未完成项说的是**谁**：主体优先，其次模组 id，再次制品名。
+     *
+     * <p>注入面那几轮的拒绝记录常常既不带模组 id 也不带主体（归因挂在 {@code LoaderInternal} 上），
+     * 而 {@code subject=} 不许空——空串会让这一行被读成「格式坏了」。三级都取不到时写
+     * {@code unattributed}：说的是「这条债没归到任何一件」，不编一个看起来像模组名的东西。
+     */
+    static String debtSubject(LoaderPipeline.Debt debt) {
+        if (!debt.subject().isBlank()) {
+            return debt.subject();
+        }
+        if (!debt.modId().isBlank()) {
+            return debt.modId();
+        }
+        if (!debt.artifact().isBlank()) {
+            return debt.artifact();
+        }
+        return "unattributed";
     }
 
     /**

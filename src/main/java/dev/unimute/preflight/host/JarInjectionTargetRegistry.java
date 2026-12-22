@@ -5,6 +5,7 @@ import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.Refusals;
 import dev.unimute.failure.ViewEvidence;
 import dev.unimute.preflight.InjectionTargetRegistry;
+import dev.unimute.preflight.InjectionTargetRegistry.Namespace;
 import dev.unimute.preflight.selector.NamedSelectorAttribution;
 import dev.unimute.preflight.selector.SelectorResolver;
 import dev.unimute.preflight.selector.YarnMemberTable;
@@ -1408,19 +1409,12 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     }
 
     /**
-     * 选择器自己的成员命名空间决定「同名」的范围。
+     * 带命名空间限定的解析；不带限定时等价于 {@link #resolve(String, String)}。
      *
-     * <p>{@code @Inject(method = "innerTexture")} 只可能落在方法上，但同名成员里还有一个字段——
-     * 按 {@code ANY} 判就是歧义，按 {@code METHOD} 判就是唯一命中。Mixin 自己也是这么分开的；
-     * 这里不是放宽唯一性，是把选择器本来就说了的信息用上。
+     * <p>限定用的是 {@link InjectionTargetRegistry.Namespace}——枚举只有一份，在接口那一层。
+     * 实现里曾经另有一个同名枚举，于是「问的是哪个命名空间」有两个类型可以指同一个值。
      */
-    public enum Namespace {
-        ANY,
-        METHOD,
-        FIELD
-    }
-
-    /** 带命名空间限定的解析；不带限定时等价于 {@link #resolve(String, String)}。 */
+    @Override
     public Resolution resolveIn(String targetClass, String member, Namespace namespace) {
         // 目标类名先换到索引的命名空间：换一次名之后，继承链、成员文本、全部既有判据都在同一套名字里工作。
         // 不换的后果是「索引里没有这个类」去冒充「这个类不存在」——假缺口的第二种形态。
@@ -1440,7 +1434,12 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         }
         memberText = srgMatches.isEmpty() ? memberText : srgMatches.get(0);
 
-        Optional<Resolution> projected = projectedResolution(className, memberText);
+        // 「同名」的范围由两个来源共同定，取更具体的那一个：形态自己说出来的（`name(desc)` 只能是方法、
+        // `name:desc` 只能是字段）优先，形态说不出来的（裸名、通配、带前缀）才用调用方给的限定。
+        // 此前这里恒传 {@code ANY}，于是 {@code Namespace.METHOD/FIELD} 在生产里从来没有被走过——
+        // 一个只在用例里存在的菱形。
+        Namespace narrowed = narrowByShape(memberText, namespace);
+        Optional<Resolution> projected = projectedResolution(className, memberText, narrowed);
         // yarn 名这一关放在投影**之后**：投影能解析时一律以投影为准（同一套名字两张表各说一个成员时，
         // 先来的那张赢，次序写死才可复算）。只有投影给不出结论时才问 yarn 表——
         // Fabric 生态里选择器常写 yarn 成员名（`centerIndicesToUpgrade`），宿主的成员表是 intermediary，
@@ -1450,7 +1449,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             String translated = yarnMember(className, memberText).orElse(memberText);
             if (!translated.equals(memberText)) {
                 memberText = translated;
-                projected = projectedResolution(className, memberText);
+                narrowed = narrowByShape(memberText, namespace);
+                projected = projectedResolution(className, memberText, narrowed);
             }
         }
         if (projected.isPresent()) {
@@ -1524,15 +1524,22 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             if (STATIC_INITIALIZER.equals(descriptorless.name())) {
                 return resolveStaticInitializer(className);
             }
-            return resolveBareName(className, descriptorless.name(), namespace);
+            // 裸名正是「同名成员跨方法/字段」唯一会出现的地方：这里必须用收窄之后的限定，
+            // 否则 {@code @Inject(method = "innerTexture")} 与 {@code @Shadow 字段 innerTexture}
+            // 会被同一条 {@code ANY} 判成歧义，两个模组都被告知自己的目标不明确。
+            return resolveBareName(className, descriptorless.name(), narrowed);
         }
 
-        int paren = memberText.indexOf('(');
-        if (paren <= 0) {
+        // 七个变体里六格已有自己的判据，剩下一格是 {@link SelectorResolver.Parsed.Explicit}。
+        // 这里把它**显式**判掉，而不是从原串里重新切：隐式尾支的含义是「新增一个变体就静默落进这条手工解析」，
+        // 而编译器不会给任何提示（同一个 sealed 类型在 {@code HostLauncher} 里用的是穷尽 switch，口径相反）。
+        // 取法收在 {@link #explicitParts} 一处：那条路同时是「非显式变体必须抛出」的判据所在。
+        String[] explicit = explicitParts(parsed, memberText);
+        String methodName = explicit[0];
+        String descriptor = explicit[1];
+        if (methodName.isEmpty() || !descriptor.startsWith("(")) {
             return unresolved(refuseMemberShape(className, memberText, "缺少方法名或描述符括号"));
         }
-        String methodName = memberText.substring(0, paren);
-        String descriptor = memberText.substring(paren);
         try {
             if (!canonicalDescriptor(descriptor).equals(descriptor)) {
                 return unresolved(refuseMemberShape(className, memberText, "描述符含多余内容，不是规范的 name+descriptor"));
@@ -2001,6 +2008,18 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * 两者回答的是不同问题——「能落到几处」与「这一次落在哪一处」。
      */
     public MemberHits hitsIn(String targetClass, String member) {
+        return hitsIn(targetClass, member, Namespace.ANY);
+    }
+
+    /**
+     * 带命名空间限定的「同名成员」查询：{@link #hitsIn(String, String)} 的限定版。
+     *
+     * <p>此前这个方法内部把 {@code ANY} 写死，而带描述符那一支的匹配又固定成 {@code name(}——
+     * 等于在「问的是哪个命名空间」这件事上有两份判据：参数一路传下来，判定却只认方法。
+     * 于是字段选择器的同名自证永远印「0 条」，而解析侧其实查过字段。
+     */
+    public MemberHits hitsIn(String targetClass, String member, Namespace namespace) {
+        Namespace narrowed = narrowByShape(member, namespace);
         String className = intoIndexNamespace(requireText(targetClass, "targetClass").replace('/', '.'));
         String request = requireText(member, "member");
         // SRG 名先在注册表侧换算：与 resolveIn 同一处判据。多候选 / 未映射都是「没取到」，不许报成 matches=0。
@@ -2033,7 +2052,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         if (bare.isPresent()) {
             ChainWalk walk = walkChain(
                     className,
-                    candidate -> isNamed(candidate, bare.get(), Namespace.ANY),
+                    candidate -> isNamed(candidate, bare.get(), narrowed),
                     candidate -> false);
             if (walk.declarers().isEmpty() && unjudgedForLackOfProjection(className, memberText)) {
                 return noteHits(new MemberHits.NotFetched(
@@ -2048,7 +2067,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         if (paren > 0 || memberText.indexOf(':') > 0) {
             String name = memberNameOf(memberText);
             Set<String> wanted = memberTextVariants(memberText);
-            ChainWalk walk = walkChain(className, wanted::contains, candidate -> candidate.startsWith(name + "("));
+            ChainWalk walk = walkChain(className, wanted::contains, candidate -> isNamed(candidate, name, narrowed));
             if (walk.declarers().isEmpty() && unjudgedForLackOfProjection(className, memberText)) {
                 return noteHits(new MemberHits.NotFetched(
                         className,
@@ -2266,21 +2285,48 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <p>两种写法都要试：类名与成员名可以同时是 intermediary，也可以只有成员是（类名已被还原）。
      * 都不命中时返回空，交回原来的判据——投影绝不把「确实不存在」变成「通过」。
      */
-    private Optional<Resolution> projectedResolution(String className, String memberText) {
+    /**
+     * 投影表这一支。
+     *
+     * <p>{@code namespace} 必须**真的用上**：此前这个方法根本不收它，于是在形态判定与命名空间过滤之前
+     * 就可能给出 {@code Resolved}/{@code Multiple}，一条方法选择器于是能把同名字段也算进落点——
+     * 症状是注入数对不上，而台账写着 APPLIED。过滤按命中文本自己的形态做（方法 {@code name(desc)}、
+     * 字段 {@code name:desc}），不按请求的方向猜。
+     *
+     * <p>收窄之后一条都不剩时**落回空**（交给直查那条路），不许在这里把「收窄后没有」说成「不存在」。
+     */
+    private Optional<Resolution> projectedResolution(String className, String memberText, Namespace namespace) {
         return projection.flatMap(translator -> {
             for (String memberNamespace :
                     List.of(translator.intermediaryNamespace(), translator.mojmapNamespace())) {
                 HostMemberProjection.Resolution candidate = translator.resolve(
                         index, translator.mojmapNamespace(), memberNamespace, className, memberText);
                 if (candidate instanceof HostMemberProjection.Resolution.Resolved resolved) {
+                    if (!inNamespace(resolved.member(), namespace)) {
+                        continue;
+                    }
                     return Optional.of(new Resolution.Resolved(
                             resolved.className(), resolved.member(), resolved.declaredBy()));
                 }
                 if (candidate instanceof HostMemberProjection.Resolution.Multiple multiple) {
                     // 投影侧的裸名多命中与直查同一条语义：全部命中、全部交出去，不在这里挑。
-                    List<Hit> hits = new ArrayList<>(multiple.matches().size());
-                    List<Resolution.Member> matches = new ArrayList<>(multiple.matches().size());
+                    List<HostMemberProjection.Resolution.Resolved> kept = new ArrayList<>(multiple.matches().size());
                     for (HostMemberProjection.Resolution.Resolved resolved : multiple.matches()) {
+                        if (inNamespace(resolved.member(), namespace)) {
+                            kept.add(resolved);
+                        }
+                    }
+                    if (kept.isEmpty()) {
+                        continue;
+                    }
+                    if (kept.size() == 1) {
+                        HostMemberProjection.Resolution.Resolved only = kept.get(0);
+                        return Optional.of(new Resolution.Resolved(
+                                only.className(), only.member(), only.declaredBy()));
+                    }
+                    List<Hit> hits = new ArrayList<>(kept.size());
+                    List<Resolution.Member> matches = new ArrayList<>(kept.size());
+                    for (HostMemberProjection.Resolution.Resolved resolved : kept) {
                         Hit hit = hitOf(resolved.member(), resolved.declaredBy());
                         hits.add(hit);
                         matches.add(new Resolution.Member(hit.name(), hit.descriptor(), hit.access()));
@@ -2291,6 +2337,54 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             }
             return Optional.empty();
         });
+    }
+
+    /**
+     * 形态能定的那两档：{@code name(desc)} 只可能是方法、{@code name:desc} 只可能是字段。
+     *
+     * <p>形态定不了（裸名、正则、通配、带前缀）时保留调用方给的限定——那是注解种类能说的话，
+     * 文本本身说不了。两者的优先级是「更具体的赢」，不是「后到的覆盖先到的」。
+     */
+    static Namespace narrowByShape(String memberText, Namespace requested) {
+        SelectorResolver.Parsed parsed = SelectorResolver.parse(memberText);
+        if (parsed instanceof SelectorResolver.Parsed.ExplicitField) {
+            return Namespace.FIELD;
+        }
+        if (parsed instanceof SelectorResolver.Parsed.Explicit) {
+            return Namespace.METHOD;
+        }
+        return requested;
+    }
+
+    /** 一条命中文本自己属于哪个命名空间：方法写 {@code name(desc)}，字段写 {@code name:desc}。 */
+    private static Namespace kindOfMember(String member) {
+        return member.indexOf(':') > 0 ? Namespace.FIELD : Namespace.METHOD;
+    }
+
+    /** 收窄限定下这条命中算不算；{@code ANY} 一律算。 */
+    private static boolean inNamespace(String member, Namespace namespace) {
+        return namespace == Namespace.ANY || kindOfMember(member) == namespace;
+    }
+
+    /**
+     * 显式 {@code name(descriptor)} 那一档的**唯一**取法：名字与描述符取自变体自己的字段，不从原串重切。
+     *
+     * <p>为什么必须只有一处：{@link #resolveIn} 的阶梯把七个 {@code Parsed} 变体一一判过，最后只剩
+     * {@code Explicit}；此前那一段是**隐式 else**——直接 {@code indexOf('(')} 从原文切。今天两者结果相同
+     * （{@code Explicit.member()} 就是 {@code name + descriptor}），但只要新增一个变体、或 {@code Explicit}
+     * 改了归一化写法，新形态就会被当成「显式方法」解析，而编译器不会提醒任何人。
+     *
+     * <p>所以这里对**非** {@code Explicit} 直接抛：它是一条「未来变体必须在此表态」的判据，不是兜底。
+     *
+     * @return 长度为 2 的数组：{@code [名字, 描述符]}（描述符以 {@code (} 开头，含返回类型）
+     */
+    static String[] explicitParts(SelectorResolver.Parsed parsed, String memberText) {
+        if (!(parsed instanceof SelectorResolver.Parsed.Explicit explicit)) {
+            throw new IllegalStateException("选择器变体没有自己的判据：" + parsed.getClass().getName()
+                    + "（" + memberText + "）——新增 Parsed 变体时必须在 resolveIn 的阶梯里写明怎么解析，"
+                    + "落进尾支就等于把它当成显式方法");
+        }
+        return new String[] {explicit.name(), explicit.descriptor()};
     }
 
     private static Resolution unresolved(LoadRefusal refusal) {

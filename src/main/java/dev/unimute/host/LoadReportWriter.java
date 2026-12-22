@@ -71,20 +71,69 @@ public final class LoadReportWriter {
      * <p>取法与 {@code UnimuteEntry#valueAfter} 逐字一致：第一个出现处紧随的一项。旗标缺席、
      * 后面没有值、值是空白，都算缺席——不猜 {@code "."}，也不替玩家造一个目录。
      *
+     * <p><b>它不是判据</b>：这条只回答「能用哪条路径」，把「没给」与「读不懂」折成同一个空。
+     * 要拒绝、要写判决行的一律用 {@link #gameDirChoice}（三态），否则一段坏路径会被报成「没给」。
+     *
      * @param gameArgs 原样透传给游戏主类的参数
-     * @return 游戏目录；取不到时为空
+     * @return 游戏目录；取不到（含读不懂）时为空
      */
     public static Optional<Path> gameDirOf(List<String> gameArgs) {
+        return switch (gameDirChoice(gameArgs)) {
+            case GameDirectory.Given given -> Optional.of(given.path());
+            // 缺席与「读不懂」在这里都折成空，但**它们不是一件事**：判决要按 gameDirChoice 走，
+            // 否则段坏路径会被当成「没给」，报出来的理由是假的。见 gameDirChoice 的 javadoc。
+            case GameDirectory.Absent absent -> Optional.empty();
+            case GameDirectory.Unparsable unparsable -> Optional.empty();
+        };
+    }
+
+    /**
+     * {@code --gameDir} 的**唯一判据**：给/缺/读不懂三态，不抛、不猜、不返回哨兵。
+     *
+     * <p>为什么必须三态：{@code Path.of} 对非法路径抛 {@link java.nio.file.InvalidPathException}
+     * （Windows 上含 {@code :}、{@code *}、NUL 的串就是），此前这一句没有任何人接——从写报告、
+     * 崩溃页路径这些「旁路入口」走时它变成一次未捕获异常（exit 3「加载器崩了」），而同一个坏参数
+     * 在引导链那一侧是 exit 2「参数错」。同一段输入两种结局，验收脚本分不清谁在说话。
+     *
+     * <p>三态的消费者各有一个：{@link HostLauncher#gameDirFor} 把「缺」与「读不懂」分别折成两枚码；
+     * {@link #gameDirOf} 只回答「能用哪条路径」（缺席与读不懂都为空，但**判决不许用它**）。
+     */
+    public static GameDirectory gameDirChoice(List<String> gameArgs) {
         Objects.requireNonNull(gameArgs, "gameArgs");
         int index = gameArgs.indexOf(GAME_DIR_FLAG);
         if (index < 0 || index + 1 >= gameArgs.size()) {
-            return Optional.empty();
+            return new GameDirectory.Absent("");
         }
         String value = gameArgs.get(index + 1);
         if (value.isBlank()) {
-            return Optional.empty();
+            return new GameDirectory.Absent(value);
         }
-        return Optional.of(Path.of(value));
+        try {
+            return new GameDirectory.Given(Path.of(value));
+        } catch (java.nio.file.InvalidPathException unparsable) {
+            // 这一格必须**留下证据**（SC002）：读不懂与「没给」是两件事，而三态把判断交给了调用方，
+            // 若这里既不留账也不拒绝，日志上就只剩「启动怎么就没起来」。
+            HostBridge.recordGap(
+                    HostFailure.REPORT_GAME_DIR_UNPARSABLE,
+                    "game-directory",
+                    GAME_DIR_FLAG + " 的值读不懂（原文 <" + value + ">，" + unparsable.getMessage()
+                            + "）：原样透传、不替玩家改一个字节，判决码由调用方给（参数错）",
+                    HostBridge.ATTRIBUTION_UNATTRIBUTED);
+            return new GameDirectory.Unparsable(value, unparsable);
+        }
+    }
+
+    /** {@code --gameDir} 的三态：给了能用的路径 / 没给 / 给了但解析不了。 */
+    public sealed interface GameDirectory {
+        /** 能用：{@code --gameDir} 后面那一项是一条合法路径。 */
+        record Given(Path path) implements GameDirectory {}
+
+        /** 没给（旗标缺席、后面没有值、值空白）；{@code rawValue} 原样留着，便于说清是哪一段。 */
+        record Absent(String rawValue) implements GameDirectory {}
+
+        /** 给了但解析不了：原文与异常一起留着，拒绝时把两样都贴出来，不猜它想指哪儿。 */
+        record Unparsable(String rawValue, java.nio.file.InvalidPathException cause) implements GameDirectory {}
+
     }
 
     /**
@@ -168,7 +217,7 @@ public final class LoadReportWriter {
                     details.addAll(prefixed(carried.label(), inner));
                 }
                 artifacts.add(artifactOf(name, loaderOf(group.outer().sourceLoader()), details,
-                        identityOf(group.outer())));
+                        identityOf(group.outer()), group.outer().artifact().fileName()));
             } catch (RuntimeException broken) {
                 // 「描述这次加载」失败，不许等于「这次加载不发生」。
                 // 真实事故：台账里一条配置级拒绝（`targetClass` 为空）让 Detail 的不变式抛出来，
@@ -183,7 +232,9 @@ public final class LoadReportWriter {
                         name,
                         loaderOf(group.outer().sourceLoader()),
                         LoadReport.Verdict.PARTIALLY_EFFECTIVE,
-                        List.copyOf(details)));
+                        List.copyOf(details),
+                        LoadReport.Identity.unknown(),
+                        group.outer().artifact().fileName()));
             }
         }
         return new LoadReport(artifacts, java.util.Optional.empty(), fold.bundled());
@@ -530,7 +581,8 @@ public final class LoadReportWriter {
             List<LoadReport.Detail> details = new ArrayList<>(artifact.details());
             details.addAll(extra);
             artifacts.add(new LoadReport.Artifact(artifact.name(), artifact.loader(),
-                    LoadReport.Artifact.deriveDelivered(details), List.copyOf(details)));
+                    LoadReport.Artifact.deriveDelivered(details), List.copyOf(details), artifact.identity(),
+                    artifact.artifactFile()));
         }
         if (!unplaced.isEmpty()) {
             List<LoadReport.Detail> details = new ArrayList<>();
@@ -585,7 +637,9 @@ public final class LoadReportWriter {
                 row,
                 loaderOf(mod.sourceLoader()),
                 LoadReport.Verdict.PARTIALLY_EFFECTIVE,
-                List.copyOf(details));
+                List.copyOf(details),
+                LoadReport.Identity.unknown(),
+                mod.artifact().fileName());
     }
 
     /**
@@ -715,7 +769,8 @@ public final class LoadReportWriter {
                         + "：这一路每一件都没进运行期，明细只能推出 REFUSED；"
                         + "推出别的值说明明细里混进了「生效」的记录（L1 的不变式：REFUSED 严格等于没进运行期）");
             }
-            artifacts.add(new LoadReport.Artifact(row.getKey(), row.getValue(), verdict, details));
+            artifacts.add(new LoadReport.Artifact(row.getKey(), row.getValue(), verdict, details,
+                    LoadReport.Identity.unknown(), rows.files().get(row.getKey())));
         }
         return new LoadReport(artifacts);
     }
@@ -776,7 +831,8 @@ public final class LoadReportWriter {
                             artifact.loader(),
                             LoadReport.Artifact.deriveDelivered(details),
                             details,
-                            artifact.identity())
+                            artifact.identity(),
+                            artifact.artifactFile())
                     : artifact);
         }
         List<LoadRefusal> unattached = new ArrayList<>();
@@ -809,7 +865,8 @@ public final class LoadReportWriter {
      *
      * <p>值是一组行名：同一个身份（尤其是一份被两件外层夹带的库）可以落到多行，只挂一行等于替另一件隐去责任。
      */
-    private record Rows(Map<String, LoadReport.Loader> loaders, Map<String, List<String>> rowsByIdentity) {
+    private record Rows(Map<String, LoadReport.Loader> loaders, Map<String, List<String>> rowsByIdentity,
+                        Map<String, String> files) {
 
         /** 并进报表自己的身份索引（随包依赖的 mod id 与实际行名的对应只在那份报表里有）。 */
         Rows with(Map<String, List<String>> extra) {
@@ -823,7 +880,7 @@ public final class LoadReportWriter {
                     }
                 }
             });
-            return new Rows(loaders, merged);
+            return new Rows(loaders, merged, files);
         }
     }
 
@@ -834,6 +891,7 @@ public final class LoadReportWriter {
         }
         Map<String, LoadReport.Loader> loaders = new LinkedHashMap<>();
         Map<String, List<String>> rowsByIdentity = new LinkedHashMap<>();
+        Map<String, String> files = new LinkedHashMap<>();
         // 行名去重沿用 main 的 {@link #uniqueName}：裸 id 先到先得，撞名才带外层文件名、再撞才加序号。
         Set<String> used = new LinkedHashSet<>();
         for (Path jar : modJars) {
@@ -847,13 +905,14 @@ public final class LoadReportWriter {
                 name = uniqueName(mod, used);
             }
             loaders.putIfAbsent(name, mod == null ? LoadReport.Loader.UNKNOWN : loaderOf(mod.sourceLoader()));
+            files.put(name, fileName);
             identity(rowsByIdentity, fileName, name);
             identity(rowsByIdentity, undeclaredId(fileName), name);
             if (mod != null) {
                 identity(rowsByIdentity, mod.mod().id(), name);
             }
         }
-        return new Rows(loaders, rowsByIdentity);
+        return new Rows(loaders, rowsByIdentity, files);
     }
 
     /** 一个身份落到一行；同一身份多处出现时按首次出现序累积，重复的不重记。 */
@@ -1164,7 +1223,7 @@ public final class LoadReportWriter {
 
     private static LoadReport.Artifact artifactOf(
             String name, LoadReport.Loader loader, List<LoadReport.Detail> details,
-            LoadReport.Identity identity) {
+            LoadReport.Identity identity, String artifactFile) {
         LoadReport.Verdict verdict = verdictFor(details);
         List<LoadReport.Detail> reported = new ArrayList<>(details);
         if (verdict == LoadReport.Verdict.UNKNOWN
@@ -1177,7 +1236,7 @@ public final class LoadReportWriter {
                     "已交给加载器，但没有任何一条注入或入口点落到生效状态（明细里全是「有意跳过」），"
                             + "所以不能判它生效"));
         }
-        return new LoadReport.Artifact(name, loader, verdict, reported, identity);
+        return new LoadReport.Artifact(name, loader, verdict, reported, identity, artifactFile);
     }
 
     /** 制品行的名字：模组 id（schema 保证非空），不是 jar 文件名。 */

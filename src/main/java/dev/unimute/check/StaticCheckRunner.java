@@ -58,8 +58,10 @@ public final class StaticCheckRunner {
             // SC010 需要「这个名字在别的包是不是也有一个 public 类」——只有把全部单元放在一起才看得出来。
             PublicTypeIndex publicTypes = PublicTypeIndex.of(units);
             List<Finding> findings = new ArrayList<>();
+            RefusalEvidenceIndex refusalEvidenceIndex = RefusalEvidenceIndex.of(units);
             for (CompilationUnitTree unit : units) {
-                findings.addAll(RuleScanner.scan(unit, trees, displayName(unit), sealedIndex, publicTypes));
+                findings.addAll(RuleScanner.scan(
+                        unit, trees, displayName(unit), sealedIndex, publicTypes, refusalEvidenceIndex));
             }
             findings.sort(Comparator.comparing(Finding::file)
                     .thenComparingLong(Finding::line)

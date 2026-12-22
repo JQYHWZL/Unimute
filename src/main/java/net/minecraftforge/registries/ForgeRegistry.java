@@ -2,15 +2,20 @@ package net.minecraftforge.registries;
 
 import com.mojang.serialization.Codec;
 import dev.unimute.host.RegistryBridge;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.class_2378;
+import net.minecraft.class_2487;
+import net.minecraft.class_2540;
 import net.minecraft.class_2960;
 import net.minecraft.class_5321;
 import net.minecraft.class_6880;
@@ -67,6 +72,15 @@ import net.minecraft.class_6880;
  * 模组若自带同名类，那一份仍可覆盖（一个名字一个定义者），但本类不是兜底。
  */
 public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegistryModifiable<T> {
+
+    /**
+     * 上游 {@code private static final Marker REGISTRIES = MarkerManager.getMarker("REGISTRIES")}。
+     *
+     * <p>这个标记只用来给注册表相关的日志行分类，取值就是同名标记；我们照上游声明成
+     * {@code public static final}（access=25），因为缺口表里它是被语料按字段引用的那一面。
+     */
+    public static final org.apache.logging.log4j.Marker REGISTRIES =
+            org.apache.logging.log4j.MarkerManager.getMarker("REGISTRIES");
 
     /** 这张表的键（{@code minecraft:item}），宿主侧内部名字。 */
     private final String registryName;
@@ -419,6 +433,198 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
                 this.aliases.put(from, to);
             }
         }
+    }
+
+    /**
+     * 上游:230 附近——按标识符取<b>原始值</b>（不经接口转换），并沿别名链找到现行名。
+     *
+     * <p>上游字节：先查 {@code names}，再顺着 {@code aliases} 一直走到没有下一条；取值仍是这张表里的那个
+     * 对象。我们照做——别名链走 {@link #resolveAlias}（带跳数上限防自环），取值走 {@link #getValue}
+     * 这一次运行的原版注册表。表里没有这一条时给 {@code null}：那是上游同一取值（{@code names.get}
+     * 给 null），不是我们编出来的缺席。
+     */
+    public Object getRaw(class_2960 key) {
+        Objects.requireNonNull(key, "key");
+        return getValue(resolveAlias(key));
+    }
+
+    /** 别名链：上游沿 {@code aliases} 一路 get 到没有下一条为止；上限只用来兜住自环。 */
+    private class_2960 resolveAlias(class_2960 key) {
+        class_2960 current = key;
+        for (int hop = 0; hop < MAX_ALIAS_HOPS; hop++) {
+            class_2960 next;
+            synchronized (this.aliases) {
+                next = this.aliases.getOrDefault(current, current);
+            }
+            if (next.equals(current)) {
+                break;
+            }
+            current = next;
+        }
+        return current;
+    }
+
+    /** 别名链的跳数上限：正常数据里链很短（旧名 → 现行名一两跳），上限只用来兜住自环。 */
+    private static final int MAX_ALIAS_HOPS = 16;
+
+    /**
+     * 上游:218 附近——解冻这张表（{@link #freeze()} 的另一半）。
+     *
+     * <p>上游把自己标回未冻结并解锁包装器。我们同样没有那个阶段（见 {@link #freeze()} 的理由），
+     * 所以这里也带码抛：如果只让 freeze 抛、unfreeze 静默，调用方会以为「解冻成功了」。
+     */
+    public void unfreeze() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry#unfreeze()："
+                        + "上游解冻的是「装填期结束」这个阶段，本宿主没有装填期锁定阶段（与 freeze() 同一条理由）；"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了它");
+    }
+
+    /**
+     * 上游:2xx 附近——给这张表拍一张 id 映射快照（服务端同步给客户端的就是它）。
+     *
+     * <p>上游把 {@code ids} 全表灌进去、把 {@code aliases}/{@code blocked}/{@code overrides} 抄进去。
+     * 我们照做前三条的对应部分：{@code ids} 来自本次运行的代用 id 表（见类文档，只保证同一次运行内稳定），
+     * {@code aliases} 抄别名字典，{@code blocked} 空（我们不做「封禁 id」）、{@code overrides} 空
+     * （没有 {@code getOverrideOwners()} 那份台账）。**空就是空**：上游在没有被改过的表上也给空。
+     * 序列化（{@code getPacketData}/{@code write}/{@code read}）带码抛，见 {@link Snapshot}。
+     */
+    public Snapshot makeSnapshot() {
+        Snapshot snapshot = new Snapshot();
+        synchronized (this.numericIds) {
+            for (Map.Entry<Object, Integer> entry : this.numericIds.entrySet()) {
+                snapshot.ids.put((class_2960) entry.getKey(), entry.getValue().intValue());
+            }
+        }
+        synchronized (this.aliases) {
+            snapshot.aliases.putAll(this.aliases);
+        }
+        return snapshot;
+    }
+
+    /**
+     * 上游 {@code ForgeRegistry$Snapshot}：一张表的 id 映射快照。
+     *
+     * <p>成员面按上游字节逐条声明（四个字段 + 构造器 + 四个方法），少一条模组就在链接期
+     * {@code NoSuchFieldError}/{@code NoSuchMethodError}。序列化那三个带码抛：我们不做 id 映射同步，
+     * 编一个空包会让对端以为「这张表是空的」，比抛更坏。
+     */
+    public static class Snapshot {
+
+        /** 旧名 → 现行名（上游同名字段，public final）。 */
+        public final Map<class_2960, class_2960> aliases = new LinkedHashMap<>();
+
+        /** 被封禁的 id（上游同名字段；我们不做封禁，故恒空）。 */
+        public final it.unimi.dsi.fastutil.ints.IntSet blocked =
+                new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+
+        /** 标识符 → 数字 id（上游同名字段）。 */
+        public final Object2IntMap<class_2960> ids =
+                new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
+
+        /** 被谁改过这条 id（上游同名字段；我们没有那份台账，故恒空）。 */
+        public final Map<class_2960, String> overrides = new LinkedHashMap<>();
+
+        public Snapshot() {
+        }
+
+        /** 上游：把快照写成网络包（{@code FriendlyByteBuf}）。未实现——见类注释。 */
+        public synchronized class_2540 getPacketData() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry$Snapshot#getPacketData()："
+                            + "上游把 id 映射快照写进 FriendlyByteBuf 再同步给客户端，而本宿主没有 id 映射同步链路；"
+                            + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了它");
+        }
+
+        /** 上游：从 NBT 读回一张快照。未实现——见类注释。 */
+        public static Snapshot read(class_2487 tag) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry$Snapshot#read(CompoundTag)："
+                            + "上游从存档 NBT 读回 id 映射快照，而本宿主不做 id 映射持久化；"
+                            + "这是加载器的能力缺口（我方债），不是模组写错");
+        }
+
+        /** 上游：从网络包读回一张快照。未实现——见类注释。 */
+        public static Snapshot read(class_2540 buffer) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry$Snapshot#read(FriendlyByteBuf)："
+                            + "上游从网络包读回 id 映射快照，而本宿主没有 id 映射同步链路；"
+                            + "这是加载器的能力缺口（我方债），不是模组写错");
+        }
+
+        /** 上游：把快照写成 NBT。未实现——见类注释。 */
+        public class_2487 write() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                    "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry$Snapshot#write()："
+                            + "上游把 id 映射快照写成 CompoundTag 存进存档，而本宿主不做 id 映射持久化；"
+                            + "这是加载器的能力缺口（我方债），不是模组写错");
+        }
+    }
+
+    /**
+     * 上游:28x 附近——按世界存档里的 id 映射表重排这张表（装填期读档那一步）。
+     *
+     * <p>上游要先比对旧表的 {@code getIDRaw}、把不一致的记成 {@code IdMappingEvent$IdRemapping}、
+     * 再按 overrides 走「谁改了这条 id」的台账。这三样我们都没有：{@code IdMappingEvent$IdRemapping}
+     * 整个缺席，id 是本次运行内按问答顺序发的代用值（见类文档），没有「世界里那个 id」可比。
+     * 所以带码抛——空转会让读档后的 id 与存档对不上，而模组会把错位当成自己的数据坏了。
+     */
+    public void loadIds(Object2IntMap<class_2960> ids, Map<class_2960, ?> slots, Object2IntMap<class_2960> overrides,
+            Map<class_2960, ?> modified, ForgeRegistry<T> old, class_2960 name) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry#loadIds"
+                        + "(Object2IntMap, Map, Object2IntMap, Map, ForgeRegistry, ResourceLocation)："
+                        + "上游要按世界存档的 id 映射表重排本表并把不一致记成 IdMappingEvent$IdRemapping，"
+                        + "而那个类型与那份读档台账本宿主都没有；这是加载器的能力缺口（我方债），不是模组写错。"
+                        + "registry=" + name);
+    }
+
+    /**
+     * 上游:26x 附近——把「世界里读到的 id 但本地表里没有」的那一批包成事件，让模组认领。
+     *
+     * <p>上游逐条：{@code pool = RegistryManager.ACTIVE.getRegistry(name)}，再为每个
+     * {@code (键, id)} 建一条 {@code MissingMappingsEvent$Mapping(this, pool, 键, id)}，最后用
+     * {@code ResourceKey.createRegistryKey(name)} 当事件键。这里逐句照做；池表缺席时上游同样把 {@code null}
+     * 当 pool 传下去（{@code Mapping} 只在模组真调 {@code remap} 时才用它），我们不给它编一张假表。
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public MissingMappingsEvent getMissingEvent(class_2960 name, Object2IntMap<class_2960> missing) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(missing, "missing");
+        ForgeRegistry<?> pool = RegistryManager.ACTIVE.getRegistry(name);
+        List<MissingMappingsEvent.Mapping<?>> mappings = new ArrayList<>();
+        for (Object2IntMap.Entry<class_2960> entry : missing.object2IntEntrySet()) {
+            mappings.add(new MissingMappingsEvent.Mapping(pool, pool, entry.getKey(), entry.getIntValue()));
+        }
+        class_5321 key = class_5321.method_29180(name);
+        return new MissingMappingsEvent(key, this, mappings);
+    }
+
+    /**
+     * 上游:210 附近——冻结这张表（装填期结束）。
+     *
+     * <p>上游做两件事：把自己标成 frozen，再锁住原版注册表的包装器。本宿主<b>没有装填期锁定阶段</b>
+     * （见 {@link #isLocked()}：这张表从建出来那一刻就是可查可改的，我们也不假装它有锁），
+     * 所以这里带码抛而不是只置一个状态位：置位会让 {@link #isLocked()} 答 {@code true}，而
+     * {@code register(...)} 照样写得进去——同一个事实两处口径相反，比缺成员更难查。
+     */
+    public void freeze() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.registries.ForgeRegistry#freeze()："
+                        + "上游冻结的是「装填期结束」这个阶段，本宿主没有装填期锁定阶段，也没有原版注册表包装器可锁；"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。看到本异常说明有代码直接调了它");
+    }
+
+    /**
+     * 上游:200 附近——装填期把这张表「烘焙」好。
+     *
+     * <p>上游字节只有一句：{@code if (bakeCallback != null) bakeCallback.onBake(this, stage)}。
+     * 本宿主不安装 {@code IForgeRegistry.BakeCallback}（表的内容就是这一次运行的原版注册表，
+     * 没有需要终态化的从属表），所以上游在同样配置下也是空操作。**留空而不是抛**：抛会把
+     * 「装填期走完了」这一步炸在一个上游也不会做的事上，而调用方看起来会像我们坏了。
+     * 将来真接了 BakeCallback，这里就补那一句转调。
+     */
+    public void bake() {
     }
 
     // ---- 数字 id（见类文档：本次运行内稳定、非上游数值） ----

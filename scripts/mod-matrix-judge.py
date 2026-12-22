@@ -32,6 +32,9 @@ INJECTION_RE = re.compile(r"injection applied=(\d+) located=(\d+) refused=(\d+) 
 AT_MOD_RE = re.compile(r"\bat mod:([A-Za-z0-9_.\-]+)//")
 # 每件一行：`artifact mod=<名字> gaps=<n> verdict=<VERDICT>`（`HostLauncher.java:1198` 产出）。
 # 这是**判定面**（加载器对每件的判决），与组级运行结论是两条轴，两列分别落表，不许互相代替。
+# 机器逐外层文件证据（HostLauncher#reportMatrixArtifacts 产出）：严格一行一 jar。
+MATRIX_ARTIFACT_LINE_RE = re.compile(
+    r"^matrix-artifact file=(?P<file>.*?) gaps=(?P<gaps>\d+) verdict=(?P<verdict>[A-Z_]+)\s*$")
 ARTIFACT_LINE_RE = re.compile(r"^artifact mod=(?P<name>.+?) gaps=(?P<gaps>\d+) verdict=(?P<verdict>[A-Z_]+)")
 # 冲突的最小见证：`mod-id-scope-duplicate id=… sources=a.jar#…,b.jar#…`（仲裁）
 # 与 `模组 X 声明 BREAKS Y`（依赖冲突）——两处都点名了「哪两件」，此前没进结论。
@@ -102,7 +105,15 @@ def judge(log_path, elapsed, exit_code, fetch_report):
     # 逐件行（判定面）：一组 20 行；整批被拒时 20 行全同，所以它只回答「加载器怎么判这一件」，
     # 不回答「这 20 件一起有没有进世界」——后者是组级 verdict。
     artifacts = []
+    artifact_files = []
     for line in lines:
+        file_found = MATRIX_ARTIFACT_LINE_RE.match(line)
+        if file_found:
+            artifact_files.append({
+                "file": file_found.group("file"),
+                "gaps": int(file_found.group("gaps")),
+                "verdict": file_found.group("verdict"),
+            })
         found = ARTIFACT_LINE_RE.match(line)
         if found:
             artifacts.append({
@@ -116,7 +127,7 @@ def judge(log_path, elapsed, exit_code, fetch_report):
         stage = "RUN"
     elif any(INJECTION_RE.search(line) for line in lines):
         stage = "INJECTION"
-    elif artifacts:
+    elif artifacts or artifact_files:
         stage = "ASSEMBLY"
     else:
         stage = "STARTUP"
@@ -135,13 +146,13 @@ def judge(log_path, elapsed, exit_code, fetch_report):
     for line in lines:
         found = INJECTION_RE.search(line)
         if found:
+            # 同一次启动可能先印早期快照、后印落地/收尾快照：取最后一条，与 release-gate-check.sh 的 tail -1 一致。
             injection = {
                 "applied": int(found.group(1)),
                 "located": int(found.group(2)),
                 "refused": int(found.group(3)),
                 "classes": int(found.group(4)),
             }
-            break
 
     mods = fetch_report.get("mods", []) if fetch_report else []
     by_mod_id = {}
@@ -248,6 +259,7 @@ def judge(log_path, elapsed, exit_code, fetch_report):
         "culprit": culprit,
         "stage": stage,
         "artifacts": artifacts,
+        "artifact_files": artifact_files,
         "elapsed_seconds": elapsed,
         "exit_code": exit_code,
         "run_evidence_lines": run_evidence,
@@ -306,6 +318,7 @@ def main():
             "elapsed_seconds": args.elapsed,
             "exit_code": args.exit_code,
             "run_evidence_lines": 0,
+            "artifact_files": [],
         }
     else:
         result = judge(args.log, args.elapsed, args.exit_code, fetch_report)

@@ -1,8 +1,7 @@
 package dev.unimute.boot;
 
 import dev.unimute.failure.CodeLabels;
-import dev.unimute.failure.CrashDiagnostic;
-import dev.unimute.failure.HostCodes;
+import dev.unimute.failure.FailureDisposition;
 import dev.unimute.failure.RefusalLine;
 import java.io.PrintStream;
 import java.util.Optional;
@@ -42,7 +41,9 @@ public final class BootJudgement {
      * 不同，下游切串就会静默读错栏。
      */
     public static void print(PrintStream out, String owner, String code, String subject, String detail) {
-        RefusalLine.Fields fields = RefusalLine.fields().clause("-").subject(subject);
+        // code= 这一格必须出现在字段行里：脚本与 IDE 取码只认契约 §3.1 的这两处（行头与 code=），
+        // 此前这里只印行头，于是同一条拒绝在引导链面读得到码、在别处读不到。
+        RefusalLine.Fields fields = RefusalLine.fields().code(code).clause("-").subject(subject);
         String reason = reasonOf(code);
         if (reason != null) {
             fields = fields.reason(reason);
@@ -118,13 +119,27 @@ public final class BootJudgement {
      * 完全不同，所以只能有一处算它。
      */
     public static String layerOf(String code) {
-        if (code.equals(HostCodes.GAME_MAIN_THREW)) {
-            return "game-main";
+        return layerOf(code, null);
+    }
+
+    /**
+     * 带异常的那一版：{@code INTERNAL_DEFECT} 这类码自己答不出层，要看**首帧**崩在哪。
+     *
+     * <p>判据只有一处（{@code failure/FailureDisposition}）：这张三分表此前是「两枚码写死、其余一律
+     * {@code host-loader}」的兜底，于是 {@code entry} 与 {@code source} 两个面都在猜；而
+     * {@code INTERNAL_DEFECT} 被写死成 {@code boot}——崩在 {@code dev.unimute.host.*} 的 NPE 也会被
+     * 记成引导链，读日志的人第一件事就是翻错的那一层。
+     *
+     * <p>{@code thrown} 为空时（例如判决行在崩溃发生的那一刻还没有帧）落到 {@code boot}：那是这一档的
+     * 旧口径，唯一的原因是 {@code subject=} 不允许空段，而崩溃行紧跟着的那一行会用帧给出真实值。
+     */
+    public static String layerOf(String code, Throwable thrown) {
+        FailureDisposition.Layer layer = FailureDisposition.layerOf(code);
+        if (layer == FailureDisposition.Layer.UNDETERMINED) {
+            FailureDisposition.Layer fromFrame = FailureDisposition.layerOfThrown(thrown);
+            return fromFrame == FailureDisposition.Layer.UNDETERMINED ? "boot" : fromFrame.label();
         }
-        if (code.equals(CrashDiagnostic.CODE)) {
-            return "boot";
-        }
-        return "host-loader";
+        return layer.label();
     }
 
     /** 码名 → 枚举：{@link #subjectOf(String)} 与 {@link #exitCodeOf(String)} 的唯一转换点。 */

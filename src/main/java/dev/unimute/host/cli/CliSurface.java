@@ -380,6 +380,14 @@ public final class CliSurface {
         out.println("REFUSED");
         out.println("plan outcome=REFUSED");
         for (LoadRefusal refusal : refused.refusals()) {
+            // 计划面**只加行，不改行**：逐条明细仍是契约 §3.1 那一套（带 reason / detail），
+            // `plan refusal` 是给 IDE 读的汇总行。此前这里只有汇总行，于是 --plan-only 成了第三套形态：
+            // 同一件制品被拒，在宿主面读得到证据、在计划面只剩码与条款。
+            out.println(dev.unimute.failure.RefusalLine.refusal(
+                    dev.unimute.failure.RefusalTally.bucketOf(refusal).name(),
+                    refusal.code(),
+                    refusal.subject(),
+                    refusal.detail()));
             out.println("plan refusal code=" + refusal.code()
                     + " clause=" + clauseOf(refusal.code())
                     + " subject=" + refusal.subject());

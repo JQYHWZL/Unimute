@@ -5,6 +5,7 @@ import dev.unimute.boot.ui.BootFailureWindow;
 import dev.unimute.boot.ui.BootProgress;
 import dev.unimute.boot.ui.BrandPack;
 import dev.unimute.failure.HostCodes;
+import dev.unimute.failure.RefusalEvidence;
 import dev.unimute.boot.ui.WindowTitle;
 import dev.unimute.boot.watchdog.Watchdog;
 import java.io.IOException;
@@ -157,23 +158,22 @@ public final class UnimuteEntry {
         // 旧写法把缺席哨兵当路径解析——Windows 上抛 `InvalidPathException` 漏到兜底记成崩溃 3，
         // POSIX 上 `<absent>` 是合法文件名，游戏目录变成一个真实相对目录。
         Path gameDirectory;
-        switch (gameDirectoryOf(args)) {
-            case GameDirectory.Given given -> gameDirectory = given.path();
-            case GameDirectory.Absent absent -> {
-                // 没有游戏目录 = 拒绝（1）：我们不许替它建一个，也不许拿当前目录冒充。
-                // 证据里写读到的原文：没写这个参数（缺席哨兵）与写了却留空，是两件不同的事。
-                return refuse(Optional.empty(), BootFailure.Kind.REFUSED,
-                        BootCode.GAME_DIRECTORY_MISSING.text(),
-                        "命令行没有给出可用的 --gameDir（读到的值=<" + absent.value() + ">）：游戏目录不许由加载器代建",
-                        null, Optional.empty());
+        try {
+            switch (gameDirectoryOf(args)) {
+                case GameDirectory.Given given -> gameDirectory = given.path();
+                case GameDirectory.Absent absent -> {
+                    // 没有游戏目录 = 拒绝（1）：我们不许替它建一个，也不许拿当前目录冒充。
+                    // 证据里写读到的原文：没写这个参数（缺席哨兵）与写了却留空，是两件不同的事。
+                    return refuse(Optional.empty(), BootFailure.Kind.REFUSED,
+                            BootCode.GAME_DIRECTORY_MISSING.text(),
+                            "命令行没有给出可用的 --gameDir（读到的值=<" + absent.value() + ">）：游戏目录不许由加载器代建",
+                            null, Optional.empty());
+                }
             }
-            case GameDirectory.Unparsable unparsable -> {
-                // 给了但不是路径 = 参数错（2），不是判决：码与退出码都交给 refuse 里那张唯一的分档表。
-                return refuse(Optional.empty(), BootFailure.Kind.REFUSED, BootCode.USAGE.text(),
-                        "--gameDir 不是一条合法路径: 原文=<" + unparsable.value() + "> · "
-                                + unparsable.cause(),
-                        unparsable.cause(), Optional.empty());
-            }
+        } catch (BootRefusal illegalPath) {
+            // 给了但不是路径 = 参数错（2），不是判决：码与退出码仍交给 refuse 里那张唯一的分档表。
+            return refuse(Optional.empty(), kindOf(illegalPath.code().text()), illegalPath.code().text(),
+                    illegalPath.detail(), illegalPath, Optional.empty());
         }
         // 游戏目录已确定。从这里起漏出去的异常由 refuseAfterRun 收口，而「在哪一段抛的」这条事实
         // 由这一处调用点给出（STAGE_AFTER_GAME_DIRECTORY）——兜底 refuseBeforeRun 只可能看见
@@ -354,7 +354,17 @@ public final class UnimuteEntry {
      */
     private static int refuseBeforeRun(Throwable broken, String[] args) {
         try {
-            GameDirectory resolved = gameDirectoryOf(args);
+            GameDirectory resolved;
+            try {
+                resolved = gameDirectoryOf(args);
+            } catch (BootRefusal illegalPath) {
+                // 参数本身非法：连「游戏目录是哪一档」的值都拿不到，证据里贴判据点给出的原文。
+                refuse(Optional.empty(), BootFailure.Kind.CRASHED, BootFailure.codeOf(broken),
+                        fallbackDetail(broken, STAGE_BEFORE_GAME_DIRECTORY, args,
+                                "非法（" + illegalPath.detail() + "）"),
+                        broken, Optional.empty());
+                return EXIT_CRASHED;
+            }
             Optional<Path> directory = resolved instanceof GameDirectory.Given given
                     ? Optional.of(given.path())
                     : Optional.empty();
@@ -395,7 +405,6 @@ public final class UnimuteEntry {
         return switch (resolved) {
             case GameDirectory.Given given -> String.valueOf(given.path());
             case GameDirectory.Absent absent -> "缺席（读到的值=<" + absent.value() + ">）";
-            case GameDirectory.Unparsable unparsable -> "非法（原文=<" + unparsable.value() + ">）";
         };
     }
 
@@ -414,12 +423,13 @@ public final class UnimuteEntry {
     }
 
     /**
-     * {@code --gameDir} 的三种结局。**三种各自只算一次**，然后由调用方按各自那一档收口。
+     * {@code --gameDir} 判据的**两种「有值」结局**：合法路径，或者没有可用的目录。
      *
-     * <p>为什么是一个显式的三态而不是 {@code Optional<Path>}：缺席与非法都要拒绝，但两件事的
-     * <b>码与退出码不同</b>（没有游戏目录 = 拒绝 1；路径写法非法 = 参数错 2，
-     * 见 {@code docs/loader-cli-contract.md} §2）。用 {@code Optional.empty()} 表达两种结局，
-     * 调用方就只能靠再猜一次来分档——而「同一个判断在两处各写一遍」正是这一栏缺陷的共同成因。
+     * <p>第三档（给了、但不是一条合法路径）是一条<b>拒绝</b>而不是一个值，所以它不在这里：
+     * 判据点直接以 {@link BootRefusal}（码 {@code USAGE}）抛出，由唯一出口 {@code refuse} 定档。
+     * 两档的码与退出码本来就不同（没有游戏目录 = 拒绝 1；路径写法非法 = 参数错 2，
+     * 见 {@code docs/loader-cli-contract.md} §2），把它们折进 {@code Optional.empty()} 会让调用方
+     * 再猜一次——而「同一个判断在两处各写一遍」正是这一栏缺陷的共同成因。
      */
     sealed interface GameDirectory {
 
@@ -434,18 +444,21 @@ public final class UnimuteEntry {
          */
         record Absent(String value) implements GameDirectory {}
 
-        /** 给了，但不是一条合法路径：原文与异常都留着，好让拒绝说清是哪一段。 */
-        record Unparsable(String value, InvalidPathException cause) implements GameDirectory {}
     }
 
     /**
-     * 命令行里的 {@code --gameDir}：**唯一判据点**，不打印、不抛、不返回哨兵。
+     * 命令行里的 {@code --gameDir}：**唯一判据点**，不打印、不落盘、不返回哨兵。
      *
      * <p>此前这里的两件事分处两地：{@link #valueAfter} 在缺席时<b>造</b>一个哨兵 {@value #ABSENT}，
      * 而真正的入口（{@code run}）拿到什么就 {@code Path.of} 什么——于是哨兵被当成一条路径：
      * Windows 上 {@code InvalidPathException} 一路漏到兜底记成「加载器崩溃 3」，
      * POSIX 上 {@code <absent>} 是合法文件名，游戏目录变成一个真实相对目录，证据全写进那里。
      * 判据只在这一处算，{@code run} 与兜底都读同一个结果。
+     *
+     * <p>非法路径这一档**抛**（{@link BootRefusal#refuse}，码 {@code USAGE}）：它是「拒绝」，
+     * 不是一个可以让调用方拿在手里的值。旧写法在捕获块里构造一条 {@code Unparsable} 记录、
+     * 却给那个构造函数起名 {@code refuseUnparsable}——名字说有拒绝、行为只有一个 {@code new}，
+     * 读代码的人会以为判决已经发生过。现在名字与行为一致：判据点要么给出值，要么抛拒绝。
      */
     static GameDirectory gameDirectoryOf(String[] args) {
         String value = valueAfter(args, "--gameDir");
@@ -455,10 +468,9 @@ public final class UnimuteEntry {
         try {
             return new GameDirectory.Given(Path.of(value));
         } catch (InvalidPathException unparsable) {
-            // 这一档只<b>构造</b>证据：不打印、不落盘、不定码。旧名字叫 `refuseUnparsable`，
-            // 而它一个字节都没拒绝——名字与行为对不上时，读代码的人会以为这里已经拒绝过，
-            // 于是下一次有人把判决行也搬进来。定码与定退出码只在 `refuse` 一处发生。
-            return new GameDirectory.Unparsable(value, unparsable);
+            // 定码（USAGE）在这一行，定退出码（2）仍在 refuse 那张唯一的分档表里。
+            throw BootRefusal.refuse(BootCode.USAGE,
+                    "--gameDir 不是一条合法路径: 原文=<" + value + "> · " + unparsable.getReason());
         }
     }
 
@@ -657,27 +669,15 @@ public final class UnimuteEntry {
     /**
      * 「加载器层面无法继续」的那一档码：界面说「崩了」，退出码按致命走，**不折成「按条款拒绝」**。
      *
-     * <p>写成集合而不是一串 {@code ||}：这一档会随宿主拆分而增长（{@code HOST_LOADER_UNRESOLVED} 刚被拆成
-     * 七种事实），再加一个码只改这一行。**只有「加载器层面不可继续」能进来**——能力缺口（我们没实现的
-     * 注解/声明）与制品缺陷永远不进：那两类折进来，玩家会把「模组被拒」看成「加载器崩了」，两种剧情
-     * 的处置完全相反。
+     * <p><b>由表派生，不再另抄一份</b>：这张集合此前是手写的八枚 {@code Set.of(...)}，与
+     * {@code failure/HostCodes} 的处置栏、与「抛点在 {@code main} 之前还是之后」三者各说一句，
+     * 漂移过一次（{@code ENTRYPOINT_PENDING_MISMATCH} 该是崩溃却不在表里）。现在它直接取
+     * {@link dev.unimute.failure.FailureDisposition#crashedCodes()}——「算不算崩溃」只有一个产出点。
      *
-     * <p>**全部引用常量，一条裸串都没有**：裸串在报表里会被算成「未登记码」，于是「加载器崩了」与
-     * 「按条款拒绝」在按码聚合时被并进同一个桶——而这两种剧情的处置完全相反。这四条曾经是字符串
-     * （当时常量还没进本层的可见面），现在 {@link HostLauncher} 已经把它们登记成 public 常量，这里直接引用。
+     * <p>**只有「加载器层面不可继续」能进去**：能力缺口（我们没实现的注解/声明）与制品缺陷永远不进：
+     * 那两类折进来，玩家会把「模组被拒」看成「加载器崩了」，两种剧情的处置完全相反。
      */
-    private static final java.util.Set<String> FATAL_CODES = java.util.Set.of(
-            HostCodes.GAME_MAIN_THREW,
-            HostCodes.HOST_LOADER_UNRESOLVED,
-            HostCodes.SHIM_INSTALL_UNRESOLVED,
-            HostCodes.MOD_LOADER_UNRESOLVED,
-            HostCodes.GAME_BINDING_UNRESOLVED,
-            HostCodes.GAME_MAIN_NOT_INVOCABLE,
-            // 抛在 `main.run()` **返回之后**：游戏已经跑过、玩家可能都退出了，此时才发现「登记了 N 个入口点、
-            // 只执行了 M 个」——这是我们自己的缺陷，必须走崩溃档（exit 3 + 首帧），不许冒充「模组被拒」。
-            // 码表 `HostCodes` 早已把这一枚登记成 exit 3，这里补上的是入口侧的同一档判据。
-            HostCodes.ENTRYPOINT_PENDING_MISMATCH,
-            dev.unimute.failure.CrashDiagnostic.CODE);
+    private static final java.util.Set<String> FATAL_CODES = dev.unimute.failure.FailureDisposition.crashedCodes();
 
     /** 这一码是不是「加载器层面无法继续」：是则按崩溃处置，否则按条款拒绝。 */
     private static boolean isFatal(String code) {
@@ -765,7 +765,7 @@ public final class UnimuteEntry {
             // 而走我们自己的失败页时异常打在 stdout、没有那一行——Sodium 那次就会被读成「没崩」。
             // 这条行与失败页无关，验「崩没崩」的人有它就不用去解析界面文案。
             // first-frame 取**最内层**那一层：外层的「某某初始化失败」两种失败共用，拿它归因等于没归因。
-            System.out.println("UNIMUTE_CRASH source=" + crashSource(code) + " code=" + code
+            System.out.println("UNIMUTE_CRASH source=" + crashSource(code, original) + " code=" + code
                     + " first-frame=" + BootFailure.deepestLine(original, detail));
         }
         System.out.flush();
@@ -826,9 +826,12 @@ public final class UnimuteEntry {
      * 首帧落在 {@code UnimuteEntry.gameDirectoryOf}，那是引导链里的代码，标签却说宿主装配。
      * 归因错一格，看的人就会去翻错的那一层。
      */
-    private static String crashSource(String code) {
+    private static String crashSource(String code, Throwable original) {
         // 三档只在 `BootJudgement#layerOf` 里算：判决行的 subject 与这里的 source 问的是同一个问题。
-        return BootJudgement.layerOf(code);
+        // 把原始异常一起交进去，是因为有一档码（`INTERNAL_DEFECT`）**答不出**层——它由异常类型决定，
+        // 不由崩在哪决定。那一档必须按首帧判：崩在 `dev.unimute.host.*` 的 NPE 记 `source=boot`
+        // 会把读日志的人指去引导链，而首帧明明写着宿主装配。
+        return BootJudgement.layerOf(code, original);
     }
 
     /**

@@ -41,4 +41,22 @@ public interface IGlobalLootModifier {
      * 该实现注册时使用的 codec。
      */
     Codec<? extends IGlobalLootModifier> codec();
+
+    /**
+     * 上游 {@code IGlobalLootModifier#getJson(Dynamic)}：把一个 {@code Dynamic} 值转成 {@code JsonElement}。
+     *
+     * <p>字节码原文（{@code javap -c}）：若 {@code dynamic.getValue()} 已经是 {@code JsonElement} 就原样返回，
+     * 否则用 {@code dynamic.getOps().convertTo(JsonOps.INSTANCE, value)} 转过去。这是一条纯函数，
+     * 不依赖任何注册表，因此**照抄实现**而不是抛——它不会返回假值。
+     */
+    static <U> com.google.gson.JsonElement getJson(com.mojang.serialization.Dynamic<U> dynamic) {
+        // 注意 `DynamicOps.convertTo(DynamicOps<T>, U)` 的第二个参数是 **U**（增一泛型实参），
+        // 不是 Object——把 value 声明成 Object 会让实参落成 Object、与 U 不兼容（编译期报「Object 无法转换为 U」）。
+        // 所以这里保留 getValue() 的返回类型 U，转换那一支才推得动 T=JsonElement。
+        U value = dynamic.getValue();
+        if (value instanceof com.google.gson.JsonElement json) {
+            return json;
+        }
+        return dynamic.getOps().convertTo(com.mojang.serialization.JsonOps.INSTANCE, value);
+    }
 }

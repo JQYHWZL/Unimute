@@ -25,7 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 class RealHostInputsLibrariesTest {
 
     @Test
-    void generatedDirectoryIsTheFirstChoice(@TempDir Path root) {
+    void generatedDirectoryIsTheFirstChoice(@TempDir Path root) throws Exception {
         Path generated = Files.createDirectories(root.resolve("build/mojang-inputs/libraries"));
         Path override = Files.createDirectories(root.resolve("override"));
 
@@ -43,7 +43,7 @@ class RealHostInputsLibrariesTest {
     }
 
     @Test
-    void missingBothFailsWithACodeInsteadOfAFallbackPath(@TempDir Path root) {
+    void missingBothFailsWithACodeInsteadOfAFallbackPath(@TempDir Path root) throws Exception {
         Path absent = root.resolve("build/mojang-inputs/libraries");
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
