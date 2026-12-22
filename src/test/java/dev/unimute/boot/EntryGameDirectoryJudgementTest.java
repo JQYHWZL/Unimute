@@ -51,18 +51,33 @@ class EntryGameDirectoryJudgementTest {
                 "开关在末位（没有值）也是缺席：不许把开关名自己当成值");
     }
 
-    /** 没给就是没给：三种缺席形态都必须是 {@code Absent}，而不是一条路径。 */
+    /**
+     * 没给就是没给：三种缺席形态都必须是 {@code Absent}，而不是一条路径。
+     *
+     * <p>并且**原文要留在证据里**（{@code Absent(String value)}）：产品在两处拿它说话——
+     * 拒绝明细里的「读到的值=&lt;…&gt;」与兜底证据里的「缺席（读到的值=&lt;…&gt;）」。
+     * 三态把「没这个开关」「开关在末位没有值」「值就是哨兵本身」记成同一句话，读者就又分不清了。
+     * 把 {@code value} 丢掉（或让它恒为空串）时这条红。
+     */
     @Test
     void anAbsentGameDirectoryIsNotAPath() {
-        assertInstanceOf(UnimuteEntry.GameDirectory.Absent.class,
-                UnimuteEntry.gameDirectoryOf(new String[] {"--username", "dev"}),
-                "没有 --gameDir 时不许给出任何路径");
-        assertInstanceOf(UnimuteEntry.GameDirectory.Absent.class,
+        UnimuteEntry.GameDirectory missingFlag =
+                UnimuteEntry.gameDirectoryOf(new String[] {"--username", "dev"});
+        UnimuteEntry.GameDirectory.Absent absent = assertInstanceOf(UnimuteEntry.GameDirectory.Absent.class,
+                missingFlag, "没有 --gameDir 时不许给出任何路径");
+        assertEquals(UnimuteEntry.ABSENT, absent.value(),
+                "缺席时读到的原文就是哨兵本身，证据里要原样说出来");
+
+        UnimuteEntry.GameDirectory.Absent sentinel = assertInstanceOf(UnimuteEntry.GameDirectory.Absent.class,
                 UnimuteEntry.gameDirectoryOf(new String[] {"--gameDir", UnimuteEntry.ABSENT}),
                 "哨兵不是路径：旧写法把它交给 Path.of，POSIX 上会得到一个真实相对目录");
-        assertInstanceOf(UnimuteEntry.GameDirectory.Absent.class,
+        assertEquals(UnimuteEntry.ABSENT, sentinel.value(), "显式写了哨兵也要原样记下来");
+
+        UnimuteEntry.GameDirectory.Absent blank = assertInstanceOf(UnimuteEntry.GameDirectory.Absent.class,
                 UnimuteEntry.gameDirectoryOf(new String[] {"--gameDir", "  "}),
                 "空白值同样是缺席");
+        assertEquals("  ", blank.value(),
+                "空白与「没给」是两件事：证据里要能看出命令行确实给了一个全空白的值");
     }
 
     @Test
