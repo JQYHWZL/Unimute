@@ -343,15 +343,50 @@ class Resolver:
         return "ALREADY", "字节确认：%s.%s%s" % (intermediate_class, intermediate_name, intermediate_desc)
 
 
+def tally(cfg_paths: list[str]) -> int:
+    """结构计数：方法规则（`<init>` 或 `m_…_`）带不带描述符、字段规则、类级规则。
+
+    这一栏**不需要任何映射表或字节**：它回答的是「数据里有没有写描述符」，
+    而核对那一栏回答的是「写的描述符对不对」。两件事混起来时，会得出「数据缺描述符」这种反向结论。
+    """
+    total = {"方法:带描述符": 0, "方法:无描述符": 0, "字段/其它成员": 0, "类级": 0}
+    for cfg_path in cfg_paths:
+        lines = Path(cfg_path).read_text(encoding="utf-8").split("\n")
+        counts = {"方法:带描述符": 0, "方法:无描述符": 0, "字段/其它成员": 0, "类级": 0}
+        for number, text in enumerate(lines, start=1):
+            parsed = parse_line(number, text)
+            if parsed is None:
+                continue
+            method = parsed.member == "<init>" or parsed.member.startswith("m_")
+            if not parsed.member or parsed.member == "*":
+                key = "类级"
+            elif parsed.descriptor:
+                key = "方法:带描述符"
+            elif method:
+                key = "方法:无描述符"
+            else:
+                key = "字段/其它成员"
+            counts[key] += 1
+            total[key] += 1
+        print("%-32s %s" % (Path(cfg_path).name, counts))
+    print("%-32s %s" % ("合计", total))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cfg", nargs="*", default=DEFAULT_CFGS)
     parser.add_argument("--map-dir", default=str(REPO / "libs/maps"))
     parser.add_argument("--jar", default=str(REPO / "libs/minecraft-1.20.1-intermediary.jar"))
     parser.add_argument("--apply", action="store_true", help="写回 cfg（默认只出报告）")
+    parser.add_argument("--tally", action="store_true",
+                        help="只数结构（方法是否带描述符），不核对字节——与版本无关，"
+                             "用来回答「数据里到底有没有描述符」这个问题")
     parser.add_argument("--report", default=str(REPO / "build/at-descriptors-report.txt"))
     args = parser.parse_args()
 
+    if args.tally:
+        return tally(args.cfg)
     resolver = Resolver(Path(args.map_dir), Path(args.jar), cfg_versions(INDEX))
     verdicts: list[Verdict] = []
     rewritten: dict[str, list[str]] = {}

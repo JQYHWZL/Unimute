@@ -28,15 +28,29 @@
 
 ## 当前结论（2026-12-22，基线 `review/arch-audit` 4deb19383）
 
+先看一张**与版本无关**的结构表（`--tally`，不读映射表也不读字节）：
+
 ```
-forge-47.4.28.cfg           457 行  ALREADY=244 FIELD=161 SKIP=45 UNRESOLVED=7
-forge-52.1.20-ca17680a.cfg  395 行  VERSION_UNVERIFIED=395（1.21.1 的规则，仓里没有 1.21.1 的字节可核）
-upstream-only-47.4.28.cfg    61 行  ALREADY=4 FIELD=5 SKIP=15 UNRESOLVED=37
+forge-47.4.28.cfg           方法:带描述符=251  方法:无描述符=0  字段/其它成员=161  类级=45
+forge-52.1.20-ca17680a.cfg  方法:带描述符=222  方法:无描述符=0  字段/其它成员=116  类级=57
+upstream-only-47.4.28.cfg   方法:带描述符=41   方法:无描述符=0  字段/其它成员=5    类级=15
+合计                         方法:带描述符=514  方法:无描述符=0
 ```
 
-**P16 的前提被证伪了一半**：三份资产里 424 条方法规则**本来就逐条带描述符**（`ALREADY`），
-`AMBIGUOUS=0`。缺的不是数据，是翻译那一步——`AccessTransformers.ruleOf` 把描述符整段丢掉了。
-真机 `ItemOverrides <init>` 那条正是这么被一起收窄的。
+**P16 的前提被证伪了**：三份资产里 514 条方法规则**一条不缺地带着描述符**，没有任何一条是「只有名字」。
+缺的不是数据，是翻译那一步——`AccessTransformers.ruleOf` 把描述符整段丢掉了（`new Rule(name, "", …)`）。
+真机 `ItemOverrides <init>` 那条正是这么被一起收窄的：类里有 `<init>()V` 与
+`<init>(LBlockModel;Ljava/util/List;)V` 两条，规则只写了前者，而丢掉描述符之后两条都命中了。
+
+再看待核那一栏（只有 1.20.1 的两份能核；1.21.1 的在仓里没有对应字节）：
+
+```
+forge-47.4.28.cfg           457 条  ALREADY=244 FIELD=161 SKIP=45 UNRESOLVED=7
+forge-52.1.20-ca17680a.cfg  395 条  VERSION_UNVERIFIED=395（1.21.1，没有 1.21.1 的字节可核）
+upstream-only-47.4.28.cfg    61 条  ALREADY=4  FIELD=5  SKIP=15 UNRESOLVED=37
+```
+
+`AMBIGUOUS=0`：1.20.1 的两份里没有一条「同名候选多于一个又没写描述符」的规则。
 
 剩下的 44 条 `UNRESOLVED` 分三类，性质不同，不许并成一个数：
 
@@ -54,6 +68,7 @@ upstream-only-47.4.28.cfg    61 行  ALREADY=4 FIELD=5 SKIP=15 UNRESOLVED=37
 ## 用法
 
 ```bash
+python tools/at-descriptors/fill_at_descriptors.py --tally               # 只数结构（带不带描述符），不读字节
 python tools/at-descriptors/fill_at_descriptors.py                       # 报告写到 build/at-descriptors-report.txt
 python tools/at-descriptors/fill_at_descriptors.py --apply               # 把 FILLED 的描述符写回 cfg
 python tools/at-descriptors/fill_at_descriptors.py --jar <某版本的索引jar>  # 换版本核对（版本键对不上的 cfg 自动跳过）
