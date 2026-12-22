@@ -125,7 +125,7 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
         }
         if (userVersions.isEmpty()) {
             throw new InstallRefusal(InstallCodes.INSTALL_VERSION_ABSENT,
-                    "versions/ 下只有我们自己的安装目录（" + InstallTransaction.VERSION_ID
+                    "versions/ 下只有加载器自己的安装目录（" + InstallTransaction.VERSION_ID
                             + "），没有用户的版本基线可作目标；请先确认实例里有一个 1.20.1 版本目录");
         }
         List<String> vanilla = new ArrayList<>();
