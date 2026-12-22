@@ -68,6 +68,18 @@ public interface InjectionTargetRegistry {
     }
 
     /**
+     * 这个目标类的字节在我们手上的哪一层：宿主 / 本批某个制品 / 平台 / 确实没有 / 不知道。
+     *
+     * <p>软依赖探测的第一步（UNIM-385）靠它：「目标是另一个模组的包」与「目标是原版类而我们没实现」
+     * 在报表上一模一样，归因却相反——前者不是我们的债，后者是。默认
+     * {@link dev.unimute.preflight.host.HostClassBoundary.Origin#UNKNOWN}：没表态的实现说得出「我不知道」，
+     * 而 {@code UNKNOWN} <b>不许</b>折成 {@code ABSENT}。
+     */
+    default dev.unimute.preflight.host.HostClassBoundary.Origin targetOrigin(String targetClass) {
+        return dev.unimute.preflight.host.HostClassBoundary.Origin.UNKNOWN;
+    }
+
+    /**
      * 一次调用同时给出完整度与它的依据（{@code libs} = 建注册表时并入的库 jar 条数）。
      *
      * <p>为什么不许调用方分两次查：两次之间状态可能变，那一行就会自相矛盾——例如
