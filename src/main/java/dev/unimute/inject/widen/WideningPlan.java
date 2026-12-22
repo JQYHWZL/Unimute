@@ -203,14 +203,17 @@ public final class WideningPlan {
             retry.add(new WideningRule(rule.frontend(), rule.id(), rule.target(), rule.names(), "",
                     rule.visibility(), rule.finalMode(), rule.source(), rule.raw(), rule.transitive()));
         }
-        Rewriter second = null;
+        Set<String> retriedHits = new HashSet<>();
         if (!retry.isEmpty()) {
-            second = new Rewriter(internalName, retry, sink);
+            Rewriter second = new Rewriter(internalName, retry, sink);
             new ClassReader(current).accept(second, 0);
             for (WideningRule rule : retry) {
                 List<String> byName = second.matchedMembers(rule);
                 if (!byName.isEmpty()) {
                     sink.descriptorDrifted(rule, byName);
+                }
+                if (second.hit(rule)) {
+                    retriedHits.add(rule.key());
                 }
             }
             if (second.changed) {
@@ -224,7 +227,7 @@ public final class WideningPlan {
             if (nameOnly.size() >= 2) {
                 sink.ambiguous(rule, nameOnly);
             }
-            if (rewriter.hit(rule) || (second != null && second.hit(rule))) {
+            if (rewriter.hit(rule) || retriedHits.contains(rule.key())) {
                 continue;
             }
             sink.unmatched(rule);

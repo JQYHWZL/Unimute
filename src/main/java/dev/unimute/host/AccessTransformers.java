@@ -818,10 +818,8 @@ final class AccessTransformers {
          */
         @Override
         public void ambiguous(WideningRule rule, List<String> members) {
+            // 与 matched 同一个取法：序号来自同一张表，取不到就是这张表自己坏了（那时 NPE 比静默更有用）。
             Rule resolved = ruleById.get(rule.id());
-            if (resolved == null) {
-                return;
-            }
             HostBridge.recordGap(UNRESOLVED, internalName + "#" + resolved.member(),
                     "AT 规则没有描述符，却在这份字节里命中 " + members.size() + " 个同名成员：" + resolved.raw()
                             + "（命中 " + String.join(",", members) + "；按名字一起处理了，没有替人挑一个。"
@@ -847,9 +845,6 @@ final class AccessTransformers {
         @Override
         public void descriptorDrifted(WideningRule rule, List<String> members) {
             Rule resolved = ruleById.get(rule.id());
-            if (resolved == null) {
-                return;
-            }
             HostBridge.recordGap(UNRESOLVED, internalName + "#" + resolved.member(),
                     "AT 规则的描述符与字节对不上，已退回按名字匹配：" + resolved.raw() + "（描述符 " + resolved.descriptor()
                             + "，按名字命中 " + String.join(",", members)
