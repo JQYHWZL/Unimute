@@ -162,10 +162,9 @@ def build(root: Path, version: str, tiny: Path) -> tuple[bytes, dict]:
         "format": FORMAT,
         "version": version,
         "versions": f"[{version}]",
+        # 列语义**只声明一处**：表内第二行（`# upstream=… middle=… official=…`），读侧按它绑定。
+        # 这里再写一份 `column.*` 就是两份说法：将来分叉不会有人发现，所以不写。
         "namespaces": ",".join(namespaces),
-        "column.upstream": "mojmap",
-        "column.middle": "intermediary",
-        "column.official": "official",
         "source.tiny.name": tiny.name,
         "source.tiny.sha256": source_sha,
         "generator": "tools/version-table/purpose-maps.py",

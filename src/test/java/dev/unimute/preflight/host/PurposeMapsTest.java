@@ -101,8 +101,25 @@ class PurposeMapsTest {
 
         PurposeMaps.MalformedDataException broken =
                 assertThrows(PurposeMaps.MalformedDataException.class, PurposeMaps::open);
-        assertTrue(broken.getMessage().contains("列"),
-                () -> "要说清是列数对不上，而不是别的：" + broken.getMessage());
+        assertTrue(broken.getMessage().contains("六列"),
+                () -> "要说清是列数对不上（这句文案只属于那条判据，别被别的「列」字样兜住）："
+                        + broken.getMessage());
+    }
+
+    @Test
+    void aTableWithoutAColumnDeclarationIsRefusedInsteadOfGuessedByPosition() throws IOException {
+        Path dir = fixture(temp.resolve("no-declaration"), "1.20.1", List.of(
+                "client-render	net/minecraft/client/Foo	net/minecraft/class_1	a	[1.20.1]	deadbeef"));
+        writeTableWithoutDeclaration(dir.resolve("1.20.1-purpose-maps-deadbeef.tsv.gz"),
+                List.of("client-render	net/minecraft/client/Foo	net/minecraft/class_1	a	[1.20.1]	deadbeef"),
+                "[1.20.1]");
+        writeManifest(dir, List.of("1.20.1-purpose-maps-deadbeef.tsv.gz"));
+        useDirectory(dir);
+
+        PurposeMaps.MalformedDataException broken =
+                assertThrows(PurposeMaps.MalformedDataException.class, PurposeMaps::open);
+        assertTrue(broken.getMessage().contains("列声明"),
+                () -> "要说清缺的是列声明：「按列位猜」正是这一层要挡掉的形态：" + broken.getMessage());
     }
 
     @Test
@@ -246,8 +263,21 @@ class PurposeMapsTest {
         writeTableWithProperties(file, rows, "[1.20.1]");
     }
 
+    /** 夹具也遵守数据的形态：第一行格式、第二行列声明，之后才是数据行。 */
+    private static final String FIXTURE_HEADER =
+            "# purpose-map v1\n# upstream=mojmap middle=intermediary official=official\n";
+
     private void writeTableWithProperties(Path file, List<String> rows, String versions) throws IOException {
-        byte[] content = (String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8);
+        writeTableRaw(file, FIXTURE_HEADER + String.join("\n", rows) + "\n", versions);
+    }
+
+    /** 故意不带列声明的表：用来钉住「没有声明就拒」。 */
+    private void writeTableWithoutDeclaration(Path file, List<String> rows, String versions) throws IOException {
+        writeTableRaw(file, String.join("\n", rows) + "\n", versions);
+    }
+
+    private void writeTableRaw(Path file, String text, String versions) throws IOException {
+        byte[] content = text.getBytes(StandardCharsets.UTF_8);
         try (ByteArrayOutputStream buffer = new ByteArrayOutputStream();
                 GZIPOutputStream gzip = new GZIPOutputStream(buffer)) {
             gzip.write(content);

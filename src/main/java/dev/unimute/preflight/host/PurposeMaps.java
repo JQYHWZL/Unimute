@@ -34,7 +34,8 @@ import java.util.zip.GZIPInputStream;
  * <ul>
  *   <li><b>映射行</b>（{@code <版本>-purpose-maps-<sha8>.tsv.gz}）：每行六列
  *       <i>用途类别 / 上游名 / 中间名 / 官方名 / 适用版本区间 / 来源</i>。上游名与中间名是哪个命名空间，
- *       由表旁的自述回答（{@code .properties} 的 {@code column.*} 与 {@code namespaces}），不由列位猜；</li>
+ *       由**表内的列声明行**回答（{@code # upstream=… middle=… official=…}，读前必须先出现），不由列位猜；
+ *       列语义只声明这一处——{@code .properties} 里不再写第二份，两份说法迟早会分叉而没人发现；</li>
  *   <li><b>决策表</b>（{@code taxonomy.json}）：用途、变化模式，以及每一对 {@code (用途, 模式)} 的结局。
  *       查表顺序先具体后通配，默认结局是<b>拒绝</b>——没登记过的一对不放行。</li>
  * </ul>

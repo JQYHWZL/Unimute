@@ -17,7 +17,7 @@
       "bytes": 887005,
       "rows": 7423,
       "properties": "1.20.1-purpose-maps-96a2aba1.properties",
-      "properties.sha256": "3908fb8c18a40f2d1a30f46e8e5728b07bc01c7b011f9878d70d210713e2fb19",
+      "properties.sha256": "6475bd7b8682b0761278bb69bf51d4906521a310de301098ab4b9fb7ad5f7227",
       "versions": "[1.20.1]",
       "namespaces": "official,mojmap,intermediary",
       "generator": "tools/version-table/purpose-maps.py",
