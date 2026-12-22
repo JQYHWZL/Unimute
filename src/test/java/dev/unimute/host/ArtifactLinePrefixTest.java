@@ -1,6 +1,7 @@
 package dev.unimute.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -64,11 +65,7 @@ class ArtifactLinePrefixTest {
 
     @Test
     void theMatrixJudgeReadsTheNewSummaryPrefix() throws IOException {
-        String script = Files.readString(JUDGE, StandardCharsets.UTF_8);
-        Pattern pattern = Pattern.compile("ARTIFACT_LINE_RE\\s*=\\s*re\\.compile\\(r\"([^\"]+)\"");
-        Matcher matcher = pattern.matcher(script);
-        assertTrue(matcher.find(), "判分脚本里找不到 ARTIFACT_LINE_RE（判据的对象变了，先确认它还在）");
-        String regex = matcher.group(1);
+        String regex = judgeArtifactLineRegex();
 
         assertTrue(regex.startsWith("^artifact-summary mod="),
                 "判分脚本必须认启动摘要那条（`artifact-summary`），否则它永远匹配 0 件: " + regex);
@@ -77,6 +74,83 @@ class ArtifactLinePrefixTest {
                                 "artifact-summary mod=c2me gaps=3 verdict=PARTIALLY_EFFECTIVE")
                         .find(),
                 "正则要真的能匹配启动摘要行: " + regex);
+    }
+
+    /**
+     * 同一条正则还要**两种方言都编译得通**，且在真实摘要行上取到三个字段。
+     *
+     * <p>红过一次（ci run 51088096705）：`ARTIFACT_LINE_RE` 写成 `(?P&lt;name&gt;…)`——Python 的具名组方言，
+     * Java 只认 `(?&lt;name&gt;…)`，于是这条用例在 `Pattern.compile` 上抛
+     * {@code PatternSyntaxException: Unknown inline modifier near index 24}。**这不是笔误，是方言**：
+     * 只改一侧永远有一侧红，所以两边都只能用具名组以外的写法（普通捕获组按次序取）。
+     *
+     * <p>判据分三层，缺一层这道闸门就只验了一半：
+     * <ol>
+     *   <li>不含任一家的具名组写法（{@code (?P<} 是 Python 的、{@code (?<x} 是 Java 的；Java 的还能用
+     *       「Python 认不认」来反证——本仓读它的那一侧正是 Python）；</li>
+     *   <li>Java 真的能 `Pattern.compile` 它（方言写错时红在这里）；</li>
+     *   <li>在一条真实摘要行上命中，且第 1/2/3 组分别就是 mod / gaps / verdict——只验「能命中」
+     *       不验取组，等于放过「组次序被调换」这一类静默错位。</li>
+     * </ol>
+     * Python 那一侧由 {@code scripts/tests/judge-artifact-regex-portable.sh} 验同一条字面量。
+     */
+    @Test
+    void theJudgeRegexIsPortableAcrossTheTwoDialects() throws IOException {
+        String regex = judgeArtifactLineRegex();
+
+        assertFalse(
+                regex.contains("(?P<"),
+                "不许用 Python 的具名组方言 `(?P<…>`：Java 侧读它必红（这正是那次 CI 红的形态）: " + regex);
+        assertFalse(
+                Pattern.compile("\\(\\?<[A-Za-z]").matcher(regex).find(),
+                "不许用 Java 的具名组方言 `(?<…>`：Python 侧读它必红。"
+                        + "（`(?<=` / `(?<!` 是两种方言共有的 lookbehind，不受此限）: " + regex);
+
+        Matcher hit = Pattern.compile(regex)
+                .matcher("artifact-summary mod=c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar"
+                        + " gaps=3 verdict=PARTIALLY_EFFECTIVE");
+        assertTrue(hit.find(), "同一条正则必须能在真实摘要行上命中: " + regex);
+        assertEquals("c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar", hit.group(1), "第 1 组是 mod 名");
+        assertEquals("3", hit.group(2), "第 2 组是 gaps");
+        assertEquals("PARTIALLY_EFFECTIVE", hit.group(3), "第 3 组是 verdict");
+    }
+
+    /** 判分脚本里 `ARTIFACT_LINE_RE` 的正则原文（两个方言各编译一次的**同一个**字面量）。 */
+    private static String judgeArtifactLineRegex() throws IOException {
+        String script = Files.readString(JUDGE, StandardCharsets.UTF_8);
+        Matcher matcher = Pattern.compile("ARTIFACT_LINE_RE\\s*=\\s*re\\.compile\\(r\"([^\"]+)\"")
+                .matcher(script);
+        assertTrue(matcher.find(), "判分脚本里找不到 ARTIFACT_LINE_RE（判据的对象变了，先确认它还在）");
+        return matcher.group(1);
+    }
+
+    /**
+     * 产出点路径的唯一写法：**相对仓库根**、分隔符一律 {@code /}。
+     *
+     * <p>此前是 {@code MAIN.relativize(file)}，于是扫出来的是 {@code dev/unimute/host/HostLauncher.java}，
+     * 少了 {@code src/main/java/} 前缀，而期望值写的是相对仓库根的全路径——一条「扫描侧与期望值口径不同」
+     * 的假红（ci run 51088096705）。**期望值不改**（它写的那个口径才是可复核的：任何人都能拿它去
+     * `rg` 一次），改的是扫描侧。
+     *
+     * <p>不按平台分支：{@code \} 与 {@code /} 都归一成 {@code /}。Windows 与 Linux 必须给出同一个字符串，
+     * 否则同一条判据在 runner 上绿、在设备上红，而两次报的「产出点」看起来都是对的。
+     */
+    static String producePath(Path file) {
+        return file.toString().replace('\\', '/');
+    }
+
+    /** 两种分隔符都归一化成 `/`（这条钉住上面那个口径本身，而不是钉某台机器的结果）。 */
+    @Test
+    void producerPathsAreRepositoryRelativeAndUseForwardSlashes() {
+        String expected = "src/main/java/dev/unimute/host/HostLauncher.java";
+        assertEquals(
+                expected,
+                producePath(Path.of("src/main/java/dev/unimute/host/HostLauncher.java")),
+                "正斜杠原样保留，且必须是相对仓库根的路径（带 src/main/java/ 前缀）");
+        assertEquals(
+                expected,
+                producePath(Path.of("src\\main\\java\\dev\\unimute\\host\\HostLauncher.java")),
+                "Windows 形态的反斜杠必须归一成 `/`，否则同一棵树在两台机器上会给出两个不同的字符串");
     }
 
     /**
@@ -93,7 +167,7 @@ class ArtifactLinePrefixTest {
             for (Path file : walk.filter(path -> path.toString().endsWith(".java")).toList()) {
                 String text = Files.readString(file, StandardCharsets.UTF_8);
                 if (emitted.matcher(text).find()) {
-                    found.add(MAIN.relativize(file).toString().replace('\\', '/'));
+                    found.add(producePath(file));
                 }
             }
         }
