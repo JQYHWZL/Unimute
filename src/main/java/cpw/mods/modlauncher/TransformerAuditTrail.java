@@ -79,6 +79,23 @@ public class TransformerAuditTrail {
         addReason(className, text.toString());
     }
 
+    /**
+     * 上游 {@code public List<ITransformerActivity> getActivityFor(String)}（modlauncher 10.0.9，access=1）。
+     *
+     * <p>返回类型在字节码里擦除成 {@code java.util.List}，所以声明得出来；但元素类型
+     * {@code cpw.mods.modlauncher.api.ITransformerActivity} 我们 deliberately 不建（{@code TransformerAuditTrail}
+     * 的类注释写着那一族在语料里没有任何引用，建出来只会是一串什么也不做的壳）。
+     * 返回空表会被读成「这个类没被任何变换碰过」——而事实是「我们答不出」。
+     *
+     * @throws UnsupportedOperationException 恒抛：{@code SHIM_MEMBER_UNIMPLEMENTED} + 理由
+     */
+    public List getActivityFor(String className) {
+        throw new UnsupportedOperationException(
+                dev.unimute.failure.CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code()
+                        + ": 本宿主不提供 ITransformerActivity（有的只是「类 → 理由」的文字账，见 getAuditString），"
+                        + "getActivityFor(" + requireName(className) + ") 无处可答；返回空表会被读成「没人改过这个类」");
+    }
+
     /** 上游对「这个类没有审计条目」的答案就是空串（不是 {@code null}）：调用方直接拼进日志即可。 */
     public String getAuditString(String className) {
         return String.join(", ", reasons.getOrDefault(requireName(className), List.of()));

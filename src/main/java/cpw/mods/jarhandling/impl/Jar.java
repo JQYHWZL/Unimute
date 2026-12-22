@@ -27,11 +27,19 @@ import java.util.jar.Manifest;
  */
 public class Jar implements SecureJar {
 
+    /**
+     * 答不了的成员统一从这里抛：**带码**（{@code SHIM_MEMBER_UNIMPLEMENTED}），理由与成员名一起给出。
+     *
+     * <p>为什么码要进消息：调用方与报表按码聚合，「抛了但码在日志里查不到」与「没抛」在统计上同形。
+     */
     private static UnsupportedOperationException noInstance(String member) {
         return new UnsupportedOperationException(
-                "本宿主不提供 securejarhandler 的 Jar 实例：模组的 " + member + " 无处可答；"
-                        + "返回 null/空值会被读成「这个 jar 确实如此」");
+                SHIM_MEMBER_UNIMPLEMENTED + ": 本宿主不提供 securejarhandler 的 Jar 实例，模组的 " + member
+                        + " 无处可答；返回 null/空值会被读成「这个 jar 确实如此」");
     }
+
+    /** 垫片成员未实现的码：与 {@code CapabilityGapCodes} 同值，不在这里另起一个名字。 */
+    static final String SHIM_MEMBER_UNIMPLEMENTED = dev.unimute.failure.CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code();
 
     /** @throws UnsupportedOperationException 恒抛：本宿主不提供 {@code Jar} 实例 */
     public Manifest getManifest() {
@@ -96,5 +104,52 @@ public class Jar implements SecureJar {
     @Override
     public Path getRootPath() {
         throw noInstance("getRootPath()");
+    }
+
+    // ---- securejarhandler 2.1.10 里 Jar 另有五个公开成员（javap -p 原文，逐个按上游描述符声明）----
+
+    /**
+     * 上游：{@code public URI getURI()}（access=1）。
+     *
+     * @throws UnsupportedOperationException 恒抛：本宿主不提供 {@code Jar} 实例
+     */
+    public java.net.URI getURI() {
+        throw noInstance("getURI()");
+    }
+
+    /**
+     * 上游：{@code public Optional<Path> findFile(String)}（access=1，{@code Optional} 是 {@code java.util} 的）。
+     *
+     * @throws UnsupportedOperationException 恒抛：本宿主不提供 {@code Jar} 实例
+     */
+    public java.util.Optional<Path> findFile(String path) {
+        throw noInstance("findFile(String)");
+    }
+
+    /**
+     * 上游：{@code public ModuleDescriptor computeDescriptor()}（access=1）。
+     *
+     * @throws UnsupportedOperationException 恒抛：本宿主不提供 {@code Jar} 实例
+     */
+    public java.lang.module.ModuleDescriptor computeDescriptor() {
+        throw noInstance("computeDescriptor()");
+    }
+
+    /**
+     * 上游：{@code public static CodeSigner[] verifyAndGetSigners(String, byte[])}（access=33，**static**）。
+     *
+     * <p>静态也要抛：它答的是「这段字节的签名者是谁」，而我们不做签名校验——返回空数组会被读成
+     * 「签过、但没人签」，与本宿主的事实（没看）不同。
+     *
+     * @throws UnsupportedOperationException 恒抛：本宿主不校验签名
+     */
+    public static CodeSigner[] verifyAndGetSigners(String name, byte[] bytes) {
+        throw noInstance("verifyAndGetSigners(String, byte[])");
+    }
+
+    /** 上游 {@code toString} 答的是这个 jar 的位置。我们没有实例可言，就如实说这一句——不抛（{@code toString} 抛会污染日志）。 */
+    @Override
+    public String toString() {
+        return "unimute-shim:cpw.mods.jarhandling.impl.Jar（本宿主不提供 Jar 实例，" + SHIM_MEMBER_UNIMPLEMENTED + "）";
     }
 }

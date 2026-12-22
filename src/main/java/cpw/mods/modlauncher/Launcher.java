@@ -37,6 +37,22 @@ public class Launcher {
     private Launcher() {
     }
 
+    /**
+     * 上游 {@code public static void main(String... args)}（modlauncher 10.0.9，access=137）。
+     *
+     * <p>它是 modlauncher 自己的启动入口。**本宿主的启动入口不是它**（唯一主导原则：启动入口必须是我们的），
+     * 所以这里只有一种诚实结局：带上码拒绝。声明一个空体会让调用方以为启动成功了——那比
+     * {@code NoSuchMethodError} 更糟，因为它把「没起」伪装成「起了」。
+     *
+     * @throws UnsupportedOperationException 恒抛：{@code SHIM_MEMBER_UNIMPLEMENTED} + 「启动入口不是上游的」
+     */
+    public static void main(String... args) {
+        throw new UnsupportedOperationException(
+                dev.unimute.failure.CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code()
+                        + ": modlauncher 的 Launcher.main 不是本宿主的启动入口（唯一主导原则：入口必须是我们的），"
+                        + "这里不转发、也不假装启动成功");
+    }
+
     /** 上游声明为 {@code final}：同一实例的同一张表。 */
     public final TypesafeMap blackboard() {
         return blackboard;
