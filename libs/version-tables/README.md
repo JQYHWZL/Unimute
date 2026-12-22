@@ -172,6 +172,29 @@ python tools/version-table/verify-symbols.py --table libs/version-tables/<表>.t
 `CrossVersionTaxonomyTest` 把它钉成判据：指纹对不上、默认结局不是拒绝、某个模式没有任何决策行、
 用途没有信号又不说为什么、决策行的键里混进版本号——任何一条都红。
 
+### 映射行：`<版本>-purpose-maps-<sha8>.tsv.gz`
+
+每行六列：`用途类别 / 上游名 / 中间名 / 官方名 / 适用版本区间 / 来源`。上游名、中间名、官方名分别是哪个
+命名空间**由表头与自述回答**（`.properties` 的 `namespaces` 与 `column.*`），不按列位猜。
+
+生成：`python tools/version-table/purpose-maps.py --version 1.20.1 --tiny libs/maps/official-mojmap-intermediary-*.tiny`。
+分类规则只有一份——就是决策表里的 `purposes[].signals`；没有信号命中的落 `unclassified`（显式一桶）。
+生成器写完先断言再落盘：`rows > 0`、`mapped > 0`、`intermediary`（`class_` 形态）计数 > 0、
+`official > 0`。任一条为零就不写表，因为**方向反了的表会全 identity 假绿**：每一行上下游同名，
+查什么都能查到，报表上每一条都是「已映射」。
+
+读法与查询：`dev.unimute.preflight.host.PurposeMaps`。它一次读两件东西（决策表与映射行），
+逐份核指纹（不符按 `MAPPING_TABLE_SHA_MISMATCH`、缺条目按 `MAPPING_TABLE_UNPINNED`、
+清单缺席按 `MAPPING_TABLE_ABSENT`），然后回答两类问题：
+
+- `find(版本, 用途, 名字)` → `Single` / `Ambiguous`（两行以上都成立，不挑）/ `Unproven`（区间判不了，
+  不等于没有）/ `Missing`（reason 会区分「这一版没有表」与「这一版的表里没有这个符号」）；
+- `decide(用途, 模式)` → 决策表给出的结局与理由；用途或模式不在表里时直接**拒绝**（fail-closed）。
+
+2026-12-22 首次生成的覆盖率（1.20.1，7423 行）：`client-render` 1099、`client-hook` 674、
+`registry-site` 24、`unclassified` 5626。**unclassified 占 75.8%**——这是当前的实测读数，
+不是「其余都算普通」：信号只覆盖了包前缀能判的那几类，事件与注入目标是制品上的注解，不在类的属性里。
+
 ## 存储形态
 
 - 表存成 `.tsv.gz`：全长构建那一次 53 张表从 768MB 降到 **53.9MB**（一张 21.6MB 的表解压 0.075 秒；随仓的只有 3 张）。文件名与 `sha256` 始终是

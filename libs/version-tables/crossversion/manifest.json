@@ -10,5 +10,19 @@
       "what": "跨版本差异的**决策表**：把「换个版本会遇到哪几种变化」按用途分类写下来，每一行给出我们怎么处理。"
     }
   ],
-  "tables": []
+  "tables": [
+    {
+      "file": "1.20.1-purpose-maps-e557dbf6.tsv.gz",
+      "sha256": "e557dbf66b7247bd367c7ec871b864fe2f7d41acfcff8c4e642c6e1966254417",
+      "bytes": 886983,
+      "rows": 7423,
+      "properties": "1.20.1-purpose-maps-e557dbf6.properties",
+      "properties.sha256": "cf72d620fe0c61159b4dad615ca39e60c5bbe4f21181ae7e855830e419d39a4c",
+      "versions": "[1.20.1]",
+      "namespaces": "official,mojmap,intermediary",
+      "generator": "tools/version-table/purpose-maps.py",
+      "rows.mapped": "7413",
+      "source.tables": ""
+    }
+  ]
 }
