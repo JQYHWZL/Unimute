@@ -845,13 +845,14 @@ final class AccessTransformers {
         @Override
         public void descriptorDrifted(WideningRule rule, List<String> members) {
             Rule resolved = ruleById.get(rule.id());
-            HostBridge.recordGap(UNRESOLVED, internalName + "#" + resolved.member(),
-                    "AT 规则的描述符与字节对不上，已退回按名字匹配：" + resolved.raw() + "（描述符 " + resolved.descriptor()
-                            + "，按名字命中 " + String.join(",", members)
-                            + "；描述符抄自某一版上游，这一版的成员签名与它不同）", HostBridge.ATTRIBUTION_OURS);
+            String detail = "AT 规则的描述符与字节对不上，已退回按名字匹配：" + resolved.raw() + "（描述符 "
+                    + resolved.descriptor() + "，按名字命中 " + String.join(",", members)
+                    + "；描述符抄自某一版上游，这一版的成员签名与它不同）";
+            HostBridge.recordGap(UNRESOLVED, internalName + "#" + resolved.member(), detail,
+                    HostBridge.ATTRIBUTION_OURS);
             HostJournal.out().println("access-transformers descriptor-drift class=" + internalName
                     + " rule=" + resolved.raw() + " descriptor=" + resolved.descriptor()
-                    + " matched=" + String.join(",", members) + "（已退回按名字匹配，缺一条描述符的数据）");
+                    + " matched=" + String.join(",", members) + "（已退回按名字匹配，数据要重出）");
         }
     }
 
