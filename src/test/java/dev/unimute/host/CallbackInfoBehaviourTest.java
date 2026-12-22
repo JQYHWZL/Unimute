@@ -44,7 +44,7 @@ class CallbackInfoBehaviourTest {
     void cancelStopsTheTargetMethodBeforeItsRemainingBody(@TempDir Path directory) throws Exception {
         Captured captured = run(directory, hookClass(true, true));
 
-        assertEquals("BEFORE", captured.out().strip(), "cancel() 之后目标方法必须提前返回：AFTER 不该被执行");
+        assertEquals("BEFORE", modOutput(captured.out()), "cancel() 之后目标方法必须提前返回：AFTER 不该被执行");
         assertNull(captured.thrown(), "可取消的注入点调 cancel() 不是异常路径");
     }
 
@@ -68,7 +68,7 @@ class CallbackInfoBehaviourTest {
                 "org.spongepowered.asm.mixin.injection.callback.CancellationException",
                 cause.getClass().getName(),
                 "必须是这个名字的具体类型：模组 catch (CancellationException) 时兄弟分支抓不到");
-        assertEquals("BEFORE", captured.out().strip(), "抛异常也要停在 cancel() 那一行，AFTER 不该被执行");
+        assertEquals("BEFORE", modOutput(captured.out()), "抛异常也要停在 cancel() 那一行，AFTER 不该被执行");
     }
 
     /** 没设置过返回值时读原始类型：给零值，不抛——真实语料的用法是「读当前值再决定」。 */
@@ -77,12 +77,27 @@ class CallbackInfoBehaviourTest {
         Captured captured = run(directory, returnValueReaderClass("getReturnValueI", "()I"));
 
         assertNull(captured.thrown());
-        assertEquals("0", captured.out().strip(), "未设置返回值时原始类型取值必须是零值");
+        assertEquals("0", modOutput(captured.out()), "未设置返回值时原始类型取值必须是零值");
     }
 
     // ---------------------------------------------------------------- fixtures
 
     private record Captured(String out, Throwable thrown) {}
+
+    /**
+     * 模组类自己打印的行：去掉宿主健康监控的周期行（{@code health tick …}）。
+     *
+     * <p>健康监控是**进程级守护线程**，每 5 秒往 {@code HostJournal.out()} 打一行；本用例把
+     * {@code System.out} 换成捕获流，那条线程的行就会落进来。断言要的是「模组自己打印了什么」——
+     * 宿主诊断不是模组的输出，滤掉它不改变任何关于模组行为的判断；其余任何行仍然原样保留，
+     * 多打一行非健康行照样红。
+     */
+    private static String modOutput(String captured) {
+        return captured.lines()
+                .filter(line -> !line.startsWith("health tick ") && !line.startsWith("health degraded "))
+                .collect(java.util.stream.Collectors.joining("\n"))
+                .strip();
+    }
 
     private static Captured run(Path directory, byte[] target) throws Exception {
         Path jar = jar(directory, Map.of(TARGET_ENTRY, target));
