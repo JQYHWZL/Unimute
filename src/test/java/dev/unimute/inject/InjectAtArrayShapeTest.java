@@ -50,7 +50,8 @@ class InjectAtArrayShapeTest {
 
     private static At[] at(String method) throws Exception {
         Method declared = Fixture.class.getDeclaredMethod(method);
-        Inject inject = assertNotNull(declared.getAnnotation(Inject.class),
+        Inject inject = declared.getAnnotation(Inject.class);
+        assertNotNull(inject,
                 "夹具方法上读不到 @Inject：注解形状与上游不一致时这一步会先抛 AnnotationTypeMismatchException");
         return inject.at();
     }
