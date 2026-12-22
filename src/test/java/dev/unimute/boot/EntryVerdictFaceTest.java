@@ -82,9 +82,12 @@ class EntryVerdictFaceTest {
                 "崩溃打 REFUSED 等于把「我们崩了」写成「我们按条款拒了」: " + lines);
         assertTrue(lines.stream().noneMatch(line -> line.startsWith("refusal ")),
                 "崩溃没有逐条拒绝明细: " + lines);
-        assertTrue(lines.stream().anyMatch(line -> line.startsWith("UNIMUTE_LAUNCH_REFUSED code="
-                        + CrashDiagnostic.CODE)),
-                "脚本认的那句还要留着: " + lines);
+        // D-03（2026-12-22 审计）：这一格原来断言「脚本认的 UNIMUTE_LAUNCH_REFUSED 那句还要留着」，
+        // 而那正是缺陷本身——父进程与外部脚本都优先认这一行，一次 exit=3 的崩溃就被报成 exit=1 的拒绝。
+        // 现在断言反过来：崩溃档**不许**出现拒绝标记；崩溃行由 refuse 那一侧产出（带首帧），
+        // printVerdict 的职责只有「别印拒绝标记」。
+        assertTrue(lines.stream().noneMatch(line -> line.startsWith("UNIMUTE_LAUNCH_REFUSED")),
+                "崩溃档不许印拒绝标记（父进程会据此把 exit=3 报成 exit=1）: " + lines);
     }
 
     /**

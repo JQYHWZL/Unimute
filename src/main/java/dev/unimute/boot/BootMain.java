@@ -446,6 +446,18 @@ public final class BootMain {
         if (childExit == 0) {
             return EXIT_OK;
         }
+        // **先问崩溃，再问拒绝。** 顺序就是这条的全部：子 JVM 崩了的时候，它的 stdout 上可能既没有
+        // `Exception in thread "main"`（我们自己的失败页把栈打在 stdout、不带那一行），也没有判决行——
+        // 只有一条 `UNIMUTE_CRASH …`。反过来先认判决行，`exit=3` 就会被报成「按条款拒绝」。
+        String childCrash = stdoutDecisions.crashLine();
+        if (childCrash == null) {
+            childCrash = stderrDecisions.crashLine();
+        }
+        if (childCrash != null) {
+            err.println("CHILD_CRASH exit=" + childExit + ": " + label + " 的子 JVM 自己报了崩溃行=" + childCrash
+                    + "（崩溃与拒绝是两种剧情：这一档按 exit=" + EXIT_CHILD_FAILED + " 处置，不记进拒绝）");
+            return EXIT_CHILD_FAILED;
+        }
         String refusal = stdoutDecisions.judgementLine();
         if (refusal != null) {
             // 子进程的判决原本只在**它的** stdout 上，而我们只留了末尾若干行：不给这一面补一条判决行，
@@ -644,6 +656,7 @@ public final class BootMain {
 
         private String launchRefused;
         private String refused;
+        private String crash;
         private String thrown;
         private String frame;
         private final Deque<String> refusals = new ArrayDeque<>();
@@ -655,6 +668,9 @@ public final class BootMain {
             }
             if (refused == null && line.startsWith("REFUSED")) {
                 refused = line;
+            }
+            if (crash == null && line.startsWith("UNIMUTE_CRASH ")) {
+                crash = line;
             }
             if (thrown == null && line.contains("Exception in thread \"main\"")) {
                 thrown = line;
@@ -670,9 +686,25 @@ public final class BootMain {
             }
         }
 
-        /** 判决行：我们入口的 {@code UNIMUTE_LAUNCH_REFUSED code=…} 优先于宿主面的 {@code REFUSED …}。 */
+        /**
+         * 判决行：我们入口的 {@code UNIMUTE_LAUNCH_REFUSED code=…} 优先于宿主面的 {@code REFUSED …}。
+         *
+         * <p><b>崩溃不进这一格。</b>子 JVM 崩了时入口印的是 {@code UNIMUTE_CRASH …}（见 {@link #crashLine()}），
+         * 崩溃档<b>不再印</b> {@code UNIMUTE_LAUNCH_REFUSED}——否则父进程按这一行认出「拒绝」，
+         * 把子进程的 {@code exit=3} 报成 {@code exit=1}，外部报表于是把「加载器崩了」记成「模组被拒」。
+         */
         synchronized String judgementLine() {
             return launchRefused != null ? launchRefused : refused;
+        }
+
+        /**
+         * 子 JVM 自己报的崩溃行（{@code UNIMUTE_CRASH source=… code=… first-frame=…}）。
+         *
+         * <p>调用方必须**先问这一格、再问 {@link #judgementLine()}**：同一次运行里崩溃行在、判决行不在，
+         * 是「它崩了」；两格都空才是「没跑起来」。
+         */
+        synchronized String crashLine() {
+            return crash;
         }
 
         synchronized String thrownLine() {

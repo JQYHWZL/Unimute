@@ -739,11 +739,18 @@ public final class UnimuteEntry {
     static void printVerdict(PrintStream out, BootFailure.Kind kind, String code, Optional<String> subject,
                              String detail) {
         String evidence = detail == null || detail.isBlank() ? "(这一条没有携带明细，需要复查产出点)" : detail;
-        if (kind == BootFailure.Kind.REFUSED) {
-            // 有归属用归属；没有才回落到码名。两档都只产出一行，不出现「两处各算一次」。
-            String line = subject.orElseGet(() -> BootJudgement.subjectOf(code));
-            BootJudgement.print(out, BootJudgement.OWNER, code, line, evidence);
+        if (kind == BootFailure.Kind.CRASHED) {
+            // **崩溃档不印 `UNIMUTE_LAUNCH_REFUSED`**（审计 D-03）。父进程（`BootMain.DecisionWatch` 的
+            // `judgementLine()`）与外部脚本（`scripts/lib/verdict.sh`、`mod-matrix-judge.py`）都优先认
+            // 这一行，于是子 JVM 的 `exit=3` 被报成 `exit=1` 的「按条款拒绝」——2026-11 那次真实事故
+            // 就是这个形状：外部报表把「加载器崩了」记成「模组被拒」，结论完全相反。
+            // 崩溃的证据由 `refuse` 那一侧给：stdout 的 `UNIMUTE_CRASH …` 与 stderr 的
+            // `ERROR 加载器自身崩溃 …`，两种都不是拒绝的词汇。
+            return;
         }
+        // 有归属用归属；没有才回落到码名。拒绝只产出一行，不出现「两处各算一次」。
+        String line = subject.orElseGet(() -> BootJudgement.subjectOf(code));
+        BootJudgement.print(out, BootJudgement.OWNER, code, line, evidence);
         out.println("UNIMUTE_LAUNCH_REFUSED code=" + code + " detail=" + evidence);
         out.flush();
     }
@@ -788,16 +795,24 @@ public final class UnimuteEntry {
         // 收了之后剩下的等待是给人看的（失败页上屏、玩家点关闭），不是启动卡住——两者在日志里长得一样，
         // 所以必须在这里把那条线划出来，而不是让它自己 20 秒后再落一行 stage-timeout。
         Watchdog.decided(kind.name() + " code=" + code);
-        if (kind == BootFailure.Kind.CRASHED && original != null) {
-            // 没有原始异常就不打栈：`printStackTrace` 对 null 会抛 NPE，而这里正是「已经有一次失败」的
-            // 路径——在收尾里再抛一次，退出码与判决就都没了。
-            original.printStackTrace(System.out);
-            // 崩溃也要有一条机器可读的行。验收脚本 grep 的是 `Exception in thread "main"`，
-            // 而走我们自己的失败页时异常打在 stdout、没有那一行——Sodium 那次就会被读成「没崩」。
-            // 这条行与失败页无关，验「崩没崩」的人有它就不用去解析界面文案。
+        if (kind == BootFailure.Kind.CRASHED) {
+            // 崩溃档的证据**两种形态都要有**，而且都不许用「拒绝」的词汇（契约 §2：3 = 加载器崩溃，
+            // stderr 首行 `ERROR 加载器自身崩溃` + 码 + 首帧）。
             // first-frame 取**最内层**那一层：外层的「某某初始化失败」两种失败共用，拿它归因等于没归因。
-            System.out.println("UNIMUTE_CRASH source=" + crashSource(code, original) + " code=" + code
-                    + " first-frame=" + BootFailure.deepestLine(original, detail));
+            String firstFrame = BootFailure.deepestLine(original, detail);
+            String layer = crashSource(code, original);
+            System.err.println("ERROR 加载器自身崩溃 code=" + code + " [" + code + "] subject=" + layer
+                    + " first-frame=" + firstFrame);
+            System.err.flush();
+            if (original != null) {
+                // 没有原始异常就不打栈：`printStackTrace` 对 null 会抛 NPE，而这里正是「已经有一次失败」的
+                // 路径——在收尾里再抛一次，退出码与判决就都没了。
+                original.printStackTrace(System.out);
+            }
+            // 这条同时是**父进程的判据**（`BootMain.DecisionWatch#crashLine`）：子 JVM 崩了，
+            // 父进程据此报 `EXIT_CHILD_FAILED`，而不是「按条款拒绝」。Sodium 那次之所以被读成「没崩」，
+            // 就是因为崩溃只体现在被打进 stdout 的栈里、没有一条行首标记。
+            System.out.println("UNIMUTE_CRASH source=" + layer + " code=" + code + " first-frame=" + firstFrame);
         }
         System.out.flush();
         Optional<BootFailure.Page> written = gameDirectory
