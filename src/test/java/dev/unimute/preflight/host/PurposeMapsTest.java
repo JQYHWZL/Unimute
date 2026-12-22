@@ -57,7 +57,13 @@ class PurposeMapsTest {
         PurposeMaps maps = PurposeMaps.open();
 
         assertTrue(maps.rowCount() > 0, "随仓的映射行不许是空的：空表的后果是每条查询都返回「不存在」");
-        assertTrue(maps.versions().contains("1.20.1"), () -> "随仓的映射行要覆盖 1.20.1，实际 " + maps.versions());
+        // versions() 报的是**适用区间原文**（`[1.20.1]`），不是一个裸版本号：区间可以是 `[1.20.1,1.21)`，
+        // 折成裸版本号就丢掉了上界。所以这里钉两件事：原文在、且区间的求值结论是命中。
+        assertTrue(maps.versions().contains("[1.20.1]"), () -> "随仓的映射行要覆盖 1.20.1，实际 " + maps.versions());
+        for (String range : maps.versions()) {
+            assertEquals(VersionRange.Match.MATCHES, VersionRange.evaluate(range, "1.20.1"),
+                    () -> "这条适用区间对 1.20.1 的求值结论必须是命中：" + range);
+        }
         assertTrue(maps.purposes().containsAll(List.of("client-render", PurposeMaps.UNCLASSIFIED)),
                 () -> "决策表里必须同时有渲染这一档与 unclassified 这一桶：" + maps.purposes());
         Matcher verified = Pattern.compile("verified=(\\d+)/(\\d+)").matcher(maps.selfProof());
@@ -319,10 +325,26 @@ class PurposeMapsTest {
                 builder.append(',');
             }
             builder.append("{\"file\":\"").append(file).append("\",\"sha256\":\"")
-                    .append(sha256(Files.readAllBytes(directory.resolve(file)))).append("\"}");
+                    .append(sha256(contentOf(directory.resolve(file)))).append("\"}");
         }
         builder.append("]}");
         Files.writeString(directory.resolve(PurposeMaps.MANIFEST_FILE), builder.toString(), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * 清单登记的是**未压缩内容**的指纹（`.gz` 先解压再算）：与 `libs/maps`、`crossversion-manifest.py`
+     * 以及读侧 {@link PurposeMaps#verify} 同一个口径。夹具按「文件字节」算出一份压缩产物的 sha，
+     * 会让每一条夹具用例在指纹那一关就红——而那不是被测的判据。
+     */
+    private static byte[] contentOf(Path file) throws IOException {
+        byte[] raw = Files.readAllBytes(file);
+        if (!file.getFileName().toString().endsWith(".gz")) {
+            return raw;
+        }
+        try (java.util.zip.GZIPInputStream gzip =
+                new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(raw))) {
+            return gzip.readAllBytes();
+        }
     }
 
     private static String sha256(byte[] content) {
