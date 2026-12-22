@@ -38,7 +38,15 @@ MATRIX_ARTIFACT_LINE_RE = re.compile(
 # 前缀是 `artifact-summary` 而不是 `artifact`：后者是 `LoaderMain` 的报告面逐件行
 # （`ArtifactOutcome`），字段集不同、另有消费方（`docs/acceptance/check-true-pass.py`）。
 # 三条行形态写死在 `docs/loader-cli-contract.md` §3.1.1，本文件按前缀各认一条。
-ARTIFACT_LINE_RE = re.compile(r"^artifact-summary mod=(?P<name>.+?) gaps=(?P<gaps>\d+) verdict=(?P<verdict>[A-Z_]+)")
+#
+# **这一条正则同时被 Java 读**（`ArtifactLinePrefixTest#theMatrixJudgeReadsTheNewSummaryPrefix`
+# 把它从本文件里取出来 `Pattern.compile` 一次，用来验「消费者认的是新前缀」）。所以它必须是
+# 两种方言都认的写法：具名组 `(?P<name>…)` 是 Python 方言，Java 只认 `(?<name>…)`，
+# 反过来 Python 又不认后者——ci run 51088096705 的红就是这里（`PatternSyntaxException:
+# Unknown inline modifier near index 24`）。**用具名组以外的东西都行，具名组两边不通用**：
+# 定死成三个普通捕获组，按出现次序取；`scripts/tests/judge-artifact-regex-portable.sh` 会拦下
+# 有人改回任一家的具名写法。
+ARTIFACT_LINE_RE = re.compile(r"^artifact-summary mod=(.+?) gaps=(\d+) verdict=([A-Z_]+)")
 # 冲突的最小见证：`mod-id-scope-duplicate id=… sources=a.jar#…,b.jar#…`（仲裁）
 # 与 `模组 X 声明 BREAKS Y`（依赖冲突）——两处都点名了「哪两件」，此前没进结论。
 DUP_WITNESS_RE = re.compile(r"mod-id-scope-duplicate id=(?P<id>\S+) sources=(?P<sources>[^\s]+)")
@@ -119,10 +127,11 @@ def judge(log_path, elapsed, exit_code, fetch_report):
             })
         found = ARTIFACT_LINE_RE.match(line)
         if found:
+            # 位置取组：这条正则不许用具名组（Java 侧要读它，见上面那段注释），次序即字段次序。
             artifacts.append({
-                "name": found.group("name"),
-                "gaps": int(found.group("gaps")),
-                "verdict": found.group("verdict"),
+                "name": found.group(1),
+                "gaps": int(found.group(2)),
+                "verdict": found.group(3),
             })
 
     # 阶段：把「走到哪一步」与「结局」分开——停在装配阶段的组与跑进世界的组，同一判决码含义完全不同。

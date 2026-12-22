@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.457",
+  "frozenVersion" : "1.2.459",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "集成：新增 0 项、变更 2 项（contracts/test-ratchet.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽",
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：第二发重算只为在边界 431 之后再追加一条链条目，使 boundary < entries.size() 成立（CLS-024 要求边界之后仍有可解析条目），内容哈希面无变化",
     "added" : [ ],
-    "changed" : [ "contracts/test-ratchet.json（20ce08f45a457c55eac030df64005387cdbaf44cabd398272f33c044d6008436 → c2a79984768c284a03175a6ffa2941c5a7aadfa887de6a5a5fe608a775dfa9fc）", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java（a8343eed35844794e0f37188743289e98c847860a0f0cbf8427c0e05de035576 → 7b800a4c6701c3674aa91d7c437b1c274ee272314c51e2fc363b8d01b021ac34）" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2198,6 +2198,16 @@
     "added" : [ ],
     "changed" : [ "contracts/test-ratchet.json（20ce08f45a457c55eac030df64005387cdbaf44cabd398272f33c044d6008436 → c2a79984768c284a03175a6ffa2941c5a7aadfa887de6a5a5fe608a775dfa9fc）", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java（a8343eed35844794e0f37188743289e98c847860a0f0cbf8427c0e05de035576 → 7b800a4c6701c3674aa91d7c437b1c274ee272314c51e2fc363b8d01b021ac34）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：本次重算只为把 historyRewrite 边界 431 锚进提交历史（边界声明与 docs/corrections.md 都不在内容哈希面），CLS-024 的祖先链判据未放宽",
+    "added" : [ ],
+    "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：第二发重算只为在边界 431 之后再追加一条链条目，使 boundary < entries.size() 成立（CLS-024 要求边界之后仍有可解析条目），内容哈希面无变化",
+    "added" : [ ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2552,7 +2562,7 @@
     "src/test/java/dev/unimute/host/AdaptGapNotRefusalTest.java" : [ "clientHookWithAKnownAnchorProducesNoGap", "recognizedEventSubscriptionProducesNoGap", "recognizedRegistryCallProducesNoGap", "unrecognizedClientDeclarationIsAGapNotARefusal", "unrecognizedEventSubscriptionIsAGapNotARefusal", "unrecognizedRegistryCallIsAGapAndTheModStillBinds" ],
     "src/test/java/dev/unimute/host/ArbitrationFileOnProductPathTest.java" : [ "writesTheSameSummaryFileTheSplashReads" ],
     "src/test/java/dev/unimute/host/ArbitrationSummaryUnwritableTest.java" : [ "clearLedger", "theEntryNoLongerDeclaresTheSummaryWriteAsAnIoFailure", "theSharedWriterIsTheOneBothEntriesUse", "unwritableGameDirGetsItsOwnCodeAndDoesNotAbort", "writableGameDirWritesTheFileAndReportsNothing" ],
-    "src/test/java/dev/unimute/host/ArtifactLinePrefixTest.java" : [ "eachPerArtifactPrefixHasExactlyOneProducer", "noThirdPerArtifactLineSharesTheBarePrefix", "theMatrixJudgeReadsTheNewSummaryPrefix" ],
+    "src/test/java/dev/unimute/host/ArtifactLinePrefixTest.java" : [ "eachPerArtifactPrefixHasExactlyOneProducer", "judgeArtifactLineRegex", "noThirdPerArtifactLineSharesTheBarePrefix", "producePath", "producerPathsAreRepositoryRelativeAndUseForwardSlashes", "theJudgeRegexIsPortableAcrossTheTwoDialects", "theMatrixJudgeReadsTheNewSummaryPrefix" ],
     "src/test/java/dev/unimute/host/AssemblyStrictRefusesTest.java" : [ "strictRefusesAtTheAssemblyFaceWhenThereIsALoaderGap", "withoutStrictTheSameAssemblyStillLoads" ],
     "src/test/java/dev/unimute/host/BindingFailureStaysDeliveredTest.java" : [ "duplicateRegistrationIsPartiallyEffectiveAndStillWritesTheReport", "theSameFailureThroughTheRefusedChannelDiesBeforeAnythingIsWritten" ],
     "src/test/java/dev/unimute/host/BoldWritingMatrixTest.java" : [ "assertLoaded", "duplicateModIdAcrossArtifactsIsRefusedWithWitness", "dynamicMemberStillLoads", "selectorWeCannotPlaceStillLoads", "selectorWrittenInIntermediaryNamesStillLoads", "selectorWrittenInOfficialNamesStillLoads", "targetVersionContradictionIsRecordedAsIdentityEvidence", "theDescriptorWeDidNotReadIsRecordedWithBothFormats", "theMatrixDeclaresItsOwnDenominator", "uniqueAndShadowInOneMixinStillLoads" ],

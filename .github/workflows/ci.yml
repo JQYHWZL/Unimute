@@ -11,6 +11,11 @@ name: ci
 # 再按传了哪个参数叠加对应的手动 job。`reason` 为空时 `freeze` **skipped**，不是 failure——
 # 缺理由是「没给它输入」，不是「它拒了输入」；`freezeContract` 自己的 `REFUSED/USAGE`
 # 拒绝路径原样留着：理由是空白串时任务照拒。
+#
+# 理由这一档的三种结局都有码（2026-12-22，ci run 51088096705 死在一条栈上之后定的）：
+# `FREEZE_REASON_MISSING`（空白＝没填，没启动 gradle 就失败）、`FREEZE_REASON_INVALID`
+# （判据拒了这条理由，附「要填什么」的样例）、以及空串时 `freeze-intent-notice` 写进 summary 的
+# 「这一发没有任何理由，什么都没重算」。判据只有一份：`ContractFreezer#reasonProblems`。
 on:
   push:
     # 批次分支**不再随 push 自动跑**：每次合入都触发一发会把队伍排满，而失败清单要
@@ -49,7 +54,7 @@ on:
       # 并点名受影响条款。以前它写死在 ci.yml 里——那等于理由由上一个改工作流的人决定，
       # 而需要理由的是这一次重算。写死在文件里的不是理由，是文本。
       reason:
-        description: 'freeze：为什么必须重算（数量 + 真实路径 + 受影响条款）；留空则本 job 跳过'
+        description: 'freeze：为什么必须重算（数量 + 真实路径 + 受影响条款 CLS-NNN）；留空则本 job 跳过，空白/不合格则带码失败（FREEZE_REASON_MISSING / FREEZE_REASON_INVALID）'
         required: false
         default: ''
       # 只给 mixed-format 用：三件真实制品的下载地址与校验和（换行分隔，每行 <url> <sha512>）。
@@ -1190,6 +1195,33 @@ jobs:
   # 那条拒绝路径**留着**（有人声称契约变了却不给理由，就该被拒）。但让它在 dispatch 上默认触发，
   # 等于每次手动跑都在 main 上留一条「拒绝」——那不是我们拒了一份坏输入，是我们没给它输入。
   # 判据在任务里，不在这一行：`reason` 是空白串时任务照样拒。
+  #
+  # 三种结局，各有各的话（2026-12-22 补齐「没有理由」这一档）：
+  #   reason 空串    → `freeze` 跳过；由 `freeze-intent-notice` 把「这一发没有任何理由」写进 summary。
+  #                    留着跳过是为了「只想跑 build 拿一发证据」的 dispatch 不被染红，但**不许静默**：
+  #                    有人以为在重算、实际什么都没跑，是这次要治的那种病。
+  #   reason 空白串  → 进了 `freeze` 作业，`FREEZE_REASON_MISSING` 带码失败（空白等于没填）。
+  #   reason 不合格  → `FREEZE_REASON_INVALID` 带码失败，并印出要填成什么样。
+  freeze-intent-notice:
+    if: github.event_name == 'workflow_dispatch' && inputs.reason == '' && inputs.tests == '' && inputs.mixed_artifacts == '' && inputs.xver == '' && inputs.matrix == '' && inputs.gametest == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 不判红：空 reason 的 dispatch 是「跑一发 build」的合法用法（ambient 证据）。但**不能静默**——
+      # 有人以为在重算冻结清单、实际 freeze 根本没跑，那一种「报告了成功、什么都没做」正是这次要治的形态。
+      - name: Say plainly that no freeze will run
+        run: |
+          {
+            echo "FREEZE_REASON_MISSING reasons=（这是输入缺席，不是判据拒绝）"
+            echo ""
+            echo "本次 dispatch 没有传 \`reason\`，所以 \`freeze\` 作业按设计跳过，**没有任何清单被重算**。"
+            echo "要重算就带一条能复核的理由："
+            echo '```'
+            echo 'gh workflow run ci.yml -f ref=<分支> -f reason="新增 2 项（contracts/compat.json、records/x.json）、变更 1 项、移除 0 项；影响 CLS-012"'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "FREEZE_REASON_MISSING note=no-reason-input freeze-skipped"
+
   freeze:
     if: github.event_name == 'workflow_dispatch' && inputs.reason != '' && inputs.tests == '' && inputs.mixed_artifacts == '' && inputs.xver == '' && inputs.matrix == '' && inputs.gametest == ''
     runs-on: ubuntu-latest
@@ -1245,13 +1277,18 @@ jobs:
             exit "$rc"
           fi
 
+      # 理由从**这次 dispatch** 取（`inputs.reason`），文件里不留任何默认值：写死在 ci.yml 里的不是理由，
+      # 是上一个改工作流的人留下的文本，而需要理由的是这一次重算。
+      #
+      # 为什么还要多一层 `scripts/freeze-reason-gate.sh`：判据（`ContractFreezer#reasonProblems`）本身
+      # 是对的，但它的失败长这样（ci run 51088096705，2026-12-22）：
+      #   `java.lang.IllegalArgumentException: 重算理由不合格，拒绝重算: [...]`
+      # ——没有码，也没说「要填成什么样」，读日志的人只能从栈里猜。那一层只做两件事：
+      # 空/空白理由在启动 gradle 之前带码拒绝（`FREEZE_REASON_MISSING`）；判据自己拒了这条理由时
+      # 归类成 `FREEZE_REASON_INVALID` 并把要填的样例印出来。**判据不复制**：合格与否仍由
+      # `ContractFreezer` 回答，否则就会长成「CI 放行、freezeContract 照拒」的两套规则。
       - name: Freeze contract
-        run: >
-          bash scripts/gradle-with-retry.sh
-          --max-workers=2
-          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          freezeContract
-          -PcontractChangeReason="$CONTRACT_CHANGE_REASON"
+        run: bash scripts/freeze-reason-gate.sh
         env:
           CONTRACT_CHANGE_REASON: ${{ inputs.reason }}
 
@@ -1984,8 +2021,13 @@ jobs:
   # 其余夹具从没被执行过。**没有执行者的夹具比没有夹具更糟**：它让人以为这个位置有守卫
   # （今天的 `Corpus1201ProductionPathTest` 就因为缺输入永远 SKIPPED，形同不存在）。
   #
-  # 名单是**显式**的：这里只跑不依赖 gradle / 语料 / 网络的纯夹具；要那些输入的（fetch-*、headless-version、
-  # judge-class-vocabulary…）另算，不进这一步——把跑不动的东西塞进来，只会换来一条恒红或恒绿的噪声。
+  # 名单是**显式**的：这里只跑不依赖 gradle / 语料 / 网络的纯夹具；要那些输入的（fetch-*、headless-version…）
+  # 另算，不进这一步——把跑不动的东西塞进来，只会换来一条恒红或恒绿的噪声。
+  # `judge-class-vocabulary.sh` 原先被排在名单外（当时觉得它要输入），实测它只读仓里的
+  # `rules/code-owners.tsv`，不起 JVM、不碰语料——「不跑的夹具」正是这一步存在的原因，所以列进来。
+  # `freeze-reason-gate.sh` 同理：gradle 那一次由 stub 代替，验的是「理由为空/不合格时带码且说清要填什么」。
+  # `judge-artifact-regex-portable.sh` 要 python（runner 自带）：它必须**真的**用 Python 方言编译一次，
+  # 只做文本比对的版本会放过「两边写法不同」这一半。
   # 每条都打 `SHELL_TEST file=… cases=… failed=…`，所以「跑了几条用例」是可读的，不是只有「步骤成功」。
   shell-tests:
     name: shell tests (判据夹具真的跑)
@@ -2016,6 +2058,9 @@ jobs:
             handoff-materials-gate.sh
             true-pass-gate.sh
             mod-matrix-gate.sh
+            judge-class-vocabulary.sh
+            freeze-reason-gate.sh
+            judge-artifact-regex-portable.sh
           )
           files=0
           failed=0
