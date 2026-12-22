@@ -4,10 +4,11 @@
   "subject": "neoforge 编号 ↔ Minecraft 版本 对照表（加载器身份求值要用的那一张）",
   "why": "模组声明的依赖区间常是加载器版本（[21.1,)），相容性判定要拿一个 Minecraft 版本去比；这张表就是两套编号之间唯一的对照。取不到就不填——编一条比缺一条更贵",
   "probe": {
-    "at": "2026-12-22T14:40:50Z",
+    "at": "2026-12-22T15:02:02Z",
     "os": "windows-amd64",
     "timeout.seconds": 8.0,
     "tool": "tools/version-table/probe-neoforge.py",
+    "tool.sha256": "7035382ba4dddd405b3a09b2ce0e93cd90900e72f4fd51248bcc6dcfca90355f",
     "note": "通道结果与探它的机器和网络有关：换一台机器要重跑本脚本，**不许**拿这份台账当作「官方通道永久不可达」的结论"
   },
   "channels": [
@@ -19,7 +20,7 @@
       "check": "maven-metadata",
       "result": "unreachable",
       "error": "URLError: timed out",
-      "at": "2026-12-22T14:40:35Z"
+      "at": "2026-12-22T15:01:52Z"
     },
     {
       "id": "installer-version-json",
@@ -30,7 +31,7 @@
       "check": "not-probed",
       "result": "not-probed",
       "error": "依赖的通道 maven-metadata 不可达：没有版本号可填进 URL",
-      "at": "2026-12-22T14:40:35Z"
+      "at": "2026-12-22T15:01:52Z"
     },
     {
       "id": "github-releases",
@@ -43,7 +44,7 @@
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "result": "reachable-but-empty",
       "content.check": "正文里找不到 \"tag_name\"：正文里至少一个带 tag_name 的发布条目——通道在，内容不在，不能算取到",
-      "at": "2026-12-22T14:40:36Z"
+      "at": "2026-12-22T15:01:53Z"
     },
     {
       "id": "control-fabric-maven",
@@ -53,7 +54,7 @@
       "check": "maven-metadata",
       "result": "unreachable",
       "error": "TimeoutError: The read operation timed out",
-      "at": "2026-12-22T14:40:50Z"
+      "at": "2026-12-22T15:02:02Z"
     }
   ],
   "verdict": "unreachable",

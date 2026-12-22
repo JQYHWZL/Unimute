@@ -266,6 +266,9 @@ def build_ledger(root: Path, timeout: float) -> tuple[dict[str, Any], bool]:
             "os": f"{platform.system().lower()}-{platform.machine().lower()}",
             "timeout.seconds": timeout,
             "tool": "tools/version-table/probe-neoforge.py",
+            # 生成这份台账的**那份脚本**的指纹：改了探针却没重跑，读的人拿到的就是两代说法。
+            # 用例按它核对，所以「手改台账」与「改了脚本忘了重跑」都会红。
+            "tool.sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             "note": (
                 "通道结果与探它的机器和网络有关：换一台机器要重跑本脚本，"
                 "**不许**拿这份台账当作「官方通道永久不可达」的结论"

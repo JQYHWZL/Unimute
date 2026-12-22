@@ -118,6 +118,13 @@ class NeoForgeCorrespondenceProvenanceTest {
         assertFalse(root.path("verdict.basis").asText().isBlank(),
                 "verdict 必须给一句依据：说「不可达」要说清是哪几条通道、以及对照通道说了什么");
 
+        // 生成台账的那份脚本的指纹：手改台账、或改了脚本忘了重跑，都会在这里红。
+        Path tool = ROOT.resolve("tools/version-table/probe-neoforge.py");
+        assertTrue(Files.isRegularFile(tool), () -> "取不到探针脚本: " + tool);
+        assertEquals(sha256(Files.readAllBytes(tool)), probe.path("tool.sha256").asText(),
+                "台账不是当前这版探针生成的：重跑 python tools/version-table/probe-neoforge.py，"
+                        + "否则读的人拿到的是一份与脚本对不上的证据");
+
         for (String field : List.of("file.name", "before.read")) {
             assertFalse(root.path("selfProof").path(field).asText().isBlank(),
                     "selfProof." + field + " 必须写清：补表的人要知道表长什么样、读前核什么");
@@ -171,14 +178,34 @@ class NeoForgeCorrespondenceProvenanceTest {
                 String url = hash < 0 ? source : source.substring(0, hash);
                 assertTrue(reached.contains(url), where + " 声称来自 " + url
                         + "，但台账里这条通道这次不在 reachable 之列：没探通的来源不能当来源");
-                assertTrue(hash > 0 && source.length() - hash - "#sha256=".length() == 64,
-                        where + " 的 sourced: 必须带 #sha256=<64 位十六进制>，否则「取到的是哪一份」不可复算");
+                assertTrue(hash > 0, where + " 的 sourced: 必须带 #sha256=<发布物字节的指纹>，"
+                        + "否则「取到的是哪一份」不可复算");
+                String cited = source.substring(hash + "#sha256=".length());
+                assertEquals(channelSha(url), cited, where + " 引用的 sha256 与通道 " + url
+                        + " 自己记的那份字节指纹不一致：一条通道探通了不等于这条编号是从它读出来的");
             } else {
                 assertTrue(basis.startsWith("unverified:"),
                         where + " 的 basis 只允许 sourced: 或 unverified:，实际是 " + basis);
                 assertTrue(basis.length() > "unverified:".length(), where + " 的 unverified: 必须给一句原因");
             }
         }
+    }
+
+    @Test
+    void onceAChannelWorksEveryCarriedRowMustBeSourced() throws IOException {
+        // 「unverified」是暂态，不是终态：通道一通，每一行都得能指向它读的那份字节。
+        JsonNode root = ledger();
+        if (!root.path("verdict").asText().equals("reachable")) {
+            return; // 还没通：由 aRowMayOnlyCiteASourceThatWasActuallyReached 管住不能假装通了
+        }
+        int unverified = 0;
+        for (JsonNode row : root.path("carried")) {
+            if (!row.path("basis").asText().startsWith("sourced:")) {
+                unverified++;
+            }
+        }
+        assertEquals(0, unverified, "通道已经可达，" + unverified
+                + " 行还停在 unverified：按 selfProof.how.to.fill 补来源，别让「没来源」变成常态");
     }
 
     @Test
@@ -215,6 +242,25 @@ class NeoForgeCorrespondenceProvenanceTest {
         });
         assertTrue(problems.isEmpty(), () -> "loader-versions.json 与台账自相矛盾： " + problems
                 + "——官方通道没取到内容时，这一档一条行都不许有（编一条比缺一条更贵）");
+    }
+
+    /** 台账里某条通道这次实际取到的字节指纹（通道不在或没取到就是空串）。 */
+    private static String sha256(byte[] content) {
+        try {
+            return java.util.HexFormat.of().formatHex(
+                    java.security.MessageDigest.getInstance("SHA-256").digest(content));
+        } catch (java.security.NoSuchAlgorithmException missing) {
+            throw new IllegalStateException("JVM 没有 SHA-256", missing);
+        }
+    }
+
+    private String channelSha(String url) throws IOException {
+        for (JsonNode channel : ledger().path("channels")) {
+            if (channel.path("url").asText().equals(url)) {
+                return channel.path("sha256").asText("");
+            }
+        }
+        return "";
     }
 
     /** 档案里的 neoforge 版本线，写成 {@code 档案路径|编号|MC 版本}：与台账 carried 同一形态，可直接比对。 */
