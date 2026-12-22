@@ -130,6 +130,27 @@ python tools/version-table/verify-symbols.py --table libs/version-tables/<表>.t
 没有 Forge 发布物的版本（例如 1.13、1.17、1.20.5）在表里是 `forge: null` 加一句原因——
 「Forge 没发布过」与「我们没查」是两件事，表里分开写。
 
+### 取不到时的证据：`reachability/neoforge.json`
+
+「NeoForge 那一档取不到」不再是几段文字，而是一份可复算的台账
+（`python tools/version-table/probe-neoforge.py` 生成，**不许手写**）：
+
+- **缺哪张表**：`needed` 段写明要哪些键、要覆盖哪些线；
+- **从哪能拿到**：`channels` 逐条列官方通道，每条带 URL、期望的内容、本次的 `result`、
+  HTTP 状态或错误原文、探测时间。`result` 有四档，不许折成一个布尔：`reachable` /
+  `reachable-but-empty`（200 但正文里一条可用行都没有）/ `unreachable` / `not-probed`（依赖通道不可达，
+  无从构造 URL）。还有一条 `role=control` 的对照通道（fabric maven）：它通而官方通道不通，
+  才说明是这几个域名取不到，而不是这台机器没网；
+- **拿到后怎么自证**：`selfProof` 段给出文件名形态（内容寻址）、manifest 必填字段
+  （sha256 / source.url / 取件时间 / 上游字节 sha256 / generator）、读前校验口径
+  （不符按 `XV_TABLE_FINGERPRINT_MISMATCH`、缺 provenance 按 `XV_TABLE_REJECTED`）；
+- **档案里现存的数字**：`carried` 段由脚本从所有版本档案现数，每条只能写
+  `sourced:<通道 url>#sha256=<hex>`（要求该通道本次 `reachable`）或 `unverified:<一句原因>`。
+
+`NeoForgeCorrespondenceProvenanceTest` 把它钉成判据：`verdict` 必须能从 `channels` 重算；
+档案里每一行 neoforge 编号都要在 `carried` 里有一格（反方向也查）；`verdict` 不是 `reachable` 时
+`loader-versions.json` 一条 neoforge 行都不许有。**补一个数字就必须同时给出通道和它当时的回应。**
+
 ## 存储形态
 
 - 表存成 `.tsv.gz`：全长构建那一次 53 张表从 768MB 降到 **53.9MB**（一张 21.6MB 的表解压 0.075 秒；随仓的只有 3 张）。文件名与 `sha256` 始终是
