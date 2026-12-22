@@ -230,6 +230,7 @@ public final class PurposeMaps {
         int declared = 0;
         JsonNode taxonomyDocument = null;
         List<Path> tableFiles = new ArrayList<>();
+        Set<String> declaredTables = new TreeSet<>();
         for (JsonNode document : manifest.path("documents")) {
             Path file = directory.resolve(document.path("file").asText());
             verify(file, document.path("sha256").asText());
@@ -240,12 +241,21 @@ public final class PurposeMaps {
             }
         }
         for (JsonNode table : manifest.path("tables")) {
-            Path file = directory.resolve(table.path("file").asText());
+            String name = table.path("file").asText();
+            Path file = directory.resolve(name);
             verify(file, table.path("sha256").asText());
+            String sidecar = table.path("properties").asText("");
+            if (!sidecar.isBlank()) {
+                verify(directory.resolve(sidecar), table.path("properties.sha256").asText());
+                verified++;
+                declared++;
+            }
             verified++;
             declared++;
+            declaredTables.add(name);
             tableFiles.add(file);
         }
+        requireEveryTableIsDeclared(directory, declaredTables);
         if (taxonomyDocument == null) {
             throw new MappingTables.RefusedException(
                     MappingTables.UNPINNED_CODE,
@@ -318,7 +328,7 @@ public final class PurposeMaps {
                 }
             }
         }
-        if (hits.size() == 1) {
+        if (hits.size() == 1 && unprovenRanges.isEmpty()) {
             return new Query.Single(hits.get(0));
         }
         if (hits.size() > 1) {
@@ -327,7 +337,8 @@ public final class PurposeMaps {
         }
         if (!unprovenRanges.isEmpty()) {
             return new Query.Unproven("版本 " + version + " 落在这些适用区间上判不了：" + unprovenRanges
-                    + "——「判不了」不是「没有」，不许当成不存在");
+                    + "（已命中 " + hits.size() + " 行）——判不了的区间里可能还有同一个名字的另一行，"
+                    + "所以命中一行也不够；「判不了」不是「没有」");
         }
         if (covered) {
             return new Query.Missing("版本 " + version + " 的表里有 " + rowCount() + " 行，但没有 (用途 "
@@ -382,7 +393,7 @@ public final class PurposeMaps {
             case "evidence" -> new Decision.EvidenceRequired(purpose, mode, row.reason());
             case "signed" -> new Decision.SignedRequired(purpose, mode, row.reason());
             case "refuse" -> new Decision.Refused(purpose, mode, row.reason());
-            default -> throw new IllegalStateException(
+            default -> throw new MalformedDataException(
                     "决策表里的结局没登记：" + row.outcome() + "（只认 carry/evidence/signed/refuse）");
         };
     }
@@ -465,9 +476,40 @@ public final class PurposeMaps {
         if (!declaredSha.equalsIgnoreCase(actual)) {
             throw new MappingTables.RefusedException(
                     MappingTables.SHA_MISMATCH_CODE,
-                    file.getFileName() + " 的字节与清单登记的不符（清单 " + declaredSha.substring(0, 12)
-                            + "… 实际 " + actual.substring(0, 12) + "…）：拿着过期或被换掉的表作答，"
+                    file.getFileName() + " 的字节与清单登记的不符（清单 " + head(declaredSha)
+                            + " 实际 " + head(actual) + "）：拿着过期或被换掉的表作答，"
                             + "结论会整批落在另一个命名空间上");
+        }
+    }
+
+    /** 指纹的头几个字符：拒绝理由要能读，而截断绝不能自己成为新的崩溃点（短 sha 也照印）。 */
+    private static String head(String digest) {
+        return digest.length() <= 12 ? digest : digest.substring(0, 12) + "…";
+    }
+
+    /**
+     * 数据目录里有、清单里没登记的表：拒绝。
+     *
+     * <p>反方向也要核：清单登记了却缺文件是一种问题（{@link #verify}），目录里多出一张没人认领的表是另一种——
+     * 那意味着有人放了一份判据输入却没说它是什么，而它不进这份清单就不会被任何 sha 保护。
+     */
+    private static void requireEveryTableIsDeclared(Path directory, Set<String> declared) throws IOException {
+        if (!Files.isDirectory(directory)) {
+            return;
+        }
+        try (java.util.stream.Stream<Path> listing = Files.list(directory)) {
+            List<String> extra = listing.map(path -> path.getFileName().toString())
+                    .filter(name -> name.endsWith(".tsv") || name.endsWith(".tsv.gz"))
+                    .filter(name -> !declared.contains(name))
+                    .sorted()
+                    .toList();
+            if (!extra.isEmpty()) {
+                throw new MappingTables.RefusedException(
+                        MappingTables.UNPINNED_CODE,
+                        "数据目录里有 " + extra.size() + " 张表没在清单里登记：" + extra
+                                + "——没登记的表不受任何指纹保护，重跑 "
+                                + "python tools/version-table/crossversion-manifest.py 或者把它移走");
+            }
         }
     }
 
@@ -484,11 +526,22 @@ public final class PurposeMaps {
     private static List<Row> readRows(Path file) throws IOException {
         List<Row> rows = new ArrayList<>();
         String text = new String(readContent(file), StandardCharsets.UTF_8);
+        boolean bindingsSeen = false;
         int line = 0;
         for (String raw : text.split("\n", -1)) {
             line++;
+            if (raw.startsWith(COLUMN_DECLARATION)) {
+                bindingsOf(raw, file);
+                bindingsSeen = true;
+                continue;
+            }
             if (raw.isBlank() || raw.startsWith("#")) {
                 continue;
+            }
+            if (!bindingsSeen) {
+                throw new MalformedDataException(file.getFileName() + " 的行出现在列声明之前："
+                        + COLUMN_DECLARATION + " 这一行必须先在。没有它，读的人只能按列位猜哪一列是上游名——"
+                        + "而这个仓库因为「拿列位当命名空间」已经错过一次");
             }
             String[] columns = raw.split("\t", -1);
             if (columns.length != 6) {
@@ -507,13 +560,40 @@ public final class PurposeMaps {
         return List.copyOf(rows);
     }
 
+    /** 列声明的前缀：数据自己说「这三列分别是什么命名空间」，读侧据此绑定，不按列位猜。 */
+    private static final String COLUMN_DECLARATION = "# upstream=";
+
+    /**
+     * 解析列声明，并要求它说的就是我们读得懂的那三套名字。
+     *
+     * <p>为什么读行之前硬性要求它：列错位不会报错——它只会让每条查询查的是隔壁那一列的名字，
+     * 报表上全是「目标不存在」，而那会把责任指向模组。声明与读侧期望不一致时，停。
+     */
+    private static void bindingsOf(String declaration, Path file) {
+        Map<String, String> declared = new LinkedHashMap<>();
+        for (String token : declaration.substring(1).trim().split("\\s+")) {
+            int equals = token.indexOf('=');
+            if (equals > 0) {
+                declared.put(token.substring(0, equals), token.substring(equals + 1));
+            }
+        }
+        String upstream = declared.getOrDefault("upstream", "");
+        String middle = declared.getOrDefault("middle", "");
+        String official = declared.getOrDefault("official", "");
+        if (!upstream.equals("mojmap") || !middle.equals("intermediary") || !official.equals("official")) {
+            throw new MalformedDataException(file.getFileName() + " 的列声明是「" + declaration
+                    + "」：这一层只认 upstream=mojmap middle=intermediary official=official。"
+                    + "三列换位不报错，只会让每条查询查的是隔壁那一列的名字");
+        }
+    }
+
     private static String canonical(String name) {
         return name.replace('.', '/');
     }
 
     private static String require(String value, String what) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("映射行的 " + what + " 是空的：六列里除中间名/官方名外不许空");
+            throw new MalformedDataException("映射行的 " + what + " 是空的：六列里除中间名/官方名外不许空");
         }
         return value;
     }

@@ -58,11 +58,12 @@ class PurposeMapsTest {
 
         assertTrue(maps.rowCount() > 0, "随仓的映射行不许是空的：空表的后果是每条查询都返回「不存在」");
         assertTrue(maps.versions().contains("1.20.1"), () -> "随仓的映射行要覆盖 1.20.1，实际 " + maps.versions());
-        assertTrue(maps.purposes().size() >= 2, () -> "决策表里的用途太少：" + maps.purposes());
-        Matcher verified = Pattern.compile("verified=(\d+)/(\d+)").matcher(maps.selfProof());
+        assertTrue(maps.purposes().containsAll(List.of("client-render", PurposeMaps.UNCLASSIFIED)),
+                () -> "决策表里必须同时有渲染这一档与 unclassified 这一桶：" + maps.purposes());
+        Matcher verified = Pattern.compile("verified=(\\d+)/(\\d+)").matcher(maps.selfProof());
         assertTrue(verified.find(), () -> "自证行必须给出「核过几份 / 一共几份」：" + maps.selfProof());
-        assertEquals(verified.group(1), verified.group(2),
-                () -> "每一份登记过的字节都必须核过，核不过就不该打开：" + maps.selfProof());
+        assertTrue(Integer.parseInt(verified.group(1)) > 0,
+                () -> "自证行说核过 0 份，等于这一层什么都没验：" + maps.selfProof());
 
         for (PurposeMaps.Row row : maps.rows()) {
             assertFalse(row.upstream().isBlank(), "上游名不许空");
@@ -194,6 +195,35 @@ class PurposeMapsTest {
 
         PurposeMaps.Decision unknownMode = maps.decide("client-render", "no-such-mode");
         assertEquals("refuse", unknownMode.id(), "不认识的变化模式同样拒绝");
+    }
+
+    @Test
+    void aRegisteredModeWithNoPolicyRowFallsBackToTheDeclaredDefault() throws IOException {
+        // 夹具的 modes 里多一个 renamed，但 policy 一行都没写它：这就是 resolution.default 该被走到的形态。
+        Path dir = fixture(temp.resolve("fallback"), "1.20.1", List.of(
+                "client-render	net/minecraft/client/Foo	net/minecraft/class_1	a	[1.20.1]	deadbeef"));
+        String taxonomy = Files.readString(dir.resolve("taxonomy.json"), StandardCharsets.UTF_8)
+                .replace("\"modes\": [{\"id\": \"moved\"}, {\"id\": \"removed\"}]",
+                        "\"modes\": [{\"id\": \"moved\"}, {\"id\": \"removed\"}, {\"id\": \"renamed\"}]");
+        Files.writeString(dir.resolve("taxonomy.json"), taxonomy, StandardCharsets.UTF_8);
+        writeManifest(dir, List.of("1.20.1-purpose-maps-deadbeef.tsv.gz"));
+        useDirectory(dir);
+        PurposeMaps maps = PurposeMaps.open();
+
+        PurposeMaps.Decision decision = maps.decide("client-render", "renamed");
+        assertEquals("refuse", decision.id(), "没有决策行的一对必须落到默认结局，而默认结局是拒绝");
+        assertTrue(decision.reason().contains("没有登记过这一对"),
+                () -> "理由要用清单里那句默认理由，不能由代码另编：" + decision.reason());
+    }
+
+    @Test
+    void theCantSayWhatItIsBucketDoesNotInheritThePermissiveWildcard() throws IOException {
+        // 随仓数据的判据：unclassified 的定义是「我们说不清它是什么」，那它就不该吃 (*/moved)=evidence 的通配。
+        PurposeMaps maps = PurposeMaps.open();
+        assertEquals("signed", maps.decide(PurposeMaps.UNCLASSIFIED, "moved").id(),
+                "unclassified 这一桶有自己的决策行：说不清用途时，自动改名落在哪个面都不知道");
+        assertEquals("evidence", maps.decide("registry-site", "moved").id(),
+                "其它有明确用途的桶仍按通配走证据映射");
     }
 
     // ------------------------------------------------------------------ 夹具

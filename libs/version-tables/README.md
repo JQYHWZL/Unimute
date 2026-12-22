@@ -175,7 +175,9 @@ python tools/version-table/verify-symbols.py --table libs/version-tables/<表>.t
 ### 映射行：`<版本>-purpose-maps-<sha8>.tsv.gz`
 
 每行六列：`用途类别 / 上游名 / 中间名 / 官方名 / 适用版本区间 / 来源`。上游名、中间名、官方名分别是哪个
-命名空间**由表头与自述回答**（`.properties` 的 `namespaces` 与 `column.*`），不按列位猜。
+命名空间**由数据自己回答**——文件第二行是列声明 `# upstream=mojmap middle=intermediary official=official`，
+读侧（`PurposeMaps`）按这一行绑定，**不是按列位猜**；声明缺失或与本层期望不一致就拒。三列换位不报错，
+它只会让每条查询查的是隔壁那一列的名字，报表上全是「目标不存在」——这个仓库因为这件事已经错过一次。
 
 生成：`python tools/version-table/purpose-maps.py --version 1.20.1 --tiny libs/maps/official-mojmap-intermediary-*.tiny`。
 分类规则只有一份——就是决策表里的 `purposes[].signals`；没有信号命中的落 `unclassified`（显式一桶）。
@@ -184,8 +186,10 @@ python tools/version-table/verify-symbols.py --table libs/version-tables/<表>.t
 查什么都能查到，报表上每一条都是「已映射」。
 
 读法与查询：`dev.unimute.preflight.host.PurposeMaps`。它一次读两件东西（决策表与映射行），
-逐份核指纹（不符按 `MAPPING_TABLE_SHA_MISMATCH`、缺条目按 `MAPPING_TABLE_UNPINNED`、
-清单缺席按 `MAPPING_TABLE_ABSENT`），然后回答两类问题：
+逐份核指纹（表与它的 `.properties` 自述各核一次；不符按 `MAPPING_TABLE_SHA_MISMATCH`、缺登记按
+`MAPPING_TABLE_UNPINNED`、清单缺席按 `MAPPING_TABLE_ABSENT`；目录里有表没进清单也是 `UNPINNED`；
+行不成形/列声明缺失/清单代次不对另用 `MalformedDataException`，不借「指纹不符」这个码撒谎），
+然后回答两类问题：
 
 - `find(版本, 用途, 名字)` → `Single` / `Ambiguous`（两行以上都成立，不挑）/ `Unproven`（区间判不了，
   不等于没有）/ `Missing`（reason 会区分「这一版没有表」与「这一版的表里没有这个符号」）；
@@ -194,6 +198,10 @@ python tools/version-table/verify-symbols.py --table libs/version-tables/<表>.t
 2026-12-22 首次生成的覆盖率（1.20.1，7423 行）：`client-render` 1099、`client-hook` 674、
 `registry-site` 24、`unclassified` 5626。**unclassified 占 75.8%**——这是当前的实测读数，
 不是「其余都算普通」：信号只覆盖了包前缀能判的那几类，事件与注入目标是制品上的注解，不在类的属性里。
+
+`unclassified` 这一桶**不吃通配**：决策表里有它自己的 `moved → signed` 一行。理由是「连它是什么用途都
+说不清时，自动改名落在哪个面（渲染 / 注册 / 事件）也不知道」，要放开就先把这个符号分进某个用途。
+这条是这条数据里唯一一处「按桶」的例外，写在这儿是为了防止有人以后觉得它多余。
 
 ## 存储形态
 

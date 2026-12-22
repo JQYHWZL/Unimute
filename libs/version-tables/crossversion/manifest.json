@@ -5,19 +5,19 @@
   "documents": [
     {
       "file": "taxonomy.json",
-      "sha256": "87013e684e1b88408e0b52f3c4e22540c272b04866cb83fa2df4c651ef6f5271",
-      "bytes": 10681,
+      "sha256": "bb96a8ff6ac18061a726c16e665e5cece1b02942a4549df8401ccf555f7ad2dd",
+      "bytes": 11057,
       "what": "跨版本差异的**决策表**：把「换个版本会遇到哪几种变化」按用途分类写下来，每一行给出我们怎么处理。"
     }
   ],
   "tables": [
     {
-      "file": "1.20.1-purpose-maps-e557dbf6.tsv.gz",
-      "sha256": "e557dbf66b7247bd367c7ec871b864fe2f7d41acfcff8c4e642c6e1966254417",
-      "bytes": 886983,
+      "file": "1.20.1-purpose-maps-96a2aba1.tsv.gz",
+      "sha256": "96a2aba10eb846a3805d0281a3c3eb433369ac7e8907c37b20e92a9cc5a53cf0",
+      "bytes": 887005,
       "rows": 7423,
-      "properties": "1.20.1-purpose-maps-e557dbf6.properties",
-      "properties.sha256": "cf72d620fe0c61159b4dad615ca39e60c5bbe4f21181ae7e855830e419d39a4c",
+      "properties": "1.20.1-purpose-maps-96a2aba1.properties",
+      "properties.sha256": "3908fb8c18a40f2d1a30f46e8e5728b07bc01c7b011f9878d70d210713e2fb19",
       "versions": "[1.20.1]",
       "namespaces": "official,mojmap,intermediary",
       "generator": "tools/version-table/purpose-maps.py",

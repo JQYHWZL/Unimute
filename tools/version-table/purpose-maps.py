@@ -135,7 +135,11 @@ def build(root: Path, version: str, tiny: Path) -> tuple[bytes, dict]:
     header = "\n".join(
         [
             f"# {FORMAT}",
-            "# 列：用途类别 \\t 上游名(mojmap) \\t 中间名(intermediary) \\t 官方名(official) \\t 适用版本区间 \\t 来源(表 sha 前 8 位)",
+            # 列语义写在数据自己身上：读侧按这一行绑定命名空间，**不按列位猜**。
+            # 这个仓库因为「拿列位当命名空间」已经错过一次，而错位不报错——它只会让每条查询查的是
+            # 隔壁那一列的名字，报表上全是「目标不存在」。
+            "# upstream=" + namespaces[1] + " middle=" + namespaces[2] + " official=" + namespaces[0],
+            "# 六列：用途类别 / 上游名 / 中间名 / 官方名 / 适用版本区间 / 来源(表 sha 前 8 位)",
             "# 分类规则来自 libs/version-tables/crossversion/taxonomy.json 的 purposes[].signals，本文件不另写一份",
         ]
     )
