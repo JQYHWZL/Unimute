@@ -135,6 +135,59 @@ public class ModList {
     }
 
     /**
+     * 上游 {@code applyForEachModContainer(Function)}：对每个容器应用 {@code function}，按容器顺序返回结果流。
+     *
+     * <p>上游实现是 {@code mods.stream().map(function)}；这里取的是 {@link #getMods()} 同一张表，顺序与不去重都照旧。
+     */
+    public <T> java.util.stream.Stream<T> applyForEachModContainer(
+            java.util.function.Function<? super ModContainer, ? extends T> function) {
+        java.util.Objects.requireNonNull(function, "function");
+        return getMods().stream().map(function);
+    }
+
+    /** 上游 {@code forEachModFile(Consumer)}：按文件顺序把每个 {@code IModFileInfo} 交给调用方。 */
+    public void forEachModFile(
+            java.util.function.Consumer<? super net.minecraftforge.forgespi.language.IModFileInfo> action) {
+        java.util.Objects.requireNonNull(action, "action");
+        for (net.minecraftforge.forgespi.language.IModFileInfo info : getModFiles()) {
+            action.accept(info);
+        }
+    }
+
+    /**
+     * 上游 {@code getModContainerByObject(Object)}：按「模组对象」反查容器。
+     *
+     * <p>上游用**引用相等**（{@code m.getMod() == modObject}）：同一个类被两个模组加载时只有引用比得出唯一答案，
+     * 换成 {@code equals} 会在模组自己覆写 {@code equals} 时把事件送到错的容器上。
+     */
+    public Optional<ModContainer> getModContainerByObject(Object modObject) {
+        java.util.Objects.requireNonNull(modObject, "modObject");
+        return getMods().stream().filter(container -> container.getMod() == modObject).findFirst();
+    }
+
+    /** 上游 {@code getModObjectById(String)}：modId → 那个模组实例（不在本次加载里给空）。 */
+    public Optional<Object> getModObjectById(String modId) {
+        return getModContainerById(modId).map(ModContainer::getMod);
+    }
+
+    /**
+     * 上游 {@code public static ModList of(List, List)}：用（模组文件清单, 容器清单）造一个实例。
+     *
+     * <p><b>带码抛</b>：本宿主的 {@code ModList} 是**单例视图**——数据来自 {@code LoadingModList} 与
+     * {@code FabricModIndex}，`ModList.get()` 是唯一实例。再造一个实例会让两条路径给出互相矛盾的答案
+     * （模组比较 {@code ModList.get() == ModList.of(...)} 时必假）。上游自己的装填机只调一次、放进 {@code INSTANCE}。
+     */
+    public static ModList of(java.util.List<?> modFiles, java.util.List<? extends ModContainer> mods) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
+                "unimute 垫片未实现 net.minecraftforge.fml.ModList#of(List, List)："
+                        + "本宿主的 ModList 是单例视图（数据来自 LoadingModList/FabricModIndex），"
+                        + "再造一个实例会让 ModList.get() 与它给出两份矛盾的答案。"
+                        + "这是加载器的能力缺口（我方债），不是模组写错。modFiles="
+                        + (modFiles == null ? "null" : modFiles.size()) + " mods="
+                        + (mods == null ? "null" : mods.size()));
+    }
+
+    /**
      * 每个模组文件的扫描结果（上游 {@code javap -p -c}：把 {@code sortedList} 的文件的
      * {@code getScanResult()} 去重后收集）。
      *
