@@ -25,5 +25,15 @@ public final class AccessTransformerCodes {
     public static final String SOURCE_MISSING =
             dev.unimute.failure.CapabilityGapCodes.Code.ACCESS_TRANSFORMER_SOURCE_MISSING.code();
 
+    /**
+     * 一条规则在某一跳上判不完：名字翻不过去，或者**没写描述符而同名成员不止一个**（判不出指的是哪个）。
+     *
+     * <p>已登记在 {@code CapabilityGapCodes.ACCESS_TRANSFORMER_UNRESOLVED}。歧义落在这一档而不是
+     * {@link #TARGET_ABSENT}：目标明明存在（还可能有两条），我们只是没法按名字定下是哪一条——
+     * 「我们没判完」与「查完了没有」是两件事，处置也不同（前者补描述符，后者只能跳过）。
+     */
+    public static final String UNRESOLVED =
+            dev.unimute.failure.CapabilityGapCodes.Code.ACCESS_TRANSFORMER_UNRESOLVED.code();
+
     private AccessTransformerCodes() {}
 }
