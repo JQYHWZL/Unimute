@@ -116,11 +116,6 @@ class SkipLedgerTest {
                     "只有 Windows 有「非法路径字符」这一档",
                     "「路径写法非法」只在 Windows 上可构造（冒号等保留字符）；POSIX 上任何字节串都是合法文件名，这条判据在那个平台没有对应输入"),
             new Site(
-                    "src/test/java/dev/unimute/boot/EntryUnparsableIsAConstructorTest.java",
-                    Kind.DECLARED_ABSENT,
-                    "只有 Windows 有「非法路径字符」这一档",
-                    "与 EntryGameDirectoryJudgementTest 同一个平台事实：非法路径字符只在 Windows 上可构造"),
-            new Site(
                     "src/test/java/dev/unimute/boot/EntryChildProcessVerdictTest.java",
                     Kind.DECLARED_ABSENT,
                     "POSIX 命令行上没有可构造的非法路径字符",

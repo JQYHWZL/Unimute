@@ -42,7 +42,10 @@ case("shim-surface/libraries",
      ["tools/shim-surface/shim-surface.py", "--repo", "."],
      "UNIMUTE_MC_LIBRARIES")
 for script, extra in (("dep_audit", ["SomeClass"]), ("semantic_drift", []),
-                      ("dump_upstream", ["SomeClass"]), ("forge_patch_census", [])):
+                      ("dump_upstream", ["SomeClass"]),
+                      # census 的用法闸（不给 --out 就拒）排在输入解析之前，所以这里必须先给 --out，
+                      # 否则拿到的会是 CENSUS_OUT_REQUIRED 而不是我们要钉的 INPUT_MISSING。
+                      ("forge_patch_census", ["--out", "<tmp-out.tsv>"])):
     # 四支 classgate 垫片工具此前都把上游 Forge jar 默认成 ~/.capy/work/libs1201/…：
     # 不给 --upstream 时就必须带码失败，且**在调用 javap 之前**失败（所以这些用例不会起任何 Java）。
     case(f"classgate-forge/{script}",
@@ -77,7 +80,9 @@ def empty_corpus() -> str:
 
 
 def run(argv: list[str], absent: tuple[str, ...] = ()) -> subprocess.CompletedProcess:
-    argv = [arg.replace("<empty-corpus>", empty_corpus()) for arg in argv]
+    argv = [arg.replace("<empty-corpus>", empty_corpus())
+               .replace("<tmp-out.tsv>", str(pathlib.Path(tempfile.mkdtemp(prefix="unimute-census-out-")) / "out.tsv"))
+            for arg in argv]
     return subprocess.run([sys.executable, *argv], cwd=str(REPO), env=clean_env(absent),
                           capture_output=True, text=True, timeout=TIMEOUT)
 

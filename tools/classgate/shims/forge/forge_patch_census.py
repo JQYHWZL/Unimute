@@ -287,12 +287,10 @@ def main() -> int:
     parser.add_argument("--in-place", action="store_true",
                         help="写回仓库里被跟踪的 libs/patch-donors/forge-vanilla-member-patches.tsv（维护批才用）。")
     args = parser.parse_args()
-    args.upstream = resolve_upstream(args.upstream)
-    args.corpus = str(inputs.resolve(
-        "语料目录（顶层平铺的 jar；本工具按 os.listdir 只读顶层）",
-        "用 --corpus 指过去，或导出 UNIMUTE_FORGE_CENSUS_CORPUS=<目录>",
-        explicit=args.corpus, env="UNIMUTE_FORGE_CENSUS_CORPUS", repo_root=REPO))
 
+    # 用法闸先判，输入后解析：**不给输出**是用法错误，与「上游/语料在不在」无关。
+    # 顺序反了会掩盖真正该拒的那一条——用例 `HandoffOutputStaysOutOfRepoTest#censusWithoutOutIsRefused`
+    # 跑的就是「零参数」，它要看到 CENSUS_OUT_REQUIRED；若先解析输入，拿到的会是 INPUT_MISSING。
     if args.out is None:
         if not args.in_place:
             print("forge_patch_census: [CENSUS_OUT_REQUIRED] 拒绝在未指定输出时写仓库。"                              "\n  这是生成器，输出写到哪要显式说：--out <文件>；"
@@ -303,6 +301,12 @@ def main() -> int:
     if args.out == TRACKED_TABLE and not args.in_place:
         print("forge_patch_census: [CENSUS_OUT_TRACKED] 目标是被跟踪的表但没有 --in-place：" + args.out, file=sys.stderr)
         return 2
+
+    args.upstream = resolve_upstream(args.upstream)
+    args.corpus = str(inputs.resolve(
+        "语料目录（顶层平铺的 jar；本工具按 os.listdir 只读顶层）",
+        "用 --corpus 指过去，或导出 UNIMUTE_FORGE_CENSUS_CORPUS=<目录>",
+        explicit=args.corpus, env="UNIMUTE_FORGE_CENSUS_CORPUS", repo_root=REPO))
 
     class_map, _ = read_tiny(args.class_map)
     _, member_map = read_tiny(args.member_map)
