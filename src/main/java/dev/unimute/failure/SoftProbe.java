@@ -35,8 +35,11 @@ import java.util.Objects;
 public record SoftProbe(
         Shape shape, Family family, String modId, String artifact, String where, String target, String evidence) {
 
-    /** 记录码：日志行前缀。只此一处定义，产出侧与对账侧都读它。 */
-    public static final String CODE = "SOFT_PROBE";
+    /**
+     * 记录码：日志行前缀。字面量只在 {@link ObservationCodes#SOFT_PROBE} 一处定义，这里引用它——
+     * 两处各写一次字面量，{@code CodeTableUniquenessTest} 会当场判重复定义。
+     */
+    public static final String CODE = ObservationCodes.SOFT_PROBE;
 
     /** 证据最小长度：与 {@link CapabilityGap} 的「缺口理由不得空泛」同一条口径。 */
     private static final int MIN_EVIDENCE_LENGTH = 8;

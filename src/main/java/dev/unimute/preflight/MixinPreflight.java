@@ -799,7 +799,7 @@ public final class MixinPreflight {
                 target.origin().path() + " " + target.origin().pointer(),
                 target.targetClass() + "#" + target.member(),
                 "目标是 " + family + " 命名空间里的东西，模组按上游语义声明了它可以缺席，"
-                        + "所以这条注入不应用不算我们的缺口；具体解析码 " + innerCode);
+                        + "所以这条注入不应用不构成加载器缺口；具体解析码 " + innerCode);
     }
 
     private void collectUnresolvedTargets(
@@ -922,28 +922,29 @@ public final class MixinPreflight {
                     // 决定它应不应用（modernfix / oculus 打进 sodium、cofh 的那些就属这一类）。
                     // 只放行「类缺席」这一族：成员在类里不存在、选择器写坏是「适用但落不了地」，
                     // 跳过它们等于把玩家的功能静默删掉——那是另一种缺陷，不许借这一档洗掉。
-                    // 探测闸（UNIM-385）：先判「这条缺席算谁的」，再决定要不要拒/要不要记成放弃。
-                    // 判据三步不许换序：归属 → 上游存在性 → 形态证据。先看形态会把「原版类我们没实现」
-                    // 记成探测，吞掉真缺口；只看归属而拿不到上游证据，会把「我们没看清」记成我们的债。
+                    // 探测闸（UNIM-385）：**只增加一条观察，不改结局**。
+                    // 判据三步不许换序：归属 → 上游存在性 → 形态证据。结局仍由下面两条既有分支决定
+                    // （optional 跳过 / required 拒）——本仓三条既定裁定不许被这一档改掉：
+                    //   ① 索引不完整时「类查不到」的举证责任在加载器（NOT_PROVEN_ABSENT 归我方）；
+                    //   ② 「类在、成员不在」是「适用但落不了地」，不许借探测洗成「不适用」；
+                    //   ③ 缺 require 的注入点零匹配不报错，但必须留一行可数（那一档在注入记录表里，不在这里）。
                     Integer annotationRequire = target.requiredCount();
                     boolean annotationDemandsMatches = annotationRequire != null && annotationRequire > 0;
                     SoftProbe.Family family =
                             SoftProbeShapes.familyOf(target.targetClass(), Set.of(config.packageName()));
-                    // 形态证据只看字节可判的两样：类级 @Pseudo（{@link UmIr.MixinClass#optional()}）与注解级
-                    // 显式 require=0。配置级 required=false 由下面 else 分支处置。
-                    boolean probeDeclared = mixinClass.optional()
-                            || (annotationRequire != null && annotationRequire == 0);
-                    if (probeDeclared && SoftProbeShapes.notOurs(family)) {
-                        // 目标是别的模组的包 / 自己的包 / 平台：我们的索引本来就不覆盖它，
-                        // 「我们证不了它不存在」在这里不是债；模组自己也声明了可以缺，所以这条只是探测。
+                    String conditionalCode = unresolved.refusal().code();
+                    // 形态证据只看字节可判的两样：类级 @Pseudo 与配置级 required=false；
+                    // 并且必须是**类缺席**那一族——成员缺席、选择器写坏都不在这一档（裁定 ②）。
+                    boolean probeShape = CLASS_ABSENCE_CODES.contains(conditionalCode)
+                            && (mixinClass.optional() || !config.required())
+                            && SoftProbeShapes.notOurs(family);
+                    if (probeShape) {
                         softProbes.add(probe(target, mod, mixinClass, family,
                                 mixinClass.optional()
                                         ? SoftProbe.Shape.MIXIN_PSEUDO_TARGET_ABSENT
-                                        : SoftProbe.Shape.ANNOTATION_REQUIRE_ZERO_NO_MATCH,
-                                unresolved.refusal().code()));
-                        continue;
+                                        : SoftProbe.Shape.MIXIN_CONFIG_NOT_REQUIRED,
+                                conditionalCode));
                     }
-                    String conditionalCode = unresolved.refusal().code();
                     if (mixinClass.optional() && CLASS_ABSENCE_CODES.contains(conditionalCode)) {
                         optional.add(new OptionalMixinInapplicable(
                                 mixinClass.className(),
@@ -1054,24 +1055,6 @@ public final class MixinPreflight {
                                             "Mixin 声明里的成员选择器必须是 name+descriptor",
                                             List.of(target.origin().path() + " " + target.origin().pointer(),
                                                     target.targetClass() + "#" + target.member())))));
-                        } else if (absentClass && SoftProbeShapes.notOurs(family)) {
-                            // 目标是另一个模组的包 / 模组自己的包 / 平台：我们的索引<b>本来就不覆盖</b>这些命名空间，
-                            // 「我们证不了它不存在」这句话在这里没有意义——它不是我们的债。模组没声明可选，
-                            // 所以按「模组声明落空」拒（SingleModArtifact），不折进 *_NOT_PROVEN_ABSENT。
-                            refusals.add(Refusals.refuse(new FailureClassifier.Draft(
-                                    CapabilityGapCodes.Code.MIXIN_REQUIRED_TARGET_UNRESOLVED.code(),
-                                    mod.mod().id(),
-                                    unresolved.refusal().clause(),
-                                    detail + "；" + evidence.describe()
-                                            + "，目标 " + target.targetClass() + " 属于 " + family
-                                            + " 命名空间（不是我们提供的游戏/加载器面），我们的索引不覆盖它，"
-                                            + "所以「证不了它不存在」不构成加载器缺口；模组也没有声明可以缺"
-                                            + "（→ MIXIN_REQUIRED_TARGET_UNRESOLVED，Attribution.SingleModArtifact）",
-                                    new Attribution.SingleModArtifact(
-                                            mod.mod().id(),
-                                            "Mixin 注入目标在别的模组/自有命名空间里，必须由该模组自己声明可选（@Pseudo/required=false）",
-                                            List.of(target.origin().path() + " " + target.origin().pointer(),
-                                                    target.targetClass() + "#" + target.member())))));
                         } else if (absentClass && coverage != complete) {
                             refusals.add(Refusals.refuse(new FailureClassifier.Draft(
                                     CapabilityGapCodes.Code.MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT.code(),
@@ -1162,11 +1145,6 @@ public final class MixinPreflight {
                                             "不许缺席的注入目标（required=true 或 @Overwrite）缺失时，必须能证明加载器侧类表在该命名空间上完整",
                                             false))));
                         }
-                    } else if (SoftProbeShapes.notOurs(family)) {
-                        // 配置写了 required=false，目标是别的模组的包：上游对它是「缺席就跳过」，
-                        // 这条只是探测，不进「本次放弃了什么」（我们什么都没放弃）。
-                        softProbes.add(probe(target, mod, mixinClass, family,
-                                SoftProbe.Shape.MIXIN_CONFIG_NOT_REQUIRED, unresolved.refusal().code()));
                     } else {
                         optional.add(new OptionalMixinInapplicable(
                                 mixinClass.className(),

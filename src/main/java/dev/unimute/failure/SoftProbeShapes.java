@@ -62,7 +62,9 @@ public final class SoftProbeShapes {
         // 空名/空白不是「另一条分支」，而是下面那条「不是类名」判据的输入：归一用 Optional 链，
         // 不在入口处写 null 守卫（那种守卫在审计里与「静默降级」同形）。
         String dotted = normalize(name);
-        if (dotted.isEmpty() || !dotted.contains(".") || dotted.contains("!/")) {
+        // 容器路径（`x.jar!/y`）不是类名。判据必须看**原文**：normalize 会把 `/` 换成 `.`，
+        // 归一之后 `!/` 再也不存在——这条判据曾经因此从上线起没生效过。
+        if (dotted.isEmpty() || !dotted.contains(".") || isContainerPath(name)) {
             // 空名 / 无点 / 嵌套容器路径（`META-INF/jars/x.jar!/y`）都不是类名：拿它去查索引只会查空，
             // 而空会被读成「模组没有这个类」。
             return SoftProbe.Family.UNKNOWN;
@@ -84,6 +86,11 @@ public final class SoftProbeShapes {
                 .map(root -> root.replace('/', '.'))
                 .anyMatch(root -> dotted.equals(root) || dotted.startsWith(root + "."));
         return owned ? SoftProbe.Family.SELF : SoftProbe.Family.OTHER_MOD;
+    }
+
+    /** 容器路径（{@code x.jar!/y}）不是类名：看原文，归一之后就看不出它是容器路径了。 */
+    private static boolean isContainerPath(String name) {
+        return Optional.ofNullable(name).map(text -> text.contains("!/")).orElse(false);
     }
 
     /** 点分名归一：null / 空白折成空串。这里不下结论——结论只由 {@link #familyOf} 的那几条判据给。 */

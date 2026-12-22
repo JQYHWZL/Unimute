@@ -49,45 +49,78 @@ class SoftProbeMixinShapesTest {
         return new MixinPreflight().check(List.of(mod), IrFixtures.registryContaining(Set.of()));
     }
 
-    @Test
-    void pseudoMixinOnAnotherModsClassIsAProbeNotAGap() {
-        MixinPreflight.Result.Accepted accepted =
-                assertInstanceOf(MixinPreflight.Result.Accepted.class, check(pseudo(mod(true, null))));
+    private static MixinPreflight.Result check(UmIr.Mod mod, InjectionTargetRegistry registry) {
+        return new MixinPreflight().check(List.of(mod), registry);
+    }
 
+    /** 类级缺席的注册表：这一档才是探测成立的形态。 */
+    private static InjectionTargetRegistry absentClass() {
+        return registryReturning(dev.unimute.failure.CapabilityGapCodes.Code.MIXIN_TARGET_CLASS_UNRESOLVED.code());
+    }
+
+    /** 类在、成员不在：适用但落不了地。 */
+    private static InjectionTargetRegistry absentMember() {
+        return registryReturning(
+                dev.unimute.failure.CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_UNRESOLVED.code());
+    }
+
+    private static InjectionTargetRegistry registryReturning(String code) {
+        return new InjectionTargetRegistry() {
+            @Override
+            public UmIr.Side hostSide() {
+                return UmIr.Side.BOTH;
+            }
+
+            @Override
+            public Resolution resolve(String targetClass, String member) {
+                return new Resolution.Unresolved(dev.unimute.failure.Refusals.capabilityGap(
+                        "mixin-preflight",
+                        "夹具注册表：按指定码回答目标不可解析",
+                        "CLS-005",
+                        code,
+                        targetClass + "#" + member,
+                        "夹具注册表按 " + code + " 回答 " + targetClass + "#" + member));
+            }
+        };
+    }
+
+    @Test
+    void pseudoMixinOnAnotherModsClassIsObservedAndKeepsItsSkipRow() {
+        MixinPreflight.Result.Accepted accepted = assertInstanceOf(
+                MixinPreflight.Result.Accepted.class, check(pseudo(mod(true, null)), absentClass()));
+
+        // 两条通道并存、各数各的：跳过记录（可数）+ 探测观察（不计债）。
+        assertEquals(1, accepted.plan().optionalInapplicable().size(),
+                "类缺席的可选 mixin 仍要留一条跳过记录：既定裁定「跳过必须可数」不因为多了一条观察就作废");
+        assertEquals(1, accepted.plan().conditionalSkipped());
         assertEquals(1, accepted.plan().softProbes().size());
         SoftProbe probe = accepted.plan().softProbes().get(0);
         assertEquals(SoftProbe.Shape.MIXIN_PSEUDO_TARGET_ABSENT, probe.shape());
         assertEquals(SoftProbe.Family.OTHER_MOD, probe.family());
-        assertTrue(accepted.plan().optionalInapplicable().isEmpty(),
-                "探测不是「放弃了什么」：进 optionalInapplicable 会被启动摘要列成少了一处功能");
-        assertEquals(0, accepted.plan().skipped());
     }
 
     @Test
-    void requireZeroOnAnotherModsMemberIsAProbeEvenWhenTheConfigIsRequired() {
-        MixinPreflight.Result.Accepted accepted =
-                assertInstanceOf(MixinPreflight.Result.Accepted.class, check(mod(true, 0)),
-                        "注解写 require=0 + 目标是别的模组的包：上游零匹配不报错，我们也不许拒");
-
-        assertEquals(SoftProbe.Shape.ANNOTATION_REQUIRE_ZERO_NO_MATCH,
-                accepted.plan().softProbes().get(0).shape());
-        assertTrue(accepted.plan().optionalInapplicable().isEmpty());
+    void requireZeroDoesNotExcuseAMissingTargetClass() {
+        MixinPreflight.Result refused = check(mod(true, 0), absentClass());
+        assertInstanceOf(MixinPreflight.Result.Refused.class, refused,
+                "require=0 管的是注入点匹配数，不管目标类在不在：类缺席时上游照样硬失败（除非 @Pseudo）");
     }
 
     @Test
-    void requiredFalseOnAnotherModsClassIsAProbeNotAGiveUp() {
-        MixinPreflight.Result.Accepted accepted =
-                assertInstanceOf(MixinPreflight.Result.Accepted.class, check(mod(false, null)));
+    void memberLevelAbsenceIsApplicableButUnlandableNotAProbe() {
+        MixinPreflight.Result accepted = check(mod(false, null), absentMember());
+        assertInstanceOf(MixinPreflight.Result.Accepted.class, accepted);
 
-        assertEquals(SoftProbe.Shape.MIXIN_CONFIG_NOT_REQUIRED, accepted.plan().softProbes().get(0).shape());
-        assertTrue(accepted.plan().optionalInapplicable().isEmpty(),
-                "required=false + 别的模组的包：我们没有放弃任何东西，不许进放弃清单");
+        MixinPreflight.Result.Accepted plan = (MixinPreflight.Result.Accepted) accepted;
+        assertTrue(plan.plan().softProbes().isEmpty(),
+                "类在、成员不在是「适用但落不了地」：这一档不许记成探测（既定裁定 ②）");
+        assertEquals(1, plan.plan().optionalInapplicable().size(), "但仍要留跳过记录");
     }
 
     @Test
     void probesNeverEnterTheStaticPlan() {
-        MixinPreflight.Result.Accepted accepted =
-                assertInstanceOf(MixinPreflight.Result.Accepted.class, check(mod(false, null)));
+        MixinPreflight.Result.Accepted accepted = assertInstanceOf(
+                MixinPreflight.Result.Accepted.class, check(pseudo(mod(true, null)), absentClass()));
 
         assertTrue(accepted.plan().bySlot().isEmpty(),
                 "探测的语义就是「这条注入不应用」：进了静态计划，计划说「要注入」而注入期说「零匹配放行」");

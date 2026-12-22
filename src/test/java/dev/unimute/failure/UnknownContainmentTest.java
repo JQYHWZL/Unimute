@@ -25,6 +25,7 @@ class UnknownContainmentTest {
             PRODUCIBLE.add(UnknownContainment.defaultCode(face, false));
         }
         PRODUCIBLE.add(UnknownContainment.metadataKeyCode());
+        PRODUCIBLE.add(UnknownContainment.registryKeyCode());
         PRODUCIBLE.add(UnknownContainment.annotationElementCode());
         PRODUCIBLE.add(UnknownContainment.payloadCode());
         PRODUCIBLE.add(UnknownContainment.unprovenCode());

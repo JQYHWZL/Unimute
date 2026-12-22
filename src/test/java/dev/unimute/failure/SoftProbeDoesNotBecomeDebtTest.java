@@ -51,8 +51,9 @@ class SoftProbeDoesNotBecomeDebtTest {
     private static InjectionEngine.LedgerEntry zeroMatch() {
         return new InjectionEngine.LedgerEntry(
                 "com.example.mixin.ClientMixin", "Inject", "INJECT", "net.minecraft.class_310", "tick()V",
-                "@At(\"INVOKE\")", "", InjectionEngine.Status.SKIPPED, "",
-                LedgerCodes.AT_TARGET_ABSENT_IN_METHOD,
+                "@At(\"INVOKE\")", "", InjectionEngine.Status.SKIPPED,
+                // code 位在前、site 位在后：放反了会让 code 变成空串，于是它退回 SKIPPED，测的就不是这一档了。
+                LedgerCodes.AT_TARGET_ABSENT_IN_METHOD, "",
                 "零匹配，按上游宽容放行（require=0：没有计数要求，零匹配不算失败）");
     }
 

@@ -128,6 +128,11 @@ public final class UnknownContainment {
         return ObservationCodes.UNKNOWN_METADATA_KEY;
     }
 
+    /** 未知 registry key 那一格：与「未知事件类型」分开，修法不同（建表 vs 接派发）。 */
+    public static String registryKeyCode() {
+        return ObservationCodes.UNKNOWN_REGISTRY_KEY;
+    }
+
     /** 未知注解**元素**（注解认识、参数不认识）那一格。 */
     public static String annotationElementCode() {
         return ObservationCodes.UNKNOWN_ANNOTATION_ELEMENT;
