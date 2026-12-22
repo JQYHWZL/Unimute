@@ -577,6 +577,7 @@ def main(argv):
     refs, _artifacts, refs_source = read_reference_surface(
         Path(argv[argv.index("--refs") + 1]) if "--refs" in argv else DEFAULT_REFS)
     marks, rules = read_marks(repo / "libs" / "shim-surface" / "shim-surface-marks.tsv")
+    unjudged = []
 
     tree_sha = argv[argv.index("--tree-sha") + 1] if "--tree-sha" in argv else "unknown"
     main_sha = argv[argv.index("--main-sha") + 1] if "--main-sha" in argv else "unknown"
@@ -669,9 +670,10 @@ def main(argv):
                 # 输入不全时，「我们自己的类」与「基线没给这个类」必须区分得开：
                 # 四个处置状态只有 absent-class / own-class / declared-gap / deferred / fill 这一组（闸门只认这些）；
                 # 「上游输入不全、先不判」记 deferred + marks=UPSTREAM_INPUT_INCOMPLETE，并把缺的坐标列全。
-                table.append(row("CLASS", name, "", "", "", "", "deferred", "UPSTREAM_INPUT_INCOMPLETE",
-                                 incomplete,
-                                 "先补上游输入再判：缺件未补齐之前，这一行不下任何 own-class 结论"))
+                # 类级行的处置词只有 absent-class / own-class / declared-gap（闸门钉死的），没有「先不判」这一档。
+                # 所以输入不全时**不往表里写这一行**——写任何一档都是在替它下结论。
+                # 但也不能静默：记进 unjudged 清单，末尾单独打出来，谁读表谁看得见「这一类没判」。
+                unjudged.append((name, incomplete))
                 counts["undetermined"] += 1
             else:
                 table.append(row("CLASS", name, "", "", "", "", "own-class", "CLASS_NOT_UPSTREAM",
@@ -869,9 +871,9 @@ def main(argv):
         "\n".join(priority) + "\n", encoding="utf-8", newline="\n")
 
     print("gap table: missing=%d (open %d) extra=%d (open %d) absent-class=%d own-class=%d "
-          "undetermined=%d marks=%d"
+          "undetermined=%d marks=%d unjudged_classes=%d"
           % (len(missing), len(open_missing), len(extra), len(open_extra),
-             counts["absent-class"], counts["own-class"], counts["undetermined"], len(marks)))
+             counts["absent-class"], counts["own-class"], counts["undetermined"], len(marks), len(unjudged)))
     if missing:
         print("SHIM_UPSTREAM_INCOMPLETE missing-jar=%d（own-class 已全部降级为 undetermined；先补上游输入）"
               % len(missing))
