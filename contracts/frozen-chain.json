@@ -4812,5 +4812,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 0 项、移除 0 项：第二发重算只为在边界 431 之后再追加一条链条目，使 boundary < entries.size() 成立（CLS-024 要求边界之后仍有可解析条目），内容哈希面无变化"
+  }, {
+    "seq" : 433,
+    "version" : "1.2.460",
+    "manifestSha256" : "c707a305f153f3484179044907135f1011936cbed99e848432236182b508fe75",
+    "anchorSha256" : "82bf5aa563076c802e441a413075f61115d1a24d878e2eb4ce3f0ce9e32ff7db",
+    "previousEntrySha256" : "38af445343488a991c9d741dc7a840a256c80c3dc7c46d6e6f2c9af757a6cb12",
+    "commit" : "e14ee927f2ffc9feca01fc1d23e3ba0b2efae123",
+    "parentCommit" : "08992e4a654f7313ab17662ad2d1f4b1dcfcfbb5",
+    "added" : [ "src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java" ],
+    "changed" : [ "build.gradle", "contracts/compat.json", "contracts/test-ratchet.json", "src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java", "src/test/java/dev/unimute/testsupport/IrFixtures.java" ],
+    "removed" : [ ],
+    "reason" : "整合树重算（16 条修复分支合并后）：新增 1 项（src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java）、变更 4 项（build.gradle、contracts/compat.json、contracts/test-ratchet.json、src/test/java/dev/unimute/ir/IrFixtures.java）、移除 0 项；CLS-001 与 CLS-006 均未放宽，另 records 侧无改动"
   } ]
 }
