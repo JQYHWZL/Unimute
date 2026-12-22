@@ -15,9 +15,10 @@ import net.minecraft.class_437;
  *   <li>{@code pushGuiLayer}/{@code popGuiLayer}：上游转手给 {@code ForgeHooksClient.pushGuiLayer/popGuiLayer}，
  *       那是 Forge 自己的 GUI 层栈；本仓没有 {@code ForgeHooksClient}，也没有「压一层 GUI」的宿主任
  *       务（我们自己的屏栈在 {@code host/builtin} 那一侧，接口不同）。用错误的栈去压会让返回值与模组期望不符。</li>
- *   <li>{@code getLocale}：上游取 {@code Minecraft.getLanguageManager().getJavaLocale()}；原版
- *       {@code class_1076}（LanguageManager）里没有这个方法（它是 Forge 注入的），而「从当前语言猜一个 Locale」
- *       会在中文/土耳其语这类地区规则上给出错的格式化结果——那比抛更难查。</li>
+ *   <li>{@code getLocale}：<b>已实现</b>。上游取 {@code Minecraft.getLanguageManager().getJavaLocale()}，
+ *       而 {@code getJavaLocale()} 是 Forge 打在 {@code LanguageManager} 上的补丁面（字段 + 在
+ *       {@code setSelected} 里按 {@code split("_", 2)} 造 Locale）。我们没改那份字节，就在调用点按同一条
+ *       式子算（{@link CompatLocale}），读的是原版 {@code getSelected()}。</li>
  * </ul>
  */
 public interface IForgeMinecraft {
@@ -30,8 +31,15 @@ public interface IForgeMinecraft {
         throw unimplemented("popGuiLayer");
     }
 
+    /**
+     * 玩家选的语言对应的 {@link Locale}（上游：{@code self().getLanguageManager().getJavaLocale()}）。
+     *
+     * <p>{@code getJavaLocale()} 是 Forge 打在 {@code LanguageManager} 上的补丁面，我们没有改那份字节，
+     * 所以在这里按那条补丁的同一条式子算（{@link CompatLocale}）：读原版 {@code getSelected()}。
+     * 结果与上游逐字符一致，因为算的就是上游那两行。
+     */
     default Locale getLocale() {
-        throw unimplemented("getLocale");
+        return CompatLocale.of(((net.minecraft.class_310) (Object) this).method_1526().method_4669());
     }
 
     private static UnsupportedOperationException unimplemented(String member) {
