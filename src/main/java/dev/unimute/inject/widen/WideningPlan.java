@@ -188,16 +188,48 @@ public final class WideningPlan {
         sink.started(internalName);
         Rewriter rewriter = new Rewriter(internalName, rules, sink);
         new ClassReader(bytes).accept(rewriter, 0);
+        boolean changed = rewriter.changed;
+        int hits = rewriter.hitsCount;
+        byte[] current = changed ? rewriter.bytes() : bytes;
+
+        // 描述符漂移：写了描述符却一个成员都没命中，而同名成员在旁边。规则本身抄的是某一版上游，
+        // 抄错版本时「精确」反而让它一条都不落地——那比按名字命中多个更贵（功能静默消失）。
+        // 处置：清掉描述符重试一次，并把这件事回送出去。真的不存在（同名也没有）才走 unmatched。
+        List<WideningRule> retry = new ArrayList<>();
         for (WideningRule rule : rules) {
-            List<String> nameOnly = rewriter.nameOnlyMembers(rule);
-            if (nameOnly != null) {
+            if (rule.target() == WideningRule.Target.CLASS || rule.descriptor().isEmpty() || rewriter.hit(rule)) {
+                continue;
+            }
+            retry.add(new WideningRule(rule.frontend(), rule.id(), rule.target(), rule.names(), "",
+                    rule.visibility(), rule.finalMode(), rule.source(), rule.raw(), rule.transitive()));
+        }
+        Rewriter second = null;
+        if (!retry.isEmpty()) {
+            second = new Rewriter(internalName, retry, sink);
+            new ClassReader(current).accept(second, 0);
+            for (WideningRule rule : retry) {
+                List<String> byName = second.matchedMembers(rule);
+                if (!byName.isEmpty()) {
+                    sink.descriptorDrifted(rule, byName);
+                }
+            }
+            if (second.changed) {
+                current = second.bytes();
+                changed = true;
+            }
+            hits += second.hitsCount;
+        }
+        for (WideningRule rule : rules) {
+            List<String> nameOnly = rewriter.matchedMembers(rule);
+            if (nameOnly.size() >= 2) {
                 sink.ambiguous(rule, nameOnly);
             }
-            if (!rewriter.hit(rule)) {
-                sink.unmatched(rule);
+            if (rewriter.hit(rule) || (second != null && second.hit(rule))) {
+                continue;
             }
+            sink.unmatched(rule);
         }
-        return new Result(rewriter.changed ? rewriter.bytes() : bytes, rewriter.changed, rewriter.hitsCount);
+        return new Result(current, changed, hits);
     }
 
     private static boolean contains(byte[] haystack, String needle) {
@@ -312,13 +344,15 @@ public final class WideningPlan {
             return applyRules(access, matched, name + descriptor, false);
         }
 
-        /** 这条规则在没有描述符的情况下命中的成员（≥2 个才算歧义）；写了描述符或没命中给 {@code null}。 */
-        List<String> nameOnlyMembers(WideningRule rule) {
+        /**
+         * 这条**没写描述符**的规则在这份字节里命中的成员；没命中给空表。
+         *
+         * <p>两种读者：{@code size >= 2} 是歧义（同名重载，我们判不出指的是谁），
+         * 而漂移重试那一次只关心「按名字到底命中了没有」，一条也算数。
+         */
+        List<String> matchedMembers(WideningRule rule) {
             Set<String> members = nameOnlyHits.get(rule.key());
-            if (members == null || members.size() < 2) {
-                return null;
-            }
-            return List.copyOf(members);
+            return members == null ? List.of() : List.copyOf(members);
         }
 
         /**

@@ -835,6 +835,29 @@ final class AccessTransformers {
                     + " members=" + String.join(",", members)
                     + "（这条规则只写了名字：命中的同名成员都被放宽了，访问面可能比上游写的那一条大）");
         }
+
+        /**
+         * 规则的描述符与字节对不上、已退回按名字匹配：记一条缺口 + 一行证据。
+         *
+         * <p>这一档的现实来源是**我们自己的数据抄自哪一版上游**：随加载器发布的
+         * {@code upstream-only-47.4.28.cfg} 里就有一批描述符与 1.20.1 的字节不同（见
+         * {@code tools/at-descriptors} 的核对报告）。不退回按名字，那批放宽会静默消失；不记账，
+         * 我们下一次还会以为是模组的问题。
+         */
+        @Override
+        public void descriptorDrifted(WideningRule rule, List<String> members) {
+            Rule resolved = ruleById.get(rule.id());
+            if (resolved == null) {
+                return;
+            }
+            HostBridge.recordGap(UNRESOLVED, internalName + "#" + resolved.member(),
+                    "AT 规则的描述符与字节对不上，已退回按名字匹配：" + resolved.raw() + "（描述符 " + resolved.descriptor()
+                            + "，按名字命中 " + String.join(",", members)
+                            + "；描述符抄自某一版上游，这一版的成员签名与它不同）", HostBridge.ATTRIBUTION_OURS);
+            HostJournal.out().println("access-transformers descriptor-drift class=" + internalName
+                    + " rule=" + resolved.raw() + " descriptor=" + resolved.descriptor()
+                    + " matched=" + String.join(",", members) + "（已退回按名字匹配，缺一条描述符的数据）");
+        }
     }
 
     /**

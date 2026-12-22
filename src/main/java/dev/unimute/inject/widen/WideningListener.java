@@ -33,6 +33,15 @@ public interface WideningListener {
      */
     default void ambiguous(WideningRule rule, java.util.List<String> members) {}
 
+    /**
+     * 规则写了描述符，而这份字节里<b>没有那个成员</b>（名字 + 描述符对不上），但同名成员在：按名字重试了一次。
+     *
+     * <p>为什么要有这一档：描述符是我们从上游 AT 抄下来的，抄的是哪一版就决定了它对不对。上游换了版本、
+     * 我们的资产没跟上时，症状与「规则从没生效」一模一样——而只按名字匹配的旧行为反而会命中。
+     * 于是这一档的处置是「退回按名字 + 记一条缺口」：功能不丢，事实不藏。{@code members} 是按名字真正命中的那几条。
+     */
+    default void descriptorDrifted(WideningRule rule, java.util.List<String> members) {}
+
     /** 什么都不关心的监听者（预演、比对用）。 */
     WideningListener NONE = new WideningListener() {};
 }
