@@ -359,6 +359,59 @@ awk -F'	' 'NR>1{g[$1]++} END{for(k in g) print k, g[k]; print "total", NR-1}' sc
 
 ---
 
+## 12. 「AT 规则缺描述符」——缺的不是资产，是翻译那一层
+
+**当时怎么说的。** 问题总表 P16 的原文是「AT 规则不精确：**只有名字没有描述符**」，处置写的是
+「逐条补描述符，机械但量大」。按这句话，债在三份 `*.cfg` 数据资产里。
+
+**实际是什么。三份资产里方法规则一条不缺地带着描述符（514 条，「方法:无描述符」= 0）；丢描述符的是翻译那一步：**
+`host/AccessTransformers.ruleOf` 用 `new Rule(name, "", …)` 造规则，把原文里的 `(…)V` 整段扔掉。
+真机 `ItemOverrides <init>` 被两条一起收窄，是因为 `class_806` 里 `<init>()V` 与
+`<init>(Lclass_7775;Lclass_793;Ljava/util/List;)V` 同名，而规则表里只剩名字。
+
+**【凭据】** 2026-12-22，分支 `fix/at-descriptors-1222`（起点 `4deb19383`）：
+
+```
+$ python tools/at-descriptors/fill_at_descriptors.py --tally
+forge-47.4.28.cfg            {'方法:带描述符': 251, '方法:无描述符': 0, '字段/其它成员': 161, '类级': 45}
+forge-52.1.20-ca17680a.cfg   {'方法:带描述符': 222, '方法:无描述符': 0, '字段/其它成员': 116, '类级': 57}
+upstream-only-47.4.28.cfg    {'方法:带描述符': 41,  '方法:无描述符': 0, '字段/其它成员': 5,   '类级': 15}
+合计                          {'方法:带描述符': 514, '方法:无描述符': 0}
+```
+
+核对（上游映射表 + 真实字节两侧都要对上）用同一工具：1.20.1 的两份 `ALREADY=244+4`、`UNRESOLVED=7+37`、
+`AMBIGUOUS=0`；1.21.1 的那份标 `VERSION_UNVERIFIED=395`（仓里没有 1.21.1 的字节可核）。
+改前那一行的原文：`git show 4deb19383:src/main/java/dev/unimute/host/AccessTransformers.java`
+里 `return java.util.Optional.of(new Rule(translated, "", method, …));`。
+
+**现在怎么改的。** 保留描述符并把 `L…;` 逐段投影到 intermediary（表里没有的类型沿用原名，原版类型投影不到才记缺口）；
+没写描述符又命中多个同名成员的记歧义缺口（不替人挑一个，落地仍按上游语义）；描述符与字节对不上的退回按名字并记账。
+数据侧剩下的 44 条 `UNRESOLVED` 分三类：7 条成员声明在父类（本来就落不了地）、25 条 `upstream-only` 的描述符与
+1.20.1 不同、12 条类/成员名在 1.20.1 里不存在——后两类要由 `tools/upstream-patches/derive_at_extra.py` 的产出方重出，
+本批没有手改数据。
+
+**位置与提交。** 分支 `fix/at-descriptors-1222` 的 `b4d6b1caf`…`dce324cc1`（11 笔，未 push）。
+
+## 13. 新加的回送在链上没转发（「接上也会静默少做」）
+
+**当时怎么说的。** `e4c2440f2` 的提交正文写着「运行期那条路上也记账」。
+
+**实际是什么。** 运行期唯一的监听者包装 `WideningChain.dispatch` 只转发 `started/matched/skipped/unmatched`，
+新加的两个回送落到接口 default 空实现，运行期一次都不触发；而当时所有新用例都直接调 `WideningPlan` /
+`AccessTransformers.apply`，恰好绕过这一层。形态正是「接上也会静默少做」：退化照旧发生，台账里什么都没有。
+
+**【凭据】** 改前 `git show 48bff7318:src/main/java/dev/unimute/inject/widen/WideningChain.java` 的
+`dispatch(...)` 只覆写四条；`grep -c ambiguous` 在该文件上为 0（改后为 2）。
+
+**现在怎么改的。** `c68f7249a` 把两个回送转发到前端监听者，并新增
+`src/test/java/dev/unimute/inject/widen/WideningChainForwardsEveryFactTest.java`——用例只走产品那条路
+（`WideningChain.install` + `WideningChain.apply`）。教训一并写进该用例的 javadoc：
+**「核心 → 分发 → 监听者」三段式，用例至少要有条从产品入口进。**
+
+**位置与提交。** `WideningChain.java`、`WideningChainForwardsEveryFactTest.java`；`c68f7249a`。
+
+---
+
 ## 附：位置与提交一览
 
 | # | 条目 | 主要位置 | 提交 | 状态 |
@@ -375,6 +428,8 @@ awk -F'	' 'NR>1{g[$1]++} END{for(k in g) print k, g[k]; print "total", NR-1}' sc
 | 9 | 两个对外分母（34 与 45）没说清是分组关系 | `RELEASE.md:1-20` | `25f5127c6` | 已改 |
 | 10 | 「44/45 零缺口」与「0/45」不是同一把尺 | `KNOWN-ISSUES.md:64-70`、`docs/acceptance-definition.md` §1.1、`docs/artifacts-45.md` | `b50703884`、`aa7343436`、`9f9747881` | 已记清 |
 | 11 | 英文 README 自称过期 vs 提交标题「按实际状态重写」 | `README.en.md:3-7` | `c5637176f`、`b3ef163da` | 已改 |
+| 12 | 「AT 规则缺描述符」：缺的不是资产，是翻译那一层 | `host/AccessTransformers.java`（`ruleOf`）、`tools/at-descriptors/` | `b4d6b1caf`…`dce324cc1` | 已改（未 push） |
+| 13 | 新加的回送在链上没转发（运行期两条账是死的） | `inject/widen/WideningChain.java` | `c68f7249a` | 已改（未 push） |
 
 表里凡带数字的读数，凭据都在对应条目的【凭据】/【自述】里：能当场复算的给了命令与输入 sha256，
 复算不了的标明出自哪一笔提交或哪一份记录，并给出复现命令。
