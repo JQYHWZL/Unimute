@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "b1564fbb9e35ba909b6deef669074c872837f69602e728e40fced0b1bf800a65",
+  "sha256" : "277dc42c78fa4ecc8565c972b6524201de223ac22db01226a42356ba7a84e920",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 1 项（src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java）、变更 4 项（build.gradle、contracts/compat.json、contracts/test-ratchet.json、src/test/java/dev/unimute/ir/IrFixtures.java）、移除 0 项；本次合并批的契约面变更仅此，CLS-001 与 CLS-006 未放宽",
-  "chainVersion" : "1.2.460"
+  "lastChangeReason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：棘轮重生成 87 包 1138 文件 4498 用例；另 libs/shim-surface/shim-surface-gaps.tsv 随垫片面表重生成）；CLS-001 与 CLS-006 未放宽",
+  "chainVersion" : "1.2.461"
 }
