@@ -4848,5 +4848,17 @@
     "changed" : [ "contracts/test-ratchet.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：新增 ModListSurfaceBatch3Test 等用例文件）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 436,
+    "version" : "1.2.463",
+    "manifestSha256" : "8d439e6ab6838161546a6e2104e22fed48fecf5f2feb093deac2d396584da21a",
+    "anchorSha256" : "cd409ab0a8ff28751ac3d501be767c8b01a26c6048665030c530e0859bfc8f6a",
+    "previousEntrySha256" : "a589065fea04e468f11d9e1e621b5449571c99bf3bcbd3ed4a2a6aae164e92c2",
+    "commit" : "1219c5ca038e251d8a813e0b8ba1ddd0cabc40ef",
+    "parentCommit" : "da149c13457b390b201aa259d89e6813dd7c91cd",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 0 项、移除 0 项（树已干净：上一发冻结产出已提交，本次只把链条目锚到含清单的提交上）；CLS-001 与 CLS-006 未放宽"
   } ]
 }

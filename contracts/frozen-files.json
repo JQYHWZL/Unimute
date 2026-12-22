@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.462",
+  "frozenVersion" : "1.2.463",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：新增 ModListSurfaceBatch3Test 等用例文件）；CLS-001 与 CLS-006 未放宽",
+    "reason" : "新增 0 项、变更 0 项、移除 0 项（树已干净：上一发冻结产出已提交，本次只把链条目锚到含清单的提交上）；CLS-001 与 CLS-006 未放宽",
     "added" : [ ],
-    "changed" : [ "contracts/test-ratchet.json（6112e077cbf910233c4446988de93cdaed8e1a9d32c144c7a502e80aad6b4a1c → aaa1e26f475963942131036c0838ba6e6a33d94d7602b1913b888a9b5c29afe6）" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2222,6 +2222,11 @@
     "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：新增 ModListSurfaceBatch3Test 等用例文件）；CLS-001 与 CLS-006 未放宽",
     "added" : [ ],
     "changed" : [ "contracts/test-ratchet.json（6112e077cbf910233c4446988de93cdaed8e1a9d32c144c7a502e80aad6b4a1c → aaa1e26f475963942131036c0838ba6e6a33d94d7602b1913b888a9b5c29afe6）" ],
+    "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 0 项、移除 0 项（树已干净：上一发冻结产出已提交，本次只把链条目锚到含清单的提交上）；CLS-001 与 CLS-006 未放宽",
+    "added" : [ ],
+    "changed" : [ ],
     "removed" : [ ]
   } ],
   "testMethods" : {
