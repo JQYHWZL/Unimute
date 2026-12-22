@@ -643,6 +643,12 @@ public final class WindowTitle {
         List<ClassLoader> candidates = loaderCandidates();
         // 游戏类只许经宿主的加载器解析；其它类（本仓自己的类型）可以用启动侧那份。
         // 界线画在「会不会二次初始化 MC 的静态块」上，不是「谁更近」。
+        // 同一道就绪判据在 `loadClientMain` 与这里各用一次，但**判据只有一处**（`hostLoaderReady`）。
+        if (isGameClass(className) && !hostLoaderReady()) {
+            reportDefect(SINK_OUT, CapabilityGapCodes.Code.UI_BRAND_TITLE_FAILED.code(), "windowHandle=-",
+                    "宿主加载器尚未就绪，先不去碰 " + className);
+            return Optional.empty();
+        }
         if (!isGameClass(className)) {
             addForeign(candidates, WindowTitle.class.getClassLoader(), null);
         }
@@ -713,14 +719,16 @@ public final class WindowTitle {
             return Optional.of(cached);
         }
         List<String> names = clientMainCandidates();
-        List<ClassLoader> loaders = loaderCandidates();
-        if (loaders.isEmpty()) {
-            // 宿主还没把游戏加载器设成 TCCL。**这时候碰 MC 类就是错的**：启动侧加载器也能看见它们，
-            // 但通过它会二次初始化 MC 的静态块（LogUtils 的 SLF4J 服务发现），而那个失败是粘的。
+        if (!hostLoaderReady()) {
+            // 宿主还没把游戏加载器设成**游戏线程**的 TCCL。**这时候碰 MC 类就是错的**：启动侧加载器
+            // 也能看见它们，但通过它会二次初始化 MC 的静态块（LogUtils 的 SLF4J 服务发现），
+            // 而那个失败是粘的。
             reportDefect(SINK_OUT, CapabilityGapCodes.Code.UI_BRAND_TITLE_FAILED.code(), "windowHandle=-",
-                    "宿主加载器尚未就绪（没有可用的游戏类加载器），等 TCCL 换成游戏加载器再试");
+                    "宿主加载器尚未就绪（游戏线程的 TCCL 还是启动侧那一份，宿主还没把游戏加载器设上去），"
+                            + "等它就绪再试");
             return Optional.empty();
         }
+        List<ClassLoader> loaders = loaderCandidates();
         StringBuilder trail = new StringBuilder();
         for (String name : names) {
             for (ClassLoader loader : loaders) {
@@ -771,6 +779,28 @@ public final class WindowTitle {
         addForeign(candidates, owner == null ? null : owner.getContextClassLoader(), bootLoader);
         addForeign(candidates, Thread.currentThread().getContextClassLoader(), bootLoader);
         return candidates;
+    }
+
+    /**
+     * 宿主加载器就绪的**唯一判据**：游戏线程的 TCCL 不再是启动侧那一份。
+     *
+     * <p>此前问的是「{@link #loaderCandidates()} 是不是空的」，而候选表里还收着**当前线程**的 TCCL。
+     * 那一格是环境留下的：任何宿主之外的运行器（构建 worker、插件加载器、上一个用例没还原的替身）
+     * 都自带一份非启动侧 TCCL，于是「就绪」在没就绪时也成立——代码接着去解析 {@code net.minecraft.class_310}，
+     * 把「还没就绪」写成「客户端主类在某某加载器里看不到」。**原因描述指向了错的方向**：
+     * 按那句话去查，会一直去查映射与命名空间，而真正没发生的事是「宿主还没设 TCCL」。
+     *
+     * <p>为什么只看游戏线程那一份：宿主在 {@code launch(...)} 里把游戏加载器设成**游戏线程**的 TCCL，
+     * 在那之前它是从启动侧继承来的。当前线程的 TCCL 是「谁在这儿跑」的痕迹，不是「宿主准备好了没有」的证据。
+     */
+    private static boolean hostLoaderReady() {
+        Thread owner = gameThread;
+        if (owner == null) {
+            // 还没记住游戏线程（极早期，例如窗口标题线程先于宿主起来）：沿用旧判据——有没有外来加载器。
+            return !loaderCandidates().isEmpty();
+        }
+        ClassLoader context = owner.getContextClassLoader();
+        return context != null && context != WindowTitle.class.getClassLoader();
     }
 
     /**
