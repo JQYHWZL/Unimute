@@ -31,7 +31,10 @@ class CompatLocaleTest {
 
     @Test
     void onlyTheFirstUnderscoreSplits() {
-        assertEquals(new Locale("en", "us"), CompatLocale.of("en_us_extra"),
+        // split("_", 2) 的第二段**整段**是国家码：`en_us_extra` → language=en、country=`us_extra`
+        // （Locale 构造器把国家码折成大写）。第一版写成 new Locale("en","us") 是错的期望值——
+        // 那等于断言「再切一刀」，与上游相反。
+        assertEquals(new Locale("en", "us_extra"), CompatLocale.of("en_us_extra"),
                 "上游用的是 split(\"_\", 2)：第二个下划线之后仍属于国家码，不许再切一刀");
     }
 

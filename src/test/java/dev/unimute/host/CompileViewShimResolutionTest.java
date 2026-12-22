@@ -64,8 +64,10 @@ class CompileViewShimResolutionTest {
     void aMissingShimSourceRootIsRefusedInsteadOfSilentlyNarrowing(@TempDir Path root) {
         CompileView.shimSource(root.resolve("no-such-directory"));
 
+        // 名字必须**在 classpath 上也不存在**，否则 `classPresent || sourceDefines` 的短路会在第一路就返回，
+        // 这条用例就测不到源码根那一侧（第一版挑的 IForgeLivingEntity 在主输出里，正好被短路掉）。
         IllegalStateException refused = assertThrows(IllegalStateException.class,
-                () -> CompileView.suppliesInCompileView("net/minecraftforge/common/IForgeLivingEntity"),
+                () -> CompileView.suppliesInCompileView("net/minecraftforge/common/IForgeNothingAtAllInAnyJar"),
                 "源码根不在时必须带码拒：退回「只看 classpath」正是这条判据要修的那个静默形态");
         assertTrue(refused.getMessage().startsWith("COMPILE_VIEW_SHIM_SOURCE_ABSENT"),
                 "拒绝要带码，读日志的人据此知道是用法问题而不是「我们少一个垫片」：" + refused.getMessage());

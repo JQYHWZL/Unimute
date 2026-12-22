@@ -1163,9 +1163,11 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     public byte[] classBytes(String binaryName, boolean transformed) throws ClassNotFoundException {
         Objects.requireNonNull(binaryName, "binaryName");
         String internal = binaryName.replace('.', '/');
-        Optional<byte[]> own = ownBytes(internal);
-        if (own.isPresent()) {
-            return transformed ? patchedBytes(internal, own.get()) : own.get();
+        // `transformed=false` 要的是**发出去的那份**：`ownBytes` 的第一来源是 `widenedView`（我们装配期
+        // 已经改过的字节），拿它当「原字节」等于把改过的当原件交出去。所以两档各走各的来源。
+        Optional<byte[]> shipped = shippedBytes(internal);
+        if (shipped.isPresent()) {
+            return transformed ? patchedBytes(internal, shipped.get()) : shipped.get();
         }
         ModClassLoader owner = modClassOwner(binaryName);
         if (owner != null) {
@@ -1213,8 +1215,38 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     public void propose(java.net.URL url) {
         Objects.requireNonNull(url, "url");
         addURL(url);
+        proposed.set(true);
         HostJournal.out().println("classloader-propose url=" + url
-                + "（FabricLauncherBase.propose：加进宿主类加载器的类路径，只影响此后第一次解析）");
+                + "（FabricLauncherBase.propose：加进宿主类加载器的类路径，只影响此后第一次解析；"
+                + "这条 URL 由 findClass 的最后一条来源消费，见 proposedFromUrl）");
+    }
+
+    /**
+     * 有人 {@code propose} 过 URL 吗。{@code addURL} 只把 URL 放进 {@link URLClassLoader} 的搜索路径，
+     * 而本加载器的字节来自自己的那几张表——不显式去问，这条 URL 就只是「列在 getURLs() 里」而已。
+     */
+    private final java.util.concurrent.atomic.AtomicBoolean proposed = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * 从 {@code propose} 加进来的 URL 里定义这个类（最后一条来源，找不到就带码说明连它也查过了）。
+     *
+     * <p>为什么必须真的去问：`addURL` 成功后 `getURLs()` 会列出它、`getResource` 也能看见它，**但
+     * {@code loadClass} 不会**——本加载器的 {@code findClass} 只问自己那几张表。只加不查就是
+     * 「装作加了」：模组以为依赖已经在类路径上，链接期才炸在看不见的地方。
+     *
+     * <p>顺序放在最后：先问我们自己的字节来源（垫片、宿主 jar、索引、模组），都没有才轮到外面塞进来的 URL。
+     */
+    private Class<?> proposedFromUrl(String name, String internal, String absence) throws ClassNotFoundException {
+        try {
+            Class<?> fromUrl = super.findClass(name);
+            HostJournal.out().println("classload-from-proposed name=" + internal
+                    + "（这个类来自 propose(URL) 加进类路径的那一条，不是我们自己的字节来源）");
+            return fromUrl;
+        } catch (ClassNotFoundException alsoAbsent) {
+            // 不是吞：把「连 propose 的那几条 URL 也查过了」并进带码的拒绝，调用方拿到的仍是同一种事实。
+            throw new ClassNotFoundException(absence + "；另行查过 propose(URL) 加进来的 "
+                    + getURLs().length + " 条 URL，也没有这个名字", alsoAbsent);
+        }
     }
 
     @Override
@@ -1296,12 +1328,17 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         HostJournal.out().println("class-absent name=" + internal + " requester=" + requester);
         // 请求方必须同时进异常消息，不能只打在 stdout：判决行与拒绝记录是从异常消息里取的，
         // 玩家/开发者拿到的那一行如果只有类名，就只能靠猜是谁在要它。
-        throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 取不到字节，requester=" + requester
+        String absence = HostCodes.HOST_CLASS_ABSENT + ": " + name + " 取不到字节，requester=" + requester
                 + "；逐条查过：" + absenceReport(internal)
                 + (startsWith(internal, EXCLUSIVE_PREFIXES)
                         ? "；该包由本加载器独占定义，不回落父加载器——同一 package 两种来源会让 JVM 以"
                                 + " signer information does not match 拒绝整个加载"
-                        : ""));
+                        : "");
+        // 最后一条来源：`propose(URL)` 加进来的 URL（只在真有人加过时才查，零成本保持原行为）。
+        if (proposed.get()) {
+            return proposedFromUrl(name, internal, absence);
+        }
+        throw new ClassNotFoundException(absence);
     }
 
     /**
@@ -1379,6 +1416,20 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             text.append(", ");
         }
         text.append(source).append('=').append(result);
+    }
+
+    /**
+     * 一个类的**发出去的那份**字节（跳过我们自己写的那两条：装配期改写视图、注入变换字节）。
+     *
+     * <p>只给「要原字节」的调用方用（Fabric 的 {@code getClassByteArray(name, false)}）：
+     * {@link #ownBytes} 的第一来源是 {@code widenedView}，拿它当「原字节」等于把改过的当原件交出去。
+     * 顺序与原版 jar 那一条一致：原版 jar 改写 → 宿主 jar 条目 → 垫片包资源 → 独占包的库字节。
+     */
+    private Optional<byte[]> shippedBytes(String internal) {
+        return Optional.ofNullable(game == null ? null : game.bytes(internal))
+                .or(() -> jarBytes(internal))
+                .or(() -> builtinBytes(internal))
+                .or(() -> Optional.ofNullable(libraryClasses.get(internal)));
     }
 
     /**

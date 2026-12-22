@@ -94,15 +94,23 @@ class FabricLauncherMembersTest {
         }
     }
 
+    /**
+     * {@code propose} 的判据是**那个 URL 里的类真的能被加载**，不是「URL 列在 getURLs() 里」。
+     *
+     * <p>第一版只断言了后者，而 `addURL` 本身就够让那条断言过——真正的缺陷（`findClass` 从不查这些
+     * URL，于是「加了却加载不到」）反而不会红。现在多一层：propose 之后 {@code loadClass} 必须成功。
+     */
     @Test
-    void proposeActuallyAddsTheUrlToTheLoaderClasspath(@TempDir Path directory) throws Exception {
+    void proposeMakesClassesInThatUrlActuallyLoadable(@TempDir Path directory) throws Exception {
         Path jar = jar(directory.resolve("host.jar"), SAMPLE);
-        Path extra = directory.resolve("extra.jar");
-        Files.write(extra, new byte[] {0});
+        Path extra = jar(directory.resolve("extra.jar"), "probe/FromProposed");
 
         try (HostClassLoader host = HostClassLoader.open(jar, Map.of())) {
             HostLoaderHandle.set(host);
             FabricLauncher launcher = FabricLauncherBase.getLauncher();
+
+            assertThrows(ClassNotFoundException.class, () -> host.loadClass("probe.FromProposed"),
+                    "propose 之前这个类不该拿得到（夹具前提：它不在宿主 jar 里）");
 
             launcher.propose(extra.toUri().toURL());
 
@@ -113,6 +121,8 @@ class FabricLauncherMembersTest {
                 }
             }
             assertTrue(listed, "propose 之后类路径里必须有这条 URL：说「加过了」而没加，模组会以为依赖已就位");
+            assertTrue(host.loadClass("probe.FromProposed").getName().equals("probe.FromProposed"),
+                    "只说「加了」不够：那条 URL 里的类必须真的定义得出来，否则就是旧注释否掉的那种「装作加了」");
         }
     }
 
