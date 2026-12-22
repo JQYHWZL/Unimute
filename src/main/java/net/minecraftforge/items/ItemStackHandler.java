@@ -115,10 +115,10 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
             return stack;
         }
         boolean full = stack.method_7947() > limit;
-        class_1799 remainder = full ? stack.method_7971(stack.method_7947() - limit) : class_1799.field_8037;
+        class_1799 remainder = full ? copyWithSize(stack, stack.method_7947() - limit) : class_1799.field_8037;
         if (!simulate) {
             if (existing.method_7960()) {
-                stacks.set(slot, full ? stack.method_7971(limit) : stack.method_7972());
+                stacks.set(slot, full ? copyWithSize(stack, limit) : stack.method_7972());
             } else {
                 existing.method_7933(full ? limit : stack.method_7947());
             }
@@ -146,13 +146,24 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
                 onContentsChanged(slot);
             }
         } else {
-            taken = existing.method_7971(toExtract);
+            taken = copyWithSize(existing, toExtract);
             if (!simulate) {
                 existing.method_7934(toExtract);
                 onContentsChanged(slot);
             }
         }
         return taken;
+    }
+
+    /**
+     * 复制一份指定数量的栈，**不改入参**。上游 {@code ItemStackHandler} 的 insertItem/extractItem 用
+     * {@code copyWithSize}（copy + setCount），不是 {@code split}——{@code split} 会就地 shrink 原栈，
+     * 等于静默改调用方手上的物品计数（D-23/D-24：物品凭空消失/翻倍）。
+     */
+    private static class_1799 copyWithSize(class_1799 stack, int count) {
+        class_1799 copy = stack.method_7972();
+        copy.method_7939(count);
+        return copy;
     }
 
     @Override
