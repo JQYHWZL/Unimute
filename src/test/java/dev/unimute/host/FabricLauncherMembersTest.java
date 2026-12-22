@@ -1,0 +1,135 @@
+package dev.unimute.host;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.unimute.failure.HostCodes;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import net.fabricmc.loader.launch.common.FabricLauncher;
+import net.fabricmc.loader.launch.common.FabricLauncherBase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+
+/**
+ * {@code FabricLauncherBase} 里三个此前「声明了但一调就抛」的成员（P2 的 Fabric 一族）。
+ *
+ * <p>走的是产品那条路：先按真机顺序登记宿主加载器（{@link HostLoaderHandle#set}），再通过
+ * {@code FabricLauncherBase.getLauncher()} 调——不直接调 {@link HostClassLoader} 的新方法，
+ * 否则验的是「我这层写得对不对」，而不是「模组走到的那条路通不通」。
+ *
+ * <p>三条各自的两向都在：{@code isClassLoaded} 定义前后、{@code getClassByteArray} 原字节与变换后
+ * （以及取不到时必须带 {@code HOST_CLASS_ABSENT} 折成 IOException）、{@code propose} 之后
+ * 类路径里真的多了那一条 URL。
+ */
+class FabricLauncherMembersTest {
+
+    private static final String SAMPLE = "probe/Sample";
+
+    @AfterEach
+    void clearHandle() {
+        HostLoaderHandle.reset();
+    }
+
+    @Test
+    void isClassLoadedAnswersForClassesThisLoaderDefined(@TempDir Path directory) throws Exception {
+        Path jar = jar(directory.resolve("host.jar"), SAMPLE);
+
+        try (HostClassLoader host = HostClassLoader.open(jar, Map.of())) {
+            HostLoaderHandle.set(host);
+            FabricLauncher launcher = FabricLauncherBase.getLauncher();
+
+            assertFalse(launcher.isClassLoaded("probe.Sample"),
+                    "还没定义就答 true，模组会跳过自己的初始化");
+
+            host.loadClass("probe.Sample");
+
+            assertTrue(launcher.isClassLoaded("probe.Sample"),
+                    "已经定义了却答 false，模组会重复做一遍已经做过的事");
+        }
+    }
+
+    @Test
+    void getClassByteArrayGivesTheJarBytesAndTheBytesWeWouldDefine(@TempDir Path directory) throws Exception {
+        Path jar = jar(directory.resolve("host.jar"), SAMPLE);
+        byte[] inJar = classBytes(SAMPLE);
+
+        try (HostClassLoader host = HostClassLoader.open(jar, Map.of())) {
+            HostLoaderHandle.set(host);
+            FabricLauncher launcher = FabricLauncherBase.getLauncher();
+
+            byte[] raw = launcher.getClassByteArray("probe.Sample", false);
+            byte[] transformed = launcher.getClassByteArray("probe.Sample", true);
+
+            assertArrayEquals(inJar, raw,
+                    "runTransformers=false 必须是 jar 里的原字节；返回变换后的会让调用方以为拿到了原件");
+            assertArrayEquals(raw, transformed,
+                    "探针类不在任何补丁/注入计划里，变换链应当是恒等——两份不同说明我们改了一份不该改的字节");
+        }
+    }
+
+    @Test
+    void getClassByteArrayNamesACodedAbsenceInsteadOfAPlainIoFailure(@TempDir Path directory) throws Exception {
+        Path jar = jar(directory.resolve("host.jar"), SAMPLE);
+
+        try (HostClassLoader host = HostClassLoader.open(jar, Map.of())) {
+            HostLoaderHandle.set(host);
+            FabricLauncher launcher = FabricLauncherBase.getLauncher();
+
+            IOException absent = assertThrows(IOException.class,
+                    () -> launcher.getClassByteArray("probe.NotInAnyJar", false));
+            assertTrue(absent.getMessage().contains(HostCodes.HOST_CLASS_ABSENT),
+                    "取不到必须带码，否则报表里归不了类: " + absent.getMessage());
+            assertTrue(absent.getMessage().contains("逐条查过："),
+                    "证据行要真的逐条查过各来源: " + absent.getMessage());
+        }
+    }
+
+    @Test
+    void proposeActuallyAddsTheUrlToTheLoaderClasspath(@TempDir Path directory) throws Exception {
+        Path jar = jar(directory.resolve("host.jar"), SAMPLE);
+        Path extra = directory.resolve("extra.jar");
+        Files.write(extra, new byte[] {0});
+
+        try (HostClassLoader host = HostClassLoader.open(jar, Map.of())) {
+            HostLoaderHandle.set(host);
+            FabricLauncher launcher = FabricLauncherBase.getLauncher();
+
+            launcher.propose(extra.toUri().toURL());
+
+            boolean listed = false;
+            for (java.net.URL url : host.getURLs()) {
+                if (url.toExternalForm().equals(extra.toUri().toURL().toExternalForm())) {
+                    listed = true;
+                }
+            }
+            assertTrue(listed, "propose 之后类路径里必须有这条 URL：说「加过了」而没加，模组会以为依赖已就位");
+        }
+    }
+
+    private static Path jar(Path target, String internalName) throws IOException {
+        Files.createDirectories(target.getParent());
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(target))) {
+            zip.putNextEntry(new ZipEntry(internalName + ".class"));
+            zip.write(classBytes(internalName));
+            zip.closeEntry();
+        }
+        return target;
+    }
+
+    private static byte[] classBytes(String internalName) {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null);
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+}
