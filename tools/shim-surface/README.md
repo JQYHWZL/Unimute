@@ -103,25 +103,40 @@ shim.surface missing=1601 referenced=245 extra=252 gaps=1059 unassigned=98 table
 | `REAL-RISK` | 上游算过 + 语料里有制品调用 | 先补，补不了记缺口 |
 | `CANDIDATE` | 上游算过、语料没调用 | 人读一遍，别批量改 |
 | `SEMANTIC-CONSTANT` | 上游自己也是常量 | 不是缺口（这是**证据**，不是安慰） |
-| `NOT-UPSTREAM` | 上游没有这个方法 | 我们自造的 API，恒值可疑 |
-| `UNVERIFIED` | 上游 jar 缺件 / 类读不动 / 同名多义 | **不猜**：查不到不等于不存在 |
+| `NOT-UPSTREAM` | 上游**面**（成员基线）里没有这个方法 | 我们自造的 API，恒值可疑 |
+| `OWN-TYPE` | 上游面里没有这个**类**，且它不在任何缺件 jar 的包下 | 我方自有类型：恒值可能是合理实现 |
+| `UNVERIFIED` | 成员在上游面里登记过但取不到字节码 / 同名多义 | **不猜**：查不到不等于不存在 |
+
+`UNVERIFIED` 与 `OWN-TYPE` 的区分靠两件证据，缺一件就会把「我们没取到」读成「上游没有」：
+
+1. **上游成员面基线**（`libs/shim-upstream-surface-<sha8>.tsv.gz`，jar 在场时生成、带 sha）：
+   类/成员在不在上游面里，不依赖这一次能不能读到 jar；
+2. **基线自身的缺件清单**（清单里有、基线 `source.jar` 列里没有的坐标）：缺的是
+   `fabric-loader`/`log4j`/`ant`/`maven` 时，只有 `net/fabricmc/loader/**`、`org/apache/logging/**`
+   这些包会受影响，`net/minecraftforge/**` 的类不可能是它们提供的——于是「forge 包下、面里没有」
+   判 `OWN-TYPE`，不是含糊的 `UNVERIFIED`。
 
 人工裁定写 `libs/shim-surface/pretend-success-marks.tsv`（`class<TAB>member<TAB>disposition<TAB>reason`），
 重生成时叠加；指向已消失候选的 marks 行会以 `unused mark` 打出来。
 
-本机复跑（2026-12-22，`D:/Minecraft/meta/libraries` 为上游根，fabric-api 从 `~/.capy/work/upstream-src` 回落）：
+本机复跑（2026-12-22，`D:/Minecraft/meta/libraries` 为上游根，fabric-api、fabric-loader 从
+`~/.capy/work/upstream-src` 回落；fabric-loader 与 ant 两件本机没有、下载超时）：
 
 ```bash
 python tools/shim-surface/pretend-success.py --self-test
 python tools/shim-surface/pretend-success.py --repo . \
     --upstream-root D:/Minecraft/meta/libraries \
-    --refs ~/.capy/work/corpus-scan \
+    --refs C:/Users/<you>/.capy/work/corpus-scan \
     --out libs/shim-surface/pretend-success-candidates.tsv
 ```
 
-实测读数：`candidates=56 real-risk=0 candidate=16 semantic-constant=16 unverified=24`。
-`unverified` 的 21 条全部来自 `net.fabricmc:fabric-loader:0.15.11` 与 `org.apache.ant:ant` 两件上游 jar
-本机缺失（下载超时），另有 3 条同名多义——这两类都**没并进「不是缺陷」**。
+`--refs` 必须给**真实路径**：Git-Bash 会把 `~` 展开成 `/c/...`，Windows 的 python 读不了那个形式；
+目录不存在时脚本打一行 `WARN --refs 指向的目录不存在`（不许静默缺席——引用面缺席时 `REAL-RISK` 判不出来）。
+
+实测读数：`candidates=56 real-risk=0 candidate=16 semantic-constant=16 own-type=11 unverified=13`；
+`unverified` 按原因拆开：`class-not-in-surface-with-missing-jars=4`（fabric-loader 3 + log4j 1）、
+`declared-upstream-no-bytecode=6`（上游面登记过 `m_xxxxx_`/`method_xxxx`，MC 客户端字节码本机没有）、
+`name+arity=2`/`name-only=1`（同名多义）。这三类都**没并进「不是缺陷」**。
 
 **边界**：本工具只看**一条 return**的方法体。多分支但每条都返回常量的方法它不抓（`hidden_audit`
 形态 2 的「末尾无条件返回」那一档管那种）；它也不判语义——`CANDIDATE` 是候选，不是结论。
