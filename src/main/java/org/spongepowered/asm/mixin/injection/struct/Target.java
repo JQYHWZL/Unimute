@@ -92,9 +92,19 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#insertBefore：见 Target 类注释");
     }
 
+    /** 未实现：见类注释。上游: 在给定指令前插入一组指令。 */
+    public void insertBefore(AbstractInsnNode node, InsnList insns) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#insertBefore(AbstractInsnNode, InsnList)：见 Target 类注释");
+    }
+
     /** 未实现：见类注释。 */
     public void replaceNode(AbstractInsnNode oldNode, AbstractInsnNode newNode) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#replaceNode：见 Target 类注释");
+    }
+
+    /** 未实现：见类注释。上游: 用一组指令替换给定指令。 */
+    public void replaceNode(AbstractInsnNode node, InsnList insns) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#replaceNode(AbstractInsnNode, InsnList)：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */
@@ -105,6 +115,12 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
     /** 未实现：见类注释。 */
     public void addLocalVariable(int index, String name, String desc) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#addLocalVariable：见 Target 类注释");
+    }
+
+    /** 未实现：见类注释。上游: 带起止标签地登记一个局部变量（写 LVT）。 */
+    public void addLocalVariable(int index, String name, String desc,
+            org.objectweb.asm.tree.LabelNode start, org.objectweb.asm.tree.LabelNode end) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 Target#addLocalVariable(int, String, String, LabelNode, LabelNode)：见 Target 类注释");
     }
 
     /** 未实现：见类注释。 */

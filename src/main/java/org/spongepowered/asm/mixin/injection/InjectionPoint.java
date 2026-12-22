@@ -103,6 +103,18 @@ public abstract class InjectionPoint {
                 + "选择器解析属注入引擎（dev.unimute.inject/**）");
     }
 
+    /**
+     * 上游: 由 {@code @At} 注解逐字段解析出一条注入点（{@code IInjectionPointContext}, at, shift, by, selectors,
+     * target, slice, ordinal, opcode, id）。
+     *
+     * <p>未实现（见类注释）：选择器解析属注入引擎（{@code dev.unimute.inject/**}），这里带码抛而不是猜一个选择器。
+     */
+    public static InjectionPoint parse(IInjectionPointContext context, String at, At.Shift shift, int by,
+            java.util.List<?> selectors, String target, String slice, int ordinal, int opcode, String id) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPoint.parse(IInjectionPointContext, String, At$Shift, int, List, String, String, int, int, String)："
+                + "选择器解析属注入引擎（dev.unimute.inject/**）");
+    }
+
     /** 解析入参的占位类型（上游这里收 {@code InjectionPointData}，见 {@code parse} 的未实现说明）。 */
     public interface InjectionPointDataHolder {
 

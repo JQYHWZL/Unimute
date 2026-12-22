@@ -64,6 +64,12 @@ public class InjectionPointData {
                 + "注解取值解析属注入引擎（dev.unimute.inject/**）");
     }
 
+    /** 未实现：见类注释。上游: 按 key 取目标选择器。 */
+    public org.spongepowered.asm.mixin.injection.selectors.ITargetSelector get(String key) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 InjectionPointData#get(String)："
+                + "注解取值解析属注入引擎（dev.unimute.inject/**）");
+    }
+
     /** 上游: 注解原文（未解析）。 */
     public AnnotationNode getAnnotation() {
         return this.parent;
