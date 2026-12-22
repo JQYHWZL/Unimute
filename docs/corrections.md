@@ -397,8 +397,13 @@ git rev-list --count main..fix/staticcheck-silent-branches-2026-12-22 # 6453，t
 且 `previousEntrySha256` 连续」）。**旧条目一条未删，任何 `previousEntrySha256` 未重算**，`CLS-024` 没有放宽。
 边界之后的两条链条目由 `freezeContract` 产出（先出一条把边界锚进历史，再出一条使 `boundary < 条数` 成立）。
 
-**位置与提交。** `contracts/frozen-chain.json`（`historyRewrite.atEntrySeq = 431`）、本条；
-提交见 §附 表格第 12 行。
+**位置与提交。** `contracts/frozen-chain.json`（`historyRewrite.atEntrySeq = 431`）、本条。
+提交 `097d79a91`（边界与本节）、`5ab196ed0`（重算 1.2.458：`seq 431` 锚定）、
+`74dd9447e`（重算 1.2.459：`seq 432` 补在边界之后，使 `atEntrySeq < entries.size()` 成立）。
+
+两发重算的理由都是「新增 0 项、变更 0 项、移除 0 项」，两发的日志原样都是这一行——
+冻结面的内容哈希确实一处没动（`historyRewrite` 与 `docs/corrections.md` 都不在内容哈希面里）。
+旁证：两发之前先用同一套 sha256 复算过清单里 234 条路径，`changed=0 / removed=0`。
 
 ---
 
@@ -418,7 +423,7 @@ git rev-list --count main..fix/staticcheck-silent-branches-2026-12-22 # 6453，t
 | 9 | 两个对外分母（34 与 45）没说清是分组关系 | `RELEASE.md:1-20` | `25f5127c6` | 已改 |
 | 10 | 「44/45 零缺口」与「0/45」不是同一把尺 | `KNOWN-ISSUES.md:64-70`、`docs/acceptance-definition.md` §1.1、`docs/artifacts-45.md` | `b50703884`、`aa7343436`、`9f9747881` | 已记清 |
 | 11 | 英文 README 自称过期 vs 提交标题「按实际状态重写」 | `README.en.md:3-7` | `c5637176f`、`b3ef163da` | 已改 |
-| 12 | 「合进 main 就绿」的链条目 425/426 其实锚在已改写的历史上 | `contracts/frozen-chain.json`（`historyRewrite` 边界 431）、`docs/corrections.md` §12 | 见 §12 末（边界 → 冻结 → 再冻结） | 已改 |
+| 12 | 「合进 main 就绿」的链条目 425/426 其实锚在已改写的历史上 | `contracts/frozen-chain.json`（`historyRewrite` 边界 431）、`docs/corrections.md` §12 | `097d79a91`（边界）、`5ab196ed0`（重算 1.2.458）、`74dd9447e`（重算 1.2.459） | 已改 |
 
 表里凡带数字的读数，凭据都在对应条目的【凭据】/【自述】里：能当场复算的给了命令与输入 sha256，
 复算不了的标明出自哪一笔提交或哪一份记录，并给出复现命令。
