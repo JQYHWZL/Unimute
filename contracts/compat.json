@@ -20,7 +20,7 @@
     "id" : "exitCodes",
     "version" : "2",
     "sources" : [ "src/main/java/dev/unimute/boot/BootMain.java" ],
-    "sha256" : "7ecd2a51adc849547921554ff5ceae9e6032085e1971ce67ee326201164529f0"
+    "sha256" : "e7e80c02db09268c37602da8720ffcd227db35f65ff96ac334aac6fb681fd9e0"
   }, {
     "id" : "tsvColumns",
     "version" : "1",

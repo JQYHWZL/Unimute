@@ -667,8 +667,9 @@ def main(argv):
         if name not in upstream:
             if missing:
                 # 输入不全时，「我们自己的类」与「基线没给这个类」必须区分得开：
-                # 这里一律记 undetermined，并把缺的坐标列全（不是只给个数）。
-                table.append(row("CLASS", name, "", "", "", "", "undetermined", "UPSTREAM_INPUT_INCOMPLETE",
+                # 四个处置状态只有 absent-class / own-class / declared-gap / deferred / fill 这一组（闸门只认这些）；
+                # 「上游输入不全、先不判」记 deferred + marks=UPSTREAM_INPUT_INCOMPLETE，并把缺的坐标列全。
+                table.append(row("CLASS", name, "", "", "", "", "deferred", "UPSTREAM_INPUT_INCOMPLETE",
                                  incomplete,
                                  "先补上游输入再判：缺件未补齐之前，这一行不下任何 own-class 结论"))
                 counts["undetermined"] += 1
