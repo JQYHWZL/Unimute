@@ -70,7 +70,7 @@ class RedirectOrdinalBeforeCountTest {
                         AtKind.INVOKE, Optional.of(GATE_TARGET),
                         ordinal == null ? OptionalInt.empty() : OptionalInt.of(ordinal))),
                 Optional.empty(),
-                new SourceRef(TransformFixtures.HOST + "$Mixin", "@Redirect", HANDLER),
+                new SourceRef(TransformFixtures.HANDLER, "@Redirect", HANDLER),
                 false,
                 "run(L" + RENDER_SYSTEM + ";)Z",
                 Optional.empty(),
