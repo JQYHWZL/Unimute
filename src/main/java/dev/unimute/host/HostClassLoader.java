@@ -1127,6 +1127,144 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         return widened;
     }
 
+    /**
+     * 宿主类字节上那条补丁+注入链：**唯一一份**，{@link #findClass} 与 {@link #classBytes} 都走它。
+     *
+     * <p>为什么抽出来：Fabric 的 {@code getClassByteArray(name, runTransformers)} 要答「同一份字节」，
+     * 而「同一份」的定义只能是这条链本身。再造一条「取字节」的路，两条迟早分叉——那时模组拿到的字节
+     * 与 JVM 真正定义的那份不一样，症状是反射出来的成员表和它自己编译时看到的不一致。
+     *
+     * <p>AT 只作用在**宿主侧原版类**上。位置在写回校验之前：校验器看到的就是最终会进 JVM 的那份字节。
+     * 与 ClassTransforms 是同一条类变换链上的相邻两步，不是第二套 classloader。
+     * 类补丁流水线只有一条（{@link ViewPatches}）：放宽（AT ∪ AW 的同一份计划）→ 类级 access 白名单
+     * （Ingredient 的 final / EnchantmentCategory 的 abstract）→ 静态成员补丁 → 接口注入。
+     * 编译视图调的是同一份次序，所以「同一批类在两边落出同一组 access 位与成员集合」是定义，不是巧合。
+     */
+    private byte[] patchedBytes(String internal, byte[] raw) {
+        byte[] bytes = ViewPatches.apply(internal, raw, resolution());
+        // 最早介入的那条链：上游把 coremod 变压器放在类定义之前就地改写字节（FMLServiceProvider:80-83
+        // 交出变压器、modlauncher 的 ITransformer 在 define 前跑）。位置在整条补丁流水线**之后**、
+        // 写回校验之前：变压器看到的是补完的宿主类，校验器看到的是最终进 JVM 的那份字节。
+        return dev.unimute.host.early.EarlyTransforms.apply(internal, bytes);
+    }
+
+    /**
+     * Fabric 的 {@code FabricLauncherBase#getClassByteArray(name, runTransformers)} 要的那个答案。
+     *
+     * <p>{@code transformed=false} 是**上游 jar 里的原字节**（没经过 AT/AW/静态成员/接口注入）；
+     * {@code transformed=true} 是「如果现在定义它，JVM 会拿到的那份」，即 {@link #patchedBytes}。
+     * 两个答案必须真的不同才有意义，所以这里不把 {@code transformed} 忽略掉。
+     *
+     * <p>模组自己的类不走宿主补丁链（补丁只作用于原版类），它的「变换后」就是它自己的字节——
+     * 这一点与 {@link #findClass} 一致：那条路也只对宿主侧类调 {@link ViewPatches}。
+     *
+     * @throws ClassNotFoundException 这个名字哪一路都取不到字节（带码，不进 {@code NoClassDefFoundError}）
+     */
+    public byte[] classBytes(String binaryName, boolean transformed) throws ClassNotFoundException {
+        Objects.requireNonNull(binaryName, "binaryName");
+        String internal = binaryName.replace('.', '/');
+        // 两档必须是**两条不同的来源链**，否则总有一档在撒谎：
+        //   false → shippedBytes（发出去的原件：原版 jar 改写 / 宿主 jar / 垫片资源 / 库字节，跳过我们自己写的两份）
+        //   true  → ownBytes（与 findClass 同一个入口：注入变换字节与装配期改写视图优先）
+        // 早先两档共用 shippedBytes，`true` 就漏掉了注入改写——那正是这个成员存在的意义。
+        Optional<byte[]> source = transformed ? ownBytes(internal) : shippedBytes(internal);
+        if (source.isPresent()) {
+            return transformed ? patchedBytes(internal, source.get()) : source.get();
+        }
+        ModClassLoader owner = modClassOwner(binaryName);
+        if (owner != null) {
+            return owner.classBytesOf(internal);
+        }
+        throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + binaryName
+                + " 取不到字节，逐条查过：" + absenceReport(internal));
+    }
+
+    /**
+     * 这个类名落在哪只模组装载器里（没有就 {@code null}）。{@link #classBytes} 用它与 {@link #modClass}
+     * 同一个判据（{@link ModClassLoader#contains(String)}），不另立一套「谁拥有这个名字」。
+     */
+    private ModClassLoader modClassOwner(String binaryName) {
+        synchronized (modLoaders) {
+            for (ModClassLoader loader : modLoaders.values()) {
+                if (loader.contains(binaryName)) {
+                    return loader;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 这个类是不是**由本加载器**定义过（Fabric {@code isClassLoaded} 的语义）。
+     *
+     * <p>用 {@link ClassLoader#findLoadedClass} 而不是自建一张表：那张表只能记我们主动 {@code define}
+     * 的那几条路，{@link #findClass} 定义的那一大批不在其中，答出来的就是半张事实。
+     * 与 {@link #supplies} 的分工：{@code supplies} 答「视野里有没有」（可能还没定义），
+     * 这一个答「已经定义了吗」。
+     */
+    public boolean isDefined(String binaryName) {
+        Objects.requireNonNull(binaryName, "binaryName");
+        return findLoadedClass(binaryName) != null;
+    }
+
+    /**
+     * 往本加载器的类路径上再加一条（Fabric {@code FabricLauncherBase#propose(URL)} 的语义）。
+     *
+     * <p>上游是「启动器往自己的加载器里加 URL」。我们能做同一件事只因为本加载器**就是**一个
+     * {@link URLClassLoader}：{@code addURL} 是 protected，外部调不到，所以在自己身上开这个公开口。
+     * 已经定义过的同名类不受影响（JVM 不会再问一次），这条只影响此后第一次解析——与上游一致。
+     */
+    public void propose(java.net.URL url) {
+        Objects.requireNonNull(url, "url");
+        // 先置位再加：反过来的话，两个线程之间有一个窗口「URL 已经在表里、标志还没置」，那窗口里
+        // 提出的 URL 会被静默跳过（正是这个成员要消灭的那种失败）。置位早于 addURL 只会多问一次空表。
+        proposed.set(true);
+        addURL(url);
+        int total = proposedCount.incrementAndGet();
+        HostJournal.out().println("classloader-propose url=" + url + " count=" + total
+                + "（FabricLauncherBase.propose：加进宿主类加载器的类路径，只影响此后第一次解析；"
+                + "这条 URL 由 findClass 的最后一条来源消费，见 proposedFromUrl。"
+                + "注意这条路的字节不经过我们的写回校验 MemberNameSyntax/WrittenBytecodeVerification——"
+                + "它本来就不是我们生成的字节）");
+    }
+
+    /**
+     * 有人 {@code propose} 过 URL 吗。{@code addURL} 只把 URL 放进 {@link URLClassLoader} 的搜索路径，
+     * 而本加载器的字节来自自己的那几张表——不显式去问，这条 URL 就只是「列在 getURLs() 里」而已。
+     */
+    private final java.util.concurrent.atomic.AtomicBoolean proposed = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** 主动 {@code propose} 的条数（{@code getURLs()} 里还含着宿主 jar 那一类，不能拿它当证据）。 */
+    private final java.util.concurrent.atomic.AtomicInteger proposedCount = new java.util.concurrent.atomic.AtomicInteger();
+
+    /**
+     * 从 {@code propose} 加进来的 URL 里定义这个类（最后一条来源，找不到就带码说明连它也查过了）。
+     *
+     * <p>为什么必须真的去问：`addURL` 成功后 `getURLs()` 会列出它、`getResource` 也能看见它，**但
+     * {@code loadClass} 不会**——本加载器的 {@code findClass} 只问自己那几张表。只加不查就是
+     * 「装作加了」：模组以为依赖已经在类路径上，链接期才炸在看不见的地方。
+     *
+     * <p>顺序放在最后：先问我们自己的字节来源（垫片、宿主 jar、索引、模组），都没有才轮到外面塞进来的 URL。
+     *
+     * <p><b>这条路不经过我们那两道闸</b>：{@code MemberNameSyntax}/{@code WrittenBytecodeVerification} 只
+     * 校验我们自己写出来的字节（这里不是），而 {@code game.requireNoResidue} 也只管主路径。所以
+     * 「原版 jar 里没有这个类 + 有人 propose 了同名类」时，游戏命名空间的字节会从这里进来。
+     * 记在这里是因为它听起来像漏洞，实际是 {@code propose} 的语义本身（上游也是「把外面那条 URL 加进
+     * 启动器类路径」）；要收紧就得先裁定「propose 是否允许提供 net/minecraft/**」。
+     */
+    private Class<?> proposedFromUrl(String name, String internal, String absence) throws ClassNotFoundException {
+        try {
+            Class<?> fromUrl = super.findClass(name);
+            HostJournal.out().println("classload-from-proposed name=" + internal
+                    + "（这个类来自 propose(URL) 加进类路径的那一条，不是我们自己的字节来源）");
+            return fromUrl;
+        } catch (ClassNotFoundException alsoAbsent) {
+            // 不是吞：把「连 propose 的那几条 URL 也查过了」并进带码的拒绝，调用方拿到的仍是同一种事实。
+            throw new ClassNotFoundException(absence + "；另行查过 propose(URL) 加进来的 "
+                    + proposedCount.get() + " 条 URL，也没有这个名字", alsoAbsent);
+        }
+    }
+
     @Override
     protected Class<?> findClass(String name) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
@@ -1140,18 +1278,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         }
         Optional<byte[]> own = ownBytes(internal);
         if (own.isPresent()) {
-            byte[] bytes = own.get();
-            // AT 只作用在**宿主侧原版类**上：模组自己的类不经过这里（那是「放宽原版的可见性」，
-            // 对模组类没有语义）。放在写回校验之前，校验器看到的就是最终会进 JVM 的那份字节。
-            // 与 ClassTransforms 是同一条类变换链上的相邻两步，不是第二套 classloader。
-            // 类补丁流水线只有一条（{@link ViewPatches}）：放宽（AT ∪ AW 的同一份计划）→ 类级 access 白名单
-            // （Ingredient 的 final / EnchantmentCategory 的 abstract）→ 静态成员补丁 → 接口注入。
-            // 编译视图调的是同一份次序，所以「同一批类在两边落出同一组 access 位与成员集合」是定义，不是巧合。
-            bytes = ViewPatches.apply(internal, bytes, resolution());
-            // 最早介入的那条链：上游把 coremod 变压器放在类定义之前就地改写字节（FMLServiceProvider:80-83
-            // 交出变压器、modlauncher 的 ITransformer 在 define 前跑）。位置在整条补丁流水线**之后**、
-            // 写回校验之前：变压器看到的是补完的宿主类，校验器看到的是最终进 JVM 的那份字节。
-            bytes = dev.unimute.host.early.EarlyTransforms.apply(internal, bytes);
+            byte[] bytes = patchedBytes(internal, own.get());
             // 注入输出的取证：`-Dunimute.dumpHostPatches` 此前只落静态成员补丁那 9 个类，注入改写（合入成员、
             // 接口采纳、conform 副本）写出去的字节在 dump 目录里看不见——于是「class_2378 的 supers 里有没有
             // FabricRegistry」这类判据只能靠日志推断，不能靠字节。这里补上，前缀与 `host-patch` 分开（见
@@ -1192,8 +1319,14 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             }
             if (lookup instanceof HostClassView.Lookup.Uncovered uncovered) {
                 // 「我们答不了」不许变成一次成功的加载，也不许悄悄折成「不存在」。
-                throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 加载器答不了（"
-                        + uncovered.reason() + "）——未覆盖不等于不存在，requester=" + requesterOf());
+                // 但「我们答不了」与「有人把它塞进类路径了」是两件事：后者是真字节，先问它再决定要不要拒——
+                // 否则索引没建起来的那次加载里，每一个 propose 进来的类都会撞在这句上（列着却永远加载不到）。
+                String unanswered = HostCodes.HOST_CLASS_ABSENT + ": " + name + " 加载器答不了（"
+                        + uncovered.reason() + "）——未覆盖不等于不存在，requester=" + requesterOf();
+                if (proposed.get()) {
+                    return proposedFromUrl(name, internal, unanswered);
+                }
+                throw new ClassNotFoundException(unanswered);
             }
         }
         // 诊断行（只印不改行为）：缺类时把「谁在要它、那个类是谁定义的」打出来。
@@ -1217,12 +1350,17 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         HostJournal.out().println("class-absent name=" + internal + " requester=" + requester);
         // 请求方必须同时进异常消息，不能只打在 stdout：判决行与拒绝记录是从异常消息里取的，
         // 玩家/开发者拿到的那一行如果只有类名，就只能靠猜是谁在要它。
-        throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name + " 取不到字节，requester=" + requester
+        String absence = HostCodes.HOST_CLASS_ABSENT + ": " + name + " 取不到字节，requester=" + requester
                 + "；逐条查过：" + absenceReport(internal)
                 + (startsWith(internal, EXCLUSIVE_PREFIXES)
                         ? "；该包由本加载器独占定义，不回落父加载器——同一 package 两种来源会让 JVM 以"
                                 + " signer information does not match 拒绝整个加载"
-                        : ""));
+                        : "");
+        // 最后一条来源：`propose(URL)` 加进来的 URL（只在真有人加过时才查，零成本保持原行为）。
+        if (proposed.get()) {
+            return proposedFromUrl(name, internal, absence);
+        }
+        throw new ClassNotFoundException(absence);
     }
 
     /**
@@ -1300,6 +1438,20 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             text.append(", ");
         }
         text.append(source).append('=').append(result);
+    }
+
+    /**
+     * 一个类的**发出去的那份**字节（跳过我们自己写的那两条：装配期改写视图、注入变换字节）。
+     *
+     * <p>只给「要原字节」的调用方用（Fabric 的 {@code getClassByteArray(name, false)}）：
+     * {@link #ownBytes} 的第一来源是 {@code widenedView}，拿它当「原字节」等于把改过的当原件交出去。
+     * 顺序与原版 jar 那一条一致：原版 jar 改写 → 宿主 jar 条目 → 垫片包资源 → 独占包的库字节。
+     */
+    private Optional<byte[]> shippedBytes(String internal) {
+        return Optional.ofNullable(game == null ? null : game.bytes(internal))
+                .or(() -> jarBytes(internal))
+                .or(() -> builtinBytes(internal))
+                .or(() -> Optional.ofNullable(libraryClasses.get(internal)));
     }
 
     /**

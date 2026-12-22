@@ -55,8 +55,12 @@ import org.objectweb.asm.tree.MethodNode;
  *      -cp … dev.unimute.host.CompileView \
  *      --source build/…/minecraft-1.20.1-intermediary.jar \
  *      --out    build/at-view/minecraft-1.20.1-intermediary-forge-widened.jar \
- *      --at     src/main/resources/dev/unimute/host/at/forge-47.4.28.cfg
+ *      --at     src/main/resources/dev/unimute/host/at/forge-47.4.28.cfg \
+ *      --shim-source src/main/java
  * </pre>
+ *
+ * <p>{@code --shim-source} 决定「表里那个 IForge* 我们有吗」怎么答：本进程 classpath 看不到主输出
+ * （{@code atgen} 不带它），所以还要问这棵树里的源码。不给就按 {@code src/main/java} 算，找不到即带码拒。
  *
  * <p>{@code --at} 是构建期必须给的那一项：构建用的 source set（例如 `atgen`）往往只编代码、不带
  * {@code src/main/resources}，靠 classpath 读 AT 会读到 0 条规则，于是产出与源 jar 逐字节相同——
@@ -88,6 +92,10 @@ public final class CompileView {
                     awFiles.add(Path.of(value));
                     index++;
                 }
+                case "--shim-source" -> {
+                    shimSource = Path.of(value);
+                    index++;
+                }
                 case "--out" -> {
                     out = Path.of(value);
                     index++;
@@ -110,7 +118,7 @@ public final class CompileView {
                 }
                 default -> throw new IllegalArgumentException(
                         "未知参数: " + argument
-                                + "（只接受 --source / --out / --mappings / --mappings-dir / --at / --aw / --verify）");
+                                + "（只接受 --source / --out / --mappings / --mappings-dir / --at / --aw / --shim-source / --verify）");
             }
         }
         if (verify != null) {
@@ -351,7 +359,13 @@ public final class CompileView {
         // 而编译视图只装了 AT，于是 `extends class_1856`（Ingredient，原版 final）在 javac 眼里仍然编不过。
         // 两条路装的是同一批规则、走的是同一条次序（{@code ViewPatches}）。
         ClassTransforms.install();
+        installStaticMemberPatches();
         installInterfaceInjection();
+        // 这条事实必须印：接口注入的判据是「本进程 classpath + 本树源码」两路，路径给错时第二路恒空，
+        // 而症状是「一条都没补」与「我们真没这个垫片」长得一模一样。
+        HostJournal.out().println("compile-view shim-source=" + shimSource.toAbsolutePath()
+                + " exists=" + Files.isDirectory(shimSource)
+                + "（表里那批 IForge* 只在这一路里；atgen 的 classpath 上没有主输出）");
         int awDeclarations = installAccessWideners(awFiles);
         // 编译期需求=全量：我们的垫片要能编过，就必须看见上游补丁后的完整面（A 案）。
         // 判据与运行期同一条（demandsEntry），只是需求源换成「全部」——同一份规则、两份需求。
@@ -417,6 +431,9 @@ public final class CompileView {
                     .getBytes(StandardCharsets.UTF_8));
             result.closeEntry();
         }
+        // 接口注入这一路的自证行：分母是表里声明的接口总数。修前这一行是 `2/51`（只有 JDK 那两个命中），
+        // 修后应当是 `51/51`——「编译期漏了 49 条」与「补上了」的差别只在这一个数上，不在日志的措辞里。
+        HostJournal.out().println(InterfaceInjection.line("compile-view"));
         return new Report(entryOrder.size() + 1, classes, widened, transformers.innerEntriesRewritten(),
                 transformers.skippedClassRules(),
                 transformers.skippedMemberRules(), transformers.summary(), sourceSha, rulesSha);
@@ -466,16 +483,24 @@ public final class CompileView {
     }
 
     /**
-     * 装接口注入表：运行期在装配点装它，编译视图此前一条也没有——于是「实现/继承原版类的垫片要拿到
-     * Forge 补的接口」只能靠运行期，编译期编不过。表不在时按「没有接口注入需求」处理并打一行：
-     * 编译视图是构建期产物，缺数据必须看得见，但它不该让一次本来能过的构建失败。
-     */
-    /**
-     * 编译视图的可解析判据：问**本进程自己的 classpath**（`atgen` 的 runtimeClasspath 里有我们的垫片产物）。
+     * 编译视图的「这个类型我们有吗」：两条来源，缺一条就会把**存在**报成**没有**。
      *
-     * <p>为什么不能用「一律 true」：表里点名的接口如果我们没实现（实测 `IForgePlayer`），把它写进
-     * {@code interfaces} 表会让 javac 直接编不过——那是把一个「少一个垫片」的缺口变成本次构建失败。
-     * 这条判据与运行期那条（`HostClassLoader#supplies`）问的是同一件事：这个接口我们有没有。
+     * <p><b>为什么不能只用 classpath</b>：编译视图由 `atgen` 那个 source set 跑（见 {@code build.gradle}），
+     * 它的 runtimeClasspath 里**没有本工程主输出**——也就是没有 {@code src/main/java/net/**} 下那批垫片。
+     * 于是「我们有 {@code IForgeLivingEntity}」被 {@code getResource(...) == null} 判成「我们没实现它」，
+     * 表里 51 个接口有 49 个在**编译期**被跳过（运行期用 {@code HostClassLoader#definable} 问自己的字节，
+     * 同一个类却能注入）——同一个宿主类在两种视图里落出不同的 {@code interfaces} 集合。
+     *
+     * <p><b>为什么不能换成「一律 true」</b>：表里点名的接口如果我们真的没有，把它写进 {@code interfaces}
+     * 会让 javac 直接编不过——那是把一个「少一个垫片」的缺口变成本次构建失败。
+     *
+     * <p><b>为什么问源码而不是问编译产物</b>：主输出依赖编译视图（{@code compileJava} dependsOn
+     * {@code widenCompileView}），编译视图再依赖主输出就成了环。而「我们到底有没有这个垫片」在构建期
+     * 恰好有一个不环的答案：**这批源码就在本棵树里**。判据落到「源码定义了这个类型」上，与 javac 编我们
+     * 垫片时看到的是同一份输入，所以两者不会各说一套。
+     *
+     * <p>回答的仍然是「我们有没有」，不是「这一行我们想不想补」：取不到就不补，并逐行留一条带码的事实
+     * （{@code InterfaceInjection} 打 {@code reason=interface-shim-absent}）。
      */
     private static final ViewPatches.Resolution COMPILE_VIEW_RESOLUTION = new ViewPatches.Resolution() {
         @Override
@@ -485,7 +510,7 @@ public final class CompileView {
 
         @Override
         public boolean resolvableInterface(String internalName) {
-            return classPresent(internalName);
+            return suppliesInCompileView(internalName);
         }
 
         @Override
@@ -494,11 +519,88 @@ public final class CompileView {
         }
     };
 
+    /**
+     * 本视图里这个类型取不取得：**本进程 classpath**（JDK 与依赖 jar）或**本树源码**（我们自己的垫片）。
+     *
+     * <p>两条都要问，因为它们各自覆盖对方看不见的那一半：{@code java/util/function/Supplier}（表里第 13 行）
+     * 只有 classpath 上有；{@code net/minecraftforge/**} 那批只有源码里有。
+     */
+    static boolean suppliesInCompileView(String internalName) {
+        return classPresent(internalName) || sourceDefines(internalName);
+    }
+
     /** 我们的 classpath 上有没有这个类：问资源而不是 `Class.forName`，免得把「没有」写成一次异常兜底。 */
     private static boolean classPresent(String internalName) {
         return CompileView.class.getClassLoader().getResource(internalName + ".class") != null;
     }
 
+    /**
+     * 这份源码树里定义了这个类型吗：{@code <shim-source>/<内部名>.java} 在不在。
+     *
+     * <p>嵌套类（内部名里带 {@code $}）落在外层那个文件里——表里目前没有嵌套接口，但判据不能靠这个巧合。
+     * 源码根不存在时**带码抛**，不退回「只看 classpath」：那正好是本方法要修的那个静默形态。
+     */
+    static boolean sourceDefines(String internalName) {
+        Path root = shimSource;
+        if (root == null || !Files.isDirectory(root)) {
+            // 与 COMPILE_VIEW_AW_ABSENT / COMPILE_VIEW_NARROWED 同族：构建期用法错误，不进面向模组的缺口码表。
+            throw new IllegalStateException("COMPILE_VIEW_SHIM_SOURCE_ABSENT"
+                            + ": 找不到垫片源码根 " + (root == null ? "(未指定)" : root.toAbsolutePath())
+                            + "——编译视图靠它回答「表里这个接口我们有吗」。缺了它就只能靠本进程 classpath，"
+                            + "而 atgen 的 classpath 上没有主输出，于是全部接口注入会在编译期被静默跳过"
+                            + "（运行期照样注入，两套视图从此不一致）。用 --shim-source 指定，默认 src/main/java");
+        }
+        int nested = internalName.indexOf('$');
+        String outer = nested < 0 ? internalName : internalName.substring(0, nested);
+        return Files.isRegularFile(root.resolve(outer + ".java"));
+    }
+
+    /** 垫片源码根：默认 {@code src/main/java}（构建脚本以 {@code --shim-source} 显式给出同一份）。 */
+    private static volatile Path shimSource = Path.of("src", "main", "java");
+
+    /** 测试与 {@code main} 用：换一份源码根（不换就一直是仓库布局）。 */
+    static void shimSource(Path root) {
+        shimSource = root;
+    }
+
+    static Path shimSource() {
+        return shimSource;
+    }
+
+    /**
+     * 装**静态成员补丁**：运行期在 {@code HostPatches.install} 里装，编译视图此前没装过。
+     *
+     * <p>后果与接口注入那条一模一样：模组与我们的垫片调的是原版类上的补丁成员（{@code ItemStack#getCapability}、
+     * {@code BlockEntity#getCapability} 这类），而编译视图里那些成员**根本不存在**，于是「垫片里写一句真实现」
+     * 会在编译期就编不过——只有运行期做得到。两套视图对同一批类必须落出同一份成员集合。
+     *
+     * <p><b>判据与运行期共用同一份</b>：同一张 {@code ForgeVanillaPatchTable}、同一个 {@code ForgePatchMembers}、
+     * 同一个 {@code StaticMemberPatch.install}。唯一差别是「需求」：运行期按本次制品真正引用的成员过滤，
+     * 编译视图按**全量**（与上面 {@code UpstreamPatchLayer} 的 {@code Plan.all()} 同一条理由——垫片要能编过，
+     * 就得看见上游补丁后的完整面）。这里不另写一份「哪些成员要长上去」。
+     *
+     * <p>donor 产物不在时**带码抛**：静默少一档正是这条修复要消灭的形态（`COMPILE_VIEW_PATCH_DONORS_ABSENT`）。
+     */
+    static void installStaticMemberPatches() {
+        if (!dev.unimute.host.patch.ForgePatchMembers.donorsBundled()) {
+            throw new IllegalStateException("COMPILE_VIEW_PATCH_DONORS_ABSENT: 编译视图的 classpath 上没有 "
+                    + dev.unimute.host.patch.ForgePatchMembers.DONOR_PROVENANCE
+                    + "（补丁 donor 产物）。缺了它，原版类上的那些补丁成员一个都不会长出来，"
+                    + "而编译视图看起来完全正常——垫片里写一句「取 ItemStack 的能力」就编不过。"
+                    + "构建脚本要把 libs/patch-donors 下的 donor jar 挂到 atgen 的 classpath 上");
+        }
+        StaticMemberPatch.install(List.of(new dev.unimute.host.patch.ForgePatchMembers(
+                dev.unimute.host.patch.ForgePatchMembers.bundledDonors(), null)));
+        HostJournal.out().println("compile-view static-member-patch targets=" + StaticMemberPatch.targetCount()
+                + " table-rows=" + dev.unimute.inject.patch.ForgeVanillaPatchTable.entries().size()
+                + " demand=all（与运行期同一张表、同一个 ForgePatchMembers；运行期按制品引用过滤，编译期全量）");
+    }
+
+    /**
+     * 装接口注入表：运行期在装配点装它，编译视图此前一条也没有——于是「实现/继承原版类的垫片要拿到
+     * Forge 补的接口」只能靠运行期，编译期编不过。表不在时**带码抛**：编译视图是构建期产物，缺数据
+     * 必须看得见，但它不该以「静默少一档」的形式过去。
+     */
     private static void installInterfaceInjection() {
         try {
             InterfaceInjection.installForStartup(java.util.Optional.empty());

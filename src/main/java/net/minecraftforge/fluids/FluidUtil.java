@@ -7,11 +7,15 @@ import net.minecraft.class_1799;
 import net.minecraft.class_1937;
 import net.minecraft.class_2338;
 import net.minecraft.class_2350;
+import net.minecraft.class_2586;
+import net.minecraft.class_2680;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * 流体搬运工具（对标 Forge 1.20.1 / 47.4.28 的 {@code net.minecraftforge.fluids.FluidUtil}）。
@@ -31,13 +35,20 @@ import net.minecraftforge.items.IItemHandler;
  *       语义错一处就会「抽走了却没灌进去」——所以按字节码的分支顺序写，不做「等价简化」。</li>
  * </ul>
  *
+ * <h2>能力读取这一档（2026-12-22 补）</h2>
+ *
+ * <p>{@link #getFluidHandler(class_1799)}、{@link #getFluidHandler(class_1937, class_2338, class_2350)}、
+ * {@link #getFluidContained(class_1799)} 三条按上游实现。前提条件是两条同时成立：能力派发已落地
+ * （{@code host/patch} 的 donor 把 {@code getCapability} 补进 {@code class_1799}/{@code class_2586}），
+ * **且**编译视图按全量装了同一份补丁面（否则 at-view 里根本没有这些成员，写了编不过）。
+ * 三条都不需要任何新垫片类。
+ *
  * <h2>没实现哪些，以及为什么（B 栏：声明即抛，带码 + 缺的能力名）</h2>
  *
- * <p>其余 13 个成员都要<b>物品/方块的能力派发</b>：{@code ItemStack#getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM)}
- * 与 {@code Level#getBlockEntity(pos).getCapability(ForgeCapabilities.FLUID_HANDLER, side)}。
- * 那两样分别归 L5e（{@code common/capabilities/ForgeCapabilities}）与 L4（能力派发的补丁面），
- * 本轮都还没有。所以这些成员<b>存在、可链接、调用即抛</b>
- * {@code SHIM_MEMBER_UNIMPLEMENTED: FluidUtil#<名>（缺 ForgeCapabilities / 物品能力派发）}，
+ * <p>其余 11 个成员要<b>能力包装器</b>：{@code FluidBlockWrapper}、{@code BlockWrapper}、
+ * {@code BucketPickupHandlerWrapper}（把原版流体方块/桶包装成 {@code IFluidHandler}），以及由
+ * {@link ItemHandlerHelper} 那侧完成的「放回容器」。三个包装器本仓都还没有。所以这些成员
+ * <b>存在、可链接、调用即抛</b> {@code SHIM_MEMBER_UNIMPLEMENTED: FluidUtil#<名>}，
  * 不返回 {@code LazyOptional.empty()}、不返回 {@code FluidActionResult.FAILURE}——
  * 那两种「假成功/假失败」会让模组把「我们没做到」当成「这个物品没有流体能力」，
  * 于是静默换一条路走，而日志里什么都没有。
@@ -134,20 +145,48 @@ public class FluidUtil {
         throw unimplemented("tryEmptyContainerAndStow");
     }
 
-    /** <b>未实现</b>：要取物品的流体能力（{@code FLUID_HANDLER_ITEM}）。 */
+    /**
+     * 物品侧的流体能力（上游一句：{@code return itemStack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM)}）。
+     *
+     * <p>{@code ItemStack#getCapability} 是 Forge 给原版类补的**成员**（{@code host/patch} 的 donor 补进
+     * {@code class_1799}，两条重载都有）。编译视图现在按全量装同一份补丁面，所以这里能直接写；
+     * 不折成 {@code LazyOptional.empty()}——「没有能力」与「我们没做」在调用方看来必须可分。
+     */
     public static LazyOptional<IFluidHandlerItem> getFluidHandler(class_1799 itemStack) {
-        throw unimplemented("getFluidHandler(ItemStack)");
+        return itemStack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM);
     }
 
-    /** <b>未实现</b>：要取方块实体的流体能力（{@code FLUID_HANDLER}）。 */
+    /**
+     * 方块侧的流体能力。上游三步：取状态 → **有方块实体才继续** → {@code getCapability(FLUID_HANDLER, side)}。
+     *
+     * <p>「先看状态里有没有方块实体」这一步不能省：对着一个不该有方块实体的方块去查是白费，而且会把
+     * 「这个方块没有能力」这条事实搅成「查了但没有」。
+     */
     public static LazyOptional<IFluidHandler> getFluidHandler(class_1937 level, class_2338 pos,
             class_2350 direction) {
-        throw unimplemented("getFluidHandler(Level,BlockPos,Direction)");
+        class_2680 state = level.method_8320(pos);
+        if (!state.method_31709()) {
+            return LazyOptional.empty();
+        }
+        class_2586 blockEntity = level.method_8321(pos);
+        return blockEntity == null
+                ? LazyOptional.empty()
+                : blockEntity.getCapability(ForgeCapabilities.FLUID_HANDLER, direction);
     }
 
-    /** <b>未实现</b>：要取物品的流体能力。 */
+    /**
+     * 这件物品里装着什么流体（上游：拷成 1 个 → 取流体能力 → {@code drain(MAX_VALUE, SIMULATE)}）。
+     *
+     * <p>{@code SIMULATE} 是上游原文：这里只问「装着什么」，不许动那件物品。
+     */
     public static Optional<FluidStack> getFluidContained(class_1799 itemStack) {
-        throw unimplemented("getFluidContained");
+        if (itemStack.method_7960()) {
+            return Optional.empty();
+        }
+        class_1799 single = ItemHandlerHelper.copyStackWithSize(itemStack, 1);
+        Optional<FluidStack> contained = getFluidHandler(single)
+                .map(handler -> handler.drain(Integer.MAX_VALUE, FluidAction.SIMULATE));
+        return contained.filter(fluid -> !fluid.isEmpty());
     }
 
     /** <b>未实现</b>：要按方块位置取流体能力，且会真的改世界。 */
