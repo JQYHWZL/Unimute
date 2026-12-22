@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.HostCodes;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,11 +71,13 @@ class InterfaceInjectionSelfProofGapTest {
             throw new ClassNotFoundException(name);
         };
 
-        List<String> before = new ArrayList<>(HostBridge.gapLines());
+        // 只数条数，不碰元素类型：判据是「多记了一条缺口」，不是「缺口长什么样」
+        // （元素的形态由 HostBridge 那边的用例钉，这里再取一遍字段就是第二份判断）。
+        int before = dev.unimute.host.HostBridge.gaps().size();
         InterfaceInjection.selfProof(name -> true, absent);
-        List<String> after = HostBridge.gapLines();
+        int after = dev.unimute.host.HostBridge.gaps().size();
 
-        assertTrue(after.size() > before.size(),
+        assertTrue(after > before,
                 "只打一行日志不够：本次启动「放弃了什么」那一节要读得到这一条");
     }
 
