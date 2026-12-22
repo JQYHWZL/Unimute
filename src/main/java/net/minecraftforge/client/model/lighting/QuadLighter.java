@@ -22,8 +22,9 @@ import net.minecraft.class_777;
  * {@code IQuadTransformer} 的顶点属性布局——其中 {@code IQuadTransformer} 我们还没有，
  * 而唯一会调用这套的 {@code ForgeModelBlockRenderer} 也还没落地（语料 0 引用）。
  *
- * <p><b>所以这里的边界是</b>：构造器与 {@code reset()} 是真实的（模组会 {@code new FlatQuadLighter(colors)}），
- * 而 {@code setup}/{@code process} 一旦被调用就**留痕一次并抛** {@code CLIENT_LIGHTING_UNIMPLEMENTED}。
+ * <p><b>所以这里的边界是</b>：构造器、{@code reset()} 与 {@code calculateShade} 是真实的
+ * （模组会 {@code new FlatQuadLighter(colors)}，也会自己调那个静态亮度系数），而 {@code setup}/{@code process}
+ * 一旦被调用就**留痕一次并抛** {@code CLIENT_LIGHTING_UNIMPLEMENTED}。
  * 不写一份没核对过的光照数学：画错的亮度在游戏里表现为「有点暗」，而没有人能从那种现象反推出我们算错了。
  */
 public abstract class QuadLighter {
@@ -57,8 +58,21 @@ public abstract class QuadLighter {
 
     protected abstract int calculateLightmap(float[] position, byte[] normal);
 
+    /**
+     * 亮度系数：上游 Forge 47.4.28 {@code QuadLighter.java} 的同名静态方法，逐行照抄。
+     *
+     * <pre>
+     * float yFactor = constantAmbientLight ? 0.9F : ((3.0F + normalY) / 4.0F);
+     * return Math.min(normalX * normalX * 0.6F + normalY * normalY * yFactor + normalZ * normalZ * 0.8F, 1.0F);
+     * </pre>
+     *
+     * <p>这一条不需要 {@code IQuadTransformer}、也不需要渲染器：它是纯函数，模组自己算自定义 quad 的
+     * 亮度时会直接调它。同族其余成员（{@code setup}/{@code process}）仍抛缺口码——那两条要的是
+     * Forge 那套顶点布局与改写过 {@code ModelBlockRenderer} 的渲染路径，我们两样都还没有。
+     */
     public static float calculateShade(float normalX, float normalY, float normalZ, boolean constantAmbientLight) {
-        throw unimplemented("calculateShade");
+        float yFactor = constantAmbientLight ? 0.9F : ((3.0F + normalY) / 4.0F);
+        return Math.min(normalX * normalX * 0.6F + normalY * normalY * yFactor + normalZ * normalZ * 0.8F, 1.0F);
     }
 
     /** 该 lightmap 值（上游在基类里有一份实现，逐 quad 复用）。 */
