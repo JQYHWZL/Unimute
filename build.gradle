@@ -155,23 +155,6 @@ dependencies {
     // sha256=cac9f22f83a7aa33eebda73c16ff5261e3cb4911b6bafcf4c79ea486099d0c9a；版本取自 `D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json` 的 libraries 段原文。
     compileOnly files('libs/joml-1.10.5.jar')
 
-    // antlr4-runtime：`net.minecraftforge.accesstransformer.generated.AtParser*` 一族的父类型是
-    // `org.antlr.v4.runtime.Parser` / `Lexer` / `BaseErrorListener`，`libs/minecraft-1.20.1-intermediary.jar`
-    // 里没有这个包，而没有父类型就声明不出那 193 条垫片成员（垫片表面缺口表里归「类型解析不到」）。
-    // 版本**照 1.20.1 version json 原文取**（`org.antlr:antlr4-runtime:4.9.1`，见
-    // `D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json` 的 libraries 段），不按记忆写。
-    // 与 joml 同一处理：离线构建拿不到它的 POM，就把可核对来源的 jar 放进 libs。
-    // 来源：`D:/Minecraft/meta/libraries/org/antlr/antlr4-runtime/4.9.1/antlr4-runtime-4.9.1.jar`，
-    // sha256=a80502c3140ae7acfbb1f57847c8eb1c101461a969215ec38c3f1ebdff61ac29。
-    // compileOnly：运行期由 version json 的 libraries 提供，打进产物就是同一个 FQN 两份定义。
-    compileOnly files('libs/antlr4-runtime-4.9.1.jar')
-    // jopt-simple：`cpw.mods.modlauncher.ArgumentHandler#begin(joptsimple.OptionParser)` 与
-    // `ModLauncher` 的参数解析面签名里是 `joptsimple.*`，同样不在原版索引 jar 里。
-    // 版本照 1.20.1 version json 原文取（`net.sf.jopt-simple:jopt-simple:5.0.4`）。
-    // 来源：`D:/Minecraft/meta/libraries/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar`，
-    // sha256=df26cc58f235f477db07f753ba5a3ab243ebe5789d9f89ecf68dd62ea9a66c28。
-    compileOnly files('libs/jopt-simple-5.0.4.jar')
-
     // guava：`net.minecraftforge.client.gui.overlay.GuiOverlayManager#getOverlays()` 上游返回
     // `ImmutableList<NamedGuiOverlay>`，声明成 `List` 描述符就不一样——模组按上游签名调用是 NoSuchMethodError，
     // 看起来和「我们没实现」一模一样。`libs/minecraft-1.20.1-intermediary.jar` 里没有这个包。
