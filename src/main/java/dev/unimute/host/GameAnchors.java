@@ -143,10 +143,10 @@ public final class GameAnchors {
             "(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F");
 
     /** 名字 → 键；启动自证与用例都按这张表逐条走。 */
-    private static final Map<String, Key> DECLARED = declared();
+    private static final Map<String, Key> DECLARED = declaredMap();
 
     /** 事件内部名 → 声明名（表里 {@code event} 列用的就是事件内部名）。 */
-    private static final Map<String, String> DECLARED_EVENTS = declaredEvents();
+    private static final Map<String, String> DECLARED_EVENTS = declaredEventMap();
 
     // ------------------------------------------------------------------ 数据形态
 
@@ -492,7 +492,8 @@ public final class GameAnchors {
         return new IllegalStateException(code + ": 锚点 " + subject + " 在 " + version + " 上解析不到——" + detail);
     }
 
-    private static Map<String, Key> declared() {
+    /** 构建「名字 → 键」；对外只经 {@link #declared()} 读字段，不许两个入口各建一遍。 */
+    private static Map<String, Key> declaredMap() {
         Map<String, Key> table = new LinkedHashMap<>();
         table.put("key-press", KEY_PRESS);
         table.put("entity-join-level", ENTITY_JOIN_LEVEL);
@@ -513,7 +514,8 @@ public final class GameAnchors {
         return Map.copyOf(table);
     }
 
-    private static Map<String, String> declaredEvents() {
+    /** 构建「事件 → 名字」；对外只经 {@link #declaredEvents()} 读字段。 */
+    private static Map<String, String> declaredEventMap() {
         Map<String, String> table = new LinkedHashMap<>();
         table.put("net/minecraftforge/client/event/InputEvent$Key", "key-press");
         table.put("net/minecraftforge/event/entity/EntityJoinLevelEvent", "entity-join-level");

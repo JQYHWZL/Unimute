@@ -58,11 +58,19 @@ class LaunchArbitrationTest {
         Files.writeString(sodium, "sodium-bytes", StandardCharsets.UTF_8);
         Files.writeString(embeddium, "embeddium-bytes", StandardCharsets.UTF_8);
 
+        // 加一件**依赖 embeddium** 的制品：没有它，这一族就落在「没人被挡住」那一档（不拦启动），
+        // 这条用例要验的 ask→decide→auto-apply 整链就没有驱动源。加它而不是改断言，是因为
+        // 「有依赖者时照旧拦」本身就是判据的另一半。
+        Path xplat = modsRoot.resolve("architectury.jar");
+        Files.writeString(xplat, "a", StandardCharsets.UTF_8);
         List<ArbitrationArtifact> artifacts = List.of(
                 ArbitrationArtifact.ofFile("sodium.jar", DisabledMods.sha256Of(sodium), Optional.of(sodium),
                         List.of("sodium"), "0.5.13"),
                 ArbitrationArtifact.ofFile("embeddium.jar", DisabledMods.sha256Of(embeddium), Optional.of(embeddium),
-                        List.of("embeddium"), "0.3.31"));
+                        List.of("embeddium"), "0.3.31"),
+                new ArbitrationArtifact("architectury.jar", DisabledMods.sha256Of(xplat), false, Optional.of(xplat),
+                        List.of(new ArbitrationArtifact.Member("architectury", "9.2.14", List.of("embeddium"),
+                                List.of()))));
         LaunchArbitration.Inputs inputs = inputs(modsRoot);
 
         LaunchArbitration.Prepared first = LaunchArbitration.prepare(inputs, artifacts, List.of(), T1);
@@ -90,8 +98,10 @@ class LaunchArbitrationTest {
         LaunchArbitration.Applied applied = LaunchArbitration.decide(
                 inputs, finding, decision, "fp0", artifacts, T1);
 
-        assertEquals(1, applied.outcome().movedCount());
+        assertEquals(2, applied.outcome().movedCount(),
+                "选 sodium 之后 embeddium 与被它牵连的 architectury 一起走");
         assertFalse(Files.exists(embeddium), "选 sodium 之后 embeddium 必须被移出 mods 根");
+        assertFalse(Files.exists(xplat), "依赖它的那一件也必须一起走，否则留下会缺依赖");
         assertTrue(Files.isRegularFile(sodium), "留下的那一件不许动");
         assertTrue(Files.isRegularFile(inputs.choicesFile()), "选择必须落盘");
 
@@ -113,11 +123,19 @@ class LaunchArbitrationTest {
         Path embeddium = modsRoot.resolve("embeddium.jar");
         Files.writeString(sodium, "s", StandardCharsets.UTF_8);
         Files.writeString(embeddium, "e", StandardCharsets.UTF_8);
+        // 加一件**依赖 embeddium** 的制品：没有它，这一族就落在「没人被挡住」那一档（不拦启动），
+        // 这条用例要验的 ask→decide→auto-apply 整链就没有驱动源。加它而不是改断言，是因为
+        // 「有依赖者时照旧拦」本身就是判据的另一半。
+        Path xplat = modsRoot.resolve("architectury.jar");
+        Files.writeString(xplat, "a", StandardCharsets.UTF_8);
         List<ArbitrationArtifact> artifacts = List.of(
                 ArbitrationArtifact.ofFile("sodium.jar", DisabledMods.sha256Of(sodium), Optional.of(sodium),
                         List.of("sodium"), "0.5.13"),
                 ArbitrationArtifact.ofFile("embeddium.jar", DisabledMods.sha256Of(embeddium), Optional.of(embeddium),
-                        List.of("embeddium"), "0.3.31"));
+                        List.of("embeddium"), "0.3.31"),
+                new ArbitrationArtifact("architectury.jar", DisabledMods.sha256Of(xplat), false, Optional.of(xplat),
+                        List.of(new ArbitrationArtifact.Member("architectury", "9.2.14", List.of("embeddium"),
+                                List.of()))));
         LaunchArbitration.Inputs inputs = inputs(modsRoot);
 
         LaunchArbitration.Prepared first = LaunchArbitration.prepare(inputs, artifacts, List.of(), T1);

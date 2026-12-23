@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.jar.Manifest;
 
@@ -126,20 +127,31 @@ public class LaunchClassLoader extends URLClassLoader {
      * @throws IOException 源存在但读失败——这种情况必须抛，否则会把「我们读坏了」当成「类不存在」
      */
     public byte[] getClassBytes(String name) throws IOException {
+        return readClassBytes(name).orElse(null);
+    }
+
+    /**
+     * 「有没有这个类」与「读得出来吗」两件事分开：前者答 {@code Optional.empty()}（上游用 {@code null}
+     * 表示「源上没有这个类」，那是合法答案），后者直接抛 {@link IOException}（源在、但读坏了——这种
+     * 绝不能折成「类不存在」，否则我们读坏的账会记到模组头上）。
+     */
+    private Optional<byte[]> readClassBytes(String name) throws IOException {
         String resource = name.replace('.', '/') + ".class";
         try (InputStream stream = super.getResourceAsStream(resource)) {
-            if (stream == null) {
-                return null;
-            }
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[BUFFER_SIZE];
-            int read = stream.read(buffer);
-            while (read != -1) {
-                out.write(buffer, 0, read);
-                read = stream.read(buffer);
-            }
-            return out.toByteArray();
+            return stream == null ? Optional.empty() : Optional.of(readFully(stream));
         }
+    }
+
+    /** 把一条流读干；读失败抛 {@link IOException}（由调用方那一层区分「没有」与「读坏了」）。 */
+    private static byte[] readFully(InputStream stream) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[BUFFER_SIZE];
+        int read = stream.read(buffer);
+        while (read != -1) {
+            out.write(buffer, 0, read);
+            read = stream.read(buffer);
+        }
+        return out.toByteArray();
     }
 
     /** 上游 {@code getClassBytes(name, false)} 的等价物在 {@link #getClassBytes(String)}；这里是过链版本。 */

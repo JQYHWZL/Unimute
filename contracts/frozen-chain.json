@@ -4938,5 +4938,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java", "src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 3 项、移除 0 项：src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java 的 kind 期望来源改为 CapabilityGapCodes.all()（与生成器同源），src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java 四条期望由 mod_defect 改为 our_debt（覆盖相关的码凭码恒答我方债），src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java 改为双向闸门（Refusals.declaredCodes 必须有归因表条目，配额五条白名单），依据 CLS-016 与用户 2026-12-21 归因口径"
+  }, {
+    "seq" : 443,
+    "version" : "1.2.470",
+    "manifestSha256" : "4a98d3bded541581b14b118021da6bdb7798ac3e1c2a1c05183fa26634f64a6d",
+    "anchorSha256" : "8941ed7f56a81b6ea3e6ff9c7d1fff9c4b382a8228a4aec7a9238ffb6c9d6295",
+    "previousEntrySha256" : "285f81581aafd8c121811c4c4e162016b7b7c947dd5491722256250142201681",
+    "commit" : "c685f8b3d4f1609c49520376cd0309646a018513",
+    "parentCommit" : "833a686ecaf887bbe894344638c1a6ff9170bd34",
+    "added" : [ "src/test/resources/host/intermediary-literal-baseline.tsv" ],
+    "changed" : [ "build.gradle", "src/test/resources/host/intermediary-literal-baseline.tsv" ],
+    "removed" : [ ],
+    "reason" : "新增 1 项、变更 1 项、移除 0 项：新增 src/test/resources/host/intermediary-literal-baseline.tsv（事件锚点表落地后 host 包的中转名字面量基线，供 HostIntermediaryLiteralGateTest 比对），变更 build.gradle（joptsimple 以 compileOnly 进编译面，供 ITransformationService 的 OptionSpec 声明），依据 CLS-016 与码表登记面一致"
   } ]
 }

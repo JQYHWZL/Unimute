@@ -324,7 +324,9 @@ class ArbitratorTest {
                 List.of());
 
         List<String> lines = ArbitrationSummary.reportLines(result);
-        assertEquals("arbitration blocking=1 warning=0 findings=1", lines.get(0));
+        // 这一族（sodium/embeddium）在本用例里没有依赖者：结论仍是 FAMILY_EXCLUSIVE，但不再拦启动
+        // （`affectedCount()==0`）。断言跟着口径走，条数没变。
+        assertEquals("arbitration blocking=0 warning=1 findings=1", lines.get(0));
         assertTrue(lines.stream().anyMatch(line -> line.startsWith("  evidence member=sodium")),
                 "证据行要逐条给出：" + lines);
         assertTrue(lines.stream().anyMatch(line -> line.startsWith("observation ")),

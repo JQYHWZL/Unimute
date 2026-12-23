@@ -160,6 +160,22 @@ public final class HostEvents {
     @FunctionalInterface
     public interface ListenerResolver {
         Resolution resolve(String modId, String callbackClass, String callbackMethod);
+
+        /**
+         * 带事件对象的解析：同一个类里可以有多个同名回调，只有事件对象能回答「这一次调哪一个」。
+         *
+         * <p>真机形态：{@code architectury-9.2.14-forge} 的
+         * {@code dev/architectury/event/forge/EventHandlerImplCommon} 有 49 个
+         * {@code public static void event(...)}，每个形参是一种 Forge 事件类、每个都标 {@code @SubscribeEvent}。
+         * 只按名字 + 形参个数选，等于在这 49 个里取 JVM 返回的第一个：派发
+         * {@code server_lifecycle:server_starting} 时形参对不上，事件交不进去、监听器一次也收不到，
+         * 而账还记成模组的派发失败。
+         *
+         * <p>默认退回无事件的版本：不认这条的解析器（用例里的 lambda 桩）行为不变。
+         */
+        default Resolution resolve(String modId, String callbackClass, String callbackMethod, Object event) {
+            return resolve(modId, callbackClass, callbackMethod);
+        }
     }
 
     /** 一个可调用的监听器：收到事件对象后执行回调。 */
@@ -280,8 +296,10 @@ public final class HostEvents {
                 }
                 continue;
             }
+            // 事件对象一起交下去：同名多重重载的类（architectury 的 EventHandlerImplCommon 有 49 条 event(...)）
+            // 只有它能回答「调哪一个」。解析器不认这条就用默认实现，行为与改前一致。
             Resolution resolution = resolver.resolve(
-                    subscription.modId(), subscription.callbackClass(), subscription.callbackMethod());
+                    subscription.modId(), subscription.callbackClass(), subscription.callbackMethod(), event);
             if (resolution instanceof Resolution.Unresolved) {
                 unresolved.add(subscription);
                 continue;

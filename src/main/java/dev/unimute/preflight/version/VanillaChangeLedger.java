@@ -61,6 +61,21 @@ public final class VanillaChangeLedger {
     private final TierInputs.Input input;
     private final int deletedRows;
 
+    /** 空串的 sha256：空账本用它当指纹——它是真的、可复核的，不是编的占位符。 */
+    private static final String EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+    /**
+     * 「这次没有账本」——一个 0 行的账本，而不是 {@code null}。
+     *
+     * <p>用空对象替掉 null，是为了让判据里不出现「{@code if (ledger == null) return ...}」这种形状：
+     * 那种形状读起来像「没有账本就没事」，而这里的事实是「没有账本就查不到，落不可映射」。
+     */
+    public static VanillaChangeLedger empty() {
+        return new VanillaChangeLedger(Map.of(),
+                new TierInputs.Input("vanilla change ledger", TierInputs.Source.VANILLA_CHANGE_LEDGER,
+                        "（本次没有账本）", EMPTY_SHA256), 0);
+    }
+
     private VanillaChangeLedger(Map<String, Row> bySource, TierInputs.Input input, int deletedRows) {
         this.bySource = Map.copyOf(bySource);
         this.input = input;

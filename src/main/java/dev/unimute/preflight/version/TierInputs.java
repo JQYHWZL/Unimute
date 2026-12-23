@@ -131,13 +131,12 @@ public final class TierInputs {
     public static TierInputs of(SymbolTable source, SymbolTable target, VanillaChangeLedger ledger) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(target, "target");
+        VanillaChangeLedger effective = ledger == null ? VanillaChangeLedger.empty() : ledger;
         List<Input> declared = new ArrayList<>();
         declared.add(table("source symbol table", source));
         declared.add(table("target symbol table", target));
-        if (ledger != null) {
-            declared.add(ledger.input());
-        }
-        return from(declared, source, target, ledger);
+        declared.add(effective.input());
+        return from(declared, source, target, effective);
     }
 
     /**
@@ -153,14 +152,17 @@ public final class TierInputs {
             if (!input.source().permitted()) {
                 throw new Rejected(TierCodes.INPUT_NOT_WHITELISTED,
                         "四档判据收到白名单外的输入：" + input.describe()
-                                + "——语料引用面 / 通过率 / 从语料反推的阈值 / 我们自己的常量都不许当证据");
+                                + "——语料引用面 / 通过率 / 从语料反推的阈值 / 我们自己的常量都不许当证据；"
+                                + "本次声明的输入共 " + declared.size() + " 条：" + inventory(declared));
             }
         }
         if (source == null || target == null) {
             throw new Rejected(TierCodes.INPUT_INCOMPLETE,
                     "四档判据要两侧都有表：源表=" + (source == null ? "缺" : "有")
-                            + " 目标表=" + (target == null ? "缺" : "有") + "——缺一侧就谈不上跨版本，不许猜");
+                            + " 目标表=" + (target == null ? "缺" : "有") + "——缺一侧就谈不上跨版本，不许猜；"
+                            + "本次声明的输入共 " + declared.size() + " 条：" + inventory(declared));
         }
+        VanillaChangeLedger effective = ledger == null ? VanillaChangeLedger.empty() : ledger;
         List<Input> all = new ArrayList<>(declared);
         String sourceKey = source.identity().version() + "/" + source.identity().namespace();
         String targetKey = target.identity().version() + "/" + target.identity().namespace();
@@ -168,7 +170,7 @@ public final class TierInputs {
             throw new Rejected(TierCodes.INPUT_INCOMPLETE,
                     "源表与目标表是同一张（" + sourceKey + "）：同版本之间没有跨版本可言，四档不该产出任何结论");
         }
-        return new TierInputs(all, source, target, ledger);
+        return new TierInputs(all, source, target, effective);
     }
 
     /** 输入清单，一行一条：报表带着它走，读的人能复核「这次判据到底看了什么」。 */
@@ -188,9 +190,30 @@ public final class TierInputs {
         return target;
     }
 
-    /** 原版更改账；没有时为 {@code null}——T3 因此必然落 T4（no vanilla row），这是诚实的缺席。 */
+    /**
+     * 原版更改账；没有账本时是 {@link VanillaChangeLedger#empty()}（0 行），不是 {@code null}。
+     *
+     * <p>T3 因此在「没账本」时必然落不可映射（no vanilla row）——那是诚实的缺席，不是一个 null。
+     */
     public VanillaChangeLedger ledger() {
         return ledger;
+    }
+
+    /**
+     * 被拒时把**每一条声明过的输入**都印出来（带「允许 / 拒绝」）。
+     *
+     * <p>只印那一条越界的输入，对账时看不出「这次到底还带了什么」——而白名单这条规矩要防的正是
+     * 「混进来一条谁都没注意的语料统计」。整份清单是可复核的最小凭据。
+     */
+    private static String inventory(List<Input> declared) {
+        StringBuilder text = new StringBuilder();
+        for (Input input : declared) {
+            if (text.length() > 0) {
+                text.append("；");
+            }
+            text.append(input.source().permitted() ? "允许 " : "拒绝 ").append(input.describe());
+        }
+        return text.length() == 0 ? "（一条都没有）" : text.toString();
     }
 
     private static Input table(String what, SymbolTable table) {
