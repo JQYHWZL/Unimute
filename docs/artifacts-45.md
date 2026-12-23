@@ -117,14 +117,14 @@
 
 | 组 | 件数 | 结论 | 卡在哪 |
 | --- | --- | --- | --- |
-| `create-forge` | 2 | 两件都 `PASS` 但 gaps=17 / 113；整组因 `LOADER_DEFECT/MIXIN_REQUIRED_TARGET_UNRESOLVED` 判 `REFUSED` | 归因错（W6）+ MixinExtras（W2） |
+| `create-forge` | 2 | 两件都 `PASS` 但 gaps=17 / 113；整组因 `LOADER_DEFECT/MIXIN_REQUIRED_TARGET_UNRESOLVED` 判 `REFUSED` | 归因错（T-06）+ MixinExtras（T-02） |
 | `create-fabric` | 2 | 两件 `PASS`，gaps=189 / 3；整组 `REFUSED`（30 条结构性缺件） | 量法缺 fabric-api（本线程修，见下） |
-| `maid` | 3 | TLM gaps=3；真Power 缺 3 个必需依赖（语料里没有）；solmaid 无证据行 | W1 / W3；一条非我方 |
-| `render` | 4 | 四件 `PASS` 但 gaps=6 / 30 / 59 / 6；整组 `REFUSED code=UI_LAUNCH_CHOICE_UNAVAILABLE` | W1 / W2 / W4 / W11 |
+| `maid` | 3 | TLM gaps=3；真Power 缺 3 个必需依赖（语料里没有）；solmaid 无证据行 | T-01 / T-03；一条非我方 |
+| `render` | 4 | 四件 `PASS` 但 gaps=6 / 30 / 59 / 6；整组 `REFUSED code=UI_LAUNCH_CHOICE_UNAVAILABLE` | T-01 / T-02 / T-04 / T-11 |
 | `overall` | 34 | 整组 `REFUSED`：`patchouli`、`architectury`、`geckolib` 三对 Forge/Fabric 同 modId（`MOD_ID_DUPLICATE`） | 量法缺陷（同组不许放两条加载器线） |
 
 **没有一组走到「执行」这一步。** 产品当前的语义是：集合里只要有一件被拒，注入面整组不评估（`surface=skipped`）、
-入口点一条都不执行。所以「真通过」在今天不只是「有缺口」，而是**根本到不了装载完成点**——这条本身就是 W10。
+入口点一条都不执行。所以「真通过」在今天不只是「有缺口」，而是**根本到不了装载完成点**——这条本身就是 T-10。
 
 ## 量法缺陷（本线程自己造成的，不算产品结论）
 
@@ -140,12 +140,12 @@
 1. **`overall` 34 件与 `create-fabric` 2 件需要按加载器线（`--ns mojmap|intermediary`）重跑**：
    本轮这两组各自被「同一 modId 的两条加载器线」与「缺 fabric-api」污染，它们的 `gaps` 只能作下界。
 2. **执行面一次都没走到**：产品语义是「集合里有一件被拒就整组不评估注入面、不执行入口点」，
-   所以本轮没有任何一件产生 `executed` 行。它既是 W10，也是「真通过 = 0」的直接原因。
+   所以本轮没有任何一件产生 `executed` 行。它既是 T-10，也是「真通过 = 0」的直接原因。
 3. 2026-12-21 15:44 主导者令：本机不再起任何 Java（一次性统一构建前）。此后所有需要编译/运行才能确认的
    结论一律标「待统一构建验证」，不再自起进程。
 
 ## 与工单的关系
 
 逐件行里的「阻断码」按根因聚类成 **13 条**工单，见 [`docs/acceptance/work-orders-round1.md`](acceptance/work-orders-round1.md)
-（W1–W13，件数均按上面的实测表重写；W12 = mixin 配置 `parent`、W13 = 语言适配器）。全部给 UNIM-331；
+（T-01–T-13，件数均按上面的实测表重写；T-12 = mixin 配置 `parent`、T-13 = 语言适配器）。全部给 UNIM-331；
 「量法缺陷」四条留在本线程，下一轮先修量法再出数。
