@@ -470,9 +470,12 @@ class Context:
         if not ctors:
             return None
         ctors.sort(key=lambda m: (m.descriptor != "()V", m.descriptor))
-        # 只做「父类树里有 `()` 就叫 `super()`」这一条（直接把子类与父类对齐）；
-        # 树里没有同参数个数的构造器时**不**据此整类封杀——那样会一次丢掉 200+ 个类
-        # （实测 pruned=266），而那是手写父类缺上游构造器面的问题，不是生成器能判的。
+        if tree and not any(len(descriptor_params(m.descriptor)) in tree for m in ctors):
+            # 父类在树里的构造器面与上游对不上（手写父类只声明了别的参数个数）：
+            # 按**树里真有的**那个构造器写 `super(...)`，而不是照上游写一个落不下去的 6 参调用
+            # （G 的 B2：`UnicodeGlyphButton` super 6 参，手写父类 `ExtendedButton` 只有 1 参）。
+            arity = min(tree)
+            return [default_argument("Ljava/lang/Object;") for _ in range(arity)]
         return [default_argument(part) for part in descriptor_params(ctors[0].descriptor)]
 
     def _tree_ctor_arities(self, internal: str) -> set[int] | None:
@@ -519,9 +522,12 @@ class Context:
         if not ctors:
             return []
         ctors.sort(key=lambda m: (m.descriptor != "()V", m.descriptor))
-        # 只做「父类树里有 `()` 就叫 `super()`」这一条（直接把子类与父类对齐）；
-        # 树里没有同参数个数的构造器时**不**据此整类封杀——那样会一次丢掉 200+ 个类
-        # （实测 pruned=266），而那是手写父类缺上游构造器面的问题，不是生成器能判的。
+        if tree and not any(len(descriptor_params(m.descriptor)) in tree for m in ctors):
+            # 父类在树里的构造器面与上游对不上（手写父类只声明了别的参数个数）：
+            # 按**树里真有的**那个构造器写 `super(...)`，而不是照上游写一个落不下去的 6 参调用
+            # （G 的 B2：`UnicodeGlyphButton` super 6 参，手写父类 `ExtendedButton` 只有 1 参）。
+            arity = min(tree)
+            return [default_argument("Ljava/lang/Object;") for _ in range(arity)]
         return [default_argument(part) for part in descriptor_params(ctors[0].descriptor)]
 
     def _mc_model(self, internal: str) -> classfile.ClassModel | None:
