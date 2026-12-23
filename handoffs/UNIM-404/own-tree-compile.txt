@@ -1,0 +1,15 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileAtgenJava UP-TO-DATE
+> Task :processAtgenResources NO-SOURCE
+> Task :atgenClasses UP-TO-DATE
+
+> Task :verifyMapSnapshots
+OK: 映射表快照自证通过 — mojmap-intermediary-a577a487.tiny, mojmap-srg-780bea7c.tiny, official-mojmap-intermediary-d725f882.tiny, official-srg-1ad74819.tiny, srg-intermediary-a11f5271.tiny, yarn-intermediary-fe354e7a.tiny
+
+> Task :widenCompileView UP-TO-DATE
+> Task :compileJava UP-TO-DATE
+
+BUILD SUCCESSFUL in 15s
+4 actionable tasks: 1 executed, 3 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html

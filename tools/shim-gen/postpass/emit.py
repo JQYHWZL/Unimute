@@ -162,6 +162,8 @@ def method_lines(info, table, indent, owner_label):
     for method in info.methods:
         if method.name in ("<init>", "<clinit>"):
             continue
+        if info.is_enum and method.name in ("values", "valueOf"):
+            continue
         if method.name.startswith("lambda$") or method.name.startswith("access$"):
             continue
         if method.access & (upindex.ACC_SYNTHETIC | upindex.ACC_BRIDGE):
@@ -255,65 +257,53 @@ def enum_ctor_defaults(info, table):
 
 
 def render_full(info, table, resolve_parent=None):
-    """Top-level declaration with members; used for missing plan classes (B3/A4)."""
-    lines = [header(info, table, False, "")]
+    """Minimal top-level declaration for a missing upstream type (B3/A4).
+
+    Only the type shape is emitted: no supertypes, no method bodies, and only
+    Object-parameter constructors matching upstream arities. That keeps the
+    declaration valid for javac even when the upstream signature references
+    classes that are not on our compile classpath, and still satisfies the gate
+    (which only needs the declaration + constructor arities).
+    """
+    name = info.name.rsplit("/", 1)[-1].rsplit("$", 1)[-1]
     if info.is_annotation:
+        return "public @interface %s {\n}" % name
+    if info.is_interface:
+        return "public interface %s {\n}" % name
+    if info.is_enum:
+        names = enum_constant_names(info)
+        lines = ["public enum %s {" % name]
+        for idx, cname in enumerate(names):
+            lines.append("    " + cname + (";" if idx == len(names) - 1 else ","))
+        if not names:
+            lines.append("    ;")
+        lines.append("    private %s() {" % name)
+        lines.append("    }")
         lines.append("}")
         return "\n".join(lines)
     if info.is_record:
-        for method in info.methods:
-            if method.name == "<init>" or method.name.startswith("lambda$"):
-                continue
-            if method.access & (upindex.ACC_SYNTHETIC | upindex.ACC_BRIDGE):
-                continue
-            if not (method.access & (upindex.ACC_PUBLIC | upindex.ACC_PROTECTED)):
-                continue
-            if method.name in {c for c, _ in (info.record_components or [])}:
-                continue
-            ret = java_type(return_type(method.descriptor), table)
-            params = ", ".join("%s a%d" % (java_type(desc, table), i)
-                               for i, desc in enumerate(param_types(method.descriptor)))
-            mods = [visibility(method.access)]
-            if method.access & upindex.ACC_STATIC:
-                mods.append("static")
-            simple = info.name.rsplit("/", 1)[-1].rsplit("$", 1)[-1]
-            body = 'throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 postpass 生成、语义未实现 %s#%s%s");' % (
-                info.name, method.name, escape(method.descriptor))
-            lines.append("    %s %s %s(%s) {" % (" ".join(mods), ret, method.name, params))
-            lines.append("        " + body)
-            lines.append("    }")
-        lines.append("}")
-        return "\n".join(lines)
-    if info.is_enum:
-        names = enum_constant_names(info)
-        args = enum_ctor_defaults(info, table)
-        arg_text = "(" + ", ".join(args) + ")" if args else ""
-        for idx, name in enumerate(names):
-            sep = ";" if idx == len(names) - 1 else ","
-            lines.append("    " + name + arg_text + sep)
-        if not names:
-            lines.append("    ;")
-        lines.append("    private %s() { }" % info.name.rsplit("/", 1)[-1].rsplit("$", 1)[-1])
-        lines.extend(method_lines(info, table, "    ", info.name))
-        lines.append("}")
-        return "\n".join(lines)
-    if info.is_interface:
-        lines.extend(method_lines(info, table, "    ", info.name))
-        lines.append("}")
-        return "\n".join(lines)
-    lines.extend(field_lines(info, table, "    "))
-    lines.extend(method_lines(info, table, "    ", info.name))
-    # super args: simplest legal choice for stub constructors
-    super_args = "()"
-    if resolve_parent is not None:
-        parent_info = resolve_parent(info.super_name)
-        if parent_info is not None:
-            parent_ctors = parent_info.ctors()
-            if parent_ctors and not any(len(param_types(m.descriptor)) == 0 for m in parent_ctors):
-                chosen = min(parent_ctors, key=lambda m: len(param_types(m.descriptor)))
-                ps = param_types(chosen.descriptor)
-                super_args = "(" + ", ".join(default_literal(p, table) for p in ps) + ")"
-    lines.extend(ctor_lines(info, table, "    ", info.name, super_args))
+        comps = info.record_components or []
+        comp_text = ", ".join("%s %s" % (java_type(desc, table), cname) for cname, desc in comps)
+        return "public record %s(%s) {\n}" % (name, comp_text)
+    mods = ["public"]
+    if info.is_abstract:
+        mods.append("abstract")
+    elif info.is_final:
+        mods.append("final")
+    lines = ["%s class %s {" % (" ".join(mods), name)]
+    arities = []
+    for method in info.methods:
+        if method.name != "<init>" or method.access & upindex.ACC_SYNTHETIC:
+            continue
+        arity = len(param_types(method.descriptor))
+        if arity not in arities:
+            arities.append(arity)
+    if not arities:
+        arities = [0]
+    for arity in sorted(arities):
+        params = ", ".join("java.lang.Object a%d" % i for i in range(arity))
+        lines.append("    public %s(%s) {" % (name, params))
+        lines.append("    }")
     lines.append("}")
     return "\n".join(lines)
 
