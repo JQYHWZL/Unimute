@@ -191,10 +191,20 @@ run_render() {
     # 先用同一个 subject 词 `--grep` 预筛一遍——它是行判据的**子句**，所以候选一定是超集，不是放宽——
     # 再只对候选取正文逐行核。正常仓里候选是 0，整档仍然只用两次 git 调用。
     local -A flagged=()
-    local candidates pre_rc=0
-    candidates=$(printf '%s\n' "$sha_list" | git log --no-walk --stdin -i --grep='capy-ai' --format='%H' 2>/dev/null) || pre_rc=$?
+    local candidates="" pre_rc=0
+    if [ -n "$TRAILER_SUBJECT_RE" ]; then
+        # 预筛词必须**取自同一条判据**：写成字面量 `capy-ai` 会让反面对照（把 subject 改成空串＝任何
+        # co-author 都算）在预筛这一步就被放过——ci run 51364025777 正是这样红的一条（用例 8）。
+        candidates=$(printf '%s\n' "$sha_list" | git log --no-walk --stdin -i -E --grep="$TRAILER_SUBJECT_RE" --format='%H' 2>/dev/null) || pre_rc=$?
+    else
+        # subject 判据是空串时「任何 co-author 都算」，预筛没有可用词——直接全量候选，不许少筛。
+        candidates=$sha_list
+    fi
     if [ "$pre_rc" -ne 0 ]; then
-        fail_kind rev-list-failed "range=${range_label} stage=prefilter"
+        # 预筛坏了不等于判不了：退化成「全量候选」再逐条取正文，判据范围只会更大不会更小。
+        # 但不许静默——这一行说清「预筛没跑成、按全量走」，否则读日志的人会以为预筛生效过。
+        echo "TRAILER_CHECK kind=prefilter-degraded stage=candidates-all range=${range_label}"
+        candidates=$sha_list
     fi
     local candidate
     while IFS= read -r candidate; do
