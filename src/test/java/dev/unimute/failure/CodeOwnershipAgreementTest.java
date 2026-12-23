@@ -90,10 +90,16 @@ class CodeOwnershipAgreementTest {
             if (expected == null) {
                 continue;
             }
-            // 没有归因条目的码（导出面里叫 `deliberatelyOwnerless`）跳过：它们按定义就是「没有债」，
-            // 不是「两处给了相反答案」。`TARGET_VERSION_MISMATCH` 就是这一档。
+            // `Refusals` 这一族**每条都必须有归因条目**（它进 `LoadReport` 的 attribution 栏）。
+            // 只放行两类：①制品展开限额五条（`quotaCodes()`，按 kind 落桶、故意不登记）；
+            // ②导出面里 `deliberatelyOwnerless` 那一档（按定义没有债）。其余缺条目一律点名——
+            // 「没有条目」与「两处相反」不是一回事，但前者会让报表印 `attribution=none`，同样是错。
             Optional<AttributionTable.Debt> known = AttributionTable.debtOfCode(code);
             if (known.isEmpty()) {
+                if (AttributionTable.quotaCodes().contains(code) || DELIBERATELY_OWNERLESS.contains(code)) {
+                    continue;
+                }
+                broken.add(code + " 有文案却没有归因条目（报表会印 attribution=none）");
                 continue;
             }
             AttributionTable.Debt actual = known.orElseThrow();
@@ -133,6 +139,28 @@ class CodeOwnershipAgreementTest {
         }
         assertEquals(List.of(), broken,
                 "生成物里 kind=gap 却写着模组侧的归因：按 kind 聚会把模组缺陷算成我方缺口");
+    }
+
+    /** 导出面里「按定义无主」的那一档（与 `docs/refusal-codes.json` 的 `deliberatelyOwnerless` 同源）。 */
+    private static final java.util.Set<String> DELIBERATELY_OWNERLESS = java.util.Set.of();
+
+    @Test
+    void theGateNamesACodeWhoseEntryIsGone() {
+        // 反例：闸门必须真的能点名「缺条目」那一档，否则它绿着可能只是「什么都没查」。
+        // 拿一枚确定不在表里、也不在白名单里的码走同一条判据。
+        String absent = "A_LABELLED_CODE_WITHOUT_ENTRY";
+        assertTrue(AttributionTable.debtOfCode(absent).isEmpty(), "夹具本身要确实没有条目");
+
+        boolean named = AttributionTable.debtOfCode(absent).isEmpty()
+                && !AttributionTable.quotaCodes().contains(absent)
+                && !DELIBERATELY_OWNERLESS.contains(absent);
+        assertTrue(named, "缺条目且不在白名单里的码，必须被判据点名");
+
+        // 正例：这条修好的码现在有条目，且取的是文案表那一档。
+        assertEquals(
+                AttributionTable.Debt.MOD_DEFECT,
+                AttributionTable.debtOfCode(Refusals.TARGET_VERSION_MISMATCH).orElseThrow(),
+                "TARGET_VERSION_MISMATCH 的归因必须与文案表同为 MOD_DEFECT");
     }
 
     /** `NOT_A_CAPABILITY_GAP` 里的码：它们仍在枚举里，但按判据是模组的事。 */

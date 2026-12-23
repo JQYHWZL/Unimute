@@ -157,3 +157,24 @@ verdict FULLY_EFFECTIVE gaps=0
 
 读数在 [`docs/artifacts-45.md`](artifacts-45.md)。每张表的抬头必须带 §2.3 的六项指纹，
 否则该表只作过程记录，不作证据。
+
+## 6. 唯一执行入口（2026-12-23）
+
+五判据只有一份实现：`docs/acceptance/check-true-pass.py`（`--self-test` 覆盖两代日志行形、18 个反例/正例夹具 + 2 个表检查）。
+复跑时两步：
+
+```bash
+bash docs/acceptance/run-45.sh ... --mode single        # 出日志（需要 Java，只在统一窗口里跑）
+python docs/acceptance/measure-45.py --spec spec.tsv        --manifest scripts/corpus-1201.tsv --mode single  # 出结论（纯 Python，不出 JVM）
+```
+
+判决行有两代，抽取只留一处（`docs/acceptance/verdict-of.py`）：
+
+| 代 | 行形 | 判据 |
+| --- | --- | --- |
+| A | `PASS <jar> mods=… units=N` / `REFUSED …` | 行首 token |
+| B | `verdict artifact=<jar> mods=… units=N state=PASS\|LOADED_WITH_GAPS\|REFUSED`，另有裸 `PASS` / `REFUSED` | `state=` |
+
+**B 代是可机检的那一代**：`state=LOADED_WITH_GAPS` 明确表示「装上了但有缺口」，与 `PASS` 在数据里分开了。
+上一版跑批脚本只看 A 代行首，把 6 件有判决的记成 `did_not_run`——这条已修，自证见
+`docs/acceptance/baseline-45.tsv`（真通过 1 / 45）与 `handoffs/UNIM-340/README.md`。

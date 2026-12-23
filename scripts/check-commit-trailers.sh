@@ -36,6 +36,10 @@
 #   0/1 与日志里的 TRAILER_CHECK 判决一致；2 = 日志里没有可用判决（没跑起来）或判决自相矛盾。
 #   kind=log-unreadable | no-decision | decision-inconsistent
 #
+# 历史残留：`docs/legacy-trailers.md` 机器可读段里点名的提交，命中时印
+# `TRAILER_CHECK kind=legacy-trailer sha=…` 并计入摘要的 `legacy=N`，**不计入 trailers、不导致失败**；
+# 其余任何提交命中尾注仍然红（2026-12-23 主导者裁定：先不改写历史，见该文件开头的三条理由）。
+#
 # 判据只有一处（TRAILER_SUBJECT_RE）。反面对照用例把它改成空串——那等于「任何 co-author」，
 # 第 4 条（非 capy-ai 的 co-author 放行）必须因此变红，证明它不是一条恒真断言。
 set -uo pipefail
@@ -132,6 +136,32 @@ run_check() {
     exit 2
 }
 
+# ---- 历史残留尾注的允许清单 ----
+# 为什么要有一份清单：2026-12-23 主导者裁定「先不改写历史」——main 的历史里还留着 7 条
+# `Co-authored-by: capy-ai`（那次 filter-branch 没覆盖到），而改写历史每次都要重算冻结链边界。
+# 所以闸门对这 7 个 sha **精确匹配**时只点名、不判红（`kind=legacy-trailer`），其余任何提交照旧红。
+# 清单的唯一来源是 `docs/legacy-trailers.md` 的机器可读段（`<!-- legacy-trailers:begin -->` 到
+# `<!-- legacy-trailers:end -->` 之间，每行第一个 40 位 sha）——不许在这里再写一份字面量列表。
+# `TRAILER_LEGACY_FILE` 存在只为让用例能在临时仓里喂一份清单；默认值就是生产路径。
+declare -A LEGACY_TRAILERS=()
+load_legacy_trailers() {
+    local file=${TRAILER_LEGACY_FILE:-docs/legacy-trailers.md} line in_block=0 sha
+    if [ ! -f "$file" ]; then
+        # 不在场要说出来（临时仓夹具里正常），但不判红：清单缺席不等于「有尾注也放行」。
+        echo "LEGACY_TRAILERS absent=1 path=${file}"
+        return 0
+    fi
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+            *legacy-trailers:begin*) in_block=1; continue ;;
+            *legacy-trailers:end*) in_block=0; continue ;;
+        esac
+        [ "$in_block" = "1" ] || continue
+        sha=$(printf '%s\n' "$line" | grep -oE '^[0-9a-f]{40}' || true)
+        [ -n "$sha" ] && LEGACY_TRAILERS[$sha]=1
+    done < "$file"
+}
+
 # ---- git 面：只读 git 对象 ----
 run_render() {
     if [ "$#" -ne 2 ]; then
@@ -191,17 +221,28 @@ run_render() {
     # 先用同一个 subject 词 `--grep` 预筛一遍——它是行判据的**子句**，所以候选一定是超集，不是放宽——
     # 再只对候选取正文逐行核。正常仓里候选是 0，整档仍然只用两次 git 调用。
     local -A flagged=()
-    local candidates pre_rc=0
-    candidates=$(printf '%s\n' "$sha_list" | git log --no-walk --stdin -i --grep='capy-ai' --format='%H' 2>/dev/null) || pre_rc=$?
+    local candidates="" pre_rc=0
+    if [ -n "$TRAILER_SUBJECT_RE" ]; then
+        # 预筛词必须**取自同一条判据**：写成字面量 `capy-ai` 会让反面对照（把 subject 改成空串＝任何
+        # co-author 都算）在预筛这一步就被放过——ci run 51364025777 正是这样红的一条（用例 8）。
+        candidates=$(printf '%s\n' "$sha_list" | git log --no-walk --stdin -i -E --grep="$TRAILER_SUBJECT_RE" --format='%H' 2>/dev/null) || pre_rc=$?
+    else
+        # subject 判据是空串时「任何 co-author 都算」，预筛没有可用词——直接全量候选，不许少筛。
+        candidates=$sha_list
+    fi
     if [ "$pre_rc" -ne 0 ]; then
-        fail_kind rev-list-failed "range=${range_label} stage=prefilter"
+        # 预筛坏了不等于判不了：退化成「全量候选」再逐条取正文，判据范围只会更大不会更小。
+        # 但不许静默——这一行说清「预筛没跑成、按全量走」，否则读日志的人会以为预筛生效过。
+        echo "TRAILER_CHECK kind=prefilter-degraded stage=candidates-all range=${range_label}"
+        candidates=$sha_list
     fi
     local candidate
     while IFS= read -r candidate; do
         [ -n "$candidate" ] && flagged[$candidate]=1
     done <<< "$candidates"
 
-    local commits=0 trailers=0 sha msg tline rc
+    load_legacy_trailers
+    local commits=0 trailers=0 legacy=0 sha msg tline rc
     while IFS= read -r sha; do
         [ -n "$sha" ] || continue
         commits=$((commits + 1))
@@ -215,16 +256,22 @@ run_render() {
         fi
         while IFS= read -r tline; do
             [ -n "$tline" ] || continue
+            if [ -n "${LEGACY_TRAILERS[$sha]:-}" ]; then
+                # 历史残留：点名看见，但不计入 failures（清单与理由见 docs/legacy-trailers.md）。
+                legacy=$((legacy + 1))
+                printf 'TRAILER_CHECK kind=legacy-trailer sha=%s line=%s\n' "$sha" "$tline"
+                continue
+            fi
             trailers=$((trailers + 1))
             printf 'TRAILER sha=%s line=%s\n' "$sha" "$tline"
         done < <(printf '%s\n' "$msg" | grep -Ei "${TRAILER_KEY_RE}.*${TRAILER_SUBJECT_RE}" || true)
     done <<< "$sha_list"
 
     if [ "$trailers" -eq 0 ]; then
-        echo "TRAILER_CHECK range=${range_label} commits=${commits} trailers=0 result=OK"
+        echo "TRAILER_CHECK range=${range_label} commits=${commits} trailers=0 legacy=${legacy} result=OK"
         exit 0
     fi
-    echo "TRAILER_CHECK range=${range_label} commits=${commits} trailers=${trailers} result=FAIL"
+    echo "TRAILER_CHECK range=${range_label} commits=${commits} trailers=${trailers} legacy=${legacy} result=FAIL"
     exit 1
 }
 

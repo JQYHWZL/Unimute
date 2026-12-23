@@ -90,4 +90,67 @@ public class TransformerAuditTrail {
         }
         return className;
     }
+
+    /**
+     * 上游公开成员：取某个类的 element 级 activity 列表。
+     *
+     * <p>upstream: cpw.mods.modlauncher.TransformerAuditTrail#getActivityFor(Ljava/lang/String;)Ljava/util/List;
+     *
+     * <p>未实现：抛（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）——本类只存"一行一句"的 reason 文本，
+     * 没有 element 级 activity 对象；返回空表会被读成"这个类没有任何变换"。
+     */
+    public java.util.List<cpw.mods.modlauncher.api.ITransformerActivity> getActivityFor(String className) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 本成员语义未实现 cpw.mods.modlauncher.TransformerAuditTrail#getActivityFor(Ljava/lang/String;)Ljava/util/List;");
+    }
+
+    /**
+     * 上游公开成员：登记"某服务的某个变换器改了这个类"。
+     *
+     * <p>upstream: cpw.mods.modlauncher.TransformerAuditTrail#addTransformerAuditTrail(Ljava/lang/String;Lcpw/mods/modlauncher/api/ITransformationService;Lcpw/mods/modlauncher/api/ITransformer;)V
+     *
+     * <p>未实现：抛（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要落这一条得先有 element 级 activity 的形状。
+     */
+    public void addTransformerAuditTrail(String className,
+            cpw.mods.modlauncher.api.ITransformationService service,
+            cpw.mods.modlauncher.api.ITransformer<?> transformer) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 本成员语义未实现 cpw.mods.modlauncher.TransformerAuditTrail#addTransformerAuditTrail(Ljava/lang/String;Lcpw/mods/modlauncher/api/ITransformationService;Lcpw/mods/modlauncher/api/ITransformer;)V");
+    }
+
+    /**
+     * 上游 {@code TransformerAuditTrail$TransformerActivity}：element 级的一条审计活动。
+     *
+     * <p>upstream: cpw.mods.modlauncher.TransformerAuditTrail$TransformerActivity
+     * （{@code (ITransformerActivity$Type, String...)} → {@code getContext()}/{@code getType()}/{@code getActivityString()}）
+     *
+     * <p>已实现：无。
+     * 未实现：构造器与三个访问器 —— 抛 {@code UnsupportedOperationException}
+     * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。本类的 reason 文本记账是真的，但 element 级对象没有承载。
+     */
+    static final class TransformerActivity implements cpw.mods.modlauncher.api.ITransformerActivity {
+
+        TransformerActivity(cpw.mods.modlauncher.api.ITransformerActivity.Type type, String... context) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.modlauncher.TransformerAuditTrail.TransformerActivity#<init>(Lcpw/mods/modlauncher/api/ITransformerActivity$Type;[Ljava/lang/String;)V");
+        }
+
+        @Override
+        public String[] getContext() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.modlauncher.TransformerAuditTrail.TransformerActivity#getContext()[Ljava/lang/String;");
+        }
+
+        @Override
+        public cpw.mods.modlauncher.api.ITransformerActivity.Type getType() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.modlauncher.TransformerAuditTrail.TransformerActivity#getType()Lcpw/mods/modlauncher/api/ITransformerActivity$Type;");
+        }
+
+        @Override
+        public String getActivityString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.modlauncher.TransformerAuditTrail.TransformerActivity#getActivityString()Ljava/lang/String;");
+        }
+    }
 }

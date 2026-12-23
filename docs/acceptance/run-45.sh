@@ -12,6 +12,7 @@ set -uo pipefail
 REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}
 DIST=""; LIBRARIES=""; HOST=""; MAPPINGS=""; VERSION_JSON=""; CORPUS=""; OUT=""; CLOSURE=""
 MODE=single; GROUP=all; ONLY=""; JARS_ARG=""; NS_FILTER=""; LIMIT=300; HEAP=3g
+VERDICT_ONLY=""; VERDICT_ERR=""; VERDICT_RC=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --dist) DIST=$2; shift 2;;
@@ -29,9 +30,21 @@ while [ $# -gt 0 ]; do
     --ns) NS_FILTER=$2; shift 2;;
     --timeout) LIMIT=$2; shift 2;;
     --heap) HEAP=$2; shift 2;;
+    --verdict-only) VERDICT_ONLY=$2; shift 2;;   # 只对一份已有日志抽判决（不跑 java），用于自证
+    --verdict-stderr) VERDICT_ERR=$2; shift 2;;
+    --verdict-exit) VERDICT_RC=$2; shift 2;;
     *) echo "usage error: $1" >&2; exit 2;;
   esac
 done
+# 自证入口：只对一份已有日志抽判决，**不起任何 java**。函数体从本文件里取（唯一实现，不复制一份）。
+if [ -n "$VERDICT_ONLY" ]; then
+  eval "$(sed -n '/^verdict_of() {/,/^}$/p' "$0")"
+  [ -n "$VERDICT_ERR" ] || VERDICT_ERR=/dev/null
+  printf 'verdict=%s
+' "$(verdict_of "$VERDICT_ONLY" "$VERDICT_ERR" "$VERDICT_RC")"
+  exit 0
+fi
+
 for v in DIST LIBRARIES HOST MAPPINGS VERSION_JSON CORPUS OUT; do
   [ -n "${!v}" ] || { echo "missing required option" >&2; exit 2; }
 done
@@ -140,16 +153,29 @@ group_ns() { # $1 dir
 # 制品名与首三帧）是打给 stderr 的，只看 stdout 会把 rc=3 的一件读成「没跑起来」——实测在
 # architectury-9.2.14-fabric 上就是这样：rc=3、stderr 有 INTERNAL_DEFECT、runs.tsv 却写 did_not_run。
 # 「没跑起来」（什么都没发生）与「崩了」（有异常首帧）必须分开：前者不进任何统计，后者是一条崩溃。
+# 判决抽取只留**一处实现**：`verdict-of.py`（同时认 A 代 `PASS <jar> …` 与 B 代
+# `verdict artifact=<jar> … state=PASS|LOADED_WITH_GAPS`）。上一版只看 `^PASS ` / `^REFUSED` 两个行首，
+# 而 B 代打的是裸 `PASS` 与 `verdict artifact=… state=…`，于是 6 件明明有判决却落进 did_not_run
+# （2026-12-23 实测：2 件 state=PASS、4 件 state=LOADED_WITH_GAPS）。两份实现迟早分叉，所以这里只转调。
 verdict_of() {
-  local out=$1 err=$2 rc=$3
+  local out=$1 err=$2 rc=$3 v script
   if [ "$rc" = 3 ] \
       || grep -aqE 'Exception in thread "main"' "$out" "$err" \
       || grep -aq '加载器自身崩溃' "$err"; then
     printf 'crashed'; return
   fi
-  if grep -aqE '^PASS ' "$out"; then printf 'pass'; return; fi
-  if grep -aqE '^REFUSED|^refusal |UNIMUTE_LAUNCH_REFUSED code=|^gap ' "$out"; then printf 'refused'; return; fi
-  printf 'none'
+  # python 是原生程序：`/c/…` 它打不开（症状是 run 直接没有输出，看起来像「没判决行」）。
+  script="$REPO/docs/acceptance/verdict-of.py"
+  command -v cygpath >/dev/null 2>&1 && script=$(cygpath -m "$script")
+  v=$(python "$script" "$out" 2>/dev/null | sed -n 's/^verdict=\([A-Z_]*\).*/\1/p')
+  case "$v" in
+    PASS) printf 'pass' ;;
+    LOADED_WITH_GAPS) printf 'gaps' ;;
+    REFUSED) printf 'refused' ;;
+    "")
+      if grep -aqE '^REFUSED|^refusal |UNIMUTE_LAUNCH_REFUSED code=|^gap ' "$out"; then printf 'refused'; else printf 'none'; fi ;;
+    *) printf 'refused' ;;
+  esac
 }
 
 run_set() { # $1 label, $2 stage dir, $3 ns
