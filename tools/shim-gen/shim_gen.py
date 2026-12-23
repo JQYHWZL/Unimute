@@ -381,6 +381,8 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                         if outer != current.owner and outer != owner:
                             continue
                         nested_model = context.index.models[ref]
+                        if classify.anonymous_or_synthetic(nested_model):
+                            continue
                         if nested_model.is_enum and not context.enum_constants(nested_model):
                             continue
                         if context.super_arguments(nested_model) is None:
@@ -417,6 +419,11 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                 if nested in existing_children:
                     continue
                 nested_model = context.index.models[nested]
+                if classify.anonymous_or_synthetic(nested_model):
+                    continue
+                if (nested_model.super_name
+                        and context.translate(nested_model.super_name) == "java/lang/Record"):
+                    continue
                 if nested_model.is_enum and not context.enum_constants(nested_model):
                     continue
                 if context.super_arguments(nested_model) is None:
@@ -426,6 +433,11 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                                            jar_label=context.index.jar_of.get(nested, ""))
                 if nested_model.is_enum:
                     child.fields = context.enum_constants(nested_model)
+                elif not nested_model.is_interface and not nested_model.is_abstract:
+                    # 壳也要把父类型要求的 abstract 面补齐：`TypeVar implements Comparable` 缺
+                    # `compareTo(Object)` 就是「不是抽象的，并且未覆盖…」（实测 ClassSignature$TypeVar）。
+                    for name, descriptor in context._required_abstract(nested_model):
+                        child.members.append(classify.Emission(name, descriptor, 1, False, "inherited"))
                 plan.children.append(child)
                 changed = True
         # 剔完成员还要再查一次「父类型要求的 abstract 面」：凑不齐就整类退出（否则半个类编不过）。
@@ -704,8 +716,54 @@ def erase_param(text: str) -> str:
     return erase_type(value) + ("[]" if variadic else "")
 
 
-def split_erased(params: str) -> tuple:
-    return tuple(erase_param(item) for item in split_params(params))
+def split_erased(params: str, bounds: dict | None = None) -> tuple:
+    """形参表 → 擦除后的类型名元组。`bounds` 是方法类型变量到其绑定擦除名的映射
+    （`<T extends Event>` ⇒ `{'T': 'Event'}`；无界 ⇒ `Object`）。泛型方法的擦除用**绑定**而不是 Object，
+    不然后面 `fire(Event)` 与 `<T extends Event> T fire(T)` 判不出「相同疑符」。"""
+    out = []
+    for item in split_params(params):
+        if bounds:
+            raw = re.sub(r"@\w+(\([^)]*\))?", " ", item)
+            raw = re.sub(r"final", " ", raw).strip()
+            words = re.findall(r"[A-Za-z_$][\w$]*", raw)
+            if words and len(words) >= 2 and words[-1][0].islower() and words[-1] not in ERASED:
+                words = words[:-1]
+            head = words[0] if words else ""
+            if head in bounds:
+                out.append(bounds[head])
+                continue
+        out.append(erase_param(item))
+    return tuple(out)
+
+
+def type_var_bounds(segment: str) -> dict:
+    """从方法声明**开头**那段 `<...>` 取出类型变量 → 绑定擦除名。
+
+    只认开头的（修饰符之后）：`List<String> reload(String …)` 里的 `<String>` 是返回类型的泛型实参，
+    不是类型变量声明；把它当类型变量会把 `String` 映射成 `Object`（实测 `reload(String,ClassNode)`
+    被判成 `reload(Object,ClassNode)` → 与生成的 `reload(String,ClassNode)` 判成两条）。
+    """
+    head = segment.strip()
+    for modifier in ("public", "protected", "private", "static", "final", "abstract", "default",
+                     "synchronized", "native", "strictfp"):
+        while head.startswith(modifier + " "):
+            head = head[len(modifier) + 1:].strip()
+    if not head.startswith("<"):
+        return {}
+    end = head.find(">")
+    if end < 0:
+        return {}
+    segment = head[:end + 1]
+    start = 0
+    out: dict = {}
+    for part in split_params(segment[start + 1:end]):
+        words = part.replace("extends", " ").replace("super", " ").split()
+        if not words:
+            continue
+        name_ = words[0]
+        bound = erase_type(" ".join(words[1:])) if len(words) > 1 else "Object"
+        out[name_] = bound
+    return out
 
 
 @functools.lru_cache(maxsize=512)
@@ -754,7 +812,7 @@ def java_signatures(text: str, simple: str) -> dict:
         if not tail.startswith(("{", ";")):
             continue
         try:
-            signature = split_erased(params)
+            signature = split_erased(params, type_var_bounds(segment + " " + tail))
         except Exception:
             continue
         name = match.group(1)
