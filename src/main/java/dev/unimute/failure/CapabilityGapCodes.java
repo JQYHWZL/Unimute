@@ -924,6 +924,7 @@ public final class CapabilityGapCodes {
             Code.REGISTRY_VALUE_CLASS_UNSUPPORTED.code(),
             Code.REGISTRY_SLOT_UNSUPPORTED.code(),
             Code.REGISTRY_UNMAPPED.code(),
+            Code.REGISTRY_LATE_REGISTRATION.code(),
             Code.EVENT_UNMAPPED.code(),
             Code.CLIENT_UNMAPPED.code(),
             Code.MOD_CLASS_UNRESOLVED.code(),

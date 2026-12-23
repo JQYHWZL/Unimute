@@ -4950,5 +4950,17 @@
     "changed" : [ "build.gradle", "src/test/resources/host/intermediary-literal-baseline.tsv" ],
     "removed" : [ ],
     "reason" : "新增 1 项、变更 1 项、移除 0 项：新增 src/test/resources/host/intermediary-literal-baseline.tsv（事件锚点表落地后 host 包的中转名字面量基线，供 HostIntermediaryLiteralGateTest 比对），变更 build.gradle（joptsimple 以 compileOnly 进编译面，供 ITransformationService 的 OptionSpec 声明），依据 CLS-016 与码表登记面一致"
+  }, {
+    "seq" : 444,
+    "version" : "1.2.471",
+    "manifestSha256" : "b295cb4eeb3b706ce36bcbb8ecd42f3e2919b9648e5105d09ac911d57f98da62",
+    "anchorSha256" : "54ecb29f398026fc79e8a1368535082111c60def89ddcd12d1ef6cf08f349929",
+    "previousEntrySha256" : "0159372440335b4f81173b1d40a8b1a31a916edf4d1d6bb065ff4440e4b1d7f1",
+    "commit" : "12c3c03e59e696a57609ed1cbe2a48c5a8fbf39e",
+    "parentCommit" : "e849bc064bf6d7657e93057a3d72e12e8f471943",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json", "docs/refusal-codes.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 2 项、移除 0 项：contracts/test-ratchet.json 并入 dev/unimute/merge 包（88 包 / 1167 文件 / 4606 用例），docs/refusal-codes.json 随新增拒绝码 REGISTRY_LATE_REGISTRATION 重出（由 freezeCodegen 写出，非手改），依据 CLS-006（晚注册属我方缺口）与 CLS-016（登记面与产物一致）"
   } ]
 }

@@ -1,0 +1,295 @@
+check	defect	fired	unverified	coord	detail
+G01	A1	1	0	src/main/java/org/spongepowered/asm/mixin/gen/AccessorInfo.java:20	org.spongepowered.asm.mixin.gen.AccessorInfo.AccessorType 是上游嵌套枚举，树里没有声明
+G02	A2	42	0	src/main/java/net/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry.java:20	net/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry$DynamicPathNodeTypeProvider 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry.java:14	net/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry$StaticPathNodeTypeProvider 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/fabricmc/fabric/impl/tag/client/ClientTagsImpl.java:11	net/fabricmc/fabric/impl/tag/client/ClientTagsLoader$LoadedTag 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree.java:16	net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$MethodMapping 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory.java:11	net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory$INormalizer 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/MetaInfFixer.java:10	net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$ResourceRemapper 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:11	net/minecraftforge/accesstransformer/generated/AtParser$ArgumentContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:14	net/minecraftforge/accesstransformer/generated/AtParser$Class_nameContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:17	net/minecraftforge/accesstransformer/generated/AtParser$Class_valueContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:20	net/minecraftforge/accesstransformer/generated/AtParser$EntryContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:26	net/minecraftforge/accesstransformer/generated/AtParser$Field_nameContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:29	net/minecraftforge/accesstransformer/generated/AtParser$FileContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:32	net/minecraftforge/accesstransformer/generated/AtParser$Func_nameContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:35	net/minecraftforge/accesstransformer/generated/AtParser$FunctionContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:38	net/minecraftforge/accesstransformer/generated/AtParser$KeywordContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:41	net/minecraftforge/accesstransformer/generated/AtParser$LineContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:44	net/minecraftforge/accesstransformer/generated/AtParser$Line_valueContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:47	net/minecraftforge/accesstransformer/generated/AtParser$Return_valueContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:50	net/minecraftforge/accesstransformer/generated/AtParser$Wildcard_fieldContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/accesstransformer/generated/AtParserBaseListener.java:53	net/minecraftforge/accesstransformer/generated/AtParser$Wildcard_methodContext 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/client/ClientForgeMod.java:11	net/minecraftforge/client/event/ModelEvent$RegisterGeometryLoaders 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/client/model/renderable/BakedModelRenderable.java:20	net/minecraftforge/client/model/renderable/BakedModelRenderable$Context 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/common/world/ModifiableBiomeInfo.java:11	net/minecraftforge/common/world/ModifiableBiomeInfo$BiomeInfo 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/common/world/ModifiableStructureInfo.java:11	net/minecraftforge/common/world/ModifiableStructureInfo$StructureInfo 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/common/ForgeInternalHandler.java:32	net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/common/ForgeInternalHandler.java:17	net/minecraftforge/event/level/ChunkEvent$Unload 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/fml/VersionChecker.java:11	net/minecraftforge/fml/VersionChecker$CheckResult 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/fml/loading/targets/CommonClientLaunchHandler.java:14	net/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/fml/loading/moddiscovery/AbstractModProvider.java:13	net/minecraftforge/forgespi/locating/IModLocator$ModFileOrException 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/net/minecraftforge/client/gui/ModMismatchDisconnectedScreen.java:11	net/minecraftforge/network/ConnectionData$ModMismatchData 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/apache/logging/log4j/core/async/RingBufferLogEvent.java:11	org/apache/logging/log4j/core/async/RingBufferLogEvent$Factory 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/apache/logging/log4j/core/filter/BurstFilter.java:20	org/apache/logging/log4j/core/filter/AbstractFilter$AbstractFilterBuilder 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/apache/logging/log4j/core/appender/AbstractAppender.java:53	org/apache/logging/log4j/core/filter/AbstractFilterable$Builder 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/apache/logging/log4j/core/layout/JsonLayout.java:42	org/apache/logging/log4j/core/layout/AbstractJacksonLayout$Builder 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/apache/logging/log4j/core/tools/picocli/CommandLine.java:419	org/apache/logging/log4j/core/tools/picocli/CommandLine$Option 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/apache/logging/log4j/core/tools/picocli/CommandLine.java:438	org/apache/logging/log4j/core/tools/picocli/CommandLine$Parameters 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/spongepowered/asm/service/mojang/MixinServiceLaunchWrapper.java:11	org/spongepowered/asm/launch/GlobalProperties$Keys 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/spongepowered/asm/mixin/transformer/MixinPreProcessorInterface.java:11	org/spongepowered/asm/mixin/transformer/ClassInfo$Method 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/spongepowered/asm/mixin/transformer/MixinCoprocessor.java:10	org/spongepowered/asm/mixin/transformer/MixinConfig$IListener 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/spongepowered/asm/mixin/transformer/MixinPreProcessorAccessor.java:11	org/spongepowered/asm/mixin/transformer/MixinInfo$MixinClassNode 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/spongepowered/asm/mixin/transformer/MethodMapper.java:14	org/spongepowered/asm/mixin/transformer/MixinInfo$MixinMethodNode 被引用，但树里既没有嵌套声明也没有壳
+G02	A2	42	0	src/main/java/org/spongepowered/asm/util/ClassSignature.java:63	org/spongepowered/asm/util/ClassSignature$SignatureParser$TokenElement 被引用，但树里既没有嵌套声明也没有壳
+G04	A4	10	0	src/main/java/cpw/mods/jarhandling/JarMetadata.java:21	cpw/mods/jarhandling/impl/SimpleJarMetadata 是上游 record，树里没有声明
+G04	A4	10	0	src/main/java/net/fabricmc/fabric/api/transfer/v1/storage/StorageUtil.java:14	net/fabricmc/fabric/api/transfer/v1/storage/base/ResourceAmount 是上游 record，树里没有声明
+G04	A4	10	0	src/main/java/net/fabricmc/fabric/impl/tag/client/ClientTagsImpl.java:11	net/fabricmc/fabric/impl/tag/client/ClientTagsLoader$LoadedTag 是上游 record，树里没有声明
+G04	A4	10	0	src/main/java/net/minecraftforge/client/model/renderable/BakedModelRenderable.java:20	net/minecraftforge/client/model/renderable/BakedModelRenderable$Context 是上游 record，树里没有声明
+G04	A4	10	0	src/main/java/net/minecraftforge/common/world/ModifiableBiomeInfo.java:11	net/minecraftforge/common/world/ModifiableBiomeInfo$BiomeInfo 是上游 record，树里没有声明
+G04	A4	10	0	src/main/java/net/minecraftforge/common/world/ModifiableStructureInfo.java:11	net/minecraftforge/common/world/ModifiableStructureInfo$StructureInfo 是上游 record，树里没有声明
+G04	A4	10	0	src/main/java/net/minecraftforge/fml/VersionChecker.java:11	net/minecraftforge/fml/VersionChecker$CheckResult 是上游 record，树里没有声明
+G04	A4	10	0	src/main/java/net/minecraftforge/fml/loading/targets/CommonClientLaunchHandler.java:14	net/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths 是上游 record，树里没有声明
+G04	A4	10	0	src/main/java/net/minecraftforge/fml/loading/moddiscovery/AbstractModProvider.java:13	net/minecraftforge/forgespi/locating/IModLocator$ModFileOrException 是上游 record，树里没有声明
+G04	A4	10	0	src/main/java/net/minecraftforge/client/gui/ModMismatchDisconnectedScreen.java:11	net/minecraftforge/network/ConnectionData$ModMismatchData 是上游 record，树里没有声明
+G06	A6	1	0	src/main/java/net/fabricmc/loader/FabricLoader.java:45 #getEntrypoints	getEntrypoints 无方法体也没 abstract（javac 会拒）
+G08	B2	99	150	src/main/java/net/fabricmc/fabric/impl/transfer/item/PlayerInventoryStorageImpl.java:24	super(1 参) 在父类 net.fabricmc.fabric.impl.transfer.item.InventoryStorageImpl 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBClauseCardConstrDataStructure.java:10	AbstractPBClauseCardConstrDataStructure 生成物里没写构造器，而上游有 [3] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/AccessorAnnotationVisitor.java:29	super(3 参) 在父类 org.objectweb.asm.AnnotationVisitor 上没有对应构造器（有 [1, 2]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/InvokerAnnotationVisitor.java:29	super(3 参) 在父类 org.objectweb.asm.AnnotationVisitor 上没有对应构造器（有 [1, 2]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/OverwriteAnnotationVisitor.java:29	super(3 参) 在父类 org.objectweb.asm.AnnotationVisitor 上没有对应构造器（有 [1, 2]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ShadowAnnotationVisitor.java:29	super(3 参) 在父类 org.objectweb.asm.AnnotationVisitor 上没有对应构造器（有 [1, 2]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/AccessorAnnotationVisitor.java:23	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/InvokerAnnotationVisitor.java:23	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor.java:23	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtAnnotationVisitor.java:39	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor.java:26	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/InjectAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyArgAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyArgsAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyConstantAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyExpressionValueAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyReceiverAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyReturnValueAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyVariableAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/RedirectAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapOperationAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapWithConditionAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapWithConditionV2AnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/net/fabricmc/loader/impl/metadata/SimplePerson.java:10	SimplePerson 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/net/minecraftforge/event/entity/living/LivingEvent.java:15	LivingEvent 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/net/minecraftforge/registries/NamespacedDefaultedWrapper.java:18	super(3 参) 在父类 net.minecraftforge.registries.NamespacedWrapper 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/AbstractFileAppender.java:77	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/AbstractOutputStreamAppender.java:66	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/AsyncAppender.java:86	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/ConsoleAppender.java:33	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/ConsoleAppender.java:54	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/ConsoleAppender.java:75	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/FileAppender.java:69	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/HttpAppender.java:74	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/OutputStreamAppender.java:32	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/RollingFileAppender.java:87	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/RollingRandomAccessFileAppender.java:50	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/ScriptAppenderSelector.java:50	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/SmtpAppender.java:83	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/SocketAppender.java:117	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/SocketAppender.java:126	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/SyslogAppender.java:91	super(0 参) 在父类 org.apache.logging.log4j.core.appender.SocketAppender 上没有对应构造器（有 [7, 8]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/WriterAppender.java:32	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractWriterAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/db/AbstractDatabaseAppender.java:44	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/db/AbstractDatabaseManager.java:66	super(1 参) 在父类 org.apache.logging.log4j.core.appender.AbstractManager 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/db/AbstractDatabaseManager.java:70	super(1 参) 在父类 org.apache.logging.log4j.core.appender.AbstractManager 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/db/jdbc/DriverManagerConnectionSource.java:23	super(0 参) 在父类 org.apache.logging.log4j.core.appender.db.jdbc.AbstractDriverManagerConnectionSource 上没有对应构造器（有 [6]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/db/jdbc/JdbcAppender.java:44	super(0 参) 在父类 org.apache.logging.log4j.core.appender.db.AbstractDatabaseAppender 上没有对应构造器（有 [4, 5, 6]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/db/jdbc/JdbcDatabaseManager.java:86	super(0 参) 在父类 org.apache.logging.log4j.core.appender.db.AbstractDatabaseManager 上没有对应构造器（有 [2, 3, 4]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/mom/kafka/KafkaAppender.java:53	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/nosql/NoSqlAppender.java:32	super(0 参) 在父类 org.apache.logging.log4j.core.appender.db.AbstractDatabaseAppender 上没有对应构造器（有 [4, 5, 6]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/rolling/DefaultRolloverStrategy.java:99	super(0 参) 在父类 org.apache.logging.log4j.core.appender.rolling.AbstractRolloverStrategy 上没有对应构造器（有 [1]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/rolling/DirectWriteRolloverStrategy.java:87	super(0 参) 在父类 org.apache.logging.log4j.core.appender.rolling.AbstractRolloverStrategy 上没有对应构造器（有 [1]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/rolling/RollingFileManager.java:90	super(0 参) 在父类 org.apache.logging.log4j.core.appender.FileManager 上没有对应构造器（有 [8, 10, 13]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/rolling/RollingFileManager.java:111	super(1 参) 在父类 org.apache.logging.log4j.core.appender.FileManager 上没有对应构造器（有 [8, 10, 13]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/rolling/RollingFileManager.java:126	super(1 参) 在父类 org.apache.logging.log4j.core.appender.FileManager 上没有对应构造器（有 [8, 10, 13]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/rolling/RollingRandomAccessFileManager.java:58	super(1 参) 在父类 org.apache.logging.log4j.core.appender.rolling.RollingFileManager 上没有对应构造器（有 [12, 14, 17]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/rolling/action/PosixViewAttributeAction.java:62	super(0 参) 在父类 org.apache.logging.log4j.core.appender.rolling.action.AbstractPathAction 上没有对应构造器（有 [5]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/appender/routing/RoutingAppender.java:84	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/LoggerContext.java:34	LoggerContext 生成物里没写构造器，而上游有 [1, 2, 3] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/layout/AbstractStringLayout.java:84	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractLayout 上没有对应构造器（有 [2, 3]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/layout/JsonLayout.java:65	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractJacksonLayout 上没有对应构造器（有 [8, 9, 11]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/layout/Rfc5424Layout.java:116	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractStringLayout 上没有对应构造器（有 [1, 3, 4]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/layout/SerializedLayout.java:38	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractLayout 上没有对应构造器（有 [2, 3]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/layout/SyslogLayout.java:45	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractStringLayout 上没有对应构造器（有 [1, 3, 4]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/layout/XmlLayout.java:44	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractJacksonLayout 上没有对应构造器（有 [8, 9, 11]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/layout/YamlLayout.java:44	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractJacksonLayout 上没有对应构造器（有 [8, 9, 11]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/net/MailManager.java:70	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractManager 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/net/SmtpManager.java:66	super(0 参) 在父类 org.apache.logging.log4j.core.net.MailManager 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/net/TcpSocketManager.java:47	super(0 参) 在父类 org.apache.logging.log4j.core.net.AbstractSocketManager 上没有对应构造器（有 [8]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/net/TcpSocketManager.java:56	super(0 参) 在父类 org.apache.logging.log4j.core.net.AbstractSocketManager 上没有对应构造器（有 [8]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:27	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:37	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:47	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:57	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:67	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:77	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:87	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:97	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/spongepowered/asm/mixin/injection/invoke/util/InsnFinder.java:49	super(2 参) 在父类 org.objectweb.asm.tree.analysis.Analyzer 上没有对应构造器（有 [1]）
+G08	B2	99	150	src/main/java/org/spongepowered/asm/mixin/transformer/MixinApplicatorStandard.java:10	MixinApplicatorStandard 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/org/spongepowered/asm/mixin/transformer/MixinPreProcessorAccessor.java:12	super(2 参) 在父类 org.spongepowered.asm.mixin.transformer.MixinPreProcessorInterface 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/org/spongepowered/asm/mixin/transformer/MixinPreProcessorStandard.java:10	MixinPreProcessorStandard 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/org/spongepowered/asm/util/perf/Profiler.java:134	Section 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/org/spongepowered/asm/util/perf/Profiler.java:91	super(2 参) 在父类 org.spongepowered.asm.util.perf.Profiler.DisabledSection 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/org/spongepowered/asm/util/perf/Profiler.java:134	Section 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/org/spongepowered/asm/util/perf/Profiler.java:211	super(3 参) 在父类 org.spongepowered.asm.util.perf.Profiler.LiveSection 上没有对应构造器（有 [0]）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandler.java:10	AnnotatedMixinElementHandler 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerAccessor.java:41	super(4 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerAccessor.java:53	super(4 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandler.java:10	AnnotatedMixinElementHandler 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerInjector.java:32	super(4 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerInjector.java:41	super(4 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerInjector.java:50	super(6 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandler.java:10	AnnotatedMixinElementHandler 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandler.java:10	AnnotatedMixinElementHandler 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	150	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerShadow.java:15	没有显式 super(...)，父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler.AnnotatedElement 又没有无参构造器（有 [2]）
+G08	B2	99	150	org/apache/logging/log4j/core/appender/rolling/action/SortingVisitor	父类是 java/nio/file/SimpleFileVisitor，计划里可生成，但树里被跳过（这就是「判据过窄」那一档）
+G08	B2	99	150	org/apache/logging/slf4j/SLF4JLoggingException	父类是 java/lang/RuntimeException，计划里可生成，但树里被跳过（这就是「判据过窄」那一档）
+G09	B3	86	0	src/main/java/org/apache/logging/log4j/core/tools/picocli/CommandLine.java:483	org/apache/logging/log4j/core/tools/picocli/CommandLine$Help$MinimalOptionRenderer$Option 上游没有这个类型（凭空生成）
+G09	B3	86	0	src/main/java/org/apache/logging/log4j/core/tools/picocli/CommandLine.java:490	org/apache/logging/log4j/core/tools/picocli/CommandLine$Help$MinimalParameterRenderer$Parameters 上游没有这个类型（凭空生成）
+G09	B3	86	0	cpw/mods/jarhandling/impl/SimpleJarMetadata	cpw/mods/jarhandling/impl/SimpleJarMetadata 与 cpw/mods/jarhandling/JarMetadata 互相引用（两者都在计划里），但 cpw/mods/jarhandling/impl/SimpleJarMetadata 没生成——单遍排序把它判死了
+G09	B3	86	0	cpw/mods/modlauncher/TransformingClassLoader	cpw/mods/modlauncher/TransformingClassLoader 与 cpw/mods/modlauncher/LaunchPluginHandler 互相引用（两者都在计划里），但 cpw/mods/modlauncher/TransformingClassLoader 没生成——单遍排序把它判死了
+G09	B3	86	0	cpw/mods/modlauncher/TransformStore	cpw/mods/modlauncher/TransformStore 与 cpw/mods/modlauncher/TransformationServiceDecorator 互相引用（两者都在计划里），但 cpw/mods/modlauncher/TransformStore 没生成——单遍排序把它判死了
+G09	B3	86	0	cpw/mods/modlauncher/ClassTransformer	cpw/mods/modlauncher/ClassTransformer 与 cpw/mods/modlauncher/TransformerClassWriter 互相引用（两者都在计划里），但 cpw/mods/modlauncher/ClassTransformer 没生成——单遍排序把它判死了
+G09	B3	86	0	cpw/mods/modlauncher/api/TransformerVoteResult	cpw/mods/modlauncher/api/TransformerVoteResult 与 cpw/mods/modlauncher/api/ITransformer 互相引用（两者都在计划里），但 cpw/mods/modlauncher/api/TransformerVoteResult 没生成——单遍排序把它判死了
+G09	B3	86	0	cpw/mods/niofs/union/UnionPath	cpw/mods/niofs/union/UnionPath 与 cpw/mods/niofs/union/UnionFileSystem 互相引用（两者都在计划里），但 cpw/mods/niofs/union/UnionPath 没生成——单遍排序把它判死了
+G09	B3	86	0	net/minecraftforge/client/model/ForgeFaceData	net/minecraftforge/client/model/ForgeFaceData 与 net/minecraftforge/client/model/geometry/UnbakedGeometryHelper 互相引用（两者都在计划里），但 net/minecraftforge/client/model/ForgeFaceData 没生成——单遍排序把它判死了
+G09	B3	86	0	net/minecraftforge/client/model/obj/ObjMaterialLibrary	net/minecraftforge/client/model/obj/ObjMaterialLibrary 与 net/minecraftforge/client/model/obj/ObjLoader 互相引用（两者都在计划里），但 net/minecraftforge/client/model/obj/ObjMaterialLibrary 没生成——单遍排序把它判死了
+G09	B3	86	0	net/minecraftforge/fml/ModLoadingPhase	net/minecraftforge/fml/ModLoadingPhase 与 net/minecraftforge/fml/IModLoadingState 互相引用（两者都在计划里），但 net/minecraftforge/fml/ModLoadingPhase 没生成——单遍排序把它判死了
+G09	B3	86	0	net/minecraftforge/fml/ThreadSelector	net/minecraftforge/fml/ThreadSelector 与 net/minecraftforge/fml/IModStateTransition 互相引用（两者都在计划里），但 net/minecraftforge/fml/ThreadSelector 没生成——单遍排序把它判死了
+G09	B3	86	0	com/electronwill/nightconfig/core/CommentedConfig	com/electronwill/nightconfig/core/CommentedConfig 与 net/minecraftforge/fml/config/IConfigSpec 互相引用（两者都在计划里），但 com/electronwill/nightconfig/core/CommentedConfig 没生成——单遍排序把它判死了
+G09	B3	86	0	com/electronwill/nightconfig/core/CommentedConfig	com/electronwill/nightconfig/core/CommentedConfig 与 net/minecraftforge/fml/config/ModConfig 互相引用（两者都在计划里），但 com/electronwill/nightconfig/core/CommentedConfig 没生成——单遍排序把它判死了
+G09	B3	86	0	net/minecraftforge/fml/loading/moddiscovery/ModDiscoverer	net/minecraftforge/fml/loading/moddiscovery/ModDiscoverer 与 net/minecraftforge/fml/loading/FMLLoader 互相引用（两者都在计划里），但 net/minecraftforge/fml/loading/moddiscovery/ModDiscoverer 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/pattern/HighlightConverter	org/apache/logging/log4j/core/pattern/HighlightConverter 与 net/minecraftforge/fml/loading/log4j/ForgeHighlight 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/pattern/HighlightConverter 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/time/MutableInstant	org/apache/logging/log4j/core/time/MutableInstant 与 org/apache/logging/log4j/core/AbstractLogEvent 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/time/MutableInstant 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/net/Protocol	org/apache/logging/log4j/core/net/Protocol 与 org/apache/logging/log4j/core/appender/SocketAppender 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/net/Protocol 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/net/Facility	org/apache/logging/log4j/core/net/Facility 与 org/apache/logging/log4j/core/appender/SyslogAppender 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/net/Facility 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/appender/rolling/FileExtension	org/apache/logging/log4j/core/appender/rolling/FileExtension 与 org/apache/logging/log4j/core/appender/rolling/PatternProcessor 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/appender/rolling/FileExtension 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/appender/rolling/RolloverFrequency	org/apache/logging/log4j/core/appender/rolling/RolloverFrequency 与 org/apache/logging/log4j/core/appender/rolling/PatternProcessor 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/appender/rolling/RolloverFrequency 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/appender/rolling/FileExtension	org/apache/logging/log4j/core/appender/rolling/FileExtension 与 org/apache/logging/log4j/core/appender/rolling/RollingFileManager 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/appender/rolling/FileExtension 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/appender/rolling/action/Duration	org/apache/logging/log4j/core/appender/rolling/action/Duration 与 org/apache/logging/log4j/core/appender/rolling/action/IfLastModified 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/appender/rolling/action/Duration 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/jmx/RingBufferAdmin	org/apache/logging/log4j/core/jmx/RingBufferAdmin 与 org/apache/logging/log4j/core/async/AsyncLoggerConfig 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/jmx/RingBufferAdmin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/EventRoute	org/apache/logging/log4j/core/async/EventRoute 与 org/apache/logging/log4j/core/async/AsyncLoggerConfigDelegate 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/EventRoute 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/jmx/RingBufferAdmin	org/apache/logging/log4j/core/jmx/RingBufferAdmin 与 org/apache/logging/log4j/core/async/AsyncLoggerConfigDelegate 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/jmx/RingBufferAdmin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/jmx/RingBufferAdmin	org/apache/logging/log4j/core/jmx/RingBufferAdmin 与 org/apache/logging/log4j/core/async/AsyncLoggerContext 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/jmx/RingBufferAdmin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/AsyncLogger	org/apache/logging/log4j/core/async/AsyncLogger 与 org/apache/logging/log4j/core/async/AsyncLoggerDisruptor 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/AsyncLogger 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/EventRoute	org/apache/logging/log4j/core/async/EventRoute 与 org/apache/logging/log4j/core/async/AsyncLoggerDisruptor 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/EventRoute 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/RingBufferLogEventTranslator	org/apache/logging/log4j/core/async/RingBufferLogEventTranslator 与 org/apache/logging/log4j/core/async/AsyncLoggerDisruptor 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/RingBufferLogEventTranslator 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/jmx/RingBufferAdmin	org/apache/logging/log4j/core/jmx/RingBufferAdmin 与 org/apache/logging/log4j/core/async/AsyncLoggerDisruptor 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/jmx/RingBufferAdmin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/AsyncQueueFullPolicy	org/apache/logging/log4j/core/async/AsyncQueueFullPolicy 与 org/apache/logging/log4j/core/async/AsyncQueueFullPolicyFactory 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/AsyncQueueFullPolicy 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory	org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory 与 org/apache/logging/log4j/core/async/AsyncWaitStrategyFactoryConfig 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/AsyncQueueFullPolicy	org/apache/logging/log4j/core/async/AsyncQueueFullPolicy 与 org/apache/logging/log4j/core/async/DiscardingAsyncQueueFullPolicy 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/AsyncQueueFullPolicy 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/EventRoute	org/apache/logging/log4j/core/async/EventRoute 与 org/apache/logging/log4j/core/async/DiscardingAsyncQueueFullPolicy 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/EventRoute 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory	org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory 与 org/apache/logging/log4j/core/async/DisruptorUtil 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/AsyncLogger	org/apache/logging/log4j/core/async/AsyncLogger 与 org/apache/logging/log4j/core/async/RingBufferLogEvent 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/AsyncLogger 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory	org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory 与 org/apache/logging/log4j/core/config/AbstractConfiguration 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory	org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory 与 org/apache/logging/log4j/core/config/Configuration 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/config/CronScheduledFuture	org/apache/logging/log4j/core/config/CronScheduledFuture 与 org/apache/logging/log4j/core/config/ConfigurationScheduler 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/config/CronScheduledFuture 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/config/builder/impl/DefaultConfigurationBuilder	org/apache/logging/log4j/core/config/builder/impl/DefaultConfigurationBuilder 与 org/apache/logging/log4j/core/config/builder/impl/DefaultComponentAndConfigurationBuilder 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/config/builder/impl/DefaultConfigurationBuilder 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/config/builder/impl/DefaultConfigurationBuilder	org/apache/logging/log4j/core/config/builder/impl/DefaultConfigurationBuilder 与 org/apache/logging/log4j/core/config/builder/impl/DefaultScriptFileComponentBuilder 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/config/builder/impl/DefaultConfigurationBuilder 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/config/plugins/validation/constraints/NotBlank	org/apache/logging/log4j/core/config/plugins/validation/constraints/NotBlank 与 org/apache/logging/log4j/core/config/plugins/validation/validators/NotBlankValidator 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/config/plugins/validation/constraints/NotBlank 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/config/plugins/validation/constraints/Required	org/apache/logging/log4j/core/config/plugins/validation/constraints/Required 与 org/apache/logging/log4j/core/config/plugins/validation/validators/RequiredValidator 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/config/plugins/validation/constraints/Required 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/config/plugins/validation/constraints/ValidHost	org/apache/logging/log4j/core/config/plugins/validation/constraints/ValidHost 与 org/apache/logging/log4j/core/config/plugins/validation/validators/ValidHostValidator 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/config/plugins/validation/constraints/ValidHost 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/config/plugins/validation/constraints/ValidPort	org/apache/logging/log4j/core/config/plugins/validation/constraints/ValidPort 与 org/apache/logging/log4j/core/config/plugins/validation/validators/ValidPortValidator 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/config/plugins/validation/constraints/ValidPort 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/time/MutableInstant	org/apache/logging/log4j/core/time/MutableInstant 与 org/apache/logging/log4j/core/impl/Log4jLogEvent 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/time/MutableInstant 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/net/Facility	org/apache/logging/log4j/core/net/Facility 与 org/apache/logging/log4j/core/layout/Rfc5424Layout 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/net/Facility 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/net/Facility	org/apache/logging/log4j/core/net/Facility 与 org/apache/logging/log4j/core/layout/SyslogLayout 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/net/Facility 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/layout/AbstractJacksonLayout	org/apache/logging/log4j/core/layout/AbstractJacksonLayout 与 org/apache/logging/log4j/core/layout/YamlLayout 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/layout/AbstractJacksonLayout 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/net/Facility	org/apache/logging/log4j/core/net/Facility 与 org/apache/logging/log4j/core/net/Priority 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/net/Facility 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/net/Severity	org/apache/logging/log4j/core/net/Severity 与 org/apache/logging/log4j/core/net/Priority 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/net/Severity 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/net/Rfc1349TrafficClass	org/apache/logging/log4j/core/net/Rfc1349TrafficClass 与 org/apache/logging/log4j/core/net/SocketOptions 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/net/Rfc1349TrafficClass 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/time/MutableInstant	org/apache/logging/log4j/core/time/MutableInstant 与 org/apache/logging/log4j/core/time/PreciseClock 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/time/MutableInstant 没生成——单遍排序把它判死了
+G09	B3	86	0	org/apache/logging/log4j/core/time/MutableInstant	org/apache/logging/log4j/core/time/MutableInstant 与 org/apache/logging/log4j/core/time/internal/FixedPreciseClock 互相引用（两者都在计划里），但 org/apache/logging/log4j/core/time/MutableInstant 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/ClassInfo 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinConfig	org/spongepowered/asm/mixin/transformer/MixinConfig 与 org/spongepowered/asm/mixin/transformer/Config 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinConfig 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/InterfaceInfo 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/MethodMapper 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/MixinCoprocessor 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/MixinCoprocessorAccessor 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/MixinCoprocessorPassthrough 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/MixinCoprocessorSyntheticInner 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/MixinPreProcessorAccessor 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/MixinPreProcessorInterface 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/MixinPreProcessorStandard 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/MixinTargetContext 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinConfig	org/spongepowered/asm/mixin/transformer/MixinConfig 与 org/spongepowered/asm/mixin/transformer/PluginHandle 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinConfig 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/mixin/transformer/MixinInfo	org/spongepowered/asm/mixin/transformer/MixinInfo 与 org/spongepowered/asm/mixin/transformer/PluginHandle 互相引用（两者都在计划里），但 org/spongepowered/asm/mixin/transformer/MixinInfo 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/asm/util/PrettyPrinter	org/spongepowered/asm/util/PrettyPrinter 与 org/spongepowered/asm/util/perf/Profiler 互相引用（两者都在计划里），但 org/spongepowered/asm/util/PrettyPrinter 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/AnnotatedMixin	org/spongepowered/tools/obfuscation/AnnotatedMixin 与 org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandler 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/AnnotatedMixin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/AnnotatedMixin	org/spongepowered/tools/obfuscation/AnnotatedMixin 与 org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerAccessor 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/AnnotatedMixin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/AnnotatedMixin	org/spongepowered/tools/obfuscation/AnnotatedMixin 与 org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerInjector 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/AnnotatedMixin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/AnnotatedMixin	org/spongepowered/tools/obfuscation/AnnotatedMixin 与 org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerOverwrite 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/AnnotatedMixin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/mirror/MethodHandle	org/spongepowered/tools/obfuscation/mirror/MethodHandle 与 org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerOverwrite 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/mirror/MethodHandle 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/AnnotatedMixin	org/spongepowered/tools/obfuscation/AnnotatedMixin 与 org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerShadow 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/AnnotatedMixin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/AnnotatedMixin	org/spongepowered/tools/obfuscation/AnnotatedMixin 与 org/spongepowered/tools/obfuscation/TargetMap 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/AnnotatedMixin 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/mirror/TypeReference	org/spongepowered/tools/obfuscation/mirror/TypeReference 与 org/spongepowered/tools/obfuscation/TargetMap 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/mirror/TypeReference 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/SuppressedBy	org/spongepowered/tools/obfuscation/SuppressedBy 与 org/spongepowered/tools/obfuscation/interfaces/IMessagerSuppressible 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/SuppressedBy 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/mirror/FieldHandle	org/spongepowered/tools/obfuscation/mirror/FieldHandle 与 org/spongepowered/tools/obfuscation/mirror/TypeHandle 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/mirror/FieldHandle 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/mirror/MethodHandle	org/spongepowered/tools/obfuscation/mirror/MethodHandle 与 org/spongepowered/tools/obfuscation/mirror/TypeHandle 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/mirror/MethodHandle 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/mirror/TypeReference	org/spongepowered/tools/obfuscation/mirror/TypeReference 与 org/spongepowered/tools/obfuscation/mirror/TypeHandle 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/mirror/TypeReference 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/mirror/FieldHandle	org/spongepowered/tools/obfuscation/mirror/FieldHandle 与 org/spongepowered/tools/obfuscation/mirror/TypeHandleASM 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/mirror/FieldHandle 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/mirror/MethodHandle	org/spongepowered/tools/obfuscation/mirror/MethodHandle 与 org/spongepowered/tools/obfuscation/mirror/TypeHandleASM 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/mirror/MethodHandle 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/mirror/FieldHandle	org/spongepowered/tools/obfuscation/mirror/FieldHandle 与 org/spongepowered/tools/obfuscation/mirror/TypeHandleSimulated 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/mirror/FieldHandle 没生成——单遍排序把它判死了
+G09	B3	86	0	org/spongepowered/tools/obfuscation/mirror/MethodHandle	org/spongepowered/tools/obfuscation/mirror/MethodHandle 与 org/spongepowered/tools/obfuscation/mirror/TypeHandleSimulated 互相引用（两者都在计划里），但 org/spongepowered/tools/obfuscation/mirror/MethodHandle 没生成——单遍排序把它判死了
+G12	B6	4	0	cpw/mods	计划可生成 289 条，树里有 231 条（79%）
+G12	B6	4	0	net/minecraftforge	计划可生成 2953 条，树里有 1715 条（58%）
+G12	B6	4	0	org/apache	计划可生成 5016 条，树里有 3965 条（79%）
+G12	B6	4	0	org/spongepowered	计划可生成 1489 条，树里有 1007 条（67%）
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/biome/modification/MinecraftServerMixin.java:11	成员名形如 SRG：field_24372
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/blockview/client/ChunkRendererRegionMixin.java:11	成员名形如 SRG：field_4490
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/client/keybinding/GameOptionsMixin.java:11	成员名形如 SRG：field_1839
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/client/model/loading/ModelLoaderMixin.java:11	成员名形如 SRG：field_5374
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/event/interaction/ServerPlayerInteractionManagerMixin.java:11	成员名形如 SRG：field_14007
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/event/interaction/ServerPlayerInteractionManagerMixin.java:12	成员名形如 SRG：field_14008
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/event/interaction/client/MinecraftClientMixin.java:11	成员名形如 SRG：field_1690
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/event/interaction/client/MinecraftClientMixin.java:12	成员名形如 SRG：field_1761
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/item/ArmorItemMixin.java:11	成员名形如 SRG：field_21976
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/networking/ServerPlayNetworkHandlerMixin.java:11	成员名形如 SRG：field_14127
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/object/builder/client/TexturedRenderLayersMixin.java:11	成员名形如 SRG：field_21708
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/registry/sync/client/ItemModelsMixin.java:11	成员名形如 SRG：field_4129
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/resource/loader/client/GameOptionsMixin.java:11	成员名形如 SRG：field_1887
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/screen/ScreenMixin.java:11	成员名形如 SRG：field_22786
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/screen/ScreenMixin.java:12	成员名形如 SRG：field_33815
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/screen/ScreenMixin.java:13	成员名形如 SRG：field_33816
+G14	C2	33	0	src/main/java/net/fabricmc/fabric/mixin/transfer/AbstractFurnaceBlockEntityMixin.java:11	成员名形如 SRG：field_11984
+G14	C2	33	0	src/main/java/net/minecraftforge/client/ClientCommandSourceStack.java:140	成员名形如 SRG：m_288197_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/ClientCommandSourceStack.java:143	成员名形如 SRG：m_5894_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/ClientCommandSourceStack.java:146	成员名形如 SRG：m_5982_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/ClientCommandSourceStack.java:149	成员名形如 SRG：m_5983_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/ClientCommandSourceStack.java:152	成员名形如 SRG：m_6553_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/ClientCommandSourceStack.java:155	成员名形如 SRG：m_6860_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/ClientCommandSourceStack.java:158	成员名形如 SRG：m_81372_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/ClientCommandSourceStack.java:161	成员名形如 SRG：m_81377_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/model/IDynamicBakedModel.java:57	成员名形如 SRG：m_213637_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/textures/UnitTextureAtlasSprite.java:65	成员名形如 SRG：m_118367_
+G14	C2	33	0	src/main/java/net/minecraftforge/client/textures/UnitTextureAtlasSprite.java:68	成员名形如 SRG：m_118393_
+G14	C2	33	0	src/main/java/net/minecraftforge/event/BuildCreativeModeTabContentsEvent.java:108	成员名形如 SRG：m_246267_
+G14	C2	33	0	src/main/java/net/minecraftforge/network/IContainerFactory.java:28	成员名形如 SRG：m_39994_
+G14	C2	33	0	src/main/java/net/minecraftforge/resource/PathPackResources.java:77	成员名形如 SRG：m_214146_
+G14	C2	33	0	src/main/java/net/minecraftforge/resource/PathPackResources.java:80	成员名形如 SRG：m_5698_
+G14	C2	33	0	src/main/java/net/minecraftforge/resource/PathPackResources.java:83	成员名形如 SRG：m_8031_
+G15	C3	7	0	src/main/java/net/fabricmc/fabric/api/client/keybinding/FabricKeyBinding.java:30	super(0 参)：原版父类 net/minecraft/class_304 的构造器形参是 [3, 4]
+G15	C3	7	0	src/main/java/net/fabricmc/fabric/api/datagen/v1/FabricDataGenerator.java:44	super(4 参)：原版父类 net/minecraft/class_2403 的构造器形参是 [3]
+G15	C3	7	0	src/main/java/net/fabricmc/fabric/api/datagen/v1/provider/FabricTagProvider.java:87	super(1 参)：原版父类 net/minecraft/class_2474 的构造器形参是 [3, 4]
+G15	C3	7	0	src/main/java/net/minecraftforge/client/gui/ModListScreen.java:44	super(5 参)：原版父类 net/minecraft/class_437 的构造器形参是 [1]
+G15	C3	7	0	src/main/java/net/minecraftforge/client/gui/ModMismatchDisconnectedScreen.java:38	super(5 参)：原版父类 net/minecraft/class_437 的构造器形参是 [1]
+G15	C3	7	0	src/main/java/net/minecraftforge/fluids/ForgeFlowingFluid.java:86	super(1 参)：原版父类 net/minecraft/class_3609 的构造器形参是 [0]
+G15	C3	7	0	src/main/java/net/minecraftforge/registries/NamespacedWrapper.java:36	super(0 参)：原版父类 net/minecraft/class_2370 的构造器形参是 [2, 3]
+G16	C4	1	0	src/main/java/net/minecraftforge/server/command/ModIdArgument.java:10	父/接口 com.mojang.brigadier.arguments.ArgumentType 不在上游索引、原版 jar、编译面 libs 与树里任何一处
+G17	C5	3	0	src/main/java/net/fabricmc/fabric/api/datagen/v1/provider/FabricTagProvider.java:49	net/minecraft/class_2474$class_5124 在原版 jar 里是 protected 嵌套类型，树里没有声明
+G17	C5	3	0	src/main/java/net/fabricmc/fabric/api/itemgroup/v1/FabricItemGroupEntries.java:11	net/minecraft/class_1761$class_7705 在原版 jar 里是 protected 嵌套类型，树里没有声明
+G17	C5	3	0	src/main/java/net/minecraftforge/common/extensions/IForgeIntrinsicHolderTagAppender.java:120	net/minecraft/class_7889$class_7890 在原版 jar 里是 protected 嵌套类型，树里没有声明
+G18	C7	2	0	org.apache.ant:ant:1.10.13	jar 不在本机：org/apache/ant/ant/1.10.13/ant-1.10.13.jar
+G18	C7	2	0	net/fabricmc/fabric	plan 对这个前缀 0 行（缺族静默）
+G19	D2	2	0	src/main/java/net/fabricmc/fabric/api/client/keybinding/FabricKeyBinding.java:11	FabricKeyBinding#compareTo(Object) 是上游 bridge/synthetic 的擦除形态，javac 自己会生成，写出来会与泛型签名冲突
+G19	D2	2	0	src/main/java/org/apache/logging/log4j/core/tools/picocli/CommandLine.java:609	Range#compareTo(Object) 是上游 bridge/synthetic 的擦除形态，javac 自己会生成，写出来会与泛型签名冲突
+G25	X4	3	0	ledger	三数对不平：残差 2391（面 20138，生成 6918，人工 5571，排除 5258）
+G25	X4	3	0	ledger	可生成 9747 条，真落地 6918 条（漏 2829）
+G25	X4	3	0	needs-human.tsv	表里 5571 行，计划里 NEEDS_HUMAN 5133 行（两份不同批次）
