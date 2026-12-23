@@ -396,6 +396,38 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                         added_this_round.add(ref)
                         changed = True
                 stack.extend([child for child in current.children if child.owner not in added_this_round])
+        # **嵌套类型整族补壳**：只补「被我们生成的成员引用到」的那些不够——
+        # 手写文件里也会引用 `ClassInfo.SearchType` 这类嵌套类型（它没被我们生成的成员引到），
+        # 缺了它 javac 就是「找不到符号」（实测 ClassInfo.java:68 / ClassSignature.java 一批）。
+        # 所以：对我们真正要写的每个类，把它在索引里的**全部嵌套类型**都补成声明壳。
+        written_now = written_classes(plans)
+        for owner in list(plans):
+            plan = plans[owner]
+            existing_children = {child.owner for child in plan.children}
+            outer_simple = render.simple_name(owner)
+            outer_path = target_path(owner)
+            outer_text = read_text(outer_path) if os.path.exists(outer_path) else ""
+            for nested in context.by_outer.get(owner, []):
+                if nested == owner or nested in written_now:
+                    continue
+                inner_simple = nested.rsplit("$", 1)[-1]
+                if re.search(r"(?:class|interface|enum|record|@interface)\s+%s" % re.escape(inner_simple),
+                             outer_text):
+                    continue       # 外层文件里已经声明了这个嵌套类型
+                if nested in existing_children:
+                    continue
+                nested_model = context.index.models[nested]
+                if nested_model.is_enum and not context.enum_constants(nested_model):
+                    continue
+                if context.super_arguments(nested_model) is None:
+                    continue
+                child = classify.ClassPlan(owner=nested, mode=plan.mode, model=nested_model,
+                                           source=context.index.sources[nested],
+                                           jar_label=context.index.jar_of.get(nested, ""))
+                if nested_model.is_enum:
+                    child.fields = context.enum_constants(nested_model)
+                plan.children.append(child)
+                changed = True
         # 剔完成员还要再查一次「父类型要求的 abstract 面」：凑不齐就整类退出（否则半个类编不过）。
         for owner, plan in list(plans.items()):
             if plan.mode != "new" or plan.model.is_interface or plan.model.is_abstract:
