@@ -84,6 +84,14 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     private final java.util.Set<String> injectionDefined = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
+     * 嵌套 jar 的视图（随包携带的库）：资源解析要能看见它们。
+     *
+     * <p>此前只有外层 jar 进 `URLClassLoader` 的 URL 列表，嵌套 jar 只喂了类集合，于是 JiJ 库里的
+     * `assets/**` 一条都取不到（语料 315 个嵌套 jar / 55 件，168 个带 `assets/`）。
+     */
+    private final java.util.List<dev.unimute.convert.SourceJar> nestedResources;
+
+    /**
      * 身份族里「我们没垫、用了模组自带那份」的类（内部名）：**一个类只进一次记录表**。
      *
      * <p>没有这一格，同一个类被反复请求会把 {@code abandoned-host} 那一节刷成重复行，
@@ -102,6 +110,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                 java.util.Objects.requireNonNull(injectionProducts, "injectionProducts"));
         this.protectionDomain = new ProtectionDomain(
                 new CodeSource(jar.toUri().toURL(), (Certificate[]) null), null);
+        this.nestedResources = nestedResourceViews(jar);
         // 把制品打开成 jar: 文件系统并**留到本加载器关闭**：模组写 `Paths.get(<自己 jar 的 URI>)`
         // （真机 r27 的 touhou_little_maid）时，那条路径要求这个 URI 的 zipfs 已经存在。
         // 上游 Forge 在模组发现阶段就开着（SecureJar），模组正依赖这一点。
@@ -241,6 +250,53 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * 不在外层 jar 的条目里，用 {@code findResource} 会把整层内嵌模组的类全判成「不在制品内」——
      * 真机上四个 JiJ 模块的 {@code present=} 因此只有外层那一个为 {@code true}。
      */
+    /**
+     * 资源也看嵌套 jar：先问外层（{@code super}），没有再逐个嵌套视图找。
+     *
+     * <p>「嵌套 jar 里的资源」只能经字节取，不能走 {@code URLClassLoader} 的 URL 列表（标准 {@code jar:}
+     * 不支持双层）。所以这里覆写取流这一条，{@link #getResources(String)} 也照同一条路径枚举。
+     */
+    @Override
+    public java.io.InputStream getResourceAsStream(String name) {
+        return java.util.Optional.ofNullable(super.getResourceAsStream(name))
+                .or(() -> nestedResources.stream()
+                        .filter(view -> view.entryNames().contains(name))
+                        .findFirst()
+                        .map(view -> new java.io.ByteArrayInputStream(view.requireEntry(name))))
+                .orElse(null);
+    }
+
+    /**
+     * 把嵌套 jar（每一层）都读成视图；任何一层读不开就返回已读到的那些并记一行——
+     * 资源解析不该让整只制品打不开。
+     */
+    private static java.util.List<dev.unimute.convert.SourceJar> nestedResourceViews(Path jar) {
+        java.util.List<dev.unimute.convert.SourceJar> views = new java.util.ArrayList<>();
+        try {
+            if (dev.unimute.convert.SourceJar.read(jar) instanceof dev.unimute.convert.SourceJar.Outcome.Opened opened) {
+                collectNestedViews(opened.jar(), 1, views);
+            }
+        } catch (java.io.IOException unreadable) {
+            HostJournal.out().println("mod-resources nested-unreadable jar=" + jar.getFileName()
+                    + " reason=" + unreadable.getMessage() + "（外层资源仍可用，嵌套层这一份没进解析路径）");
+        }
+        return java.util.List.copyOf(views);
+    }
+
+    private static void collectNestedViews(
+            dev.unimute.convert.SourceJar container, int depth, java.util.List<dev.unimute.convert.SourceJar> views) {
+        if (depth > dev.unimute.convert.SourceJar.MAX_NESTED_DEPTH) {
+            return;
+        }
+        for (String nested : container.nestedJars()) {
+            java.util.Optional<dev.unimute.convert.SourceJar> view = container.sub(nested);
+            if (view.isPresent()) {
+                views.add(view.get());
+                collectNestedViews(view.get(), depth + 1, views);
+            }
+        }
+    }
+
     public boolean contains(String binaryName) {
         return classes.lookup(binaryName.replace('.', '/')) instanceof LoadClassSet.Lookup.Found;
     }
