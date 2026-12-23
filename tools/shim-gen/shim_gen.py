@@ -35,14 +35,38 @@ DEFAULT_SURFACE = os.path.expanduser(
 
 
 # --------------------------------------------------------------------------- 读输入
-def load_everything(surface: str, family: str | None):
-    index = upstreams.load()
+def load_everything(surface: str, family: str | None, from_bytes: bool = False):
+    absent: list[str] = []
+    index = upstreams.load(absent=absent)
+    if absent:
+        # 输入缺件必须报出来：静默跳过会让「这个族做不了」看起来像「这个族本来就小」。
+        for coordinate in absent:
+            print("MISSING-INPUT %s（清单里有、本机没有字节；该坐标下的类不会进索引）" % coordinate)
+        print("MISSING-INPUT 合计 %d 份；索引里现在有 %d 个类" % (len(absent), len(index.models)))
     own = upstreams.own_sources()
     mc = upstreams.minecraft_classes()
     context = classify.Context(index, own, mc, mappings.table())
-    _header, missing = classify.read_rows(surface)
-    if family:
-        missing = [row for row in missing if row.owner.startswith(family)]
+    if from_bytes:
+        # **字节驱动**：缺口表里没有这个前缀（fabric / loader / 新族）时，直接按上游字节造行。
+        # 判据与缺口表那条一致：只要是对外可见的成员，就按（P1 公开 / P2 受保护）进队列。
+        missing = []
+        for name in sorted(index.models):
+            if family and not name.startswith(family):
+                continue
+            model = index.models[name]
+            # 只造**方法**行：字段由 `_fields()` 从模型直接写（常量取 `ConstantValue` 原文），
+            # 混进来的字段描述符会让 `_finish` 把它当方法描述符解析而炸掉。
+            for item in model.methods:
+                if item.name in ("<clinit>",) or item.synthetic or not item.visible:
+                    continue
+                public = bool(item.access & classfile.ACC_PUBLIC)
+                missing.append(classify.Row(owner=name, name=item.name, descriptor=item.descriptor,
+                                            access=item.access, priority="P1" if public else "P2",
+                                            surface="YES", label="public" if public else "protected"))
+    else:
+        _header, missing = classify.read_rows(surface)
+        if family:
+            missing = [row for row in missing if row.owner.startswith(family)]
     verdicts, plans = context.plan(missing)
     verdicts, plans = drop_uneditable(verdicts, plans)
     verdicts, plans = settle_resolvability(context, verdicts, plans)
@@ -300,6 +324,37 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                     verdict.bucket = classify.NEEDS_HUMAN
                     verdict.reason = reason
             plans.pop(owner, None)
+        # **A2：被引用、但我们没写的嵌套类型，补一个「只声明」的壳。**
+        # 不补的话，引用它的成员只能被剔掉（`Outer$SomeEnum` / `Filter$Result` 这一批全是这个形态）；
+        # 补一个空壳就能让引用成立，而壳里没有任何语义（成员各是一条拒绝桩，没有就什么都没有）。
+        written_now = written_classes(plans)      # 每轮算一次（`written_classes` 会读盘，不能放进类循环里）
+        for owner in list(plans):
+            plan = plans[owner]
+            stack = [plan]
+            while stack:
+                current = stack.pop()
+                for emission in list(current.members):
+                    member = next((item for item in current.model.methods
+                                   if item.name == emission.name and item.descriptor == emission.descriptor), None)
+                    if member is None:
+                        continue
+                    for ref in {context.translate(item) for item in context.member_refs(member)}:
+                        if ref in written_now or ref in context.own or ref not in context.index.models:
+                            continue
+                        outer = classify.outer_of(ref)
+                        if outer != current.owner and outer != owner:
+                            continue
+                        nested_model = context.index.models[ref]
+                        if nested_model.is_enum and not context.enum_constants(nested_model):
+                            continue
+                        if context.super_arguments(nested_model) is None:
+                            continue
+                        child = classify.ClassPlan(owner=ref, mode=current.mode, model=nested_model,
+                                                   source=context.index.sources[ref],
+                                                   jar_label=context.index.jar_of.get(ref, ""))
+                        current.children.append(child)
+                        changed = True
+                stack.extend(current.children)
         # 剔完成员还要再查一次「父类型要求的 abstract 面」：凑不齐就整类退出（否则半个类编不过）。
         for owner, plan in list(plans.items()):
             if plan.mode != "new" or plan.model.is_interface or plan.model.is_abstract:
@@ -907,6 +962,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("command", choices=["plan", "generate", "check", "selftest", "inventory-bytes"])
     parser.add_argument("--surface", default=DEFAULT_SURFACE)
     parser.add_argument("--family", default=None, help="只处理这个内部名前缀的类，例如 cpw/mods/")
+    parser.add_argument("--from-bytes", action="store_true",
+                        help="不看缺口表，直接按上游字节造行（缺口表没有这个前缀时用）")
     parser.add_argument("--out", default=None,
                         help="plan/inventory-bytes 是输出文件；generate/check 是输出根目录（默认仓内 src/main/java）")
     parser.add_argument("--write", action="store_true")
@@ -948,7 +1005,7 @@ def main(argv: list[str]) -> int:
                                    " ".join("%s=%d" % item for item in sorted(total.items()))))
         return 0
 
-    context, verdicts, plans = load_everything(args.surface, args.family)
+    context, verdicts, plans = load_everything(args.surface, args.family, args.from_bytes)
     full_plans = plans          # 切批只是「这一轮写哪些」；判孤儿必须按**全量计划**，否则第 2 批会把第 1 批删掉
     if args.batch_index is not None:
         plans = batch(plans, args.batch_index, args.batch_size)

@@ -142,7 +142,16 @@ class Renderer:
         model = plan.model
         member = next((item for item in model.methods
                        if item.name == emission.name and item.descriptor == emission.descriptor), None)
-        if member is None or member.name in ("<clinit>",):
+        if member is None:
+            # `inherited` / `inherited-ctor` 是**我们补的**（父类型要求的 abstract 面 / 父类没有无参构造器），
+            # 本类模型里当然查不到它。原先这里直接 `return None`，于是这一档等于没生成，
+            # 症状是「X 不是抽象的，并且未覆盖 Y 中的抽象方法」。按描述符合成一个可渲染的成员。
+            if emission.kind in ("inherited", "inherited-ctor") and emission.name != "<clinit>":
+                member = classfile.Member(access=classfile.ACC_PUBLIC, name=emission.name,
+                                          descriptor=emission.descriptor, code=bytes([0xB1]))
+            else:
+                return None
+        if member.name in ("<clinit>",):
             return None
         if member.name == "<init>":
             return self.constructor(plan, member, indent)
@@ -330,8 +339,7 @@ class Renderer:
             if text:
                 parts.append(text)
         for child in sorted(plan.children, key=lambda item: item.owner):
-            if child.model.is_enum:
-                continue
+            # 嵌套枚举**必须写**：模组会引用 `Outer$SomeEnum`，跳过它就是「外层写了、内层缺了」。
             parts.append(self.declaration(child, indent, True))
             parts.append(self.body(child, indent + "    ", True))
             parts.append("%s}\n" % indent)
