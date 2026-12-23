@@ -778,6 +778,26 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         String described = owners.stream()
                 .map(owner -> owner.modId() + "(" + owner.sourceLoader() + ", " + owner.jar().getFileName() + ")")
                 .collect(java.util.stream.Collectors.joining(" 与 "));
+        // 全部重复都出自**嵌套 jar** ⇒ 这是同一份库的两种打包（MixinExtras 被 9 个模组各带一份、共 11 种字节；
+        // Create 0.4.1 + Steam_Rails 0.5.3 就是这组合），按第一定义者复用并留一行可见日志；**不抛**。
+        // 判据按来源、不按名字：只要有一件把它当自己顶层自有类，就落到下面那两道硬拒（那才是真冲突）。
+        boolean allFromNestedJars = owners.stream().allMatch(owner -> owner.classFromNestedJar(internalOf(binaryName)));
+        if (allFromNestedJars) {
+            // 复用的选择必须**确定性**：按 sha256 字典序取最小（这一层读不到库版本），
+            // 并把「为什么是这一份」写进日志——同一个整合包在两台机器上必须得到同一份实现。
+            java.util.List<ModClassLoader> ordered = new java.util.ArrayList<>(owners);
+            ordered.sort(java.util.Comparator.comparing(owner -> sha8(owner.classBytesOf(internalOf(binaryName)))));
+            ModClassLoader chosen = ordered.get(0);
+            HostJournal.out().println("modclass-merge-lib name=" + binaryName
+                    + " mods=" + owners.stream().map(ModClassLoader::modId).toList()
+                    + " families=" + families
+                    + " sha=" + owners.stream()
+                            .map(owner -> owner.modId() + ":" + sha8(owner.classBytesOf(internalOf(binaryName))))
+                            .toList()
+                    + " 决定=取 " + chosen.modId()
+                    + " 规则=全部重复都出自嵌套 jar（随包携带的库），按 sha256 字典序取最小");
+            return chosen.loadOwn(binaryName);
+        }
         if (families.size() < owners.size()) {
             throw new IllegalStateException("类名冲突：" + binaryName + " 同时出现在 " + described
                     + " 的制品里，且其中两件是同一来源格式；冲突不降级——先到者胜会让另一个模组的 instanceof 静默失效");

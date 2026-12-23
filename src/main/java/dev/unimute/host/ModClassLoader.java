@@ -220,6 +220,16 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     }
 
     /** 这个加载器用的类集合（自证行要报条数；生产路径与它同一份）。 */
+    /**
+     * 这个类是不是出自本制品的**嵌套 jar**（随包携带的库），而不是本制品的顶层自有类。
+     *
+     * <p>同名类复用只在「全部重复都来自嵌套 jar」时成立（见 {@code HostClassLoader#modClass}）：
+     * 一件模组自带一份 MixinExtras、另一件自带另一版本，是**同一份库的两种打包**，不是两个模组各自的类撞了。
+     */
+    public boolean classFromNestedJar(String internalName) {
+        return classes.fromNestedJar(internalName);
+    }
+
     LoadClassSet classSet() {
         return classes;
     }

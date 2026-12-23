@@ -180,6 +180,18 @@ public final class LoadClassSet {
         readers.put(container.fileName(), container::requireEntry);
     }
 
+    /**
+     * 这个类是不是出自**嵌套 jar**（被某件模组随包携带的库，JiJ），而不是制品的顶层。
+     *
+     * <p>判据是条目所在的容器位置：顶层就是制品文件名，嵌套层是 {@code 外层!/层内路径}。
+     * 「谁的类」只由这个位置回答，不由类名长得像不像库回答。
+     */
+    public boolean fromNestedJar(String internalName) {
+        Objects.requireNonNull(internalName, "internalName");
+        Entry entry = entries.get(internalName);
+        return entry != null && entry.location().contains("!/");
+    }
+
     /** 没有字节读取口的集合（只要名字的场合）：{@link #bytesOf(String)} 会因此抛而不是给 null。 */
     static LoadClassSet of(Map<String, Map<String, Entry>> entries, Optional<String> uncoveredReason) {
         return of(entries, Map.of(), uncoveredReason);
