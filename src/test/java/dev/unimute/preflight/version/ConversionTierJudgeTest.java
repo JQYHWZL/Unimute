@@ -440,7 +440,19 @@ class ConversionTierJudgeTest {
                 toKind, toOwner, toName, toDescriptor, "CLIENT_JAR_DIFF", artifact, sha, FROM, TO) + "\n";
     }
 
-    private static String rejectionCode(Runnable action) {
+    /** 拒绝面的动作：{@code VanillaChangeLedger#read} 会抛 {@code IOException}，所以这个接口允许它。 */
+    @FunctionalInterface
+    private interface CheckedAction {
+        void run() throws IOException;
+    }
+
+    /**
+     * 跑一步、取它的拒绝码。
+     *
+     * <p>{@code IOException} **不在这里捕获**：读不到文件是「测试环境/输入有问题」，与「判据给错了码」
+     * 是两件事；把它折成断言失败会把前者误报成后者，而这正是本仓记过的错法。
+     */
+    private static String rejectionCode(CheckedAction action) throws IOException {
         try {
             action.run();
         } catch (TierInputs.Rejected rejected) {
