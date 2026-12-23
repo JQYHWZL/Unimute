@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "6392a43c278a3a53e1196221e2aad0c1faaa6c13043093db11170b7b5c66d4c4",
+  "sha256" : "851080d6cf42bc0aaeb078d117b02eede805695e453d3efc97dd23d287ca1fe0",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 0 项、变更 0 项、移除 0 项：本次只为在历史改写边界 440 之后追加一条链条目（边界声明与 scripts/**、.github/** 都不在内容哈希面），CLS-024 的祖先链判据未放宽",
-  "chainVersion" : "1.2.468"
+  "lastChangeReason" : "新增 0 项、变更 3 项、移除 0 项：src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java 的 kind 期望来源改为 CapabilityGapCodes.all()（与生成器同源），src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java 四条期望由 mod_defect 改为 our_debt（覆盖相关的码凭码恒答我方债），src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java 改为双向闸门（Refusals.declaredCodes 必须有归因表条目，配额五条白名单），依据 CLS-016 与用户 2026-12-21 归因口径",
+  "chainVersion" : "1.2.469"
 }

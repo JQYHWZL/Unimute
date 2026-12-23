@@ -483,3 +483,18 @@ git rev-list --count main..fix/staticcheck-silent-branches-2026-12-22 # 6453，t
 
 同一天还有一条同族的口径变更，一并记在这里：**「查不到来源」不再是判「模组缺陷」的依据**。
 归因给模组需要正面证据说明我们的视野是完整的；给不出正面证据时，一律记加载器自己的未实现项。
+
+## 更正（2026-12-23）：覆盖相关的码不再记「模组缺陷」
+
+**此前**：`AttributionTable.debtOfCode` 假设「`…_UNRESOLVED` 这一类原码只可能在视野完整时产出」，
+凭码就答 `MOD_DEFECT`。与用户 2026-12-21 的最高优先令冲突——只有「模组↔模组冲突 / 同 modid 重复件 /
+制品物理损坏」三种算模组的问题，其余一律我方。
+
+**现在**：覆盖相关的两条（`MIXIN_TARGET_MEMBER_UNRESOLVED`、`MIXIN_TARGET_CLASS_UNRESOLVED`）凭码
+**恒答 `OUR_DEBT`**；要判模组必须走 `AttributionTable.of(code, coverageComplete = true)` 并把覆盖证据带进来。
+证据形态举例：`目标类在索引里、索引完整，而这个成员名在该类上不存在`——索引完整、类在、成员名不在
+⇒ 我们的投影没覆盖到，不是模组写错。
+
+**连带**：`ReportAttributionFieldTest` 三条期望值 `mod_defect → our_debt`；
+`PlayerFacingCopyVoiceTest#everyEntryFieldEqualsTheSourceThatOwnsIt` 的「来源」由 `Code.values()`
+改为 `CapabilityGapCodes.all()`，与生成器同源（逻辑审计 D-05）。
