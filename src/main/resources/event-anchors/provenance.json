@@ -1,0 +1,26 @@
+{
+  "format": "unimute-event-anchors/1",
+  "note": "每一行的 evidence 列指回上游表里的那一行：前身表@L<行号> sha256=<前 12 位>。表由 tools/event-anchors/gen.py 生成，--check 可复算。",
+  "versions": {
+    "1.20.1": {
+      "client_jar": "1.20.1-client.jar",
+      "client_jar_sha256": "56b71336d2b4fdffd197f56595b0da93e32a946f78f382a299b8f4b92758bb0f",
+      "mapping": "libs/maps/mojmap-intermediary-a577a487.tiny",
+      "mapping_sha256": "a577a487b2e5d317ae4822db658b5a01bff10de43173e803d686ea6dad140fec",
+      "mojmap_sha256": "a3aa14f0021f6bf69c22e988dcc8d4c18bc01aa524b46837bc18b4820654b867",
+      "mojmap_table": "libs/version-tables/1.20.1-mojmap-fc1c18e0.tsv.gz",
+      "symtab": "src/main/resources/symtab/1.20.1--31a1386b84da.symtab.gz",
+      "symtab_sha256": "9152468496daec9989fcc000f4ecdcbd4bec9c71e763c007d52340b14b39f43c"
+    },
+    "1.21.1": {
+      "client_jar": "1.21.1-client.jar",
+      "client_jar_sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
+      "mapping": "libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny",
+      "mapping_sha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b",
+      "mojmap_sha256": "f9cb15c8771098f9cfd992c5e6f94b76b6388f65fdc8687935ffeac0e8bed3c2",
+      "mojmap_table": "libs/version-tables/1.21.1-mojmap-058c9c6a.tsv.gz",
+      "symtab": "src/main/resources/symtab/1.21.1--f6b6e5bb0de8.symtab.gz",
+      "symtab_sha256": "cd32bc9f0b26a61582f51ea1b3aab111076ddcbb95e6a2c92db026247c9b0883"
+    }
+  }
+}

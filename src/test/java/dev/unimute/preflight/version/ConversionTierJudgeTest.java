@@ -90,6 +90,29 @@ class ConversionTierJudgeTest {
         assertTrue(verdict.hasTarget(), "可映射要给出替代目标");
     }
 
+    /** 真实数据：随仓的两张表 + 随仓的第一份原版更改账，T3 必须真的产出一次。 */
+    @Test
+    void vanillaChangeOnShippedTablesAndShippedLedger() throws IOException {
+        VersionTables set = VersionTables.load(Path.of("libs/version-tables"));
+        SymbolTable source = set.table("1.20.1", "mojmap").table();
+        SymbolTable target = set.table("1.21.1", "mojmap").table();
+        VanillaChangeLedger ledger = VanillaChangeLedger.read(
+                Path.of("libs/version-tables/vanilla-changes/1.20.1__1.21.1/rows.tsv"));
+        ConversionTierJudge judge = new ConversionTierJudge(TierInputs.of(source, target, ledger));
+        TierVerdict verdict = judge.classify(new ConversionTierJudge.Demand(
+                ArtifactScan.KIND_METHOD,
+                "net/minecraft/world/entity/Entity",
+                "getEyeHeight",
+                "(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F",
+                "test#run()V"));
+        assertEquals(TierCodes.VANILLA_CHANGE, verdict.tier(),
+                "1.21.1 里三参 getEyeHeight 没了，账本指到单参重载：这一档必须真的能产出");
+        assertTrue(verdict.mappingSource().contains("OFFICIAL_MAPPINGS"),
+                "来源要写出证据种类：" + verdict.mappingSource());
+        assertTrue(verdict.mappingSource().contains("f9cb15c8"),
+                "来源要写出证据文件的指纹前缀：" + verdict.mappingSource());
+    }
+
     // ---------------------------------------------------------------- 视野
 
     @Test

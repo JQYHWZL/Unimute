@@ -64,7 +64,7 @@ public final class PostedForgeEvents {
      * <p>所以这些条目从「已投递」表移到这张「我们不代投递」表：订阅它们的模组会拿到一条
      * {@code EVENT_UNMAPPED} 缺口（模组没写错，是我们没接上），而不是一句假的「已派发」。
      * 要接上它们需要原版注入点，那是另一支——{@code LivingTickEvent} 已经接了
-     * （{@code host/builtin/LivingTickHook} 注入 {@code class_1309#method_5773} 的 HEAD），所以它回到了上面那张表；
+     * （{@code host/builtin/LivingTickHook} 注入 {@code LivingEntity#tick} 的 HEAD），所以它回到了上面那张表；
      * 剩下的两条还需要玩家实体重建与实体追踪广播的注入点。
      *
      * <p>{@code PostedForgeEventsCallerTest} 双向钉住：表内每一行的投递方法必须有调用方；
@@ -96,7 +96,7 @@ public final class PostedForgeEvents {
         table.put("net/minecraftforge/event/TickEvent$ClientTickEvent",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:1059");
         // 生物每 tick：投递点在 ForgeHooks#onLivingTick，**调用方**是宿主自建的注入源
-        // `host/builtin/LivingTickHook`（`class_1309#method_5773` 的 HEAD，取消即跳过整个 tick）。
+        // `host/builtin/LivingTickHook`（`LivingEntity#tick` 的 HEAD，取消即跳过整个 tick）。
         // 加这一行的前提是那个调用方真的存在——`PostedForgeEventsCallerTest` 会去源码里找它。
         table.put("net/minecraftforge/event/entity/living/LivingEvent$LivingTickEvent",
                 "src/main/java/net/minecraftforge/common/ForgeHooks.java:226");
@@ -116,31 +116,31 @@ public final class PostedForgeEvents {
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:1005"); // host/builtin/PlayerLoggedInHook
         // 玩家重生复制：投递点 ForgeEventFactory#onPlayerClone，调用方 `host/builtin/PlayerCloneHook`
-        // （`class_3222#method_14203` 的 RETURN——与上游补丁同位置：持久化数据复制完之后才发）。
+        // （`ServerPlayer#restoreFrom` 的 RETURN——与上游补丁同位置：持久化数据复制完之后才发）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$Clone",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:626"); // host/builtin/PlayerCloneHook
         // 玩家起床：投递点 ForgeEventFactory#onPlayerWakeup，调用方 `host/builtin/PlayerWakeUpHook`
-        // （`class_1657#method_7358` 的 HEAD——与上游补丁同一位置：起身动作开始之前）。
+        // （`Player#stopSleepInBed` 的 HEAD——与上游补丁同一位置：起身动作开始之前）。
         table.put("net/minecraftforge/event/entity/player/PlayerWakeUpEvent",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:613"); // host/builtin/PlayerWakeUpHook
         // 跨维度：投递点 ForgeEventFactory#firePlayerChangedDimensionEvent，调用方
-        // `host/builtin/PlayerChangedDimensionHook`（`class_3222#method_14251` 里玩家列表更新之后）。
+        // `host/builtin/PlayerChangedDimensionHook`（`ServerPlayer#teleportTo` 里玩家列表更新之后）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$PlayerChangedDimensionEvent",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:1001"); // host/builtin/PlayerChangedDimensionHook
         // 区块 ticket 等级变化：投递点 ForgeEventFactory#fireChunkTicketLevelUpdated，调用方
-        // `host/builtin/ChunkTicketLevelHook`（`class_3898#method_17217` 的 putfield field_17222 之后）。
+        // `host/builtin/ChunkTicketLevelHook`（`ChunkMap#updateChunkScheduling` 的 putfield `ChunkMap#modified` 之后）。
         table.put("net/minecraftforge/event/level/ChunkTicketLevelUpdatedEvent",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:866"); // host/builtin/ChunkTicketLevelHook
         // 实体进入视野：投递点 ForgeEventFactory#onStartEntityTracking，调用方 `host/builtin/StartEntityTrackingHook`
-        // （`class_1297#method_5837` 的 RETURN，即上游 `ServerEntity#addPairing` 调的那一步）。
+        // （`Entity#startSeenByPlayer` 的 RETURN，即上游 `ServerEntity#addPairing` 调的那一步）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$StartTracking",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:384"); // host/builtin/StartEntityTrackingHook
         // 实体停止被追踪：投递点 ForgeEventFactory#onStopEntityTracking，调用方 `host/builtin/StopEntityTrackingHook`
-        // （`class_1297#method_5742` 的 RETURN，即上游 `ServerEntity#removePairing` 调的第一步）。
+        // （`Entity#stopSeenByPlayer` 的 RETURN，即上游 `ServerEntity#removePairing` 调的第一步）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$StopTracking",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:388"); // host/builtin/StopEntityTrackingHook
         // 断线：投递点 ForgeEventFactory#firePlayerLoggedOut，调用方 `host/builtin/PlayerLoggedOutHook`
-        // （`class_3324#method_14611` 的 HEAD——上游也是把这次投递放在该方法第一条语句上）。
+        // （`PlayerList#remove` 的 HEAD——上游也是把这次投递放在该方法第一条语句上）。
         table.put("net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent",
                 "src/main/java/net/minecraftforge/event/ForgeEventFactory.java:1009"); // host/builtin/PlayerLoggedOutHook
         return Collections.unmodifiableMap(table);

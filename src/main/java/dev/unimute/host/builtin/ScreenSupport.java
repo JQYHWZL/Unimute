@@ -1,6 +1,8 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.GameAnchors;
 import dev.unimute.host.HostJournal;
+import dev.unimute.versions.Versions;
 
 import dev.unimute.host.HostLoaderHandle;
 import java.lang.reflect.Constructor;
@@ -29,15 +31,24 @@ final class ScreenSupport {
     /** 我们的控件/构造失败：归加载器缺陷，带码抛出。 */
     static final String WRITE_FAILED = "UI_SCREEN_WRITE_FAILED";
 
-    static final String CLIENT = "net.minecraft.class_310";
-    static final String SCREEN = "net.minecraft.class_437";
-    static final String TEXT = "net.minecraft.class_2561";
-    static final String GRAPHICS = "net.minecraft.class_332";
-    static final String FONT = "net.minecraft.class_327";
-    static final String BUTTON = "net.minecraft.class_4185";
-    static final String DRAWABLE = "net.minecraft.class_364";
-    static final String PRESS_ACTION = "net.minecraft.class_4185$class_4241";
-    static final String TITLE_SCREEN = "net.minecraft.class_442";
+    static final GameAnchors.Key CLIENT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/Minecraft");
+    static final String CLIENT = GameAnchors.require(Versions.minecraft(), CLIENT_ANCHOR).dottedOwner();
+    static final GameAnchors.Key SCREEN_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/screens/Screen");
+    static final String SCREEN = GameAnchors.require(Versions.minecraft(), SCREEN_ANCHOR).dottedOwner();
+    static final GameAnchors.Key TEXT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/network/chat/Component");
+    static final String TEXT = GameAnchors.require(Versions.minecraft(), TEXT_ANCHOR).dottedOwner();
+    static final GameAnchors.Key GRAPHICS_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/GuiGraphics");
+    static final String GRAPHICS = GameAnchors.require(Versions.minecraft(), GRAPHICS_ANCHOR).dottedOwner();
+    static final GameAnchors.Key FONT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/Font");
+    static final String FONT = GameAnchors.require(Versions.minecraft(), FONT_ANCHOR).dottedOwner();
+    static final GameAnchors.Key BUTTON_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/components/Button");
+    static final String BUTTON = GameAnchors.require(Versions.minecraft(), BUTTON_ANCHOR).dottedOwner();
+    static final GameAnchors.Key DRAWABLE_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/components/events/GuiEventListener");
+    static final String DRAWABLE = GameAnchors.require(Versions.minecraft(), DRAWABLE_ANCHOR).dottedOwner();
+    static final GameAnchors.Key PRESS_ACTION_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/components/Button$OnPress");
+    static final String PRESS_ACTION = GameAnchors.require(Versions.minecraft(), PRESS_ACTION_ANCHOR).dottedOwner();
+    static final GameAnchors.Key TITLE_SCREEN_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/screens/TitleScreen");
+    static final String TITLE_SCREEN = GameAnchors.require(Versions.minecraft(), TITLE_SCREEN_ANCHOR).dottedOwner();
 
     private static Api api;
 
