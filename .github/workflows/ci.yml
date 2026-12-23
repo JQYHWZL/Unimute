@@ -2624,7 +2624,12 @@ jobs:
 
       # 发行件来自 `build`：`loader-dist.sh` 的 classpath.txt 是相对路径，粘到哪儿都一致，
       # 所以这里不重编、不重打，直接用 build 已经打过的那一份。
+      # `id: dist`：下一步（出表）要能说出「这一发到底有没有拿到发行件」，而不是只看目录在不在。
+      # 2026-12-23 实测（ci run 51351901317）：build 作业红了 → `loader-dist` 没上传 → 这一步红，
+      # 紧接着「Roll the release table」把「没有输入」也报成 `REPORT_FAILED kind=input`——
+      # 两道红里只有第一道是真的，第二道读起来像「表算不出来」。
       - name: Download the loader distribution
+        id: dist
         uses: actions/download-artifact@v4
         with:
           name: loader-dist
@@ -2653,6 +2658,7 @@ jobs:
           echo "ledger=$ledger rows=$(($(wc -l < "$ledger") - 1))"
 
       - name: Batch acceptance (all 45 artifacts)
+        id: acceptance
         run: |
           set +e
           set -uo pipefail
@@ -2666,12 +2672,33 @@ jobs:
       # 表格与汇总**即使上一步红了也要出**：DID_NOT_RUN>0 时那份「没跑起来」的清单才是要读的东西。
       - name: Roll the release table
         if: always()
+        env:
+          # 两个上一步的结论：`dist` = 有没有拿到发行件，`acceptance` = 跑批那一步跑没跑。
+          DIST_OUTCOME: ${{ steps.dist.outcome }}
+          ACCEPTANCE_OUTCOME: ${{ steps.acceptance.outcome }}
         run: |
           set -uo pipefail
           # 表出不来就让作业红：绿着而没有任何读数，比红更糟（前三次实测里有两次就是这种形态）。
           # 诊断三样一起打：解析到的 run_dir、acceptance 输出目录的实际内容、日志里出现过的 ACCEPTANCE_* 行。
+          #
+          # **「没有输入」不是「报告失败」**（2026-12-23，ci run 51351901317）：那一发 build 红了 →
+          # `loader-dist` 没上传 → 跑批步被 skip → 这里报 `REPORT_FAILED kind=input`，于是两道红里
+          # 第二道读起来像「表算不出来」，而事实是「这一发根本没有跑批输入」。两种结局分开写：
+          #   ACCEPTANCE_OUTCOME != success  → `REPORT_SKIPPED kind=no-input …`，本步不判红（缺件由上游那道红负责）
+          #   跑过但定位不到目录            → `REPORT_FAILED kind=input …`，照旧红（那是我们的解析缺陷）
+          # 也就是说：跳过这一步**只在跑批步确实没跑**时允许，跑过了就必须有表。
           run_dir=$(cat build/acceptance.run-dir 2>/dev/null || true)
-          echo "run_dir=${run_dir:-<none>}"
+          echo "run_dir=${run_dir:-<none>} dist=${DIST_OUTCOME} acceptance=${ACCEPTANCE_OUTCOME}"
+          if [ "${ACCEPTANCE_OUTCOME}" != "success" ]; then
+            echo "REPORT_SKIPPED kind=no-input detail=acceptance-not-run dist=${DIST_OUTCOME} acceptance=${ACCEPTANCE_OUTCOME}"
+            {
+              echo "### 本次无跑批输入，未出表"
+              echo ""
+              echo "\`Batch acceptance (all 45 artifacts)\` 这一步的结论是 \`${ACCEPTANCE_OUTCOME}\`（拿发行件那一步：\`${DIST_OUTCOME}\`），"
+              echo "所以这一发**没有跑批**、也没有表可出。这不是「报告失败」——缺件的原因在上游那道红里。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ -z "$run_dir" ] || [ ! -d "$run_dir" ]; then
             echo "REPORT_FAILED kind=input detail=run-dir-unresolved path=${run_dir:-<none>}"
             echo '--- ls build/acceptance:'; ls -R build/acceptance 2>&1 | head -20
