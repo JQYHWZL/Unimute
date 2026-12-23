@@ -842,6 +842,24 @@ public final class MixinPreflight {
                         // 否则「@Overwrite 一律拒绝」只写在 Unresolved 那条出口上，这一条却在日志里写
                         // 「可选目标缺席」而玩家整块功能消失。判据与另一条出口同一份，不各写一套。
                         if (config.required() || target.strategy() == UmIr.InjectionStrategy.OVERWRITE) {
+                            // 「目标类由本批没装的模组提供」不是「我们证明不了它不存在」：前者是**确定的缺席**
+                            // （宿主没有、本批全部制品的类表里也没有），上游对它的语义是不应用这条 mixin。
+                            // 旧口径把这一档并进 NOT_PROVEN_ABSENT（按「不确定时默认拒绝」），于是正常模组
+                            // 一旦带一份指向别的模组的 mixin 配置就被整件拒掉——实测 modernfix 的
+                            // cofh FlagManager 就是这样。判据只看 origin，不看覆盖率：覆盖率回答的是
+                            // 「我们的索引全不全」，origin 回答的是「这个类到底在不在」。
+                            if (registry.targetOrigin(target.targetClass())
+                                    == dev.unimute.preflight.host.HostClassBoundary.Origin.ABSENT) {
+                                optional.add(new OptionalMixinInapplicable(
+                                        mixinClass.className(),
+                                        target.targetClass() + "#" + target.member(),
+                                        host.hostClass(),
+                                        target.origin(),
+                                        "目标类 " + target.targetClass() + " 在宿主与本批全部制品的类表里都不存在"
+                                                + "（由本批没装的模组提供）：按上游语义这条 mixin 不应用，"
+                                                + "不是加载器判不了——记一行可见的缺席，不进拒绝"));
+                                continue;
+                            }
                             InjectionTargetRegistry.CoverageEvidence evidence =
                                     registry.coverageEvidence(target.targetClass());
                             refusals.add(Refusals.refuse(new FailureClassifier.Draft(
