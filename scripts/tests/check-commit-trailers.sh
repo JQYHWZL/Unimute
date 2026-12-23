@@ -85,6 +85,14 @@ run_in_path() { # run_in_path <dir> <shimdir> <args...>
     GATE_OUT=$(cat "$WORK/.out")
 }
 
+run_in_legacy() { # run_in_legacy <dir> <legacyfile> <args...>：把允许清单指到临时文件
+    local dir=$1 lf=$2
+    shift 2
+    ( cd "$dir" && TRAILER_LEGACY_FILE="$lf" bash "$SCRIPT" "$@" >"$WORK/.out" 2>/dev/null )
+    GATE_RC=$?
+    GATE_OUT=$(cat "$WORK/.out")
+}
+
 expect_rc() { if [ "$GATE_RC" -eq "$1" ]; then pass "$2"; else fail "$2 (rc=$GATE_RC want=$1)"; fi; }
 expect_has() { if printf '%s\n' "$GATE_OUT" | grep -Fq -- "$1"; then pass "$2"; else fail "$2 (缺: $1)"; fi; }
 expect_lacks() { if printf '%s\n' "$GATE_OUT" | grep -Fq -- "$1"; then fail "$2 (多余: $1)"; else pass "$2"; fi; }
@@ -104,7 +112,7 @@ render_cases() {
     b=$(make_commit "$r" "$WORK/m1b" "$a")
     run_in "$r" "$a" "$b"
     expect_rc 0 "1 干净提交叠在带 trailer 的祖先上：判过"
-    expect_has "range=${a}..${b} commits=1 trailers=0 result=OK" "1 区间只算 1 条（祖先的 trailer 不在区间内）"
+    expect_has "range=${a}..${b} commits=1 trailers=0 legacy=0 result=OK" "1 区间只算 1 条（祖先的 trailer 不在区间内）"
     expect_lacks "line=${TRAILER_TEXT}" "1 祖先那行没有被点名"
 
     # 2) 命中：点名 sha 与原文
@@ -116,7 +124,7 @@ render_cases() {
     run_in "$r" "$a" "$h"
     expect_rc 1 "2 带 trailer 的提交：命中，退出 1"
     expect_has "TRAILER sha=${h} line=${TRAILER_TEXT}" "2 命中行点名 sha 与原文一字不差"
-    expect_has "range=${a}..${h} commits=1 trailers=1 result=FAIL" "2 摘要行条数对得上"
+    expect_has "range=${a}..${h} commits=1 trailers=1 legacy=0 result=FAIL" "2 摘要行条数对得上"
 
     # 3) Co-Authored-By: 大小写变体也命中
     r="$WORK/case3"; new_repo "$r"
@@ -136,7 +144,7 @@ render_cases() {
     h=$(make_commit "$r" "$WORK/m4b" "$a")
     run_in "$r" "$a" "$h"
     expect_rc 0 "4 非 capy-ai 的 co-author：放行"
-    expect_has "trailers=0 result=OK" "4 摘要记 0 条"
+    expect_has "trailers=0 legacy=0 result=OK" "4 摘要记 0 条"
 
     # 5) 三提交命中两条：条数对得上；且两次运行逐行一致
     #    区间里必须真有 **三条**：base 是 a 的父，a 干净，b/c 各带一条，
@@ -152,7 +160,7 @@ render_cases() {
     c=$(make_commit "$r" "$WORK/m5c" "$b")
     run_in "$r" "$base" "$c"
     expect_rc 1 "5 三提交命中两条：退出 1"
-    expect_has "commits=3 trailers=2 result=FAIL" "5 摘要记 commits=3 trailers=2"
+    expect_has "commits=3 trailers=2 legacy=0 result=FAIL" "5 摘要记 commits=3 trailers=2"
     expect_has "TRAILER sha=${b} line=${TRAILER_TEXT}" "5 点名第一条命中的 sha"
     expect_has "TRAILER sha=${c} line=${TRAILER_TEXT}" "5 点名第二条命中的 sha"
     n=$(count_trailer_lines)
@@ -169,10 +177,10 @@ render_cases() {
     h=$(make_commit "$r" "$WORK/m6b" "$a")
     run_in "$r" ROOT "$h"
     expect_rc 1 "6 ROOT 单提交命中：退出 1"
-    expect_has "range=ROOT..${h} commits=1 trailers=1 result=FAIL" "6 ROOT 命中照实写 range=ROOT.."
+    expect_has "range=ROOT..${h} commits=1 trailers=1 legacy=0 result=FAIL" "6 ROOT 命中照实写 range=ROOT.."
     run_in "$r" ROOT "$a"
     expect_rc 0 "6 ROOT 单提交干净：判过"
-    expect_has "range=ROOT..${a} commits=1 trailers=0 result=OK" "6 ROOT 干净照实写 range=ROOT.."
+    expect_has "range=ROOT..${a} commits=1 trailers=0 legacy=0 result=OK" "6 ROOT 干净照实写 range=ROOT.."
 
     # 7) 五种 kind= 判不了，逐条：exit 2 + kind + release=none
     r="$WORK/case7"; new_repo "$r"
@@ -196,7 +204,7 @@ render_cases() {
     run_in "$r" "$zeros" "$b"
     expect_rc 0 "7 base 全零：退化成全历史扫描并判过（历史干净）"
     expect_has "kind=base-unresolved base=${zeros} fallback=full-history" "7 base 全零声明 base-unresolved"
-    expect_has "range=FULL..${b} commits=2 trailers=0 result=OK" "7 全历史条数照实写"
+    expect_has "range=FULL..${b} commits=2 trailers=0 legacy=0 result=OK" "7 全历史条数照实写"
     # head 解析不到则真的判不了：没有 head 就没有可扫的对象，这一档仍是 exit 2。
     run_in "$r" "$a" "ffffffffffffffffffffffffffffffffffffffff"
     expect_rc 2 "7 rev-unresolved（head 全 f）：没判成"
@@ -291,9 +299,38 @@ SHIM
     h=$(make_commit "$r" "$WORK/m11b" "$a")
     run_in "$r" "$gone" "$h"
     expect_rc 0 "11 起点不存在但历史干净：放行"
-    expect_has "range=FULL..${h} commits=2 trailers=0 result=OK" "11 条数是全量 2 条（干净的绿不是 0 条蒙的）"
+    expect_has "range=FULL..${h} commits=2 trailers=0 legacy=0 result=OK" "11 条数是全量 2 条（干净的绿不是 0 条蒙的）"
     expect_has "kind=base-unresolved" "11 仍然声明了退化（绿也要说清凭哪一段判的）"
 
+
+    # 12) 历史残留清单（docs/legacy-trailers.md 的机器可读段）：精确匹配的提交只点名、不判红。
+    #     2026-12-23 主导者裁定：先不改写历史，那 7 条既成事实不再重复报警，其余照旧红。
+    r="$WORK/case12"; new_repo "$r"
+    printf 'clean base\n' >"$WORK/m12a"
+    a=$(make_commit "$r" "$WORK/m12a")
+    printf 'legacy head\n\n%s\n' "$TRAILER_TEXT" >"$WORK/m12b"
+    h=$(make_commit "$r" "$WORK/m12b" "$a")
+    printf '<!-- legacy-trailers:begin -->\n%s 2026-12-22 fixture\n<!-- legacy-trailers:end -->\n' "$h" >"$WORK/legacy.md"
+    run_in_legacy "$r" "$WORK/legacy.md" "$a" "$h"
+    expect_rc 0 "12 清单里点名的提交：只点名不判红"
+    expect_has "TRAILER_CHECK kind=legacy-trailer sha=${h}" "12 印出 kind=legacy-trailer 与 sha"
+    expect_has "trailers=0 legacy=1 result=OK" "12 摘要把 legacy 单独计数（trailers 为 0）"
+    expect_lacks "TRAILER sha=${h}" "12 没有把它算成普通命中"
+
+    # 13) 同一份清单下，**别的**提交命中尾注仍然红——清单是精准豁免，不是关掉判据
+    r="$WORK/case13"; new_repo "$r"
+    printf 'clean base\n' >"$WORK/m13a"
+    a=$(make_commit "$r" "$WORK/m13a")
+    printf 'unlisted head\n\n%s\n' "$TRAILER_TEXT" >"$WORK/m13b"
+    h=$(make_commit "$r" "$WORK/m13b" "$a")
+    run_in_legacy "$r" "$WORK/legacy.md" "$a" "$h"
+    expect_rc 1 "13 不在清单里的提交仍红（清单不能当万能豁免）"
+    expect_has "TRAILER sha=${h}" "13 点名它、不带 legacy 前缀"
+
+    # 14) 清单不在场：说出来，但不改变判据（有尾注照旧红）
+    run_in_legacy "$r" "$WORK/no-such-legacy.md" "$a" "$h"
+    expect_rc 1 "14 清单缺席时尾注照旧红"
+    expect_has "LEGACY_TRAILERS absent=1" "14 清单缺席被说出来（不静默）"
 
     # 输入面互斥（render 侧）：把一份「本可判 OK」的日志当 rev 喂进 --render。
     # 2026-12-23 起 base 解析不到会退化成「全历史扫描」（见用例 10/11），所以这里的判决不再是 exit 2，

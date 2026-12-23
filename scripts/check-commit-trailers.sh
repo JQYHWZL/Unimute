@@ -36,6 +36,10 @@
 #   0/1 与日志里的 TRAILER_CHECK 判决一致；2 = 日志里没有可用判决（没跑起来）或判决自相矛盾。
 #   kind=log-unreadable | no-decision | decision-inconsistent
 #
+# 历史残留：`docs/legacy-trailers.md` 机器可读段里点名的提交，命中时印
+# `TRAILER_CHECK kind=legacy-trailer sha=…` 并计入摘要的 `legacy=N`，**不计入 trailers、不导致失败**；
+# 其余任何提交命中尾注仍然红（2026-12-23 主导者裁定：先不改写历史，见该文件开头的三条理由）。
+#
 # 判据只有一处（TRAILER_SUBJECT_RE）。反面对照用例把它改成空串——那等于「任何 co-author」，
 # 第 4 条（非 capy-ai 的 co-author 放行）必须因此变红，证明它不是一条恒真断言。
 set -uo pipefail
@@ -132,6 +136,32 @@ run_check() {
     exit 2
 }
 
+# ---- 历史残留尾注的允许清单 ----
+# 为什么要有一份清单：2026-12-23 主导者裁定「先不改写历史」——main 的历史里还留着 7 条
+# `Co-authored-by: capy-ai`（那次 filter-branch 没覆盖到），而改写历史每次都要重算冻结链边界。
+# 所以闸门对这 7 个 sha **精确匹配**时只点名、不判红（`kind=legacy-trailer`），其余任何提交照旧红。
+# 清单的唯一来源是 `docs/legacy-trailers.md` 的机器可读段（`<!-- legacy-trailers:begin -->` 到
+# `<!-- legacy-trailers:end -->` 之间，每行第一个 40 位 sha）——不许在这里再写一份字面量列表。
+# `TRAILER_LEGACY_FILE` 存在只为让用例能在临时仓里喂一份清单；默认值就是生产路径。
+declare -A LEGACY_TRAILERS=()
+load_legacy_trailers() {
+    local file=${TRAILER_LEGACY_FILE:-docs/legacy-trailers.md} line in_block=0 sha
+    if [ ! -f "$file" ]; then
+        # 不在场要说出来（临时仓夹具里正常），但不判红：清单缺席不等于「有尾注也放行」。
+        echo "LEGACY_TRAILERS absent=1 path=${file}"
+        return 0
+    fi
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+            *legacy-trailers:begin*) in_block=1; continue ;;
+            *legacy-trailers:end*) in_block=0; continue ;;
+        esac
+        [ "$in_block" = "1" ] || continue
+        sha=$(printf '%s\n' "$line" | grep -oE '^[0-9a-f]{40}' || true)
+        [ -n "$sha" ] && LEGACY_TRAILERS[$sha]=1
+    done < "$file"
+}
+
 # ---- git 面：只读 git 对象 ----
 run_render() {
     if [ "$#" -ne 2 ]; then
@@ -211,7 +241,8 @@ run_render() {
         [ -n "$candidate" ] && flagged[$candidate]=1
     done <<< "$candidates"
 
-    local commits=0 trailers=0 sha msg tline rc
+    load_legacy_trailers
+    local commits=0 trailers=0 legacy=0 sha msg tline rc
     while IFS= read -r sha; do
         [ -n "$sha" ] || continue
         commits=$((commits + 1))
@@ -225,16 +256,22 @@ run_render() {
         fi
         while IFS= read -r tline; do
             [ -n "$tline" ] || continue
+            if [ -n "${LEGACY_TRAILERS[$sha]:-}" ]; then
+                # 历史残留：点名看见，但不计入 failures（清单与理由见 docs/legacy-trailers.md）。
+                legacy=$((legacy + 1))
+                printf 'TRAILER_CHECK kind=legacy-trailer sha=%s line=%s\n' "$sha" "$tline"
+                continue
+            fi
             trailers=$((trailers + 1))
             printf 'TRAILER sha=%s line=%s\n' "$sha" "$tline"
         done < <(printf '%s\n' "$msg" | grep -Ei "${TRAILER_KEY_RE}.*${TRAILER_SUBJECT_RE}" || true)
     done <<< "$sha_list"
 
     if [ "$trailers" -eq 0 ]; then
-        echo "TRAILER_CHECK range=${range_label} commits=${commits} trailers=0 result=OK"
+        echo "TRAILER_CHECK range=${range_label} commits=${commits} trailers=0 legacy=${legacy} result=OK"
         exit 0
     fi
-    echo "TRAILER_CHECK range=${range_label} commits=${commits} trailers=${trailers} result=FAIL"
+    echo "TRAILER_CHECK range=${range_label} commits=${commits} trailers=${trailers} legacy=${legacy} result=FAIL"
     exit 1
 }
 
