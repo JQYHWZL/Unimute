@@ -41,10 +41,12 @@ class ReportAttributionFieldTest {
         assertEquals(FailureKind.LOADER_DEFECT, incomplete.kind(), "视野不全时只许记我们没证");
         assertNotEquals(complete.code(), incomplete.code(), "降级必须换码：同一个码改归因会印出半状态桶");
 
-        LoadReport.Detail modSide = refusalDetail(reportOf(complete), "mod_defect");
+        // 报表那一格由 `AttributionTable.debtOfCode` 算：覆盖相关那两条凭码恒答 `OUR_DEBT`
+        // （手上只有码时没有覆盖证据，规则 3「证据不足归加载器」；逻辑审计 D-09）。
+        LoadReport.Detail modSide = refusalDetail(reportOf(complete), "our_debt");
         LoadReport.Detail ourSide = refusalDetail(reportOf(incomplete), "our_debt");
 
-        assertEquals(Optional.of(AttributionTable.Debt.MOD_DEFECT), modSide.attribution(),
+        assertEquals(Optional.of(AttributionTable.Debt.OUR_DEBT), modSide.attribution(),
                 "视野完整的那一条在报表里必须落在模组那一栏");
         assertEquals(Optional.of(AttributionTable.Debt.OUR_DEBT), ourSide.attribution(),
                 "视野不全的那一条在报表里必须落在我们这一栏");
@@ -53,13 +55,13 @@ class ReportAttributionFieldTest {
     @Test
     void artifactCarriesTheSameAttributionAsTheProcess() throws IOException {
         LoadReport report = reportOf(refusal(completeView()));
-        LoadReport.Detail inProcess = refusalDetail(report, "mod_defect");
+        LoadReport.Detail inProcess = refusalDetail(report, "our_debt");
 
         String json = new ObjectMapper().writeValueAsString(report.toJson());
-        assertTrue(json.contains("\"attribution\":\"mod_defect\""),
+        assertTrue(json.contains("\"attribution\":\"our_debt\""),
                 "写盘产物里必须有这一格，否则读 JSON 的人拿不到归因: " + json);
 
-        LoadReport.Detail readBack = refusalDetail(LoadReport.fromJson(json), "mod_defect");
+        LoadReport.Detail readBack = refusalDetail(LoadReport.fromJson(json), "our_debt");
         assertEquals(inProcess.attribution(), readBack.attribution(),
                 "回读出来的归因必须与进程内那一份相同——两份答案并存时没人知道该信谁");
         assertEquals(inProcess.code(), readBack.code());
@@ -69,7 +71,7 @@ class ReportAttributionFieldTest {
     void reportWhoseAttributionContradictsTheTableIsRejectedOnRead() throws IOException {
         LoadReport report = reportOf(refusal(completeView()));
         String json = new ObjectMapper().writeValueAsString(report.toJson());
-        String tampered = json.replaceFirst("\"attribution\":\"mod_defect\"", "\"attribution\":\"our_debt\"");
+        String tampered = json.replaceFirst("\"attribution\":\"our_debt\"", "\"attribution\":\"mod_defect\"");
         assertNotEquals(json, tampered, "用例自己没改到那一格，断言等于没跑");
 
         IllegalStateException refused = assertThrows(IllegalStateException.class,

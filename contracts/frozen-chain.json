@@ -4926,5 +4926,17 @@
     "changed" : [ ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 0 项、移除 0 项：本次只为在历史改写边界 440 之后追加一条链条目（边界声明与 scripts/**、.github/** 都不在内容哈希面），CLS-024 的祖先链判据未放宽"
+  }, {
+    "seq" : 442,
+    "version" : "1.2.469",
+    "manifestSha256" : "851080d6cf42bc0aaeb078d117b02eede805695e453d3efc97dd23d287ca1fe0",
+    "anchorSha256" : "959935623c03cd115ad17663ef3cecf9d08b3caa6322f1eaf5410b5bcc5c964f",
+    "previousEntrySha256" : "11b8da7c4c226d25d7366faa830a0f29afeb15c8622571b3d70bbae7aa280a5f",
+    "commit" : "a5b44bd86b87c580393417481a35964e4dfce23e",
+    "parentCommit" : "6bd6cc74dcea36f22886fb852ab191300760bd24",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java", "src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 3 项、移除 0 项：src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java 的 kind 期望来源改为 CapabilityGapCodes.all()（与生成器同源），src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java 四条期望由 mod_defect 改为 our_debt（覆盖相关的码凭码恒答我方债），src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java 改为双向闸门（Refusals.declaredCodes 必须有归因表条目，配额五条白名单），依据 CLS-016 与用户 2026-12-21 归因口径"
   } ]
 }

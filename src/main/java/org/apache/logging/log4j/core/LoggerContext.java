@@ -25,8 +25,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>实现是真的：同一个名字**拿回同一个** logger（上游的 logger 表就是「同名同实例」），
  * 不是每次造一个新的——后者会让模组的 {@code logger == otherLogger} 判断失效。
  *
- * <p><b>没实现</b>：{@code AbstractLifeCycle} 与它带来的 {@code start/stop/getState}、
- * {@code getLoggerRegistry()}、{@code setConfiguration(...)} 与 {@code config.Configuration} 的装配。
+ * <p><b>spi.LoggerContext 的全部成员</b>：{@code getExternalContext}/{@code getName}/
+ * {@code getLogger(String[, MessageFactory])}/{@code hasLogger(...)} 三条，以及「按名字挂对象」的
+ * {@code getObject/putObject/putObjectIfAbsent/removeObject} ——后四条落在真的 {@code ConcurrentHashMap} 上
+ * （接口那几条 default 才是恒答 {@code null} 的「不支持」形态）。{@code getLoggerRegistry()} 答 {@code null}：
+ * 上游那张表是「名字 + 工厂」两级，我们这里是扁平表，硬塞进去会把同一个名字的两只日志器合成一只；
+ * 要枚举请用 {@link #loggerNames()}。
+ *
+ * <p><b>没实现</b>：{@code setConfiguration(...)} 与 {@code config.Configuration} 的装配。
  * 本宿主没有 log4j-core 配置链（见 {@code core/impl/Log4jContextFactory}），所以
  * {@link #getConfiguration()} **抛 {@link UnsupportedOperationException}** 而不是返回 null——
  * 返回 null 会被调用方当成「配置还没加载，去加载一次」，走进同一个死胡同却没有线索。
@@ -49,7 +55,11 @@ public class LoggerContext extends org.apache.logging.log4j.core.AbstractLifeCyc
 
     private final String name;
 
+    /** 键是「名字 + NUL + 消息工厂类名」：上游按「名字 + 工厂」两级登记，这里把两级拼成一个键。 */
     private final Map<String, Logger> loggers = new ConcurrentHashMap<>();
+
+    /** 上游 {@code spi.LoggerContext} 的「按名字挂对象」：真的表，不是恒答 null 的壳。 */
+    private final Map<String, Object> objects = new ConcurrentHashMap<>();
 
     /** 收到过的重配置通知次数（诊断用；见 {@link #onChange}）。 */
     private int reconfigurations;
@@ -147,8 +157,85 @@ public class LoggerContext extends org.apache.logging.log4j.core.AbstractLifeCyc
     }
 
     public Logger getLogger(String loggerName) {
-        String key = loggerName == null ? "" : loggerName;
-        return loggers.computeIfAbsent(key, name -> new Logger(this, name, null));
+        return getLogger(loggerName, null);
+    }
+
+    /**
+     * 上游 {@code spi.LoggerContext#getLogger(String, MessageFactory)}：同一个名字配同一个消息工厂
+     * 拿回同一个实例；工厂不同就是另一只日志器（上游按「名字 + 工厂类型」两级登记，这里同一口径）。
+     *
+     * <p>返回类型在接口上是 {@code spi.ExtendedLogger}，本类答 {@link Logger}（协变）——上游
+     * {@code core.LoggerContext#getLogger} 也是这么答的。
+     */
+    @Override
+    public Logger getLogger(String loggerName, org.apache.logging.log4j.message.MessageFactory messageFactory) {
+        String name = loggerName == null ? "" : loggerName;
+        String factoryKey = messageFactory == null ? "" : messageFactory.getClass().getName();
+        return loggers.computeIfAbsent(name + '\u0000' + factoryKey,
+                key -> new Logger(this, name, messageFactory));
+    }
+
+    @Override
+    public boolean hasLogger(String loggerName) {
+        return loggers.containsKey((loggerName == null ? "" : loggerName) + '\u0000');
+    }
+
+    @Override
+    public boolean hasLogger(String loggerName, Class<? extends org.apache.logging.log4j.message.MessageFactory>
+            messageFactoryClass) {
+        return loggers.containsKey((loggerName == null ? "" : loggerName) + '\u0000'
+                + (messageFactoryClass == null ? "" : messageFactoryClass.getName()));
+    }
+
+    @Override
+    public boolean hasLogger(String loggerName, org.apache.logging.log4j.message.MessageFactory messageFactory) {
+        return hasLogger(loggerName, messageFactory == null ? null : messageFactory.getClass());
+    }
+
+    /**
+     * 上游 {@code spi.LoggerContext#getLoggerRegistry()}：本上下文已经造出来的日志器。
+     *
+     * <p>我们答 {@code null}（上游对本类的实现也是答自建的表；但那张表的键是「名字 + 工厂」两级，
+     * 而我们这里只有一张扁平表，硬塞进 {@code LoggerRegistry} 会把同一个名字的两只日志器合成一只）。
+     * 需要枚举时用 {@link #loggerNames()}——它是这张表自己的读法，不是伪造的拷贝。
+     */
+    @Override
+    public org.apache.logging.log4j.spi.LoggerRegistry<? extends org.apache.logging.log4j.Logger> getLoggerRegistry() {
+        return null;
+    }
+
+    /** 本上下文当前持有的日志器名（诊断用：启动摘要那一类用途要的正是这个）。 */
+    public java.util.Set<String> loggerNames() {
+        java.util.Set<String> names = new java.util.LinkedHashSet<>();
+        for (String key : loggers.keySet()) {
+            names.add(key.substring(0, key.indexOf('\u0000')));
+        }
+        return names;
+    }
+
+    @Override
+    public Object getObject(String key) {
+        return objects.get(key);
+    }
+
+    @Override
+    public Object putObject(String key, Object value) {
+        return objects.put(key, value);
+    }
+
+    @Override
+    public Object putObjectIfAbsent(String key, Object value) {
+        return objects.putIfAbsent(key, value);
+    }
+
+    @Override
+    public Object removeObject(String key) {
+        return objects.remove(key);
+    }
+
+    @Override
+    public boolean removeObject(String key, Object value) {
+        return objects.remove(key, value);
     }
 
     /** 上游的根 logger 名字是空串。 */
