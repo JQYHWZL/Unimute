@@ -1,0 +1,8 @@
+# 原版更改账（1.20.1 → 1.21.1）：一行一次「原版自己改了什么」
+# 列：from.kind from.owner from.name from.descriptor to.kind to.owner to.name to.descriptor evidence artifact artifact.sha256 from.version to.version
+# 证据文件是随仓的 1.21.1 官方映射表（未压缩内容的指纹在它的 .properties 里；这里写的是**文件字节**的 sha256，装载时按字节核）。
+# 两行分别是同一处改动的两种命名空间写法：真实制品用 intermediary，mojmap 行留给 --namespace mojmap 的判定。
+# 事实：Entity#getEyeHeight(Pose, EntityDimensions) 在 1.21.1 不存在了（三参那个没了），语义落在同名的单参重载上
+#   —— 1.20.1 的 intermediate 名分别是 method_18378（三参）/ method_18381（单参）。
+METHOD	net/minecraft/world/entity/Entity	getEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	METHOD	net/minecraft/world/entity/Entity	getEyeHeight	(Lnet/minecraft/world/entity/Pose;)F	OFFICIAL_MAPPINGS	../../1.21.1-mojmap-058c9c6a.tsv.gz	f9cb15c8771098f9cfd992c5e6f94b76b6388f65fdc8687935ffeac0e8bed3c2	1.20.1	1.21.1
+METHOD	net/minecraft/class_1297	method_18378	(Lnet/minecraft/class_4050;Lnet/minecraft/class_4048;)F	METHOD	net/minecraft/class_1297	method_18381	(Lnet/minecraft/class_4050;)F	OFFICIAL_MAPPINGS	../../1.21.1-mojmap-058c9c6a.tsv.gz	f9cb15c8771098f9cfd992c5e6f94b76b6388f65fdc8687935ffeac0e8bed3c2	1.20.1	1.21.1

@@ -5,6 +5,7 @@ import dev.unimute.preflight.host.PurposeMaps;
 import dev.unimute.preflight.host.VersionBucket;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,6 +84,9 @@ public final class XVersionMain {
         }
         if (options.containsKey("tiers")) {
             return printTiers(options);
+        }
+        if (options.containsKey("collisions")) {
+            return printCollisions(options);
         }
         Path artifact;
         String target;
@@ -233,6 +237,8 @@ public final class XVersionMain {
             requiredNames = new String[] {"namespace", "tables"};
         } else if (options.containsKey("tiers")) {
             requiredNames = new String[] {"target", "namespace", "tables", "from"};
+        } else if (options.containsKey("collisions")) {
+            requiredNames = new String[0];
         } else {
             requiredNames = new String[] {"artifact", "target", "namespace", "tables"};
         }
@@ -267,8 +273,59 @@ public final class XVersionMain {
                 "  --detect   <jar>：从制品自己的声明判断该打哪几张表，附证据行（--tables 必需）",
                 "  --tiers    <jar>：四档读数（增量 / 半增量 / 原版变更可映射 / 不可映射），"
                         + "要 --from（源版本）、--target、--namespace、--tables，可选 --vanilla-changes <tsv>",
+                "  --collisions <jar>[,<jar>...]：转换输出里「会被别人撞的声明」（mixin 配置键 / AT 规则 /",
+                "              命名空间:路径 字符串字面量），两件以上时再印交集——冲突检测层与合并层的输入面",
                 "  --conflict <jar>：这件制品的类级引用有没有任何一个候选版本能同时满足；",
                 "              判不出就答 UNPROVEN，并把见证（类 × 版本）逐条列出");
+    }
+
+    /**
+     * 撞车声明面：{@code xver --collisions <jar>[,<jar>...]}。
+     *
+     * <p>它把转换输出里「会被别人撞的声明」原样印出来，两件以上时再印交集。这是冲突检测层与合并层的输入面：
+     * 这一面在转换阶段被压掉一次，后两层就只能凭类名猜一次（用户 2026-12-23 点名三层都要记到上游去）。
+     *
+     * <p>交集**不是**判定：两件共用同一个注册键或同一个 mixin 配置键，只说明它们碰同一个单元，
+     * 谁是赢家、要不要拒，是冲突层的判决，不在这里。
+     */
+    private static int printCollisions(Map<String, String> options) {
+        String value = options.get("collisions");
+        if (value == null || value.isBlank()) {
+            return failWith("--collisions 至少要给一件制品");
+        }
+        List<Path> artifacts = new ArrayList<>();
+        for (String piece : value.split(",")) {
+            if (!piece.isBlank()) {
+                artifacts.add(Path.of(piece.trim()));
+            }
+        }
+        if (artifacts.isEmpty()) {
+            return failWith("--collisions 至少要给一件制品");
+        }
+        List<List<CollisionSurface.Declaration>> surfaces = new ArrayList<>();
+        try {
+            for (Path artifact : artifacts) {
+                List<CollisionSurface.Declaration> declarations = CollisionSurface.of(artifact);
+                surfaces.add(declarations);
+                CollisionSurface.describe(artifact.getFileName().toString(), declarations).forEach(System.out::println);
+            }
+        } catch (IOException error) {
+            return failWith(XVersionCodes.ARTIFACT_UNREADABLE, "读不动制品：" + error);
+        }
+        for (int left = 0; left < surfaces.size(); left++) {
+            for (int right = left + 1; right < surfaces.size(); right++) {
+                List<CollisionSurface.Declaration> shared =
+                        CollisionSurface.shared(surfaces.get(left), surfaces.get(right));
+                for (CollisionSurface.Declaration declaration : shared) {
+                    System.out.println("collision-shared left=" + artifacts.get(left).getFileName()
+                            + " right=" + artifacts.get(right).getFileName()
+                            + " kind=" + declaration.kind() + " key=" + declaration.key());
+                }
+                System.out.println("collision-pair left=" + artifacts.get(left).getFileName()
+                        + " right=" + artifacts.get(right).getFileName() + " shared=" + shared.size());
+            }
+        }
+        return EXIT_JUDGED;
     }
 
     /**

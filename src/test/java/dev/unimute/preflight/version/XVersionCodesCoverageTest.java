@@ -2,6 +2,7 @@ package dev.unimute.preflight.version;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -82,6 +83,28 @@ class XVersionCodesCoverageTest {
         TestTables.single(uncovered, "1.20.1", List.of(TestTables.Row.type(HOST)), "net/minecraft/");
         Path noCoverage = temp.resolve("tables-no-coverage");
         TestTables.single(noCoverage, "1.20.1", List.of(TestTables.Row.type(HOST)));
+        // 源侧存在性的四个码：只在给了 --from 时产出（UNMAPPABLE_ONLY / _MEMBER_ABSENT / _CLASS_ABSENT / SOURCE_UNCOVERED）。
+        // 建两份两版本的目录：一份「源表里有、目标表里没有」（成员与类各一条），一份「源表只收类名」。
+        Path sourceOnly = temp.resolve("tables-source-only");
+        ObjectNode sourceManifest = TestTables.manifest();
+        TestTables.lineage(sourceManifest, "1.20.1", "1.21.1");
+        sourceManifest.putArray("tables")
+                .add(TestTables.tableEntry(sourceOnly, "1.20.1", List.of(
+                        TestTables.Row.type(HOST),
+                        TestTables.Row.type("net/minecraft/class_DEAD"),
+                        TestTables.Row.method(HOST, "method_7777", "()V", 1)), "net/minecraft/"))
+                .add(TestTables.tableEntry(sourceOnly, "1.21.1", List.of(TestTables.Row.type(HOST)), "net/minecraft/"));
+        TestTables.writeManifest(sourceOnly, sourceManifest);
+        Path namesOnlySource = temp.resolve("tables-names-only-source");
+        ObjectNode namesManifest = TestTables.manifest();
+        TestTables.lineage(namesManifest, "1.20.1", "1.21.1");
+        namesManifest.putArray("tables")
+                .add(TestTables.tableEntry(namesOnlySource, "1.20.1",
+                        List.of(TestTables.Row.namesOnly(HOST), TestTables.Row.namesOnly("com/example/lib/Named")),
+                        "net/minecraft/"))
+                .add(TestTables.tableEntry(namesOnlySource, "1.21.1", List.of(TestTables.Row.type(HOST)), "net/minecraft/"));
+        TestTables.writeManifest(namesOnlySource, namesManifest);
+
         Path corrupt = temp.resolve("tables-corrupt");
         TestTables.single(corrupt, "1.20.1", List.of(TestTables.Row.type(HOST)), "net/minecraft/");
         TestTables.corruptFirstSha(corrupt);
@@ -104,6 +127,12 @@ class XVersionCodesCoverageTest {
         emitted.addAll(runWithTables(STUB, "--artifact", halfChecked.toString(), "--target", "1.20.1"));
         emitted.addAll(runWithTables(STUB, "--artifact", halfModifies.toString(), "--target", "1.20.1"));
         emitted.addAll(runWithTables(STUB, "--artifact", halfTargets.toString(), "--target", "1.20.1"));
+        emitted.addAll(runWithTables(sourceOnly, "--artifact", missingMember.toString(),
+                "--target", "1.21.1", "--from", "1.20.1"));
+        emitted.addAll(runWithTables(sourceOnly, "--artifact", missingClass.toString(),
+                "--target", "1.21.1", "--from", "1.20.1"));
+        emitted.addAll(runWithTables(namesOnlySource, "--artifact", halfChecked.toString(),
+                "--target", "1.21.1", "--from", "1.20.1"));
 
         assertEquals(new TreeSet<>(XVersionCodes.all()), emitted,
                 "码表与产出点对不上：缺的是 " + difference(new TreeSet<>(XVersionCodes.all()), emitted)

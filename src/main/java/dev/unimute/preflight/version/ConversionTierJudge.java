@@ -116,7 +116,12 @@ public final class ConversionTierJudge {
                     "类 " + owner + " 在目标版本里有 " + sameSimpleName.size() + " 个同名候选：" + String.join(" | ", sameSimpleName)
                             + "——挑一个就是把错误钉进读数", "", "");
         }
-        return fromLedger(demand);
+        Optional<TierVerdict> fromLedger = ledgerVerdict(demand);
+        if (fromLedger.isPresent()) {
+            return fromLedger.get();
+        }
+        return new TierVerdict(TierCodes.UNMAPPABLE, TierCodes.NO_VANILLA_ROW,
+                "类 " + owner + " 在目标版本 " + targetName() + " 里查不到，原版更改账里也没有这一条", "", "");
     }
 
     // ---------------------------------------------------------------- 成员
@@ -195,30 +200,34 @@ public final class ConversionTierJudge {
                             + " 个同签名候选：" + String.join(" | ", sameSignature) + "——不挑",
                     "", "");
         }
+        // 账本先于「同名换描述符」这一档：账本的行是**权威证据**，而「名字还在、描述符变了」只是形态观察。
+        // 把启发式放在权威证据前面，会让有账可查的改动永远落不到 T3（真数据上第一行就被挡住了）。
+        java.util.Optional<TierVerdict> fromLedger = ledgerVerdict(demand);
+        if (fromLedger.isPresent()) {
+            return fromLedger.get();
+        }
         if (!sameNameOtherDescriptor.isEmpty()) {
             return new TierVerdict(TierCodes.UNMAPPABLE, TierCodes.UNSIGNED,
                     nameOf(demand, targetOwner) + " 名字还在但描述符变了（目标侧：" + String.join(" | ", sameNameOtherDescriptor)
                             + "）：新参数填什么必须有人签字，不许自动补默认值",
                     "", "");
         }
-        return fromLedger(demand);
+        return new TierVerdict(TierCodes.UNMAPPABLE, TierCodes.NO_VANILLA_ROW,
+                demand.symbol() + " 在目标版本 " + targetName() + " 里查不到，原版更改账里也没有这一条", "", "");
     }
 
     // ---------------------------------------------------------------- 原版更改账
 
     /** T3 的唯一入口：账本里有一行，且那一行的目标**重新在目标表里核过存在**。 */
-    private TierVerdict fromLedger(Demand demand) {
+    private Optional<TierVerdict> ledgerVerdict(Demand demand) {
         VanillaChangeLedger ledger = inputs.ledger();
         if (ledger == null) {
-            return new TierVerdict(TierCodes.UNMAPPABLE, TierCodes.NO_VANILLA_ROW,
-                    demand.symbol() + " 在目标版本 " + targetName() + " 里查不到，且这次没有原版更改账可查", "", "");
+            return Optional.empty();
         }
         Optional<VanillaChangeLedger.Row> found =
                 ledger.lookup(demand.kind(), demand.owner(), demand.name(), demand.descriptor());
         if (found.isEmpty()) {
-            return new TierVerdict(TierCodes.UNMAPPABLE, TierCodes.NO_VANILLA_ROW,
-                    demand.symbol() + " 在目标版本 " + targetName() + " 里查不到，原版更改账里也没有这一条（"
-                            + ledger.rows() + " 行里查过）", "", "");
+            return Optional.empty();
         }
         VanillaChangeLedger.Row row = found.get();
         String toOwner = inputs.target().canonicalClass(row.toOwner());
@@ -233,9 +242,9 @@ public final class ConversionTierJudge {
         String target = ArtifactScan.KIND_CLASS.equals(row.toKind())
                 ? toOwner
                 : toOwner + "#" + row.toName() + row.toDescriptor();
-        return new TierVerdict(TierCodes.VANILLA_CHANGE, TierCodes.VANILLA_CHANGE,
+        return Optional.of(new TierVerdict(TierCodes.VANILLA_CHANGE, TierCodes.VANILLA_CHANGE,
                 demand.symbol() + " 在目标版本里查不到，由原版改动账对上：" + row.describe(),
-                target, row.mappingSource());
+                target, row.mappingSource()));
     }
 
     /**
