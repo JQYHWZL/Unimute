@@ -204,4 +204,10 @@ public class FluidTank implements IFluidHandler, IFluidTank {
         }
         return result;
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code isEmpty()Z}；未实现，调用即抛。 */
+    public boolean isEmpty() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.fluids.capability.templates.FluidTank member=isEmpty capability=stub");
+    }
 }

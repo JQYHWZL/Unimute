@@ -61,4 +61,15 @@ public class UnitTextureAtlasSprite extends class_1058 {
     public float method_4570(double v) {
         return (float) v / 16;
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code m_118367_(D)F}；未实现，调用即抛。 */
+    public float m_118367_(double a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.textures.UnitTextureAtlasSprite member=m_118367_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_118393_(D)F}；未实现，调用即抛。 */
+    public float m_118393_(double a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.textures.UnitTextureAtlasSprite member=m_118393_ capability=stub");
+    }
 }

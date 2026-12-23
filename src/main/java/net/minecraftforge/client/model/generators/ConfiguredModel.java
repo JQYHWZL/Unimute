@@ -169,4 +169,15 @@ public class ConfiguredModel {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ConfiguredModel.Builder#nextModel：上游依赖 callback 与累积模型字段，本垫片的建造器是单模型形态，交回同形建造器会让累积模型静默丢失");
         }
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code allRotations(Lnet/minecraftforge/client/model/generators/ModelFile;Z)[Lnet/minecraftforge/client/model/generators/ConfiguredModel;}；未实现，调用即抛。 */
+    public static net.minecraftforge.client.model.generators.ConfiguredModel[] allRotations(net.minecraftforge.client.model.generators.ModelFile a0, boolean a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.generators.ConfiguredModel member=allRotations capability=stub");
+    }
+
+    /** 上游成员 {@code allRotations(Lnet/minecraftforge/client/model/generators/ModelFile;ZI)[Lnet/minecraftforge/client/model/generators/ConfiguredModel;}；未实现，调用即抛。 */
+    public static net.minecraftforge.client.model.generators.ConfiguredModel[] allRotations(net.minecraftforge.client.model.generators.ModelFile a0, boolean a1, int a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.generators.ConfiguredModel member=allRotations capability=stub");
+    }
 }

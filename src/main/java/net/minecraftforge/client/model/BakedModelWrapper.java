@@ -176,4 +176,45 @@ public abstract class BakedModelWrapper<T extends class_1087> implements class_1
                 ? List.of(this)
                 : (List<class_1087>) delegated;
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code m_213637_(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/util/RandomSource;)Ljava/util/List;}；未实现，调用即抛。 */
+    public java.util.List m_213637_(net.minecraft.class_2680 a0, net.minecraft.class_2350 a1, net.minecraft.class_5819 a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.BakedModelWrapper member=m_213637_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7541_()Z}；未实现，调用即抛。 */
+    public boolean m_7541_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.BakedModelWrapper member=m_7541_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7539_()Z}；未实现，调用即抛。 */
+    public boolean m_7539_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.BakedModelWrapper member=m_7539_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7547_()Z}；未实现，调用即抛。 */
+    public boolean m_7547_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.BakedModelWrapper member=m_7547_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7521_()Z}；未实现，调用即抛。 */
+    public boolean m_7521_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.BakedModelWrapper member=m_7521_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6160_()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;}；未实现，调用即抛。 */
+    public net.minecraft.class_1058 m_6160_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.BakedModelWrapper member=m_6160_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7442_()Lnet/minecraft/client/renderer/block/model/ItemTransforms;}；未实现，调用即抛。 */
+    public net.minecraft.class_809 m_7442_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.BakedModelWrapper member=m_7442_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7343_()Lnet/minecraft/client/renderer/block/model/ItemOverrides;}；未实现，调用即抛。 */
+    public net.minecraft.class_806 m_7343_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.BakedModelWrapper member=m_7343_ capability=stub");
+    }
 }

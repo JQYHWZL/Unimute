@@ -33,4 +33,15 @@ public class HandshakeHandler {
         }
         return connection.method_10756();
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code biConsumerFor(Lnet/minecraftforge/network/HandshakeHandler$HandshakeConsumer;)Ljava/util/function/BiConsumer;}；未实现，调用即抛。 */
+    public static java.util.function.BiConsumer biConsumerFor(net.minecraftforge.network.HandshakeHandler$HandshakeConsumer a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.HandshakeHandler member=biConsumerFor capability=stub");
+    }
+
+    /** 上游成员 {@code tickServer()Z}；未实现，调用即抛。 */
+    public boolean tickServer() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.HandshakeHandler member=tickServer capability=stub");
+    }
 }

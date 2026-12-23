@@ -136,4 +136,45 @@ public class ClientCommandSourceStack extends class_2168 {
     public MinecraftServer method_9211() {
         return null;
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code m_288197_(Ljava/util/function/Supplier;Z)V}；未实现，调用即抛。 */
+    public void m_288197_(java.util.function.Supplier a0, boolean a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandSourceStack member=m_288197_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_5983_()Ljava/util/Collection;}；未实现，调用即抛。 */
+    public java.util.Collection m_5983_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandSourceStack member=m_5983_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_5982_()Ljava/util/Collection;}；未实现，调用即抛。 */
+    public java.util.Collection m_5982_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandSourceStack member=m_5982_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6860_()Ljava/util/stream/Stream;}；未实现，调用即抛。 */
+    public java.util.stream.Stream m_6860_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandSourceStack member=m_6860_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6553_()Ljava/util/Set;}；未实现，调用即抛。 */
+    public java.util.Set m_6553_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandSourceStack member=m_6553_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_5894_()Lnet/minecraft/core/RegistryAccess;}；未实现，调用即抛。 */
+    public net.minecraft.class_5455 m_5894_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandSourceStack member=m_5894_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_81377_()Lnet/minecraft/server/MinecraftServer;}；未实现，调用即抛。 */
+    public net.minecraft.server.MinecraftServer m_81377_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandSourceStack member=m_81377_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_81372_()Lnet/minecraft/server/level/ServerLevel;}；未实现，调用即抛。 */
+    public net.minecraft.class_3218 m_81372_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandSourceStack member=m_81372_ capability=stub");
+    }
 }

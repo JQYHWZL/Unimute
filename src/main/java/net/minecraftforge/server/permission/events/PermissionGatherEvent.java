@@ -58,4 +58,10 @@ public class PermissionGatherEvent extends Event {
             nodes.add(node);
         }
     }
+// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游构造器 {@code <init>()V}；未实现，调用即抛。 */
+    public PermissionGatherEvent() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.permission.events.PermissionGatherEvent member=<init>()V capability=stub");
+    }
 }

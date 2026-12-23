@@ -177,4 +177,45 @@ public class SlotItemHandler extends class_1735 {
     public boolean isSameInventory(class_1735 other) {
         return other instanceof SlotItemHandler sameHandler && sameHandler.getItemHandler() == this.itemHandler;
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code m_5857_(Lnet/minecraft/world/item/ItemStack;)Z}；未实现，调用即抛。 */
+    public boolean m_5857_(net.minecraft.class_1799 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_5857_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7993_()Lnet/minecraft/world/item/ItemStack;}；未实现，调用即抛。 */
+    public net.minecraft.class_1799 m_7993_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_7993_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_5852_(Lnet/minecraft/world/item/ItemStack;)V}；未实现，调用即抛。 */
+    public void m_5852_(net.minecraft.class_1799 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_5852_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_40234_(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V}；未实现，调用即抛。 */
+    public void m_40234_(net.minecraft.class_1799 a0, net.minecraft.class_1799 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_40234_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6641_()I}；未实现，调用即抛。 */
+    public int m_6641_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_6641_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_5866_(Lnet/minecraft/world/item/ItemStack;)I}；未实现，调用即抛。 */
+    public int m_5866_(net.minecraft.class_1799 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_5866_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_8010_(Lnet/minecraft/world/entity/player/Player;)Z}；未实现，调用即抛。 */
+    public boolean m_8010_(net.minecraft.class_1657 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_8010_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6201_(I)Lnet/minecraft/world/item/ItemStack;}；未实现，调用即抛。 */
+    public net.minecraft.class_1799 m_6201_(int a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_6201_ capability=stub");
+    }
 }

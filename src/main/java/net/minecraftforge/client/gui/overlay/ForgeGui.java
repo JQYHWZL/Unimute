@@ -454,4 +454,15 @@ public class ForgeGui extends class_329 {
             System.out.println(message);
         }
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code m_280421_(Lnet/minecraft/client/gui/GuiGraphics;F)V}；未实现，调用即抛。 */
+    public void m_280421_(net.minecraft.class_332 a0, float a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.gui.overlay.ForgeGui member=m_280421_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_93091_()V}；未实现，调用即抛。 */
+    public void m_93091_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.gui.overlay.ForgeGui member=m_93091_ capability=stub");
+    }
 }
