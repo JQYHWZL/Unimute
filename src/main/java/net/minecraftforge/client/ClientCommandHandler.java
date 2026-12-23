@@ -223,4 +223,10 @@ public class ClientCommandHandler {
                     HostCodes.CLIENT_PERMISSION_LEVEL_THREW + ": LocalPlayer#getPermissionLevel 自身抛出", thrown.getCause());
         }
     }
+// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游构造器 {@code <init>()V}；未实现，调用即抛。 */
+    public ClientCommandHandler() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandHandler member=<init>()V capability=stub");
+    }
 }

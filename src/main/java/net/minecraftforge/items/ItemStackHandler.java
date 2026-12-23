@@ -205,4 +205,10 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
     protected void onContentsChanged(int slot) {
         // 上游是空方法：子类覆写它做自己的缓存失效。这里同样为空——不是丢数据，是没有数据要丢。
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code onLoad()V}；未实现，调用即抛。 */
+    public void onLoad() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.ItemStackHandler member=onLoad capability=stub");
+    }
 }

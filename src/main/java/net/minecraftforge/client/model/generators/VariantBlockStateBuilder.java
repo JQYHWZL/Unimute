@@ -167,4 +167,10 @@ public class VariantBlockStateBuilder implements IGeneratedBlockState {
                     + "模组的数据生成代码继续执行，缺口记在这里");
         }
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code getOwner()Lnet/minecraft/world/level/block/Block;}；未实现，调用即抛。 */
+    public net.minecraft.class_2248 getOwner() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.generators.VariantBlockStateBuilder member=getOwner capability=stub");
+    }
 }

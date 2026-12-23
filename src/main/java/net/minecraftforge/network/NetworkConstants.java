@@ -42,4 +42,10 @@ public class NetworkConstants {
     public static String init() {
         return NETVERSION;
     }
+// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游构造器 {@code <init>()V}；未实现，调用即抛。 */
+    public NetworkConstants() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkConstants member=<init>()V capability=stub");
+    }
 }

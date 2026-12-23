@@ -48,4 +48,20 @@ public interface IForgeDimensionSpecialEffects {
     /** 调整光贴图配色（每个 16×16 的 sky/block 亮度组合各调一次）；{@code colors} 是就地改的 {@code [r, g, b]}。 */
     default void adjustLightmapColors(class_638 level, float partialTicks, float skyDarken,
             float blockLightRedFlicker, float skyLight, int pixelX, int pixelY, Vector3f colors) {}
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code renderSky(Lnet/minecraft/client/multiplayer/ClientLevel;IFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Camera;Lorg/joml/Matrix4f;ZLjava/lang/Runnable;)Z}；未实现，调用即抛。 */
+    default boolean renderSky(net.minecraft.class_638 a0, int a1, float a2, net.minecraft.class_4587 a3, net.minecraft.class_4184 a4, org.joml.Matrix4f a5, boolean a6, java.lang.Runnable a7) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeDimensionSpecialEffects member=renderSky capability=stub");
+    }
+
+    /** 上游成员 {@code renderSnowAndRain(Lnet/minecraft/client/multiplayer/ClientLevel;IFLnet/minecraft/client/renderer/LightTexture;DDD)Z}；未实现，调用即抛。 */
+    default boolean renderSnowAndRain(net.minecraft.class_638 a0, int a1, float a2, net.minecraft.class_765 a3, double a4, double a5, double a6) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeDimensionSpecialEffects member=renderSnowAndRain capability=stub");
+    }
+
+    /** 上游成员 {@code adjustLightmapColors(Lnet/minecraft/client/multiplayer/ClientLevel;FFFFIILorg/joml/Vector3f;)V}；未实现，调用即抛。 */
+    default void adjustLightmapColors(net.minecraft.class_638 a0, float a1, float a2, float a3, float a4, int a5, int a6, org.joml.Vector3f a7) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeDimensionSpecialEffects member=adjustLightmapColors capability=stub");
+    }
 }

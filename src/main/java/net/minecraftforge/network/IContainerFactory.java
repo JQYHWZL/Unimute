@@ -24,4 +24,10 @@ public interface IContainerFactory<T extends class_1703> extends class_3917.clas
     default T create(int windowId, class_1661 inventory) {
         return create(windowId, inventory, null);
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code m_39994_(ILnet/minecraft/world/entity/player/Inventory;)Lnet/minecraft/world/inventory/AbstractContainerMenu;}；未实现，调用即抛。 */
+    default net.minecraft.class_1703 m_39994_(int a0, net.minecraft.class_1661 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.IContainerFactory member=m_39994_ capability=stub");
+    }
 }

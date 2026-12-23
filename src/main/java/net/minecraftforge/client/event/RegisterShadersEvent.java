@@ -45,4 +45,10 @@ public class RegisterShadersEvent extends Event implements IModBusEvent {
     public void registerShader(class_5944 shaderInstance, Consumer<class_5944> onLoaded) {
         shaderList.add(Pair.of(shaderInstance, onLoaded));
     }
+// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游构造器 {@code <init>(Lnet/minecraft/server/packs/resources/ResourceProvider;Ljava/util/List;)V}；未实现，调用即抛。 */
+    public RegisterShadersEvent(net.minecraft.class_5912 a0, java.util.List a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RegisterShadersEvent member=<init>(Lnet/minecraft/server/packs/resources/ResourceProvider;Ljava/util/List;)V capability=stub");
+    }
 }

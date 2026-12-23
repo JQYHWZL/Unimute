@@ -64,4 +64,25 @@ public class ForgeItemModelShaper extends class_763 {
             models.put(entry.getKey(), manager.method_4742(entry.getValue()));
         }
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code m_109394_(Lnet/minecraft/world/item/Item;)Lnet/minecraft/client/resources/model/BakedModel;}；未实现，调用即抛。 */
+    public net.minecraft.class_1087 m_109394_(net.minecraft.class_1792 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.ForgeItemModelShaper member=m_109394_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_109396_(Lnet/minecraft/world/item/Item;Lnet/minecraft/client/resources/model/ModelResourceLocation;)V}；未实现，调用即抛。 */
+    public void m_109396_(net.minecraft.class_1792 a0, net.minecraft.class_1091 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.ForgeItemModelShaper member=m_109396_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_109403_()V}；未实现，调用即抛。 */
+    public void m_109403_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.ForgeItemModelShaper member=m_109403_ capability=stub");
+    }
+
+    /** 上游成员 {@code getLocation(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/client/resources/model/ModelResourceLocation;}；未实现，调用即抛。 */
+    public net.minecraft.class_1091 getLocation(net.minecraft.class_1799 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.ForgeItemModelShaper member=getLocation capability=stub");
+    }
 }
