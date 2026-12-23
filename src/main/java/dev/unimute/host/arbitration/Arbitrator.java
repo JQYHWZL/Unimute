@@ -100,7 +100,7 @@ public final class Arbitrator {
         noteNonConflictFamilies(input, observations);
         findings.addAll(domainConflicts(input));
         findings.addAll(declaredBreaks(input, observations));
-        findings.addAll(familyConflicts(input));
+        findings.addAll(familyConflicts(input, observations));
         findings.addAll(globalImpacts(input, observations));
         findings.addAll(dependencyProblems(input));
 
@@ -282,7 +282,7 @@ public final class Arbitrator {
 
     // ---------------------------------------------------------------- 家族互斥 / 可共存
 
-    private static List<ArbitrationFinding> familyConflicts(Case input) {
+    private static List<ArbitrationFinding> familyConflicts(Case input, List<String> observations) {
         List<ArbitrationFinding> findings = new ArrayList<>();
         for (CompatFamilies.Rule rule : input.rules().families()) {
             if (rule.kind() == CompatFamilies.Kind.DEPENDENCY) {
@@ -293,7 +293,7 @@ public final class Arbitrator {
             if (present.size() < 2) {
                 continue;
             }
-            findings.add(familyFinding(rule, present, input));
+            findings.add(familyFinding(rule, present, input, observations));
         }
         return findings;
     }
@@ -318,7 +318,7 @@ public final class Arbitrator {
      * {@code dependency} <b>不出结论</b>——「iris 硬依赖 sodium」不是互斥，写成互斥就是替模组作者改了话。
      */
     private static ArbitrationFinding familyFinding(
-            CompatFamilies.Rule rule, List<String> present, Case input) {
+            CompatFamilies.Rule rule, List<String> present, Case input, List<String> observations) {
         List<ArbitrationFinding.Side> sides = new ArrayList<>();
         List<String> identities = new ArrayList<>();
         List<String> evidence = new ArrayList<>();
@@ -360,7 +360,7 @@ public final class Arbitrator {
                     ArbitrationFinding.Options.WARN_ONLY,
                     fingerprint);
         }
-        return new ArbitrationFinding(
+        ArbitrationFinding exclusiveFinding = new ArbitrationFinding(
                 ArbitrationFinding.Kind.FAMILY_EXCLUSIVE,
                 rule.severity(),
                 rule.family(),
@@ -373,6 +373,30 @@ public final class Arbitrator {
                 AttributionTable.Debt.MOD_CONFLICT,
                 sides,
                 ArbitrationFinding.Options.CHOOSE_ONE,
+                fingerprint);
+        if (rule.severity() != CompatFamilies.Severity.CRITICAL || exclusiveFinding.affectedCount() > 0) {
+            return exclusiveFinding;
+        }
+        // affected=0：两侧都没有别的模组依赖。挑哪边都不改变其余制品的装载结果，把它拦成 critical 就是
+        // 「问一个答案不影响任何事的问题」——事实照记（结论 + 观测行都在），只是不再拦启动。
+        observations.add("family-exclusive-no-dependents family=" + rule.family()
+                + " members=" + String.join(",", present) + " affected=0"
+                + "：两侧都没有别的模组依赖，选谁都不改变其余制品的装载结果，本次放行（结论仍进仲裁清单与报告）");
+        return new ArbitrationFinding(
+                ArbitrationFinding.Kind.FAMILY_EXCLUSIVE,
+                CompatFamilies.Severity.WARNING,
+                rule.family(),
+                "Both are " + rule.family().replace('-', ' ') + " implementations and only one can take effect: "
+                        + String.join(", ", present) + ".",
+                "Each of them replaces the same part of the game. Nothing else in this set depends on either one, so "
+                        + "the choice changes nothing outside these two jars: whichever comes later in the load order "
+                        + "wins and the other one silently does nothing.",
+                evidence,
+                "Nothing depends on either side, so this launch continues with both installed. Remove the one you do "
+                        + "not want, or move it to mods/unimute-disabled; the manifest there can bring it back.",
+                AttributionTable.Debt.MOD_CONFLICT,
+                sides,
+                ArbitrationFinding.Options.WARN_ONLY,
                 fingerprint);
     }
 
