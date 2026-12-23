@@ -1,0 +1,127 @@
+# 垫片生成器的云端跑批（GitHub runner 矩阵）。**不是必需检查**，只 workflow_dispatch。
+#
+# 为什么要矩阵：一次能起多个 runner，六族各跑一个 job 是真正的并行；
+# 单机开多核只能吃掉一台 4 核 runner 的上限，而六个 job 是六倍。
+#
+# 产物只走 artifact（**不提交、不写 main**）：plan / needs-human / 生成树 tar / 含 timing 的日志。
+# 要落地时 `gh run download` 下来人工拷进树里，闸门与统一编译在本地跑。
+name: shimgen (matrix, dispatch only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      family:
+        description: 'all 或单个前缀（例如 net/minecraftforge/）'
+        required: false
+        default: 'all'
+      workers:
+        description: '每个 job 内进程池并发（默认 4）'
+        required: false
+        default: '4'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shimgen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: shimgen ${{ matrix.family }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        family:
+          - org/apache/logging/
+          - org/spongepowered/
+          - net/minecraftforge/
+          - net/fabricmc/
+          - cpw/mods/
+          - net/minecraft/launchwrapper/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Skip non-selected family
+        id: gate
+        run: |
+          want="${{ github.event.inputs.family }}"
+          if [ "$want" != "all" ] && [ "$want" != "${{ matrix.family }}" ]; then
+            echo "run=no" >> "$GITHUB_OUTPUT"
+            echo "SKIP family=${{ matrix.family }} requested=$want"
+          else
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fetch upstream jars (sha256 checked, unfetched are fatal)
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          python tools/shim-gen/fetch-upstream.py --root "$RUNNER_TEMP/upstream" 2>&1 | tee fetch.log
+          # fetch 脚本对 unfetched 返回 2；这里按要求让它失败（不许静默跳过）
+          test "${PIPESTATUS[0]}" = "0"
+
+      - name: Plan
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          mkdir -p report
+          start=$SECONDS
+          python tools/shim-gen/shim_gen.py plan \
+            --family "${{ matrix.family }}" --from-bytes \
+            --out "report/plan-${{ strategy.job-index }}.tsv" 2>&1 | tee plan.log
+          echo "timing plan=$((SECONDS-start))s family=${{ matrix.family }}" | tee -a timing.txt
+
+      - name: Generate
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          mkdir -p gen
+          start=$SECONDS
+          python tools/shim-gen/shim_gen.py generate \
+            --family "${{ matrix.family }}" --from-bytes \
+            --out gen --write 2>&1 | tee generate.log
+          echo "timing generate=$((SECONDS-start))s family=${{ matrix.family }}" | tee -a timing.txt
+
+      - name: Check (self-consistency of this family)
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          start=$SECONDS
+          python tools/shim-gen/shim_gen.py check \
+            --family "${{ matrix.family }}" --out gen 2>&1 | tee check.log
+          echo "timing check=$((SECONDS-start))s family=${{ matrix.family }}" | tee -a timing.txt
+
+      - name: Upload family artifacts
+        if: steps.gate.outputs.run == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shimgen-${{ strategy.job-index }}
+          path: |
+            report/
+            timing.txt
+            plan.log
+            generate.log
+            check.log
+            fetch.log
+            gen/**/*.java
+          if-no-files-found: warn
+
+  gate:
+    name: shim gate (fired=N)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Gate self-test
+        run: python tools/shim-gate/check.py --self-test | tail -3
+      - name: Gate
+        run: |
+          python tools/shim-gate/check.py --root . | tee gate.log
+          grep -E '^GATE ' gate.log
