@@ -13,23 +13,23 @@ import sys
 
 # 码 → 归口线。**新码不在表里就落「未归口」**，不许猜——猜错的归口比没归口更贵。
 OWNER = {
-    "MIXIN_TARGET_MEMBER_UNRESOLVED": "W1 SRG成员名链",
-    "MIXIN_INJECTOR_UNSUPPORTED": "W2 MixinExtras",
-    "MIXIN_PLUGIN_UNSUPPORTED": "W3 config plugin",
-    "MIXIN_REQUIRE_COUNT_UNSUPPORTED": "W4 require=N",
-    "MIXIN_TARGET_WILDCARD_UNSUPPORTED": "W5 targets通配/命名空间",
-    "MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN": "W5 targets通配/命名空间",
-    "MIXIN_REQUIRED_TARGET_UNRESOLVED": "W6 可选目标归因",
-    "MIXIN_TARGET_HOST_SHAPE_ABSENT": "W6 可选目标归因",
-    "MIXIN_TARGET_MEMBER_NOT_PROVEN": "W6 可选目标归因",
-    "MIXIN_TARGET_MEMBER_AMBIGUOUS": "W6 可选目标归因",
-    "MIXIN_TARGET_CLASS_UNRESOLVED": "W6 可选目标归因",
-    "ENTRYPOINT_SLOT_UNKNOWN": "W7 第三方入口点槽",
-    "METADATA_KEY_UNSUPPORTED": "W8 配置键",
-    "UI_LAUNCH_CHOICE_UNAVAILABLE": "W11 无头裁决",
-    "MIXIN_CONFIG_PARENT_UNSUPPORTED": "W12 config parent",
-    "LANGUAGE_ADAPTER_UNSUPPORTED": "W13 语言适配器",
-    "UNMAPPED_ANNOTATION": "W2 MixinExtras",
+    "MIXIN_TARGET_MEMBER_UNRESOLVED": "T-01 SRG成员名链",
+    "MIXIN_INJECTOR_UNSUPPORTED": "T-02 MixinExtras",
+    "MIXIN_PLUGIN_UNSUPPORTED": "T-03 config plugin",
+    "MIXIN_REQUIRE_COUNT_UNSUPPORTED": "T-04 require=N",
+    "MIXIN_TARGET_WILDCARD_UNSUPPORTED": "T-05 targets通配/命名空间",
+    "MIXIN_TARGET_SELECTOR_NAMESPACE_UNKNOWN": "T-05 targets通配/命名空间",
+    "MIXIN_REQUIRED_TARGET_UNRESOLVED": "T-06 可选目标归因",
+    "MIXIN_TARGET_HOST_SHAPE_ABSENT": "T-06 可选目标归因",
+    "MIXIN_TARGET_MEMBER_NOT_PROVEN": "T-06 可选目标归因",
+    "MIXIN_TARGET_MEMBER_AMBIGUOUS": "T-06 可选目标归因",
+    "MIXIN_TARGET_CLASS_UNRESOLVED": "T-06 可选目标归因",
+    "ENTRYPOINT_SLOT_UNKNOWN": "T-07 第三方入口点槽",
+    "METADATA_KEY_UNSUPPORTED": "T-08 配置键",
+    "UI_LAUNCH_CHOICE_UNAVAILABLE": "T-11 无头裁决",
+    "MIXIN_CONFIG_PARENT_UNSUPPORTED": "T-12 config parent",
+    "LANGUAGE_ADAPTER_UNSUPPORTED": "T-13 语言适配器",
+    "UNMAPPED_ANNOTATION": "T-02 MixinExtras",
     "MOD_ID_DUPLICATE": "跑批（量法）",
     "DEPENDENCY_MISSING": "素材（语料缺件）",
     "DEPENDENCY_UNRESOLVABLE": "判据（依赖解析）",
@@ -37,9 +37,9 @@ OWNER = {
     "MOD_METADATA_MISSING_FIELD": "判据（元数据）",
     "MOD_METADATA_DESCRIPTOR_SUPERSEDED": "判据（元数据）",
     "TARGET_VERSION_MISMATCH": "判据（目标版本）",
-    "CAPABILITY_DATA_NOT_PERSISTED": "W14 能力数据落盘",
-    "EVENT_UNMAPPED": "W15 事件表未映射",
-    "MOD_SHIM_MEMBER_ABSENT": "W16 垫片成员缺失",
+    "CAPABILITY_DATA_NOT_PERSISTED": "T-14 能力数据落盘",
+    "EVENT_UNMAPPED": "T-15 事件表未映射",
+    "MOD_SHIM_MEMBER_ABSENT": "T-16 垫片成员缺失",
 }
 
 
@@ -122,7 +122,7 @@ def main():
         if first in ("", None) and state == "PASS" and gaps == "0":
             owner = "—（已真通过）"
         if not first and state == "LOADED_WITH_GAPS":
-            owner = "W9 两本账（终态说零缺口、逐件说缺）"
+            owner = "T-09 两本账（终态说零缺口、逐件说缺）"
         blocker = f"{first}" if first else (f"state={state} gaps={gaps}" if state else "无判决行")
         rows.append((jar, state or "-", exits.get(jar, ""), gaps or "-", surface or "-",
                      first or "-", ",".join(uniq[:6]) or "-", blocker, owner, log))

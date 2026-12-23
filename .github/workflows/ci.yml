@@ -196,6 +196,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 验收判据自证（2026-12-24）：`check-true-pass.py --self-test` 里那组夹具就是九条「禁止的假通过」
+      # 的反例。纯 Python，不占 JVM、不占构建锁。**谁改判据谁自证**——判据被改而自检没跑过，
+      # 等于靶子被换掉，而这恰恰是「为了让某件通过而放宽判据」唯一能被机器抓住的地方。
+      - name: acceptance-criterion-self-test
+        run: python3 docs/acceptance/check-true-pass.py --self-test
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
