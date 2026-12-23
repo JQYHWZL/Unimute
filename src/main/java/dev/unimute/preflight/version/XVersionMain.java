@@ -358,7 +358,7 @@ public final class XVersionMain {
                     "四档判定要求 --from 与 --target 不同：同版本之间没有跨版本可言");
         }
         TierInputs inputs;
-        VanillaChangeLedger ledger = null;
+        VanillaChangeLedger ledger = VanillaChangeLedger.empty();
         try {
             VersionTables tableSet = loadTables(tables);
             SymbolTable sourceTable = tableSet.table(from, namespace).table();
@@ -383,9 +383,7 @@ public final class XVersionMain {
         }
         ConversionTierJudge judge = new ConversionTierJudge(inputs);
         inputs.describe().forEach(System.out::println);
-        if (ledger != null) {
-            ledger.describe().forEach(System.out::println);
-        }
+        ledger.describe().forEach(System.out::println);
         Map<String, Integer> counts = new TreeMap<>();
         int skipped = 0;
         for (ArtifactScan.Ref ref : scan.refs()) {

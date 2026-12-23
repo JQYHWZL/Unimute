@@ -131,13 +131,12 @@ public final class TierInputs {
     public static TierInputs of(SymbolTable source, SymbolTable target, VanillaChangeLedger ledger) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(target, "target");
+        VanillaChangeLedger effective = ledger == null ? VanillaChangeLedger.empty() : ledger;
         List<Input> declared = new ArrayList<>();
         declared.add(table("source symbol table", source));
         declared.add(table("target symbol table", target));
-        if (ledger != null) {
-            declared.add(ledger.input());
-        }
-        return from(declared, source, target, ledger);
+        declared.add(effective.input());
+        return from(declared, source, target, effective);
     }
 
     /**
@@ -163,6 +162,7 @@ public final class TierInputs {
                             + " 目标表=" + (target == null ? "缺" : "有") + "——缺一侧就谈不上跨版本，不许猜；"
                             + "本次声明的输入共 " + declared.size() + " 条：" + inventory(declared));
         }
+        VanillaChangeLedger effective = ledger == null ? VanillaChangeLedger.empty() : ledger;
         List<Input> all = new ArrayList<>(declared);
         String sourceKey = source.identity().version() + "/" + source.identity().namespace();
         String targetKey = target.identity().version() + "/" + target.identity().namespace();
@@ -170,7 +170,7 @@ public final class TierInputs {
             throw new Rejected(TierCodes.INPUT_INCOMPLETE,
                     "源表与目标表是同一张（" + sourceKey + "）：同版本之间没有跨版本可言，四档不该产出任何结论");
         }
-        return new TierInputs(all, source, target, ledger);
+        return new TierInputs(all, source, target, effective);
     }
 
     /** 输入清单，一行一条：报表带着它走，读的人能复核「这次判据到底看了什么」。 */
@@ -190,7 +190,11 @@ public final class TierInputs {
         return target;
     }
 
-    /** 原版更改账；没有时为 {@code null}——T3 因此必然落 T4（no vanilla row），这是诚实的缺席。 */
+    /**
+     * 原版更改账；没有账本时是 {@link VanillaChangeLedger#empty()}（0 行），不是 {@code null}。
+     *
+     * <p>T3 因此在「没账本」时必然落不可映射（no vanilla row）——那是诚实的缺席，不是一个 null。
+     */
     public VanillaChangeLedger ledger() {
         return ledger;
     }

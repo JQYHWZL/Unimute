@@ -221,9 +221,6 @@ public final class ConversionTierJudge {
     /** T3 的唯一入口：账本里有一行，且那一行的目标**重新在目标表里核过存在**。 */
     private Optional<TierVerdict> ledgerVerdict(Demand demand) {
         VanillaChangeLedger ledger = inputs.ledger();
-        if (ledger == null) {
-            return Optional.empty();
-        }
         Optional<VanillaChangeLedger.Row> found =
                 ledger.lookup(demand.kind(), demand.owner(), demand.name(), demand.descriptor());
         if (found.isEmpty()) {
