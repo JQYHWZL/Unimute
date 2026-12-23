@@ -225,10 +225,4 @@ public class PacketDistributor<T> {
             return dimension;
         }
     }
-// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
-
-    /** 上游构造器 {@code <init>(Ljava/util/function/BiFunction;Lnet/minecraftforge/network/NetworkDirection;)V}；未实现，调用即抛。 */
-    public PacketDistributor(java.util.function.BiFunction a0, net.minecraftforge.network.NetworkDirection a1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.PacketDistributor member=<init>(Ljava/util/function/BiFunction;Lnet/minecraftforge/network/NetworkDirection;)V capability=stub");
-    }
 }

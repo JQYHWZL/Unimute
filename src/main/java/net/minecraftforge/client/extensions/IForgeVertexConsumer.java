@@ -79,10 +79,4 @@ public interface IForgeVertexConsumer {
             generated.mul(normalTransform);
         }
     }
-    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
-
-    /** 上游成员 {@code putBulkData(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;FFFFIIZ)V}；未实现，调用即抛。 */
-    default void putBulkData(net.minecraft.class_4587.class_4665 a0, net.minecraft.class_777 a1, float a2, float a3, float a4, float a5, int a6, int a7, boolean a8) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeVertexConsumer member=putBulkData capability=stub");
-    }
 }

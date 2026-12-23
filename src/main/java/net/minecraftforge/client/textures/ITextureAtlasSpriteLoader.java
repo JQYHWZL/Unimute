@@ -30,10 +30,4 @@ public interface ITextureAtlasSpriteLoader {
 
     class_1058 makeSprite(class_2960 atlasName, class_7764 contents, int atlasWidth, int atlasHeight,
             int spriteX, int spriteY, int mipmapLevel);
-    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
-
-    /** 上游成员 {@code makeSprite(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/texture/SpriteContents;IIIII)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;}；未实现，调用即抛。 */
-    default net.minecraft.class_1058 makeSprite(net.minecraft.class_2960 a0, net.minecraft.class_7764 a1, int a2, int a3, int a4, int a5, int a6) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.textures.ITextureAtlasSpriteLoader member=makeSprite capability=stub");
-    }
 }

@@ -125,10 +125,4 @@ public class ItemHandlerHelper {
     public static void giveItemToPlayer(class_1657 player, class_1799 stack) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ItemHandlerHelper#giveItemToPlayer：玩家背包与物品给予链路未接通，静默返回会让模组以为物品已发放");
     }
-// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
-
-    /** 上游构造器 {@code <init>()V}；未实现，调用即抛。 */
-    public ItemHandlerHelper() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.ItemHandlerHelper member=<init>()V capability=stub");
-    }
 }

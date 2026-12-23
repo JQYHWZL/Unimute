@@ -96,10 +96,4 @@ public interface IClientBlockExtensions {
     default boolean areBreakingParticlesTinted(class_2680 state, class_638 level, class_2338 pos) {
         return !state.method_27852(class_2246.field_10260);
     }
-    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
-
-    /** 上游成员 {@code getFogColor(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;Lorg/joml/Vector3d;F)Lorg/joml/Vector3d;}；未实现，调用即抛。 */
-    default org.joml.Vector3d getFogColor(net.minecraft.class_2680 a0, net.minecraft.class_4538 a1, net.minecraft.class_2338 a2, net.minecraft.class_1297 a3, org.joml.Vector3d a4, float a5) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.common.IClientBlockExtensions member=getFogColor capability=stub");
-    }
 }

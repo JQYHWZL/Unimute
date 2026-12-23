@@ -130,10 +130,4 @@ public interface IClientItemExtensions {
         /** 快捷栏上方的物品名。 */
         SELECTED_ITEM_NAME
     }
-    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
-
-    /** 上游成员 {@code applyForgeHandTransform(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/entity/HumanoidArm;Lnet/minecraft/world/item/ItemStack;FFF)Z}；未实现，调用即抛。 */
-    default boolean applyForgeHandTransform(net.minecraft.class_4587 a0, net.minecraft.class_746 a1, net.minecraft.class_1306 a2, net.minecraft.class_1799 a3, float a4, float a5, float a6) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.common.IClientItemExtensions member=applyForgeHandTransform capability=stub");
-    }
 }

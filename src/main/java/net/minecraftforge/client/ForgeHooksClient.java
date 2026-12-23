@@ -222,7 +222,6 @@ public class ForgeHooksClient {
                         + "看到本异常说明有代码直接调了这个钩子");
     }
     // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
-
     /** 上游成员 {@code resizeGuiLayers(Lnet/minecraft/client/Minecraft;II)V}；未实现，调用即抛。 */
     public static void resizeGuiLayers(net.minecraft.class_310 a0, int a1, int a2) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=resizeGuiLayers capability=stub");
@@ -233,11 +232,6 @@ public class ForgeHooksClient {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=clearGuiLayers capability=stub");
     }
 
-    /** 上游成员 {@code getArmorTexture(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Ljava/lang/String;}；未实现，调用即抛。 */
-    public static java.lang.String getArmorTexture(net.minecraft.class_1297 a0, net.minecraft.class_1799 a1, java.lang.String a2, net.minecraft.class_1304 a3, java.lang.String a4) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getArmorTexture capability=stub");
-    }
-
     /** 上游成员 {@code onDrawHighlight(Lnet/minecraft/client/renderer/LevelRenderer;Lnet/minecraft/client/Camera;Lnet/minecraft/world/phys/HitResult;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)Z}；未实现，调用即抛。 */
     public static boolean onDrawHighlight(net.minecraft.class_761 a0, net.minecraft.class_4184 a1, net.minecraft.class_239 a2, float a3, net.minecraft.class_4587 a4, net.minecraft.class_4597 a5) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onDrawHighlight capability=stub");
@@ -245,11 +239,6 @@ public class ForgeHooksClient {
 
     /** 上游成员 {@code dispatchRenderStage(Lnet/minecraftforge/client/event/RenderLevelStageEvent$Stage;Lnet/minecraft/client/renderer/LevelRenderer;Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;ILnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;)V}；未实现，调用即抛。 */
     public static void dispatchRenderStage(net.minecraftforge.client.event.RenderLevelStageEvent.Stage a0, net.minecraft.class_761 a1, net.minecraft.class_4587 a2, org.joml.Matrix4f a3, int a4, net.minecraft.class_4184 a5, net.minecraft.class_4604 a6) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=dispatchRenderStage capability=stub");
-    }
-
-    /** 上游成员 {@code dispatchRenderStage(Lnet/minecraft/client/renderer/RenderType;Lnet/minecraft/client/renderer/LevelRenderer;Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;ILnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;)V}；未实现，调用即抛。 */
-    public static void dispatchRenderStage(net.minecraft.class_1921 a0, net.minecraft.class_761 a1, net.minecraft.class_4587 a2, org.joml.Matrix4f a3, int a4, net.minecraft.class_4184 a5, net.minecraft.class_4604 a6) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=dispatchRenderStage capability=stub");
     }
 
@@ -316,11 +305,6 @@ public class ForgeHooksClient {
     /** 上游成员 {@code onFogRender(Lnet/minecraft/client/renderer/FogRenderer$FogMode;Lnet/minecraft/world/level/material/FogType;Lnet/minecraft/client/Camera;FFFFLcom/mojang/blaze3d/shaders/FogShape;)V}；未实现，调用即抛。 */
     public static void onFogRender(net.minecraft.class_758.class_4596 a0, net.minecraft.class_5636 a1, net.minecraft.class_4184 a2, float a3, float a4, float a5, float a6, net.minecraft.class_6854 a7) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onFogRender capability=stub");
-    }
-
-    /** 上游成员 {@code handleCameraTransforms(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/item/ItemDisplayContext;Z)Lnet/minecraft/client/resources/model/BakedModel;}；未实现，调用即抛。 */
-    public static net.minecraft.class_1087 handleCameraTransforms(net.minecraft.class_4587 a0, net.minecraft.class_1087 a1, net.minecraft.class_811 a2, boolean a3) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=handleCameraTransforms capability=stub");
     }
 
     /** 上游成员 {@code getFluidSprites(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;}；未实现，调用即抛。 */
@@ -565,11 +549,6 @@ public class ForgeHooksClient {
 
     /** 上游成员 {@code gatherTooltipComponents(Lnet/minecraft/world/item/ItemStack;Ljava/util/List;IIILnet/minecraft/client/gui/Font;)Ljava/util/List;}；未实现，调用即抛。 */
     public static java.util.List gatherTooltipComponents(net.minecraft.class_1799 a0, java.util.List a1, int a2, int a3, int a4, net.minecraft.class_327 a5) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=gatherTooltipComponents capability=stub");
-    }
-
-    /** 上游成员 {@code gatherTooltipComponents(Lnet/minecraft/world/item/ItemStack;Ljava/util/List;Ljava/util/Optional;IIILnet/minecraft/client/gui/Font;)Ljava/util/List;}；未实现，调用即抛。 */
-    public static java.util.List gatherTooltipComponents(net.minecraft.class_1799 a0, java.util.List a1, java.util.Optional a2, int a3, int a4, int a5, net.minecraft.class_327 a6) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=gatherTooltipComponents capability=stub");
     }
 
