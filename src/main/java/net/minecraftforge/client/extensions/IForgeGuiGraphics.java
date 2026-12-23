@@ -96,35 +96,6 @@ public interface IForgeGuiGraphics {
                         + " —— 上游是十几个 GuiGraphics blit 调用拼出的九宫格/内切绘制；本宿主没有绘制上下文"
                         + "（见本接口的类注释）");
     }
-    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
 
-    /** 上游成员 {@code blitWithBorder(Lnet/minecraft/resources/ResourceLocation;IIIIIIIII)V}；未实现，调用即抛。 */
-    default void blitWithBorder(net.minecraft.class_2960 a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeGuiGraphics member=blitWithBorder capability=stub");
-    }
 
-    /** 上游成员 {@code blitWithBorder(Lnet/minecraft/resources/ResourceLocation;IIIIIIIIIIII)V}；未实现，调用即抛。 */
-    default void blitWithBorder(net.minecraft.class_2960 a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeGuiGraphics member=blitWithBorder capability=stub");
-    }
-
-    /** 上游成员 {@code blitInscribed(Lnet/minecraft/resources/ResourceLocation;IIIIII)V}；未实现，调用即抛。 */
-    default void blitInscribed(net.minecraft.class_2960 a0, int a1, int a2, int a3, int a4, int a5, int a6) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeGuiGraphics member=blitInscribed capability=stub");
-    }
-
-    /** 上游成员 {@code blitNineSlicedSized(Lnet/minecraft/resources/ResourceLocation;IIIIIIIIIII)V}；未实现，调用即抛。 */
-    default void blitNineSlicedSized(net.minecraft.class_2960 a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeGuiGraphics member=blitNineSlicedSized capability=stub");
-    }
-
-    /** 上游成员 {@code blitNineSlicedSized(Lnet/minecraft/resources/ResourceLocation;IIIIIIIIIIII)V}；未实现，调用即抛。 */
-    default void blitNineSlicedSized(net.minecraft.class_2960 a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeGuiGraphics member=blitNineSlicedSized capability=stub");
-    }
-
-    /** 上游成员 {@code blitNineSlicedSized(Lnet/minecraft/resources/ResourceLocation;IIIIIIIIIIIIII)V}；未实现，调用即抛。 */
-    default void blitNineSlicedSized(net.minecraft.class_2960 a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13, int a14) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.IForgeGuiGraphics member=blitNineSlicedSized capability=stub");
-    }
 }

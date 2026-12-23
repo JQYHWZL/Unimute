@@ -155,15 +155,5 @@ public interface IClientFluidTypeExtensions {
     default class_2960 getOverlayTexture(FluidStack stack) {
         return this.getOverlayTexture();
     }
-    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
 
-    /** 上游成员 {@code modifyFogColor(Lnet/minecraft/client/Camera;FLnet/minecraft/client/multiplayer/ClientLevel;IFLorg/joml/Vector3f;)Lorg/joml/Vector3f;}；未实现，调用即抛。 */
-    default org.joml.Vector3f modifyFogColor(net.minecraft.class_4184 a0, float a1, net.minecraft.class_638 a2, int a3, float a4, org.joml.Vector3f a5) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions member=modifyFogColor capability=stub");
-    }
-
-    /** 上游成员 {@code modifyFogRender(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/FogRenderer$FogMode;FFFFLcom/mojang/blaze3d/shaders/FogShape;)V}；未实现，调用即抛。 */
-    default void modifyFogRender(net.minecraft.class_4184 a0, net.minecraft.class_758.class_4596 a1, float a2, float a3, float a4, float a5, net.minecraft.class_6854 a6) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions member=modifyFogRender capability=stub");
-    }
 }

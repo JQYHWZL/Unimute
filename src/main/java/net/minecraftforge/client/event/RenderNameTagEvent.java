@@ -109,10 +109,4 @@ public class RenderNameTagEvent extends EntityEvent {
     public float getPartialTick() {
         return this.partialTick;
     }
-// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
-
-    /** 上游构造器 {@code <init>(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lnet/minecraft/client/renderer/entity/EntityRenderer;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V}；未实现，调用即抛。 */
-    public RenderNameTagEvent(net.minecraft.class_1297 a0, net.minecraft.class_2561 a1, net.minecraft.class_897 a2, net.minecraft.class_4587 a3, net.minecraft.class_4597 a4, int a5, float a6) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RenderNameTagEvent member=<init>(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lnet/minecraft/client/renderer/entity/EntityRenderer;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V capability=stub");
-    }
 }
