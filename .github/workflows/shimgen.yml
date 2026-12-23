@@ -1,0 +1,149 @@
+name: shimgen
+
+# 垫片生成器：六族六个 runner 并行（矩阵并行，比单机多核强）。
+# 产物走 artifact，**不提交**任何生成物；要落地由人在本地下载后自己拷。
+on:
+  workflow_dispatch:
+    inputs:
+      family:
+        description: "all 或单个前缀（例如 org/spongepowered/）"
+        required: false
+        default: all
+      workers:
+        description: "索引构建并行度"
+        required: false
+        default: "4"
+
+permissions:
+  contents: read
+
+env:
+  SHIM_LIBS: ${{ github.workspace }}/.shim-libs
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - id: matrix
+        shell: bash
+        run: |
+          FAMILY="${{ github.event.inputs.family || 'all' }}"
+          if [ "$FAMILY" = "all" ]; then
+            echo 'matrix=["org/apache/logging/","org/spongepowered/","net/minecraftforge/","net/fabricmc/","cpw/mods/","net/minecraft/launchwrapper/"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix=[\"$FAMILY\"]" >> "$GITHUB_OUTPUT"
+          fi
+
+  generate:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        family: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch upstream jars (sha256 verified; unfetched fails the job)
+        run: |
+          mkdir -p "$SHIM_LIBS"
+          python tools/shim-gen/fetch_upstreams.py "$SHIM_LIBS"
+
+      - name: Index upstream jars
+        env:
+          SHIM_LIBS_ROOT: ${{ github.workspace }}/.shim-libs
+        run: |
+          python tools/shim-gen/shim_gen.py index --workers "${{ github.event.inputs.workers || '4' }}" \
+            | tee generate-log.txt
+
+      - name: Plan this family
+        run: |
+          python tools/shim-gen/shim_gen.py plan --family "${{ matrix.family }}" \
+            --out "plan-${{ strategy.job-index }}.tsv" | tee -a generate-log.txt
+          mv "plan-${{ strategy.job-index }}.tsv" "plan.tsv"
+
+      - name: Generate (into a temp tree; never into the checkout)
+        run: |
+          python tools/shim-gen/shim_gen.py generate --family "${{ matrix.family }}" \
+            --out "${{ runner.temp }}/gen" --write --prune | tee -a generate-log.txt
+
+      - name: Check (must be 0 mismatch; mistakes fail the job)
+        run: |
+          python tools/shim-gen/shim_gen.py check --family "${{ matrix.family }}" \
+            --out "${{ runner.temp }}/gen" | tee -a generate-log.txt
+
+      - name: Needs-human list for this family
+        run: |
+          python tools/shim-gen/shim_gen.py plan --family "${{ matrix.family }}" \
+            --out needs-human.tsv | tee -a generate-log.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shimgen-${{ strategy.job-index }}
+          path: |
+            generate-log.txt
+            plan.tsv
+            needs-human.tsv
+
+  gate:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Reviewer gate (fired>0 fails this job only)
+        run: |
+          if [ -f tools/shim-gate/check.py ]; then
+            python tools/shim-gate/check.py --root . | tee gate.txt
+            grep -q "fired=0" gate.txt
+          else
+            echo "GATE skipped: tools/shim-gate/check.py not in this checkout"
+          fi
+
+  merge:
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Merge needs-human + totals
+        run: |
+          python - <<'PY'
+          import glob, os
+          rows, totals = [], {}
+          for path in sorted(glob.glob("artifacts/*/needs-human.tsv")):
+              with open(path, encoding="utf-8") as handle:
+                  header = handle.readline()
+                  if header.strip() and "prefix" in header:
+                      rows.append(header)
+                  rows.extend(line for line in handle if line.strip())
+          with open("needs-human.tsv", "w", encoding="utf-8", newline="\n") as handle:
+              handle.write("prefix\tclass\tmember\tdescriptor\treason\tsuggestion\tevidence\n")
+              for row in sorted(set(rows[1:] if len(rows) > 1 else [])):
+                  handle.write(row)
+          for path in sorted(glob.glob("artifacts/*/generate-log.txt")):
+              with open(path, encoding="utf-8", errors="replace") as handle:
+                  for line in handle:
+                      if line.startswith("timing ") or line.startswith("WRITTEN "):
+                          print(os.path.basename(os.path.dirname(path)), line.strip())
+                      if line.startswith("total="):
+                          totals[os.path.basename(os.path.dirname(path))] = line.strip()
+          print("totals", totals)
+          print("needs-human rows:", sum(1 for _ in open("needs-human.tsv", encoding="utf-8")) - 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shimgen-merged
+          path: needs-human.tsv

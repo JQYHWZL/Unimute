@@ -138,11 +138,14 @@ def read_rows(path: str) -> tuple[list[str], list[Row]]:
     return header, rows
 
 
-def body_kind(code: bytes | None) -> str:
-    """'empty' / 'accessor' / 'real' —— 判「这段字节里有没有真语义」。不认识的形态一律记 real（不猜）。"""
-    if code is None:
+def body_kind(code: bytes | None, cached=None) -> str:
+    """'empty' / 'accessor' / 'real' —— 判「这段字节里有没有真语义」。不认识的形态一律记 real（不猜）。
+
+    `cached` 是索引缓存里的码体特征（从 TSV 读回来时没有原始字节，只有这七个数）。
+    """
+    if code is None and cached is None:
         return "empty"
-    census = classfile.census(code)
+    census = cached if cached is not None else classfile.census(code)
     if census.malformed:
         return "real"
     if census.instructions <= 2 and not census.invokes and not census.allocations and not census.branches:
@@ -853,12 +856,12 @@ class Context:
         if member.name == "<init>":
             if self.super_arguments(model) is None:
                 return NEEDS_HUMAN, "super-constructor-absent"
-            if priority == "P0" and body_kind(member.code) == "real":
+            if priority == "P0" and body_kind(member.code, member.census) == "real":
                 return NEEDS_HUMAN, "constructor-initialises-state"
             return GENERABLE_WITH_STUB, "constructor-stub"
         if member.code is None:
             return GENERABLE_SIGNATURE, "upstream-declaration-only"
-        if priority == "P0" and body_kind(member.code) == "real":
+        if priority == "P0" and body_kind(member.code, member.census) == "real":
             return NEEDS_HUMAN, "upstream-hot-path-body"
         return GENERABLE_WITH_STUB, "upstream-body-replaced-by-refusal"
 
