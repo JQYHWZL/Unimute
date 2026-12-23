@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.467",
+  "frozenVersion" : "1.2.468",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 2 项、变更 3 项、移除 0 项：src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 的 kind=gap 期望集由 CapabilityGapCodes.Code.values() 改为 CapabilityGapCodes.all()（NOT_A_CAPABILITY_GAP 里 6 枚模组侧码不再算我们的缺口），docs/refusal-codes.json 由生成器重出，新增 failure/AttributionTableDebtOfCodeTest 与 failure/CodeOwnershipAgreementTest 两条用例，依据 CLS-016",
-    "added" : [ "src/test/java/dev/unimute/failure/AttributionTableDebtOfCodeTest.java", "src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java" ],
-    "changed" : [ "docs/refusal-codes.json（791787d81bb4d92f21575f6640b3051882a390ad285aa65aa5cd1e66353a9f8a → 5830130d2efeb505cdcaeccb314cf018e7d854b7489597fcee3196f3f1f3772b）", "src/main/java/dev/unimute/contract/RefusalCodesExport.java（1b68cacbcd99715cebdde04f24df1c6fe7054d135f42e43419575b22813fdb93 → 1acdf42886dae21a3dee7f2fda0fb3d35395bd4c19e3077529d148be145297c3）", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（c714290cbb194222797be1729661a04f619476966e74436cd74e644bd4647559 → 30631c1e89ce17679a71e70188de06130defe624f4d6a6351f9e544a41fcd1b2）" ],
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：本次只为在历史改写边界 440 之后追加一条链条目（边界声明与 scripts/**、.github/** 都不在内容哈希面），CLS-024 的祖先链判据未放宽",
+    "added" : [ ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2247,6 +2247,11 @@
     "reason" : "新增 2 项、变更 3 项、移除 0 项：src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 的 kind=gap 期望集由 CapabilityGapCodes.Code.values() 改为 CapabilityGapCodes.all()（NOT_A_CAPABILITY_GAP 里 6 枚模组侧码不再算我们的缺口），docs/refusal-codes.json 由生成器重出，新增 failure/AttributionTableDebtOfCodeTest 与 failure/CodeOwnershipAgreementTest 两条用例，依据 CLS-016",
     "added" : [ "src/test/java/dev/unimute/failure/AttributionTableDebtOfCodeTest.java", "src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java" ],
     "changed" : [ "docs/refusal-codes.json（791787d81bb4d92f21575f6640b3051882a390ad285aa65aa5cd1e66353a9f8a → 5830130d2efeb505cdcaeccb314cf018e7d854b7489597fcee3196f3f1f3772b）", "src/main/java/dev/unimute/contract/RefusalCodesExport.java（1b68cacbcd99715cebdde04f24df1c6fe7054d135f42e43419575b22813fdb93 → 1acdf42886dae21a3dee7f2fda0fb3d35395bd4c19e3077529d148be145297c3）", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java（c714290cbb194222797be1729661a04f619476966e74436cd74e644bd4647559 → 30631c1e89ce17679a71e70188de06130defe624f4d6a6351f9e544a41fcd1b2）" ],
+    "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：本次只为在历史改写边界 440 之后追加一条链条目（边界声明与 scripts/**、.github/** 都不在内容哈希面），CLS-024 的祖先链判据未放宽",
+    "added" : [ ],
+    "changed" : [ ],
     "removed" : [ ]
   } ],
   "testMethods" : {
