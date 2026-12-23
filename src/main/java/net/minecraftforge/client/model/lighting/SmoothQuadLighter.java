@@ -49,4 +49,10 @@ public class SmoothQuadLighter extends QuadLighter {
         }
         return new UnsupportedOperationException(HostCodes.CLIENT_LIGHTING_UNIMPLEMENTED + ": " + key);
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code calcLightmap([[[[FFFF)F}；未实现，调用即抛。 */
+    public float calcLightmap(float[][][][] a0, float a1, float a2, float a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.lighting.SmoothQuadLighter member=calcLightmap capability=stub");
+    }
 }

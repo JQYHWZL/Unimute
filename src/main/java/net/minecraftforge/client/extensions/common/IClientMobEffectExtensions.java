@@ -62,4 +62,20 @@ public interface IClientMobEffectExtensions {
             int x, int y, float z, float alpha) {
         return false;
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code renderInventoryIcon(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen;Lnet/minecraft/client/gui/GuiGraphics;III)Z}；未实现，调用即抛。 */
+    default boolean renderInventoryIcon(net.minecraft.class_1293 a0, net.minecraft.class_485 a1, net.minecraft.class_332 a2, int a3, int a4, int a5) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.common.IClientMobEffectExtensions member=renderInventoryIcon capability=stub");
+    }
+
+    /** 上游成员 {@code renderInventoryText(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen;Lnet/minecraft/client/gui/GuiGraphics;III)Z}；未实现，调用即抛。 */
+    default boolean renderInventoryText(net.minecraft.class_1293 a0, net.minecraft.class_485 a1, net.minecraft.class_332 a2, int a3, int a4, int a5) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.common.IClientMobEffectExtensions member=renderInventoryText capability=stub");
+    }
+
+    /** 上游成员 {@code renderGuiIcon(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/client/gui/Gui;Lnet/minecraft/client/gui/GuiGraphics;IIFF)Z}；未实现，调用即抛。 */
+    default boolean renderGuiIcon(net.minecraft.class_1293 a0, net.minecraft.class_329 a1, net.minecraft.class_332 a2, int a3, int a4, float a5, float a6) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.extensions.common.IClientMobEffectExtensions member=renderGuiIcon capability=stub");
+    }
 }

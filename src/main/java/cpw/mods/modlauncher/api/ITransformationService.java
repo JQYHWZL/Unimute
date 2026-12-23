@@ -55,10 +55,15 @@ public interface ITransformationService {
      * <p>upstream: cpw.mods.modlauncher.api.ITransformationService$OptionResult —— 两个抽象成员
      * {@code <V> V value(joptsimple.OptionSpec<V>)} 与 {@code <V> List<V> values(joptsimple.OptionSpec<V>)}。
      *
-     * <p><b>未实现（且未声明）</b>：这两条成员的形参类型是 {@code joptsimple.OptionSpec}，而 {@code joptsimple}
-     * 不在本仓的编译面（{@code libs/} 与依赖里都没有）。声明一个擦除后对不上的替身比缺成员更坏：模组按上游写的实现
-     * 会在链接期对不上，而错误会指向模组。要补这两条，先由契约方决定是否引入 {@code joptsimple} 依赖。
+     * <p>已实现：两条抽象成员按上游签名原样声明（形参类型是 {@code joptsimple.OptionSpec}，
+     * 该库由主导者 2026-12-23 裁定作为随发真库进面，见 {@code build.gradle} 与
+     * {@code dev.unimute.boot.PinnedLibraries} 的登记）。
+     * 未实现：无（接口成员没有方法体，由模组的实现类提供）。
      */
     interface OptionResult {
+
+        <V> V value(joptsimple.OptionSpec<V> option);
+
+        <V> java.util.List<V> values(joptsimple.OptionSpec<V> option);
     }
 }

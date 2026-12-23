@@ -127,4 +127,70 @@ public class RecipeWrapper implements class_1263 {
     public void method_5432(class_1657 player) {
         // 上游为空方法：配方匹配不关闭界面。
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code m_6643_()I}；未实现，调用即抛。 */
+    public int m_6643_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_6643_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_8020_(I)Lnet/minecraft/world/item/ItemStack;}；未实现，调用即抛。 */
+    public net.minecraft.class_1799 m_8020_(int a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_8020_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7407_(II)Lnet/minecraft/world/item/ItemStack;}；未实现，调用即抛。 */
+    public net.minecraft.class_1799 m_7407_(int a0, int a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_7407_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6836_(ILnet/minecraft/world/item/ItemStack;)V}；未实现，调用即抛。 */
+    public void m_6836_(int a0, net.minecraft.class_1799 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_6836_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_8016_(I)Lnet/minecraft/world/item/ItemStack;}；未实现，调用即抛。 */
+    public net.minecraft.class_1799 m_8016_(int a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_8016_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7983_()Z}；未实现，调用即抛。 */
+    public boolean m_7983_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_7983_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_7013_(ILnet/minecraft/world/item/ItemStack;)Z}；未实现，调用即抛。 */
+    public boolean m_7013_(int a0, net.minecraft.class_1799 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_7013_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6211_()V}；未实现，调用即抛。 */
+    public void m_6211_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_6211_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6893_()I}；未实现，调用即抛。 */
+    public int m_6893_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_6893_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6596_()V}；未实现，调用即抛。 */
+    public void m_6596_() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_6596_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_6542_(Lnet/minecraft/world/entity/player/Player;)Z}；未实现，调用即抛。 */
+    public boolean m_6542_(net.minecraft.class_1657 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_6542_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_5856_(Lnet/minecraft/world/entity/player/Player;)V}；未实现，调用即抛。 */
+    public void m_5856_(net.minecraft.class_1657 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_5856_ capability=stub");
+    }
+
+    /** 上游成员 {@code m_5785_(Lnet/minecraft/world/entity/player/Player;)V}；未实现，调用即抛。 */
+    public void m_5785_(net.minecraft.class_1657 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_5785_ capability=stub");
+    }
 }

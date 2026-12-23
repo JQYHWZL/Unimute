@@ -258,4 +258,10 @@ public class EntityRenderersEvent extends Event implements IModBusEvent {
             return java.util.Map.copyOf(registered);
         }
     }
+// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游构造器 {@code <init>()V}；未实现，调用即抛。 */
+    public EntityRenderersEvent() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.EntityRenderersEvent member=<init>()V capability=stub");
+    }
 }
