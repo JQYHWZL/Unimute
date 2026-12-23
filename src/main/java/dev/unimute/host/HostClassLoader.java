@@ -270,6 +270,14 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             HostClassLoader.class.getClassLoader(), "HostClassLoader 必须由应用加载器定义，否则没有可转发的目标");
 
     private final Map<String, byte[]> transformed;
+
+    /**
+     * 官方 → intermediary 的类名对照；{@code null} 表示这一路没有映射（普通 {@link #open}）。
+     *
+     * <p>有它才能回答「按资源路径问一个改名过的类」（{@code getResource("net/minecraft/client/Main.class")}）——
+     * 上游 Knot 覆写资源查询后以重映射字节作答，我们不覆写的话模组的类扫描会得出「类不存在」。
+     */
+    private final IntermediaryNames names;
     /** 原版 jar 的运行期途径：{@code null} 表示这次加载的宿主 jar 本身就是 intermediary 命名的。 */
     private final RemappedGameClasses game;
     /** 独占包里那些只存在于库 jar 的类的字节（{@code com.mojang.brigadier} 这类），由我们自己读、自己定义。 */
@@ -309,10 +317,12 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             Map<String, byte[]> transformed,
             RemappedGameClasses game,
             Map<String, byte[]> libraryClasses,
-            ClassLoader parent)
+            ClassLoader parent,
+            IntermediaryNames names)
             throws IOException {
         super("host:" + hostJar.getFileName(), new java.net.URL[] {hostJar.toUri().toURL()}, parent);
         this.game = game;
+        this.names = names;
         Map<String, byte[]> copy = new TreeMap<>();
         for (Map.Entry<String, byte[]> entry : transformed.entrySet()) {
             copy.put(entry.getKey().replace('.', '/'), entry.getValue().clone());
@@ -398,7 +408,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 + " third-party-libs=unresolvable"
                 + "（netty/gson/slf4j 这类库在 app 加载器上，本路父是平台加载器，故一条都解析不到；"
                 + "需要第三方库时走 openRemapped）");
-        return new HostClassLoader(hostJar, transformed, null, Map.of(), platform);
+        return new HostClassLoader(hostJar, transformed, null, Map.of(), platform, null);
     }
 
     /**
@@ -431,7 +441,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 + " third-party-libs=resolvable"
                 + "（父是本类所属的 app 加载器；这也是类头第三域「第三方库唯一主人」所指的那条）");
         return new HostClassLoader(
-                vanillaJar, transformed, game, readExclusiveLibraryClasses(jars), parent);
+                vanillaJar, transformed, game, readExclusiveLibraryClasses(jars), parent, names);
     }
 
     /**
@@ -451,7 +461,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             throw new IOException("宿主 jar 不存在或不是普通文件: " + hostJar.getFileName());
         }
         return new HostClassLoader(
-                hostJar, transformed, null, libraryClasses == null ? Map.of() : libraryClasses, parent);
+                hostJar, transformed, null, libraryClasses == null ? Map.of() : libraryClasses, parent, null);
     }
 
     /**
@@ -547,6 +557,25 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 日志里已经有对照面，不必回放加载过程。两个入口（{@code LoaderMain.runHost} 与 {@code HostLauncher.launch}）
      * 打同一行：两条启动路径的摘要要能被同一个解析器读。
      */
+    /**
+     * 资源查询：按 {@code .class} 资源路径问一个**被重命名过的类**时，把 intermediary 名字投影回官方名再找。
+     *
+     * <p>模组的字节码用的是 intermediary 名，它按资源路径做类扫描时问的是 {@code class_310.class}；
+     * 而原版 jar 里的条目是官方名 {@code net/minecraft/client/main/Main.class} —— 直接查恒 {@code null}，
+     * 模组就会得出「类不存在」。上游 Knot 覆写后以重映射字节作答，这里做同一件事的最小一半。
+     * 只对 {@code .class} 投影；普通资源原样找（找不到就是没有）。
+     */
+    @Override
+    public java.net.URL findResource(String name) {
+        java.net.URL found = super.findResource(name);
+        if (found != null || names == null || !name.endsWith(".class")) {
+            return found;
+        }
+        String internal = name.substring(0, name.length() - ".class".length());
+        String official = names.officialName(internal);
+        return official == null ? null : super.findResource(official + ".class");
+    }
+
     static String namespaceOwnedLine() {
         StringBuilder prefixes = new StringBuilder();
         for (String prefix : HOST_NAMESPACE_LIBRARY_PREFIXES) {

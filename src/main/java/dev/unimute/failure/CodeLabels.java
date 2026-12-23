@@ -692,6 +692,13 @@ public final class CodeLabels {
 
         // evidence: 注册调用原文
         register(map, new Label(
+                CapabilityGapCodes.Code.REGISTRY_LATE_REGISTRATION.code(), Owner.LOADER_DEBT,
+                "这个模组在注册表冻结之后（或不在主线程上）还想注册东西；我们没做到晚注册与安全排队，"
+                        + "这个注册项不会出现。",
+                "模组作者无需改动。",
+                "CLS-006"));
+
+        register(map, new Label(
                 CapabilityGapCodes.Code.REGISTRY_UNMAPPED.code(), Owner.LOADER_DEBT,
                 "这个模组注册东西的写法，加载器认得出但没办法映射；游戏可以继续，那个注册项不会出现。",
                 "模组作者无需改动。",

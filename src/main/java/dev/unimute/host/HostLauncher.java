@@ -1311,6 +1311,9 @@ public final class HostLauncher {
             boolean strict,
             Consumer<String> out)
             throws LaunchRefused, IOException {
+        // 登记主线程：注册表是单线程的，之后 `RegistryBridge#registerNow` 在别的线程上被调用时走安全排队
+        // （没登记过就不判断线程：测试与旧行为不变）。
+        RegistryBridge.markMainThread(Thread.currentThread());
         Assembly assembled = assemble(gameArgs, hostJar, mappings, libraries, modJars, strict, out);
         try {
             seamedRun(

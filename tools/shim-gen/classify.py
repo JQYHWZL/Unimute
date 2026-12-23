@@ -138,11 +138,14 @@ def read_rows(path: str) -> tuple[list[str], list[Row]]:
     return header, rows
 
 
-def body_kind(code: bytes | None) -> str:
-    """'empty' / 'accessor' / 'real' —— 判「这段字节里有没有真语义」。不认识的形态一律记 real（不猜）。"""
-    if code is None:
+def body_kind(code: bytes | None, cached=None) -> str:
+    """'empty' / 'accessor' / 'real' —— 判「这段字节里有没有真语义」。不认识的形态一律记 real（不猜）。
+
+    `cached` 是索引缓存里的码体特征（从 TSV 读回来时没有原始字节，只有这七个数）。
+    """
+    if code is None and cached is None:
         return "empty"
-    census = classfile.census(code)
+    census = cached if cached is not None else classfile.census(code)
     if census.malformed:
         return "real"
     if census.instructions <= 2 and not census.invokes and not census.allocations and not census.branches:
@@ -162,6 +165,9 @@ OBJECT_METHODS = {
     ("clone", "()Ljava/lang/Object;"),
     ("finalize", "()V"),
 }
+
+
+SRG_NAME = re.compile(r"^[mf]_\d+_$")
 
 
 def enum_has_abstract_body(model: classfile.ClassModel) -> bool:
@@ -289,6 +295,14 @@ class Context:
         self.generated: set[str] = set()     # 本次会出现在编译面上的类型（含嵌套）
         self.dropped: dict[str, str] = {}
         self._mc_cache: dict[str, classfile.ClassModel | None] = {}
+        self._translate_cache: dict[str, str] = {}
+        self._resolves_cache: dict[tuple[str, str], bool] = {}
+        self._file_cache: dict[str, str] = {}
+        self._blocker_cache: dict[str, str | None] = {}
+        self._required_cache: dict[str, list[tuple[str, str]]] = {}
+        self._super_args_cache: dict[str, list[str] | None] = {}
+        self._super_params_cache: dict[str, list[str]] = {}
+        self._tree_ctors: dict[str, set[int] | None] = {}
         self.platform = upstreams.PlatformIndex()
         self.by_outer: dict[str, list[str]] = collections.defaultdict(list)
         for name in index.models:
@@ -296,16 +310,38 @@ class Context:
 
     # ---------------------------------------------------------------- 类型解析
     def translate(self, internal: str) -> str:
-        return self.mappings.translate(internal)
+        cached = self._translate_cache.get(internal)
+        if cached is None:
+            cached = self.mappings.translate(internal)
+            self._translate_cache[internal] = cached
+        return cached
 
     def model_of(self, internal: str) -> classfile.ClassModel | None:
-        """上游字节优先，其次 JDK（jmod）。两者的差别只在「谁能被生成」，成员面是同一件事。"""
+        """成员面取自：上游索引 → **原版 intermediary jar** → JDK（jmod）。
+
+        这三处的差别只在「谁能被生成」，成员面是同一件事。加原版 jar 这一档是为了 C3：
+        垫片的父类与接口大量是 `net/minecraft/class_…`，读不到就会把「父类只有 1 参构造器」
+        当成「有无参构造器」而写出编不过的 `super()`，`_required_abstract` 也漏掉原版抽象方法。
+        """
         model = self.index.models.get(internal)
         if model is not None:
             return model
+        if internal in self.mc:
+            model = self._mc_model(internal)
+            if model is not None:
+                return model
         return self.platform.model(internal)
 
     def resolves(self, internal: str, referrer: str) -> bool:
+        key = (internal, referrer)
+        cached = self._resolves_cache.get(key)
+        if cached is not None:
+            return cached
+        answer = self._resolves_uncached(internal, referrer)
+        self._resolves_cache[key] = answer
+        return answer
+
+    def _resolves_uncached(self, internal: str, referrer: str) -> bool:
         name = internal
         if name.startswith("["):
             return True
@@ -353,6 +389,14 @@ class Context:
 
     # ---------------------------------------------------------------- 前提
     def super_ctor_param_types(self, model: classfile.ClassModel) -> list[str]:
+        cached = self._super_params_cache.get(model.name)
+        if cached is not None:
+            return cached
+        answer = self._super_ctor_param_types_uncached(model)
+        self._super_params_cache[model.name] = answer
+        return answer
+
+    def _super_ctor_param_types_uncached(self, model: classfile.ClassModel) -> list[str]:
         """我们**要调**的那个父类构造器，它的形参类型（内部名）。空列表 = 调无参 super()。
 
         `super(...)` 是写死在生成物里的：其中任何一个形参类型在编译面上不存在，这个类就编不过
@@ -384,6 +428,14 @@ class Context:
         return out
 
     def super_arguments(self, model: classfile.ClassModel) -> list[str] | None:
+        cached = self._super_args_cache.get(model.name)
+        if cached is not None or model.name in self._super_args_cache:
+            return cached
+        answer = self._super_arguments_uncached(model)
+        self._super_args_cache[model.name] = answer
+        return answer
+
+    def _super_arguments_uncached(self, model: classfile.ClassModel) -> list[str] | None:
         """生成物的构造器要调 `super(...)`：返回按父类某个可见构造器逐个参数给的**默认实参**。
 
         为什么允许给默认实参、而不是一律要求无参构造器：这一句 super 之后紧接着就抛带码拒绝，
@@ -395,6 +447,12 @@ class Context:
         if parent is None or parent == "java/lang/Object" or model.is_interface or model.is_enum:
             return []
         translated = self.translate(parent)
+        tree = self._tree_ctor_arities(translated)
+        if tree is not None and 0 in tree:
+            # 父类在**我们树里**（手写或本批生成）且声明了无参构造器：就叫它。
+            # 上游那个带参构造器我们没实现，照上游写 `super(a,b,c)` 落不到我们的父类上
+            # （G 报的 B2 首条：`TransformingThrowablePatternConverter` super 3 参、父类只有 `()`）。
+            return []
         candidate = self.model_of(translated)
         if candidate is None:
             if translated in self.own:
@@ -412,7 +470,33 @@ class Context:
         if not ctors:
             return None
         ctors.sort(key=lambda m: (m.descriptor != "()V", m.descriptor))
+        # 只做「父类树里有 `()` 就叫 `super()`」这一条（直接把子类与父类对齐）；
+        # 树里没有同参数个数的构造器时**不**据此整类封杀——那样会一次丢掉 200+ 个类
+        # （实测 pruned=266），而那是手写父类缺上游构造器面的问题，不是生成器能判的。
         return [default_argument(part) for part in descriptor_params(ctors[0].descriptor)]
+
+    def _tree_ctor_arities(self, internal: str) -> set[int] | None:
+        """我们树里的这个类**声明了**哪些参数个数的构造器；树里没有这个文件返回 None。"""
+        cached = self._tree_ctors.get(internal)
+        if cached is not None or internal in self._tree_ctors:
+            return cached
+        rel = self.own.get(internal)
+        path = os.path.join(self.repo, "src", "main", "java", (rel or internal) + ".java")
+        if not os.path.exists(path):
+            self._tree_ctors[internal] = None
+            return None
+        simple = internal.rsplit("/", 1)[-1].rsplit("$", 1)[-1]
+        out: set[int] = set()
+        try:
+            text = self._read_file(path)
+        except OSError:
+            self._tree_ctors[internal] = None
+            return None
+        for match in re.finditer(r"\b%s\s*\(([^)]*)\)\s*(?:throws [\w.,\s]+)?\{" % re.escape(simple), text):
+            params = [item for item in match.group(1).split(",") if item.strip()]
+            out.add(len(params))
+        self._tree_ctors[internal] = out
+        return out
 
     def _own_super_arguments(self, internal: str) -> list[str] | None:
         path = os.path.join(self.repo, "src", "main", "java", self.own[internal] + ".java")
@@ -435,6 +519,9 @@ class Context:
         if not ctors:
             return []
         ctors.sort(key=lambda m: (m.descriptor != "()V", m.descriptor))
+        # 只做「父类树里有 `()` 就叫 `super()`」这一条（直接把子类与父类对齐）；
+        # 树里没有同参数个数的构造器时**不**据此整类封杀——那样会一次丢掉 200+ 个类
+        # （实测 pruned=266），而那是手写父类缺上游构造器面的问题，不是生成器能判的。
         return [default_argument(part) for part in descriptor_params(ctors[0].descriptor)]
 
     def _mc_model(self, internal: str) -> classfile.ClassModel | None:
@@ -450,7 +537,23 @@ class Context:
         self._mc_cache[internal] = model
         return model
 
+    def _read_file(self, path: str) -> str:
+        cached = self._file_cache.get(path)
+        if cached is None:
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                cached = handle.read()
+            self._file_cache[path] = cached
+        return cached
+
     def handwritten_blocker(self, model: classfile.ClassModel) -> str | None:
+        cached = self._blocker_cache.get(model.name)
+        if cached is not None or model.name in self._blocker_cache:
+            return cached
+        answer = self._handwritten_blocker_uncached(model)
+        self._blocker_cache[model.name] = answer
+        return answer
+
+    def _handwritten_blocker_uncached(self, model: classfile.ClassModel) -> str | None:
         """父类型是我们手写的**接口**或**带 abstract 方法**的类：成员面读不到，不猜它要求什么。"""
         parents = ([model.super_name] if model.super_name else []) + list(model.interfaces)
         for parent in parents:
@@ -463,8 +566,7 @@ class Context:
                 continue
             path = os.path.join(self.repo, "src", "main", "java", self.own[translated] + ".java")
             try:
-                with open(path, encoding="utf-8", errors="replace") as handle:
-                    text = handle.read()
+                text = self._read_file(path)
             except OSError:
                 return translated
             simple = translated.rsplit("/", 1)[-1].rsplit("$", 1)[-1]
@@ -564,12 +666,34 @@ class Context:
 
     def _post_check_one(self, plan: ClassPlan, index_by_row: dict) -> None:
         finals = self.final_methods(plan.model)
+        # D2：泛型接口擦除后的桥（`accept(Object)` 与 `accept(String[])` 同在某类里）——
+        # 同名同参数个数、且其中一条形参全是 Object/无类型信息的那条是 javac 自己会生成的桥，
+        # 我们写出来就与泛型签名冲突。只保留更具体的那条。
+        groups: dict[tuple[str, int], list[Emission]] = collections.defaultdict(list)
+        for item in plan.members:
+            if item.name == "<init>":
+                continue
+            groups[(item.name, len(descriptor_params(item.descriptor)))].append(item)
+        bridges: set[tuple[str, str]] = set()
+        for (name, _arity), items in groups.items():
+            if len(items) < 2:
+                continue
+            erased_sets = [(em, tuple(descriptor_params(em.descriptor))) for em in items]
+            generic = [em for em, params in erased_sets
+                       if all(part in ("Ljava/lang/Object;",) for part in params) and params]
+            specific = [em for em, params in erased_sets if (em, params) not in
+                        [(g, tuple(descriptor_params(g.descriptor))) for g in generic]]
+            if generic and specific:
+                for em in generic:
+                    bridges.add((em.name, em.descriptor))
         kept: list[Emission] = []
         seen: set[tuple[str, tuple[str, ...]]] = set()
         for emission in plan.members:
             key = (emission.name, tuple(descriptor_params(emission.descriptor)))
             reason = None
-            if key in seen:
+            if (emission.name, emission.descriptor) in bridges:
+                reason = "not-declarable:generic-bridge"
+            elif key in seen:
                 reason = "duplicate-erasure"
             elif key in finals:
                 reason = "override-final:" + finals[key]
@@ -760,6 +884,11 @@ class Context:
                 priority: str) -> tuple[str, str]:
         if anonymous_or_synthetic(model):
             return NOT_DECLARABLE, "not-declarable:anonymous-class"
+        if SRG_NAME.match(member.name):
+            # C2：forge 一族里 `m_288197_` / `f_12345_` 是**原版成员在 SRG 名空间下的名字**。
+            # 照抄它写进我们（intermediary 名空间）的垫片，就是给自己长出一个莫须有的成员；
+            # 真正该补的那条「覆盖声明」由 `_required_abstract()` 从原版字节按 intermediary 名补。
+            return NOT_DECLARABLE, "srg-name"
         if model.is_enum:
             # 枚举常量本身要真初始化状态（常量名 + 顺序 + 构造实参），但我们**能**生成它们：
             # 常量名与顺序从 `ACC_ENUM` 的静态字段取；构造实参不还原，改由我们自己声明一个无参私有构造器
@@ -785,12 +914,12 @@ class Context:
         if member.name == "<init>":
             if self.super_arguments(model) is None:
                 return NEEDS_HUMAN, "super-constructor-absent"
-            if priority == "P0" and body_kind(member.code) == "real":
+            if priority == "P0" and body_kind(member.code, member.census) == "real":
                 return NEEDS_HUMAN, "constructor-initialises-state"
             return GENERABLE_WITH_STUB, "constructor-stub"
         if member.code is None:
             return GENERABLE_SIGNATURE, "upstream-declaration-only"
-        if priority == "P0" and body_kind(member.code) == "real":
+        if priority == "P0" and body_kind(member.code, member.census) == "real":
             return NEEDS_HUMAN, "upstream-hot-path-body"
         return GENERABLE_WITH_STUB, "upstream-body-replaced-by-refusal"
 
@@ -799,6 +928,18 @@ class Context:
         plan.members.sort(key=lambda item: (item.name, item.descriptor))
         plan.fields = self._fields(plan.model)
         fresh = plan.owner not in self.own
+        if fresh and not plan.model.is_interface and not plan.model.is_annotation:
+            # **给生成物补上游构造器面**：子类按上游签名写 `super(a,b,c)`，父类若只声明了无参壳，
+            # 那一条 `super` 就落不下去（G 的 B2：185 条 / 75 个父类，头部 AbstractAppender×16…）。
+            have = {item.descriptor for item in plan.members if item.name == "<init>"}
+            for item in plan.model.methods:
+                if item.name != "<init>" or item.synthetic or not item.visible:
+                    continue
+                if item.descriptor in have:
+                    continue
+                plan.members.append(Emission(item.name, item.descriptor, item.access, False,
+                                             "upstream-ctor"))
+                have.add(item.descriptor)
         if fresh and not plan.model.is_interface and not plan.model.is_enum:
             # 一条构造器都没写出来时，Java 会塞一个隐式无参构造器 —— 而它要 `super()`。
             # 父类若没有可见的无参构造器，那个隐式构造器就编不过（javac：无法将构造器应用到给定类型）。
@@ -843,6 +984,8 @@ class Context:
                 continue
             if item.name == "$VALUES":
                 continue
+            if model.is_enum and item.access & classfile.ACC_ENUM:
+                continue        # 枚举常量由 `enum_constants()` 走常量列表，不能再当静态字段写一遍
             if item.has_constant and item.static:
                 out.append(Emission(item.name, item.descriptor, item.access, False, "constant"))
             elif not item.static:
@@ -895,6 +1038,14 @@ class Context:
         return False
 
     def _required_abstract(self, model: classfile.ClassModel) -> list[tuple[str, str]]:
+        cached = self._required_cache.get(model.name)
+        if cached is not None:
+            return cached
+        answer = self._required_abstract_uncached(model)
+        self._required_cache[model.name] = answer
+        return answer
+
+    def _required_abstract_uncached(self, model: classfile.ClassModel) -> list[tuple[str, str]]:
         """父类型链上**真需要本类实现**的 abstract 方法（擦除后的名字+描述符）。
 
         判据是「链上有一处 abstract 声明，且链上没有一处具体实现」——只看 abstract 会把

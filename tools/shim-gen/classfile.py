@@ -43,6 +43,7 @@ class Member:
     has_constant: bool = False
     constant: object = None
     annotation_default: object = None
+    census: "Census | None" = None      # 从索引缓存读回来时只带「码体特征」，不带原始字节
 
     @property
     def synthetic(self) -> bool:
