@@ -81,6 +81,9 @@ public final class XVersionMain {
         if (options.containsKey("conflict")) {
             return printConflict(options);
         }
+        if (options.containsKey("tiers")) {
+            return printTiers(options);
+        }
         Path artifact;
         String target;
         String namespace;
@@ -116,6 +119,25 @@ public final class XVersionMain {
         } catch (IOException error) {
             return failWith(XVersionCodes.TABLE_REJECTED, "读符号表目录失败：" + tables + "（" + error + "）");
         }
+        // 源侧符号表：只在 --from 给了、且与目标不是同一个版本时才装。
+        //
+        // 没有它的时候，「目标版本里查不到」只有一种解释——模组写错了；而它其实可能是「我们映射不出」。
+        // 两者在报表上是同一个码、同一个归属，责任全落在模组身上，而模组是对的。
+        // 缺表时中止而不是猜：两侧都有表才谈得上跨版本比对。
+        SymbolTable sourceTable = null;
+        String from = options.get("from");
+        if (from != null && !from.isBlank() && !from.trim().equals(target.trim())) {
+            if (!tableSet.hasTable(from, namespace)) {
+                return failWith(XVersionCodes.VERSION_UNSUPPORTED,
+                        "源版本 " + from + " 没有可用的 " + namespace + " 符号表：跨版本比对要两侧都有表，"
+                                + "缺一侧就中止，不猜");
+            }
+            try {
+                sourceTable = tableSet.table(from, namespace).table();
+            } catch (TableRejected rejected) {
+                return failWith(rejected.code(), rejected.detail());
+            }
+        }
         ArtifactScan.Result scan;
         try {
             scan = ArtifactScan.scan(artifact);
@@ -126,6 +148,19 @@ public final class XVersionMain {
         // 我们的视野是不是少了一张表——这与「这一版没有表」不是一回事。
         Map<String, Object> tableSource = new LinkedHashMap<>(loaded.source());
         tableSource.put("materialization", tableSet.materialization());
+        if (sourceTable != null) {
+            SymbolTable.Identity identity = sourceTable.identity();
+            Map<String, Object> fromBlock = new LinkedHashMap<>();
+            fromBlock.put("version", identity.version());
+            fromBlock.put("namespace", identity.namespace());
+            fromBlock.put("sha256", identity.sha256());
+            fromBlock.put("classes", identity.classes());
+            fromBlock.put("members", identity.members());
+            fromBlock.put("hierarchy", identity.hierarchy() ? "present" : "absent");
+            tableSource.put("from", fromBlock);
+            tableSource.put("from.line",
+                    identity.version() + "/" + identity.namespace() + "@" + identity.sha256().substring(0, 8));
+        }
         XVersionReport report = new XVersionReport(
                 scan.artifact(),
                 scan.sha256(),
@@ -134,7 +169,7 @@ public final class XVersionMain {
                 loaded.table().identity(),
                 loaded.table().coverage(),
                 tableSource,
-                new CompatibilityJudge(loaded.table()).judge(scan),
+                new CompatibilityJudge(loaded.table(), sourceTable).judge(scan),
                 scan.nestedJars());
         report.lines().forEach(System.out::println);
         System.out.println(report.summaryLine());
@@ -196,6 +231,8 @@ public final class XVersionMain {
             requiredNames = new String[] {"tables"};
         } else if (options.containsKey("renames")) {
             requiredNames = new String[] {"namespace", "tables"};
+        } else if (options.containsKey("tiers")) {
+            requiredNames = new String[] {"target", "namespace", "tables", "from"};
         } else {
             requiredNames = new String[] {"artifact", "target", "namespace", "tables"};
         }
@@ -222,12 +259,103 @@ public final class XVersionMain {
                 "  --target   不透明的版本键（1.20.1 / 1.21.1 / 26.1 …）；由 manifest 的 lineage 定顺序，本入口不解析它",
                 "  --namespace 制品字节码的命名空间（intermediary / mojmap）；格式判定归转换层，这里不猜",
                 "  --tables   版本符号表目录（含 manifest.json）",
+                "  --from     源版本键：制品自己声明的那个版本。给了就用它把「模组写错」与「我们映射不出」分开"
+                        + "（前者归模组，后者是跨版本无解）；不给或与 --target 相同则不装源表，行为与既有版本逐字节相同",
                 "  --out      台账 JSON 的落点（可选）",
                 "  --renames  <fromVersion>=<toVersion>：只列两张表之间的类名候选关系（改名 / 挪包 / 不判）",
                 "             这一档不判制品，--artifact 与 --target 可以不填",
                 "  --detect   <jar>：从制品自己的声明判断该打哪几张表，附证据行（--tables 必需）",
+                "  --tiers    <jar>：四档读数（增量 / 半增量 / 原版变更可映射 / 不可映射），"
+                        + "要 --from（源版本）、--target、--namespace、--tables，可选 --vanilla-changes <tsv>",
                 "  --conflict <jar>：这件制品的类级引用有没有任何一个候选版本能同时满足；",
                 "              判不出就答 UNPROVEN，并把见证（类 × 版本）逐条列出");
+    }
+
+    /**
+     * 四档读数：{@code xver --tiers <jar> --from <源版本> --target <目标版本> --namespace <ns> --tables <dir>}
+     * （可选 {@code --vanilla-changes <tsv>}）。
+     *
+     * <p>它回答的是「这件制品的每一条对外引用，在源版本到目标版本之间该走哪一档」，输出 {@code xver-tier} 逐条与
+     * {@code tier-summary} 一行（按档计数）。判据不在本方法里，在 {@link ConversionTierJudge}——这里只负责
+     * 把输入交过白名单（{@link TierInputs}）并印出结论，所以「判据只有一处」这件事在代码里也是真的。
+     *
+     * <p>{@code evidence=} 是自由文本且**排在行尾**：脚本取字段只认它前面的 {@code key=value}。
+     */
+    private static int printTiers(Map<String, String> options) {
+        Path artifact;
+        String from;
+        String target;
+        String namespace;
+        Path tables;
+        try {
+            artifact = Path.of(required(options, "tiers"));
+            from = required(options, "from");
+            target = required(options, "target");
+            namespace = required(options, "namespace");
+            tables = Path.of(required(options, "tables"));
+        } catch (IllegalArgumentException error) {
+            return failWith(error.getMessage());
+        }
+        if (from.trim().equals(target.trim())) {
+            return failWith(TierCodes.INPUT_INCOMPLETE,
+                    "四档判定要求 --from 与 --target 不同：同版本之间没有跨版本可言");
+        }
+        TierInputs inputs;
+        VanillaChangeLedger ledger = null;
+        try {
+            VersionTables tableSet = loadTables(tables);
+            SymbolTable sourceTable = tableSet.table(from, namespace).table();
+            SymbolTable targetTable = tableSet.table(target, namespace).table();
+            String ledgerPath = options.get("vanilla-changes");
+            if (ledgerPath != null && !ledgerPath.isBlank()) {
+                ledger = VanillaChangeLedger.read(Path.of(ledgerPath));
+            }
+            inputs = TierInputs.of(sourceTable, targetTable, ledger);
+        } catch (TableRejected rejected) {
+            return failWith(rejected.code(), rejected.detail());
+        } catch (TierInputs.Rejected rejected) {
+            return failWith(rejected.code(), rejected.detail());
+        } catch (IOException error) {
+            return failWith(TierCodes.LEDGER_REJECTED, "读输入失败：" + error);
+        }
+        ArtifactScan.Result scan;
+        try {
+            scan = ArtifactScan.scan(artifact);
+        } catch (IOException error) {
+            return failWith(XVersionCodes.ARTIFACT_UNREADABLE, artifact + " 读不动（" + error + "）");
+        }
+        ConversionTierJudge judge = new ConversionTierJudge(inputs);
+        inputs.describe().forEach(System.out::println);
+        if (ledger != null) {
+            ledger.describe().forEach(System.out::println);
+        }
+        Map<String, Integer> counts = new TreeMap<>();
+        int skipped = 0;
+        for (ArtifactScan.Ref ref : scan.refs()) {
+            if (scan.ownClasses().contains(ref.owner()) || SymbolTable.outOfScope(ref.owner())) {
+                skipped++;
+                continue;
+            }
+            TierVerdict verdict = judge.classify(ConversionTierJudge.Demand.of(ref));
+            counts.merge(verdict.tier(), 1, Integer::sum);
+            System.out.println(verdict.line() + " symbol=" + ref.symbol() + " where=" + ref.where());
+        }
+        System.out.println("tier-summary artifact=" + Path.of(scan.artifact()).getFileName()
+                + " from=" + from + " to=" + target + " namespace=" + namespace
+                + " carry=" + tierCount(counts, TierCodes.CARRY)
+                + " increment=" + tierCount(counts, TierCodes.INCREMENT)
+                + " semi_increment=" + tierCount(counts, TierCodes.SEMI_INCREMENT_MECHANICAL)
+                + " vanilla_change=" + tierCount(counts, TierCodes.VANILLA_CHANGE)
+                + " unmappable=" + tierCount(counts, TierCodes.UNMAPPABLE)
+                + " mod_defect=" + tierCount(counts, TierCodes.MOD_DEFECT)
+                + " unproven=" + tierCount(counts, TierCodes.UNPROVEN)
+                + " skipped=" + skipped);
+        return EXIT_JUDGED;
+    }
+
+    private static int tierCount(Map<String, Integer> counts, String tier) {
+        Integer value = counts.get(tier);
+        return value == null ? 0 : value;
     }
 
     /**
