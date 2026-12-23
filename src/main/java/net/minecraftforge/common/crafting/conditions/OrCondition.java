@@ -1,0 +1,55 @@
+package net.minecraftforge.common.crafting.conditions;
+
+import net.minecraft.class_2960;
+
+/**
+ * 「任一成立」的复合条件（对标 {@code net.minecraftforge:forge:1.20.1-47.4.28} 里同名类；
+ * {@code javap -p -c} 对齐：id 常量 {@code forge:or}、变长构造器、{@code test} 是
+ * 「遇到第一个真就返回真，全假返回假」、{@code toString} 用 {@code " || "} 串起来）。
+ *
+ * <p><b>已实现</b>：{@link #OrCondition(ICondition...)} 的空表校验（上游原文
+ * {@code IllegalArgumentException("Values must not be empty")}）、{@link #getID()}、
+ * {@link #test(ICondition.IContext)}、{@link #toString()}。
+ *
+ * <p><b>未实现</b>：嵌套的 {@code OrCondition.Serializer}（JSON 读写，缺口表里独立一条）。
+ */
+public class OrCondition implements ICondition {
+
+    private static final class_2960 NAME = new class_2960("forge", "or");
+
+    private final ICondition[] children;
+
+    public OrCondition(ICondition... values) {
+        if (values == null || values.length == 0) {
+            throw new IllegalArgumentException("Values must not be empty");
+        }
+        this.children = values;
+    }
+
+    @Override
+    public class_2960 getID() {
+        return NAME;
+    }
+
+    @Override
+    public boolean test(IContext context) {
+        for (ICondition child : children) {
+            if (child.test(context)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < children.length; i++) {
+            if (i > 0) {
+                out.append(" || ");
+            }
+            out.append(children[i]);
+        }
+        return out.toString();
+    }
+}
