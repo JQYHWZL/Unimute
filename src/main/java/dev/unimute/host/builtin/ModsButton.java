@@ -1,6 +1,8 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.GameAnchors;
 import dev.unimute.host.HostJournal;
+import dev.unimute.versions.Versions;
 
 import dev.unimute.failure.HostCodes;
 import dev.unimute.host.HostBridge;
@@ -44,8 +46,10 @@ public final class ModsButton {
     /** 「Mods」入口的标签：安装与点击两条日志用同一个串，日志里能对得上。 */
     private static final String MODS_LABEL = "Mods";
 
-    private static final String CLIENT = "net.minecraft.class_310";
-    private static final String TEXT = "net.minecraft.class_2561";
+    private static final GameAnchors.Key CLIENT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/Minecraft");
+    private static final String CLIENT = GameAnchors.require(Versions.minecraft(), CLIENT_ANCHOR).dottedOwner();
+    private static final GameAnchors.Key TEXT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/network/chat/Component");
+    private static final String TEXT = GameAnchors.require(Versions.minecraft(), TEXT_ANCHOR).dottedOwner();
     /**
      * 控件的几何字段（1.20.1 {@code class_339}）。
      *
@@ -63,7 +67,8 @@ public final class ModsButton {
 
     private static final String HEIGHT_FIELD = "field_22759";
     /** 可绘制元素接口：{@code addDrawableChild} 擦除后的参数与返回类型都是它。 */
-    private static final String ELEMENT = "net.minecraft.class_364";
+    private static final GameAnchors.Key ELEMENT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/components/events/GuiEventListener");
+    private static final String ELEMENT = GameAnchors.require(Versions.minecraft(), ELEMENT_ANCHOR).dottedOwner();
     /** 上游 {@code addDrawableChild} 在 intermediary 里的成员名。 */
     private static final String ADD_DRAWABLE_CHILD = "method_37063";
     /** 上游 {@code Screen#children()} 在 intermediary 里的成员名。 */
@@ -144,8 +149,10 @@ public final class ModsButton {
     private static final String FACTORY = "method_46430";
     private static final String BUILD = "method_46431";
     private static final String DIMENSIONS = "method_46434";
-    private static final String BUTTON = "net.minecraft.class_4185";
-    private static final String PRESS_ACTION = "net.minecraft.class_4185$class_4241";
+    private static final GameAnchors.Key BUTTON_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/components/Button");
+    private static final String BUTTON = GameAnchors.require(Versions.minecraft(), BUTTON_ANCHOR).dottedOwner();
+    private static final GameAnchors.Key PRESS_ACTION_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/components/Button$OnPress");
+    private static final String PRESS_ACTION = GameAnchors.require(Versions.minecraft(), PRESS_ACTION_ANCHOR).dottedOwner();
 
     /** 上一次装过的屏幕实例；同一个实例再来一次就跳过（见 {@code attach()} 里的幂等判据）。 */
     /** 本进程是否成功装过一次：用来把「首次装」与「重建后补装」在日志里分开。 */
