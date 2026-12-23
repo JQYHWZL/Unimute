@@ -112,6 +112,10 @@ class Renderer:
             if literal is None:
                 return None
             return "%s%sstatic final %s %s = %s;\n" % (indent, visibility, type_name, member.name, literal)
+        if emission.kind == "static-field":
+            # A5：没有 `ConstantValue` 的静态字段——声明出来（Java 默认值），不跑上游的 `<clinit>`
+            final = " final" if member.access & classfile.ACC_FINAL else ""
+            return "%s%sstatic%s %s %s;\n" % (indent, visibility, final, type_name, member.name)
         return "%s%s%s %s;\n" % (indent, visibility, type_name, member.name)
 
     def constant_literal(self, member: classfile.Member) -> str | None:

@@ -568,6 +568,90 @@ def param_simple_name(param: str) -> str:
     return words[-2] if len(words) >= 2 else words[-1]
 
 
+ERASED = ("int", "long", "short", "byte", "char", "boolean", "float", "double", "void")
+
+
+def erase_type(text: str) -> str:
+    """把源码里的类型写法归一化成**擦除后的简单名**。
+
+    `List<Pair<class_5944, Consumer<class_5944>>>` → `List`；`class_485<?>` → `class_485`；
+    `net.minecraft.class_2680` → `class_2680`；`String[]` → `String[]`；`int` 原样。
+    只为「同一个擦除位置算不算重复」服务，不参与渲染。
+    """
+    value = text.strip()
+    value = re.sub(r"@\w+(\([^)]*\))?", " ", value)          # 注解
+    value = re.sub(r"\bfinal\b", " ", value)                  # final
+    dims = ""
+    while value.rstrip().endswith("[]"):
+        value = value.rstrip()[:-2]
+        dims += "[]"
+    depth = 0
+    cut = len(value)
+    for index, char in enumerate(value):
+        if char == "<":
+            if depth == 0:
+                cut = index
+            depth += 1
+        elif char == ">":
+            depth -= 1
+    value = value[:cut].strip()
+    if value in ERASED:
+        return value
+    words = re.findall(r"[A-Za-z_$][\w$]*", value)
+    simple = words[-1] if words else value
+    return simple + dims
+
+
+def erase_param(text: str) -> str:
+    """一个形参声明 → 擦除后的类型名。`class_2680 a` / `int count` / `List<Pair<A,B>> xs` 都要取到类型。"""
+    value = re.sub(r"@\w+(\([^)]*\))?", " ", text)
+    value = re.sub(r"final", " ", value).strip()
+    words = re.findall(r"[A-Za-z_$][\w$]*", value)
+    if len(words) >= 2 and words[-1][0].islower() and words[-1] not in ERASED:
+        value = value.rsplit(words[-1], 1)[0]
+    return erase_type(value)
+
+
+def split_erased(params: str) -> tuple:
+    return tuple(erase_param(item) for item in split_params(params))
+
+
+def java_signatures(text: str, simple: str) -> dict:
+    """从**任意源码文本**里抽出「已有成员」的擦除签名。
+
+    为什么要按擦除比而不是按文本比：`List` 与 `List<Pair<…>>` 在源码里写法不同、在类文件里是同一个
+    擦除位置，按文本比就会重复声明（真实事故：`RegisterShadersEvent(class_5912, List)` 与
+    `…(class_5912, List<Pair<…>>)` 被判成两条）。
+    """
+    blanked = re.sub(r"/\*.*?\*/", lambda item: " " * len(item.group(0)), text, flags=re.S)
+    blanked = re.sub(r"//.*", lambda item: " " * len(item.group(0)), blanked)
+    methods: set[tuple] = set()
+    ctors: set[tuple] = set()
+    fields: set[str] = set()
+    cursor = 0
+    last = -1
+    for match in re.finditer(r"\b([A-Za-z_$][\w$]*)\s*\(([^()]*)\)\s*(?:throws [\w.,\s]+)?[;{]", blanked):
+        while cursor < match.start():
+            if blanked[cursor] in ";{}":
+                last = cursor
+            cursor += 1
+        segment = blanked[last + 1:match.start()].strip()
+        if not segment or "=" in segment or segment.endswith("."):
+            continue
+        if segment.split()[0] in CALL_KEYWORDS:
+            continue
+        name = match.group(1)
+        signature = split_erased(match.group(2))
+        if name == simple:
+            ctors.add(signature)
+        else:
+            methods.add((name, signature))
+    for match in re.finditer(r"(?m)^\s*(?:public|protected|private)?\s*(?:static\s+)?(?:final\s+)?"
+                            r"(?:transient\s+|volatile\s+)?[\w$.<>\[\], ?]+\s+([A-Za-z_$][\w$]*)\s*(?:=|;)", blanked):
+        fields.add(match.group(1))
+    return {"methods": methods, "ctors": ctors, "fields": fields}
+
+
 def declared_constructors_with_varargs(text: str, simple: str) -> list[tuple[int, bool]]:
     """文件里显式声明的构造器：(参数个数, 是否 varargs)。
 
@@ -610,27 +694,30 @@ def constructor_signature(emission: classify.Emission, translate) -> tuple[str, 
 
 def plan_for_file(plan: classify.ClassPlan, text: str,
                   translate=None) -> tuple[classify.ClassPlan, list[str]]:
-    """已有手写文件：把「这个文件里已经声明过」的成员从生成面里剔掉，只留真正缺的。"""
+    """已有手写文件：把「擦除签名已经存在」的成员剔掉，只留真正缺的。
+
+    为什么必须按**擦除签名**比：`List` 与 `List<Pair<…>>`、`class_485` 与 `class_485<?>` 在源码里写法不同、
+    在类文件里是同一个擦除位置；按文本比就读成两条，写进去就是「已在类 X 中定义了方法 Y」。
+    """
     trimmed = classify.ClassPlan(owner=plan.owner, mode=plan.mode, model=plan.model,
                                  source=plan.source, jar_label=plan.jar_label)
     skipped = []
     simple = render.simple_name(plan.model.name)
-    declared = declared_names(text)
-    ctors = declared_constructors(text, simple)
+    translate = translate or (lambda name: name)
+    existing = java_signatures(text, simple)
     for emission in plan.members:
+        erased = erased_of_descriptor(emission.descriptor, translate)
         if emission.name == "<init>":
-            signature = constructor_signature(emission, translate or (lambda name: name))
-            # 参数类型比不出来时（源码写的是泛型形参 `T`、上游描述符是擦除后的具体类）**按参数个数判**：
-            # 重复构造器是硬编译错误，而少补一条构造器只是缺口表里一条仍然记着的缺口——两害相权取后者。
-            if signature in ctors or any(len(item) == len(signature) for item in ctors):
+            # 构造器单独一档：擦除后同签名、或同参数个数都算已有（重复构造器是硬编译错误）
+            if erased in existing["ctors"] or any(len(item) == len(erased) for item in existing["ctors"]):
                 skipped.append(emission.name + emission.descriptor)
                 continue
-        elif emission.name in declared:
+        elif (emission.name, erased) in existing["methods"]:
             skipped.append(emission.name + emission.descriptor)
             continue
         trimmed.members.append(emission)
     for emission in plan.fields:
-        if emission.name in declared:
+        if emission.name in existing["fields"]:
             skipped.append(emission.name)
             continue
         trimmed.fields.append(emission)
@@ -700,6 +787,9 @@ def generate(plans: dict[str, classify.ClassPlan], renderer: render.Renderer, wr
         text = read_text(path)
         trimmed, skipped = plan_for_file(plan, REGION.sub("", text), renderer.translate)
         stats["skipped_existing_members"] += len(skipped)
+        for item in skipped:
+            # 不许静默丢：G 复核要能一条条对上（构造器与嵌套类型也算成员）
+            print("SKIP-DUPLICATE class=%s member=%s" % (plan.owner, item))
         if not trimmed.members and not trimmed.fields:
             if REGION.search(text):
                 # 盘上有我们的区段、但这次一条都不该写：把区段删掉。
@@ -1132,6 +1222,22 @@ def _balance(text: str) -> str | None:
     if stack:
         return "括号未闭合：缺 %s" % "".join(stack[-3:])
     return None
+
+
+def erased_of_descriptor(descriptor: str, translate) -> tuple:
+    """方法描述符的形参 → 擦除后的简单名元组（与 `java_signatures` 那一侧同一套写法）。"""
+    out = []
+    for part in classify.descriptor_params(descriptor):
+        dims = 0
+        while part.startswith("["):
+            part = part[1:]
+            dims += 1
+        if part.startswith("L"):
+            simple = render.java_name(translate(part[1:-1])).rsplit(".", 1)[-1]
+        else:
+            simple = render.PRIMITIVES.get(part[0], part)
+        out.append(simple + "[]" * dims)
+    return tuple(out)
 
 
 def scan_calls(body: str, package: str, imported: set[str],

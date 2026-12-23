@@ -847,6 +847,11 @@ class Context:
                 out.append(Emission(item.name, item.descriptor, item.access, False, "constant"))
             elif not item.static:
                 out.append(Emission(item.name, item.descriptor, item.access, False, "field"))
+            else:
+                # A5：没有 `ConstantValue` 的公开静态字段（`NodeSorting.ENABLE_CYCLE_WARNING` 这类）。
+                # 不写就是「缺成员」，模组一读就 NoSuchFieldError；写出来是**未初始化**的默认值，
+                # 这一点在类的 javadoc 里写明「静态状态未初始化」——症状从「链接失败」降级为「读到默认值」。
+                out.append(Emission(item.name, item.descriptor, item.access, False, "static-field"))
         out.sort(key=lambda entry: entry.name)
         if model.is_enum:
             return self.enum_constants(model) + out
