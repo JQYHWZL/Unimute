@@ -2,8 +2,12 @@ package dev.unimute.host;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * 从模组自己的字节码里解析监听器：把「回调类 + 回调方法」变成可调用对象，或一条明确的缺口理由。
@@ -29,7 +33,21 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
 
     @Override
     public HostEvents.Resolution resolve(String modId, String callbackClass, String callbackMethod) {
-        return bind(modId, callbackClass, callbackMethod);
+        return bind(modId, callbackClass, callbackMethod, null);
+    }
+
+    /**
+     * 带事件对象的解析：同名单参重载的类，由事件对象决定这一次调哪一条。
+     *
+     * <p>{@code architectury-9.2.14-forge} 的 {@code dev/architectury/event/forge/EventHandlerImplCommon} 有
+     * 49 个 {@code public static void event(...)}。按名字取第一条，取到的是 {@code Type#getMethods()} 顺序
+     * 里的那一条（真机上是 {@code event(FillBucketEvent)} 那一类）；派发
+     * {@code server_lifecycle:server_starting} 时形参对不上，抛出加载器自己的 {@link IllegalArgumentException}，
+     * 再被记成「模组派发失败」——回调没收到，账还记在模组头上。
+     */
+    @Override
+    public HostEvents.Resolution resolve(String modId, String callbackClass, String callbackMethod, Object event) {
+        return bind(modId, callbackClass, callbackMethod, event);
     }
 
     /**
@@ -44,7 +62,7 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
             return new HostEvents.Resolution.Unresolved(
                     "监听器描述 " + listener + " 不是 Owner::method 形态，宿主无法从字节码里解析出方法");
         }
-        return bind(modId, listener.substring(0, separator), listener.substring(separator + 2));
+        return bind(modId, listener.substring(0, separator), listener.substring(separator + 2), null);
     }
 
     /** 接不上监听器也是一条拒绝记录（进报告的缺口栏），catch 块里的合法出路。 */
@@ -52,7 +70,12 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
         return new HostEvents.Resolution.Unresolved(reason);
     }
 
-    private HostEvents.Resolution bind(String modId, String callbackClass, String callbackMethod) {
+    /**
+     * @param event 这一次要派发的事件对象；{@code null} 表示调用方还没派发（只问「有没有这个方法」）——
+     *              那时按描述符序取第一条，不在没有事件的情况下猜哪一条是对的
+     */
+    private HostEvents.Resolution bind(
+            String modId, String callbackClass, String callbackMethod, Object event) {
         ModClassLoader loader = loaders.get(modId);
         if (loader == null) {
             return new HostEvents.Resolution.Unresolved("模组 " + modId + " 没有打开的类加载器");
@@ -67,17 +90,33 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
         } catch (ModClassLoader.HostFailureException unloadable) {
             return refuseUnresolved("回调类 " + callbackClass + " 无法装载：" + unloadable.failure().detail());
         }
-        Method target = null;
+        // 候选**全部**收集：同名单参重载是常态（architectury 的 EventHandlerImplCommon 有 49 条 event(...)），
+        // 取第一条等于按 JVM 的返回顺序挑——同一次启动里两次派发甚至可能挑到不同的一条。
+        List<Method> candidates = new ArrayList<>();
         for (Method method : type.getMethods()) {
             if (method.getName().equals(callbackMethod) && method.getParameterCount() <= 1) {
-                target = method;
-                break;
+                candidates.add(method);
             }
         }
-        if (target == null) {
+        if (candidates.isEmpty()) {
             return new HostEvents.Resolution.Unresolved(
                     "回调类 " + callbackClass + " 没有可调用的 " + callbackMethod + "（参数不超过 1 个）");
         }
+        // 次序必须与 JVM 的返回顺序无关：方法名之外只剩描述符。
+        candidates.sort(Comparator.comparing(ModListenerResolver::shapeOf));
+        Optional<Method> chosen = select(candidates, event);
+        if (chosen.isEmpty()) {
+            String shapes = String.join(", ", candidates.stream().map(ModListenerResolver::shapeOf).toList());
+            String reason = "回调 " + callbackClass + "#" + callbackMethod + " 没有形参能接受 "
+                    + event.getClass().getName() + " 的那一条（候选 " + shapes + "）：按名字挑方法会把事件交给错误的形状，"
+                    + "这条订阅本派不出去（是我们解析的债，不是模组写错）";
+            HostJournal.out().println("event-listener-unresolved code="
+                    + dev.unimute.failure.CapabilityGapCodes.Code.EVENT_LISTENER_UNRESOLVED.code()
+                    + " listener=" + callbackClass + "#" + callbackMethod
+                    + " event=" + event.getClass().getName() + " candidates=[" + shapes + "]");
+            return refuseUnresolved(reason);
+        }
+        Method target = chosen.get();
         Object instance;
         if (java.lang.reflect.Modifier.isStatic(target.getModifiers())) {
             instance = null;
@@ -97,12 +136,67 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
             return new HostEvents.Resolution.Bound(event -> call.invoke(owner));
         }
         Class<?> parameter = call.getParameterTypes()[0];
-        return new HostEvents.Resolution.Bound(event -> {
-            if (event != null && !parameter.isInstance(event)) {
+        return new HostEvents.Resolution.Bound(payload -> {
+            if (payload != null && !parameter.isInstance(payload)) {
                 throw new IllegalArgumentException("监听器 " + callbackClass + "#" + callbackMethod + " 的参数类型是 "
-                        + parameter.getName() + "，而宿主派发的是 " + event.getClass().getName());
+                        + parameter.getName() + "，而宿主派发的是 " + payload.getClass().getName());
             }
-            call.invoke(owner, event);
+            call.invoke(owner, payload);
         });
+    }
+
+    /**
+     * 从候选里按**形参可赋值性**挑这一次要调的那一条；挑不出来返回空，由调用方带码记缺口。
+     *
+     * <p>三条次序，缺一条都会出现「落点存在，回调却落到别的重载上」：
+     * <ol>
+     *   <li>形参类**正好是**事件类的优先（同名重载一一对应某个事件类的形态全都命中这一条）；</li>
+     *   <li>其次是能接受这个事件的**最窄**形参（{@code Event} 这类宽形参排在具体事件类之后）；</li>
+     *   <li>无参回调只在没有任何一条能接受事件时才用（改动前的行为，不收紧）。</li>
+     * </ol>
+     *
+     * @param event {@code null} 表示调用方还没派发：那时按描述符序取第一条，不在没有事件的情况下猜
+     */
+    private static Optional<Method> select(List<Method> candidates, Object event) {
+        if (event == null) {
+            return Optional.of(candidates.get(0));
+        }
+        List<Method> accepting = new ArrayList<>();
+        for (Method candidate : candidates) {
+            if (candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0].isInstance(event)) {
+                accepting.add(candidate);
+            }
+        }
+        if (accepting.isEmpty()) {
+            return candidates.stream().filter(candidate -> candidate.getParameterCount() == 0).findFirst();
+        }
+        for (Method candidate : accepting) {
+            if (candidate.getParameterTypes()[0] == event.getClass()) {
+                return Optional.of(candidate);
+            }
+        }
+        for (Method candidate : accepting) {
+            Class<?> parameter = candidate.getParameterTypes()[0];
+            boolean narrowest = true;
+            for (Method other : accepting) {
+                if (other != candidate && !other.getParameterTypes()[0].isAssignableFrom(parameter)) {
+                    narrowest = false;
+                    break;
+                }
+            }
+            if (narrowest) {
+                return Optional.of(candidate);
+            }
+        }
+        return Optional.of(accepting.get(0));
+    }
+
+    /** 形参形状的可读形式（候选排序与缺口行共用）：{@code event(net.minecraftforge.event...,)}。 */
+    private static String shapeOf(Method method) {
+        StringBuilder shape = new StringBuilder(method.getName()).append('(');
+        for (Class<?> parameter : method.getParameterTypes()) {
+            shape.append(parameter.getTypeName()).append(',');
+        }
+        return shape.append(')').toString();
     }
 }
