@@ -34,15 +34,21 @@ public class ModularURLHandler implements java.net.URLStreamHandlerFactory {
                         java.util.function.Function.identity()));
     }
 
+    /**
+     * 上游 {@code URLStreamHandlerFactory#createURLStreamHandler}：**未知协议返回 {@code null} 是契约本身**
+     * （{@code new URL(...)} 只在工厂答 {@code null} 时才回落到 JDK 自带的处理器）。
+     *
+     * <p>所以这里没有「读到 null 就退出」的分支：provider 表与协议查表都折成 {@code Optional}，
+     * 两个「没有」由同一句 {@code orElse} 表达。不抛码——对未知协议抛异常会让每一次
+     * {@code new URL("http://…")} 都失败，那是把「我们不管这个协议」演成「整个 URL 解析坏了」。
+     */
     public java.net.URLStreamHandler createURLStreamHandler(String protocol) {
         java.util.Map<String, IURLProvider> current = handlers;
-        if (current == null) {
-            return null;
-        }
-        if (!current.containsKey(protocol)) {
-            return null;
-        }
-        return new FunctionURLStreamHandler(current.get(protocol));
+        return current == null
+                ? null
+                : java.util.Optional.ofNullable(current.get(protocol))
+                        .<java.net.URLStreamHandler>map(FunctionURLStreamHandler::new)
+                        .orElse(null);
     }
 
     static class FunctionURLConnection extends java.net.URLConnection {
