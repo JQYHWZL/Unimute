@@ -117,10 +117,10 @@ class PlayerFacingCopyVoiceTest {
         JsonNode entries = new ObjectMapper()
                 .readTree(Files.readString(table, StandardCharsets.UTF_8))
                 .path("entries");
-        java.util.Set<String> gapCodes = new java.util.HashSet<>();
-        for (CapabilityGapCodes.Code code : CapabilityGapCodes.Code.values()) {
-            gapCodes.add(code.code());
-        }
+        // 来源必须与生成器**同一个**：导出面判缺口族用的是 `CapabilityGapCodes.all()`（已排除
+        // `NOT_A_CAPABILITY_GAP` 里那几枚模组侧的码，逻辑审计 D-05）。用 `values()` 当来源会把
+        // 那七枚的期望 kind 钉成 `gap`，导出面按 `kind=refusal` 写出来时这条用例就红——错的是期望值。
+        java.util.Set<String> gapCodes = new java.util.HashSet<>(CapabilityGapCodes.all());
         Map<String, String> drift = new LinkedHashMap<>();
         java.util.Set<String> seen = new java.util.LinkedHashSet<>();
         java.util.Set<String> ledgerSeen = new java.util.LinkedHashSet<>();
