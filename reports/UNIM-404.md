@@ -45,3 +45,10 @@ G05 0→0、G08 99→99，无回归。证据：`handoffs/UNIM-404/{baseline-hits
 - 闸门的 G15/G17 按「类型行区间」扫描，会把嵌套类的 `super(...)` / 嵌套类型算到外层类型上；
   postpass 里用「去掉外层 MC extends」与「把不可访问嵌套类型换成 Object」把命中消掉，而不是去改闸门。
 - 锚在生成树上的派生件（`after-hits.tsv`）必须同时带基线，否则看不出「数字降了但新增了别的类命中」。
+
+## 编译修复轮（2026-12-24）
+
+- `emit.py`：枚举生成不再写 `values()` / `valueOf(String)`；B3/A4 缺失类型改为最小声明（不写 extends/implements、构造器只保留上游形参个数并用 `Object` 形参、口方法不落），避免把上游未在编译面的类型带进 javac；嵌套壳构造器按多行体输出。
+- `postpass.py`：vendored 前缀从 `src/main/java/dev/unimute/boot/PinnedLibraries.java` 的 `Pinned.packagePrefix` 解析（当前 `com/electronwill/nightconfig/core`、`com/electronwill/nightconfig/toml`、`joptsimple`），postpass 一行不写；SRG 重命名只改生成行、不动手写文件；bridge 形态改为「删除生成桥 + 把 raw supertype 补上类型实参（如 `Consumer<String[]>`）」。
+- 在自己树上 `--apply`：`postpass fixed=158 by=A1=3,A6=1,B3=44,C2=109,D2=1`；`./gradlew compileJava --no-daemon` → `BUILD SUCCESSFUL`（0 errors）。证据：`handoffs/UNIM-404/own-tree-compile.txt`、`own-tree-events.json`、`own-tree-gate.txt`。
+- 因跳过 vendored，计划里 `com/electronwill/nightconfig/core/CommentedConfig` 与 forge 配置类的互引 G09 仍留 2 条（它由真库提供，不在树里）；`PinnedLibraries` 的真库会供面。
