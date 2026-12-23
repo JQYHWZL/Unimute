@@ -49,13 +49,22 @@ import org.apache.logging.log4j.message.StringFormattedMessage;
  *       写的日志恰恰是最要紧的那几行，销毁之后它们会无声消失。与其假装完成，不如在这里响亮失败；</li>
  * </ul>
  *
- * <h2>未实现（未声明，不造上游没有的类型）</h2>
+ * <h2>上下文工厂（{@code getFactory} / {@code getContext}）：现在是真的一层</h2>
+ *
+ * <p>真实制品里 51 条 {@code MOD_SHIM_MEMBER_ABSENT} 全落在 {@code LogManager#getFactory()} 这一条上
+ * （15 件制品、102 次调用），根因是这里<b>没有</b>上下文工厂这一层：模组拿不到工厂，就走不到「取上下文 →
+ * 取日志器」的链路。现在这一层是真的：
  *
  * <ul>
- *   <li>{@code getContext(...)}、{@code getFactory()}、{@code setFactory(...)}、{@code shutdown(...)} 的重载：
- *       形参与返回类型是 {@code LoggerContext}/{@code LoggerContextFactory} 那一套上下文模型，我们没有可用的实现。
- *       声明出来等于挂一堆只能在链接期失败的描述符，所以不声明——真调用会得到链接期错误（响亮），不是假值。</li>
+ *   <li>{@link #getFactory()} 答 {@code org.apache.logging.log4j.core.impl.Log4jContextFactory}
+ *       （上游缺省实现，也是模组会 {@code instanceof}/{@code cast} 的那个类）；</li>
+ *   <li>它的 {@code getContext(...)} 答<b>同一个</b> {@code org.apache.logging.log4j.core.LoggerContext}
+ *       实例（{@code java.util.logging} 全局只有一份日志后端，答一份上下文才忠实）；</li>
+ *   <li>{@code getContext()} 家族（上游 7 条 public 形态）全部转给工厂，语义与上游一致。</li>
  * </ul>
+ *
+ * <p>{@link #setFactory} 与上游同形：换掉工厂之后 {@link #getFactory()} 立刻答新的那个；
+ * 传 {@code null} 表示「下次 {@link #getFactory()} 重新建一个缺省工厂」，与上游对 {@code null} 的处理一致。
  *
  * <h2>无参 {@code getLogger()} 的兜底</h2>
  *
@@ -77,6 +86,12 @@ public class LogManager {
 
     /** 名字 + 消息工厂 → 日志器。强引用缓存：上游同名同实例，java.util.logging 那边只持弱引用。 */
     private static final ConcurrentHashMap<String, Logger> LOGGERS = new ConcurrentHashMap<>();
+
+    /**
+     * 上下文工厂（上游同名字段，{@code volatile} 同上游）。{@code null} 表示「按缺省重建」，
+     * 由 {@link #getFactory()} 负责填上。
+     */
+    private static volatile org.apache.logging.log4j.spi.LoggerContextFactory FACTORY;
 
     /** 默认消息工厂：{@code {}} 占位符那一套。 */
     private static final MessageFactory PARAMETERIZED = ParameterizedMessageFactory.INSTANCE;
@@ -185,6 +200,75 @@ public class LogManager {
     }
 
     /**
+     * 当前的上下文工厂（上游 {@code LogManager#getFactory()}，返回类型 {@code spi.LoggerContextFactory}）。
+     *
+     * <p>缺省实现是 {@code org.apache.logging.log4j.core.impl.Log4jContextFactory}——上游缺省值也是它，
+     * 而模组里 {@code ((Log4jContextFactory) LogManager.getFactory())} 这种强转确实存在，所以这里给的必须
+     * <b>真的是那个类</b>，不是我们另造的匿名实现。
+     */
+    public static org.apache.logging.log4j.spi.LoggerContextFactory getFactory() {
+        org.apache.logging.log4j.spi.LoggerContextFactory current = FACTORY;
+        if (current == null) {
+            current = new org.apache.logging.log4j.core.impl.Log4jContextFactory();
+            FACTORY = current;
+        }
+        return current;
+    }
+
+    /**
+     * 换掉上下文工厂（上游 {@code LogManager#setFactory}）。
+     *
+     * <p>传 {@code null} 与上游一致：表示「下次 {@link #getFactory()} 重新建一个缺省工厂」，
+     * 而不是「以后没有工厂」——后者会让 {@link #getContext()} 直接 NPE。
+     */
+    public static void setFactory(final org.apache.logging.log4j.spi.LoggerContextFactory newFactory) {
+        FACTORY = newFactory;
+    }
+
+    /** 当前上下文（上游 {@code getContext()}：等价于 {@code getContext(false)}）。 */
+    public static org.apache.logging.log4j.spi.LoggerContext getContext() {
+        return getContext(false);
+    }
+
+    /** 当前上下文（上游 {@code getContext(boolean)}）。 */
+    public static org.apache.logging.log4j.spi.LoggerContext getContext(final boolean currentContext) {
+        return getFactory().getContext(LogManager.class.getName(), null, null, currentContext, null, null);
+    }
+
+    /** 当前上下文（上游 {@code getContext(ClassLoader, boolean)}）。 */
+    public static org.apache.logging.log4j.spi.LoggerContext getContext(final ClassLoader loader,
+            final boolean currentContext) {
+        return getFactory().getContext(LogManager.class.getName(), loader, null, currentContext, null, null);
+    }
+
+    /** 当前上下文（上游 {@code getContext(ClassLoader, boolean, Object)}）。 */
+    public static org.apache.logging.log4j.spi.LoggerContext getContext(final ClassLoader loader,
+            final boolean currentContext, final Object externalContext) {
+        return getFactory().getContext(LogManager.class.getName(), loader, externalContext, currentContext, null, null);
+    }
+
+    /** 当前上下文（上游 {@code getContext(ClassLoader, boolean, URI)}）。 */
+    public static org.apache.logging.log4j.spi.LoggerContext getContext(final ClassLoader loader,
+            final boolean currentContext, final java.net.URI configLocation) {
+        return getFactory().getContext(LogManager.class.getName(), loader, null, currentContext, configLocation, null);
+    }
+
+    /** 当前上下文（上游 {@code getContext(ClassLoader, boolean, Object, URI)}）。 */
+    public static org.apache.logging.log4j.spi.LoggerContext getContext(final ClassLoader loader,
+            final boolean currentContext, final Object externalContext, final java.net.URI configLocation) {
+        return getFactory().getContext(LogManager.class.getName(), loader, externalContext, currentContext,
+                configLocation, null);
+    }
+
+    /** 当前上下文（上游 {@code getContext(ClassLoader, boolean, Object, URI, String)}）。 */
+    public static org.apache.logging.log4j.spi.LoggerContext getContext(final ClassLoader loader,
+            final boolean currentContext, final Object externalContext, final java.net.URI configLocation,
+            final String name) {
+        return getFactory().getContext(LogManager.class.getName(), loader, externalContext, currentContext,
+                configLocation, name);
+    }
+
+    /**
      * 上游会销毁整个 LoggerContext。
      *
      * @throws UnsupportedOperationException 总是抛出：销毁日志后端会让模组在退出阶段写的那几行无声消失，
@@ -244,8 +328,15 @@ public class LogManager {
         }
     }
 
-    /** 把 {@link Logger} 的唯一写出点转给同名 {@code java.util.logging.Logger} 的实现。 */
-    private static final class JulLogger implements Logger {
+    /**
+     * 把 {@link Logger} 的唯一写出点转给同名 {@code java.util.logging.Logger} 的实现。
+     *
+     * <p>实现的是 {@code spi.ExtendedLogger}（不是光 {@code Logger}）：上游 {@code LogManager.getLogger}
+     * 静态类型是 {@code Logger}，而运行期实例是 {@code AbstractLogger}——它实现 {@code ExtendedLogger}，
+     * 因此模组里 {@code (ExtendedLogger) LogManager.getLogger(...)} 这种强转在上游是成立的。
+     * 我们这边照同一个事实给出实例，强转不会 {@code ClassCastException}。
+     */
+    private static final class JulLogger implements org.apache.logging.log4j.spi.ExtendedLogger {
 
         /** java.util.logging 的级别名 → 我们的级别。CONFIG/FINEST 没有对应的 log4j 常量，按相邻档折算。 */
         private static final java.util.Map<String, Level> KNOWN_LEVELS = java.util.Map.of(
