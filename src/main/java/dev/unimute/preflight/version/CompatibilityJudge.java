@@ -74,8 +74,27 @@ public final class CompatibilityJudge {
 
     private final SymbolTable table;
 
+    /**
+     * 制品<em>声明</em>的那个版本的符号表；{@code null} 表示这次没有源侧输入。
+     *
+     * <p>它只回答一个问题：「目标版本里查不到的这个符号，在它自己的版本里存在吗？」
+     * 有了这个答案，「模组写错了」与「我们映射不出」才是两个结论；没有它，两者同形。
+     */
+    private final SymbolTable source;
+
     public CompatibilityJudge(SymbolTable table) {
+        this(table, null);
+    }
+
+    /**
+     * 两表构造：{@code source} 是制品声明的那个版本。
+     *
+     * <p><b>不给源表时行为与只给目标表逐字节相同</b>——这是本类对外承诺的不变量：
+     * 加源侧核对不许改变任何既有结论的措辞与码。
+     */
+    public CompatibilityJudge(SymbolTable table, SymbolTable source) {
         this.table = Objects.requireNonNull(table, "table");
+        this.source = source;
     }
 
     /** 三个判定一次跑完；返回顺序固定为 CALLS / MODIFIES / TARGETS，报表与用例都按这个顺序读。 */
@@ -115,7 +134,8 @@ public final class CompatibilityJudge {
             }
         }
         return finish(JUDGEMENT_CALLS, findings, view, XVersionCodes.CALLS_ABSENT_SYMBOL,
-                XVersionCodes.CALLS_NO_ABSENT_UNPROVEN, XVersionCodes.CALLS_EXISTING_ONLY, skipped, true);
+                XVersionCodes.CALLS_NO_ABSENT_UNPROVEN, XVersionCodes.CALLS_EXISTING_ONLY,
+                source == null ? null : XVersionCodes.UNMAPPABLE_ONLY, skipped, true);
     }
 
     /**
@@ -144,10 +164,14 @@ public final class CompatibilityJudge {
             view.checked();
         } else if (status instanceof SymbolTable.ClassStatus.Absent absent) {
             view.checked();
-            findings.putIfAbsent(XVersionCodes.CALL_CLASS_ABSENT + ref.symbol(), new Finding(
-                    XVersionCodes.CALL_CLASS_ABSENT, ref.symbol(), ref.where(),
-                    "类 " + absent.owner() + " 在 " + tableName() + " 的类表里查不到（该前缀类名完整）"
-                            + sameSimpleNameNote(absent.owner())));
+            if (source == null) {
+                findings.putIfAbsent(XVersionCodes.CALL_CLASS_ABSENT + ref.symbol(), new Finding(
+                        XVersionCodes.CALL_CLASS_ABSENT, ref.symbol(), ref.where(),
+                        "类 " + absent.owner() + " 在 " + tableName() + " 的类表里查不到（该前缀类名完整）"
+                                + sameSimpleNameNote(absent.owner())));
+            } else {
+                recordAbsentClass(ref, absent.owner(), "类", findings);
+            }
         } else if (status instanceof SymbolTable.ClassStatus.Uncovered uncovered) {
             view.uncovered("包前缀不在表的覆盖范围内: " + uncovered.owner());
         }
@@ -157,10 +181,14 @@ public final class CompatibilityJudge {
         SymbolTable.ClassStatus ownerStatus = table.classStatus(table.canonicalClass(ref.owner()));
         if (ownerStatus instanceof SymbolTable.ClassStatus.Absent absent) {
             view.checked();
-            findings.putIfAbsent(XVersionCodes.CALL_CLASS_ABSENT + ref.symbol(), new Finding(
-                    XVersionCodes.CALL_CLASS_ABSENT, ref.symbol(), ref.where(),
-                    "成员所属的类 " + absent.owner() + " 在 " + tableName() + " 里查不到"
-                            + sameSimpleNameNote(absent.owner())));
+            if (source == null) {
+                findings.putIfAbsent(XVersionCodes.CALL_CLASS_ABSENT + ref.symbol(), new Finding(
+                        XVersionCodes.CALL_CLASS_ABSENT, ref.symbol(), ref.where(),
+                        "成员所属的类 " + absent.owner() + " 在 " + tableName() + " 里查不到"
+                                + sameSimpleNameNote(absent.owner())));
+            } else {
+                recordAbsentClass(ref, absent.owner(), "成员所属的类", findings);
+            }
         } else if (ownerStatus instanceof SymbolTable.ClassStatus.Uncovered uncovered) {
             view.uncovered("包前缀不在表的覆盖范围内: " + uncovered.owner());
         } else {
@@ -176,15 +204,110 @@ public final class CompatibilityJudge {
             view.checked();
         } else if (status instanceof SymbolTable.MemberStatus.Absent absent) {
             view.checked();
-            findings.putIfAbsent(XVersionCodes.CALL_MEMBER_ABSENT + ref.symbol(), new Finding(
-                    XVersionCodes.CALL_MEMBER_ABSENT, ref.symbol(), ref.where(),
-                    ref.kind() + " " + absent.owner() + "#" + ref.member() + ref.descriptor()
-                            + " 在 " + tableName() + " 里沿 super/interfaces 查不到"
-                            + renamedMemberNote(ref)));
+            if (source == null) {
+                findings.putIfAbsent(XVersionCodes.CALL_MEMBER_ABSENT + ref.symbol(), new Finding(
+                        XVersionCodes.CALL_MEMBER_ABSENT, ref.symbol(), ref.where(),
+                        ref.kind() + " " + absent.owner() + "#" + ref.member() + ref.descriptor()
+                                + " 在 " + tableName() + " 里沿 super/interfaces 查不到"
+                                + renamedMemberNote(ref)));
+            } else {
+                recordAbsentMember(ref, absent.owner(), findings);
+            }
         } else if (status instanceof SymbolTable.MemberStatus.Unchecked unchecked) {
             view.unchecked(unchecked.reason());
         } else if (status instanceof SymbolTable.MemberStatus.Uncovered uncovered) {
             view.uncovered("包前缀不在表的覆盖范围内: " + uncovered.firstUncovered());
+        }
+    }
+
+    // ---------------------------------------------------------------- 源侧核对
+
+    /** 源版本那一格能得出什么：存在 / 确实不存在 / 核不到。 */
+    private enum SourceFact {
+        PRESENT,
+        ABSENT,
+        UNKNOWN
+    }
+
+    /**
+     * 这个类在源版本的表里是什么形态。
+     *
+     * <p>没有源表时一律 {@link SourceFact#UNKNOWN}，而不是 {@code ABSENT}——「没给表」与「表里没有」
+     * 是两件事，折起来就会让没给源表的调用方凭空拿到一批「模组缺陷」。
+     */
+    private SourceFact sourceClassFact(String owner) {
+        if (source == null) {
+            return SourceFact.UNKNOWN;
+        }
+        SymbolTable.ClassStatus status = source.classStatus(source.canonicalClass(owner));
+        if (status instanceof SymbolTable.ClassStatus.Present) {
+            return SourceFact.PRESENT;
+        }
+        if (status instanceof SymbolTable.ClassStatus.Absent) {
+            return SourceFact.ABSENT;
+        }
+        return SourceFact.UNKNOWN;
+    }
+
+    /** 这个成员在源版本的表里是什么形态（沿 super/interfaces 解析，与目标侧同一套判据）。 */
+    private SourceFact sourceMemberFact(ArtifactScan.Ref ref, String owner) {
+        if (source == null) {
+            return SourceFact.UNKNOWN;
+        }
+        SymbolTable.MemberStatus status = source.memberStatus(
+                ref.kind(), source.canonicalClass(owner), ref.member(), ref.descriptor());
+        if (status instanceof SymbolTable.MemberStatus.Present) {
+            return SourceFact.PRESENT;
+        }
+        if (status instanceof SymbolTable.MemberStatus.Absent) {
+            return SourceFact.ABSENT;
+        }
+        return SourceFact.UNKNOWN;
+    }
+
+    /** 源表的自述，印在证据行里：读的人要能分辨这次比对的是哪一版。 */
+    private String sourceName() {
+        SymbolTable.Identity identity = source.identity();
+        return identity.version() + "/" + identity.namespace() + "@" + identity.sha256().substring(0, 8);
+    }
+
+    /** 类在目标版本里查不到时，用源表把「模组写错了」与「我们映射不出」分开。 */
+    private void recordAbsentClass(ArtifactScan.Ref ref, String owner, String role,
+            Map<String, Finding> findings) {
+        String symbol = ref.symbol();
+        switch (sourceClassFact(owner)) {
+            case PRESENT -> findings.putIfAbsent(XVersionCodes.UNMAPPABLE_CLASS_ABSENT + symbol, new Finding(
+                    XVersionCodes.UNMAPPABLE_CLASS_ABSENT, symbol, ref.where(),
+                    role + " " + owner + " 在 " + tableName() + " 里查不到，但在源版本 " + sourceName()
+                            + " 里存在：跨版本没有对应关系，不归制品" + sameSimpleNameNote(owner)));
+            case ABSENT -> findings.putIfAbsent(XVersionCodes.CALL_CLASS_ABSENT + symbol, new Finding(
+                    XVersionCodes.CALL_CLASS_ABSENT, symbol, ref.where(),
+                    role + " " + owner + " 在 " + tableName() + " 与源版本 " + sourceName() + " 里都查不到"
+                            + sameSimpleNameNote(owner)));
+            case UNKNOWN -> findings.putIfAbsent(XVersionCodes.SOURCE_UNCOVERED + symbol, new Finding(
+                    XVersionCodes.SOURCE_UNCOVERED, symbol, ref.where(),
+                    role + " " + owner + " 在 " + tableName() + " 里查不到；源版本 " + sourceName()
+                            + " 这一格没能核到，不下「不存在」的结论"));
+        }
+    }
+
+    /** 成员在目标版本里查不到时，同上。 */
+    private void recordAbsentMember(ArtifactScan.Ref ref, String owner, Map<String, Finding> findings) {
+        String symbol = ref.symbol();
+        String name = ref.kind() + " " + owner + "#" + ref.member() + ref.descriptor();
+        switch (sourceMemberFact(ref, owner)) {
+            case PRESENT -> findings.putIfAbsent(XVersionCodes.UNMAPPABLE_MEMBER_ABSENT + symbol, new Finding(
+                    XVersionCodes.UNMAPPABLE_MEMBER_ABSENT, symbol, ref.where(),
+                    name + " 在 " + tableName() + " 里沿 super/interfaces 查不到，但在源版本 " + sourceName()
+                            + " 里存在：跨版本没有对应关系，不归制品" + renamedMemberNote(ref)));
+            case ABSENT -> findings.putIfAbsent(XVersionCodes.CALL_MEMBER_ABSENT + symbol, new Finding(
+                    XVersionCodes.CALL_MEMBER_ABSENT, symbol, ref.where(),
+                    name + " 在 " + tableName() + " 与源版本 " + sourceName() + " 里都查不到"
+                            + renamedMemberNote(ref)));
+            case UNKNOWN -> findings.putIfAbsent(XVersionCodes.SOURCE_UNCOVERED + symbol, new Finding(
+                    XVersionCodes.SOURCE_UNCOVERED, symbol, ref.where(),
+                    name + " 在 " + tableName() + " 里查不到；源版本 " + sourceName()
+                            + " 这一格没能核到，不下「不存在」的结论"));
         }
     }
 
@@ -221,7 +344,7 @@ public final class CompatibilityJudge {
             }
         }
         return finish(JUDGEMENT_MODIFIES, findings, view, XVersionCodes.MODIFIES_HOST_API,
-                XVersionCodes.NO_MODIFICATION_UNPROVEN, XVersionCodes.NO_HOST_MODIFICATION, Map.of(), false);
+                XVersionCodes.NO_MODIFICATION_UNPROVEN, XVersionCodes.NO_HOST_MODIFICATION, null, Map.of(), false);
     }
 
     /** 覆写：非 static、非 private，且直接超类型里确有同 name+descriptor 的成员。 */
@@ -282,7 +405,7 @@ public final class CompatibilityJudge {
             view.unchecked(unresolved.annotation() + " 未解析：" + unresolved.detail());
         }
         return finish(JUDGEMENT_TARGETS, findings, view, XVersionCodes.TOUCHES_ABSENT_TARGET,
-                XVersionCodes.TARGETS_NO_ABSENT_UNPROVEN, XVersionCodes.NO_ABSENT_TARGET, Map.of(), true);
+                XVersionCodes.TARGETS_NO_ABSENT_UNPROVEN, XVersionCodes.NO_ABSENT_TARGET, null, Map.of(), true);
     }
 
     private void judgeTarget(ArtifactScan.Target target, ViewCoverage.Counter view, Map<String, Finding> findings) {
@@ -360,14 +483,35 @@ public final class CompatibilityJudge {
      * <p>第 3 条是后补的，起因是真语料：视野 {@code checked=909 uncovered=637} 时，前三条规则里的第 4 条
      * 直接给出「它调用的东西在这个版本里都存在」。909 条确实都在，637 条根本没被查过——这句话在
      * <b>这件制品这个版本能不能用</b>这个位置上，正是玩家唯一会看的那一行。
+     *
+     * <p><b>有源表时的三分（只有 {@code unmappableVerdict != null} 才走，即只有给了源表的 CALLS 判定）：</b>
+     *
+     * <ol>
+     *   <li>至少一条 {@link XVersionCodes#isDefect} 的 finding（源侧也确认不存在）→ {@code absentVerdict}，归模组；</li>
+     *   <li>否则，全部 finding 都属 {@link XVersionCodes#isUnmappable} 一族 → {@code unmappableVerdict}
+     *       （观察类，既不是模组错也不是我们的债）；</li>
+     *   <li>否则（有 finding 但都不是缺陷，例如源侧这格核不到）→ {@code unprovenVerdict}，记「未证」。</li>
+     * </ol>
+     *
+     * <p><b>只有全部 finding 都不可映射才换判决；只要有一条真缺陷，判决仍归模组。</b>
+     * 这条是防止「不可映射洗白所有问题」的唯一闸门——写反了，任何一件真坏的模组都会以「无解」溜过去，
+     * 而症状是模组明明写错了、报表却说「这不是谁的错」。
      */
     private Judgement finish(String id, Map<String, Finding> findings, ViewCoverage.Counter view,
-            String absentVerdict, String unprovenVerdict, String okVerdict, Map<String, Integer> skipped,
-            boolean needsEvidence) {
+            String absentVerdict, String unprovenVerdict, String okVerdict, String unmappableVerdict,
+            Map<String, Integer> skipped, boolean needsEvidence) {
         ViewCoverage coverage = view.freeze();
         List<Finding> recorded = List.copyOf(findings.values());
         if (!recorded.isEmpty()) {
-            return new Judgement(id, absentVerdict, coverage, recorded, skipped);
+            if (unmappableVerdict == null) {
+                return new Judgement(id, absentVerdict, coverage, recorded, skipped);
+            }
+            boolean anyDefect = recorded.stream().anyMatch(finding -> XVersionCodes.isDefect(finding.code()));
+            boolean allUnmappable = recorded.stream().allMatch(finding -> XVersionCodes.isUnmappable(finding.code()));
+            if (anyDefect) {
+                return new Judgement(id, absentVerdict, coverage, recorded, skipped);
+            }
+            return new Judgement(id, allUnmappable ? unmappableVerdict : unprovenVerdict, coverage, recorded, skipped);
         }
         if (needsEvidence && coverage.checked() == 0) {
             return new Judgement(id, XVersionCodes.UNPROVEN, coverage, List.of(), skipped);
