@@ -69,4 +69,10 @@ public class IndexedMessageCodec {
             return decoder;
         }
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code findMessageType(Ljava/lang/Object;)Lnet/minecraftforge/network/simple/IndexedMessageCodec$MessageHandler;}；未实现，调用即抛。 */
+    public net.minecraftforge.network.simple.IndexedMessageCodec.MessageHandler findMessageType(java.lang.Object a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.simple.IndexedMessageCodec member=findMessageType capability=stub");
+    }
 }

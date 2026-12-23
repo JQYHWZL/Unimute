@@ -155,4 +155,5 @@ public interface IClientFluidTypeExtensions {
     default class_2960 getOverlayTexture(FluidStack stack) {
         return this.getOverlayTexture();
     }
+
 }

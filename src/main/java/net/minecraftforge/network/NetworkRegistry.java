@@ -226,4 +226,25 @@ public class NetworkRegistry {
      */
     public static final ServerStatusPing.ChannelData ABSENT =
             new ServerStatusPing.ChannelData(new class_2960("forge", "absent"), "", false);
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code getServerNonVanillaNetworkMods()Ljava/util/List;}；未实现，调用即抛。 */
+    public static java.util.List getServerNonVanillaNetworkMods() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkRegistry member=getServerNonVanillaNetworkMods capability=stub");
+    }
+
+    /** 上游成员 {@code getClientNonVanillaNetworkMods()Ljava/util/List;}；未实现，调用即抛。 */
+    public static java.util.List getClientNonVanillaNetworkMods() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkRegistry member=getClientNonVanillaNetworkMods capability=stub");
+    }
+
+    /** 上游成员 {@code isLocked()Z}；未实现，调用即抛。 */
+    public boolean isLocked() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkRegistry member=isLocked capability=stub");
+    }
+
+    /** 上游成员 {@code lock()V}；未实现，调用即抛。 */
+    public static void lock() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkRegistry member=lock capability=stub");
+    }
 }

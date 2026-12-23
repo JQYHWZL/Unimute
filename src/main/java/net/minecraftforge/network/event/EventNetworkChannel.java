@@ -136,4 +136,10 @@ public class EventNetworkChannel {
         return "EventNetworkChannel[" + this.name + " listeners=" + listeners().size()
                 + " objects=" + registeredObjects().size() + "]";
     }
+// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游构造器 {@code <init>(Lnet/minecraftforge/network/NetworkInstance;)V}；未实现，调用即抛。 */
+    public EventNetworkChannel(net.minecraftforge.network.NetworkInstance a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.event.EventNetworkChannel member=<init>(Lnet/minecraftforge/network/NetworkInstance;)V capability=stub");
+    }
 }

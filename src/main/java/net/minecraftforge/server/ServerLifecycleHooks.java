@@ -104,4 +104,15 @@ public class ServerLifecycleHooks {
                         + "服务端配置目录要读世界目录，我们还没有那一步；编一个 Path 出去，"
                         + "模组会把配置写到没人看的地方");
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code handleServerLogin(Lnet/minecraft/network/protocol/handshake/ClientIntentionPacket;Lnet/minecraft/network/Connection;)Z}；未实现，调用即抛。 */
+    public static boolean handleServerLogin(net.minecraft.class_2889 a0, net.minecraft.class_2535 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.ServerLifecycleHooks member=handleServerLogin capability=stub");
+    }
+
+    /** 上游成员 {@code buildPackFinder(Ljava/util/Map;)Lnet/minecraft/server/packs/repository/RepositorySource;}；未实现，调用即抛。 */
+    public static net.minecraft.class_3285 buildPackFinder(java.util.Map a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.ServerLifecycleHooks member=buildPackFinder capability=stub");
+    }
 }

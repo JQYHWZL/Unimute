@@ -221,4 +221,389 @@ public class ForgeHooksClient {
                         + "而我们的客户端还没有屏幕渲染管线与这两个事件类型。这是加载器的能力缺口（我方债），不是模组写错；"
                         + "看到本异常说明有代码直接调了这个钩子");
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+    /** 上游成员 {@code resizeGuiLayers(Lnet/minecraft/client/Minecraft;II)V}；未实现，调用即抛。 */
+    public static void resizeGuiLayers(net.minecraft.class_310 a0, int a1, int a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=resizeGuiLayers capability=stub");
+    }
+
+    /** 上游成员 {@code clearGuiLayers(Lnet/minecraft/client/Minecraft;)V}；未实现，调用即抛。 */
+    public static void clearGuiLayers(net.minecraft.class_310 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=clearGuiLayers capability=stub");
+    }
+
+    /** 上游成员 {@code onDrawHighlight(Lnet/minecraft/client/renderer/LevelRenderer;Lnet/minecraft/client/Camera;Lnet/minecraft/world/phys/HitResult;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)Z}；未实现，调用即抛。 */
+    public static boolean onDrawHighlight(net.minecraft.class_761 a0, net.minecraft.class_4184 a1, net.minecraft.class_239 a2, float a3, net.minecraft.class_4587 a4, net.minecraft.class_4597 a5) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onDrawHighlight capability=stub");
+    }
+
+    /** 上游成员 {@code dispatchRenderStage(Lnet/minecraftforge/client/event/RenderLevelStageEvent$Stage;Lnet/minecraft/client/renderer/LevelRenderer;Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;ILnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;)V}；未实现，调用即抛。 */
+    public static void dispatchRenderStage(net.minecraftforge.client.event.RenderLevelStageEvent.Stage a0, net.minecraft.class_761 a1, net.minecraft.class_4587 a2, org.joml.Matrix4f a3, int a4, net.minecraft.class_4184 a5, net.minecraft.class_4604 a6) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=dispatchRenderStage capability=stub");
+    }
+
+    /** 上游成员 {@code renderSpecificFirstPersonHand(Lnet/minecraft/world/InteractionHand;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IFFFFLnet/minecraft/world/item/ItemStack;)Z}；未实现，调用即抛。 */
+    public static boolean renderSpecificFirstPersonHand(net.minecraft.class_1268 a0, net.minecraft.class_4587 a1, net.minecraft.class_4597 a2, int a3, float a4, float a5, float a6, float a7, net.minecraft.class_1799 a8) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=renderSpecificFirstPersonHand capability=stub");
+    }
+
+    /** 上游成员 {@code renderSpecificFirstPersonArm(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/world/entity/HumanoidArm;)Z}；未实现，调用即抛。 */
+    public static boolean renderSpecificFirstPersonArm(net.minecraft.class_4587 a0, net.minecraft.class_4597 a1, int a2, net.minecraft.class_742 a3, net.minecraft.class_1306 a4) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=renderSpecificFirstPersonArm capability=stub");
+    }
+
+    /** 上游成员 {@code onTextureStitchedPost(Lnet/minecraft/client/renderer/texture/TextureAtlas;)V}；未实现，调用即抛。 */
+    public static void onTextureStitchedPost(net.minecraft.class_1059 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onTextureStitchedPost capability=stub");
+    }
+
+    /** 上游成员 {@code onBlockColorsInit(Lnet/minecraft/client/color/block/BlockColors;)V}；未实现，调用即抛。 */
+    public static void onBlockColorsInit(net.minecraft.class_324 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onBlockColorsInit capability=stub");
+    }
+
+    /** 上游成员 {@code onItemColorsInit(Lnet/minecraft/client/color/item/ItemColors;Lnet/minecraft/client/color/block/BlockColors;)V}；未实现，调用即抛。 */
+    public static void onItemColorsInit(net.minecraft.class_325 a0, net.minecraft.class_324 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onItemColorsInit capability=stub");
+    }
+
+    /** 上游成员 {@code getArmorModel(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/client/model/HumanoidModel;)Lnet/minecraft/client/model/Model;}；未实现，调用即抛。 */
+    public static net.minecraft.class_3879 getArmorModel(net.minecraft.class_1309 a0, net.minecraft.class_1799 a1, net.minecraft.class_1304 a2, net.minecraft.class_572 a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getArmorModel capability=stub");
+    }
+
+    /** 上游成员 {@code fixDomain(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;}；未实现，调用即抛。 */
+    public static java.lang.String fixDomain(java.lang.String a0, java.lang.String a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=fixDomain capability=stub");
+    }
+
+    /** 上游成员 {@code getFieldOfViewModifier(Lnet/minecraft/world/entity/player/Player;F)F}；未实现，调用即抛。 */
+    public static float getFieldOfViewModifier(net.minecraft.class_1657 a0, float a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getFieldOfViewModifier capability=stub");
+    }
+
+    /** 上游成员 {@code getFieldOfView(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DDZ)D}；未实现，调用即抛。 */
+    public static double getFieldOfView(net.minecraft.class_757 a0, net.minecraft.class_4184 a1, double a2, double a3, boolean a4) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getFieldOfView capability=stub");
+    }
+
+    /** 上游成员 {@code renderMainMenu(Lnet/minecraft/client/gui/screens/TitleScreen;Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;III)V}；未实现，调用即抛。 */
+    public static void renderMainMenu(net.minecraft.class_442 a0, net.minecraft.class_332 a1, net.minecraft.class_327 a2, int a3, int a4, int a5) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=renderMainMenu capability=stub");
+    }
+
+    /** 上游成员 {@code playSound(Lnet/minecraft/client/sounds/SoundEngine;Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/resources/sounds/SoundInstance;}；未实现，调用即抛。 */
+    public static net.minecraft.class_1113 playSound(net.minecraft.class_1140 a0, net.minecraft.class_1113 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=playSound capability=stub");
+    }
+
+    /** 上游成员 {@code getFogColor(Lnet/minecraft/client/Camera;FLnet/minecraft/client/multiplayer/ClientLevel;IFFFF)Lorg/joml/Vector3f;}；未实现，调用即抛。 */
+    public static org.joml.Vector3f getFogColor(net.minecraft.class_4184 a0, float a1, net.minecraft.class_638 a2, int a3, float a4, float a5, float a6, float a7) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getFogColor capability=stub");
+    }
+
+    /** 上游成员 {@code onFogRender(Lnet/minecraft/client/renderer/FogRenderer$FogMode;Lnet/minecraft/world/level/material/FogType;Lnet/minecraft/client/Camera;FFFFLcom/mojang/blaze3d/shaders/FogShape;)V}；未实现，调用即抛。 */
+    public static void onFogRender(net.minecraft.class_758.class_4596 a0, net.minecraft.class_5636 a1, net.minecraft.class_4184 a2, float a3, float a4, float a5, float a6, net.minecraft.class_6854 a7) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onFogRender capability=stub");
+    }
+
+    /** 上游成员 {@code getFluidSprites(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;}；未实现，调用即抛。 */
+    public static net.minecraft.class_1058[] getFluidSprites(net.minecraft.class_1920 a0, net.minecraft.class_2338 a1, net.minecraft.class_3610 a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getFluidSprites capability=stub");
+    }
+
+    /** 上游成员 {@code fillNormal([ILnet/minecraft/core/Direction;)V}；未实现，调用即抛。 */
+    public static void fillNormal(int[] a0, net.minecraft.class_2350 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=fillNormal capability=stub");
+    }
+
+    /** 上游成员 {@code fillNormal([ILnet/minecraft/core/Direction;Z)V}；未实现，调用即抛。 */
+    public static void fillNormal(int[] a0, net.minecraft.class_2350 a1, boolean a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=fillNormal capability=stub");
+    }
+
+    /** 上游成员 {@code calculateFaceWithoutAO(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/client/renderer/block/model/BakedQuad;Z[F[I)Z}；未实现，调用即抛。 */
+    public static boolean calculateFaceWithoutAO(net.minecraft.class_1920 a0, net.minecraft.class_2680 a1, net.minecraft.class_2338 a2, net.minecraft.class_777 a3, boolean a4, float[] a5, int[] a6) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=calculateFaceWithoutAO capability=stub");
+    }
+
+    /** 上游成员 {@code loadEntityShader(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/GameRenderer;)V}；未实现，调用即抛。 */
+    public static void loadEntityShader(net.minecraft.class_1297 a0, net.minecraft.class_757 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=loadEntityShader capability=stub");
+    }
+
+    /** 上游成员 {@code shouldCauseReequipAnimation(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;I)Z}；未实现，调用即抛。 */
+    public static boolean shouldCauseReequipAnimation(net.minecraft.class_1799 a0, net.minecraft.class_1799 a1, int a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=shouldCauseReequipAnimation capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenshot(Lcom/mojang/blaze3d/platform/NativeImage;Ljava/io/File;)Lnet/minecraftforge/client/event/ScreenshotEvent;}；未实现，调用即抛。 */
+    public static net.minecraftforge.client.event.ScreenshotEvent onScreenshot(net.minecraft.class_1011 a0, java.io.File a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenshot capability=stub");
+    }
+
+    /** 上游成员 {@code onClientChangeGameType(Lnet/minecraft/client/multiplayer/PlayerInfo;Lnet/minecraft/world/level/GameType;Lnet/minecraft/world/level/GameType;)V}；未实现，调用即抛。 */
+    public static void onClientChangeGameType(net.minecraft.class_640 a0, net.minecraft.class_1934 a1, net.minecraft.class_1934 a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onClientChangeGameType capability=stub");
+    }
+
+    /** 上游成员 {@code onMovementInputUpdate(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/client/player/Input;)V}；未实现，调用即抛。 */
+    public static void onMovementInputUpdate(net.minecraft.class_1657 a0, net.minecraft.class_744 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onMovementInputUpdate capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenMouseClickedPre(Lnet/minecraft/client/gui/screens/Screen;DDI)Z}；未实现，调用即抛。 */
+    public static boolean onScreenMouseClickedPre(net.minecraft.class_437 a0, double a1, double a2, int a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenMouseClickedPre capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenMouseClickedPost(Lnet/minecraft/client/gui/screens/Screen;DDIZ)Z}；未实现，调用即抛。 */
+    public static boolean onScreenMouseClickedPost(net.minecraft.class_437 a0, double a1, double a2, int a3, boolean a4) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenMouseClickedPost capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenMouseReleasedPre(Lnet/minecraft/client/gui/screens/Screen;DDI)Z}；未实现，调用即抛。 */
+    public static boolean onScreenMouseReleasedPre(net.minecraft.class_437 a0, double a1, double a2, int a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenMouseReleasedPre capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenMouseReleasedPost(Lnet/minecraft/client/gui/screens/Screen;DDIZ)Z}；未实现，调用即抛。 */
+    public static boolean onScreenMouseReleasedPost(net.minecraft.class_437 a0, double a1, double a2, int a3, boolean a4) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenMouseReleasedPost capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenMouseDragPre(Lnet/minecraft/client/gui/screens/Screen;DDIDD)Z}；未实现，调用即抛。 */
+    public static boolean onScreenMouseDragPre(net.minecraft.class_437 a0, double a1, double a2, int a3, double a4, double a5) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenMouseDragPre capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenMouseDragPost(Lnet/minecraft/client/gui/screens/Screen;DDIDD)V}；未实现，调用即抛。 */
+    public static void onScreenMouseDragPost(net.minecraft.class_437 a0, double a1, double a2, int a3, double a4, double a5) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenMouseDragPost capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenMouseScrollPre(Lnet/minecraft/client/MouseHandler;Lnet/minecraft/client/gui/screens/Screen;D)Z}；未实现，调用即抛。 */
+    public static boolean onScreenMouseScrollPre(net.minecraft.class_312 a0, net.minecraft.class_437 a1, double a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenMouseScrollPre capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenMouseScrollPost(Lnet/minecraft/client/MouseHandler;Lnet/minecraft/client/gui/screens/Screen;D)V}；未实现，调用即抛。 */
+    public static void onScreenMouseScrollPost(net.minecraft.class_312 a0, net.minecraft.class_437 a1, double a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenMouseScrollPost capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenKeyPressedPre(Lnet/minecraft/client/gui/screens/Screen;III)Z}；未实现，调用即抛。 */
+    public static boolean onScreenKeyPressedPre(net.minecraft.class_437 a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenKeyPressedPre capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenKeyPressedPost(Lnet/minecraft/client/gui/screens/Screen;III)Z}；未实现，调用即抛。 */
+    public static boolean onScreenKeyPressedPost(net.minecraft.class_437 a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenKeyPressedPost capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenKeyReleasedPre(Lnet/minecraft/client/gui/screens/Screen;III)Z}；未实现，调用即抛。 */
+    public static boolean onScreenKeyReleasedPre(net.minecraft.class_437 a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenKeyReleasedPre capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenKeyReleasedPost(Lnet/minecraft/client/gui/screens/Screen;III)Z}；未实现，调用即抛。 */
+    public static boolean onScreenKeyReleasedPost(net.minecraft.class_437 a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenKeyReleasedPost capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenCharTypedPre(Lnet/minecraft/client/gui/screens/Screen;CI)Z}；未实现，调用即抛。 */
+    public static boolean onScreenCharTypedPre(net.minecraft.class_437 a0, char a1, int a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenCharTypedPre capability=stub");
+    }
+
+    /** 上游成员 {@code onScreenCharTypedPost(Lnet/minecraft/client/gui/screens/Screen;CI)V}；未实现，调用即抛。 */
+    public static void onScreenCharTypedPost(net.minecraft.class_437 a0, char a1, int a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onScreenCharTypedPost capability=stub");
+    }
+
+    /** 上游成员 {@code onRecipesUpdated(Lnet/minecraft/world/item/crafting/RecipeManager;)V}；未实现，调用即抛。 */
+    public static void onRecipesUpdated(net.minecraft.class_1863 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onRecipesUpdated capability=stub");
+    }
+
+    /** 上游成员 {@code onMouseButtonPre(III)Z}；未实现，调用即抛。 */
+    public static boolean onMouseButtonPre(int a0, int a1, int a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onMouseButtonPre capability=stub");
+    }
+
+    /** 上游成员 {@code onMouseButtonPost(III)V}；未实现，调用即抛。 */
+    public static void onMouseButtonPost(int a0, int a1, int a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onMouseButtonPost capability=stub");
+    }
+
+    /** 上游成员 {@code onMouseScroll(Lnet/minecraft/client/MouseHandler;D)Z}；未实现，调用即抛。 */
+    public static boolean onMouseScroll(net.minecraft.class_312 a0, double a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onMouseScroll capability=stub");
+    }
+
+    /** 上游成员 {@code onKeyInput(IIII)V}；未实现，调用即抛。 */
+    public static void onKeyInput(int a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onKeyInput capability=stub");
+    }
+
+    /** 上游成员 {@code renderPistonMovedBlocks(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/level/Level;ZILnet/minecraft/client/renderer/block/BlockRenderDispatcher;)V}；未实现，调用即抛。 */
+    public static void renderPistonMovedBlocks(net.minecraft.class_2338 a0, net.minecraft.class_2680 a1, net.minecraft.class_4587 a2, net.minecraft.class_4597 a3, net.minecraft.class_1937 a4, boolean a5, int a6, net.minecraft.class_776 a7) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=renderPistonMovedBlocks capability=stub");
+    }
+
+    /** 上游成员 {@code shouldRenderEffect(Lnet/minecraft/world/effect/MobEffectInstance;)Z}；未实现，调用即抛。 */
+    public static boolean shouldRenderEffect(net.minecraft.class_1293 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=shouldRenderEffect capability=stub");
+    }
+
+    /** 上游成员 {@code loadSpriteContents(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/server/packs/resources/Resource;Lnet/minecraft/client/resources/metadata/animation/FrameSize;Lcom/mojang/blaze3d/platform/NativeImage;Lnet/minecraft/client/resources/metadata/animation/AnimationMetadataSection;)Lnet/minecraft/client/renderer/texture/SpriteContents;}；未实现，调用即抛。 */
+    public static net.minecraft.class_7764 loadSpriteContents(net.minecraft.class_2960 a0, net.minecraft.class_3298 a1, net.minecraft.class_7771 a2, net.minecraft.class_1011 a3, net.minecraft.class_1079 a4) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=loadSpriteContents capability=stub");
+    }
+
+    /** 上游成员 {@code loadTextureAtlasSprite(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/texture/SpriteContents;IIIII)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;}；未实现，调用即抛。 */
+    public static net.minecraft.class_1058 loadTextureAtlasSprite(net.minecraft.class_2960 a0, net.minecraft.class_7764 a1, int a2, int a3, int a4, int a5, int a6) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=loadTextureAtlasSprite capability=stub");
+    }
+
+    /** 上游成员 {@code loadLayerDefinitions(Lcom/google/common/collect/ImmutableMap$Builder;)V}；未实现，调用即抛。 */
+    public static void loadLayerDefinitions(com.google.common.collect.ImmutableMap.Builder a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=loadLayerDefinitions capability=stub");
+    }
+
+    /** 上游成员 {@code processForgeListPingData(Lnet/minecraft/network/protocol/status/ServerStatus;Lnet/minecraft/client/multiplayer/ServerData;)V}；未实现，调用即抛。 */
+    public static void processForgeListPingData(net.minecraft.class_2926 a0, net.minecraft.class_642 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=processForgeListPingData capability=stub");
+    }
+
+    /** 上游成员 {@code drawForgePingInfo(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;Lnet/minecraft/client/gui/GuiGraphics;IIIII)V}；未实现，调用即抛。 */
+    public static void drawForgePingInfo(net.minecraft.class_500 a0, net.minecraft.class_642 a1, net.minecraft.class_332 a2, int a3, int a4, int a5, int a6, int a7) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=drawForgePingInfo capability=stub");
+    }
+
+    /** 上游成员 {@code handleClientLevelClosing(Lnet/minecraft/client/multiplayer/ClientLevel;)V}；未实现，调用即抛。 */
+    public static void handleClientLevelClosing(net.minecraft.class_638 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=handleClientLevelClosing capability=stub");
+    }
+
+    /** 上游成员 {@code firePlayerLogin(Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/network/Connection;)V}；未实现，调用即抛。 */
+    public static void firePlayerLogin(net.minecraft.class_636 a0, net.minecraft.class_746 a1, net.minecraft.class_2535 a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=firePlayerLogin capability=stub");
+    }
+
+    /** 上游成员 {@code firePlayerLogout(Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;Lnet/minecraft/client/player/LocalPlayer;)V}；未实现，调用即抛。 */
+    public static void firePlayerLogout(net.minecraft.class_636 a0, net.minecraft.class_746 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=firePlayerLogout capability=stub");
+    }
+
+    /** 上游成员 {@code firePlayerRespawn(Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/network/Connection;)V}；未实现，调用即抛。 */
+    public static void firePlayerRespawn(net.minecraft.class_636 a0, net.minecraft.class_746 a1, net.minecraft.class_746 a2, net.minecraft.class_2535 a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=firePlayerRespawn capability=stub");
+    }
+
+    /** 上游成员 {@code onRegisterParticleProviders(Lnet/minecraft/client/particle/ParticleEngine;)V}；未实现，调用即抛。 */
+    public static void onRegisterParticleProviders(net.minecraft.class_702 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onRegisterParticleProviders capability=stub");
+    }
+
+    /** 上游成员 {@code onRegisterKeyMappings(Lnet/minecraft/client/Options;)V}；未实现，调用即抛。 */
+    public static void onRegisterKeyMappings(net.minecraft.class_315 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onRegisterKeyMappings capability=stub");
+    }
+
+    /** 上游成员 {@code onClientChat(Lnet/minecraft/network/chat/ChatType$Bound;Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)Lnet/minecraft/network/chat/Component;}；未实现，调用即抛。 */
+    public static net.minecraft.class_2561 onClientChat(net.minecraft.class_2556.class_7602 a0, net.minecraft.class_2561 a1, java.util.UUID a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onClientChat capability=stub");
+    }
+
+    /** 上游成员 {@code onClientPlayerChat(Lnet/minecraft/network/chat/ChatType$Bound;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/PlayerChatMessage;Ljava/util/UUID;)Lnet/minecraft/network/chat/Component;}；未实现，调用即抛。 */
+    public static net.minecraft.class_2561 onClientPlayerChat(net.minecraft.class_2556.class_7602 a0, net.minecraft.class_2561 a1, net.minecraft.class_7471 a2, java.util.UUID a3) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onClientPlayerChat capability=stub");
+    }
+
+    /** 上游成员 {@code onClientSystemChat(Lnet/minecraft/network/chat/Component;Z)Lnet/minecraft/network/chat/Component;}；未实现，调用即抛。 */
+    public static net.minecraft.class_2561 onClientSystemChat(net.minecraft.class_2561 a0, boolean a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onClientSystemChat capability=stub");
+    }
+
+    /** 上游成员 {@code onClientSendMessage(Ljava/lang/String;)Ljava/lang/String;}；未实现，调用即抛。 */
+    public static java.lang.String onClientSendMessage(java.lang.String a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onClientSendMessage capability=stub");
+    }
+
+    /** 上游成员 {@code getEntityRenderType(Lnet/minecraft/client/renderer/RenderType;Z)Lnet/minecraft/client/renderer/RenderType;}；未实现，调用即抛。 */
+    public static net.minecraft.class_1921 getEntityRenderType(net.minecraft.class_1921 a0, boolean a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getEntityRenderType capability=stub");
+    }
+
+    /** 上游成员 {@code getTooltipFont(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/gui/Font;)Lnet/minecraft/client/gui/Font;}；未实现，调用即抛。 */
+    public static net.minecraft.class_327 getTooltipFont(net.minecraft.class_1799 a0, net.minecraft.class_327 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getTooltipFont capability=stub");
+    }
+
+    /** 上游成员 {@code onRenderTooltipPre(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/gui/GuiGraphics;IIIILjava/util/List;Lnet/minecraft/client/gui/Font;Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;)Lnet/minecraftforge/client/event/RenderTooltipEvent$Pre;}；未实现，调用即抛。 */
+    public static net.minecraftforge.client.event.RenderTooltipEvent.Pre onRenderTooltipPre(net.minecraft.class_1799 a0, net.minecraft.class_332 a1, int a2, int a3, int a4, int a5, java.util.List a6, net.minecraft.class_327 a7, net.minecraft.class_8000 a8) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onRenderTooltipPre capability=stub");
+    }
+
+    /** 上游成员 {@code gatherTooltipComponents(Lnet/minecraft/world/item/ItemStack;Ljava/util/List;IIILnet/minecraft/client/gui/Font;)Ljava/util/List;}；未实现，调用即抛。 */
+    public static java.util.List gatherTooltipComponents(net.minecraft.class_1799 a0, java.util.List a1, int a2, int a3, int a4, net.minecraft.class_327 a5) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=gatherTooltipComponents capability=stub");
+    }
+
+    /** 上游成员 {@code gatherTooltipComponentsFromElements(Lnet/minecraft/world/item/ItemStack;Ljava/util/List;IIILnet/minecraft/client/gui/Font;)Ljava/util/List;}；未实现，调用即抛。 */
+    public static java.util.List gatherTooltipComponentsFromElements(net.minecraft.class_1799 a0, java.util.List a1, int a2, int a3, int a4, net.minecraft.class_327 a5) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=gatherTooltipComponentsFromElements capability=stub");
+    }
+
+    /** 上游成员 {@code makeParticleRenderTypeComparator(Ljava/util/List;)Ljava/util/Comparator;}；未实现，调用即抛。 */
+    public static java.util.Comparator makeParticleRenderTypeComparator(java.util.List a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=makeParticleRenderTypeComparator capability=stub");
+    }
+
+    /** 上游成员 {@code onToastAdd(Lnet/minecraft/client/gui/components/toasts/Toast;)Z}；未实现，调用即抛。 */
+    public static boolean onToastAdd(net.minecraft.class_368 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onToastAdd capability=stub");
+    }
+
+    /** 上游成员 {@code createWorldConfirmationScreen(Ljava/lang/Runnable;)V}；未实现，调用即抛。 */
+    public static void createWorldConfirmationScreen(java.lang.Runnable a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=createWorldConfirmationScreen capability=stub");
+    }
+
+    /** 上游成员 {@code renderFireOverlay(Lnet/minecraft/world/entity/player/Player;Lcom/mojang/blaze3d/vertex/PoseStack;)Z}；未实现，调用即抛。 */
+    public static boolean renderFireOverlay(net.minecraft.class_1657 a0, net.minecraft.class_4587 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=renderFireOverlay capability=stub");
+    }
+
+    /** 上游成员 {@code renderWaterOverlay(Lnet/minecraft/world/entity/player/Player;Lcom/mojang/blaze3d/vertex/PoseStack;)Z}；未实现，调用即抛。 */
+    public static boolean renderWaterOverlay(net.minecraft.class_1657 a0, net.minecraft.class_4587 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=renderWaterOverlay capability=stub");
+    }
+
+    /** 上游成员 {@code getMaxMipmapLevel(II)I}；未实现，调用即抛。 */
+    public static int getMaxMipmapLevel(int a0, int a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getMaxMipmapLevel capability=stub");
+    }
+
+    /** 上游成员 {@code getShaderImportLocation(Ljava/lang/String;ZLjava/lang/String;)Lnet/minecraft/resources/ResourceLocation;}；未实现，调用即抛。 */
+    public static net.minecraft.class_2960 getShaderImportLocation(java.lang.String a0, boolean a1, java.lang.String a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getShaderImportLocation capability=stub");
+    }
+
+    /** 上游成员 {@code onCreativeModeTabBuildContents(Lnet/minecraft/world/item/CreativeModeTab;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/item/CreativeModeTab$DisplayItemsGenerator;Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;Lnet/minecraft/world/item/CreativeModeTab$Output;)V}；未实现，调用即抛。 */
+    public static void onCreativeModeTabBuildContents(net.minecraft.class_1761 a0, net.minecraft.class_5321 a1, net.minecraft.class_1761.class_7914 a2, net.minecraft.class_1761.class_8128 a3, net.minecraft.class_1761.class_7704 a4) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=onCreativeModeTabBuildContents capability=stub");
+    }
+
+    /** 上游成员 {@code getNearestStable(FFF)Lnet/minecraft/core/Direction;}；未实现，调用即抛。 */
+    public static net.minecraft.class_2350 getNearestStable(float a0, float a1, float a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=getNearestStable capability=stub");
+    }
+
+    /** 上游成员 {@code initClientHooks(Lnet/minecraft/client/Minecraft;Lnet/minecraft/server/packs/resources/ReloadableResourceManager;)V}；未实现，调用即抛。 */
+    public static void initClientHooks(net.minecraft.class_310 a0, net.minecraft.class_3304 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ForgeHooksClient member=initClientHooks capability=stub");
+    }
 }

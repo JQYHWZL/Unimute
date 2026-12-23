@@ -108,4 +108,40 @@ public class NetworkHooks {
         String flag = channel.attr(FML_NETVERSION).get();
         return flag == null ? ConnectionType.VANILLA : ConnectionType.forVersionFlag(flag);
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code init()V}；未实现，调用即抛。 */
+    public static void init() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkHooks member=init capability=stub");
+    }
+
+    /** 上游成员 {@code getFMLVersion(Ljava/lang/String;)Ljava/lang/String;}；未实现，调用即抛。 */
+    public static java.lang.String getFMLVersion(java.lang.String a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkHooks member=getFMLVersion capability=stub");
+    }
+
+    /** 上游成员 {@code onCustomPayload(Lnet/minecraftforge/network/ICustomPacket;Lnet/minecraft/network/Connection;)Z}；未实现，调用即抛。 */
+    public static boolean onCustomPayload(net.minecraftforge.network.ICustomPacket a0, net.minecraft.class_2535 a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkHooks member=onCustomPayload capability=stub");
+    }
+
+    /** 上游成员 {@code registerClientLoginChannel(Lnet/minecraft/network/Connection;)V}；未实现，调用即抛。 */
+    public static void registerClientLoginChannel(net.minecraft.class_2535 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkHooks member=registerClientLoginChannel capability=stub");
+    }
+
+    /** 上游成员 {@code sendMCRegistryPackets(Lnet/minecraft/network/Connection;Ljava/lang/String;)V}；未实现，调用即抛。 */
+    public static void sendMCRegistryPackets(net.minecraft.class_2535 a0, java.lang.String a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkHooks member=sendMCRegistryPackets capability=stub");
+    }
+
+    /** 上游成员 {@code handleClientLoginSuccess(Lnet/minecraft/network/Connection;)V}；未实现，调用即抛。 */
+    public static void handleClientLoginSuccess(net.minecraft.class_2535 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkHooks member=handleClientLoginSuccess capability=stub");
+    }
+
+    /** 上游成员 {@code tickNegotiation(Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;Lnet/minecraft/network/Connection;Lnet/minecraft/server/level/ServerPlayer;)Z}；未实现，调用即抛。 */
+    public static boolean tickNegotiation(net.minecraft.class_3248 a0, net.minecraft.class_2535 a1, net.minecraft.class_3222 a2) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkHooks member=tickNegotiation capability=stub");
+    }
 }

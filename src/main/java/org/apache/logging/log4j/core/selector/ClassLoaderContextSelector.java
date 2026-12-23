@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.spi.Terminable;
 import org.apache.logging.log4j.status.StatusLogger;
 
 /**
@@ -104,10 +105,31 @@ public class ClassLoaderContextSelector implements ContextSelector,
                 context == null ? "null" : context.getName());
     }
 
-    /** 上游：收到某上下文关停的通知。我们不分区，所以无事可做（记录一行）。 */
+    /**
+     * 上游 {@code LoggerContextShutdownAware#contextStopped}（本仓接口用的就是这个方法名，见
+     * {@code spi.LoggerContextShutdownAware}）：某个上下文关停了。
+     *
+     * <p>上游语义是「把它从选择器的缓存里摘掉，并把上下文停掉」。我们没有按加载器分区的缓存，
+     * 所以两件事都落到同一份进程级上下文上：先 {@link #removeContext}（记一行），再把传入的上下文停掉。
+     */
     @Override
+    public void contextStopped(org.apache.logging.log4j.spi.LoggerContext context) {
+        removeContext(context instanceof LoggerContext ? (LoggerContext) context : LoggerContext.getContext());
+        if (context instanceof Terminable) {
+            ((Terminable) context).terminate();
+        } else {
+            LOGGER.debug("contextStopped: {} 不是 Terminable，只做了摘表", context);
+        }
+    }
+
+    /**
+     * 上游同名的第二条通知入口（{@code javap -p} 原文里本类有 {@code contextShutdown(LoggerContext)}）。
+     *
+     * <p>本仓的 {@code spi.LoggerContextShutdownAware} 声明的是 {@code contextStopped}，所以这条不加
+     * {@code @Override}——它是「按上游名字保留的公开面」，语义与 {@link #contextStopped} 一致。
+     */
     public void contextShutdown(org.apache.logging.log4j.spi.LoggerContext context) {
-        LOGGER.debug("contextShutdown: {} (single shared context)", context == null ? "null" : context.getName());
+        contextStopped(context);
     }
 
     /** 上游：关掉某个上下文（带 50ms 超时）。这里转给缺省上下文自己停。 */
