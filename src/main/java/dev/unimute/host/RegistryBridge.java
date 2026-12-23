@@ -698,6 +698,14 @@ public final class RegistryBridge {
                     new java.util.HashMap<>());
         } catch (Absent absent) {
             refuseLanding(gaps, pending, absent.code, absent.detail);
+        } catch (RuntimeException late) {
+            // 注册表已冻结，或这条注册不在主线程上：原版会抛它自己的 IllegalStateException 原文，
+            // 玩家读不懂、也看不出这是**我们的债**（晚注册与安全排队我们还没做）。
+            // 按口径换成我们的码 + 一句人话，并进缺口台账（本轮先只做这一档；安全排队随后接）。
+            refuseLanding(gaps, pending,
+                    dev.unimute.failure.CapabilityGapCodes.Code.REGISTRY_LATE_REGISTRATION.code(),
+                    "注册表已冻结或不在主线程上（" + late.getClass().getSimpleName()
+                            + "）：晚注册与安全排队我们还没做到，这条注册没有落地");
         }
         // 冲突是第三种结局：这条注册没落地，但**不是**「凭空消失」，也不是我们的缺口——
         // 它必须带着两个来源进报表（否则两个模组抢同一个 id 这件事哪儿都看不见）。
