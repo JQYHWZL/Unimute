@@ -914,6 +914,8 @@ class Context:
                 continue
             if item.name == "$VALUES":
                 continue
+            if model.is_enum and item.access & classfile.ACC_ENUM:
+                continue        # 枚举常量由 `enum_constants()` 走常量列表，不能再当静态字段写一遍
             if item.has_constant and item.static:
                 out.append(Emission(item.name, item.descriptor, item.access, False, "constant"))
             elif not item.static:

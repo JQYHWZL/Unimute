@@ -660,7 +660,8 @@ def erase_param(text: str) -> str:
     words = re.findall(r"[A-Za-z_$][\w$]*", value)
     if len(words) >= 2 and words[-1][0].islower() and words[-1] not in ERASED:
         value = value.rsplit(words[-1], 1)[0]
-    return erase_type(value)
+    variadic = "..." in value
+    return erase_type(value) + ("[]" if variadic else "")
 
 
 def split_erased(params: str) -> tuple:
@@ -703,12 +704,13 @@ def java_signatures(text: str, simple: str) -> dict:
                 depth -= 1
             index += 1
         params = blanked[match.end():index - 1]
-        tail = blanked[index:index + 80].lstrip()
+        tail = blanked[index:index + 120].lstrip()
         if tail.startswith("throws"):
-            brace = tail.find("{")
-            if brace < 0:
+            # `void run() throws Throwable;`（接口）与 `... throws X {`（类）都算声明——两者只差结尾
+            ends = [pos for pos in (tail.find("{"), tail.find(";")) if pos >= 0]
+            if not ends:
                 continue
-            tail = tail[brace:]
+            tail = tail[min(ends):]
         if not tail.startswith(("{", ";")):
             continue
         try:
