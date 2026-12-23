@@ -411,10 +411,13 @@ public final class CodeLabels {
                 "CLS-005"));
 
         // evidence: 目标原文 + 覆盖结论 + 索引类数
+        // 归属是**我们**：`…_NOT_PROVEN` 这一档的定义就是「加载器没看清」，同族另三个 NOT_PROVEN 码
+        // （成员/签名/继承）也都是 `LOADER_DEBT`，`AttributionTable` 也把它算 `OUR_DEBT`。
+        // 此前这里写成 `MOD_DEFECT` 并让玩家「向该模组作者报告」——同一码在失败页与 tally 里相反（逻辑审计 D-26）。
         register(map, new Label(
-                CapabilityGapCodes.Code.MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT.code(), Owner.MOD_DEFECT,
-                "这个模组声明为必须的目标，加载器没找到，视野也没法证明它一定不在；这件模组这次没有加载，这是模组本身的问题，请向该模组作者报告。",
-                "核对并改成宿主里真实存在的目标，或把它标成可选。",
+                CapabilityGapCodes.Code.MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT.code(), Owner.LOADER_DEBT,
+                "这个模组声明为必须的目标，加载器没找到，也没法证明它一定不在；这件模组这次没有加载。",
+                "模组作者无需改动。把启动日志交给加载器维护者：缺的是加载器对宿主的视野，补上覆盖后这一件会自动恢复。",
                 "CLS-005"));
 
         // evidence: 目标成员原文 + 宿主成员表查询结果

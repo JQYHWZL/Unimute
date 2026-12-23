@@ -696,7 +696,10 @@ public final class ModsScreen {
      * <p>每个 (制品, 行数, 一屏行数) 只打一次：每帧重排时重复打等于没有信息。
      */
     private static void reportDetailOverflow(List<LoadOutcomeModel.Row> rows, int lines, int pitch) {
-        if (lines <= visibleRows || rows.isEmpty()) {
+        // 摘要视图（`selected == -1`）没有「选中的那一行」：`Math.min(-1, size-1)` 仍是 -1，
+        // `rows.get(-1)` 直接抛 IndexOutOfBoundsException，而这是**每帧渲染回调**——等于每帧一次异常，
+        // 模组列表屏打不开。同文件另两处取行都在前面挡了 `selected < 0`（`:1117`、`:1135` 一带），只有这一处漏了。
+        if (lines <= visibleRows || rows.isEmpty() || selected < 0) {
             return;
         }
         LoadOutcomeModel.Row row = rows.get(Math.min(selected, rows.size() - 1));

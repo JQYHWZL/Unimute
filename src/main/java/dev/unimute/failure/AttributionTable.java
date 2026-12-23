@@ -261,30 +261,18 @@ public final class AttributionTable {
     /**
      * **只凭码**回答「这一条算谁的债」——给报表、模组屏这类手上只有码的读取侧用。
      *
-     * <p>与 {@link #of(String)} 的差别只有覆盖相关的那几条，而那些码**已经把视野的判决写在名字里**：
-     * {@link Refusals#capabilityGap} 在视野不全时会把 {@code …_UNRESOLVED} 换成 {@code …_NOT_PROVEN} 并留
-     * {@code degraded-from=}。所以到达读取侧的码有两档，含义互斥：
+     * <p>与 {@link #of(String)} 的唯一差别：覆盖相关的那两条（{@code COVERAGE_DEPENDENT}）在这里
+     * **恒答 {@link Debt#OUR_DEBT}**。
      *
-     * <ul>
-     *   <li>原码在表里（{@code …_UNRESOLVED} 这一类）：它只可能在视野完整时产出，记模组；</li>
-     *   <li>码本身是降级对家（{@code …_NOT_PROVEN} 这一类）：那次判定视野不全，记我们。</li>
-     * </ul>
-     *
-     * <p>为什么不能用 {@link #of(String)} 顶：它对覆盖相关的那两条恒答 {@code OUR_DEBT}（「没证据就别判模组」），
-     * 于是报表会把一条**有证据**的模组缺陷印成我们的债——两份产物对同一件事给出相反的归属，而读的人无从知道
-     * 该信谁。反过来，这里也**不会**凭空升级：只有「原码」这一档才记模组，降级对家永远记我们。
+     * <p><b>为什么凭码答不了「归模组」</b>（逻辑审计 D-09）：这里曾假设「{@code …_UNRESOLVED} 这一类原码
+     * 只可能在视野完整时产出」，于是凭码答 {@code MOD_DEFECT}。那条假设不成立：{@code MixinPreflight}
+     * 有一支在**视野不全**时也产出原码，并按「我们没做到」记 {@code LoaderInternal}——同一条拒绝，
+     * 报表印 {@code mod_defect}、tally 记我方债，两份产物互相指认对方在撒谎。手上只有码时，
+     * **没有证据就该记我们**；要判模组必须走 {@link #of(String, boolean)} 并把覆盖证据带进来。
      *
      * @return 空表示这个码没有登记归因（记录表/事件码），不猜一档
      */
     public static Optional<Debt> debtOfCode(String code) {
-        return tryOf(code).map(debt -> COVERAGE_DEPENDENT.contains(code) ? coverageAware(code) : debt);
-    }
-
-    /**
-     * 覆盖相关的那几条：判决已经写在码里——「原码」只可能在视野完整时产出（记模组），
-     * 「降级对家」只可能在视野不全时产出（记我们）。两个方向都不会被凭空升级。
-     */
-    private static Debt coverageAware(String code) {
-        return MOD_BLAME_COUNTERPART.containsValue(code) ? Debt.OUR_DEBT : Debt.MOD_DEFECT;
+        return tryOf(code).map(debt -> COVERAGE_DEPENDENT.contains(code) ? Debt.OUR_DEBT : debt);
     }
 }
