@@ -413,6 +413,13 @@ public final class CapabilityGapCodes {
         /** 注册调用可识别但参数形态无法映射到 UMIR。 */
         REGISTRY_UNMAPPED,
         /**
+         * 注册表已冻结，或不在主线程上，仍有模组要注册；我们没做到晚注册与安全排队。
+         *
+         * <p>归<b>我们的错误</b>（不是模组的问题）：上游允许在注册窗口里晚注册，我们两档都没实现——
+         * 冻结之后不接受注册，非主线程上的注册要安全排队。见 {@code HostBridge} 的注册面。
+         */
+        REGISTRY_LATE_REGISTRATION,
+        /**
          * 模组字节里引用了 {@code net/minecraftforge} 包下某个接口，而接口注入表里没有任何原版类被补成实现它。
          *
          * <p>归<b>加载器自己的问题</b>：表是我们铺的，铺不全是我们没做到；模组引用的接口本身是存在的。
@@ -1121,6 +1128,7 @@ public final class CapabilityGapCodes {
                 Code.NESTED_LIBRARY_UNISOLATED,
                 Code.REGISTRY_SLOT_UNSUPPORTED,
                 Code.REGISTRY_UNMAPPED,
+                Code.REGISTRY_LATE_REGISTRATION,
                 Code.REGISTRY_VALUE_ABSENT,
                 Code.REGISTRY_VALUE_CLASS_UNSUPPORTED,
                 Code.HOST_INDEX_TARGET_ABSENT,

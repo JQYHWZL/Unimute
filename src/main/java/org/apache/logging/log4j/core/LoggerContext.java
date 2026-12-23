@@ -268,44 +268,17 @@ public class LoggerContext extends org.apache.logging.log4j.core.AbstractLifeCyc
     public java.net.URI getConfigLocation() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#getConfigLocation()Ljava/net/URI;");
     }
-    public org.apache.logging.log4j.spi.LoggerRegistry getLoggerRegistry() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#getLoggerRegistry()Lorg/apache/logging/log4j/spi/LoggerRegistry;");
-    }
     public java.util.Collection getLoggers() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#getLoggers()Ljava/util/Collection;");
     }
-    public java.lang.Object getObject(java.lang.String a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#getObject(Ljava/lang/String;)Ljava/lang/Object;");
-    }
-    public boolean hasLogger(java.lang.String a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#hasLogger(Ljava/lang/String;)Z");
-    }
-    public boolean hasLogger(java.lang.String a0, java.lang.Class a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#hasLogger(Ljava/lang/String;Ljava/lang/Class;)Z");
-    }
-    public boolean hasLogger(java.lang.String a0, org.apache.logging.log4j.message.MessageFactory a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#hasLogger(Ljava/lang/String;Lorg/apache/logging/log4j/message/MessageFactory;)Z");
-    }
     protected org.apache.logging.log4j.core.Logger newInstance(org.apache.logging.log4j.core.LoggerContext a0, java.lang.String a1, org.apache.logging.log4j.message.MessageFactory a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#newInstance(Lorg/apache/logging/log4j/core/LoggerContext;Ljava/lang/String;Lorg/apache/logging/log4j/message/MessageFactory;)Lorg/apache/logging/log4j/core/Logger;");
-    }
-    public java.lang.Object putObject(java.lang.String a0, java.lang.Object a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#putObject(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;");
-    }
-    public java.lang.Object putObjectIfAbsent(java.lang.String a0, java.lang.Object a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#putObjectIfAbsent(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;");
     }
     public void reconfigure() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#reconfigure()V");
     }
     public void removeFilter(org.apache.logging.log4j.core.Filter a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#removeFilter(Lorg/apache/logging/log4j/core/Filter;)V");
-    }
-    public java.lang.Object removeObject(java.lang.String a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#removeObject(Ljava/lang/String;)Ljava/lang/Object;");
-    }
-    public boolean removeObject(java.lang.String a0, java.lang.Object a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#removeObject(Ljava/lang/String;Ljava/lang/Object;)Z");
     }
     public void removePropertyChangeListener(java.beans.PropertyChangeListener a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#removePropertyChangeListener(Ljava/beans/PropertyChangeListener;)V");
