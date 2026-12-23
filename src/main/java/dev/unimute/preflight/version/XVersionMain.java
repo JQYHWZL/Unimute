@@ -350,6 +350,12 @@ public final class XVersionMain {
                 + " mod_defect=" + tierCount(counts, TierCodes.MOD_DEFECT)
                 + " unproven=" + tierCount(counts, TierCodes.UNPROVEN)
                 + " skipped=" + skipped);
+        for (String tier : TierCodes.tiers()) {
+            System.out.println("tier-count tier=" + tier
+                    + " label=" + TierCodes.label(tier)
+                    + " owner=" + TierCodes.ownerOf(tier)
+                    + " count=" + tierCount(counts, tier));
+        }
         return EXIT_JUDGED;
     }
 

@@ -36,7 +36,7 @@ public record TierVerdict(String tier, String code, String evidence, String targ
     /** 报表用的一行；字段固定顺序，脚本按 `=` 取值。 */
     public String line() {
         return "xver-tier tier=" + tier + " code=" + code
-                + " target=" + (target.isEmpty() ? "-" : target)
+                + " target=" + (hasTarget() ? target : "-")
                 + " mapping=" + (mappingSource.isEmpty() ? "-" : mappingSource)
                 + " evidence=" + evidence;
     }

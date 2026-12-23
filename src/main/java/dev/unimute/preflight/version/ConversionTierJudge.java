@@ -274,13 +274,4 @@ public final class ConversionTierJudge {
         int slash = internalName.lastIndexOf('/');
         return slash < 0 ? internalName : internalName.substring(slash + 1);
     }
-
-    /** 把一次扫描的引用全部判一遍；顺序与扫描顺序一致（确定性由扫描与表本身保证）。 */
-    public List<TierVerdict> classifyAll(List<ArtifactScan.Ref> refs) {
-        List<TierVerdict> verdicts = new ArrayList<>();
-        for (ArtifactScan.Ref ref : refs) {
-            verdicts.add(classify(Demand.of(ref)));
-        }
-        return List.copyOf(verdicts);
-    }
 }
