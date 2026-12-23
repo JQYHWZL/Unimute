@@ -9,8 +9,8 @@
 #   - 路径只在 $HOME 下（/tmp 写入会静默丢），不用 `git -C`，一律 `cd` 子 shell。
 #
 # 两个输入面互斥由用例钉死：
-#   --render 面只喂夹具仓（不读日志）：把一份「本可判 OK」的日志当 rev 喂进去，必须 rev-unresolved，
-#            不许从日志里读出一个判决。
+#   --render 面只喂夹具仓（不读日志）：把一份「本可判 OK」的日志当 rev 喂进去，判决只能来自 git 对象
+#            （2026-12-23 起 base 非 sha 会退化成全历史扫描，所以那一档的结局是「按全历史判」，不是 exit 2）。
 #   --check  面只喂日志（不造提交、不跑 git）：在 GIT_DIR 指向不存在路径时仍能从日志重推判决。
 #
 # 用法：bash scripts/tests/check-commit-trailers.sh [--render|--check]
@@ -190,9 +190,14 @@ render_cases() {
     run_in "$r" "$a" "$b" extra
     expect_rc 2 "7 usage（3 参数）：没判成"
 
-    run_in "$r" "0000000000000000000000000000000000000000" "$b"
-    expect_rc 2 "7 rev-unresolved（base 全零）：没判成"
-    expect_has "kind=rev-unresolved" "7 rev-unresolved 带码"
+    # base 全零（新分支 push 的 before）＝「没有前一段」，不是「没判成」：
+    # 2026-12-23 起它和「sha 已被重写掉」同档——声明 base-unresolved，然后按**全历史**判。
+    zeros="0000000000000000000000000000000000000000"
+    run_in "$r" "$zeros" "$b"
+    expect_rc 0 "7 base 全零：退化成全历史扫描并判过（历史干净）"
+    expect_has "kind=base-unresolved base=${zeros} fallback=full-history" "7 base 全零声明 base-unresolved"
+    expect_has "range=FULL..${b} commits=2 trailers=0 result=OK" "7 全历史条数照实写"
+    # head 解析不到则真的判不了：没有 head 就没有可扫的对象，这一档仍是 exit 2。
     run_in "$r" "$a" "ffffffffffffffffffffffffffffffffffffffff"
     expect_rc 2 "7 rev-unresolved（head 全 f）：没判成"
 
@@ -264,12 +269,41 @@ SHIM
         fail "9 摘要条数=$declared 实际=$count（这台设备的 git commit 可能多注入一份，两者仍须相等）"
     fi
 
-    # 输入面互斥（render 侧）：把一份「本可判 OK」的日志当 rev 喂进 --render，必须 rev-unresolved
+    # 10) 起点解析不到（filter-branch 重写后 GitHub 事件的 before 就是这个形态）：
+    #     不许判成「没判成」，也不许据此写绿——声明一次，然后对全历史扫，伪造的 trailer 必须被抓到。
+    r="$WORK/case10"; new_repo "$r"
+    printf 'old ancestor\n\n%s\n' "$TRAILER_TEXT" >"$WORK/m10a"
+    printf 'later clean commit\n' >"$WORK/m10b"
+    a=$(make_commit "$r" "$WORK/m10a")
+    h=$(make_commit "$r" "$WORK/m10b" "$a")
+    gone="0a141d648c074f8bcad8eea9f1f7dc8a649759f4"
+    run_in "$r" "$gone" "$h"
+    expect_rc 1 "10 起点不存在：仍抓到历史里的伪造 trailer（退出 1）"
+    expect_has "TRAILER_CHECK kind=base-unresolved base=${gone} fallback=full-history" "10 显式声明退化到全历史"
+    expect_has "TRAILER sha=${a} line=${TRAILER_TEXT}" "10 点名祖先那条（区间扫描本来会漏掉它）"
+    expect_has "range=FULL..${h} " "10 摘要行写清是全历史，不是伪造成区间"
+
+    # 11) 起点解析不到 + 历史干净：放行，且条数是全量（不是 0 条蒙过去的绿）
+    r="$WORK/case11"; new_repo "$r"
+    printf 'one\n' >"$WORK/m11a"
+    printf 'two\n' >"$WORK/m11b"
+    a=$(make_commit "$r" "$WORK/m11a")
+    h=$(make_commit "$r" "$WORK/m11b" "$a")
+    run_in "$r" "$gone" "$h"
+    expect_rc 0 "11 起点不存在但历史干净：放行"
+    expect_has "range=FULL..${h} commits=2 trailers=0 result=OK" "11 条数是全量 2 条（干净的绿不是 0 条蒙的）"
+    expect_has "kind=base-unresolved" "11 仍然声明了退化（绿也要说清凭哪一段判的）"
+
+
+    # 输入面互斥（render 侧）：把一份「本可判 OK」的日志当 rev 喂进 --render。
+    # 2026-12-23 起 base 解析不到会退化成「全历史扫描」（见用例 10/11），所以这里的判决不再是 exit 2，
+    # 但互斥这件事仍然要钉死：判决必须来自 git 对象，**不是**从那份日志里读出来的。
+    # case1 的全历史里恰好有一条带 trailer 的祖先，所以正确结局是「命中祖先那条」，而不是日志里那个 OK。
     printf 'TRAILER_CHECK range=a..b commits=1 trailers=0 result=OK\n' >"$WORK/looks-like-ok.log"
     run_in "$WORK/case1" --render "$WORK/looks-like-ok.log" "$( cd "$WORK/case1" && git rev-parse refs/heads/fixture )"
-    expect_rc 2 "R-excl 日志当 rev 喂 --render：没判成"
-    expect_has "kind=rev-unresolved" "R-excl --render 不把日志读成判决"
-    expect_lacks "result=OK" "R-excl 没有从日志里读出 OK"
+    expect_rc 1 "R-excl 日志当 rev 喂 --render：判决来自 git 对象（命中 case1 的祖先），不是日志里的 OK"
+    expect_has "kind=base-unresolved" "R-excl 把「不是 sha」声明成 base-unresolved"
+    expect_lacks "range=a..b" "R-excl 没有把日志里的区间照抄进判决"
 }
 
 # =====================================================================

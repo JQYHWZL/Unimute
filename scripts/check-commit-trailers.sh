@@ -16,9 +16,9 @@
 # git 面（--render / 裸区间）三态退出：
 #   0 判过，区间内无该 trailer → TRAILER_CHECK range=… commits=N trailers=0 result=OK
 #   1 判过，命中               → 逐条 TRAILER sha=… line=<原文>，末行 … result=FAIL
-#   2 没判成                  → TRAILER_CHECK kind=<五种之一> … release=none
+#   2 没判成                  → TRAILER_CHECK kind=<四种之一> … release=none
 #        kind=usage           参数个数/子命令不对
-#        kind=rev-unresolved  base 或 head 解析不到一个 commit（**浅 clone 里 base 不可见也走到这一档**）
+#        kind=rev-unresolved  head 解析不到一个 commit（**浅 clone 里 head 不可见也走到这一档**）
 #        kind=range-empty     base 与 head 之间零提交（零提交与「干净」在字节上一样，分不清就不许写绿）
 #        kind=rev-list-failed `git rev-list` 自己失败（环境坏，不是判据红）
 #        kind=log-failed      某个提交的正文取不出来（环境坏，不是判据红）
@@ -27,8 +27,10 @@
 # `git rev-parse --is-shallow-repository` = **true**，graft 点在 `b3f3c451`
 # （first-parent 只到 `1f884ea3 Initial commit`，此刻在 main 上量到 789 条）。
 # 所以别拿这个数当分母，也别拿它跟另一份清单比总数——换一棵完整的树才谈得上全量。
-# 同理，`fetch-depth` 不够时 base 不在对象库里，判区间前会直接 `kind=rev-unresolved`：
-# 那个红读起来像「没判成」，实际是我们没给 git 对象，**不是制品/提交的问题**。
+# 同理，`fetch-depth` 不够时 base 不在对象库里，判区间前会打印
+# `TRAILER_CHECK kind=base-unresolved base=<sha> fallback=full-history`，然后对**全部历史**扫一遍
+# 并按 0/1 判（2026-12-23 改，ci run 51351901317 的 `before=0a141d648…` 被 filter-branch 改写掉）。
+# 区间只是全历史的子集，所以这条退化比区间扫描更严：起点没了不许静默跳过，也不许据此写绿。
 #
 # 日志面（--check）三态退出：从**日志文本**重新推同一个判决，不碰 git。
 #   0/1 与日志里的 TRAILER_CHECK 判决一致；2 = 日志里没有可用判决（没跑起来）或判决自相矛盾。
@@ -152,27 +154,60 @@ run_render() {
         local base_full
         base_full=$(git rev-parse --verify --quiet "${base}^{commit}" 2>/dev/null) || base_full=""
         if [ -z "$base_full" ]; then
-            fail_kind rev-unresolved "rev=${base}"
-        fi
-        range_label="${base}..${head}"
-        # 按 sha 排序：`git rev-list` 对同一秒创建的多条提交的次序不保证跨进程稳定，
-        # 而判据要求「两次运行逐行 diff 为空」。排序把次序这件事从 git 手里拿走。
-        # **只数本分支独有的非合并提交**：`--no-merges` 把「把批次分支合进来」这种
-        # 合并提交本身排除掉——它不是本笔写的；被它带进来的历史由下面的区间负责排除。
-        sha_list=$(git rev-list --no-merges "${base_full}..${head_full}" | LC_ALL=C sort)
-        local rc=$?
-        if [ "$rc" -ne 0 ]; then
-            fail_kind rev-list-failed "range=${range_label}"
-        fi
-        if [ -z "$sha_list" ]; then
-            fail_kind range-empty "range=${range_label}"
+            # 起点解析不到 ≠ 历史干净，也 ≠ 没判成。ci run 51351901317（2026-12-23）就是这一档：
+            # main 被 filter-branch 重写（清掉 `Co-authored-by: capy-ai[bot]` 尾注）之后，
+            # 事件里的 `before=0a141d648…` 已经不在了。此前这里直接 `fail_kind rev-unresolved`（退出 2），
+            # 那个红既不像「有尾注」也不像「干净」，读的人只能去猜它到底判没判。
+            # 现在先显式声明一次，再对**全部历史**扫：区间是它的子集，所以这比区间扫描更严，不是放宽。
+            echo "TRAILER_CHECK kind=base-unresolved base=${base} fallback=full-history"
+            range_label="FULL..${head}"
+            sha_list=$(git rev-list --no-merges "${head_full}" | LC_ALL=C sort)
+            local full_rc=$?
+            if [ "$full_rc" -ne 0 ]; then
+                fail_kind rev-list-failed "range=${range_label}"
+            fi
+            if [ -z "$sha_list" ]; then
+                fail_kind range-empty "range=${range_label}"
+            fi
+        else
+            range_label="${base}..${head}"
+            # 按 sha 排序：`git rev-list` 对同一秒创建的多条提交的次序不保证跨进程稳定，
+            # 而判据要求「两次运行逐行 diff 为空」。排序把次序这件事从 git 手里拿走。
+            # **只数本分支独有的非合并提交**：`--no-merges` 把「把批次分支合进来」这种
+            # 合并提交本身排除掉——它不是本笔写的；被它带进来的历史由下面的区间负责排除。
+            sha_list=$(git rev-list --no-merges "${base_full}..${head_full}" | LC_ALL=C sort)
+            local range_rc=$?
+            if [ "$range_rc" -ne 0 ]; then
+                fail_kind rev-list-failed "range=${range_label}"
+            fi
+            if [ -z "$sha_list" ]; then
+                fail_kind range-empty "range=${range_label}"
+            fi
         fi
     fi
+
+    # 判据作用在「行」上，但**取正文不必逐提交起一次 git**：2026-12-23 加了「起点解析不到 → 全历史」
+    # 这一档之后，逐条 `git log -1` 在本仓 4833 条非合并历史上要几分钟（这一步在 CI 关键路径上，有超时）。
+    # 先用同一个 subject 词 `--grep` 预筛一遍——它是行判据的**子句**，所以候选一定是超集，不是放宽——
+    # 再只对候选取正文逐行核。正常仓里候选是 0，整档仍然只用两次 git 调用。
+    local -A flagged=()
+    local candidates pre_rc=0
+    candidates=$(printf '%s\n' "$sha_list" | git log --no-walk --stdin -i --grep='capy-ai' --format='%H' 2>/dev/null) || pre_rc=$?
+    if [ "$pre_rc" -ne 0 ]; then
+        fail_kind rev-list-failed "range=${range_label} stage=prefilter"
+    fi
+    local candidate
+    while IFS= read -r candidate; do
+        [ -n "$candidate" ] && flagged[$candidate]=1
+    done <<< "$candidates"
 
     local commits=0 trailers=0 sha msg tline rc
     while IFS= read -r sha; do
         [ -n "$sha" ] || continue
         commits=$((commits + 1))
+        if [ -z "${flagged[$sha]:-}" ]; then
+            continue
+        fi
         msg=$(git log -1 --format=%B "$sha" 2>/dev/null)
         rc=$?
         if [ "$rc" -ne 0 ]; then
