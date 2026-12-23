@@ -440,6 +440,41 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                         child.members.append(classify.Emission(name, descriptor, 1, False, "inherited"))
                 plan.children.append(child)
                 changed = True
+        # 嵌套再嵌套（`ClassSignature$SignatureParser$TokenElement`）：对每个已经加进去的壳再展开一层。
+        queue = [child for plan in plans.values() for child in plan.children]
+        while queue:
+            current = queue.pop()
+            outer_text = read_text(target_path(current.owner)) if os.path.exists(target_path(current.owner)) else ""
+            for nested in context.by_outer.get(current.owner, []):
+                if nested == current.owner:
+                    continue
+                if any(existing.owner == nested for existing in current.children):
+                    continue
+                inner_simple = nested.rsplit("$", 1)[-1]
+                if re.search(r"(?:class|interface|enum|record|@interface)\s+%s" % re.escape(inner_simple),
+                             outer_text):
+                    continue
+                nested_model = context.index.models[nested]
+                if classify.anonymous_or_synthetic(nested_model):
+                    continue
+                if (nested_model.super_name
+                        and context.translate(nested_model.super_name) == "java/lang/Record"):
+                    continue
+                if nested_model.is_enum and not context.enum_constants(nested_model):
+                    continue
+                if context.super_arguments(nested_model) is None:
+                    continue
+                child = classify.ClassPlan(owner=nested, mode=current.mode, model=nested_model,
+                                           source=context.index.sources[nested],
+                                           jar_label=context.index.jar_of.get(nested, ""))
+                if nested_model.is_enum:
+                    child.fields = context.enum_constants(nested_model)
+                elif not nested_model.is_interface and not nested_model.is_abstract:
+                    for name, descriptor in context._required_abstract(nested_model):
+                        child.members.append(classify.Emission(name, descriptor, 1, False, "inherited"))
+                current.children.append(child)
+                queue.append(child)
+                changed = True
         # 剔完成员还要再查一次「父类型要求的 abstract 面」：凑不齐就整类退出（否则半个类编不过）。
         for owner, plan in list(plans.items()):
             if plan.mode != "new" or plan.model.is_interface or plan.model.is_abstract:
@@ -695,7 +730,7 @@ def erase_type(text: str) -> str:
             depth -= 1
     value = value[:cut].strip()
     if value in ERASED:
-        return value
+        return value + dims
     words = re.findall(r"[A-Za-z_$][\w$]*", value)
     simple = words[-1] if words else value
     if len(simple) == 1 and simple.isupper():
