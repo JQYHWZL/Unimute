@@ -133,7 +133,7 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
         Method call = target;
         Object owner = instance;
         if (call.getParameterCount() == 0) {
-            return new HostEvents.Resolution.Bound(event -> call.invoke(owner));
+            return new HostEvents.Resolution.Bound(payload -> call.invoke(owner));
         }
         Class<?> parameter = call.getParameterTypes()[0];
         return new HostEvents.Resolution.Bound(payload -> {
