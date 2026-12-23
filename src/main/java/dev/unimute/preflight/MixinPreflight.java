@@ -893,6 +893,22 @@ public final class MixinPreflight {
                                 skipped.reason()));
                         continue;
                     }
+                    // 「解析不到」有两种：**类在本批里根本不存在**，与**类在、成员判不了**。前者的上游语义是
+                    // 不应用这条 mixin（模组带一份指向未安装模组的配置很正常，实测 modernfix 指向 cofh），
+                    // 后者才是我们的盲区。判据先看 origin（这个类到底在不在），不看覆盖率（我们索引全不全）——
+                    // 旧口径把两者并成 `NOT_PROVEN_ABSENT`，于是正常模组被整件拒掉。
+                    if (registry.targetOrigin(target.targetClass())
+                            == dev.unimute.preflight.host.HostClassBoundary.Origin.ABSENT) {
+                        optional.add(new OptionalMixinInapplicable(
+                                mixinClass.className(),
+                                target.targetClass() + "#" + target.member(),
+                                host.hostClass(),
+                                target.origin(),
+                                "目标类 " + target.targetClass() + " 在宿主与本批全部制品的类表里都不存在"
+                                        + "（由本批没装的模组提供）：按上游语义这条 mixin 不应用，"
+                                        + "不是加载器判不了——记一行可见的缺席，不进拒绝"));
+                        continue;
+                    }
                     if (!(resolution instanceof InjectionTargetRegistry.Resolution.Unresolved unresolved)) {
                         // 成功的那一半必须留下**命中身份**：`Multiple` 在这里就展开成每条命中一档，
                         // 否则下游拿到的还是那一个裸名原文，命中几条全丢——「全部注入」变成「随缘注入一条」。
