@@ -1,0 +1,111 @@
+check	defect	fired	unverified	coord	detail
+G08	B2	99	140	src/main/java/net/fabricmc/fabric/impl/transfer/item/PlayerInventoryStorageImpl.java:24	super(1 参) 在父类 net.fabricmc.fabric.impl.transfer.item.InventoryStorageImpl 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBClauseCardConstrDataStructure.java:10	AbstractPBClauseCardConstrDataStructure 生成物里没写构造器，而上游有 [3] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/AccessorAnnotationVisitor.java:29	super(3 参) 在父类 org.objectweb.asm.AnnotationVisitor 上没有对应构造器（有 [1, 2]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/InvokerAnnotationVisitor.java:29	super(3 参) 在父类 org.objectweb.asm.AnnotationVisitor 上没有对应构造器（有 [1, 2]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/OverwriteAnnotationVisitor.java:29	super(3 参) 在父类 org.objectweb.asm.AnnotationVisitor 上没有对应构造器（有 [1, 2]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ShadowAnnotationVisitor.java:29	super(3 参) 在父类 org.objectweb.asm.AnnotationVisitor 上没有对应构造器（有 [1, 2]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/AccessorAnnotationVisitor.java:23	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/InvokerAnnotationVisitor.java:23	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor.java:23	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtAnnotationVisitor.java:39	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor.java:26	super(1 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.FirstPassAnnotationVisitor 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/InjectAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyArgAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyArgsAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyConstantAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyExpressionValueAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyReceiverAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyReturnValueAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/ModifyVariableAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/RedirectAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapOperationAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapWithConditionAnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/WrapWithConditionV2AnnotationVisitor.java:12	super(5 参) 在父类 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/net/fabricmc/loader/impl/metadata/SimplePerson.java:10	SimplePerson 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/net/minecraftforge/event/entity/living/LivingEvent.java:15	LivingEvent 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/net/minecraftforge/registries/NamespacedDefaultedWrapper.java:18	super(3 参) 在父类 net.minecraftforge.registries.NamespacedWrapper 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/AbstractFileAppender.java:77	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/AbstractOutputStreamAppender.java:66	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/AsyncAppender.java:86	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/ConsoleAppender.java:33	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/ConsoleAppender.java:54	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/ConsoleAppender.java:75	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/FileAppender.java:69	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/HttpAppender.java:74	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/OutputStreamAppender.java:32	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/RollingFileAppender.java:87	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/RollingRandomAccessFileAppender.java:50	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/ScriptAppenderSelector.java:50	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/SmtpAppender.java:83	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/SocketAppender.java:117	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/SocketAppender.java:126	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/SyslogAppender.java:91	super(0 参) 在父类 org.apache.logging.log4j.core.appender.SocketAppender 上没有对应构造器（有 [7, 8]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/WriterAppender.java:32	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractWriterAppender 上没有对应构造器（有 [6, 7]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/db/AbstractDatabaseAppender.java:44	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/db/AbstractDatabaseManager.java:66	super(1 参) 在父类 org.apache.logging.log4j.core.appender.AbstractManager 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/db/AbstractDatabaseManager.java:70	super(1 参) 在父类 org.apache.logging.log4j.core.appender.AbstractManager 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/db/jdbc/DriverManagerConnectionSource.java:23	super(0 参) 在父类 org.apache.logging.log4j.core.appender.db.jdbc.AbstractDriverManagerConnectionSource 上没有对应构造器（有 [6]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/db/jdbc/JdbcAppender.java:44	super(0 参) 在父类 org.apache.logging.log4j.core.appender.db.AbstractDatabaseAppender 上没有对应构造器（有 [4, 5, 6]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/db/jdbc/JdbcDatabaseManager.java:86	super(0 参) 在父类 org.apache.logging.log4j.core.appender.db.AbstractDatabaseManager 上没有对应构造器（有 [2, 3, 4]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/mom/kafka/KafkaAppender.java:53	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/nosql/NoSqlAppender.java:32	super(0 参) 在父类 org.apache.logging.log4j.core.appender.db.AbstractDatabaseAppender 上没有对应构造器（有 [4, 5, 6]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/rolling/DefaultRolloverStrategy.java:99	super(0 参) 在父类 org.apache.logging.log4j.core.appender.rolling.AbstractRolloverStrategy 上没有对应构造器（有 [1]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/rolling/DirectWriteRolloverStrategy.java:87	super(0 参) 在父类 org.apache.logging.log4j.core.appender.rolling.AbstractRolloverStrategy 上没有对应构造器（有 [1]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/rolling/RollingFileManager.java:90	super(0 参) 在父类 org.apache.logging.log4j.core.appender.FileManager 上没有对应构造器（有 [8, 10, 13]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/rolling/RollingFileManager.java:111	super(1 参) 在父类 org.apache.logging.log4j.core.appender.FileManager 上没有对应构造器（有 [8, 10, 13]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/rolling/RollingFileManager.java:126	super(1 参) 在父类 org.apache.logging.log4j.core.appender.FileManager 上没有对应构造器（有 [8, 10, 13]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/rolling/RollingRandomAccessFileManager.java:58	super(1 参) 在父类 org.apache.logging.log4j.core.appender.rolling.RollingFileManager 上没有对应构造器（有 [12, 14, 17]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/rolling/action/PosixViewAttributeAction.java:62	super(0 参) 在父类 org.apache.logging.log4j.core.appender.rolling.action.AbstractPathAction 上没有对应构造器（有 [5]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/appender/routing/RoutingAppender.java:84	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractAppender 上没有对应构造器（有 [3, 4, 5]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/LoggerContext.java:34	LoggerContext 生成物里没写构造器，而上游有 [1, 2, 3] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/layout/AbstractStringLayout.java:84	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractLayout 上没有对应构造器（有 [2, 3]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/layout/JsonLayout.java:65	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractJacksonLayout 上没有对应构造器（有 [8, 9, 11]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/layout/Rfc5424Layout.java:116	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractStringLayout 上没有对应构造器（有 [1, 3, 4]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/layout/SerializedLayout.java:38	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractLayout 上没有对应构造器（有 [2, 3]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/layout/SyslogLayout.java:45	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractStringLayout 上没有对应构造器（有 [1, 3, 4]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/layout/XmlLayout.java:44	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractJacksonLayout 上没有对应构造器（有 [8, 9, 11]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/layout/YamlLayout.java:44	super(0 参) 在父类 org.apache.logging.log4j.core.layout.AbstractJacksonLayout 上没有对应构造器（有 [8, 9, 11]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/net/MailManager.java:70	super(0 参) 在父类 org.apache.logging.log4j.core.appender.AbstractManager 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/net/SmtpManager.java:66	super(0 参) 在父类 org.apache.logging.log4j.core.net.MailManager 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/net/TcpSocketManager.java:47	super(0 参) 在父类 org.apache.logging.log4j.core.net.AbstractSocketManager 上没有对应构造器（有 [8]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/net/TcpSocketManager.java:56	super(0 参) 在父类 org.apache.logging.log4j.core.net.AbstractSocketManager 上没有对应构造器（有 [8]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:27	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:37	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:47	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:57	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:67	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:77	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:87	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/apache/logging/log4j/core/pattern/AbstractStyleNameConverter.java:97	super(3 参) 在父类 org.apache.logging.log4j.core.pattern.LogEventPatternConverter 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/spongepowered/asm/mixin/injection/invoke/util/InsnFinder.java:49	super(2 参) 在父类 org.objectweb.asm.tree.analysis.Analyzer 上没有对应构造器（有 [1]）
+G08	B2	99	140	src/main/java/org/spongepowered/asm/mixin/transformer/MixinApplicatorStandard.java:10	MixinApplicatorStandard 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/org/spongepowered/asm/mixin/transformer/MixinPreProcessorAccessor.java:12	super(2 参) 在父类 org.spongepowered.asm.mixin.transformer.MixinPreProcessorInterface 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/org/spongepowered/asm/mixin/transformer/MixinPreProcessorStandard.java:10	MixinPreProcessorStandard 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/org/spongepowered/asm/util/perf/Profiler.java:134	Section 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/org/spongepowered/asm/util/perf/Profiler.java:91	super(2 参) 在父类 org.spongepowered.asm.util.perf.Profiler.DisabledSection 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/org/spongepowered/asm/util/perf/Profiler.java:134	Section 生成物里没写构造器，而上游有 [1] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/org/spongepowered/asm/util/perf/Profiler.java:211	super(3 参) 在父类 org.spongepowered.asm.util.perf.Profiler.LiveSection 上没有对应构造器（有 [0]）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandler.java:10	AnnotatedMixinElementHandler 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerAccessor.java:41	super(4 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerAccessor.java:53	super(4 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandler.java:10	AnnotatedMixinElementHandler 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerInjector.java:32	super(4 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerInjector.java:41	super(4 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerInjector.java:50	super(6 参) 在父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler 上没有对应构造器（有 [2]）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandler.java:10	AnnotatedMixinElementHandler 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandler.java:10	AnnotatedMixinElementHandler 生成物里没写构造器，而上游有 [2] 参构造器（子类 super 无处可落）
+G08	B2	99	140	src/main/java/org/spongepowered/tools/obfuscation/AnnotatedMixinElementHandlerShadow.java:15	没有显式 super(...)，父类 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler.AnnotatedElement 又没有无参构造器（有 [2]）
+G08	B2	99	140	org/apache/logging/log4j/core/appender/rolling/action/SortingVisitor	父类是 java/nio/file/SimpleFileVisitor，计划里可生成，但树里被跳过（这就是「判据过窄」那一档）
+G08	B2	99	140	org/apache/logging/slf4j/SLF4JLoggingException	父类是 java/lang/RuntimeException，计划里可生成，但树里被跳过（这就是「判据过窄」那一档）
+G12	B6	4	0	cpw/mods	计划可生成 289 条，树里有 251 条（86%）
+G12	B6	4	0	net/minecraftforge	计划可生成 2953 条，树里有 1736 条（58%）
+G12	B6	4	0	org/apache	计划可生成 5016 条，树里有 4425 条（88%）
+G12	B6	4	0	org/spongepowered	计划可生成 1489 条，树里有 1069 条（71%）
+G14	C2	2	0	src/main/java/net/fabricmc/fabric/mixin/client/model/loading/ModelLoaderMixin.java:11	成员名形如 SRG：field_5374
+G14	C2	2	0	src/main/java/net/fabricmc/fabric/mixin/object/builder/client/TexturedRenderLayersMixin.java:11	成员名形如 SRG：field_21708
+G18	C7	2	0	org.apache.ant:ant:1.10.13	jar 不在本机：org/apache/ant/ant/1.10.13/ant-1.10.13.jar
+G18	C7	2	0	net/fabricmc/fabric	plan 对这个前缀 0 行（缺族静默）
+G25	X4	3	0	ledger	三数对不平：残差 1828（面 20138，生成 7481，人工 5571，排除 5258）
+G25	X4	3	0	ledger	可生成 9747 条，真落地 7481 条（漏 2266）
+G25	X4	3	0	needs-human.tsv	表里 5571 行，计划里 NEEDS_HUMAN 5133 行（两份不同批次）
