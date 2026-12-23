@@ -125,6 +125,20 @@ dependencies {
     implementation 'com.electronwill.night-config:core:3.6.4'
     implementation 'com.electronwill.night-config:toml:3.6.4'
 
+    // jopt-simple：与 night-config 同一套办法（主导者 2026-12-23 裁定）——它是 Forge 运行期的**真实第三方依赖**，
+    // `cpw.mods.modlauncher.api.ITransformationService$OptionResult` 的公开签名里就有 `joptsimple.OptionSpec`，
+    // 所以按随发真库进面，**不给它写垫片**（写垫片等于替模组编造参数解析结果）。
+    //
+    // 版本依据：`D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json` 的 libraries 段同时列了
+    // `net.sf.jopt-simple:jopt-simple:5.0.4` 与 `6.0-alpha-3`；被 `cpw.mods:modlauncher:10.0.9` 实际使用的是
+    // **6.0-alpha-3**（jar sha256 d440ceb839d6adb5cfa81aa321813d60255e68a3e9ca564c91126599310abde5，79,368 B）。
+    // 取错版本的症状是运行期 `AbstractMethodError`，比缺件难查。
+    //
+    // `compileOnly` 与 `implementation` 同坐标是刻意的：`implementation` 负责随发与运行期，
+    // `compileOnly` 保证即使将来把打包面收窄，声明 `OptionSpec` 的那两行成员仍编得过。
+    implementation 'net.sf.jopt-simple:jopt-simple:6.0-alpha-3'
+    compileOnly 'net.sf.jopt-simple:jopt-simple:6.0-alpha-3'
+
     // brigadier：`net.minecraftforge.client.event.RegisterClientCommandsEvent` 的签名里有
     // `com.mojang.brigadier.CommandDispatcher`，而 `libs/minecraft-1.20.1-intermediary.jar` 里没有它。
     // 版本**照 1.20.1 的 version json 原文取**（`com.mojang:brigadier:1.1.8`，

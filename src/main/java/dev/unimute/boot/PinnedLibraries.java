@@ -40,6 +40,8 @@ public final class PinnedLibraries {
 
     private static final String NIGHT_CONFIG_VERSION = "3.6.4";
 
+    private static final String JOPT_SIMPLE_VERSION = "6.0-alpha-3";
+
     private static final List<Pinned> PINNED = List.of(
             new Pinned("com.electronwill.night-config:core", NIGHT_CONFIG_VERSION,
                     "com/electronwill/night-config/core/3.6.4/core-3.6.4.jar", 199_834L,
@@ -48,7 +50,14 @@ public final class PinnedLibraries {
             new Pinned("com.electronwill.night-config:toml", NIGHT_CONFIG_VERSION,
                     "com/electronwill/night-config/toml/3.6.4/toml-3.6.4.jar", 31_816L,
                     "3cb3d0ef3352e204cda68215fbe41afdc7f56425ef4fd8e84006964a656117d4",
-                    "com/electronwill/nightconfig/toml"));
+                    "com/electronwill/nightconfig/toml"),
+            // jopt-simple：`cpw.mods.modlauncher.api.ITransformationService$OptionResult` 的公开签名里带着
+            // `joptsimple.OptionSpec`。版本依据是 1.20.1-47.4.28 的 version json 里 modlauncher 10.0.9 实际用的那份
+            // （同在 libraries 段的 5.0.4 不是它）；sha256 与字节数按本机那一份核过。
+            new Pinned("net.sf.jopt-simple:jopt-simple", JOPT_SIMPLE_VERSION,
+                    "net/sf/jopt-simple/jopt-simple/6.0-alpha-3/jopt-simple-6.0-alpha-3.jar", 79_368L,
+                    "d440ceb839d6adb5cfa81aa321813d60255e68a3e9ca564c91126599310abde5",
+                    "joptsimple"));
 
     private PinnedLibraries() {}
 
