@@ -492,7 +492,7 @@ class Context:
         except OSError:
             self._tree_ctors[internal] = None
             return None
-        for match in re.finditer(r"%s\s*\(([^)]*)\)\s*(?:throws [\w.,\s]+)?\{" % re.escape(simple), text):
+        for match in re.finditer(r"\b%s\s*\(([^)]*)\)\s*(?:throws [\w.,\s]+)?\{" % re.escape(simple), text):
             params = [item for item in match.group(1).split(",") if item.strip()]
             out.add(len(params))
         self._tree_ctors[internal] = out
