@@ -65,4 +65,16 @@ public interface IEnvironment {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " IEnvironment.buildKey 需要按 (name, type) 造 TypesafeMap.Key，本宿主的 Key 构造受限，暂不提供该工厂");
     }
+
+    /**
+     * 上游 {@code IEnvironment$Keys}：环境里那几把标准键的持有类。
+     *
+     * <p>upstream: cpw.mods.modlauncher.api.IEnvironment$Keys（modlauncher 10.0.9）——公开类，公开面只有隐式构造器；
+     * 各键常量是包内可见字段，不进公开面。
+     *
+     * <p>已实现：无（上游公开面为空）。
+     * 未实现：无——本类只是让 {@code Keys} 这个类型名可解析（模组偶尔直接 {@code new Keys()} 拿键）。
+     */
+    final class Keys {
+    }
 }

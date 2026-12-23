@@ -152,4 +152,76 @@ public class Jar implements SecureJar {
     public String toString() {
         return "unimute-shim:cpw.mods.jarhandling.impl.Jar（本宿主不提供 Jar 实例，" + SHIM_MEMBER_UNIMPLEMENTED + "）";
     }
+
+    /**
+     * 上游构造器：{@code (清单供给者, 描述符函数, 路径过滤器, 路径...)}。
+     *
+     * <p>upstream: cpw.mods.jarhandling.impl.Jar#&lt;init&gt;(Ljava/util/function/Supplier;Ljava/util/function/Function;Ljava/util/function/BiPredicate;[Ljava/nio/file/Path;)V
+     *
+     * <p>未实现：抛（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）——本宿主不实例化 {@code Jar}。
+     */
+    public Jar(java.util.function.Supplier<Manifest> manifestSupplier,
+            java.util.function.Function<java.nio.file.Path, String> nameFunction, java.util.function.BiPredicate filter,
+            Path... paths) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 本成员语义未实现 cpw.mods.jarhandling.impl.Jar#<init>(Ljava/util/function/Supplier;Ljava/util/function/Function;Ljava/util/function/BiPredicate;[Ljava/nio/file/Path;)V");
+    }
+
+    /**
+     * 上游 {@code Jar$JarModuleDataProvider}：把 {@code Jar} 当作 {@code ModuleDataProvider}。
+     *
+     * <p>upstream: cpw.mods.jarhandling.impl.Jar$JarModuleDataProvider（record {@code (Jar jar)}）
+     *
+     * <p>已实现：record 分量与访问器 {@code jar()}。
+     * 未实现：{@code name}/{@code descriptor}/{@code uri}/{@code findFile}/{@code open}/{@code getManifest}/
+     * {@code verifyAndGetSigners} —— 抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
+     */
+    record JarModuleDataProvider(Jar jar) implements SecureJar.ModuleDataProvider {
+
+        @Override
+        public String name() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.jarhandling.impl.Jar.JarModuleDataProvider#name()Ljava/lang/String;");
+        }
+
+        @Override
+        public java.lang.module.ModuleDescriptor descriptor() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.jarhandling.impl.Jar.JarModuleDataProvider#descriptor()Ljava/lang/module/ModuleDescriptor;");
+        }
+
+        @Override
+        public java.net.URI uri() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.jarhandling.impl.Jar.JarModuleDataProvider#uri()Ljava/net/URI;");
+        }
+
+        @Override
+        public java.util.Optional<java.net.URI> findFile(String path) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.jarhandling.impl.Jar.JarModuleDataProvider#findFile(Ljava/lang/String;)Ljava/util/Optional;");
+        }
+
+        @Override
+        public java.util.Optional<java.io.InputStream> open(String path) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.jarhandling.impl.Jar.JarModuleDataProvider#open(Ljava/lang/String;)Ljava/util/Optional;");
+        }
+
+        @Override
+        public Manifest getManifest() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.jarhandling.impl.Jar.JarModuleDataProvider#getManifest()Ljava/util/jar/Manifest;");
+        }
+
+        @Override
+        public CodeSigner[] verifyAndGetSigners(String name, byte[] bytes) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.jarhandling.impl.Jar.JarModuleDataProvider#verifyAndGetSigners(Ljava/lang/String;[B)[Ljava/security/CodeSigner;");
+        }
+    }
+
+    /** 上游 {@code Jar$StatusData}：签名校验状态 + 签名者。 */
+    record StatusData(SecureJar.Status status, CodeSigner[] signers) {
+    }
 }

@@ -20,6 +20,7 @@ REASONS = {
     "CRASH": "stdout/stderr 出现 Exception in thread \"main\"",
     "ASSEMBLE_ONLY": "只跑到 --assemble-only 的停点",
     "NO_PASS_LINE": "没有本件的 PASS 行",
+    "STATE_NOT_PASS": "本件的 state= 不是 PASS（LOADED_WITH_GAPS/REFUSED 都不算）",
     "MODS_EMPTY": "mods= 为空（空跑不算）",
     "NO_GAPS_LINE": "没有 `artifact … file=<件>` 行（精确匹配文件名 token）",
     "GAPS_POSITIVE": "制品行 gaps>0 或 gaps 字段缺失",
@@ -63,7 +64,19 @@ def check_log(log, errlog, rc, artifact, mode):
     chk("ASSEMBLE_ONLY", not any(l.startswith("assemble-only reached=") for l in lines))
 
     pass_line = next((l for l in lines if l.startswith("PASS " + artifact + " ")), "")
-    chk("NO_PASS_LINE", bool(pass_line), f"需要精确 `PASS {artifact} …`，不拿别件 PASS 顶替")
+    state_line = ""
+    if not pass_line:
+        for l in lines:
+            if l.startswith("verdict artifact=") and ("artifact=" + artifact + " ") in l:
+                state_line = l
+                pass_line = l
+                break
+    if state_line:
+        st = re.search(r" state=([A-Z_]+)", state_line)
+        chk("STATE_NOT_PASS", bool(st) and st.group(1) == "PASS",
+            f"state={st.group(1) if st else '?'}（新行形：只有 state=PASS 才是判决通过）")
+    chk("NO_PASS_LINE", bool(pass_line),
+        f"需要精确 `PASS {artifact} …` 或 `verdict artifact={artifact} … state=PASS`，不拿别件顶替")
     mods = []
     m = re.search(r" mods=([^ ]*)", pass_line)
     if m:
@@ -276,8 +289,20 @@ def self_test():
         print("SELFTEST_FAIL table-complete")
         failed = 1
 
+    # 新一代行形（2026-12-23 产品在装载完成点补的 `verdict artifact=… state=`）：
+    NEW_OK = """verdict artifact=a.jar mods=a units=1 state=PASS
+artifact mod=a gaps=0 refused=0 surface=evaluated file=a.jar attrib=none attrib_disagreements=0
+mod a gaps=0
+verdict FULLY_EFFECTIVE gaps=0 injection-refused=0 plan-debts=0
+executed a@main com.example.A#onInitialize()V
+"""
+    if run(NEW_OK) != 0:
+        print("SELFTEST_FAIL new-format-pass")
+        failed = 1
+    expect("new-format-with-gaps", NEW_OK.replace("state=PASS", "state=LOADED_WITH_GAPS"), "STATE_NOT_PASS")
+
     if failed == 0:
-        print("SELFTEST_OK 18 反例/正例夹具 + 1 组归属正例 + 2 表检查")
+        print("SELFTEST_OK 18 反例/正例夹具 + 1 组归属正例 + 2 表检查 + 2 新行形夹具")
     return 1 if failed else 0
 
 

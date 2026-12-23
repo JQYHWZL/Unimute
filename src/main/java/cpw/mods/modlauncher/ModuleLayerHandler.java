@@ -61,4 +61,62 @@ public final class ModuleLayerHandler implements IModuleLayerManager {
         }
         return Optional.empty();
     }
+
+    /**
+     * 上游公开成员：建一层（由 {@code builder} 决定 Configuration 与父层）。
+     *
+     * <p>upstream: cpw.mods.modlauncher.ModuleLayerHandler#buildLayer(L…$Layer;Ljava/util/function/BiFunction;)L…$LayerInfo;
+     *
+     * <p>未实现：抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
+     * 本宿主不建 modlauncher 的层，返回一个 {@code LayerInfo} 就等于谎报"层已建好"。
+     */
+    public LayerInfo buildLayer(Layer layer, java.util.function.BiFunction<java.lang.module.Configuration,
+            java.util.List<ModuleLayer>, cpw.mods.cl.ModuleClassLoader> builder) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 本成员语义未实现 cpw.mods.modlauncher.ModuleLayerHandler#buildLayer(Lcpw/mods/modlauncher/api/IModuleLayerManager$Layer;Ljava/util/function/BiFunction;)Lcpw/mods/modlauncher/ModuleLayerHandler$LayerInfo;");
+    }
+
+    /** 上游公开成员：{@code buildLayer(Layer)} 的省略 builder 版本。未实现，同上。 */
+    public LayerInfo buildLayer(Layer layer) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 本成员语义未实现 cpw.mods.modlauncher.ModuleLayerHandler#buildLayer(Lcpw/mods/modlauncher/api/IModuleLayerManager$Layer;)Lcpw/mods/modlauncher/ModuleLayerHandler$LayerInfo;");
+    }
+
+    /**
+     * 上游公开成员：往已建好的层里补内容。
+     *
+     * <p>upstream: cpw.mods.modlauncher.ModuleLayerHandler#updateLayer(L…$Layer;Ljava/util/function/Consumer;)V
+     *
+     * <p>未实现：抛（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。层不存在，静默不更新会让调用方以为补进去了。
+     */
+    public void updateLayer(Layer layer, java.util.function.Consumer<LayerInfo> update) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 本成员语义未实现 cpw.mods.modlauncher.ModuleLayerHandler#updateLayer(Lcpw/mods/modlauncher/api/IModuleLayerManager$Layer;Ljava/util/function/Consumer;)V");
+    }
+
+    /** 上游 {@code ModuleLayerHandler$LayerInfo}：建好的一层 + 它的类加载器。 */
+    record LayerInfo(ModuleLayer layer, cpw.mods.cl.ModuleClassLoader cl) {
+    }
+
+    /**
+     * 上游 {@code ModuleLayerHandler$PathOrJar}：一个模块来源，要么是路径、要么已经是 jar。
+     *
+     * <p>已实现：record 分量与访问器；{@code from(...)} 两个工厂与 {@code build()} 未实现（抛
+     * {@code SHIM_MEMBER_UNIMPLEMENTED}），因为 {@code build()} 要真去打开 {@code SecureJar}。
+     */
+    record PathOrJar(cpw.mods.modlauncher.api.NamedPath path, cpw.mods.jarhandling.SecureJar jar) {
+
+        static PathOrJar from(cpw.mods.jarhandling.SecureJar jar) {
+            return new PathOrJar(null, jar);
+        }
+
+        static PathOrJar from(cpw.mods.modlauncher.api.NamedPath path) {
+            return new PathOrJar(path, null);
+        }
+
+        cpw.mods.jarhandling.SecureJar build() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 本成员语义未实现 cpw.mods.modlauncher.ModuleLayerHandler.PathOrJar#build()Lcpw/mods/jarhandling/SecureJar;");
+        }
+    }
 }
