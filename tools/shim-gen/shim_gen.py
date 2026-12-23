@@ -36,6 +36,9 @@ DEFAULT_SURFACE = os.path.expanduser(
 
 # --------------------------------------------------------------------------- 读输入
 def load_everything(surface: str, family: str | None, from_bytes: bool = False):
+    # 长跑要留痕：不打印任何东西就被杀掉，读起来和「静默失败」一模一样（G 实测过一次）。
+    print("stage=load-input surface=%s family=%s from_bytes=%s" % (surface, family or "<all>", from_bytes),
+          flush=True)
     absent: list[str] = []
     index = upstreams.load(absent=absent)
     if absent:
@@ -67,10 +70,12 @@ def load_everything(surface: str, family: str | None, from_bytes: bool = False):
         _header, missing = classify.read_rows(surface)
         if family:
             missing = [row for row in missing if row.owner.startswith(family)]
+    print("stage=plan rows=%d" % len(missing), flush=True)
     verdicts, plans = context.plan(missing)
     verdicts, plans = drop_uneditable(verdicts, plans)
     verdicts, plans = settle_resolvability(context, verdicts, plans)
     verdicts, plans = settle_against_written(context, verdicts, plans)
+    print("stage=plan-done plans=%d" % len(plans), flush=True)
     if family:
         verdicts = [verdict for verdict in verdicts if verdict.row.owner.startswith(family)]
         plans = {owner: plan for owner, plan in plans.items() if owner.startswith(family)}
@@ -419,9 +424,23 @@ def coverage(context: classify.Context, family: str, verdicts: list) -> dict:
     return {"upstream": upstream, "planned": planned, "human": human, "excluded": excluded,
             "not_declarable": not_declarable, "not_public": not_public,
             "missing_after": human}
+_TEXT_CACHE: dict[str, tuple[float, str]] = {}
+
+
 def read_text(path: str) -> str:
+    """带缓存的读文件：`plan`/`generate`/`check` 会对同一批手写文件反复读（每次 fixpoint 一轮），
+    磁盘读在负载高时能占掉整个耗时的一大半。按 mtime 失效，读到改过的文件仍然拿到新内容。"""
+    try:
+        stamp = os.path.getmtime(path)
+    except OSError:
+        stamp = 0.0
+    cached = _TEXT_CACHE.get(path)
+    if cached is not None and cached[0] == stamp:
+        return cached[1]
     with open(path, encoding="utf-8", newline="") as handle:
-        return handle.read()
+        text = handle.read()
+    _TEXT_CACHE[path] = (stamp, text)
+    return text
 
 
 def write_text(path: str, text: str) -> None:

@@ -164,6 +164,9 @@ OBJECT_METHODS = {
 }
 
 
+SRG_NAME = re.compile(r"^[mf]_\d+_$")
+
+
 def enum_has_abstract_body(model: classfile.ClassModel) -> bool:
     """枚举里带抽象方法（每个常量自带实现体）。这类我们**不生成**：不写半个枚举。"""
     return any(item.is_abstract for item in model.methods if item.name not in ("<clinit>", "<init>"))
@@ -289,6 +292,13 @@ class Context:
         self.generated: set[str] = set()     # 本次会出现在编译面上的类型（含嵌套）
         self.dropped: dict[str, str] = {}
         self._mc_cache: dict[str, classfile.ClassModel | None] = {}
+        self._translate_cache: dict[str, str] = {}
+        self._resolves_cache: dict[tuple[str, str], bool] = {}
+        self._file_cache: dict[str, str] = {}
+        self._blocker_cache: dict[str, str | None] = {}
+        self._required_cache: dict[str, list[tuple[str, str]]] = {}
+        self._super_args_cache: dict[str, list[str] | None] = {}
+        self._super_params_cache: dict[str, list[str]] = {}
         self.platform = upstreams.PlatformIndex()
         self.by_outer: dict[str, list[str]] = collections.defaultdict(list)
         for name in index.models:
@@ -296,16 +306,38 @@ class Context:
 
     # ---------------------------------------------------------------- 类型解析
     def translate(self, internal: str) -> str:
-        return self.mappings.translate(internal)
+        cached = self._translate_cache.get(internal)
+        if cached is None:
+            cached = self.mappings.translate(internal)
+            self._translate_cache[internal] = cached
+        return cached
 
     def model_of(self, internal: str) -> classfile.ClassModel | None:
-        """上游字节优先，其次 JDK（jmod）。两者的差别只在「谁能被生成」，成员面是同一件事。"""
+        """成员面取自：上游索引 → **原版 intermediary jar** → JDK（jmod）。
+
+        这三处的差别只在「谁能被生成」，成员面是同一件事。加原版 jar 这一档是为了 C3：
+        垫片的父类与接口大量是 `net/minecraft/class_…`，读不到就会把「父类只有 1 参构造器」
+        当成「有无参构造器」而写出编不过的 `super()`，`_required_abstract` 也漏掉原版抽象方法。
+        """
         model = self.index.models.get(internal)
         if model is not None:
             return model
+        if internal in self.mc:
+            model = self._mc_model(internal)
+            if model is not None:
+                return model
         return self.platform.model(internal)
 
     def resolves(self, internal: str, referrer: str) -> bool:
+        key = (internal, referrer)
+        cached = self._resolves_cache.get(key)
+        if cached is not None:
+            return cached
+        answer = self._resolves_uncached(internal, referrer)
+        self._resolves_cache[key] = answer
+        return answer
+
+    def _resolves_uncached(self, internal: str, referrer: str) -> bool:
         name = internal
         if name.startswith("["):
             return True
@@ -353,6 +385,14 @@ class Context:
 
     # ---------------------------------------------------------------- 前提
     def super_ctor_param_types(self, model: classfile.ClassModel) -> list[str]:
+        cached = self._super_params_cache.get(model.name)
+        if cached is not None:
+            return cached
+        answer = self._super_ctor_param_types_uncached(model)
+        self._super_params_cache[model.name] = answer
+        return answer
+
+    def _super_ctor_param_types_uncached(self, model: classfile.ClassModel) -> list[str]:
         """我们**要调**的那个父类构造器，它的形参类型（内部名）。空列表 = 调无参 super()。
 
         `super(...)` 是写死在生成物里的：其中任何一个形参类型在编译面上不存在，这个类就编不过
@@ -384,6 +424,14 @@ class Context:
         return out
 
     def super_arguments(self, model: classfile.ClassModel) -> list[str] | None:
+        cached = self._super_args_cache.get(model.name)
+        if cached is not None or model.name in self._super_args_cache:
+            return cached
+        answer = self._super_arguments_uncached(model)
+        self._super_args_cache[model.name] = answer
+        return answer
+
+    def _super_arguments_uncached(self, model: classfile.ClassModel) -> list[str] | None:
         """生成物的构造器要调 `super(...)`：返回按父类某个可见构造器逐个参数给的**默认实参**。
 
         为什么允许给默认实参、而不是一律要求无参构造器：这一句 super 之后紧接着就抛带码拒绝，
@@ -450,7 +498,23 @@ class Context:
         self._mc_cache[internal] = model
         return model
 
+    def _read_file(self, path: str) -> str:
+        cached = self._file_cache.get(path)
+        if cached is None:
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                cached = handle.read()
+            self._file_cache[path] = cached
+        return cached
+
     def handwritten_blocker(self, model: classfile.ClassModel) -> str | None:
+        cached = self._blocker_cache.get(model.name)
+        if cached is not None or model.name in self._blocker_cache:
+            return cached
+        answer = self._handwritten_blocker_uncached(model)
+        self._blocker_cache[model.name] = answer
+        return answer
+
+    def _handwritten_blocker_uncached(self, model: classfile.ClassModel) -> str | None:
         """父类型是我们手写的**接口**或**带 abstract 方法**的类：成员面读不到，不猜它要求什么。"""
         parents = ([model.super_name] if model.super_name else []) + list(model.interfaces)
         for parent in parents:
@@ -463,8 +527,7 @@ class Context:
                 continue
             path = os.path.join(self.repo, "src", "main", "java", self.own[translated] + ".java")
             try:
-                with open(path, encoding="utf-8", errors="replace") as handle:
-                    text = handle.read()
+                text = self._read_file(path)
             except OSError:
                 return translated
             simple = translated.rsplit("/", 1)[-1].rsplit("$", 1)[-1]
@@ -760,6 +823,11 @@ class Context:
                 priority: str) -> tuple[str, str]:
         if anonymous_or_synthetic(model):
             return NOT_DECLARABLE, "not-declarable:anonymous-class"
+        if SRG_NAME.match(member.name):
+            # C2：forge 一族里 `m_288197_` / `f_12345_` 是**原版成员在 SRG 名空间下的名字**。
+            # 照抄它写进我们（intermediary 名空间）的垫片，就是给自己长出一个莫须有的成员；
+            # 真正该补的那条「覆盖声明」由 `_required_abstract()` 从原版字节按 intermediary 名补。
+            return NOT_DECLARABLE, "srg-name"
         if model.is_enum:
             # 枚举常量本身要真初始化状态（常量名 + 顺序 + 构造实参），但我们**能**生成它们：
             # 常量名与顺序从 `ACC_ENUM` 的静态字段取；构造实参不还原，改由我们自己声明一个无参私有构造器
@@ -895,6 +963,14 @@ class Context:
         return False
 
     def _required_abstract(self, model: classfile.ClassModel) -> list[tuple[str, str]]:
+        cached = self._required_cache.get(model.name)
+        if cached is not None:
+            return cached
+        answer = self._required_abstract_uncached(model)
+        self._required_cache[model.name] = answer
+        return answer
+
+    def _required_abstract_uncached(self, model: classfile.ClassModel) -> list[tuple[str, str]]:
         """父类型链上**真需要本类实现**的 abstract 方法（擦除后的名字+描述符）。
 
         判据是「链上有一处 abstract 声明，且链上没有一处具体实现」——只看 abstract 会把
