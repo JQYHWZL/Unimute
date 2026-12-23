@@ -188,7 +188,114 @@ public final class AttributionTable {
                         + "也不在 CapabilityGapCodes）：" + code + "——报表会把它算成未登记码");
             }
         }
+        // 制品声明的目标版本与我们加载的版本不符：三个转换器共用这一枚，拒绝记录带 `SingleModArtifact` 归因，
+        // 文案表登记成 `Owner.MOD_DEFECT`——**只有这张表漏了条目**，于是报表印 `attribution=none`
+        // 而 tally 记模组缺陷（同一码两处相反）。
+        table.put(Refusals.TARGET_VERSION_MISMATCH, Debt.MOD_DEFECT);
+
+        // ── 双向闸门补齐（文案表有 owner、归因表缺条目的 41 枚）────────────────
+        // 值一律取自 `CodeLabels` 的 owner（唯一真源），这里不重新裁定归属；制品展开限额那五条
+        // （`ARTIFACT_*`）不在此列，理由见 `quotaCodes()`。
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.CLIENT_KEYMAPPING_DUPLICATE, Debt.MOD_CONFLICT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.CLIENT_LAYER_DEFINITION_DUPLICATE, Debt.MOD_CONFLICT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.CLIENT_OVERLAY_DUPLICATE, Debt.MOD_CONFLICT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.CLIENT_PARTICLE_PROVIDER_DUPLICATE, Debt.MOD_CONFLICT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.CLIENT_RENDERER_DUPLICATE, Debt.MOD_CONFLICT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.CLIENT_TOOLTIP_FACTORY_DUPLICATE, Debt.MOD_CONFLICT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-028）。
+        table.put(Refusals.COMPAT_MANIFEST_ABSENT, Debt.LOADER_DEFECT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.CONFIG_FILE_CONFLICT, Debt.MOD_CONFLICT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-006）。
+        table.put(Refusals.DECLARE_SCHEMA_UNSUPPORTED, Debt.LOADER_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-004）。
+        table.put(Refusals.ENTRYPOINT_ARGUMENT_SHAPE_MISMATCH, Debt.LOADER_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-004）。
+        table.put(Refusals.ENTRYPOINT_ARGUMENT_SOURCE_MISSING, Debt.LOADER_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-022）。
+        table.put(Refusals.ENTRYPOINT_DESCRIPTOR_MALFORMED, Debt.MOD_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-022）。
+        table.put(Refusals.ENTRYPOINT_INVOCATION_FAILED, Debt.MOD_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-022）。
+        table.put(Refusals.ENTRYPOINT_METHOD_ABSENT, Debt.MOD_DEFECT);
+        // 文案表：Owner.LOADER_DEBT（CLS-004）。
+        table.put(Refusals.ENTRYPOINT_METHOD_REFERENCE_UNSUPPORTED, Debt.OUR_DEBT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-022）。
+        table.put(Refusals.ENTRYPOINT_UNEXPECTED_FAILURE, Debt.LOADER_DEFECT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.FORGE_COMMAND_ALREADY_REGISTERED, Debt.MOD_CONFLICT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-004）。
+        table.put(Refusals.HOOK_MEMBER_NOT_PUBLIC, Debt.LOADER_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-006）。
+        table.put(Refusals.LOADER_OUT_OF_MEMORY, Debt.LOADER_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-028）。
+        table.put(Refusals.MAPPING_PROFILE_ABSENT, Debt.LOADER_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-004）。
+        table.put(Refusals.MAPPING_TABLE_ABSENT, Debt.LOADER_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-004）。
+        table.put(Refusals.MAPPING_TABLE_SHA_MISMATCH, Debt.MOD_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-004）。
+        table.put(Refusals.MAPPING_TABLE_UNPINNED, Debt.MOD_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-004）。
+        table.put(Refusals.MEMBER_NAMESPACE_DECLARATION_ABSENT, Debt.LOADER_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-004）。
+        table.put(Refusals.MEMBER_NAMESPACE_REFERENCE_STALE, Debt.LOADER_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-005）。
+        table.put(Refusals.MIXIN_SLICE_MALFORMED, Debt.MOD_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-004）。
+        table.put(Refusals.MOD_CLASS_BYTES_UNREADABLE, Debt.LOADER_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-022）。
+        table.put(Refusals.MOD_CLASS_INIT_FAILED, Debt.MOD_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-022）。
+        table.put(Refusals.MOD_CLASS_LINK_FAILED, Debt.MOD_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-004）。
+        table.put(Refusals.MOD_CONFIG_LOAD_FAILED, Debt.MOD_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-004）。
+        table.put(Refusals.MOD_CONFIG_PARSE_BROKEN, Debt.MOD_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-001）。
+        table.put(Refusals.NETWORK_BUILDER_INCOMPLETE, Debt.MOD_DEFECT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.NETWORK_CHANNEL_DUPLICATE, Debt.MOD_CONFLICT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.NETWORK_MESSAGE_INDEX_DUPLICATE, Debt.MOD_CONFLICT);
+        // 文案表：Owner.MOD_DEFECT（CLS-001）。
+        table.put(Refusals.NETWORK_MESSAGE_INDEX_INVALID, Debt.MOD_DEFECT);
+        // 文案表：Owner.MOD_CONFLICT（CLS-022）。
+        table.put(Refusals.NETWORK_MESSAGE_TYPE_DUPLICATE, Debt.MOD_CONFLICT);
+        // 文案表：Owner.MOD_DEFECT（CLS-006）。
+        table.put(Refusals.PACKAGE_LOCK_MISMATCH, Debt.MOD_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-022）。
+        table.put(Refusals.REGISTRY_NOT_BOOTSTRAPPED, Debt.LOADER_DEFECT);
+        // 文案表：Owner.MOD_DEFECT（CLS-001）。
+        table.put(Refusals.SPAWN_EGG_TYPE_UNAVAILABLE, Debt.MOD_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-028）。
+        table.put(Refusals.TARGET_VERSION_UNKNOWN_LINE, Debt.LOADER_DEFECT);
+        // 文案表：Owner.LOADER_DEFECT（CLS-028）。
+        table.put(Refusals.VERSION_IDENTITY_ABSENT, Debt.LOADER_DEFECT);
         TABLE = Collections.unmodifiableMap(table);
+    }
+
+    /**
+     * 「制品展开限额」五条：**故意不进归因表**。
+     *
+     * <p>它们是我们的策略上限（压缩比、条目数、嵌套深度…），不是「我们做错了」。不登记时
+     * {@link RefusalTally#bucketOf} 按拒绝 kind 落 {@code LOADER_DEFECT}；登记成 {@code OUR_DEBT}
+     * 会落到 {@code LOADER_SELF_DEFECT}，而那一栏的语义是「功能做了但做错了」。
+     * 双向闸门（`CodeOwnershipAgreementTest`）对它们显式放行，且**不许**把它们改成登记。
+     */
+    public static Set<String> quotaCodes() {
+        return java.util.Set.of(
+                Refusals.ARTIFACT_ENTRY_COUNT_EXCEEDED,
+                Refusals.ARTIFACT_ENTRY_TOO_LARGE,
+                Refusals.ARTIFACT_ARCHIVE_LIMIT_EXCEEDED,
+                Refusals.ARTIFACT_COMPRESSION_RATIO_EXCEEDED,
+                Refusals.ARTIFACT_NESTED_TOO_DEEP);
     }
 
     private AttributionTable() {}
@@ -261,30 +368,18 @@ public final class AttributionTable {
     /**
      * **只凭码**回答「这一条算谁的债」——给报表、模组屏这类手上只有码的读取侧用。
      *
-     * <p>与 {@link #of(String)} 的差别只有覆盖相关的那几条，而那些码**已经把视野的判决写在名字里**：
-     * {@link Refusals#capabilityGap} 在视野不全时会把 {@code …_UNRESOLVED} 换成 {@code …_NOT_PROVEN} 并留
-     * {@code degraded-from=}。所以到达读取侧的码有两档，含义互斥：
+     * <p>与 {@link #of(String)} 的唯一差别：覆盖相关的那两条（{@code COVERAGE_DEPENDENT}）在这里
+     * **恒答 {@link Debt#OUR_DEBT}**。
      *
-     * <ul>
-     *   <li>原码在表里（{@code …_UNRESOLVED} 这一类）：它只可能在视野完整时产出，记模组；</li>
-     *   <li>码本身是降级对家（{@code …_NOT_PROVEN} 这一类）：那次判定视野不全，记我们。</li>
-     * </ul>
-     *
-     * <p>为什么不能用 {@link #of(String)} 顶：它对覆盖相关的那两条恒答 {@code OUR_DEBT}（「没证据就别判模组」），
-     * 于是报表会把一条**有证据**的模组缺陷印成我们的债——两份产物对同一件事给出相反的归属，而读的人无从知道
-     * 该信谁。反过来，这里也**不会**凭空升级：只有「原码」这一档才记模组，降级对家永远记我们。
+     * <p><b>为什么凭码答不了「归模组」</b>（逻辑审计 D-09）：这里曾假设「{@code …_UNRESOLVED} 这一类原码
+     * 只可能在视野完整时产出」，于是凭码答 {@code MOD_DEFECT}。那条假设不成立：{@code MixinPreflight}
+     * 有一支在**视野不全**时也产出原码，并按「我们没做到」记 {@code LoaderInternal}——同一条拒绝，
+     * 报表印 {@code mod_defect}、tally 记我方债，两份产物互相指认对方在撒谎。手上只有码时，
+     * **没有证据就该记我们**；要判模组必须走 {@link #of(String, boolean)} 并把覆盖证据带进来。
      *
      * @return 空表示这个码没有登记归因（记录表/事件码），不猜一档
      */
     public static Optional<Debt> debtOfCode(String code) {
-        return tryOf(code).map(debt -> COVERAGE_DEPENDENT.contains(code) ? coverageAware(code) : debt);
-    }
-
-    /**
-     * 覆盖相关的那几条：判决已经写在码里——「原码」只可能在视野完整时产出（记模组），
-     * 「降级对家」只可能在视野不全时产出（记我们）。两个方向都不会被凭空升级。
-     */
-    private static Debt coverageAware(String code) {
-        return MOD_BLAME_COUNTERPART.containsValue(code) ? Debt.OUR_DEBT : Debt.MOD_DEFECT;
+        return tryOf(code).map(debt -> COVERAGE_DEPENDENT.contains(code) ? Debt.OUR_DEBT : debt);
     }
 }

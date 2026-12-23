@@ -74,25 +74,23 @@ final class AccessTransformers {
     static final String SOURCE_MISSING =
             dev.unimute.failure.CapabilityGapCodes.Code.ACCESS_TRANSFORMER_SOURCE_MISSING.code();
 
-    /** 配置文件在制品里的位置（JiJ 嵌套 jar 各自同名的一份也算）。 */
-    private static final String CONFIG = "META-INF/accesstransformer.cfg";
-
-    /** 随加载器发布的 AT 清单（{@code src/main/resources/} 下的资源）：一行一个文件名，{@code #} 开头是注释。 */
-    private static final String BUNDLED_INDEX = "dev/unimute/host/at/index.txt";
-
-    /** 那份清单里的文件名相对这个目录。 */
-    private static final String BUNDLED_DIR = "dev/unimute/host/at/";
-
-    private static final String NESTED_PREFIX = "META-INF/jarjar/";
-
-    private static final String JAR_SUFFIX = ".jar";
+    // 输入布局只有一处：dev.unimute.inject.at.AccessTransformerLayout（与注入引擎共用）。
+    private static final String CONFIG = dev.unimute.inject.at.AccessTransformerLayout.CONFIG;
+    private static final String BUNDLED_INDEX = dev.unimute.inject.at.AccessTransformerLayout.BUNDLED_INDEX;
+    private static final String BUNDLED_DIR = dev.unimute.inject.at.AccessTransformerLayout.BUNDLED_DIR;
+    private static final String NESTED_PREFIX = dev.unimute.inject.at.AccessTransformerLayout.NESTED_PREFIX;
+    private static final String JAR_SUFFIX = dev.unimute.inject.at.AccessTransformerLayout.JAR_SUFFIX;
 
     /**
      * 已翻译到 intermediary 的一条规则：成员名也是 intermediary（整类规则时 {@code member} 为空）。
      *
      * <p><b>包内可见</b>是为了让用例能直接喂规则表：这张表在装配期由 {@link #parse} 产出，而要钉住
-     * 「收窄型规则命中同名重载」那一行，必须能让 {@link #apply} 拿到同样形状的规则（成员名已是 intermediary、
-     * {@code descriptor} 为空——这正是我们现在的形态）。
+     * 「收窄型规则命中同名重载」那一行，必须能让 {@link #apply} 拿到同样形状的规则
+     * （成员名已是 intermediary、描述符为 intermediary 拼写）。
+     *
+     * <p>{@code descriptor} 为空只有一个合法来源：AT 原文那一行本来就没写（字段规则、上游老写法），
+     * 或者描述符里的类型投影不到（见 {@link #projectDescriptor}）。**它不是「我们没做精确化」的同义词**——
+     * 原文写了描述符就必须在这里看得到，否则同名重载会被一起改（P16 的 {@code ItemOverrides <init>}）。
      *
      * @param access 归一后的可见性：{@code public}/{@code protected}/{@code private}/{@code default}
      * @param finalMode {@code -} 去 final、{@code +} 加 final、空串表示不动 final
@@ -475,20 +473,20 @@ final class AccessTransformers {
     }
 
     /**
-     * 成员名翻译成 intermediary；翻不出来记一条缺口并返回 null（这条规则不应用，但必须留痕）。
+     * 成员名与描述符一起翻译成 intermediary；名字翻不出来记一条缺口并返回 null（这条规则不应用，但必须留痕）。
      *
-     * <p><b>只按名字翻，不按描述符</b>：AT 文件里的描述符是官方拼写、字节里是 intermediary 拼写，
-     * 而 SRG 名全工程唯一——名字已经定得下这个成员，描述符这一跳只会多一个归一化点。
-     * 原文（含描述符）仍写进 {@link Rule#raw()}，出问题时要贴的就是它。
+     * <p><b>名字与描述符都要</b>。名字那一跳的理由是 AT 文件写的是 SRG 名、字节里是 intermediary 名；
+     * 描述符那一跳的理由是它**本来就是用来分辨同名成员的**：{@code ItemOverrides} 有两个构造器，
+     * 上游那条 {@code protected … ItemOverrides <init>()V} 只要无参那个，而 {@code <init>} 这个名字
+     * 在字节里出现两次——只按名字匹配就会把另一个构造器一起收窄。真机日志里那条
+     * {@code access-transformers narrowing-imprecise} 就是这件事的直接后果。
      *
-     * <p><b>边界（别以为我们做了精确匹配）</b>：{@link Rule#descriptor()} 现在是空的，所以同一个类里
-     * **同名重载会被一起放宽**。对 {@code public} 无害（两条都该公开），对 {@code default} 会把本不该收窄的
-     * 那条也收窄。收窄形态在上游 AT 里极少（见 {@link #widen} 的写法），暂不为此加描述符精确化那一跳；
-     * 真要精确化，就在 here 填上 {@code Rule#descriptor()} 并让 {@link #widenMember} 的比对生效。
+     * <p><b>描述符投影不到时退回按名字匹配</b>（并且只在我们自己的资产里才可能发生）：投影不完整时
+     * 把规则丢掉，会让一条本来能落地的放宽失效，那比「按名字命中多个」更贵。退回之后是不是精确，
+     * 由 {@link WideningPlan} 当场数出来——没写描述符的规则命中两个以上同名成员时，
+     * {@link #apply} 会把这件事记成一条歧义缺口，而不是替人挑一个。
      *
-     * <p><b>这条边界不再只写在注释里。</b>收窄型规则命中同名重载时，{@link #apply} 当场打一行
-     * {@code access-transformers narrowing-imprecise …}（见 {@link #reportNarrowingImprecise}）：
-     * 哪条规则、改成了什么可见性、命中了哪几个重载。行在、数在，读日志的人不用再看源码才知道我们做了粗匹配。
+     * <p>原文（含描述符）仍写进 {@link Rule#raw()}，出问题时要贴的就是它。
      */
     private static java.util.Optional<Rule> ruleOf(String member, String access, String raw,
             ModByteProjection.SrgBridge bridge, int[] skipped) {
@@ -502,10 +500,13 @@ final class AccessTransformers {
         }
         int paren = member.indexOf('(');
         String name = paren < 0 ? member : member.substring(0, paren);
+        // 字段段没有描述符（AT 语法里字段就是裸名字，解析器也只把带 '(' 的成员段当方法），
+        // 所以这里为空串是**形态**，不是我们丢了信息。
+        String descriptor = paren < 0 ? "" : projectDescriptor(member.substring(paren), name, bridge);
         if (name.equals("<init>")) {
             // 构造器在字节码里就叫 <init>，映射表不重命名它。真机 Forge 的 468 条里有 136 条是这个形态，
             // 若拿它去查 SRG 表会全部落空、产出 136 条假缺口——那比不应用更贵（记录表从此不可读）。
-            return java.util.Optional.of(new Rule(name, "", true, head.access(), head.finalMode(), raw));
+            return java.util.Optional.of(new Rule(name, descriptor, true, head.access(), head.finalMode(), raw));
         }
         boolean method = paren >= 0 || name.startsWith("m_");
         String translated = method ? bridge.methodName(name) : bridge.fieldName(name);
@@ -515,7 +516,53 @@ final class AccessTransformers {
                     + " " + name + "）", HostBridge.ATTRIBUTION_OURS);
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of(new Rule(translated, "", method, head.access(), head.finalMode(), raw));
+        return java.util.Optional.of(new Rule(translated, descriptor, method, head.access(), head.finalMode(), raw));
+    }
+
+    /**
+     * 描述符里的官方类名 → intermediary（{@code (Lnet/minecraft/…;)V} 里的 {@code L…;} 逐段投影）。
+     *
+     * <p><b>表里没有的类型沿用原名，不丢整条描述符。</b>映射表只收「需要重命名」的原版类，
+     * {@code java/lang/String}、{@code java/util/List}、DFU 的 {@code Codec} 这些本来就走同一个名字；
+     * 一见它们就整条放弃，会把本来完全能精确比对的规则降级成按名字匹配（实测：{@code forge-47.4.28.cfg}
+     * 的 251 条方法规则里 42 条带 JDK 或库类型，一降级就全变成同名重载一起改）。
+     * 这与 {@code preflight/host/AccessTransformerResolver#projectDescriptor} 同一口径——两处对同一份 cfg
+     * 必须给出同一种精度，否则编译面与运行期的放宽面会各走各的。
+     *
+     * <p><b>但原版类型（{@code net/minecraft/}）投影不到就是真缺口</b>：那是我们自己的表缺行，
+     * 记一条缺口（描述符仍按原名带上，本轮能不能命中由 {@link #apply} 的漂移判据说清）。
+     * 真投影不到时描述符匹配不上，会走「按名字 + 记缺口」那条路——两种结局都留痕，没有静默。
+     */
+    private static String projectDescriptor(String descriptor, String member,
+            ModByteProjection.SrgBridge bridge) {
+        if (descriptor.isEmpty()) {
+            return "";
+        }
+        StringBuilder projected = new StringBuilder(descriptor.length());
+        int index = 0;
+        while (index < descriptor.length()) {
+            char head = descriptor.charAt(index);
+            if (head != 'L') {
+                projected.append(head);
+                index++;
+                continue;
+            }
+            int semi = descriptor.indexOf(';', index + 1);
+            if (semi < 0) {
+                HostBridge.recordGap(UNRESOLVED, member, "AT 描述符没有收尾分号：" + descriptor
+                        + "（成员 " + member + "）", HostBridge.ATTRIBUTION_OURS);
+                return descriptor;
+            }
+            String type = descriptor.substring(index + 1, semi);
+            java.util.Optional<String> intermediary = bridge.intermediaryClassOf(type);
+            if (intermediary.isEmpty() && type.startsWith("net/minecraft/")) {
+                HostBridge.recordGap(UNRESOLVED, member, "AT 描述符里的原版类型投影不到（沿用原名）：" + type
+                        + "（成员 " + member + "）", HostBridge.ATTRIBUTION_OURS);
+            }
+            projected.append('L').append(intermediary.orElse(type)).append(';');
+            index = semi + 1;
+        }
+        return projected.toString();
     }
 
     /**
@@ -766,16 +813,64 @@ final class AccessTransformers {
                 reportNarrowingImprecise(internalName, Map.of(resolved, List.copyOf(hit)));
             }
         }
+
+        /**
+         * 一条没写描述符的规则命中了多个同名成员：**不替人挑一个**，记成缺口。
+         *
+         * <p>与 {@code narrowing-imprecise} 分工不同：那一行说的是「我们把几个重载一起改窄了」（收窄才有害），
+         * 这一条说的是「这条规则本身判不出指的是谁」——放宽型规则也会走到这里（把两个重载一起公开，
+         * 访问面比上游写的那一条大）。缺口行让人在启动摘要里就看得到「我们欠这一行一个描述符」，
+         * 而不是等某个重载在运行期撞上不该有的可见性。
+         */
+        @Override
+        public void ambiguous(WideningRule rule, List<String> members) {
+            // 与 matched 同一个取法：序号来自同一张表，取不到就是这张表自己坏了（那时 NPE 比静默更有用）。
+            Rule resolved = ruleById.get(rule.id());
+            HostBridge.recordGap(UNRESOLVED, internalName + "#" + resolved.member(),
+                    "AT 规则没有描述符，却在这份字节里命中 " + members.size() + " 个同名成员：" + resolved.raw()
+                            + "（命中 " + String.join(",", members) + "；按名字一起处理了，没有替人挑一个。"
+                            + "把描述符补进 AT 原文即可精确）", HostBridge.ATTRIBUTION_OURS);
+            if (!"public".equals(resolved.access())) {
+                // 收窄那一档已经有 narrowing-imprecise 一行，这里不再重复；放宽那一档此前完全看不见。
+                return;
+            }
+            HostJournal.out().println("access-transformers ambiguous class=" + internalName
+                    + " rule=" + resolved.raw() + " matched=" + members.size()
+                    + " members=" + String.join(",", members)
+                    + "（这条规则只写了名字：命中的同名成员都被放宽了，访问面可能比上游写的那一条大）");
+        }
+
+        /**
+         * 规则的描述符与字节对不上、已退回按名字匹配：记一条缺口 + 一行证据。
+         *
+         * <p>这一档的现实来源是**我们自己的数据抄自哪一版上游**：随加载器发布的
+         * {@code upstream-only-47.4.28.cfg} 里就有一批描述符与 1.20.1 的字节不同（见
+         * {@code tools/at-descriptors} 的核对报告）。不退回按名字，那批放宽会静默消失；不记账，
+         * 我们下一次还会以为是模组的问题。
+         */
+        @Override
+        public void descriptorDrifted(WideningRule rule, List<String> members) {
+            Rule resolved = ruleById.get(rule.id());
+            String detail = "AT 规则的描述符与字节对不上，已退回按名字匹配：" + resolved.raw() + "（描述符 "
+                    + resolved.descriptor() + "，按名字命中 " + String.join(",", members)
+                    + "；描述符抄自某一版上游，这一版的成员签名与它不同）";
+            HostBridge.recordGap(UNRESOLVED, internalName + "#" + resolved.member(), detail,
+                    HostBridge.ATTRIBUTION_OURS);
+            HostJournal.out().println("access-transformers descriptor-drift class=" + internalName
+                    + " rule=" + resolved.raw() + " descriptor=" + resolved.descriptor()
+                    + " matched=" + String.join(",", members) + "（已退回按名字匹配，数据要重出）");
+        }
     }
 
     /**
      * 收窄型规则命中同名重载时的证据行。
      *
-     * <p><b>为什么这一行非有不可。</b>我们的 {@link Rule#descriptor()} 现在是空的，所以规则**只按名字**匹配：
-     * 同一个类里两个同名重载会被一起改可见性。对 {@code public}（放宽）无所谓——两条本来就都该公开；
-     * 对 {@code private}/{@code protected}/{@code default}（收窄）就是缺陷：那条不该动的成员被我们改窄了，
-     * 模组在运行期撞 {@code IllegalAccessError}，而报错指向的是模组。此前这件事只写在 javadoc 里，
-     * 日志、记录表、启动摘要一个字都没有——「不确定时默认拒绝」的分支里，我们实际上选择了静默。
+     * <p><b>为什么这一行非有不可。</b>{@link Rule#descriptor()} 为空时规则**只按名字**匹配
+     * （原文本来就没写，或者描述符投影不到）：同一个类里两个同名重载会被一起改可见性。对 {@code public}
+     * （放宽）无所谓——两条本来就都该公开；对 {@code private}/{@code protected}/{@code default}（收窄）就是缺陷：
+     * 那条不该动的成员被我们改窄了，模组在运行期撞 {@code IllegalAccessError}，而报错指向的是模组。
+     * 此前这件事只写在 javadoc 里，日志、记录表、启动摘要一个字都没有——「不确定时默认拒绝」的分支里，
+     * 我们实际上选择了静默。
      *
      * <p><b>谁在什么时候读它。</b>与 {@code access-transformers applied …} 同一处、同一批读者：AT 应用期的
      * 自证行，进启动日志，由执行器 harness 与看日志的人读。不新开通道，也不进制品声明那一栏——

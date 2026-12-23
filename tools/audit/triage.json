@@ -1,181 +1,938 @@
 {
-  "version": 1,
-  "note": [
-    "分诊账：HIGH 桶里每条的去向。键与基线同一把（S<形态>|<类别>|<文件>|<成员>，不含行号）。",
-    "口径：分母是**打豁免之前**的全部 HIGH；没登记的命中一律算「未定」，不许当已处理。",
-    "disposition 取值见扫描器的 TRIAGE_DISPOSITIONS。真缺陷 = needs-wiring + duplicate-delete + test-quality。",
-    "本批来源：2026-12-20 整合树 e39b6aa1a 上相对 hidden-audit-baseline-v9 的 24 条新增 HIGH（20 test-only）。",
-    "其中 10 条已由判据修正不再计入 HIGH（3 条判据假阳、7 条消费方式看不见）——它们仍留在本账里，",
-    "键是修正前的旧键，报告会以「已登记、但已不在 HIGH 桶里」列出，一条不少。"
-  ],
-  "entries": [
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/convert/adapter/AdapterRegistry.java|AdapterRegistry#absenceNotes",
-      "disposition": "needs-wiring",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/convert/adapter/AdapterRegistry.java:292",
-      "action": "启动摘要缺一行：装配结束时调 registry.absenceNotes()，把「这一版不带哪种格式」放进启动摘要「本次加载我们放弃了什么」一节（类 javadoc 已写明这是它的用途，测试也断言了这条；产品侧没有调用点）。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#admissibleCodes",
-      "disposition": "duplicate-delete",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:238",
-      "action": "与同文件 public 常量 ADMISSIBLE_CODES 同一份事实的第二份实现；产品只走 admitsAsGap/ADMISSIBLE_CODES。删方法，BoldWritingMatrixTest:226 改用 BoldShapes.ADMISSIBLE_CODES。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#familyCount",
-      "disposition": "duplicate-delete",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:228",
-      "action": "Family.values().length 的等价读出口，产品无消费者（只有 BoldWritingMatrixTest:223 用它当分母断言 9）。删方法或让测试直接用枚举长度。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#refusalCount",
-      "disposition": "duplicate-delete",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:233",
-      "action": "Refusal.values().length 的等价读出口，同上（BoldWritingMatrixTest:225）。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#SELECTOR_NON_OBFUSCATED",
-      "disposition": "needs-wiring",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:144",
-      "action": "反矩阵规格表的一行，只有 BoldWritingMatrixTest 驱动；产品的 on/off 走的是 BoldShapes.of(code)。二选一：①把「本轮命中了哪个族」按 Family 打进启动摘要/报表（记 Family 的 expectation 一眼可见）；②这张规格表整体移进 src/test。不许留在 src/main 只给测试读。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#UNIQUE_WITH_SHADOW",
-      "disposition": "needs-wiring",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:158",
-      "action": "同 Family#SELECTOR_NON_OBFUSCATED：族规格表只被测试读，按族接线或移进 src/test。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#DYNAMIC_MEMBER",
-      "disposition": "needs-wiring",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:160",
-      "action": "同 Family#SELECTOR_NON_OBFUSCATED：族规格表只被测试读，按族接线或移进 src/test。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Refusal#SAME_ID_ACROSS_ARTIFACTS",
-      "disposition": "needs-wiring",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/BoldShapes.java:200",
-      "action": "四条「真冲突」拒绝行之一，只有 BoldWritingMatrixTest:135 按码比对。要么把拒绝行接进报表（冲突类判决按 Refusal 分组），要么随规格表移进 src/test。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamGate.java|UpstreamGate#evidenceKindOf",
-      "disposition": "needs-wiring",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/UpstreamGate.java:80",
-      "action": "主导者 2026-12-20 已裁定「两种证据形态分开计数」，判据也写好了，但产品从不调它（LoaderPipeline:2374 只在 javadoc 里提到）。接口：判决汇总时对每条 MOD_DEFECT 调 evidenceKindOf(refusal).label()，把 upstream-oracle / identity-table 两档分开打印并进报表。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamOracle.java|UpstreamOracle#provenanceComplete",
-      "disposition": "duplicate-delete",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/UpstreamOracle.java:101",
-      "action": "同一判据两份实现：UpstreamGate#publish 用的是 missingProvenance().isEmpty()，而 UpstreamLedger:111 的 javadoc 要求「调用方要自己再判 provenanceComplete()」——那个调用方不存在。删掉本方法并把 javadoc 指向真正在用的那一条（或让 gate 调它、删另一份）。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/inject/CrossModPatch.java|Report#refusedClaims",
-      "disposition": "needs-wiring",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/inject/CrossModPatch.java:328",
-      "action": "R3 冲突时引擎只印冲突数与第一条见证（InjectionEngine#crossModRefusal），「哪些声称一条都没落地」只在测试里查得到。接口：crossModRefusal(...) 用 refusedClaims() 逐条写 ledger 的 REFUSED 行（零 APPLIED 的前提要可核）。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/preflight/selector/NamedSelectorAttribution.java|Result#countsAsGap",
-      "disposition": "duplicate-delete",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/preflight/selector/NamedSelectorAttribution.java:101",
-      "action": "与 kind() == Kind.GAP 同一判据的第二份实现，产品（JarInjectionTargetRegistry:2178 起）用的是 kind() 直判。删方法；若保留，则产品必须改调它（两处实现只会漂移）。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/preflight/selector/YarnMemberTable.java|YarnMemberTable#exportRows",
-      "disposition": "needs-wiring",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/preflight/selector/YarnMemberTable.java:377",
-      "action": "javadoc 写的是「没有这一格，别人复算哪几条靠 yarn 表翻案就只能重写一遍解析」，但没有任何 readout 调它（只在 NamedSelectorAttributionTest:57 用）。接口：L3 的 readout 产物里落一份 yarn-rows.tsv（走 ci 的 l3-readouts 上传）；不接就删。"
-    },
-    {
-      "key": "S1|write-only-field|src/main/java/org/apache/tools/ant/taskdefs/Copy.java|Copy#verbosity",
-      "disposition": "exemption",
-      "owner": "主",
-      "place": "src/main/java/org/apache/tools/ant/taskdefs/Copy.java:90",
-      "action": "已登记人工豁免（类别 shim-upstream-reader）：读者是上游 execute()，我们按边界不实现 execute()。理由与证据见 tools/audit/exemptions.json。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/host/patch/CapabilityMemberState.java|CapabilityMemberState#forEntity",
-      "disposition": "exemption",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java:62",
-      "action": "消费方式看不见：ProgrammaticDonors#capabilityMember 用 INVOKESTATIC 生成调用，方法名以字符串给出（ProgrammaticDonors.java:246 的 \"forEntity\"，与 :162 的 CAPABILITY_STATE 内部名同文件）。扫描器已按 string-consumed 自动识别（LOW），不在 HIGH 桶。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/host/patch/CapabilityMemberState.java|CapabilityMemberState#forBlockEntity",
-      "disposition": "exemption",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java:57",
-      "action": "同上：ProgrammaticDonors.java:249 的 \"forBlockEntity\" 经生成字节码消费，扫描器按 string-consumed 识别。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/host/patch/CapabilityMemberState.java|CapabilityMemberState#forItemStack",
-      "disposition": "exemption",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java:67",
-      "action": "同上：ProgrammaticDonors.java:252 的 \"forItemStack\" 经生成字节码消费，扫描器按 string-consumed 识别。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/ExplosionStartHook.java|ExplosionStartHook#ExplosionStartHook",
-      "disposition": "exemption",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/host/builtin/ExplosionStartHook.java:76",
-      "action": "消费方式看不见：类全限定名以字符串出现在 InjectionWiring.java:239 的钩子表，实例由注入管线按名装载（构造器 javadoc：「注入处理器由引擎实例化」）。扫描器按 string-consumed 识别。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/PlayerRespawnHook.java|PlayerRespawnHook#PlayerRespawnHook",
-      "disposition": "exemption",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/host/builtin/PlayerRespawnHook.java:89",
-      "action": "同上：InjectionWiring.java:238 的钩子表按名装载，构造器由引擎实例化；扫描器按 string-consumed 识别。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamOracle.java|Outcome#FAILS",
-      "disposition": "exemption",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/failure/UpstreamOracle.java:47",
-      "action": "消费方式看不见：UpstreamLedger#parse:93 用 UpstreamOracle.Outcome.valueOf(text) 按名解析 json 的 outcome，源码里不出现常量名。扫描器已按 enum-by-name 自动识别（LOW）。"
-    },
-    {
-      "key": "S1|test-only|src/main/java/dev/unimute/inject/InjectionEngine.java|MixinSource#withOrdering",
-      "disposition": "duplicate-delete",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/inject/InjectionEngine.java:343",
-      "action": "无人调用：装配层直接用五参规范构造器（InjectionWiring.java:463/:535）。原先的 [test-only] 是误判——测试里那个 withOrdering 是同名 boolean 形参（InjectionCriteriaSelfCheck:321），扫描器已改为按弱引用降级（LOW）。删掉这个便捷口。"
-    },
-    {
-      "key": "S4|no-assertion|src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java|WrittenCallFamilyAtDefineTest#theSameSelfCallWithInterfaceMethodrefPasses",
-      "disposition": "judgment-fix",
-      "owner": "审查员",
-      "place": "src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java:44",
-      "action": "判据假阳：断言在 WrittenBytecodeVerification.requireValid（自己抛异常）。扫描器已把 require*/ensure*/verify* 辅助调用当断言（skip 表 198 条），不再报。"
-    },
-    {
-      "key": "S4|no-assertion|src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java|HostIndexMemberCoverageTest#anExtraMemberIsAnAdditionNotAFailure",
-      "disposition": "judgment-fix",
-      "owner": "审查员",
-      "place": "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java:128",
-      "action": "判据假阳：断言是 HostIndexJarBuilder.verifyCoverage「必须不抛」（同文件上一条用例正用 assertThrows 证明它会抛）。判据修正后不再报。"
-    },
-    {
-      "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/host/ModProjectionTables.java|dev.unimute.preflight.host.ModProjectionTables#companion",
-      "disposition": "judgment-fix",
-      "owner": "主",
-      "place": "src/main/java/dev/unimute/preflight/host/ModProjectionTables.java:143",
-      "action": "判据假阳：跳过点前一行是带码的 notes.add(\"code=PROJECTION_SET_AMBIGUOUS …\")（:140-142），会由调用方打进启动行——那是项目口径要求的留痕。扫描器已把 notes.add/notes.addAll 认作留痕。"
-    }
-  ]
+ "version": 1,
+ "note": [
+  "分诊账：HIGH 桶里每条的去向。键与基线同一把（S<形态>|<类别>|<文件>|<成员>，不含行号）。",
+  "口径：分母是**打豁免之前**的全部 HIGH；没登记的命中一律算「未定」，不许当已处理。",
+  "disposition 取值见扫描器的 TRIAGE_DISPOSITIONS。真缺陷 = needs-wiring + duplicate-delete + test-quality。",
+  "本批来源：2026-12-20 整合树 e39b6aa1a 上相对 hidden-audit-baseline-v9 的 24 条新增 HIGH（20 test-only）。",
+  "其中 10 条已由判据修正不再计入 HIGH（3 条判据假阳、7 条消费方式看不见）——它们仍留在本账里，",
+  "键是修正前的旧键，报告会以「已登记、但已不在 HIGH 桶里」列出，一条不少。",
+  "2026-12-22 包P3+P4：按「109 未裁定 + 36 回归」逐条分类（122 个不同键），证据见 docs/audit-triage-2026-12-22.md。本批新增 108 条。"
+ ],
+ "entries": [
+  {
+   "key": "S1|class-test-only|src/main/java/dev/unimute/convert/classification/ClassificationExport.java|ClassificationExport",
+   "disposition": "needs-wiring",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/convert/classification/ClassificationExport.java:25",
+   "action": "src/main 里只有 ClassificationCache.java:32 的 {@link}，不是调用；真实调用只在 ClassificationSourcesTest"
+  },
+  {
+   "key": "S1|class-test-only|src/main/java/dev/unimute/convert/nativepackage/NativePackage.java|NativePackage",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/convert/nativepackage/NativePackage.java:51",
+   "action": "src/main 里只有 Refusals.java:950-954 的 javadoc 提到它（产出点注释），没有调用；真实读取只在 NativePackageTest/TruncatedDescriptorRefusalTest：原生包自证链没上产品路径"
+  },
+  {
+   "key": "S1|class-test-only|src/main/java/dev/unimute/decision/DecisionRecordValidator.java|DecisionRecordValidator",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/decision/DecisionRecordValidator.java:41",
+   "action": "ContractFreezer.java:54 是冻结清单里的路径字符串，不是调用；validateIn/validateDirectory 本身 0 调用（与成员级一致）"
+  },
+  {
+   "key": "S1|class-test-only|src/main/java/dev/unimute/decision/EffectiveRecords.java|EffectiveRecords",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/decision/EffectiveRecords.java:24",
+   "action": "ContractFreezer.java:38/52 是 javadoc 与清单路径字符串，不是调用；读取侧（有效值叠加）只在测试里跑"
+  },
+  {
+   "key": "S1|class-test-only|src/main/java/dev/unimute/host/IntermediaryClassRewriter.java|IntermediaryClassRewriter",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/host/IntermediaryClassRewriter.java:18",
+   "action": "src/main 0 引用（连构造器都只有测试调）：类改写这条能力没上产品路径"
+  },
+  {
+   "key": "S1|class-test-only|src/main/java/dev/unimute/inject/InjectionSurfaceWriter.java|InjectionSurfaceWriter",
+   "disposition": "needs-wiring",
+   "owner": "L4",
+   "place": "src/main/java/dev/unimute/inject/InjectionSurfaceWriter.java:32",
+   "action": "0 引用：注入面写出只在测试里跑，产品不产这份文件"
+  },
+  {
+   "key": "S1|class-test-only|src/main/java/dev/unimute/preflight/host/HostClassBridge.java|HostClassBridge",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/HostClassBridge.java:46",
+   "action": "src/main 里只有 HostClassUnloadable.java:56 的 {@link}，不是调用；真实调用只在 HostClassBridgeTest"
+  },
+  {
+   "key": "S1|class-test-only|src/main/java/dev/unimute/schema/UmIrSchemas.java|UmIrSchemas",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/schema/UmIrSchemas.java:26",
+   "action": "0 引用：schema 校验只在测试跑；build.gradle 的 JavaExec 任务里也没有它（要么接进产品，要么登记为测试专用）"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/adapt/event/EventKind.java|EventKind#PLAYER_LEAVE",
+   "disposition": "wired",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/adapt/event/EventKind.java:35",
+   "action": "生产点在 HostRunner.java:125（FORGE_EVENT_KINDS 把 PlayerLoggedOutEvent 映到它）；审计的 registered-only 只查事件注册表的产出点"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/adapt/event/EventRule.java|EventRule#CALLBACK_METHOD",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/adapt/event/EventRule.java:15",
+   "action": "EV004「认到方法就报」没有产出点：全仓只在 javadoc 里出现，实际报的是 EV003 CALLBACK（FabricEventScanner:181、HostRunner:1392）"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/adapt/registry/RegistryKind.java|RegistryKind#CREATIVE_MODE_TAB",
+   "disposition": "wired",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/adapt/registry/RegistryKind.java:51",
+   "action": "白名单表项：RegistryBinder.java:110/141 与 RegistryCall.java:23 经 RegistryKind.byKey() 查表消费，不是按名引用"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/adapt/registry/RegistryRule.java|RegistryRule#REGISTRY_KEY",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/adapt/registry/RegistryRule.java:9",
+   "action": "RC001 没有产出点：UnmappedRegistryCall 的三个构造点（HostRunner:1612/1620/1696）只用 KIND/CALL_SHAPE/SOURCE_UNPARSABLE"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/adapt/registry/RegistryRule.java|RegistryRule#VALUE",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/adapt/registry/RegistryRule.java:13",
+   "action": "RC003 没有产出点：UnmappedRegistryCall 只在 HostRunner:1612/1620/1696 构造，用的是 KIND/CALL_SHAPE/SOURCE_UNPARSABLE；白名单外的注册值类不会带码拒绝"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/host/RegistrySiteScanner.java|Kind#FORGE_DEFERRED_CREATE",
+   "disposition": "wired",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/RegistrySiteScanner.java:46",
+   "action": "RegistrySiteScanner 的规则表在 :166-193 用 Kind.X 构造 Rule，executable()/gapReason() 由 HostRunner:1612 消费"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/host/RegistrySiteScanner.java|Kind#FORGE_DEFERRED_TO_BUS",
+   "disposition": "wired",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/RegistrySiteScanner.java:48",
+   "action": "RegistrySiteScanner 的规则表在 :166-193 用 Kind.X 构造 Rule，executable()/gapReason() 由 HostRunner:1612 消费"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/host/RegistrySiteScanner.java|Kind#FORGE_REGISTER_EVENT_CONSUMER",
+   "disposition": "wired",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/RegistrySiteScanner.java:52",
+   "action": "RegistrySiteScanner 的规则表在 :166-193 用 Kind.X 构造 Rule，executable()/gapReason() 由 HostRunner:1612 消费"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/host/RegistrySiteScanner.java|Kind#FORGE_REGISTER_EVENT_SUPPLIER",
+   "disposition": "wired",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/RegistrySiteScanner.java:54",
+   "action": "RegistrySiteScanner 的规则表在 :166-193 用 Kind.X 构造 Rule，executable()/gapReason() 由 HostRunner:1612 消费"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/host/RegistrySiteScanner.java|Kind#FORGE_REGISTER_HELPER",
+   "disposition": "wired",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/RegistrySiteScanner.java:56",
+   "action": "RegistrySiteScanner 的规则表在 :166-193 用 Kind.X 构造 Rule，executable()/gapReason() 由 HostRunner:1612 消费"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/host/RegistrySiteScanner.java|Kind#FORGE_REGISTRY_REGISTER",
+   "disposition": "wired",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/RegistrySiteScanner.java:64",
+   "action": "RegistrySiteScanner 的规则表在 :166-193 用 Kind.X 构造 Rule，executable()/gapReason() 由 HostRunner:1612 消费"
+  },
+  {
+   "key": "S1|registered-only|src/main/java/dev/unimute/inject/LocalsCapture.java|LocalsCapture#PRINT",
+   "disposition": "wired",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/inject/LocalsCapture.java:31",
+   "action": "InjectTransform 按 prints() 分支产出 INJECT_LOCALS_PRINT_ONLY（:684 注释、:717 拒绝点）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/adapt/identity/ForgeLineIdentity.java|ForgeLineIdentity#observationLine",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/adapt/identity/ForgeLineIdentity.java:236",
+   "action": "制品级观测行（两个可复算的数 + 逐件名）没有任何打印点"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/adapt/registry/RegistryRule.java|RegistryRule#IDENTIFIER",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/adapt/registry/RegistryRule.java:11",
+   "action": "RC002 没有产出点：identifier 不是可静态求值的字面量时不会带码拒绝"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/contract/ContractFreezer.java|ContractFreezer#chainGitProblems",
+   "disposition": "duplicate-delete",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/contract/ContractFreezer.java:428",
+   "action": "链校验的第三份实现：冻结流程不调它，只有测试调；链的事实判据在 ContractIntegrityTest"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/contract/ContractFreezer.java|ContractFreezer#chainProblems",
+   "disposition": "duplicate-delete",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/contract/ContractFreezer.java:791",
+   "action": "链完整性的事实判据已在 ContractIntegrityTest/ChainRewriteBoundaryTest，冻结流程里这份 0 调用"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/contract/ContractFreezer.java|ContractFreezer#readTestMethods",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/contract/ContractFreezer.java:849",
+   "action": "冻结时不读测试方法名 → 清单里的 testMethods 段没有产出点，「文件变了」细化不到方法"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/contract/TestFreezeSurface.java|TestFreezeSurface#declaresTestMethod",
+   "disposition": "duplicate-delete",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/contract/TestFreezeSurface.java:166",
+   "action": "与 tools/gen-test-ratchet.py 同一判据的第二份实现（javadoc 自认「改这里必须同步改那里」）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/convert/GapLedger.java|GapLedger#reportDetails",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/convert/GapLedger.java:360",
+   "action": "缺口→LoadReport.Detail 的桥没人调：gaps 不进报表明细（与「缺口不算通过」直接冲突）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/convert/RefMap.java|RefMap#hasClassRenames",
+   "disposition": "needs-wiring",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/convert/RefMap.java:461",
+   "action": "报表要区分「refmap 只有成员映射」与「带类映射」，这个问答没人读"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/convert/SrgMapping.java|SrgMapping#resetForTest",
+   "disposition": "exemption",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/convert/SrgMapping.java:119",
+   "action": "测试辅助（名字即用途），不是产品路径"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/convert/adapter/AdapterRegistry.java|AdapterRegistry#absenceNotes",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/convert/adapter/AdapterRegistry.java:292",
+   "action": "已裁定 needs-wiring：启动摘要缺这一行"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/convert/classification/ClassificationCache.java|ClassificationCache#grantUpload",
+   "disposition": "needs-wiring",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/convert/classification/ClassificationCache.java:176",
+   "action": "denyUpload 有调用点、grantUpload 没有：同意上传这条路不存在"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/convert/classification/Pcl2Setup.java|Pcl2Setup#gameFolder",
+   "disposition": "needs-wiring",
+   "owner": "L6",
+   "place": "src/main/java/dev/unimute/convert/classification/Pcl2Setup.java:93",
+   "action": "PCL2 的 LaunchFolderSelect 目录解析没接到启动参数（解析了没人用）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/convert/member/MemberAnnotations.java|MemberAnnotation#onMethod",
+   "disposition": "duplicate-delete",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/convert/member/MemberAnnotations.java:109",
+   "action": "用描述符首字符判「落在方法上」的便捷谓词；产品按 kind 字段判，0 引用"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/decision/DecisionRecordValidator.java|DecisionRecordValidator#validateDirectory",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/decision/DecisionRecordValidator.java:118",
+   "action": "目录级校验只在测试里跑：records/ 的记录没有产品侧/冻结侧的校验入口"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/decision/DecisionRecordValidator.java|DecisionRecordValidator#validateIn",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/decision/DecisionRecordValidator.java:95",
+   "action": "记录校验器只在测试里跑：产品/冻结流程没有调用点"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/decision/EffectiveRecords.java|EffectiveRecords#amendmentTargets",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/decision/EffectiveRecords.java:109",
+   "action": "勘误落点汇总没人核（「每条勘误都落在已冻结记录上」这条检查没有执行者）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/decision/EffectiveRecords.java|Entry#effectiveField",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/decision/EffectiveRecords.java:30",
+   "action": "「原文 + 勘误」的有效值没人算；勘误对判定字段的影响不进任何报表"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/depend/DependencyGraph.java|DependencyGraph#CODE_DEPENDENCY_UNRESOLVABLE",
+   "disposition": "duplicate-delete",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/depend/DependencyGraph.java:47",
+   "action": "与 Refusals.DEPENDENCY_UNRESOLVABLE 同值别名，0 引用；码本身有产出点"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/depend/DependencySupplyIndex.java|Source#MODRINTH",
+   "disposition": "wired",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/depend/DependencySupplyIndex.java:173",
+   "action": "由数据驱动：:116 用 Source.valueOf(站点文本) 解析，不是按名引用"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/depend/MissingDependencyPlan.java|Need#fixText",
+   "disposition": "needs-wiring",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/depend/MissingDependencyPlan.java:137",
+   "action": "拒绝行的「指路」段（装哪个、放哪里、来源 sha）没接进 RefusalLine"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#admissibleCodes",
+   "disposition": "duplicate-delete",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/BoldShapes.java:238",
+   "action": "已裁定 duplicate-delete"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#familyCount",
+   "disposition": "duplicate-delete",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/BoldShapes.java:228",
+   "action": "已裁定 duplicate-delete"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|BoldShapes#refusalCount",
+   "disposition": "duplicate-delete",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/BoldShapes.java:233",
+   "action": "已裁定 duplicate-delete"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#DYNAMIC_MEMBER",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/BoldShapes.java:160",
+   "action": "已裁定 needs-wiring（族只由规格表读）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#SELECTOR_NON_OBFUSCATED",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/BoldShapes.java:144",
+   "action": "已裁定 needs-wiring"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Family#UNIQUE_WITH_SHADOW",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/BoldShapes.java:158",
+   "action": "已裁定 needs-wiring"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/BoldShapes.java|Refusal#SAME_ID_ACROSS_ARTIFACTS",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/BoldShapes.java:200",
+   "action": "已裁定 needs-wiring"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/CapabilityGapCodes.java|CapabilityGapCodes#codesOf",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/CapabilityGapCodes.java:1232",
+   "action": "按家族列全部码没人用 → 报表按家族聚合缺这一栏"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/LoadReport.java|LoadReport#assembled",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/LoadReport.java:150",
+   "action": "报表消费者不区分「一件都没装配」这个结局（字段有意义、没人读）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamGate.java|UpstreamGate#evidenceKindOf",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/UpstreamGate.java:80",
+   "action": "已裁定 needs-wiring（两档证据分开计数）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamOracle.java|Outcome#FAILS",
+   "disposition": "exemption",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/UpstreamOracle.java:47",
+   "action": "消费方式看不见：UpstreamLedger#parse:93 用 UpstreamOracle.Outcome.valueOf(text) 按名解析 json 的 outcome，源码里不出现常量名。扫描器已按 enum-by-name 自动识别（LOW）。"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/failure/UpstreamOracle.java|UpstreamOracle#provenanceComplete",
+   "disposition": "duplicate-delete",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/UpstreamOracle.java:101",
+   "action": "已裁定 duplicate-delete"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/EventDispatch.java|EventDispatch#listenerFailures",
+   "disposition": "needs-wiring",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/EventDispatch.java:550",
+   "action": "失败监听器明细没人读（summary 行有，逐族明细没有去处）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/HealthMonitor.java|HealthMonitor#blockedReason",
+   "disposition": "wired",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/HealthMonitor.java:149",
+   "action": "WatchdogHooks.java:84 把 HealthMonitor::blockedReason 交给看门狗，Watchdog.java:541-543 打进 watchdog kill 依据行"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/HealthMonitor.java|HealthMonitor#isBlocked",
+   "disposition": "wired",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/HealthMonitor.java:139",
+   "action": "产品里有消费点：WatchdogHooks.java:82 把 HealthMonitor::isBlocked 作为 BooleanSupplier 反射交给看门狗，Watchdog.java:536 读取判定"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/InputSorting.java|InputSorting#candidatesIn",
+   "disposition": "duplicate-delete",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/InputSorting.java:378",
+   "action": "目录枚举便捷口；产品侧自己 walk 目录，0 引用"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/IntermediaryClassRewriter.java|IntermediaryClassRewriter#IntermediaryClassRewriter",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/host/IntermediaryClassRewriter.java:22",
+   "action": "src/main 0 引用（连构造器都只有测试调）：类改写这条能力没上产品路径"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/IntermediaryNames.java|IntermediaryNames#mapMethod",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/host/IntermediaryNames.java:156",
+   "action": "成员级映射没上产品路径（类级有），refmap 裸成员名的坑正缺这一条"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/LoaderPipeline.java|LoaderPipeline#loadAgainstHostJar",
+   "disposition": "duplicate-delete",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/LoaderPipeline.java:835",
+   "action": "测试便捷入口；产品走 load(modJars, index)，两条入口无等价断言（AGENTS 明令）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/TraceDiffer.java|TraceDiffer#identical",
+   "disposition": "duplicate-delete",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/TraceDiffer.java:33",
+   "action": "与 firstDivergence() 是同一事实的两份判据（identical ⇔ 分歧为空）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/arbitration/ArbitrationArtifact.java|ArbitrationArtifact#ofFile",
+   "disposition": "exemption",
+   "owner": "L6",
+   "place": "src/main/java/dev/unimute/host/arbitration/ArbitrationArtifact.java:161",
+   "action": "javadoc 明写「镜像入口 + 同一输入同结论」并点名 ArbitrationArtifactMirrorTest 守着"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/arbitration/DependencyClosure.java|DependencyClosure#levelLines",
+   "disposition": "needs-wiring",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/arbitration/DependencyClosure.java:196",
+   "action": "层级扁平表（「日志与界面共用一个来源」）没人打印"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/ExplosionStartHook.java|ExplosionStartHook#ExplosionStartHook",
+   "disposition": "exemption",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/builtin/ExplosionStartHook.java:76",
+   "action": "消费方式看不见：类全限定名以字符串出现在 InjectionWiring.java:239 的钩子表，实例由注入管线按名装载（构造器 javadoc：「注入处理器由引擎实例化」）。扫描器按 string-consumed 识别。"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java|LoadOutcomeModel#buttonLabel",
+   "disposition": "needs-wiring",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java:154",
+   "action": "入口按钮文案没人用 → 数字进不了按钮（UI 缺这一格）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java|LoadOutcomeModel#countsLineUnavailable",
+   "disposition": "wired",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java:196",
+   "action": "有产品消费：ModsScreen.java:1059 `orElseGet(LoadOutcomeModel::countsLineUnavailable)`——方法引用，不是 `name(` 形态"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java|LoadOutcomeModel#displayLines",
+   "disposition": "needs-wiring",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/builtin/LoadOutcomeModel.java:221",
+   "action": "报告的折行文本没人渲染：玩家看不到「缺了什么」那一段"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/ModsButton.java|ModsButton#geometryFor",
+   "disposition": "needs-wiring",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/builtin/ModsButton.java:523",
+   "action": "按钮几何判据没人用；实机「Mods 与 Multiplayer 同格」那次事故靠的就是这条判据"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/builtin/PlayerRespawnHook.java|PlayerRespawnHook#PlayerRespawnHook",
+   "disposition": "exemption",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/builtin/PlayerRespawnHook.java:89",
+   "action": "同上：InjectionWiring.java:238 的钩子表按名装载，构造器由引擎实例化；扫描器按 string-consumed 识别。"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/patch/CapabilityMemberState.java|CapabilityMemberState#forBlockEntity",
+   "disposition": "exemption",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java:57",
+   "action": "同上：ProgrammaticDonors.java:249 的 \"forBlockEntity\" 经生成字节码消费，扫描器按 string-consumed 识别。"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/patch/CapabilityMemberState.java|CapabilityMemberState#forEntity",
+   "disposition": "exemption",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java:62",
+   "action": "消费方式看不见：ProgrammaticDonors#capabilityMember 用 INVOKESTATIC 生成调用，方法名以字符串给出（ProgrammaticDonors.java:246 的 \"forEntity\"，与 :162 的 CAPABILITY_STATE 内部名同文件）。扫描器已按 string-consumed 自动识别（LOW），不在 HIGH 桶。"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/patch/CapabilityMemberState.java|CapabilityMemberState#forItemStack",
+   "disposition": "exemption",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/host/patch/CapabilityMemberState.java:67",
+   "action": "同上：ProgrammaticDonors.java:252 的 \"forItemStack\" 经生成字节码消费，扫描器按 string-consumed 识别。"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/host/patch/UpstreamPatchDemand.java|Plan#demands",
+   "disposition": "needs-wiring",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/patch/UpstreamPatchDemand.java:122",
+   "action": "「这一批要不要某个上游补丁」的判据没人查"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/inject/CrossModPatch.java|Report#refusedClaims",
+   "disposition": "needs-wiring",
+   "owner": "L4",
+   "place": "src/main/java/dev/unimute/inject/CrossModPatch.java:0",
+   "action": "已裁定 needs-wiring；本树已修：InjectionEngine.java:2988 有调用点"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/inject/InjectionEngine.java|MixinSource#withOrdering",
+   "disposition": "duplicate-delete",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/inject/InjectionEngine.java:343",
+   "action": "无人调用：装配层直接用五参规范构造器（InjectionWiring.java:463/:535）。原先的 [test-only] 是误判——测试里那个 withOrdering 是同名 boolean 形参（InjectionCriteriaSelfCheck:321），扫描器已改为按弱引用降级（LOW）。删掉这个便捷口。"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/inject/InjectionEngine.java|Outcome#partiallyInjected",
+   "disposition": "needs-wiring",
+   "owner": "L4",
+   "place": "src/main/java/dev/unimute/inject/InjectionEngine.java:413",
+   "action": "部分落地的类不呈现：装配方注释说要显式说出来，实际没有调用点"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/inject/InjectionEngine.java|Targets#hostLoaderOption",
+   "disposition": "needs-wiring",
+   "owner": "L4",
+   "place": "src/main/java/dev/unimute/inject/InjectionEngine.java:568",
+   "action": "「空 loader 必须显式拒绝、不许拿系统 loader 顶替」这条判据没有调用点"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/inject/InjectionEngine.java|Targets#withHostLoader",
+   "disposition": "needs-wiring",
+   "owner": "L4",
+   "place": "src/main/java/dev/unimute/inject/InjectionEngine.java:563",
+   "action": "换宿主 loader 的入口没人用（接缝未落地）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/ir/UmIr.java|MixinClass#asOptional",
+   "disposition": "duplicate-delete",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/ir/UmIr.java:479",
+   "action": "便捷转换口；产品走构造器直传布尔，两种写法同一事实"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/plan/InjectionMerge.java|Outcome#dropped",
+   "disposition": "needs-wiring",
+   "owner": "L4",
+   "place": "src/main/java/dev/unimute/plan/InjectionMerge.java:69",
+   "action": "合并掉几条没人报：注入等价合并的规模不进日志/台账"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/HostClassIndex.java|HostClassIndex#declaredFields",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/HostClassIndex.java:928",
+   "action": "字段表算出来没人查：@Shadow 字段判定正缺这个入口"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/HostClassIndex.java|HostClassIndex#ofLoadedClasses",
+   "disposition": "duplicate-delete",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/HostClassIndex.java:717",
+   "action": "建索引的镜像入口（产品走另一条构造），无等价断言"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/HostNameMappings.java|NamespaceViews#descriptorRewriteLine",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/HostNameMappings.java:291",
+   "action": "「描述符回退几次」的自述行没进任何输出（0 也要印，否则读成没查）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java|JarInjectionTargetRegistry#fromClassesDirectory",
+   "disposition": "duplicate-delete",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java:1340",
+   "action": "测试用建表入口（class 目录），产品 0 引用；两条路无等价断言"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java|JarInjectionTargetRegistry#fromClientJar",
+   "disposition": "duplicate-delete",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java:1183",
+   "action": "测试用的建表入口；产品走 fromHostJar/fromIndex，两条路没有等价断言"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java|JarInjectionTargetRegistry#fromClientJarWithLibraries",
+   "disposition": "duplicate-delete",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java:1211",
+   "action": "测试用建表入口（带库清单），产品走 fromHostJar/fromIndex；两条路无等价断言"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java|JarInjectionTargetRegistry#hitsIn",
+   "disposition": "duplicate-delete",
+   "owner": "L4",
+   "place": "src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java:2010",
+   "action": "两参重载是三参的便捷委托（同文件 :2011），0 外部引用"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java|JarInjectionTargetRegistry#targetOrigin",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java:665",
+   "action": "归因要的那一格（宿主/制品/平台/没有）没人读"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java|JarInjectionTargetRegistry#unresolvedProjectionRefusal",
+   "disposition": "needs-wiring",
+   "owner": "L4",
+   "place": "src/main/java/dev/unimute/preflight/host/JarInjectionTargetRegistry.java:1385",
+   "action": "「索引与我们的成员名不是一套拼写」这条拒绝没有产出点"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/MappingProfile.java|MappingProfile#assertProjectionAllowed",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/MappingProfile.java:685",
+   "action": "守卫没人调；javadoc 自认「到期未接就不是债，是藏记录」"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/MappingProfile.java|MappingProfile#contractKey",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/MappingProfile.java:635",
+   "action": "单键查询没人用（档案要用哪几条契约没人问）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/MappingProfile.java|MappingProfile#contractKeys",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/MappingProfile.java:666",
+   "action": "档案「要用哪几条契约版本」的集合没人读，版本线因此无法与契约表对账"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/MappingProfile.java|MappingProfile#deobfuscatedPlaceholder",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/MappingProfile.java:588",
+   "action": "去混淆档案没人建：runtimeRemap=identity 的制品走不到这条档案"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/MappingTables.java|MappingTables#resetForTest",
+   "disposition": "exemption",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/MappingTables.java:181",
+   "action": "测试辅助，不是产品路径"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/ShimCoverage.java|ShimCoverage#coversEverythingDemanded",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/ShimCoverage.java:45",
+   "action": "覆盖结论没人读"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/ShimCoverage.java|ShimCoverage#inventoryLine",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/ShimCoverage.java:66",
+   "action": "库存行不打印"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/host/ShimCoverage.java|ShimCoverage#missingMemberLines",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/ShimCoverage.java:81",
+   "action": "缺成员清单不打印"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/selector/NamedSelectorAttribution.java|Result#countsAsGap",
+   "disposition": "duplicate-delete",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/preflight/selector/NamedSelectorAttribution.java:101",
+   "action": "已裁定 duplicate-delete"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/selector/YarnMemberTable.java|YarnMemberTable#exportRows",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/selector/YarnMemberTable.java:377",
+   "action": "已裁定 needs-wiring（L3 readout 落表）"
+  },
+  {
+   "key": "S1|test-only|src/main/java/dev/unimute/preflight/version/CompatibilityJudge.java|CompatibilityJudge#producedCodes",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/preflight/version/CompatibilityJudge.java:387",
+   "action": "按码聚合清单没人用 → 「登记了就有产出点」核对不了"
+  },
+  {
+   "key": "S1|unconsumed|src/main/java/dev/unimute/convert/InputKind.java|InputKind#isArchive",
+   "disposition": "duplicate-delete",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/convert/InputKind.java:236",
+   "action": "全仓 0 引用；归档判定另有路径，这份便捷谓词是死代码"
+  },
+  {
+   "key": "S1|unconsumed|src/main/java/dev/unimute/convert/InputKind.java|InputKind#isPack",
+   "disposition": "duplicate-delete",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/convert/InputKind.java:230",
+   "action": "全仓 0 引用（含声明文件自身）；包/归档判定另有路径，这份便捷谓词是死代码"
+  },
+  {
+   "key": "S1|unconsumed|src/main/java/dev/unimute/convert/member/MemberAnnotations.java|Kind#isShadowing",
+   "disposition": "duplicate-delete",
+   "owner": "L2",
+   "place": "src/main/java/dev/unimute/convert/member/MemberAnnotations.java:83",
+   "action": "@Shadow 的成员判定产品里走 MemberAnnotations 的 kind 字段，这个便捷谓词 0 引用"
+  },
+  {
+   "key": "S1|unconsumed|src/main/java/dev/unimute/host/DispatchSites.java|DispatchSites#isDispatched",
+   "disposition": "needs-wiring",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/DispatchSites.java:70",
+   "action": "「这个事件有没有派发点」正是要写进报告给玩家的结论，判据算了但没人查"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/dev/unimute/host/timings/PhaseTimings.java|PhaseTimings#FLAG",
+   "disposition": "judgment-fix",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/timings/PhaseTimings.java:0",
+   "action": "当前树（4deb19383）上该条已不存在：fresh audit 无此键，打包数据取自旧树"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/client/model/generators/ModelBuilder.java|ModelBuilder#customLoader",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/client/model/generators/ModelBuilder.java:72",
+   "action": "垫片公开字段（上游 customLoader 字段），读它的是模组字节码；我们只赋值。缺的是字段背后的行为，那另记能力缺口——按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Client#alwaysSetupTerrainOffThread",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:107",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Client#experimentalForgeLightPipelineEnabled",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:109",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Client#stabilizeDirectionGetNearest",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:117",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Client#useCombinedDepthStencilAttachment",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:113",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Common#channelListLimit",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:93",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#advertiseDedicatedServerToLan",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:58",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#fullBoundingBoxLadders",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:54",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#permissionHandler",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:56",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#removeErroringBlockEntities",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:50",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/net/minecraftforge/common/ForgeConfig.java|Server#removeErroringEntities",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/net/minecraftforge/common/ForgeConfig.java:52",
+   "action": "ForgeConfig 垫片公开配置字段（exemptions.json 的 shim-upstream-reader 类别）：语料里 create 6.0.8 / embeddium 0.3.31 直接读 experimentalForgeLightPipelineEnabled，其余字段同属这一栏；真正缺的是字段背后的行为（另记能力缺口），按 write-only 判死是误报"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/org/apache/tools/ant/taskdefs/Copy.java|Copy#verbosity",
+   "disposition": "exemption",
+   "owner": "L2",
+   "place": "src/main/java/org/apache/tools/ant/taskdefs/Copy.java:90",
+   "action": "已裁定（triage.json 既有条目）"
+  },
+  {
+   "key": "S1|write-only-field|src/main/java/org/spongepowered/asm/mixin/injection/code/Injector.java|InjectorData#coerceReturnType",
+   "disposition": "exemption",
+   "owner": "L4",
+   "place": "src/main/java/org/spongepowered/asm/mixin/injection/code/Injector.java:89",
+   "action": "上游公开字段（ABI 面），强转行为已由 injectAt/ReturnConversion 在三个调用点落地"
+  },
+  {
+   "key": "S2|stub-empty-collection|src/main/java/dev/unimute/host/early/LaunchServices.java|Service#transformers",
+   "disposition": "exemption",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/early/LaunchServices.java:57",
+   "action": "接口 default 方法，上游同样是 default 实现（模板默认值形态），实现类各自覆写"
+  },
+  {
+   "key": "S2|stub-return|src/main/java/dev/unimute/adapt/identity/ForgeLineIdentity.java|ForgeLineIdentity#isNeoForge",
+   "disposition": "exemption",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/adapt/identity/ForgeLineIdentity.java:70",
+   "action": "恒 false 是书面裁定（类注释 + 方法 javadoc：只提供 Forge 线 API 面）；逐件判定走 Verdict#isNeoForge"
+  },
+  {
+   "key": "S4|no-assertion|src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java|WrittenCallFamilyAtDefineTest#theSameSelfCallWithInterfaceMethodrefPasses",
+   "disposition": "judgment-fix",
+   "owner": "审查员",
+   "place": "src/test/java/dev/unimute/host/WrittenCallFamilyAtDefineTest.java:44",
+   "action": "判据假阳：断言在 WrittenBytecodeVerification.requireValid（自己抛异常）。扫描器已把 require*/ensure*/verify* 辅助调用当断言（skip 表 198 条），不再报。"
+  },
+  {
+   "key": "S4|no-assertion|src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java|HostIndexMemberCoverageTest#anExtraMemberIsAnAdditionNotAFailure",
+   "disposition": "judgment-fix",
+   "owner": "审查员",
+   "place": "src/test/java/dev/unimute/preflight/host/HostIndexMemberCoverageTest.java:128",
+   "action": "判据假阳：断言是 HostIndexJarBuilder.verifyCoverage「必须不抛」（同文件上一条用例正用 assertThrows 证明它会抛）。判据修正后不再报。"
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/cache/LoadCache.java|dev.unimute.cache.LoadCache#read",
+   "disposition": "judgment-fix",
+   "owner": "L1",
+   "place": "src/main/java/dev/unimute/cache/LoadCache.java:445",
+   "action": "方法里 8 处失败都走 failWith(CACHE_ENTRY_CORRUPT) 记账；扫描器的「无留痕」词表没认 failWith"
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/failure/CodeTableReconciliation.java|dev.unimute.failure.CodeTableReconciliation#readRegistration",
+   "disposition": "needs-wiring",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/failure/CodeTableReconciliation.java:335",
+   "action": "单行不匹配就 continue，只在「一条都没解析到」时报违规：一条坏登记行被静默丢掉（:335 vs :345）"
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/host/arbitration/DisabledMods.java|dev.unimute.host.arbitration.DisabledMods#restore",
+   "disposition": "judgment-fix",
+   "owner": "L5",
+   "place": "src/main/java/dev/unimute/host/arbitration/DisabledMods.java:247",
+   "action": "每次跳过前打印 restore-skip + reason + detail，并有 skipped 计数"
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/host/DualApiScanMain.java|dev.unimute.preflight.host.DualApiScanMain#scan",
+   "disposition": "judgment-fix",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/DualApiScanMain.java:325",
+   "action": "skippedEntries 计数并打印 scan … entries.skipped="
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/host/ForgePatchDonorMain.java|dev.unimute.preflight.host.ForgePatchDonorMain#readEntries",
+   "disposition": "judgment-fix",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/ForgePatchDonorMain.java:628",
+   "action": "skipped 计数并打印 source … entries.skipped="
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/host/ForgePatchSurfaceMain.java|dev.unimute.preflight.host.ForgePatchSurfaceMain#main",
+   "disposition": "judgment-fix",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/ForgePatchSurfaceMain.java:165",
+   "action": "跳过的类进 skipped / forgeOwn 两个具名桶，summary 行打印 surface.skipped（:347）"
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/host/ForgePatchSurfaceMain.java|dev.unimute.preflight.host.ForgePatchSurfaceMain#read",
+   "disposition": "judgment-fix",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/ForgePatchSurfaceMain.java:409",
+   "action": "skippedEntries / skippedFacts 计数并打印（:428）"
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/host/ModProjectionTables.java|dev.unimute.preflight.host.ModProjectionTables#companion",
+   "disposition": "judgment-fix",
+   "owner": "主",
+   "place": "src/main/java/dev/unimute/preflight/host/ModProjectionTables.java:143",
+   "action": "判据假阳：跳过点前一行是带码的 notes.add(\"code=PROJECTION_SET_AMBIGUOUS …\")（:140-142），会由调用方打进启动行——那是项目口径要求的留痕。扫描器已把 notes.add/notes.addAll 认作留痕。"
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/host/MojmapSrgTableMain.java|dev.unimute.preflight.host.MojmapSrgTableMain#build",
+   "disposition": "judgment-fix",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/host/MojmapSrgTableMain.java:65",
+   "action": "三个 skipped 计数都进 summary 行（classes.without.mojmap.name / members.without.srg.name / members.owner.not.in.table）"
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/version/ArtifactScan.java|dev.unimute.preflight.version.ArtifactScan#collect",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/version/ArtifactScan.java:128",
+   "action": "命中的是目录跳过（无害），但同方法里 MAX_NESTED_DEPTH=3 之外的嵌套 jar 既不加 nestedJars 也不报：静默少算"
+  },
+  {
+   "key": "S8|silent-skip|src/main/java/dev/unimute/preflight/version/ArtifactScan.java|dev.unimute.preflight.version.ArtifactScan#expandNested",
+   "disposition": "needs-wiring",
+   "owner": "L3",
+   "place": "src/main/java/dev/unimute/preflight/version/ArtifactScan.java:149",
+   "action": "嵌套展开的第二处深度上限同样不计数：depth≥3 的嵌套 jar 内容静默丢掉"
+  }
+ ]
 }

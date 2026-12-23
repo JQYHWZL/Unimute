@@ -121,6 +121,35 @@ public final class XVersionCodes {
     /** 制品读不动（不是 zip、条目损坏）：拒，并说清是哪一件。 */
     public static final String ARTIFACT_UNREADABLE = "XV_ARTIFACT_UNREADABLE";
 
+    // ---------------------------------------------------------------- 四档：源侧存在性决定的「不可映射」
+
+    /**
+     * 判定 1 的第四种结局：它要的符号在<b>源版本里有、目标版本里没有</b>。
+     *
+     * <p>它<b>不是</b>模组缺陷，也<b>不是</b>我们的债：这是一个制品与一个目标版本之间**无解**的组合
+     * （{@code NO_SOLUTION}）。归因一律 {@link Owner#OBSERVATION}——观察类不进拒绝、不进缺口桶、
+     * 不进 {@code AttributionTable}，与本仓对「无解」的口径一致。
+     *
+     * <p>为什么必须与 {@link #CALLS_ABSENT_SYMBOL} 分开：那个码说的是「它写了个不存在的东西」（模组缺陷），
+     * 而这个码说的是「它写的东西在它自己的版本里是存在的」（我们没有映射能力）。两者同形会把责任推给模组，
+     * 而模组是对的——这正是 {@code AGENTS.md}「拿不出『上游确实没有』的证据就不许归模组」拦的那一类。
+     */
+    public static final String UNMAPPABLE_ONLY = "XV_UNMAPPABLE_ONLY";
+
+    /** 逐条证据：这个类在源版本里存在、在目标版本里查不到。 */
+    public static final String UNMAPPABLE_CLASS_ABSENT = "XV_UNMAPPABLE_CLASS_ABSENT";
+
+    /** 逐条证据：这个成员在源版本里存在、在目标版本里沿 super/interfaces 都查不到。 */
+    public static final String UNMAPPABLE_MEMBER_ABSENT = "XV_UNMAPPABLE_MEMBER_ABSENT";
+
+    /**
+     * 逐条证据：目标版本里查不到，而源版本这一格<b>没能核对</b>（缺表 / 包前缀不在覆盖里 / 只收了类名）。
+     *
+     * <p>它既不支持「不存在」，也不支持「不可映射」：这时唯一的合法结论是「未证」。把这一档折进
+     * {@link #CALL_MEMBER_ABSENT} 就是拿我们的视野缺口去指控制品。
+     */
+    public static final String SOURCE_UNCOVERED = "XV_SOURCE_UNCOVERED";
+
     private static final Map<String, Owner> OWNERS = owners();
     private static final Map<String, String> LABELS = labels();
 
@@ -169,6 +198,26 @@ public final class XVersionCodes {
                 || NO_ABSENT_TARGET.equals(code);
     }
 
+    /**
+     * 这个码是不是「制品自己写错了」——即源侧也确认不存在的那一族。
+     *
+     * <p>与 {@link #isUnmappable} 分成两个谓词，是因为它们是同一次判定的两种相反结论，
+     * 合并成一个布尔就必然有一天被写成「有 finding 就是模组错」。
+     */
+    public static boolean isDefect(String code) {
+        return CALL_CLASS_ABSENT.equals(code)
+                || CALL_MEMBER_ABSENT.equals(code)
+                || TARGET_CLASS_ABSENT.equals(code)
+                || TARGET_MEMBER_ABSENT.equals(code);
+    }
+
+    /** 这个码是不是「不可映射」那一族（源侧存在、目标侧没有对应）。 */
+    public static boolean isUnmappable(String code) {
+        return UNMAPPABLE_ONLY.equals(code)
+                || UNMAPPABLE_CLASS_ABSENT.equals(code)
+                || UNMAPPABLE_MEMBER_ABSENT.equals(code);
+    }
+
     /** 全部码，按名字排序；报表与用例用它做「登记了就有产出点」的核对。 */
     public static java.util.Set<String> all() {
         return java.util.Collections.unmodifiableSet(new java.util.TreeSet<>(OWNERS.keySet()));
@@ -197,6 +246,10 @@ public final class XVersionCodes {
         map.put(VERSION_UNSUPPORTED, Owner.ENVIRONMENT);
         map.put(NOT_COMPARABLE_NAMESPACE, Owner.ENVIRONMENT);
         map.put(ARTIFACT_UNREADABLE, Owner.MOD_DEFECT);
+        map.put(UNMAPPABLE_ONLY, Owner.OBSERVATION);
+        map.put(UNMAPPABLE_CLASS_ABSENT, Owner.OBSERVATION);
+        map.put(UNMAPPABLE_MEMBER_ABSENT, Owner.OBSERVATION);
+        map.put(SOURCE_UNCOVERED, Owner.LOADER_DEBT);
         return Map.copyOf(map);
     }
 
@@ -223,6 +276,10 @@ public final class XVersionCodes {
         map.put(VERSION_UNSUPPORTED, "这个目标版本没有符号表，判定中止");
         map.put(NOT_COMPARABLE_NAMESPACE, "制品的写法和这张表不是同一套名字，不能比");
         map.put(ARTIFACT_UNREADABLE, "这件制品读不出来");
+        map.put(UNMAPPABLE_ONLY, "它要的东西在它自己那个版本里有、在这个版本里没有对应，不是它的错");
+        map.put(UNMAPPABLE_CLASS_ABSENT, "它引用的类在它自己那个版本里有，这个版本里没有对应");
+        map.put(UNMAPPABLE_MEMBER_ABSENT, "它引用的成员在它自己那个版本里有，这个版本里没有对应");
+        map.put(SOURCE_UNCOVERED, "它那个版本的符号表我们没核全，这次不能下不存在的结论");
         return Map.copyOf(map);
     }
 }

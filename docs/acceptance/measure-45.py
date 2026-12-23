@@ -51,6 +51,8 @@ def main():
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--out", default=os.path.join(HERE, "summary-45.tsv"))
     ap.add_argument("--causes", default=os.path.join(HERE, "causes.tsv"))
+    ap.add_argument("--mode", default="group", choices=["single", "group"],
+                    help="single = 逐件独立集合（每件一个 JVM）；group = 整组一次装")
     a = ap.parse_args()
 
     rows, causing = [], {}
@@ -64,7 +66,7 @@ def main():
             continue
         buf = io.StringIO()
         with redirect_stdout(buf):
-            rc = ctp.check_log(log, None, 0, artifact, "group")
+            rc = ctp.check_log(log, None, 0, artifact, a.mode)
         first = buf.getvalue().splitlines()[0]
         verdict = "TRUE_PASS" if rc == 0 else "NOT_TRUE_PASS"
         reasons = ""
@@ -74,7 +76,8 @@ def main():
         text = read(log)
         mods = []
         for l in text.splitlines():
-            if l.startswith("PASS " + artifact + " "):
+            if l.startswith("PASS " + artifact + " ") or (
+                    l.startswith("verdict artifact=") and ("artifact=" + artifact + " ") in l):
                 mm = re.search(r" mods=([^ ]*)", l)
                 if mm:
                     mods = [x for x in mm.group(1).split(",") if x]

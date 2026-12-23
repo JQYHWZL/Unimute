@@ -231,7 +231,7 @@ class HostIndexPackageCoverageTest {
     }
 
     private static Map<String, String> provenanceOf(Path product) throws IOException {
-        return HostIndexJarBuilder.provenanceIfPresent(product).orElseThrow(() -> new AssertionError("产物没有 provenance"));
+        return HostIndexProvenance.provenanceIfPresent(product).orElseThrow(() -> new AssertionError("产物没有 provenance"));
     }
 
     private static int classEntryCount(Path jar) throws IOException {

@@ -54,14 +54,18 @@ import org.objectweb.asm.Opcodes;
  */
 public final class MemberAnnotations {
 
-    /** Mixin 成员级注解散布在三个包里：影子/唯一/final/可写，以及生成访问桥的两个。 */
+    /**
+     * Mixin 成员级注解散布在三个包里：影子/唯一/final/可写，以及生成访问桥的两个。
+     *
+     * <p>描述符来自唯一处 {@link dev.unimute.upstream.MixinAnnotations}——这里只带**语义**（人读的那句）。
+     */
     public enum Kind {
-        SHADOW("Lorg/spongepowered/asm/mixin/Shadow;", "宿主已有成员的空声明，Mixin 不生成实现"),
-        UNIQUE("Lorg/spongepowered/asm/mixin/Unique;", "Mixin 私有成员，不并入宿主类"),
-        FINAL("Lorg/spongepowered/asm/mixin/Final;", "被影子的成员在宿主里是 final"),
-        MUTABLE("Lorg/spongepowered/asm/mixin/Mutable;", "被影子的 final 成员在运行期可被改写"),
-        ACCESSOR("Lorg/spongepowered/asm/mixin/gen/Accessor;", "生成的字段读写桥（已映射为 ACCESSOR 注入目标）"),
-        INVOKER("Lorg/spongepowered/asm/mixin/gen/Invoker;", "生成的方法调用桥（已映射为 INVOKER 注入目标）");
+        SHADOW(dev.unimute.upstream.MixinAnnotations.SHADOW, "宿主已有成员的空声明，Mixin 不生成实现"),
+        UNIQUE(dev.unimute.upstream.MixinAnnotations.UNIQUE, "Mixin 私有成员，不并入宿主类"),
+        FINAL(dev.unimute.upstream.MixinAnnotations.FINAL, "被影子的成员在宿主里是 final"),
+        MUTABLE(dev.unimute.upstream.MixinAnnotations.MUTABLE, "被影子的 final 成员在运行期可被改写"),
+        ACCESSOR(dev.unimute.upstream.MixinAnnotations.ACCESSOR, "生成的字段读写桥（已映射为 ACCESSOR 注入目标）"),
+        INVOKER(dev.unimute.upstream.MixinAnnotations.INVOKER, "生成的方法调用桥（已映射为 INVOKER 注入目标）");
 
         private final String descriptor;
         private final String semantics;
@@ -411,6 +415,9 @@ public final class MemberAnnotations {
                         ? item
                         : new MixinClassReader.Unmapped(item.declaration(), item.location(), item.reason() + evidence));
             }
+            // 必须走 8 元件构造：`priority` 是 `@Mixin(priority=N)` 的那一格，7 参便捷构造会把它折成
+            // OptionalInt.empty()（见 MixinClassReader:186-197），而三个转换器只消费 enrichment.declared()，
+            // 于是优先级在多件模组打同一目标时静默丢失、顺序回落配置缺省（D-27）。
             return new MixinClassReader.Declared(
                     declared.className(),
                     declared.targetClasses(),
@@ -418,7 +425,8 @@ public final class MemberAnnotations {
                     List.copyOf(enriched),
                     declared.ignoredAnnotations(),
                     declared.optional(),
-                    declared.side());
+                    declared.side(),
+                    declared.priority());
         }
     }
 

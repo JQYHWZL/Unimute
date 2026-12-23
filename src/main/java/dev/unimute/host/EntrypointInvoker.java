@@ -131,13 +131,18 @@ public final class EntrypointInvoker {
                     "描述符不是合法方法描述符: " + entrypoint.descriptor() + "（" + malformedDescriptor.getMessage() + "）");
         }
 
+        System.err.println("entrypoint-start class=" + entrypoint.className() + " method="
+                + entrypoint.methodName() + entrypoint.descriptor() + " mod=" + modId);
         Class<?> declared = loader.load(entrypoint.className());
+        System.err.println("entrypoint-loaded class=" + declared.getName() + " classLoader="
+                + declared.getClassLoader() + " super=" + declared.getSuperclass());
         Class<?>[] parameters = parameterClasses(loader, modId, entrypoint, parameterTypes);
         // 实参能不能凑出来先判：那是我们的能力缺口（LOADER_DEFECT），比「模组方法不在」更该先说。
         // 顺序反过来会把「宿主喂不了参数」一路掩盖成「模组方法不存在」，玩家看到的是指责模组。
-        Object[] supplied = CONSTRUCTOR.equals(entrypoint.methodName())
-                ? new Object[0]
-                : arguments(loader, modId, entrypoint, parameterTypes);
+        // 构造器入口点与实例方法入口点走**同一份**实参来源：上游按构造器签名给参数（Forge @Mod 的
+        // (IEventBus, ModContainer) 是常规形态）。写死 new Object[0] 会让带参构造器在 newInstance 时抛
+        // IllegalArgumentException，而它不在下面的 catch 覆盖里——入口点不执行，也不成带码缺口。
+        Object[] supplied = arguments(loader, modId, entrypoint, parameterTypes);
         // 构造器入口点（Forge @Mod 的常规形态）必须先于方法查找：反射的方法列表里没有 <init>，
         // 先查方法会让「构造器明明在」的制品被判成 ENTRYPOINT_METHOD_ABSENT，那是误报不是缺口。
         if (CONSTRUCTOR.equals(entrypoint.methodName())) {
@@ -145,20 +150,45 @@ public final class EntrypointInvoker {
         }
         Method found = lookup(loader, modId, entrypoint, declared);
         if (found == null) {
+            String detail = "入口点 " + entrypoint.slot() + " 声明的 " + entrypoint.className() + "#"
+                    + entrypoint.methodName() + entrypoint.descriptor()
+                    + " 在类及其父类/接口链里不存在；声明与制品字节码不一致"
+                    + "；诊断=这个 Class 上实际声明的方法 " + declaredMethods(declared)
+                    + "，super=" + (declared.getSuperclass() == null ? "null" : declared.getSuperclass().getName())
+                    + "，classLoader=" + declared.getClassLoader()
+                    + "，jar=" + loader.jar();
+            // 诊断行走 stderr：用例普遍用 System.setOut 收 stdout，这一行因此会被收走、拿不到——
+            // 而它正是「findMethod 为什么全空」的唯一现场。stderr 不被收，落进 JUnit 的 system-err。
+            System.err.println("entrypoint-method-absent " + detail);
             throw new ModClassLoader.HostFailureException(HostFailure.refuseModDefect(
                     modId,
                     HostFailure.ENTRYPOINT_METHOD_ABSENT,
                     "CLS-022",
-                    "入口点 " + entrypoint.slot() + " 声明的 " + entrypoint.className() + "#"
-                            + entrypoint.methodName() + entrypoint.descriptor()
-                            + " 在类及其父类/接口链里不存在；声明与制品字节码不一致",
+                    detail,
                     List.of(entrypoint.classEntry(), entrypoint.origin().pointer())));
         }
         Method method = found;
         Object instance = Modifier.isStatic(method.getModifiers())
                 ? null
                 : entrypointInstance(loader, modId, entrypoint);
-        call(method, instance, loader, modId, entrypoint, supplied);
+        // 诊断：入口点到底调了没、在哪个加载器里调的、类对象是谁。stderr 不被用例的 System.setOut 收走，
+        // 下一次 JUnit XML 的 system-err 能看到——「跑过但计数为 0」只可能是调失败或调进了另一个同名类。
+        System.err.println("entrypoint-invoke class=" + declared.getName()
+                + " classLoader=" + declared.getClassLoader()
+                + " method=" + method.getName() + Type.getMethodDescriptor(method)
+                + " static=" + Modifier.isStatic(method.getModifiers())
+                + " instanceLoader=" + (instance == null ? "null" : instance.getClass().getClassLoader())
+                + " mod=" + modId + " thread=" + Thread.currentThread().getName());
+        try {
+            call(method, instance, loader, modId, entrypoint, supplied);
+        } catch (ModClassLoader.HostFailureException failure) {
+            System.err.println("entrypoint-invoke-failed class=" + declared.getName()
+                    + " classLoader=" + declared.getClassLoader()
+                    + " code=" + failure.failure().code()
+                    + " detail=" + failure.failure().detail());
+            throw failure;
+        }
+        System.err.println("entrypoint-invoke-ok class=" + declared.getName());
         return new Execution(
                 entrypoint.slot(), modId, entrypoint.className(), entrypoint.methodName(), entrypoint.descriptor());
     }
@@ -746,6 +776,22 @@ public final class EntrypointInvoker {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * 诊断用：这个类**自己声明**的方法（{@code 名字+描述符}，排序），用于 {@code METHOD_ABSENT} 的现场。
+     *
+     * <p>为什么要有它：{@code METHOD_ABSENT} 是兜底码，它只说明「按名字+描述符没找到」，说不出
+     * 「这个 Class 到底有没有方法、是不是装载到了另一份字节」。把实际的成员表贴进 detail，读的人一眼能判
+     * 「类装载错了」还是「声明写错了」——而此前这句话只能靠再加一次断点。
+     */
+    private static String declaredMethods(Class<?> type) {
+        List<String> each = new ArrayList<>();
+        for (Method method : type.getDeclaredMethods()) {
+            each.add(method.getName() + Type.getMethodDescriptor(method));
+        }
+        java.util.Collections.sort(each);
+        return each.toString();
     }
 
     private static Set<Class<?>> allInterfaces(Class<?> type) {

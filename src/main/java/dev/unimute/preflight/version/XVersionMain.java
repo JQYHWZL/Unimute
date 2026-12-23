@@ -1,11 +1,15 @@
 package dev.unimute.preflight.version;
 
+import dev.unimute.preflight.host.MappingTables;
+import dev.unimute.preflight.host.PurposeMaps;
 import dev.unimute.preflight.host.VersionBucket;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * 判定入口：一件制品 + 一个目标版本 → 三条结论（CALLS / MODIFIES / TARGETS），带码、带证据、进台账。
@@ -78,6 +82,12 @@ public final class XVersionMain {
         if (options.containsKey("conflict")) {
             return printConflict(options);
         }
+        if (options.containsKey("tiers")) {
+            return printTiers(options);
+        }
+        if (options.containsKey("collisions")) {
+            return printCollisions(options);
+        }
         Path artifact;
         String target;
         String namespace;
@@ -113,6 +123,25 @@ public final class XVersionMain {
         } catch (IOException error) {
             return failWith(XVersionCodes.TABLE_REJECTED, "读符号表目录失败：" + tables + "（" + error + "）");
         }
+        // 源侧符号表：只在 --from 给了、且与目标不是同一个版本时才装。
+        //
+        // 没有它的时候，「目标版本里查不到」只有一种解释——模组写错了；而它其实可能是「我们映射不出」。
+        // 两者在报表上是同一个码、同一个归属，责任全落在模组身上，而模组是对的。
+        // 缺表时中止而不是猜：两侧都有表才谈得上跨版本比对。
+        SymbolTable sourceTable = null;
+        String from = options.get("from");
+        if (from != null && !from.isBlank() && !from.trim().equals(target.trim())) {
+            if (!tableSet.hasTable(from, namespace)) {
+                return failWith(XVersionCodes.VERSION_UNSUPPORTED,
+                        "源版本 " + from + " 没有可用的 " + namespace + " 符号表：跨版本比对要两侧都有表，"
+                                + "缺一侧就中止，不猜");
+            }
+            try {
+                sourceTable = tableSet.table(from, namespace).table();
+            } catch (TableRejected rejected) {
+                return failWith(rejected.code(), rejected.detail());
+            }
+        }
         ArtifactScan.Result scan;
         try {
             scan = ArtifactScan.scan(artifact);
@@ -123,6 +152,19 @@ public final class XVersionMain {
         // 我们的视野是不是少了一张表——这与「这一版没有表」不是一回事。
         Map<String, Object> tableSource = new LinkedHashMap<>(loaded.source());
         tableSource.put("materialization", tableSet.materialization());
+        if (sourceTable != null) {
+            SymbolTable.Identity identity = sourceTable.identity();
+            Map<String, Object> fromBlock = new LinkedHashMap<>();
+            fromBlock.put("version", identity.version());
+            fromBlock.put("namespace", identity.namespace());
+            fromBlock.put("sha256", identity.sha256());
+            fromBlock.put("classes", identity.classes());
+            fromBlock.put("members", identity.members());
+            fromBlock.put("hierarchy", identity.hierarchy() ? "present" : "absent");
+            tableSource.put("from", fromBlock);
+            tableSource.put("from.line",
+                    identity.version() + "/" + identity.namespace() + "@" + identity.sha256().substring(0, 8));
+        }
         XVersionReport report = new XVersionReport(
                 scan.artifact(),
                 scan.sha256(),
@@ -131,7 +173,7 @@ public final class XVersionMain {
                 loaded.table().identity(),
                 loaded.table().coverage(),
                 tableSource,
-                new CompatibilityJudge(loaded.table()).judge(scan),
+                new CompatibilityJudge(loaded.table(), sourceTable).judge(scan),
                 scan.nestedJars());
         report.lines().forEach(System.out::println);
         System.out.println(report.summaryLine());
@@ -193,6 +235,10 @@ public final class XVersionMain {
             requiredNames = new String[] {"tables"};
         } else if (options.containsKey("renames")) {
             requiredNames = new String[] {"namespace", "tables"};
+        } else if (options.containsKey("tiers")) {
+            requiredNames = new String[] {"target", "namespace", "tables", "from"};
+        } else if (options.containsKey("collisions")) {
+            requiredNames = new String[0];
         } else {
             requiredNames = new String[] {"artifact", "target", "namespace", "tables"};
         }
@@ -219,12 +265,158 @@ public final class XVersionMain {
                 "  --target   不透明的版本键（1.20.1 / 1.21.1 / 26.1 …）；由 manifest 的 lineage 定顺序，本入口不解析它",
                 "  --namespace 制品字节码的命名空间（intermediary / mojmap）；格式判定归转换层，这里不猜",
                 "  --tables   版本符号表目录（含 manifest.json）",
+                "  --from     源版本键：制品自己声明的那个版本。给了就用它把「模组写错」与「我们映射不出」分开"
+                        + "（前者归模组，后者是跨版本无解）；不给或与 --target 相同则不装源表，行为与既有版本逐字节相同",
                 "  --out      台账 JSON 的落点（可选）",
                 "  --renames  <fromVersion>=<toVersion>：只列两张表之间的类名候选关系（改名 / 挪包 / 不判）",
                 "             这一档不判制品，--artifact 与 --target 可以不填",
                 "  --detect   <jar>：从制品自己的声明判断该打哪几张表，附证据行（--tables 必需）",
+                "  --tiers    <jar>：四档读数（增量 / 半增量 / 原版变更可映射 / 不可映射），"
+                        + "要 --from（源版本）、--target、--namespace、--tables，可选 --vanilla-changes <tsv>",
+                "  --collisions <jar>[,<jar>...]：转换输出里「会被别人撞的声明」（mixin 配置键 / AT 规则 /",
+                "              命名空间:路径 字符串字面量），两件以上时再印交集——冲突检测层与合并层的输入面",
                 "  --conflict <jar>：这件制品的类级引用有没有任何一个候选版本能同时满足；",
                 "              判不出就答 UNPROVEN，并把见证（类 × 版本）逐条列出");
+    }
+
+    /**
+     * 撞车声明面：{@code xver --collisions <jar>[,<jar>...]}。
+     *
+     * <p>它把转换输出里「会被别人撞的声明」原样印出来，两件以上时再印交集。这是冲突检测层与合并层的输入面：
+     * 这一面在转换阶段被压掉一次，后两层就只能凭类名猜一次（用户 2026-12-23 点名三层都要记到上游去）。
+     *
+     * <p>交集**不是**判定：两件共用同一个注册键或同一个 mixin 配置键，只说明它们碰同一个单元，
+     * 谁是赢家、要不要拒，是冲突层的判决，不在这里。
+     */
+    private static int printCollisions(Map<String, String> options) {
+        String value = options.get("collisions");
+        if (value == null || value.isBlank()) {
+            return failWith("--collisions 至少要给一件制品");
+        }
+        List<Path> artifacts = new ArrayList<>();
+        for (String piece : value.split(",")) {
+            if (!piece.isBlank()) {
+                artifacts.add(Path.of(piece.trim()));
+            }
+        }
+        if (artifacts.isEmpty()) {
+            return failWith("--collisions 至少要给一件制品");
+        }
+        List<List<CollisionSurface.Declaration>> surfaces = new ArrayList<>();
+        try {
+            for (Path artifact : artifacts) {
+                List<CollisionSurface.Declaration> declarations = CollisionSurface.of(artifact);
+                surfaces.add(declarations);
+                CollisionSurface.describe(artifact.getFileName().toString(), declarations).forEach(System.out::println);
+            }
+        } catch (IOException error) {
+            return failWith(XVersionCodes.ARTIFACT_UNREADABLE, "读不动制品：" + error);
+        }
+        for (int left = 0; left < surfaces.size(); left++) {
+            for (int right = left + 1; right < surfaces.size(); right++) {
+                List<CollisionSurface.Declaration> shared =
+                        CollisionSurface.shared(surfaces.get(left), surfaces.get(right));
+                for (CollisionSurface.Declaration declaration : shared) {
+                    System.out.println("collision-shared left=" + artifacts.get(left).getFileName()
+                            + " right=" + artifacts.get(right).getFileName()
+                            + " kind=" + declaration.kind() + " key=" + declaration.key());
+                }
+                System.out.println("collision-pair left=" + artifacts.get(left).getFileName()
+                        + " right=" + artifacts.get(right).getFileName() + " shared=" + shared.size());
+            }
+        }
+        return EXIT_JUDGED;
+    }
+
+    /**
+     * 四档读数：{@code xver --tiers <jar> --from <源版本> --target <目标版本> --namespace <ns> --tables <dir>}
+     * （可选 {@code --vanilla-changes <tsv>}）。
+     *
+     * <p>它回答的是「这件制品的每一条对外引用，在源版本到目标版本之间该走哪一档」，输出 {@code xver-tier} 逐条与
+     * {@code tier-summary} 一行（按档计数）。判据不在本方法里，在 {@link ConversionTierJudge}——这里只负责
+     * 把输入交过白名单（{@link TierInputs}）并印出结论，所以「判据只有一处」这件事在代码里也是真的。
+     *
+     * <p>{@code evidence=} 是自由文本且**排在行尾**：脚本取字段只认它前面的 {@code key=value}。
+     */
+    private static int printTiers(Map<String, String> options) {
+        Path artifact;
+        String from;
+        String target;
+        String namespace;
+        Path tables;
+        try {
+            artifact = Path.of(required(options, "tiers"));
+            from = required(options, "from");
+            target = required(options, "target");
+            namespace = required(options, "namespace");
+            tables = Path.of(required(options, "tables"));
+        } catch (IllegalArgumentException error) {
+            return failWith(error.getMessage());
+        }
+        if (from.trim().equals(target.trim())) {
+            return failWith(TierCodes.INPUT_INCOMPLETE,
+                    "四档判定要求 --from 与 --target 不同：同版本之间没有跨版本可言");
+        }
+        TierInputs inputs;
+        VanillaChangeLedger ledger = VanillaChangeLedger.empty();
+        try {
+            VersionTables tableSet = loadTables(tables);
+            SymbolTable sourceTable = tableSet.table(from, namespace).table();
+            SymbolTable targetTable = tableSet.table(target, namespace).table();
+            String ledgerPath = options.get("vanilla-changes");
+            if (ledgerPath != null && !ledgerPath.isBlank()) {
+                ledger = VanillaChangeLedger.read(Path.of(ledgerPath));
+            }
+            inputs = TierInputs.of(sourceTable, targetTable, ledger);
+        } catch (TableRejected rejected) {
+            return failWith(rejected.code(), rejected.detail());
+        } catch (TierInputs.Rejected rejected) {
+            return failWith(rejected.code(), rejected.detail());
+        } catch (IOException error) {
+            return failWith(TierCodes.LEDGER_REJECTED, "读输入失败：" + error);
+        }
+        ArtifactScan.Result scan;
+        try {
+            scan = ArtifactScan.scan(artifact);
+        } catch (IOException error) {
+            return failWith(XVersionCodes.ARTIFACT_UNREADABLE, artifact + " 读不动（" + error + "）");
+        }
+        ConversionTierJudge judge = new ConversionTierJudge(inputs);
+        inputs.describe().forEach(System.out::println);
+        ledger.describe().forEach(System.out::println);
+        Map<String, Integer> counts = new TreeMap<>();
+        int skipped = 0;
+        for (ArtifactScan.Ref ref : scan.refs()) {
+            if (scan.ownClasses().contains(ref.owner()) || SymbolTable.outOfScope(ref.owner())) {
+                skipped++;
+                continue;
+            }
+            TierVerdict verdict = judge.classify(ConversionTierJudge.Demand.of(ref));
+            counts.merge(verdict.tier(), 1, Integer::sum);
+            System.out.println(verdict.line() + " symbol=" + ref.symbol() + " where=" + ref.where());
+        }
+        System.out.println("tier-summary artifact=" + Path.of(scan.artifact()).getFileName()
+                + " from=" + from + " to=" + target + " namespace=" + namespace
+                + " carry=" + tierCount(counts, TierCodes.CARRY)
+                + " increment=" + tierCount(counts, TierCodes.INCREMENT)
+                + " semi_increment=" + tierCount(counts, TierCodes.SEMI_INCREMENT_MECHANICAL)
+                + " vanilla_change=" + tierCount(counts, TierCodes.VANILLA_CHANGE)
+                + " unmappable=" + tierCount(counts, TierCodes.UNMAPPABLE)
+                + " mod_defect=" + tierCount(counts, TierCodes.MOD_DEFECT)
+                + " unproven=" + tierCount(counts, TierCodes.UNPROVEN)
+                + " skipped=" + skipped);
+        for (String tier : TierCodes.tiers()) {
+            System.out.println("tier-count tier=" + tier
+                    + " label=" + TierCodes.label(tier)
+                    + " owner=" + TierCodes.ownerOf(tier)
+                    + " count=" + tierCount(counts, tier));
+        }
+        return EXIT_JUDGED;
+    }
+
+    private static int tierCount(Map<String, Integer> counts, String tier) {
+        Integer value = counts.get(tier);
+        return value == null ? 0 : value;
     }
 
     /**
@@ -322,6 +514,16 @@ public final class XVersionMain {
         } catch (IOException error) {
             return failWith(XVersionCodes.TABLE_REJECTED, "读符号表目录失败：" + tables + "（" + error + "）");
         }
+        PurposeMaps maps;
+        try {
+            maps = PurposeMaps.open();
+        } catch (IOException error) {
+            return failWith(XVersionCodes.TABLE_REJECTED, "跨版本映射库读不动：" + error);
+        } catch (MappingTables.RefusedException refused) {
+            return failWith(XVersionCodes.TABLE_REJECTED, refused.getMessage());
+        } catch (PurposeMaps.MalformedDataException broken) {
+            return failWith(XVersionCodes.TABLE_REJECTED, "跨版本映射数据不合格：" + broken.getMessage());
+        }
         List<Renames.Candidate> candidates = Renames.between(fromTable, toTable);
         for (Map.Entry<Renames.Evidence, Integer> entry : Renames.tally(candidates).entrySet()) {
             System.out.println("renames-group evidence=" + entry.getKey() + " count=" + entry.getValue());
@@ -331,6 +533,44 @@ public final class XVersionMain {
         }
         System.out.println("renames-total from=" + from + " to=" + to + " namespace=" + namespace
                 + " candidates=" + candidates.size());
+        printDecisions(maps, from, candidates);
         return EXIT_JUDGED;
+    }
+
+    /**
+     * 把每一档候选交回决策表，按 (用途, 模式, 结局) 汇总成几行。
+     *
+     * <p>为什么按档汇总而不是逐条印：候选动辄上千条，逐条印等于把一屏证据淹掉；而读者要问的从来是
+     * 「这一版之间有哪几类变化、我们各自怎么处理」。汇总行带上决策表里的理由原文，读的人不必再翻数据。
+     */
+    private static void printDecisions(PurposeMaps maps, String from, List<Renames.Candidate> candidates) {
+        Map<String, Integer> counts = new TreeMap<>();
+        Map<String, String> reasons = new LinkedHashMap<>();
+        for (Renames.Candidate candidate : candidates) {
+            String purpose = maps.purposeOf(from, candidate.from());
+            String mode = modeOf(candidate.evidence());
+            PurposeMaps.Decision decision = maps.decide(purpose, mode);
+            String key = "purpose=" + purpose + " mode=" + mode + " decision=" + decision.id();
+            counts.merge(key, 1, Integer::sum);
+            reasons.putIfAbsent(key, decision.reason());
+        }
+        counts.forEach((key, count) -> System.out.println(
+                "renames-decision " + key + " count=" + count + " reason=" + reasons.get(key)));
+        System.out.println("renames-decision-summary from=" + from + " purposes=" + maps.purposes()
+                + " modes=" + maps.modes() + " groups=" + counts.size());
+    }
+
+    /**
+     * 候选的证据档 → 决策表里的变化模式 id。
+     *
+     * <p>三档一一对应：挪包、换名、一类拆多。id 写字面量是有意的——万一决策表改了名，
+     * {@link PurposeMaps#decide} 会以「决策表里没有这个变化模式」拒绝并列出登记过的那些，**不会**静默按别的模式走。
+     */
+    private static String modeOf(Renames.Evidence evidence) {
+        return switch (evidence) {
+            case MOVED_SIMPLE_NAME -> "moved";
+            case SAME_MEMBER_SURFACE -> "renamed";
+            case AMBIGUOUS -> "split";
+        };
     }
 }

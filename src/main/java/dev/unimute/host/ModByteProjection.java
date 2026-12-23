@@ -125,8 +125,14 @@ final class ModByteProjection {
     static final String MOD_CLASS_NOT_PROJECTED =
             dev.unimute.failure.CapabilityGapCodes.Code.MOD_CLASS_NOT_PROJECTED.code();
 
-    /** 映射表位置：系统属性优先，其次环境变量（L6 两条都通）。两个都没给就当作「本次启动不带表」。 */
-    static final String SETTING_PROPERTY = "unimute.modMappings";
+    /**
+     * 映射表位置：系统属性优先，其次环境变量（L6 两条都通）。两个都没给就当作「本次启动不带表」。
+     *
+     * <p>名字的**公共出口**在 {@link HostProperties#MOD_MAPPINGS}：本类是包内可见的实现，
+     * 而 {@code boot/watchdog/Watchdog} 的转储要引用同一个字符串。为了让启动器读到一个名字就把
+     * 本类改成 public，等于把整个宿主内部面暴露出去——所以名字出口一次，实现类引用它。
+     */
+    static final String SETTING_PROPERTY = HostProperties.MOD_MAPPINGS;
 
     static final String SETTING_ENVIRONMENT = "UNIMUTE_MOD_MAPPINGS";
 
@@ -332,13 +338,31 @@ final class ModByteProjection {
                 + " declaredIn=" + declaredIn + " mapped=" + mapped);
     }
 
-    /** 「没能上溯」的留痕：它是**我们的视野不够**，不是「成员不存在」。 */
+    /**
+     * 「没能上溯」的留痕：它是**我们的视野不够**，不是「成员不存在」。
+     *
+     * <p>只对**我们负责投影的命名空间**留痕。模组自己的类（{@code com/example/hook/HookTarget}）不在任何
+     * 投影表里，对它上溯失败不是我们的视野缺口——它本来就不该被投影。此前每一处模组自有成员的引用都会打一行
+     * {@code mod-mappings.walk-miss}，把玩家摘要与测试断言用的 stdout 一起淹掉（两条真实用例因此红）。
+     */
     private static void reportNotWalked(
             String owner, String name, String descriptor,
             dev.unimute.preflight.host.MemberLookup.Result.NotWalked notWalked) {
+        if (!isProjectedNamespace(owner)) {
+            return;
+        }
         HostJournal.out().println("mod-mappings.walk-miss owner=" + owner + " member=" + name + descriptor
                 + " reason=" + notWalked.reason() + " trail=" + notWalked.trail());
         recordWalkMissGap(owner, name, descriptor, notWalked.reason());
+    }
+
+    /** 我们负责投影的命名空间：原版（mojmap/intermediary）与两条模组 API 线。 */
+    private static boolean isProjectedNamespace(String owner) {
+        String internal = owner.replace('.', '/');
+        return internal.startsWith("net/minecraft/")
+                || internal.startsWith("com/mojang/")
+                || internal.startsWith("net/minecraftforge/")
+                || internal.startsWith("net/neoforged/");
     }
 
     /** 摘要里最多记这么多条 walk-miss：同一个模组会为几十个成员各走一次，逐次记会把玩家摘要淹掉。 */
@@ -829,13 +853,30 @@ final class ModByteProjection {
     }
 
     private byte[] projectCached(byte[] classBytes, String binaryName, String modId, Path artifact) {
-        byte[] inMemory = projected.get(binaryName);
+        String key = memoryCacheKey(binaryName, modId, artifact, classBytes);
+        byte[] inMemory = projected.get(key);
         if (inMemory != null) {
             return inMemory;
         }
         byte[] computed = fromPersistentCacheOrProject(classBytes, binaryName, modId, artifact);
-        projected.put(binaryName, computed);
+        projected.put(key, computed);
         return computed;
+    }
+
+    /**
+     * 内存投影缓存的键（D-04）。此前只用类内部名做键，而这份缓存是**单例、全进程共享**的：两件制品夹带
+     * 同名不同版本的类（各自 {@code kotlin/*}、{@code org/slf4j/*}）时，后加载者会拿到前一件的投影字节——
+     * 症状是 {@code NoSuchMethodError}，或注入落在被顶替的那一侧，而报错指着正确的那件模组。
+     *
+     * <p>键里必须带齐「来源制品标识 + 目标命名空间 + 类名 + 类字节指纹」：制品不同、或同一制品里同名不同字节，
+     * 都不许互相顶替。
+     */
+    private String memoryCacheKey(String binaryName, String modId, Path artifact, byte[] classBytes) {
+        String source = artifact == null
+                ? "mod:" + modId
+                : "artifact:" + artifact.toAbsolutePath().normalize();
+        return source + '|' + mappingFingerprint + '|' + binaryName + '|'
+                + classBytes.length + ':' + java.util.Arrays.hashCode(classBytes);
     }
 
     /**

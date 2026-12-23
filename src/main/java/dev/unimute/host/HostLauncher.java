@@ -44,7 +44,9 @@ import java.util.function.Supplier;
  *   <li><b>加载器不许提前关</b>：整个游戏生命周期都在它里面，任何 try-with-resources 都会让运行期
  *       的类解析在半路炸掉。本方法自己不开也不关它。</li>
  *   <li><b>参数原样透传</b>：不筛、不改、不补。启动器的参数里有 {@code --gameDir} 这类由玩家决定的位置，
- *       我们改一个字节就等于替玩家搬家。</li>
+ *       我们改一个字节就等于替玩家搬家。<b>游戏目录也不回退</b>：给了就用它，缺了就带码拒绝
+ *       （{@code GAME_DIRECTORY_MISSING}），**不落进程当前目录**——同一个 CWD 起两次会把两份产物叠在一起，
+ *       「这份报告属于哪一次启动」就再也答不出来。判据只有一处：{@link #gameDirFor}。</li>
  *   <li><b>一码一事实</b>：{@value HostCodes#HOST_LOADER_UNRESOLVED}（宿主加载器建不起来）/
  *       {@value HostCodes#SHIM_INSTALL_UNRESOLVED}（垫片装不进已建好的加载器）/
  *       {@value HostCodes#MOD_LOADER_UNRESOLVED}（模组类加载器建不起来）/
@@ -120,17 +122,15 @@ public final class HostLauncher {
     public static final String STATIC_MEMBER_PATCH_UNAVAILABLE =
             dev.unimute.failure.CapabilityGapCodes.Code.STATIC_MEMBER_PATCH_UNAVAILABLE.code();
     /** ② 的钩子没装上，兜底也找不到原版引导类或它的 {@code bootStrap()V}：入口点没有可用的触发点。 */
-    public static final String BOOTSTRAP_FALLBACK_UNRESOLVED = "BOOTSTRAP_FALLBACK_UNRESOLVED";
+    public static final String BOOTSTRAP_FALLBACK_UNRESOLVED = dev.unimute.failure.HostCodes.BOOTSTRAP_FALLBACK_UNRESOLVED;
     /** 兜底引导时原版 {@code bootStrap()} 自己抛了，证据带首帧。 */
-    public static final String BOOTSTRAP_FALLBACK_THREW = "BOOTSTRAP_FALLBACK_THREW";
+    public static final String BOOTSTRAP_FALLBACK_THREW = dev.unimute.failure.HostCodes.BOOTSTRAP_FALLBACK_THREW;
 
     /** 游戏主类的官方（混淆/mojmap）内部名：接缝唯一的入口。 */
     static final String GAME_MAIN = "net/minecraft/client/main/Main";
 
     private HostLauncher() {}
 
-    /** 接缝拒绝：码 + 证据。调用方折成退出码与拒绝记录，不在这里 {@code System.exit}。 */
-    /** 游戏目录：给了 {@code --gameDir} 就用它，没给就落在当前目录（选择要能落盘，不能因为缺参数就无处可写）。 */
     /**
      * 落 {@code <gameDir>/unimute-arbitration.txt}：界面上「本次启动说明」那一格读的就是它。
      *
@@ -157,11 +157,18 @@ public final class HostLauncher {
      * 而「哪几条把启动拦下了」是我们放弃加载的直接原因，它必须和放弃清单进同一份事实
      * （{@link AbandonedFacts}），否则摘要会说「没放弃任何东西」而游戏其实没起来。
      *
+     * <p><b>写不出来不算接缝失败</b>：落盘交给 {@link ArbitrationFile}，那里只记码
+     * （{@link HostFailure#ARBITRATION_SUMMARY_UNWRITABLE}）与一行台账，不抛 {@link IOException}——
+     * 这个方法此前声明 {@code throws IOException}，于是一份写不下去的文本被入口折成
+     * {@code LIBRARY_JAR_UNUSABLE}，玩家看到的是「某个库 jar 坏了」。拦截清单不依赖这份文件，
+     * 所以它照样原样返回，启动照常继续。
+     *
      * @return 每条被拦下的结论一行原文；没有拦截时为空
+     * @throws LaunchRefused 缺 {@code --gameDir} 或裁决表读不出来（裁决本身拒了，与写盘无关）
      */
     public static List<String> writeArbitrationFile(
             List<String> gameArgs, List<Path> modJars, List<UmIr.Mod> mods, Consumer<String> out)
-            throws IOException, LaunchRefused {
+            throws LaunchRefused {
         Path gameDir = gameDirFor(gameArgs);
         Path modsRoot = modJars.isEmpty() ? gameDir.resolve("mods") : modJars.get(0).toAbsolutePath().getParent();
         Map<String, Path> byFileName = new java.util.TreeMap<>();
@@ -186,11 +193,14 @@ public final class HostLauncher {
                         inputs, dev.unimute.host.arbitration.ArbitrationArtifact.fromIr(mods, byFileName),
                         List.of(), java.time.Instant.now());
         Path file = gameDir.resolve("unimute-arbitration.txt");
-        java.nio.file.Files.writeString(file, String.join(System.lineSeparator(),
+        java.util.Optional<Path> written = ArbitrationFile.write(file, String.join(System.lineSeparator(),
                 dev.unimute.host.arbitration.ArbitrationSummary.playerLines(
-                        prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN)));
-        out.accept("arbitration file=" + file + " findings=" + prepared.result().findings().size());
-        arbitrationWritten.accept(file);
+                        prepared.result(), dev.unimute.host.arbitration.ArbitrationSummary.Text.EN)), out);
+        // 只有真写下去了才叫醒读者：拿一个不存在的路径去读，界面那一格会多出一条「读不出来」的账。
+        written.ifPresent(path -> {
+            out.accept("arbitration file=" + path + " findings=" + prepared.result().findings().size());
+            arbitrationWritten.accept(path);
+        });
         List<String> blocked = new ArrayList<>();
         for (dev.unimute.host.arbitration.ArbitrationFinding finding : prepared.result().blockingFindings()) {
             blocked.add("arbitration BLOCKED " + finding.kind() + " subject=" + finding.subject()
@@ -253,13 +263,31 @@ public final class HostLauncher {
         return ClassReferenceSweep.sweep(snapshot, referrers, "");
     }
 
+    /**
+     * 游戏目录的唯一判决点：三态各自一枚码，**不折成一枚**。
+     *
+     * <p>「没给」与「给了但读不懂」是两件事：前者缺参数，后者参数本身是坏的（Windows 上含 {@code :}、
+     * {@code *}、NUL 的串）。把它们折成同一个结局，玩家会按错的那条去改——而 {@code LoadReportWriter.gameDirOf}
+     * 此前连异常都没接，从旁路入口走时同一个坏参数会变成一次未捕获异常（exit 3「加载器崩了」），
+     * 与引导链那一侧的 exit 2「参数错」对不上。所以判据只在这里、只按三态走。
+     */
     static Path gameDirFor(List<String> gameArgs) throws LaunchRefused {
-        return LoadReportWriter.gameDirOf(gameArgs).orElseThrow(() -> new LaunchRefused(
-                dev.unimute.boot.BootCode.GAME_DIRECTORY_MISSING.name(),
-                "缺 --gameDir：运行期产物（unimute-report.json、崩溃报告、模组配置）会落到进程当前目录，"
-                        + "这会让两次运行共用同一份输出、分不清哪份报告属于哪一次启动；"
-                        + "请在命令行给出 --gameDir",
-                null));
+        return switch (LoadReportWriter.gameDirChoice(gameArgs)) {
+            case LoadReportWriter.GameDirectory.Given given -> given.path();
+            case LoadReportWriter.GameDirectory.Absent absent -> throw new LaunchRefused(
+                    dev.unimute.boot.BootCode.GAME_DIRECTORY_MISSING.name(),
+                    "缺 --gameDir：运行期产物（unimute-report.json、崩溃报告、模组配置）会落到进程当前目录，"
+                            + "这会让两次运行共用同一份输出、分不清哪份报告属于哪一次启动；"
+                            + "请在命令行给出 --gameDir",
+                    null);
+            case LoadReportWriter.GameDirectory.Unparsable unparsable -> throw new LaunchRefused(
+                    // 参数错就是参数错：与引导链那一侧的 exit 2 同码同档，不许在这里长出一枚「路径坏了」的新码。
+                    dev.unimute.boot.BootCode.USAGE.name(),
+                    "--gameDir 的值不是一条合法路径：" + unparsable.rawValue()
+                            + "（" + unparsable.cause().getMessage() + "）；"
+                            + "原样透传、不替玩家改，请修正启动参数里的这一段",
+                    unparsable.cause());
+        };
     }
 
     public static final class LaunchRefused extends Exception {
@@ -268,19 +296,54 @@ public final class HostLauncher {
 
         private final String code;
         private final FailureKind kind;
+        private final List<String> parties;
 
         LaunchRefused(String code, String evidence, Throwable cause) {
-            this(code, evidence, cause, FailureKind.LOADER_DEFECT);
+            this(code, evidence, cause, FailureKind.LOADER_DEFECT, List.of());
         }
 
         LaunchRefused(String code, String evidence, Throwable cause, FailureKind kind) {
+            this(code, evidence, cause, kind, List.of());
+        }
+
+        /**
+         * 带「参与方」的拒绝：冲突类必须能指认到**具体两侧**（{@code a.jar} 与 {@code b.jar}），
+         * 否则日志上只有一句「撞车了」，读的人不知道该卸哪一个。
+         *
+         * @param parties 参与方：冲突两边、或同一 id 的两件制品；不是冲突时为空
+         */
+        LaunchRefused(String code, String evidence, Throwable cause, FailureKind kind, List<String> parties) {
             super(code + ": " + evidence, cause);
             this.code = code;
             this.kind = Objects.requireNonNull(kind, "kind");
+            this.parties = List.copyOf(Objects.requireNonNull(parties, "parties"));
         }
 
         public String code() {
             return code;
+        }
+
+        /**
+         * 参与方（冲突两边 / 同一 id 的两件制品）：装配出口把它写进拒绝行。
+         *
+         * <p>为什么它必须结构化地留在这里，而不是留在 {@code detail} 那句话里：那句话是给人读的，
+         * 里面既有参与方也有理由，事后从字符串里切「哪两件」迟早出错。两件制品名是机器要用的字段，
+         * 产出点本来就手里有（{@code ConflictWitness#minimalConflictSet}）。
+         */
+        public List<String> parties() {
+            return parties;
+        }
+
+        /**
+         * 从一条拒绝记录里取参与方：只有**冲突见证**带「互不相同的两个以上制品」，
+         * 其余归因（单件制品 / 加载器自身 / 环境）没有「两边」可言，返回空。
+         */
+        public static List<String> partiesOf(dev.unimute.failure.LoadRefusal refusal) {
+            if (refusal != null
+                    && refusal.attribution() instanceof dev.unimute.failure.Attribution.ConflictWitness witness) {
+                return List.copyOf(witness.minimalConflictSet());
+            }
+            return List.of();
         }
 
         /**
@@ -289,6 +352,32 @@ public final class HostLauncher {
          */
         public FailureKind kind() {
             return kind;
+        }
+
+        /**
+         * 归属 → 判决行 {@code subject=} 那一格：**只有这一张表**，入口与装配面读同一份。
+         *
+         * <p>为什么必须由归属算，而不能由码名算：{@code LaunchRefused} 的归属是**抛出点**给的证据
+         * （{@code AT} 冲突记 {@code MOD_CONFLICT}、模组 id 重名记 {@code MOD_DEFECT}），而入口只拿码串
+         * 去问 {@code BootJudgement.layerOf}——那一层回答的是「崩/拒在哪一层」（{@code game-main} /
+         * {@code host-loader} / {@code boot}），它**答不出**「是不是两件模组撞了」——于是「两件模组撞车」
+         * 在判决行上会变成「加载器坏了」，玩家根本看不到是哪两件。
+         * 两个问题的答案分别是「哪一层」与「谁的锅」，各有一张表，不互相顶替。
+         *
+         * <p>四个值各有排查入口：{@code host-loader}（我们的装配）、{@code mod-artifact}（单件制品内部）、
+         * {@code mod-conflict}（两件撞车，两边都要点出来）、{@code install}（这一次装了哪些件）。
+         * 用 switch 表达式而不是查表：{@link FailureKind} 新增一档时这里**编译不过**，这张表不可能悄悄缺一行。
+         *
+         * <p>调用方约定：先取 {@link #kind()}（异常对象就在手里），**不要**再按码名重算归属。
+         */
+        public static String subjectOf(FailureKind kind) {
+            Objects.requireNonNull(kind, "kind");
+            return switch (kind) {
+                case LOADER_DEFECT -> "host-loader";
+                case MOD_DEFECT -> "mod-artifact";
+                case MOD_CONFLICT -> "mod-conflict";
+                case ENVIRONMENT -> "install";
+            };
         }
     }
 
@@ -301,7 +390,9 @@ public final class HostLauncher {
      * @param libraries 第三方库 jar：游戏类的父链、帧计算与 {@code ClassLoader} 的父范围都要它
      * @param modJars  待加载的模组 jar；零个是合法调用（只加载宿主类与内置注入源）
      * @throws LaunchRefused 接缝上的失败之一（码见本类常量），带证据：加载器/主类/兜底/入口点记录表不齐
-     * @throws IOException   输入不可读（坏 jar、坏映射），由调用方按 {@code LIBRARY_JAR_UNUSABLE} 处理
+     * @throws IOException   <b>只表示输入不可读</b>（坏 jar、坏映射表），由调用方按 {@code LIBRARY_JAR_UNUSABLE} 处理。
+     *                       运行期产物写不出来**不走这条**：裁决摘要记 {@link HostFailure#ARBITRATION_SUMMARY_UNWRITABLE}、
+     *                       报表记 {@link HostFailure#REPORT_WRITE_FAILED}，两者都在原地留账后继续启动
      */
     public static void launch(
             List<String> gameArgs,
@@ -520,7 +611,9 @@ public final class HostLauncher {
             // 同一个 id 的多份 payload 不同：容器只有一个，这是判定（重复声明），不是装配失败。
             // 落到下面的通用兜底会把它记成 HostCodes.MOD_LOADER_UNRESOLVED——那读起来像「我们建不起加载器」，
             // 而事实是这件制品自己的两个副本冲突。
-            throw new LaunchRefused(duplicate.code(), duplicate.getMessage(), duplicate, FailureKind.MOD_DEFECT);
+            // 同一 id 的两件制品也是「参与方」：出口行要能点名这两件，否则玩家不知道删哪一个。
+            throw new LaunchRefused(duplicate.code(), duplicate.getMessage(), duplicate, FailureKind.MOD_DEFECT,
+                    duplicate.parties());
         } catch (IOException | RuntimeException | LinkageError unusable) {
             throw new LaunchRefused(HostCodes.MOD_LOADER_UNRESOLVED, "模组类加载器建不起来: " + unusable, unusable);
         }
@@ -539,8 +632,10 @@ public final class HostLauncher {
             // 上游也是模组构造期完成登记，而 FMLCommonSetupEvent 紧接着就要投递。
             subscriberGaps = EventBusSubscribers.register(
                     planned.mods(), declarations, modLoaders, true, out);
+            // 游戏目录用**判决过的那一份**（{@link Prepared#gameDirectory}）：这里再取一次就得再 `orElse(null)`，
+            // 而「拿不到就传 null」会把上面已经判过的缺失悄悄放过去——同一个参数两种结论。
             binding = HostRunner.bindInGame(planned.mods(), declarations, modLoaders, jarsByFileName,
-                    LoadReportWriter.gameDirOf(gameArgs).orElse(null), arguments, planned.classSet());
+                    prepared.gameDirectory(), arguments, planned.classSet());
         } catch (IOException | RuntimeException | LinkageError unusable) {
             throw new LaunchRefused(HostCodes.GAME_BINDING_UNRESOLVED, "游戏内加载期绑定建不起来: " + unusable, unusable);
         }
@@ -548,7 +643,7 @@ public final class HostLauncher {
         // ——模组要到自己的构造器里才 registerConfig，早了记录表是空的。两处装配都放在这一层：
         // PendingEntrypoints 与 HostRunner 会被「编译视图生成器」的闭包带进另一条 classpath 编译，
         // 在那条 classpath 上没有 nightconfig，直接引用会把整族拖进去而 compileAtgenJava 当场红。
-        ModConfigLoading.bindGameDir(LoadReportWriter.gameDirOf(gameArgs).orElse(null));
+        ModConfigLoading.bindGameDir(prepared.gameDirectory());
         PendingEntrypoints.onEntrypointsFinished(ModConfigLoading::afterEntrypoints);
         // 事实到这里就齐了（注入记录表 + 适配面缺口），**必须在第一次要报告之前**交给已登记好的来源：
         // 标题屏要读的数字与落盘写的是同一个对象，两边各算一遍就是「界面说 0 项、文件里 3 条」的土壤。
@@ -639,6 +734,9 @@ public final class HostLauncher {
             for (String unattributed : reportSource.moreGaps(landingGaps)) {
                 out.accept("abandoned-unattributed " + unattributed);
             }
+            // 运行期（RegisterEvent#register / DeferredRegister#register(bus)）攒下的冲突也并进同一份报告：
+            // 那条路在模组字节码里被调用，冲突此前没有消费方，等于「两个模组抢同一个 id」在报表里不存在。
+            landingConflicts.addAll(RegistryBridge.drainRuntimeConflicts());
             reportSource.moreConflicts(landingConflicts);
             registry.set(landed);
             // 落地之后再投 FMLCommonSetupEvent：上游的次序是 RegisterEvent（落地）→ COMMON_SETUP，
@@ -664,6 +762,7 @@ public final class HostLauncher {
                 // 没有这一份，「落地到底发生没发生」在文件里与日志里都没有证据。
                 writeReport(gameArgs, armedReport, armedModIds, out, LoadReportWriter.Phase.LOADED, landed);
                 reportAbandoned(armedReport, java.util.Optional.of(planned.plan()), out);
+                reportMatrixArtifacts(armedReport, out);
             });
         });
         // 注册表在这一刻之后才「已激活」：模组构造期读 ForgeRegistries.ITEMS 拿到的是句柄（我们不给 null），
@@ -857,6 +956,7 @@ public final class HostLauncher {
                 writeReport(gameArgs, reportSource.get(), Set.of(), out, LoadReportWriter.Phase.LOADED);
                 // 预检整批拒绝：一件都没放行，没有静态计划可报，所以三节里的 plugin-gated 只能是「0 条」。
                 reportAbandoned(reportSource.get(), java.util.Optional.empty(), out);
+                reportMatrixArtifacts(reportSource.get(), out);
                 throw new LaunchRefused(
                         refused.refusals().isEmpty() ? INTERNAL_DEFECT : refused.refusals().get(0).code(),
                         refused.refusals().isEmpty() ? "预检拒绝但没有给出拒绝记录" : refused.refusals().get(0).detail(),
@@ -926,7 +1026,8 @@ public final class HostLauncher {
             // 冲突类硬失败：两件制品对同一成员的 final 要求相反，没有能同时满足两边的终态。
             // 归因随记录一起出去（MOD_CONFLICT），接缝上不重新拼理由。
             throw new LaunchRefused(
-                    conflict.refusal().code(), conflict.refusal().detail(), conflict, FailureKind.MOD_CONFLICT);
+                    conflict.refusal().code(), conflict.refusal().detail(), conflict, FailureKind.MOD_CONFLICT,
+                    LaunchRefused.partiesOf(conflict.refusal()));
         }
         // access 位白名单（Ingredient 的 FINAL、EnchantmentCategory 的 ABSTRACT）：与 AT 同一个时机。
         ClassTransforms.install();
@@ -969,6 +1070,8 @@ public final class HostLauncher {
         } catch (dev.unimute.host.patch.UpstreamPatchLayer.Refused conflict) {
             // 上游补丁的需求冲突：两件制品对同一目标要求相反的终态（一条要摘 final、另一条自己的 AT 要保住它）。
             // 归 MOD_CONFLICT，带码拒绝并点名两侧；挑一个继续跑只会让另一个在链接期炸，而报错指向那个模组。
+            // 参与方暂时只在 detail 句子里：{@code UpstreamPatchDemand.Refusal} 目前只有码与理由两个字段，
+            // 要把它拆成两侧得先让那个类型带结构化字段（属它自己的判据，不在本笔）。at/dedup 两处已经结构化。
             throw new LaunchRefused(conflict.code(), conflict.getMessage(), conflict, FailureKind.MOD_CONFLICT);
         }
         // Forge 的 interface injection（给原版类补 implements IForge*）：与 AT/HostPatches 同一个时机——
@@ -1058,7 +1161,7 @@ public final class HostLauncher {
             out.accept(line);
         }
         return new Prepared(reportSource, names, hostClasses, classTable, planned, jarsByFileName,
-                arbitrationBlocked, partialRefusals, injection, indexLines, pipeline);
+                arbitrationBlocked, partialRefusals, injection, indexLines, pipeline, gameDirectory);
     }
 
     /**
@@ -1104,7 +1207,8 @@ public final class HostLauncher {
             throws LaunchRefused, IOException {
         Prepared prepared = prepare(
                 gameArgs, hostJar, mappings, libraries, modJars, inventory, strict, targetNamespace, out);
-        return new InjectionFace(prepared.planned().mods(), prepared.injection());
+        return new InjectionFace(prepared.planned().mods(), prepared.injection(),
+                prepared.pipeline().unmappedDebts());
     }
 
     /**
@@ -1114,10 +1218,32 @@ public final class HostLauncher {
      * 启动路径今天不看它（{@code assemble} 继续往下走），命令行那条路看——两处的差别写在
      * {@code LoaderMain --assemble-only} 那边，不在这个记录里折。
      */
-    record InjectionFace(List<UmIr.Mod> mods, InjectionWiring.Applied injection) {
+    /**
+     * 注入面交回的那组事实。
+     *
+     * @param mods      这次被接受的模组
+     * @param injection 注入记录表（含自报拒绝）
+     * @param gaps      本次的加载器侧缺口（未映射声明 / 不支持的写法），一条一句——装配面拿它判
+     *                  {@code --strict}（D15）：严格档下「我们没做到」必须中止，而判据只许从这里读，
+     *                  不许在装配面再数一遍（同一条事实两处各算一遍，迟早给出两个数）
+     */
+    record InjectionFace(List<UmIr.Mod> mods, InjectionWiring.Applied injection, List<String> planDebts) {
         InjectionFace {
             mods = List.copyOf(mods);
             Objects.requireNonNull(injection, "injection");
+            planDebts = List.copyOf(planDebts);
+        }
+
+        /**
+         * 装配面的落地程度：与判决路径同一个判据（{@link LandingConclusion}）。
+         *
+         * <p>这一档没有 {@code HostRunner.Report}，所以 {@code gaps} 恒为 0；另外两个数都是真的——
+         * {@code injectionRefused} 来自注入记录表，{@code planDebts} 是计划期记下的债
+         * （本记录的第三个分量就是 {@code LoaderPipeline#unmappedDebts()}）。
+         * 三个数只有一处判据、一处取法：装配面与 {@code --run} 不各写一份。
+         */
+        LandingConclusion landing() {
+            return LandingConclusion.of(0, injection.refused(), planDebts.size());
         }
     }
 
@@ -1133,7 +1259,9 @@ public final class HostLauncher {
             List<LoadRefusal> partialRefusals,
             InjectionWiring.Applied injection,
             List<String> indexLines,
-            LoaderPipeline pipeline) {}
+            LoaderPipeline pipeline,
+            // 判决过的游戏目录：装配后半段（绑定、模组配置）都用这一份，不再各自按参数重取一遍。
+            Path gameDirectory) {}
 
     /**
      * 装配完成后交给 {@link #launch} 尾部的那组事实：**只装一次**，不重算。
@@ -1623,9 +1751,16 @@ public final class HostLauncher {
         }
     }
 
-    /** 「这次没有报表」的唯一出口：码与人话一起打，不抛。 */
+    /**
+     * 「这次没有报表」的唯一出口：码、归属与人工话一起打，不抛。
+     *
+     * <p>{@code subject=} 取自抛出处给的 {@link LaunchRefused#kind()}，不按码名重算——同一个码在不同
+     * 抛出处可以落在不同归属上（这是 {@code LaunchRefused} 携带 kind 的唯一理由）。
+     */
     private static void refuseReportSkipped(LaunchRefused unavailable, Consumer<String> out) {
-        out.accept("report-write skipped code=" + unavailable.code() + " reason=" + unavailable.getMessage());
+        out.accept("report-write skipped code=" + unavailable.code()
+                + " subject=" + LaunchRefused.subjectOf(unavailable.kind())
+                + " reason=" + unavailable.getMessage());
     }
 
     /** 落盘要的那份对象：来源没登记就带码拒绝，绝不在这里另算一份。 */
@@ -1658,9 +1793,14 @@ public final class HostLauncher {
 
     /** 崩溃页上的报告路径：只从透传的启动参数取（与写报告同一取法），取不到写 UNKNOWN，不猜一个默认目录。 */
     private static String reportPathOf(List<String> gameArgs) {
-        return LoadReportWriter.gameDirOf(gameArgs)
-                .map(directory -> directory.resolve("unimute-report.json").toString())
-                .orElse("UNKNOWN（启动参数里没有可用的 gameDir）");
+        return switch (LoadReportWriter.gameDirChoice(gameArgs)) {
+            case LoadReportWriter.GameDirectory.Given given ->
+                    given.path().resolve(LoadReportWriter.FILE_NAME).toString();
+            case LoadReportWriter.GameDirectory.Absent absent -> "UNKNOWN（启动参数里没有可用的 gameDir）";
+            // 「没给」与「读不懂」对读者是两件事：一个去补参数，一个去改那一段。
+            case LoadReportWriter.GameDirectory.Unparsable unparsable ->
+                    "UNKNOWN（" + LoadReportWriter.GAME_DIR_FLAG + " 的值不是一条合法路径：" + unparsable.rawValue() + "）";
+        };
     }
 
     /**
@@ -1697,14 +1837,15 @@ public final class HostLauncher {
             Consumer<String> out,
             LoadReportWriter.Phase phase,
             RegistryBridge.Summary survey) {
-        Optional<Path> gameDir = LoadReportWriter.gameDirOf(gameArgs);
-        if (gameDir.isEmpty()) {
-            refuseReportWithoutGameDir(out);
-            return;
+        // 三态各自说清，不许把「读不懂」报成「没给」：落盘这条路上一个坏路径此前根本没被接过，
+        // 会以 InvalidPathException 逃出去记成「加载器崩了」——同一个参数在别处却是 exit 2「参数错」。
+        switch (LoadReportWriter.gameDirChoice(gameArgs)) {
+            case LoadReportWriter.GameDirectory.Given given -> LoadReportWriter.write(
+                    report, delivered, given.path(), out, phase, survey,
+                    ClientDeclarationLedger.snapshot(), MissingDependencyLedger.snapshot());
+            case LoadReportWriter.GameDirectory.Absent absent -> refuseReportWithoutGameDir(out);
+            case LoadReportWriter.GameDirectory.Unparsable unparsable -> refuseReportBadGameDir(unparsable, out);
         }
-        LoadReportWriter.write(
-                report, delivered, gameDir.get(), out, phase, survey,
-                ClientDeclarationLedger.snapshot(), MissingDependencyLedger.snapshot());
     }
 
     /**
@@ -1749,8 +1890,23 @@ public final class HostLauncher {
      */
     private static void refuseReportWithoutGameDir(Consumer<String> out) {
         out.accept("report-write skipped code=" + HostFailure.REPORT_GAME_DIR_ABSENT
+                // subject 走归属那张表：缺参数是最没争议的加载器侧一档（证据不足一律归我们，规则 3）。
+                + " subject=" + LaunchRefused.subjectOf(FailureKind.LOADER_DEFECT)
                 + " reason=启动参数里没有 " + LoadReportWriter.GAME_DIR_FLAG
                 + "（原样透传，不替玩家猜目录），本次不写 " + LoadReportWriter.FILE_NAME);
+    }
+
+    /**
+     * {@code --gameDir} 的值读不懂（非法路径）：本次不写盘，也**不抛**。
+     *
+     * <p>码用 {@code USAGE}（参数错、exit 2），与 {@link #gameDirFor} 同码同档：同一个坏参数不许
+     * 「在这个入口是参数错、在另一个入口是加载器崩了」。原文贴出来，不替玩家改一个字节。
+     */
+    private static void refuseReportBadGameDir(LoadReportWriter.GameDirectory.Unparsable unparsable,
+            Consumer<String> out) {
+        out.accept("report-write skipped code=" + dev.unimute.boot.BootCode.USAGE.name()
+                + " reason=" + LoadReportWriter.GAME_DIR_FLAG + " 的值不是一条合法路径：" + unparsable.rawValue()
+                + "（" + unparsable.cause().getMessage() + "），本次不写 " + LoadReportWriter.FILE_NAME);
     }
 
     /**
@@ -1887,6 +2043,26 @@ public final class HostLauncher {
      * 它等价于「没有被拒的制品、因此没有预检计划」那一档，实现上直接转发到三参数版本，
      * {@code StartupGaveUpSectionsTest} 断言两者在同一输入上逐行相同，所以它不是第二条渲染路径。
      */
+    /**
+     * 给矩阵/发布闸门读的逐外层输入文件证据行：{@code matrix-artifact file=<jar> gaps=<n> verdict=<V>}。
+     *
+     * <p>与给玩家看的 {@link #reportAbandoned} 分开：后者的 {@code artifact.name()} 是 mod id（撞名才带文件名），
+     * 不能当 jar 文件名聚合。这里的文件名只取 {@link LoadReport.Artifact#artifactFile()}；未归属行写固定占位
+     * {@code <unattributed>}，由判据拒绝，绝不猜一件文件替它背书。
+     */
+    static void reportMatrixArtifacts(LoadReport report, Consumer<String> out) {
+        // 机器输出按外层文件名固定排序，不跟展示用行名（mod id / 撞名后缀）的排序绑在一起。
+        List<LoadReport.Artifact> ordered = new ArrayList<>(report.artifacts());
+        ordered.sort((a, b) -> a.artifactFile().compareTo(b.artifactFile()));
+        for (LoadReport.Artifact artifact : ordered) {
+            long gaps = artifact.details().stream()
+                    .filter(detail -> detail.kind() == LoadReport.Kind.GAP)
+                    .count();
+            String file = artifact.artifactFile().isBlank() ? "<unattributed>" : artifact.artifactFile();
+            out.accept("matrix-artifact file=" + file + " gaps=" + gaps + " verdict=" + artifact.verdict());
+        }
+    }
+
     static void reportAbandoned(LoadReport report, Consumer<String> out) {
         reportAbandoned(report, java.util.Optional.empty(), out);
     }
@@ -1905,11 +2081,22 @@ public final class HostLauncher {
         for (String gap : ModByteProjection.drainHostGaps()) {
             out.accept(gap);
         }
+        // 逐件一行，前缀 `artifact-summary`：**这是启动摘要面**（这一次游戏会话对每件的判决），
+        // 与 `LoaderMain` 的 `artifact mod=… gaps=… refused=… surface=… file=… attrib=…` 是两件事——
+        // 那边是报告面的逐件行，字段集不同、消费方也不同（`docs/acceptance/check-true-pass.py`）。
+        // 两者曾共用 `artifact mod=` 前缀：任何按行解析的工具都得先猜「这是哪条路打的」，读错列就是
+        // 「把未实现项算成通过」那类错。契约见 `docs/loader-cli-contract.md` §3.1 的两条行形态。
         for (LoadReport.Artifact artifact : report.artifacts()) {
             long gaps = artifact.details().stream()
                     .filter(detail -> detail.kind() == LoadReport.Kind.GAP)
                     .count();
-            out.accept("artifact mod=" + artifact.name() + " gaps=" + gaps
+            // `soft_probe=` 与 `gaps=` 并列但互不折算：探测不是债，把它并进 gaps 会把一件只是
+            // 探了一下外部模组的制品算成「部分生效」。
+            long softProbes = artifact.details().stream()
+                    .filter(detail -> detail.status() == LoadReport.StepStatus.SOFT_PROBE)
+                    .count();
+            out.accept("artifact-summary mod=" + artifact.name() + " gaps=" + gaps
+                    + " soft_probe=" + softProbes
                     + " verdict=" + artifact.verdict());
         }
         List<String> lines = report.abandonedLines();

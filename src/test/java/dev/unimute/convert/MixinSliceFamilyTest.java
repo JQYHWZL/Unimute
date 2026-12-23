@@ -40,8 +40,8 @@ import org.objectweb.asm.Type;
  * <b>记缺口</b>（端点种类合法、我们没实现——我方债，制品照常转换，只把这一条注入整条丢下）、
  * <b>带码拒绝</b>（端点写法根本不成立——模组写坏了）。不许有第四种「忽略」：
  * 把不解释的 slice 当成「没写 slice」会把注入范围从一段放大到整个方法。
- * {@code @ModifyArgs} 属于 v1 未实现的注解族，整条注解记
- * {@code MIXIN_INJECTOR_UNSUPPORTED} 缺口——仍然是出码的可见态，不是静默。
+ * {@code @ModifyArgs} 现由注入侧 {@code ExtrasStage} 独占（在 {@code ExtrasKind} 注册表里，注入端真落地改写字节），
+ * 所以转换层不再为它记 {@code MIXIN_INJECTOR_UNSUPPORTED}——同一处注入两处记账会让实做通过的制品按我方债计。
  *
  * <p><b>为什么第二条用例从「拒绝」翻成「缺口」</b>（冻结文件的改动理由，2026-12-06 主导者裁定）：
  * 契约把这一族拆成了两个码——缺口码 {@code CapabilityGapCodes.Code.MIXIN_SLICE_UNSUPPORTED}
@@ -130,10 +130,14 @@ class MixinSliceFamilyTest {
         FabricConverter.Outcome.Converted converted =
                 assertInstanceOf(FabricConverter.Outcome.Converted.class, new FabricConverter().convert(jar));
 
+        // 方向反转（依据：extras 已真落地）：@ModifyArgs 在 ExtrasKind 注册表里，注入侧 ExtrasStage 会改写字节
+        // 并记 APPLIED/REFUSED；转换层再记 MIXIN_INJECTOR_UNSUPPORTED 就是同一处注入重复记账——台账写「没承载」、
+        // 运行期又真改了字节，injection refused 永不清零。所以这里断言它**不再**产这枚码。
         List<String> codes = converted.gaps().stream().map(CapabilityGap::code).toList();
-        assertTrue(
+        assertFalse(
                 codes.contains("MIXIN_INJECTOR_UNSUPPORTED"),
-                "@" + annotation + " 整条注解属于 v1 未实现的注入器族，必须出码进台账，实际缺口码: " + codes);
+                "@" + annotation + " 已由注入侧 ExtrasStage 独占（ExtrasKind 注册表），转换层不许再记注入器缺口，实际缺口码: "
+                        + codes);
     }
 
     /**

@@ -5,6 +5,8 @@ import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.failure.FailureClassifier;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.Refusals;
+import dev.unimute.failure.SoftProbe;
+import dev.unimute.failure.SoftProbeShapes;
 import dev.unimute.inject.PluginMixinGate;
 import dev.unimute.inject.TargetNameTranslation;
 import dev.unimute.ir.UmIr;
@@ -163,6 +165,27 @@ public final class MixinPreflight {
     }
 
     /**
+     * 这条注解只可能落在哪个命名空间：{@code @Inject} 一族换的是方法体、{@code @Modify*} 换的是方法里的
+     * 一处调用/一个局部变量，{@code @Invoker} 调的是方法——它们的目标**只能是方法**。
+     *
+     * <p>{@code @Accessor} 不在其中：它既能是 getter/setter（方法）也能是直取字段，形态由选择器自己说，
+     * 所以交 {@code ANY}，由注册表按 {@code name(desc)} / {@code name:desc} 收窄。
+     *
+     * <p>不收窄的代价是「同名成员跨方法/字段」一律判成歧义：{@code @Inject(method = "innerTexture")}
+     * 与某个同名字段撞上时，模组被告知自己的目标不明确——那不是模组写错，是我们把注解本来就说了的信息丢了。
+     *
+     * <p>用穷尽 switch 而不是查表：新增一种策略时这里**编译不过**，于是不会有第三种策略悄悄落进 {@code ANY}。
+     */
+    static InjectionTargetRegistry.Namespace namespaceOf(UmIr.InjectionStrategy strategy) {
+        return switch (strategy) {
+            case INJECT, REDIRECT, MODIFY_ARG, MODIFY_VARIABLE, MODIFY_CONSTANT,
+                    MODIFY_EXPRESSION_VALUE, MODIFY_RETURN_VALUE, OVERWRITE, INVOKER ->
+                    InjectionTargetRegistry.Namespace.METHOD;
+            case ACCESSOR -> InjectionTargetRegistry.Namespace.ANY;
+        };
+    }
+
+    /**
      * 这个目标是不是「Forge 追加在原版类上的成员」——是则返回补丁表里那一行（归因要写清哪一版 Forge 补在哪）。
      *
      * <p>取成员名、丢掉描述符：模组写在描述符里的类型是它自己的命名空间（fabric 制品 intermediary、
@@ -178,6 +201,32 @@ public final class MixinPreflight {
             return java.util.Optional.empty();
         }
         return dev.unimute.inject.patch.ForgeVanillaPatchTable.patchedMember(target.targetClass(), name);
+    }
+
+    /**
+     * 两条「成员只存在于补丁后的宿主」证据里，能说明它是宿主形状差异的那一句（否则为空）。
+     *
+     * <p>两条证据路是逐行核过的 {@code ForgeVanillaPatchTable}（更强，带上游补丁与原版依据两份原文）与
+     * 三来源 surface 表的「补丁追加、来源未标出」那一档。**任一命中就是宿主形状差异，两条都命中更是**——
+     * 这里把「表命中 + surface 也命中」也判成宿主形状，而不是因为 surface 非空就把它推给「成员未解析」。
+     * 返回空表示这一档没有证据，调用方不得据此下任何结论。
+     *
+     * @param hostShape   逐行表命中（{@code ForgeVanillaPatchTable}）
+     * @param surfaceOnly 三来源 surface 表命中（{@code PatchProvenance#unlabeledEvidence}）
+     */
+    static java.util.Optional<String> hostShapeAbsentEvidence(
+            java.util.Optional<dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry> hostShape,
+            java.util.Optional<String> surfaceOnly) {
+        if (hostShape.isPresent()) {
+            dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry shape = hostShape.get();
+            return java.util.Optional.of("但这个成员不在原版宿主里——它是 Forge 打在 "
+                    + shape.officialName() + " 上的追加成员（上游补丁：" + shape.upstreamEvidence()
+                    + "；原版依据：" + shape.vanillaEvidence()
+                    + "），加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错");
+        }
+        return surfaceOnly.map(text -> "但这个成员不在原版宿主里——" + text
+                + "。它只存在于**补丁后的宿主**（Forge 追加在原版类上的那一层），"
+                + "加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错");
     }
 
     /**
@@ -330,28 +379,30 @@ public final class MixinPreflight {
             List<OptionalMixinInapplicable> optionalInapplicable,
             List<SideInapplicable> sideInapplicable,
             List<PluginGatedMixin> pluginGated,
-            List<PluginMixinGate.Decision> pluginDecisions) {
+            List<PluginMixinGate.Decision> pluginDecisions,
+            List<SoftProbe> softProbes) {
         public Plan {
             bySlot = Map.copyOf(bySlot);
             optionalInapplicable = List.copyOf(optionalInapplicable);
             sideInapplicable = List.copyOf(sideInapplicable);
             pluginGated = List.copyOf(pluginGated);
             pluginDecisions = List.copyOf(pluginDecisions);
+            softProbes = List.copyOf(softProbes);
         }
 
         public Plan(Map<String, List<SlotClaim>> bySlot) {
-            this(bySlot, List.of(), List.of(), List.of(), List.of());
+            this(bySlot, List.of(), List.of(), List.of(), List.of(), List.of());
         }
 
         public Plan(Map<String, List<SlotClaim>> bySlot, List<OptionalMixinInapplicable> optionalInapplicable) {
-            this(bySlot, optionalInapplicable, List.of(), List.of(), List.of());
+            this(bySlot, optionalInapplicable, List.of(), List.of(), List.of(), List.of());
         }
 
         public Plan(
                 Map<String, List<SlotClaim>> bySlot,
                 List<OptionalMixinInapplicable> optionalInapplicable,
                 List<SideInapplicable> sideInapplicable) {
-            this(bySlot, optionalInapplicable, sideInapplicable, List.of(), List.of());
+            this(bySlot, optionalInapplicable, sideInapplicable, List.of(), List.of(), List.of());
         }
 
         public Plan(
@@ -359,7 +410,7 @@ public final class MixinPreflight {
                 List<OptionalMixinInapplicable> optionalInapplicable,
                 List<SideInapplicable> sideInapplicable,
                 List<PluginGatedMixin> pluginGated) {
-            this(bySlot, optionalInapplicable, sideInapplicable, pluginGated, List.of());
+            this(bySlot, optionalInapplicable, sideInapplicable, pluginGated, List.of(), List.of());
         }
 
         /** 插件说「可以」的 mixin 条数：它们的注入既在计划里、也在注入里。 */
@@ -433,6 +484,75 @@ public final class MixinPreflight {
         /** required=false 且目标缺失、因此被跳过的注入数；不计入任何拒绝桶。 */
         public int skipped() {
             return optionalInapplicable.size();
+        }
+
+        /**
+         * 软依赖探测的条数：与 {@link #skipped()} <b>互不折算</b>，也与 {@code gaps}/{@code refused} 并列而不同轴。
+         *
+         * <p>它数的是「模组只是探了一下外部模组」的次数，不含认不出来的（{@code shape=UNRECOGNIZED}
+         * 单独计数）——把「判不了」并进「判定为探测」会让这一栏失去意义。
+         */
+        public int softProbeCount() {
+            int count = 0;
+            for (SoftProbe probe : softProbes) {
+                if (probe.shape() != SoftProbe.Shape.UNRECOGNIZED) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        /** 认不出来的条数：既不是探测也不是债，等补证据。 */
+        public int unrecognizedProbeCount() {
+            return softProbes.size() - softProbeCount();
+        }
+
+        /** 指定模组名下的探测条数：逐件报表那一列要能按件归。 */
+        public int softProbesFor(List<String> modIds) {
+            int count = 0;
+            for (SoftProbe probe : softProbes) {
+                if (probe.shape() != SoftProbe.Shape.UNRECOGNIZED && modIds.contains(probe.modId())) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        /** 逐条日志行：一条探测一行，字段齐全（{@code grep SOFT_PROBE} 能捞全）。 */
+        public java.util.List<String> softProbeLines() {
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            for (SoftProbe probe : softProbes) {
+                lines.add(probe.line());
+            }
+            return java.util.List.copyOf(lines);
+        }
+
+        /**
+         * 汇总行：{@code soft-probe summary total=N shapes=[…] unknown=K}。
+         *
+         * <p>{@code N=0} 也印，且写清为什么是 0——「本来就没有探测」与「判据没生效」在日志里长得一样，
+         * 而这两件事要做的事完全不同。
+         */
+        public String softProbeSummaryLine() {
+            java.util.TreeMap<String, Integer> byShape = new java.util.TreeMap<>();
+            for (SoftProbe probe : softProbes) {
+                byShape.merge(probe.shape().name(), 1, Integer::sum);
+            }
+            StringBuilder shapes = new StringBuilder();
+            byShape.forEach((shape, count) -> {
+                if (shapes.length() > 0) {
+                    shapes.append(',');
+                }
+                shapes.append(shape).append('=').append(count);
+            });
+            String tail = softProbes.isEmpty()
+                    ? " reason=本次没有软依赖探测（制品里没有 @Pseudo/required=false/require=0 指向外部命名空间的声明，"
+                            + "也没有带 catch 兜底的反射探测）"
+                    : "";
+            return "soft-probe summary total=" + softProbes.size()
+                    + " recognized=" + softProbeCount()
+                    + " unknown=" + unrecognizedProbeCount()
+                    + " shapes=[" + shapes + "]" + tail;
         }
 
         /**
@@ -599,10 +719,11 @@ public final class MixinPreflight {
 
         List<LoadRefusal> refusals = new ArrayList<>();
         List<OptionalMixinInapplicable> optional = new ArrayList<>();
+        List<SoftProbe> softProbes = new ArrayList<>();
         // 解析结果只取一次：插槽键用它、归因也用它。第二次 resolve 就有了两个入口，两个入口迟早各说各话。
         Map<String, List<SlotIdentity>> slots = new LinkedHashMap<>();
         for (UmIr.Mod mod : applicable) {
-            collectUnresolvedTargets(mod, hostSide, registry, refusals, optional, sideSkipped, slots, verdicts);
+            collectUnresolvedTargets(mod, hostSide, registry, refusals, optional, softProbes, sideSkipped, slots, verdicts);
         }
         refusals.sort(Comparator.comparing(LoadRefusal::code).thenComparing(LoadRefusal::subject));
         if (!refusals.isEmpty()) {
@@ -614,7 +735,7 @@ public final class MixinPreflight {
         if (!conflicts.isEmpty()) {
             return new Result.Refused(List.copyOf(conflicts));
         }
-        return new Result.Accepted(buildPlan(applicable, optional, sideSkipped, hostSide, slots, verdicts));
+        return new Result.Accepted(buildPlan(applicable, optional, softProbes, sideSkipped, hostSide, slots, verdicts));
     }
 
     /** 侧别不兼容的模组：逐条记下它的注入目标，供静态计划解释“为什么这条注入没有生效”。 */
@@ -658,12 +779,36 @@ public final class MixinPreflight {
      *       soft-fail），放行并把跳过的注入记入静态计划。</li>
      * </ul>
      */
+    /**
+     * 一条探测记录的汇名：证据必须写清「凭什么算探测」与「缺的是谁的证据」。
+     *
+     * <p>只此一处构造 {@link SoftProbe}——三个产出点各拼一遍，字段迟早不齐，而缺字段的探测行读不出「算谁的」。
+     */
+    private static SoftProbe probe(
+            UmIr.InjectionTarget target,
+            UmIr.Mod mod,
+            UmIr.MixinClass mixinClass,
+            SoftProbe.Family family,
+            SoftProbe.Shape shape,
+            String innerCode) {
+        return new SoftProbe(
+                shape,
+                family,
+                mod.mod().id(),
+                mod.artifact().fileName(),
+                target.origin().path() + " " + target.origin().pointer(),
+                target.targetClass() + "#" + target.member(),
+                "目标是 " + family + " 命名空间里的东西，模组按上游语义声明了它可以缺席，"
+                        + "所以这条注入不应用不构成加载器缺口；具体解析码 " + innerCode);
+    }
+
     private void collectUnresolvedTargets(
             UmIr.Mod mod,
             UmIr.Side hostSide,
             InjectionTargetRegistry registry,
             List<LoadRefusal> refusals,
             List<OptionalMixinInapplicable> optional,
+            List<SoftProbe> softProbes,
             List<SideInapplicable> sideSkipped,
             Map<String, List<SlotIdentity>> slots,
             PluginMixinGate.Verdicts verdicts) {
@@ -683,20 +828,85 @@ public final class MixinPreflight {
                     // 宿主成员表是 intermediary（`method_*`）。按原文查必然落空，而落空会被写成
                     // 「模组的目标不存在」——归因指向模组，实际是我们的名字坐标系没转。
                     HostTarget host = translated(mixinClass, target);
-                    InjectionTargetRegistry.Resolution resolution =
-                            registry.resolve(host.hostClass(), host.hostMember());
+                    InjectionTargetRegistry.Resolution resolution = registry.resolveIn(
+                            host.hostClass(), host.hostMember(), namespaceOf(target.strategy()));
                     // 只有「解析不到」才进拒绝。{@code Resolved} 与 {@code Multiple} 都是成功：
                     // 裸名选择器命中多条时上游就是全部注入，把它当成歧义拒绝等于删掉玩家本来该有的几处注入。
                     // 命中几条由注册表的自证行如实印出（那一条在实现侧），预检不替它数、也不替它挑。
                     if (resolution instanceof InjectionTargetRegistry.Resolution.Skipped skipped) {
                         // 「可选缺席」不是失败：记一行可见的跳过（记录码随记录走），既不产生 refusal，
                         // 也不进 gaps 与分母。跳过不留痕就是静默少做，所以 reason 由注册表写全（断点类名在内）。
+                        //
+                        // 但「可选」只对 required=false 且非 @Overwrite 成立。目标链断在本次集合之外的第三方
+                        // 类型上时，这条注入**不许缺席**的那一档（required=true 或 @Overwrite）也必须拒绝——
+                        // 否则「@Overwrite 一律拒绝」只写在 Unresolved 那条出口上，这一条却在日志里写
+                        // 「可选目标缺席」而玩家整块功能消失。判据与另一条出口同一份，不各写一套。
+                        if (config.required() || target.strategy() == UmIr.InjectionStrategy.OVERWRITE) {
+                            // 「目标类由本批没装的模组提供」不是「我们证明不了它不存在」：前者是**确定的缺席**
+                            // （宿主没有、本批全部制品的类表里也没有），上游对它的语义是不应用这条 mixin。
+                            // 旧口径把这一档并进 NOT_PROVEN_ABSENT（按「不确定时默认拒绝」），于是正常模组
+                            // 一旦带一份指向别的模组的 mixin 配置就被整件拒掉——实测 modernfix 的
+                            // cofh FlagManager 就是这样。判据只看 origin，不看覆盖率：覆盖率回答的是
+                            // 「我们的索引全不全」，origin 回答的是「这个类到底在不在」。
+                            if (registry.targetOrigin(target.targetClass())
+                                    == dev.unimute.preflight.host.HostClassBoundary.Origin.ABSENT) {
+                                optional.add(new OptionalMixinInapplicable(
+                                        mixinClass.className(),
+                                        target.targetClass() + "#" + target.member(),
+                                        host.hostClass(),
+                                        target.origin(),
+                                        "目标类 " + target.targetClass() + " 在宿主与本批全部制品的类表里都不存在"
+                                                + "（由本批没装的模组提供）：按上游语义这条 mixin 不应用，"
+                                                + "不是加载器判不了——记一行可见的缺席，不进拒绝"));
+                                continue;
+                            }
+                            InjectionTargetRegistry.CoverageEvidence evidence =
+                                    registry.coverageEvidence(target.targetClass());
+                            refusals.add(Refusals.refuse(new FailureClassifier.Draft(
+                                    CapabilityGapCodes.Code.MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT.code(),
+                                    mod.mod().id(),
+                                    "CLS-005",
+                                    skipped.reason() + "；目标 " + target.targetClass() + "#" + target.member()
+                                            + " 声明于 " + target.origin().path() + " " + target.origin().pointer()
+                                            + "，策略 " + target.strategy()
+                                            + (target.strategy() == UmIr.InjectionStrategy.OVERWRITE
+                                                    ? "（@Overwrite）" : "")
+                                            + "，required=" + config.required()
+                                            + "；这条注入的继承链断在本次集合之外的第三方类型上，"
+                                            + "加载器判不了该成员在不在，而它是"
+                                            + (config.required() ? "required=true" : "@Overwrite")
+                                            + "（不许缺席）——按「不确定时默认拒绝」停下，不静默跳过；"
+                                            + evidence.describe()
+                                            + "（→ MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT，Attribution.LoaderInternal）",
+                                    new Attribution.LoaderInternal(
+                                            "mixin-preflight",
+                                            "不许缺席的注入目标（required=true 或 @Overwrite）的继承链断在本索引之外的"
+                                                    + "第三方类型上，无法证明它不存在",
+                                            true))));
+                            continue;
+                        }
                         optional.add(new OptionalMixinInapplicable(
                                 mixinClass.className(),
                                 target.targetClass() + "#" + target.member(),
                                 host.hostClass(),
                                 target.origin(),
                                 skipped.reason()));
+                        continue;
+                    }
+                    // 「解析不到」有两种：**类在本批里根本不存在**，与**类在、成员判不了**。前者的上游语义是
+                    // 不应用这条 mixin（模组带一份指向未安装模组的配置很正常，实测 modernfix 指向 cofh），
+                    // 后者才是我们的盲区。判据先看 origin（这个类到底在不在），不看覆盖率（我们索引全不全）——
+                    // 旧口径把两者并成 `NOT_PROVEN_ABSENT`，于是正常模组被整件拒掉。
+                    if (registry.targetOrigin(target.targetClass())
+                            == dev.unimute.preflight.host.HostClassBoundary.Origin.ABSENT) {
+                        optional.add(new OptionalMixinInapplicable(
+                                mixinClass.className(),
+                                target.targetClass() + "#" + target.member(),
+                                host.hostClass(),
+                                target.origin(),
+                                "目标类 " + target.targetClass() + " 在宿主与本批全部制品的类表里都不存在"
+                                        + "（由本批没装的模组提供）：按上游语义这条 mixin 不应用，"
+                                        + "不是加载器判不了——记一行可见的缺席，不进拒绝"));
                         continue;
                     }
                     if (!(resolution instanceof InjectionTargetRegistry.Resolution.Unresolved unresolved)) {
@@ -746,7 +956,29 @@ public final class MixinPreflight {
                     // 决定它应不应用（modernfix / oculus 打进 sodium、cofh 的那些就属这一类）。
                     // 只放行「类缺席」这一族：成员在类里不存在、选择器写坏是「适用但落不了地」，
                     // 跳过它们等于把玩家的功能静默删掉——那是另一种缺陷，不许借这一档洗掉。
+                    // 探测闸（UNIM-385）：**只增加一条观察，不改结局**。
+                    // 判据三步不许换序：归属 → 上游存在性 → 形态证据。结局仍由下面两条既有分支决定
+                    // （optional 跳过 / required 拒）——本仓三条既定裁定不许被这一档改掉：
+                    //   ① 索引不完整时「类查不到」的举证责任在加载器（NOT_PROVEN_ABSENT 归我方）；
+                    //   ② 「类在、成员不在」是「适用但落不了地」，不许借探测洗成「不适用」；
+                    //   ③ 缺 require 的注入点零匹配不报错，但必须留一行可数（那一档在注入记录表里，不在这里）。
+                    Integer annotationRequire = target.requiredCount();
+                    boolean annotationDemandsMatches = annotationRequire != null && annotationRequire > 0;
+                    SoftProbe.Family family =
+                            SoftProbeShapes.familyOf(target.targetClass(), Set.of(config.packageName()));
                     String conditionalCode = unresolved.refusal().code();
+                    // 形态证据只看字节可判的两样：类级 @Pseudo 与配置级 required=false；
+                    // 并且必须是**类缺席**那一族——成员缺席、选择器写坏都不在这一档（裁定 ②）。
+                    boolean probeShape = CLASS_ABSENCE_CODES.contains(conditionalCode)
+                            && (mixinClass.optional() || !config.required())
+                            && SoftProbeShapes.notOurs(family);
+                    if (probeShape) {
+                        softProbes.add(probe(target, mod, mixinClass, family,
+                                mixinClass.optional()
+                                        ? SoftProbe.Shape.MIXIN_PSEUDO_TARGET_ABSENT
+                                        : SoftProbe.Shape.MIXIN_CONFIG_NOT_REQUIRED,
+                                conditionalCode));
+                    }
                     if (mixinClass.optional() && CLASS_ABSENCE_CODES.contains(conditionalCode)) {
                         optional.add(new OptionalMixinInapplicable(
                                 mixinClass.className(),
@@ -762,7 +994,13 @@ public final class MixinPreflight {
                                         + registry.coverageEvidence(target.targetClass()).describe()));
                         continue;
                     }
-                    if (config.required() || target.strategy() == UmIr.InjectionStrategy.OVERWRITE) {
+                    // 注解级 `require=N` 与配置级 `required` 是两件事：required 管「目标类缺席就跳过这份配置」，
+                    // require 管「这条注入至少要匹配 N 处」。写了 require>=1 的注入点在任何宿主上都要求至少一处，
+                    // 目标成员根本不存在时这就是硬失败——不许因为配置写了 required=false 就静默跳过。
+                    // `require=0` 已在上面按「探测」处置：它只在目标不属于我们的命名空间时才放过。
+                    if (config.required()
+                            || target.strategy() == UmIr.InjectionStrategy.OVERWRITE
+                            || annotationDemandsMatches) {
                         String innerCode = unresolved.refusal().code();
                         String detail = unresolved.refusal().detail()
                                 + "；目标 " + target.targetClass() + "#" + target.member()
@@ -773,9 +1011,15 @@ public final class MixinPreflight {
                                 // 自述与事实不一致，比少一句话伤得更重。
                                 + "，" + (config.required()
                                         ? "策略 " + target.strategy() + "，required=true"
-                                        : "策略 " + target.strategy()
-                                                + "，required=false：这条拒不是因为模组要求必须注入，"
-                                                + "而是它换的是目标方法的整块方法体，目标成员不存在就没有落地的地方")
+                                        : target.strategy() == UmIr.InjectionStrategy.OVERWRITE
+                                                ? "策略 " + target.strategy()
+                                                        + "，required=false：这条拒不是因为模组要求必须注入，"
+                                                        + "而是它换的是目标方法的整块方法体，目标成员不存在就没有落地的地方"
+                                                : "策略 " + target.strategy() + "，注解写了 require="
+                                                        + annotationRequire
+                                                        + "（至少 " + annotationRequire + " 处匹配）："
+                                                        + "注解级计数要求与配置级 required=false 是两件事，"
+                                                        + "目标成员不存在就是硬失败")
                                 + "（具体解析码 " + innerCode + "）" + attribution;
                         InjectionTargetRegistry.CoverageEvidence evidence =
                                 registry.coverageEvidence(target.targetClass());
@@ -813,29 +1057,17 @@ public final class MixinPreflight {
                                         ? java.util.Optional.empty()
                                         : dev.unimute.preflight.host.PatchProvenance.shared()
                                                 .unlabeledEvidence(target.targetClass(), target.member());
-                        if (hostShape.isPresent() && surfaceOnly.isEmpty()) {
-                            dev.unimute.inject.patch.ForgeVanillaPatchTable.Entry shape = hostShape.get();
+                        // 两条证据（逐行表 / 三来源 surface）任一命中就是宿主形状差异，**两条都命中更是**。
+                        // 此前写成 `(表命中 && surface 空) || (表空 && surface 命中)`，把「两条都说它是补丁追加」
+                        // 这一格漏掉了——那一格两条证据互相印证，本该是最硬的一档，却掉进了下面的「成员未解析」，
+                        // 于是我们把最确凿的宿主形状差异记成了模组侧的缺口。合并成一个判据，四种组合都覆盖。
+                        java.util.Optional<String> hostShapeWhy = hostShapeAbsentEvidence(hostShape, surfaceOnly);
+                        if (hostShapeWhy.isPresent()) {
                             refusals.add(Refusals.refuse(new FailureClassifier.Draft(
                                     CapabilityGapCodes.Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code(),
                                     mod.mod().id(),
                                     unresolved.refusal().clause(),
-                                    detail + "；但这个成员不在原版宿主里——它是 Forge 打在 "
-                                            + shape.officialName() + " 上的追加成员（上游补丁：" + shape.upstreamEvidence()
-                                            + "；原版依据：" + shape.vanillaEvidence()
-                                            + "），加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
-                                            + "（→ MIXIN_TARGET_HOST_SHAPE_ABSENT，Attribution.LoaderInternal）",
-                                    new Attribution.LoaderInternal(
-                                            "mixin-preflight",
-                                            "宿主形状差异：模组按补丁后的宿主编译，加载器的宿主缺那一层成员",
-                                            true))));
-                        } else if (hostShape.isEmpty() && surfaceOnly.isPresent()) {
-                            refusals.add(Refusals.refuse(new FailureClassifier.Draft(
-                                    CapabilityGapCodes.Code.MIXIN_TARGET_HOST_SHAPE_ABSENT.code(),
-                                    mod.mod().id(),
-                                    unresolved.refusal().clause(),
-                                    detail + "；但这个成员不在原版宿主里——" + surfaceOnly.get()
-                                            + "。它只存在于**补丁后的宿主**（Forge 追加在原版类上的那一层），"
-                                            + "加载器的宿主是原版加垫片。这是宿主形状差异，不是模组写错"
+                                    detail + "；" + hostShapeWhy.get()
                                             + "（→ MIXIN_TARGET_HOST_SHAPE_ABSENT，Attribution.LoaderInternal）",
                                     new Attribution.LoaderInternal(
                                             "mixin-preflight",
@@ -1088,8 +1320,8 @@ public final class MixinPreflight {
             Map<String, List<SlotIdentity>> ownSlots = new LinkedHashMap<>();
             for (UmIr.Mod mod : alone) {
                 collectUnresolvedTargets(
-                        mod, hostSide, registry, unresolved, new ArrayList<>(), new ArrayList<>(), ownSlots,
-                        verdicts);
+                        mod, hostSide, registry, unresolved, new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+                        ownSlots, verdicts);
             }
             if (!unresolved.isEmpty()) {
                 return false;
@@ -1115,7 +1347,7 @@ public final class MixinPreflight {
             UmIr.Side hostSide,
             Map<String, List<SlotIdentity>> slots,
             PluginMixinGate.Verdicts verdicts) {
-        return buildPlan(mods, List.of(), List.of(), hostSide, slots, verdicts);
+        return buildPlan(mods, List.of(), List.of(), List.of(), hostSide, slots, verdicts);
     }
 
     /**
@@ -1169,6 +1401,7 @@ public final class MixinPreflight {
     private Plan buildPlan(
             List<UmIr.Mod> mods,
             List<OptionalMixinInapplicable> optional,
+            List<SoftProbe> softProbes,
             List<SideInapplicable> sideSkipped,
             UmIr.Side hostSide,
             Map<String, List<SlotIdentity>> slots,
@@ -1176,6 +1409,13 @@ public final class MixinPreflight {
         Set<String> skipped = new TreeSet<>();
         for (OptionalMixinInapplicable entry : optional) {
             skipped.add(targetKey(entry.mixinClass(), entry.target(), entry.origin()));
+        }
+        // 探测也不能进静态计划：它的语义正是「这条注入不应用」。漏在这里会让计划说「要注入」、
+        // 注入期说「零匹配放行」，两边对不上。键取 (模组, 目标)：SoftProbe 不持有 mixin 类名，
+        // 而 (modId, 类#成员) 在同一件制品里足以唯一定位那条声明。
+        Set<String> probeKeys = new TreeSet<>();
+        for (SoftProbe probe : softProbes) {
+            probeKeys.add(probe.modId() + '\u0000' + probe.target());
         }
         Map<String, List<SlotClaim>> bySlot = new TreeMap<>();
         List<PluginGatedMixin> pluginGated = new ArrayList<>();
@@ -1202,7 +1442,8 @@ public final class MixinPreflight {
                     for (UmIr.InjectionTarget target : mixinClass.injectionTargets()) {
                         String key = targetKey(mixinClass.className(),
                                 target.targetClass() + "#" + target.member(), target.origin());
-                        if (skipped.contains(key)) {
+                        if (skipped.contains(key) || probeKeys.contains(
+                                mod.mod().id() + '\u0000' + target.targetClass() + "#" + target.member())) {
                             continue;
                         }
                         // 插槽键按**命中身份**记：两个模组一个写 mojmap、一个写 intermediary 时，只有翻到
@@ -1255,6 +1496,10 @@ public final class MixinPreflight {
         sortedDecisions.sort(Comparator.comparing(PluginMixinGate.Decision::mixinClass)
                 .thenComparing(PluginMixinGate.Decision::artifact)
                 .thenComparing(PluginMixinGate.Decision::configId));
-        return new Plan(sorted, sortedOptional, sortedSideSkipped, sortedPluginGated, sortedDecisions);
+        List<SoftProbe> sortedProbes = new ArrayList<>(softProbes);
+        sortedProbes.sort(Comparator.comparing(SoftProbe::modId)
+                .thenComparing(SoftProbe::target)
+                .thenComparing(probe -> probe.shape().name()));
+        return new Plan(sorted, sortedOptional, sortedSideSkipped, sortedPluginGated, sortedDecisions, sortedProbes);
     }
 }

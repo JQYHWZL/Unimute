@@ -39,7 +39,8 @@ public final class InstallerMain {
     /** 一次调用，返回退出码（用例可复用）。 */
     static int run(String[] args, PrintStream out) {
         if (args.length == 0 || args[0].startsWith("--")) {
-            out.println("USAGE");
+            // 参数错那一档的判决词与引导链同源：引用常量，别抄字面量。
+            out.println(dev.unimute.boot.BootCode.USAGE.name());
             out.println(USAGE);
             return 2;
         }
@@ -71,12 +72,16 @@ public final class InstallerMain {
                     String bootVersion = options.getOrDefault("boot-version", "0.1.0");
                     byte[] merged = InstallTransaction.versionJsonBytes(detection.shape(), bootVersion);
                     out.write(merged, 0, merged.length);
-                    out.println();
+                    // 续行只能用 LF：`println()` 走的是平台行分隔符，Windows 上是 CRLF，于是在
+                    // 「落盘那份」末尾的 LF 后面又多出一个 CR——打印区比文件正好多 1 字节，
+                    // 而「打印的就是落盘的那份」正是这个开关的契约（见 InstallTransaction 类注释）。
+                    out.write('\n');
                     out.println("MERGED_JSON_POSTURE dir=" + root + " version=" + InstallTransaction.VERSION_ID);
                     return 0;
                 }
                 default -> {
-                    out.println("USAGE");
+                    // 参数错那一档的判决词与引导链同源：引用常量，别抄字面量。
+                    out.println(dev.unimute.boot.BootCode.USAGE.name());
                     out.println(USAGE);
                     return 2;
                 }

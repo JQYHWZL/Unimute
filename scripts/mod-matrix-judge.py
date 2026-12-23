@@ -30,9 +30,23 @@ HANDOVER_RE = re.compile(r"UNIMUTE_PROGRESS .*handover=([a-zA-Z-]+)")
 REFUSAL_RE = re.compile(r"UNIMUTE_LAUNCH_REFUSED code=([A-Z0-9_]+)")
 INJECTION_RE = re.compile(r"injection applied=(\d+) located=(\d+) refused=(\d+) classes=(\d+)")
 AT_MOD_RE = re.compile(r"\bat mod:([A-Za-z0-9_.\-]+)//")
-# 每件一行：`artifact mod=<名字> gaps=<n> verdict=<VERDICT>`（`HostLauncher.java:1198` 产出）。
+# 每件一行：`artifact-summary mod=<名字> gaps=<n> verdict=<VERDICT>`（`HostLauncher#reportAbandoned` 产出）。
 # 这是**判定面**（加载器对每件的判决），与组级运行结论是两条轴，两列分别落表，不许互相代替。
-ARTIFACT_LINE_RE = re.compile(r"^artifact mod=(?P<name>.+?) gaps=(?P<gaps>\d+) verdict=(?P<verdict>[A-Z_]+)")
+# 机器逐外层文件证据（HostLauncher#reportMatrixArtifacts 产出）：严格一行一 jar。
+MATRIX_ARTIFACT_LINE_RE = re.compile(
+    r"^matrix-artifact file=(?P<file>.*?) gaps=(?P<gaps>\d+) verdict=(?P<verdict>[A-Z_]+)\s*$")
+# 前缀是 `artifact-summary` 而不是 `artifact`：后者是 `LoaderMain` 的报告面逐件行
+# （`ArtifactOutcome`），字段集不同、另有消费方（`docs/acceptance/check-true-pass.py`）。
+# 三条行形态写死在 `docs/loader-cli-contract.md` §3.1.1，本文件按前缀各认一条。
+#
+# **这一条正则同时被 Java 读**（`ArtifactLinePrefixTest#theMatrixJudgeReadsTheNewSummaryPrefix`
+# 把它从本文件里取出来 `Pattern.compile` 一次，用来验「消费者认的是新前缀」）。所以它必须是
+# 两种方言都认的写法：具名组 `(?P<name>…)` 是 Python 方言，Java 只认 `(?<name>…)`，
+# 反过来 Python 又不认后者——ci run 51088096705 的红就是这里（`PatternSyntaxException:
+# Unknown inline modifier near index 24`）。**用具名组以外的东西都行，具名组两边不通用**：
+# 定死成三个普通捕获组，按出现次序取；`scripts/tests/judge-artifact-regex-portable.sh` 会拦下
+# 有人改回任一家的具名写法。
+ARTIFACT_LINE_RE = re.compile(r"^artifact-summary mod=(.+?) gaps=(\d+) verdict=([A-Z_]+)")
 # 冲突的最小见证：`mod-id-scope-duplicate id=… sources=a.jar#…,b.jar#…`（仲裁）
 # 与 `模组 X 声明 BREAKS Y`（依赖冲突）——两处都点名了「哪两件」，此前没进结论。
 DUP_WITNESS_RE = re.compile(r"mod-id-scope-duplicate id=(?P<id>\S+) sources=(?P<sources>[^\s]+)")
@@ -102,13 +116,22 @@ def judge(log_path, elapsed, exit_code, fetch_report):
     # 逐件行（判定面）：一组 20 行；整批被拒时 20 行全同，所以它只回答「加载器怎么判这一件」，
     # 不回答「这 20 件一起有没有进世界」——后者是组级 verdict。
     artifacts = []
+    artifact_files = []
     for line in lines:
+        file_found = MATRIX_ARTIFACT_LINE_RE.match(line)
+        if file_found:
+            artifact_files.append({
+                "file": file_found.group("file"),
+                "gaps": int(file_found.group("gaps")),
+                "verdict": file_found.group("verdict"),
+            })
         found = ARTIFACT_LINE_RE.match(line)
         if found:
+            # 位置取组：这条正则不许用具名组（Java 侧要读它，见上面那段注释），次序即字段次序。
             artifacts.append({
-                "name": found.group("name"),
-                "gaps": int(found.group("gaps")),
-                "verdict": found.group("verdict"),
+                "name": found.group(1),
+                "gaps": int(found.group(2)),
+                "verdict": found.group(3),
             })
 
     # 阶段：把「走到哪一步」与「结局」分开——停在装配阶段的组与跑进世界的组，同一判决码含义完全不同。
@@ -116,7 +139,7 @@ def judge(log_path, elapsed, exit_code, fetch_report):
         stage = "RUN"
     elif any(INJECTION_RE.search(line) for line in lines):
         stage = "INJECTION"
-    elif artifacts:
+    elif artifacts or artifact_files:
         stage = "ASSEMBLY"
     else:
         stage = "STARTUP"
@@ -135,13 +158,13 @@ def judge(log_path, elapsed, exit_code, fetch_report):
     for line in lines:
         found = INJECTION_RE.search(line)
         if found:
+            # 同一次启动可能先印早期快照、后印落地/收尾快照：取最后一条，与 release-gate-check.sh 的 tail -1 一致。
             injection = {
                 "applied": int(found.group(1)),
                 "located": int(found.group(2)),
                 "refused": int(found.group(3)),
                 "classes": int(found.group(4)),
             }
-            break
 
     mods = fetch_report.get("mods", []) if fetch_report else []
     by_mod_id = {}
@@ -248,6 +271,7 @@ def judge(log_path, elapsed, exit_code, fetch_report):
         "culprit": culprit,
         "stage": stage,
         "artifacts": artifacts,
+        "artifact_files": artifact_files,
         "elapsed_seconds": elapsed,
         "exit_code": exit_code,
         "run_evidence_lines": run_evidence,
@@ -306,6 +330,7 @@ def main():
             "elapsed_seconds": args.elapsed,
             "exit_code": args.exit_code,
             "run_evidence_lines": 0,
+            "artifact_files": [],
         }
     else:
         result = judge(args.log, args.elapsed, args.exit_code, fetch_report)

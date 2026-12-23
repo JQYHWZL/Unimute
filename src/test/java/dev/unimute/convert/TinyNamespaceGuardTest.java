@@ -70,15 +70,15 @@ final class TinyNamespaceGuardTest {
 
     @Test
     void realSrgToIntermediaryTableKeepsDescriptorsInTheSourceNamespace() throws IOException {
-        Optional<Path> table = realTable();
-        if (table.isEmpty()) {
-            // 缺席不是通过：打一行机器可读的 UNVERIFIED，把「没取到」与「合规」分开。
-            System.out.println("SRG_TABLE_GUARD UNVERIFIED path=" + DEFAULT_TABLE
-                    + " reason=本机没有这张生成产物（用 -D" + TABLE_PROPERTY + " 指定完整文件名）");
-        }
-        Assumptions.assumeTrue(table.isPresent(), "本机没有 srg→intermediary 生成产物，本用例不参与判决");
-        Scan scan = scan(table.get());
-        System.out.println("SRG_TABLE_GUARD table=" + table.get().getFileName()
+        // 表**随仓**（libs/maps/srg-intermediary-a11f5271.tiny）：它不在只可能是仓被改坏 ⇒ 硬红。
+        // 此前这里 assumeTrue 跳过（登记成迁移债），因为缺省指向开发机缓存目录——那条已经在
+        // 2026-12-21 改成随仓表，所以「这次不验」这条出路本身也一并关掉。
+        Path table = realTable().orElseThrow(() -> new IllegalStateException(
+                "SRG_TABLE_GUARD ABSENT path=" + DEFAULT_TABLE
+                        + "：随仓表不在（或 -D" + TABLE_PROPERTY + " 指错），这条判据无从谈起；"
+                        + "缺随仓表是仓被改坏了，不是本环境不适用"));
+        Scan scan = scan(table);
+        System.out.println("SRG_TABLE_GUARD table=" + table.getFileName()
                 + " classRows=" + scan.classRows()
                 + " memberRows=" + scan.memberRows()
                 + " classRefs=" + scan.classRefsInDescriptors()
@@ -94,9 +94,17 @@ final class TinyNamespaceGuardTest {
     }
 
     private static final String TABLE_PROPERTY = "unimute.srgIntermediaryTable";
-    private static final Path DERIVED =
-            Path.of(System.getProperty("user.home"), ".capy", "work", "host-jar", "maps", "derived");
-    private static final Path DEFAULT_TABLE = DERIVED.resolve("srg-intermediary-a11f5271.tiny");
+
+    /**
+     * 缺省表：**随仓**那一份（{@code libs/maps/}），不是开发机缓存目录。
+     *
+     * <p>此前缺省是 {@code user.home/.capy/work/host-jar/maps/derived/srg-intermediary-a11f5271.tiny}——
+     * 那张表某台机器上某轮手工生成过，别的机器上不存在，于是这条判据只在开发机上跑过。
+     * 随仓那份是同一份 SRG→intermediary 表，且由 `libs/maps/manifest.json` 钉住 sha256。
+     */
+    private static final Path DEFAULT_TABLE = dev.unimute.paths.RepositoryRoot
+            .data("contracts/clauses.json", "libs/maps/srg-intermediary-a11f5271.tiny")
+            .orElseGet(() -> Path.of("libs/maps/srg-intermediary-a11f5271.tiny"));
 
     /**
      * 真实产物路径：显式属性优先，其次当前这一版生成物的完整文件名。

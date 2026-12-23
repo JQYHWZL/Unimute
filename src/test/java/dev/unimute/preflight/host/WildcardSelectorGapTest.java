@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.CapabilityGapCodes;
-import dev.unimute.failure.LoadRefusal;
 import dev.unimute.preflight.InjectionTargetRegistry.Resolution;
 import dev.unimute.testsupport.ModJarBuilder;
 import java.io.IOException;
@@ -17,13 +16,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 通配量词（{@code *} / {@code +}）在**消费点**的处置：合法形态、我们不解释 → 缺口，不是畸形。
+ * 通配量词（{@code *} / {@code +}）在**消费点**的处置：同名全部重载、全部应用，不是缺口。
  *
- * <p>这一组用例钉的是「解析器说合法、消费方说畸形」那次漂移。表在
- * {@code dev.unimute.preflight.selector.SelectorShapes}，这里验的是注册表这条消费路径真的按它走：
+ * <p>上游 {@code MemberInfo.matches} 用名字全等，量词只决定「零命中算不算失败」：
+ * {@code *} 允许零命中，{@code +} 要求至少一个。这一组用例钉住注册表这条消费路径真的按它走：
  *
  * <ul>
- *   <li>{@code *} / {@code +} / {@code m*} / {@code m+} → {@code MIXIN_TARGET_WILDCARD_UNSUPPORTED}（缺口，继续加载）；</li>
+ *   <li>{@code *} / {@code +} / {@code m*} / {@code m+} → 命中集合（一条 {@code Resolved}、多条
+ *       {@code Multiple}），不再落 {@code MIXIN_TARGET_WILDCARD_UNSUPPORTED}；</li>
+ *   <li>{@code zzz*} / {@code zzz+} 零命中 → 成员缺席码（不是「我们不支持通配」）；</li>
  *   <li>{@code m(} 这种括号不闭合 → 仍是 {@code MIXIN_TARGET_MEMBER_MALFORMED}（模组写错了，硬拒）；</li>
  *   <li>裸名 {@code tick} → 照旧对着宿主方法表解析，不在这层按形态判死。</li>
  * </ul>
@@ -40,33 +41,39 @@ class WildcardSelectorGapTest {
     }
 
     @Test
-    void quantifierSelectorsAreACapabilityGapNotMalformed(@TempDir Path temp) throws IOException {
+    void quantifierSelectorsResolveToTheirMatchesInsteadOfAGap(@TempDir Path temp) throws IOException {
         JarInjectionTargetRegistry registry = registry(temp);
 
-        for (String selector : List.of("*", "+", "m*", "m+")) {
-            Resolution resolution = registry.resolve(SampleHost.class.getName(), selector);
-            Resolution.Unresolved unresolved = assertInstanceOf(
-                    Resolution.Unresolved.class, resolution, "通配是合法形态，必须落到缺口: " + selector);
-            LoadRefusal refusal = unresolved.refusal();
-            assertEquals(
-                    CapabilityGapCodes.Code.MIXIN_TARGET_WILDCARD_UNSUPPORTED.code(),
-                    refusal.code(),
-                    "通配量词归能力缺口，不许记成 MEMBER_MALFORMED: " + selector);
-            assertTrue(
-                    refusal.detail().contains("通配选择器"),
-                    "detail 必须点明这是通配形态，读的人才知道该改谁: " + refusal.detail());
+        for (String selector : List.of("m*", "m+")) {
+            Resolution.Multiple multiple = assertInstanceOf(
+                    Resolution.Multiple.class, registry.resolve(SampleHost.class.getName(), selector),
+                    "同名两个重载必须全部交出去: " + selector);
+            assertEquals(2, multiple.count(), "m()V 与 m(I)V 都要命中: " + selector);
+        }
+        for (String selector : List.of("*", "+")) {
+            Resolution.Multiple all = assertInstanceOf(
+                    Resolution.Multiple.class, registry.resolve(SampleHost.class.getName(), selector),
+                    "裸量词的名字为空，含义是全部方法: " + selector);
+            assertEquals(List.of("m()V", "m(I)V", "tick()V"),
+                    all.matches().stream().map(m -> m.name() + m.descriptor()).sorted().toList(),
+                    "只看目标类自己声明的方法；构造器不随通配展开（要显式写 <init>）: " + selector);
         }
     }
 
     @Test
-    void plusQuantifierReportsItsOwnMeaning(@TempDir Path temp) throws IOException {
+    void zeroMatchIsMemberAbsenceNotAWildcardCapabilityGap(@TempDir Path temp) throws IOException {
         JarInjectionTargetRegistry registry = registry(temp);
 
-        LoadRefusal plus = ((Resolution.Unresolved) registry.resolve(SampleHost.class.getName(), "m+")).refusal();
-
-        assertTrue(
-                plus.detail().contains("至少一个匹配"),
-                "「至少一个」与「全部」对零匹配的结论相反，detail 必须写出是哪一档: " + plus.detail());
+        for (String selector : List.of("zzz*", "zzz+")) {
+            Resolution.Unresolved unresolved = assertInstanceOf(
+                    Resolution.Unresolved.class, registry.resolve(SampleHost.class.getName(), selector));
+            assertEquals(
+                    CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_UNRESOLVED.code(),
+                    unresolved.refusal().code(),
+                    "零命中说的是「宿主里没有这个同名方法」，不是「我们不支持通配」: " + selector);
+            assertTrue(unresolved.refusal().detail().contains("zzz"),
+                    "证据里要带选择器原文: " + unresolved.refusal().detail());
+        }
     }
 
     @Test

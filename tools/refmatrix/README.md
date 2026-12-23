@@ -9,10 +9,11 @@
 
 ```bash
 python tools/refmatrix/refmatrix.py --repo . --out libs/refmatrix
+# 三件输入（都没有本机默认值：缺了就是 INPUT_MISSING 退出 2）：
+#   --corpus <解包后的语料根>                 或 UNIMUTE_REFS_CORPUS
+#   --shim-jar <加载器成品 jar>               或 UNIMUTE_LOADER_JAR（缺省 build/loader-dist/unimute-loader.jar）
+#   --library-root <1.20.1 库树根>            或 UNIMUTE_MC_LIBRARIES（缺省 build/mojang-inputs/libraries）
 # 可选：
-#   --corpus ~/.capy/work/corpus-scan
-#   --shim-jar ~/.capy/work/dist-out/4647b884/unimute-loader.jar
-#   --library-root D:/Minecraft/meta/libraries
 #   --group maid            # 只扫一组（可重复）
 #   --tree-sha <sha>        # 默认取 git rev-parse HEAD
 #   --emit-refs-tsv <dir>   # 顺带产出 refs.<artifact>.tsv / classrefs.<group>.tsv（见下）
@@ -94,7 +95,7 @@ SRG 成员名       --srg-intermediary-->                  中间名（含按描
 
 ## 语料路径
 
-本机语料是**解包目录**（原始 jar 已解压），路径 `~/.capy/work/corpus-scan/{create,maid,overall,render}/<制品名>/`，
+本机语料是**解包目录**（原始 jar 已解压），路径 `<语料根>/{create,maid,overall,render}/<制品名>/`，
 45 件齐（`scripts/corpus-1201.tsv` 里 45 行，`manifest.missing=0`）。`libs/` 下没有这 45 件。
 
 ## 已知边界

@@ -34,17 +34,18 @@ import net.fabricmc.loader.api.FabricLoader;
  *   <li>{@link #getEnvironmentType()}、{@link #isDevelopment()}：实现，转发
  *       {@link FabricLoader#getInstance()} 的同一答案（侧别与开发标志只能有一处来源）。</li>
  *   <li>{@link #getResourceAsStream(String)}：实现，走目标加载器——与上游「转发 parent」同一个语义。</li>
- *   <li>{@link #propose(URL)}：<b>不实现</b>，抛 {@code SHIM_MEMBER_UNIMPLEMENTED}——往加载器里加 URL
- *       只有 {@code URLClassLoader#addURL} 一条路，而它是 {@code protected}：从外部调不到，
- *       反射又要 {@code --add-opens}。装作加了会让模组以为依赖已经在类路径上。</li>
+ *   <li>{@link #propose(URL)}：实现——目标是我们自己的宿主加载器时转发
+ *       {@link dev.unimute.host.HostClassLoader#propose}（它本来就是 {@code URLClassLoader}，
+ *       {@code addURL} 是 {@code protected}，只能在自己的类里开这个口）。目标不是它时仍抛缺口码：
+ *       别人家的加载器没有公开入口能加，装作加了会让模组以为依赖已经在类路径上。</li>
  *   <li>{@link #getLoadTimeDependencies()}：实现——同上，取目标加载器自己的 URL 列表；
  *       不是 {@code URLClassLoader} 时抛缺口码，不许返回空表（空表会被读成「没有依赖」）。</li>
- *   <li>{@link #isClassLoaded(String)}：<b>不实现</b>，抛 {@code SHIM_MEMBER_UNIMPLEMENTED}。
- *       上游能答是因为它自己记着「哪些类是我 define 的」；我们没记这张表，猜一个
- *       {@code false}/{@code true} 都会让模组按错的前提分支（这条属于「静默错」，比链接失败更贵）。</li>
- *   <li>{@link #getClassByteArray(String, boolean)}：<b>不实现</b>，抛同一个缺口码。
- *       我们的字节来源是宿主 jar + 注入变换的结果，取字节要带「过不过变换器」的语义，
- *       而现在没有一条对外暴露它的路径；返回原始字节会让调用方以为变换已经跑过。</li>
+ *   <li>{@link #isClassLoaded(String)}：实现——转发 {@link dev.unimute.host.HostClassLoader#isDefined}
+ *       （{@code ClassLoader#findLoadedClass}，两条定义路径都算在内）。目标不是我们的加载器时抛缺口码。</li>
+ *   <li>{@link #getClassByteArray(String, boolean)}：实现——转发
+ *       {@link dev.unimute.host.HostClassLoader#classBytes}：{@code runTransformers=false} 给原字节、
+ *       {@code true} 给「现在定义会进 JVM 的那份」，与真正定义走同一条补丁+注入链。取不到折成
+ *       {@link java.io.IOException}（上游这个签名报的就是 IO 形态）。</li>
  * </ul>
  */
 @Deprecated
@@ -68,10 +69,17 @@ public class FabricLauncherBase implements FabricLauncher {
     public void propose(URL url) {
         ClassLoader target = getTargetClassLoader();
 
+        if (target instanceof dev.unimute.host.HostClassLoader host) {
+            // 我们自己的宿主加载器就是一个 URLClassLoader，addURL 是 protected，只能在它自己身上开公开口。
+            host.propose(url);
+
+            return;
+        }
+
         throw unimplemented("propose(URL)", "运行期把 URL 加进类路径",
                 "把 URL 加进加载器只有 URLClassLoader#addURL 这一条路，而它是 protected——"
                         + "从外部调不到，反射又要 --add-opens；目标加载器是 "
-                        + target.getClass().getName() + "，我们没有任何公开入口能加（url=" + url + "）");
+                        + target.getClass().getName() + "，不是我们的宿主加载器（url=" + url + "）");
     }
 
     @Override
@@ -81,8 +89,17 @@ public class FabricLauncherBase implements FabricLauncher {
 
     @Override
     public boolean isClassLoaded(String name) {
+        ClassLoader target = getTargetClassLoader();
+
+        if (target instanceof dev.unimute.host.HostClassLoader host) {
+            // 「已经定义过吗」由加载器自己答（ClassLoader#findLoadedClass）：我们主动 define 与 findClass
+            // 定义的两条路都在它里面，自建一张表只记得到前一条。
+            return host.isDefined(name);
+        }
+
         throw unimplemented("isClassLoaded(String)", "一张「哪些类由启动器加载过」的登记表",
-                "我们没有记这张表，答 false 或 true 都会让模组按错的前提分支（name=" + name + "）");
+                "目标加载器是 " + target.getClass().getName() + "，它不回答「这个类定义了没有」，"
+                        + "我们也不该替它猜（name=" + name + "）");
     }
 
     @Override
@@ -105,10 +122,27 @@ public class FabricLauncherBase implements FabricLauncher {
         return FabricLauncherBase.class.getClassLoader();
     }
 
+    /**
+     * 上游语义：{@code runTransformers=true} 给「变换之后」的字节，{@code false} 给 jar 里的原字节。
+     *
+     * <p>两条答案都来自宿主加载器同一条链（{@link dev.unimute.host.HostClassLoader#classBytes}）：
+     * 「变换后的字节」只能是「如果现在定义它，JVM 会拿到的那份」，另造一条路就会与真正定义的那份分叉。
+     * 取不到时抛 {@link IOException}——上游这个签名报的就是 IO 形态（{@code Could not find class}）。
+     */
     @Override
     public byte[] getClassByteArray(String name, boolean runTransformers) throws IOException {
+        ClassLoader target = getTargetClassLoader();
+
+        if (target instanceof dev.unimute.host.HostClassLoader host) {
+            try {
+                return host.classBytes(name, runTransformers);
+            } catch (ClassNotFoundException absent) {
+                throw new IOException(absent.getMessage(), absent);
+            }
+        }
+
         throw unimplemented("getClassByteArray(String, boolean)", "按名取字节（含是否过注入变换器的语义）",
-                "我们没有对外暴露「字节 + 变换」这条路径；返回原始字节会让调用方以为变换已经跑过（name="
+                "目标加载器是 " + target.getClass().getName() + "，它的字节只有它自己拿得出来（name="
                         + name + ", runTransformers=" + runTransformers + "）");
     }
 

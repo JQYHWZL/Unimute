@@ -37,6 +37,11 @@ class ReaderAnnotationFamilyTest {
     private static final String PSEUDO = "Lorg/spongepowered/asm/mixin/Pseudo;";
     private static final String WRAP_OPERATION =
             "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
+    /** ExtrasKind 注册表里的一族（现已由注入侧 {@code ExtrasStage} 记账，转换层不再记缺口）。 */
+    private static final String MODIFY_RETURN_VALUE =
+            "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;";
+    /** 不在 ExtrasKind 里的 Mixin 家族注解：确实没承载，仍是缺口。 */
+    private static final String INTRINSIC = "Lorg/spongepowered/asm/mixin/Intrinsic;";
     private static final String GENERATED = "Ljavax/annotation/processing/Generated;";
     private static final String DEPRECATED = "Ljava/lang/Deprecated;";
     private static final String YARN_MARKER = "Lnet/minecraft/class_5996;";
@@ -101,16 +106,23 @@ class ReaderAnnotationFamilyTest {
 
     @Test
     void mixinFamilyAnnotationsStayUnmappedWithStableShortNames() {
-        byte[] bytes = mixinBytes(List.of(PSEUDO), List.of(), List.of(), List.of(WRAP_OPERATION));
+        byte[] bytes = mixinBytes(
+                List.of(PSEUDO),
+                List.of(),
+                List.of(),
+                List.of(WRAP_OPERATION, MODIFY_RETURN_VALUE, INTRINSIC));
 
         MixinClassReader.Declared declared = MixinClassReader.read(MIXIN_CLASS, bytes);
 
         List<String> declarations = declared.unmappable().stream()
                 .map(MixinClassReader.Unmapped::declaration)
                 .toList();
-        // @Pseudo 已被承载（`fb227396cc`/`2c85db0c2e`：它只是把目标类标成可缺席，UMIR 有对应插槽），
-        // 所以它不再出现在这份「v1 未实现」清单里；留在清单里的只有真正没实现语义的 WrapOperation。
-        assertEquals(List.of("WrapOperation"), declarations, "声明名必须是简短稳定名");
+        // 方向反转（收紧依据：ExtrasKind 注册表——支持面只有这一处）：
+        //  - @Pseudo 已被承载（`fb227396cc`/`2c85db0c2e`），不进这份清单；
+        //  - @WrapOperation / @ModifyReturnValue 都在 ExtrasKind 里（8 个描述符之一），注入侧已经会改写，
+        //    转换层不再记「未承载」（否则同一处注入在台账写「没承载」、运行期又真改了字节）；
+        //  - @Intrinsic 不在 ExtrasKind 里、我们确实没承载，仍是缺口——声明名必须是简短稳定名。
+        assertEquals(List.of("Intrinsic"), declarations, "只剩不在 ExtrasKind 里的一族，声明名必须是简短稳定名");
         for (MixinClassReader.Unmapped item : declared.unmappable()) {
             assertTrue(
                     item.reason().contains("Mixin 家族注解，v1 未实现"),
@@ -162,7 +174,13 @@ class ReaderAnnotationFamilyTest {
 
     @Test
     void artifactWithUnimplementedMixinFamilyAnnotationIsACodedGap(@TempDir Path directory) throws IOException {
-        Path jar = modJar(directory, mixinBytes(List.of(PSEUDO), List.of(), List.of(), List.of(WRAP_OPERATION)));
+        Path jar = modJar(
+                directory,
+                mixinBytes(
+                        List.of(PSEUDO),
+                        List.of(WRAP_OPERATION, MODIFY_RETURN_VALUE),
+                        List.of(),
+                        List.of(INTRINSIC)));
 
         // Mixin 家族的未实现注解是「我们没做到」而不是「模组写错」：按既定口径记缺口、继续加载、
         // 在启动摘要里点名，`--strict` 才中止。整件拒绝会把我们的欠账印到制品头上。
@@ -171,11 +189,20 @@ class ReaderAnnotationFamilyTest {
                 new FabricConverter().convert(jar),
                 "未实现的 Mixin 家族注解是能力缺口，不是制品缺陷");
 
+        // 方向反转（收紧依据：ExtrasKind 注册表——支持面只有这一处）：
+        //  - @WrapOperation / @ModifyReturnValue 都在 ExtrasKind 里，注入侧已经会改写，转换层不再记缺口；
+        //  - @Intrinsic 不在 ExtrasKind 里，缺口必须点名它并带已登记码。
         assertTrue(
                 converted.gaps().stream()
-                        .anyMatch(gap -> gap.declaration().equals("WrapOperation")
+                        .anyMatch(gap -> gap.declaration().equals("Intrinsic")
                                 && gap.code().equals("MIXIN_INJECTOR_UNSUPPORTED")),
                 "缺口必须点名具体注解并带已登记的注入器码：" + converted.gaps());
+        assertTrue(
+                converted.gaps().stream().noneMatch(gap -> gap.declaration().equals("WrapOperation")),
+                "@WrapOperation 已由注入侧改写（ExtrasKind 注册表），不该再留缺口：" + converted.gaps());
+        assertTrue(
+                converted.gaps().stream().noneMatch(gap -> gap.declaration().equals("ModifyReturnValue")),
+                "@ModifyReturnValue 已由注入侧改写（ExtrasKind 注册表），不该再留缺口：" + converted.gaps());
         assertTrue(
                 converted.gaps().stream().noneMatch(gap -> gap.declaration().equals("Pseudo")),
                 "@Pseudo 已被承载，不该留缺口：" + converted.gaps());

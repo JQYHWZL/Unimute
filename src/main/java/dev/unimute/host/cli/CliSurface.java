@@ -70,6 +70,14 @@ public final class CliSurface {
      */
     public static final String FORGE_JAR_FLAG = "--forge-jar";
 
+    /**
+     * 参数错的退出码（契约 §2：{@code 2} 是「哪条参数不成立」，不是判决、不是成功）。
+     *
+     * <p>取 {@code LoaderMain.EXIT_USAGE} 的值而不是再写一个 {@code 2}：同一个语义两处各写一份，
+     * 改一处就会出现「命令行用错」在这一面是 2、在那一面是 1。
+     */
+    public static final int EXIT_USAGE = dev.unimute.host.LoaderMain.EXIT_USAGE;
+
     /** CLI 契约版本（{@code docs/loader-cli-contract.md} 的 §1 与本类同步改）。 */
     public static final String CONTRACT_VERSION = "1";
 
@@ -92,7 +100,17 @@ public final class CliSurface {
     private CliSurface() {}
 
     /** 一次调用的形态：四个开关各一档，加上「都不是」（走正常启动路径）。 */
-    sealed interface Mode permits None, VersionMode, PlanMode, ConvertMode, GapsMode, VerifyTablesMode {}
+    sealed interface Mode permits None, UsageError, VersionMode, PlanMode, ConvertMode, GapsMode,
+            VerifyTablesMode {}
+
+    /**
+     * 参数错（D-29）：**不是**「用户要版本」。
+     *
+     * <p>以前这里是 `return new VersionMode()`——参数混用被当成「看版本」，调用方给出 {@code exit=0}
+     * 加一张版本表，而请求的 {@code --gaps}/{@code --convert-only} 一件都没做。脚本按退出码读成成功，
+     * 于是「命令行拼错」在报表里变成了「这一轮跑过了」。
+     */
+    record UsageError() implements Mode {}
 
     record None() implements Mode {}
 
@@ -122,6 +140,7 @@ public final class CliSurface {
         Mode mode = modeOf(args, err);
         return switch (mode) {
             case None ignored -> Optional.empty();
+            case UsageError ignored -> Optional.of(EXIT_USAGE);
             case VersionMode ignored -> Optional.of(version(out, err));
             case PlanMode planMode -> Optional.of(convertCommand(planMode.jars(), new Lines(), out, err));
             case ConvertMode convertMode ->
@@ -182,7 +201,7 @@ public final class CliSurface {
         outDir = valueOf(args, OUT_DIR_FLAG).map(Path::of);
         if (stray) {
             err.println("usage: " + String.join(" ", modes()) + " 不与启动期开关同时使用");
-            return new VersionMode();
+            return new UsageError();
         }
         if (VERSION_FLAG.equals(flag)) {
             return new VersionMode();
@@ -380,6 +399,14 @@ public final class CliSurface {
         out.println("REFUSED");
         out.println("plan outcome=REFUSED");
         for (LoadRefusal refusal : refused.refusals()) {
+            // 计划面**只加行，不改行**：逐条明细仍是契约 §3.1 那一套（带 reason / detail），
+            // `plan refusal` 是给 IDE 读的汇总行。此前这里只有汇总行，于是 --plan-only 成了第三套形态：
+            // 同一件制品被拒，在宿主面读得到证据、在计划面只剩码与条款。
+            out.println(dev.unimute.failure.RefusalLine.refusal(
+                    dev.unimute.failure.RefusalTally.bucketOf(refusal).name(),
+                    refusal.code(),
+                    refusal.subject(),
+                    refusal.detail()));
             out.println("plan refusal code=" + refusal.code()
                     + " clause=" + clauseOf(refusal.code())
                     + " subject=" + refusal.subject());

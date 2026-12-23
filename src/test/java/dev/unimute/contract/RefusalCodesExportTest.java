@@ -218,11 +218,13 @@ class RefusalCodesExportTest {
         expectedLedger.removeAll(overlaps);
         assertEquals(expectedLedger, ledger, "kind=ledger 的集合必须等于台账码减去 overlap");
 
-        Set<String> expectedGap = new TreeSet<>();
-        for (CapabilityGapCodes.Code code : CapabilityGapCodes.Code.values()) {
-            expectedGap.add(code.code());
-        }
-        assertEquals(expectedGap, gaps, "kind=gap 的集合必须等于 CapabilityGapCodes 的登记");
+        // kind=gap 说的是「**这一条算我们的缺口**」，不是「这个码声明在缺口枚举里」。
+        // `NOT_A_CAPABILITY_GAP` 里那几枚（畸形选择器、未声明的 targets、签名不一致、缺 @Mod 类、
+        // 依赖元数据坏）按判据是**模组的事**，导出成 kind=gap 会让按 kind 聚合把模组缺陷算成我方缺口
+        // （逻辑审计 D-05）。所以这一栏等于 `all()`，而不是整个枚举。
+        // 契约变更：本条期望值随 CLS-016（码表登记面与产物一致）调整，由主导者同批 freezeContract 重算。
+        assertEquals(CapabilityGapCodes.all(), gaps,
+                "kind=gap 的集合必须等于**缺口集合**（all()），而不是整个枚举：模组侧的码不许算进我方缺口");
         assertTrue(labelled.containsAll(gaps), "缺口码必须同时出现在标签族里: " + gaps);
     }
 

@@ -21,6 +21,7 @@ final class ExtrasFixture {
     static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
     static final String AT = "Lorg/spongepowered/asm/mixin/injection/At;";
     static final String SLICE = "Lorg/spongepowered/asm/mixin/injection/Slice;";
+    static final String CONSTANT = "Lorg/spongepowered/asm/mixin/injection/Constant;";
 
     static final String MODIFY_EXPRESSION_VALUE =
             "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
@@ -154,6 +155,102 @@ final class ExtrasFixture {
 
         AnnotationDraft at(String kind, String target) {
             return at(kind, target, null, null, null);
+        }
+
+        /**
+         * 一条 {@code constant = @Constant(…)}：上游只有 {@code @WrapOperation} 声明这个元素
+         * （{@code WrapOperation.class} 里 {@code constant()} 返回 {@code [L...injection/Constant;}）。
+         * 判别式按 {@code name=value} 逐个写；{@code classValue} 传内部名。
+         */
+        AnnotationDraft constant(String... pairs) {
+            AnnotationVisitor array = annotation.visitArray("constant");
+            AnnotationVisitor constant = array.visitAnnotation(null, CONSTANT);
+            for (String pair : pairs) {
+                int equals = pair.indexOf('=');
+                String name = pair.substring(0, equals);
+                String value = pair.substring(equals + 1);
+                Object typed = switch (name) {
+                    case "intValue", "ordinal" -> Integer.valueOf(value);
+                    case "longValue" -> Long.valueOf(value);
+                    case "floatValue" -> Float.valueOf(value);
+                    case "doubleValue" -> Double.valueOf(value);
+                    case "nullValue", "log" -> Boolean.valueOf(value);
+                    default -> value;
+                };
+                constant.visit(name, typed);
+            }
+            constant.visitEnd();
+            array.visitEnd();
+            return this;
+        }
+
+        /** 一条 {@code @At("CONSTANT")}，带常量判别式；语料里 9 条声明用了这个注入点。 */
+        AnnotationDraft atConstant(String... args) {
+            AnnotationVisitor array = annotation.visitArray("at");
+            AnnotationVisitor at = array.visitAnnotation(null, AT);
+            at.visit("value", "CONSTANT");
+            if (args.length > 0) {
+                AnnotationVisitor values = at.visitArray("args");
+                for (String arg : args) {
+                    values.visit(null, arg);
+                }
+                values.visitEnd();
+            }
+            at.visitEnd();
+            array.visitEnd();
+            return this;
+        }
+
+        /**
+         * {@code constant = {@Constant(…), @Constant(…)}}：上游 {@code constant()} 是数组，
+         * {@code parseInjectionPoints} 为每一份各建一个注入点。每一行按 {@code name=value} 写。
+         */
+        AnnotationDraft constants(String[]... entries) {
+            AnnotationVisitor array = annotation.visitArray("constant");
+            for (String[] pairs : entries) {
+                AnnotationVisitor constant = array.visitAnnotation(null, CONSTANT);
+                for (String pair : pairs) {
+                    int equals = pair.indexOf('=');
+                    String name = pair.substring(0, equals);
+                    String value = pair.substring(equals + 1);
+                    Object typed = switch (name) {
+                        case "intValue", "ordinal" -> Integer.valueOf(value);
+                        case "longValue" -> Long.valueOf(value);
+                        case "floatValue" -> Float.valueOf(value);
+                        case "doubleValue" -> Double.valueOf(value);
+                        case "nullValue", "log" -> Boolean.valueOf(value);
+                        default -> value;
+                    };
+                    constant.visit(name, typed);
+                }
+                constant.visitEnd();
+            }
+            array.visitEnd();
+            return this;
+        }
+
+        /** 一条带 {@code opcode} 的 {@code @At}：语料里 12 条声明用它收窄同族注入点。 */
+        AnnotationDraft atWithOpcode(String kind, String target, int opcode) {
+            AnnotationVisitor array = annotation.visitArray("at");
+            AnnotationVisitor at = array.visitAnnotation(null, AT);
+            at.visit("value", kind);
+            at.visit("target", target);
+            at.visit("opcode", opcode);
+            at.visitEnd();
+            array.visitEnd();
+            return this;
+        }
+
+        /** 一条带 {@code remap} 的 {@code @At}：语料里 11 条声明写了它。 */
+        AnnotationDraft atWithRemap(String kind, String target, boolean remap) {
+            AnnotationVisitor array = annotation.visitArray("at");
+            AnnotationVisitor at = array.visitAnnotation(null, AT);
+            at.visit("value", kind);
+            at.visit("target", target);
+            at.visit("remap", remap);
+            at.visitEnd();
+            array.visitEnd();
+            return this;
         }
 
         /** 一条 {@code @Slice}（用来验「带了 slice 我们怎么处置」）。 */

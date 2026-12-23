@@ -111,6 +111,10 @@ public final class MixinPluginHost implements AutoCloseable {
     private String failureDetail;
     private int asked;
     private int vetoed;
+    /** 是否已经问过「被裁掉的插件通道」（幂等，问一次就够）。 */
+    private boolean channelsProbed;
+    /** 插件用到了我们不执行的通道时的一句覆盖说明；{@code null} 表示没有用到。 */
+    private String truncatedNote;
 
     private MixinPluginHost(
             String artifact,
@@ -201,6 +205,13 @@ public final class MixinPluginHost implements AutoCloseable {
      * @return 调成功了返回 {@code true}；插件不可用或抛出返回 {@code false}（调用方按失败处置）
      */
     public boolean onLoad(String configName) {
+        if (!available()) {
+            // 插件不可用（取不到 / 建不起来）：这个「门」根本不存在，{@code onLoad} 不许答「成功」。
+            // 此前不可用时走 {@link #LENIENT} 的空 {@code onLoad} 返回 true，与这里 javadoc 写的约定相反——
+            // 今天两条调用点都先判 {@link #available()} 所以没炸，但约定是写给下一个调用方的：
+            // 只读返回值的调用方会把「没有插件」读成「插件同意了」，于是该当场拒绝的配置被静默放行。
+            return false;
+        }
         try {
             plugin.onLoad(configName);
             return true;
@@ -208,6 +219,54 @@ public final class MixinPluginHost implements AutoCloseable {
             reportDefect("onLoad(" + configName + ")", thrown);
             return false;
         }
+    }
+
+    /**
+     * 插件用到了我们「只问了两个问题」（{@code onLoad} / {@code shouldApplyMixin}）之外、尚未接线的通道时，
+     * 返回一句覆盖说明；没有用到时返回空。
+     *
+     * <p><b>为什么要问、为什么必须留痕</b>：{@code getMixins()} 是上游「插件追加 mixin 类」的通道——
+     * 不调它，那批追加类整条消失，而日志里干干净净，读者分不清「插件没追加」与「我们没问」。
+     * {@code getRefMapperConfig()} 是 refmap 覆盖通道，{@code preApply}/{@code postApply} 是应用前后的回调。
+     * 我们不执行这些通道是能力缺口（我们的债，不是插件的问题），所以这里只问、不执行，并把覆盖面写成一句话，
+     * 由装配层记成一条带码缺口。
+     *
+     * <p>幂等：只探一次。插件不可用时返回空（那条「门根本不存在」由 {@link #failureCode()} 单独说）。
+     */
+    public java.util.Optional<String> unsupportedChannelNote() {
+        if (!channelsProbed) {
+            channelsProbed = true;
+            if (available()) {
+                truncatedNote = describeTruncatedChannels();
+            }
+        }
+        return java.util.Optional.ofNullable(truncatedNote);
+    }
+
+    private String describeTruncatedChannels() {
+        StringBuilder note = new StringBuilder();
+        try {
+            String refmap = plugin.getRefMapperConfig();
+            if (refmap != null && !refmap.isBlank()) {
+                note.append("插件 getRefMapperConfig() 返回 ").append(refmap)
+                        .append("，加载器忽略这份 refmap 覆盖（仍按配置名推约定文件）；");
+            }
+            List<String> extra = plugin.getMixins();
+            if (extra != null && !extra.isEmpty()) {
+                note.append("插件 getMixins() 追加了 ").append(extra.size()).append(" 条 mixin 类（")
+                        .append(String.join(",", extra))
+                        .append("），加载器只执行了 onLoad/shouldApplyMixin、不应用这些追加类，整条通道消失；");
+            }
+        } catch (Throwable thrown) {
+            // 插件自己的取值方法抛出：按插件缺陷记（模组级），不升成整次启动失败。
+            reportDefect("getMixins/getRefMapperConfig", thrown);
+            return null;
+        }
+        if (note.length() == 0) {
+            return null;
+        }
+        return note + "preApply/postApply 两个回调也未接线——这是「执行了插件但只问了两个问题」的覆盖缺口，"
+                + "是加载器没做到，不是插件的问题";
     }
 
     /**

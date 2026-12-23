@@ -218,8 +218,23 @@ bundle_donor_entries() {
 
   local stage
   stage=$(mktemp -d 2>/dev/null) || fail "donor-stage" "建不出暂存目录（mktemp -d 失败）"
-  unzip -q -o "$donor_jar" -d "$stage" >/dev/null 2>&1 \
-    || { rm -rf "$stage"; fail "donor-extract" "把 $path 解开到暂存目录失败"; }
+  # **一条一条取，不用 `unzip -d`，取完数一遍。**
+  # 事实（不是某台机器的特例）：本机 Git Bash 的 Info-ZIP 6.00 在这条脚本里**两处独立复现**了
+  # 「`unzip -q -o <jar> -d <dir>` 返回 0、一个文件都不写」——donor 这一处与 `--verify` 那一处（tables）。
+  # 于是下游 `jar --update -C` 报「没有这个文件或目录」，读日志的人顺着那句话去查 jar / 路径，
+  # 而真正没发生的事是「解压什么也没做」。**`-d` 在这台机器上是不可靠路径**，只信返回码会把
+  # 「工具没做事」当成「做完了」。（`entry-jar.sh` 里那条 `'org/*'` 的注释是同一族：模式也曾「rc=0、零文件」。）
+  for entry in "${donor_entries[@]}"; do
+    mkdir -p "$stage/$(dirname "$entry")" \
+      || { rm -rf "$stage"; fail "donor-extract" "建不出 $entry 的父目录（暂存 $stage）"; }
+    unzip -p "$donor_jar" "$entry" > "$stage/$entry" 2>/dev/null \
+      || { rm -rf "$stage"; fail "donor-extract" "从 $path 取出 $entry 失败（unzip -p 返回非 0）"; }
+  done
+  local written_files
+  written_files=$(find "$stage" -type f | wc -l | tr -d ' ')
+  [ "$written_files" = "${#donor_entries[@]}" ] \
+    || { rm -rf "$stage"; fail "donor-extract" \
+      "解出来的文件数 ${written_files} ≠ 条目数 ${#donor_entries[@]}（$path）：解压工具可能返回 0 但什么都没写"; }
   # 每个条目成一组 `-C dir file`：`-C` 只作用在紧跟的那一个文件上，一条 `-C` 后面挂一串名字，
   # 第二个起会按当前目录解析（实测 jar 25.0.1：`-C stage a b` 报 `b: 没找到该文件或目录`、退出 1）。
   # 只加文件条目、不加目录条目：`-C stage .` 会连 `dev/`、`META-INF/` 这些目录项一起写进来，jar 的形态就变了。
@@ -404,8 +419,27 @@ if command -v cygpath >/dev/null 2>&1; then
 else
   table_check_native=$TABLE_CHECK
 fi
-unzip -q -o "$loader_native" 'META-INF/unimute-tables/*' -d "$TABLE_CHECK" >/dev/null 2>&1 \
-  || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" "从 jar 里取不回 META-INF/unimute-tables/**"; }
+# 逐条取，不用 `-d` 也不用模式：`unzip -q -o <jar> -d <dir>` 在本机既「rc=0、零文件」过一次
+# （donor 那一步），也「rc=0、零文件」过第二次（就是这里）——**`-d` 是不可靠路径**，模式同样是。
+table_entries=$(unzip -Z1 "$loader_native" 2>/dev/null | grep '^META-INF/unimute-tables/' || true)
+[ -n "$table_entries" ] \
+  || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" \
+    "从 $loader_native 里列不出 META-INF/unimute-tables/** 的条目（unzip -Z1 返回空）"; }
+table_listed=0
+while IFS= read -r entry; do
+  [ -n "$entry" ] || continue
+  case "$entry" in */) continue ;; esac
+  mkdir -p "$TABLE_CHECK/$(dirname "$entry")" \
+    || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" "建不出 $entry 的父目录（暂存 $TABLE_CHECK）"; }
+  unzip -p "$loader_native" "$entry" > "$TABLE_CHECK/$entry" 2>/dev/null \
+    || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" "从 jar 里取出 $entry 失败（unzip -p 返回非 0）"; }
+  table_listed=$((table_listed + 1))
+done <<< "$table_entries"
+# 空目录交给 `--verify` 去自证，等于让「什么都没读到」冒充「都验过了」——所以核一次条数。
+table_check_files=$(find "$TABLE_CHECK" -type f | wc -l | tr -d ' ')
+[ "$table_check_files" = "$table_listed" ] && [ "$table_check_files" -gt 0 ] \
+  || { rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"; fail "tables-verify" \
+    "取出来的表文件数 ${table_check_files} ≠ 条目数 ${table_listed}（$loader_native）：回读会拿不完整的目录自证"; }
 if ! java -cp "$JAVA_CP" dev.unimute.preflight.host.PreflightTableBundleMain --verify "$table_check_native"; then
   rm -rf "$BUNDLE_STAGE" "$TABLE_CHECK"
   fail "tables-verify" "回读出来的表没通过自证（哈希或清单不符）"

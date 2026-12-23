@@ -20,10 +20,15 @@ REASONS = {
     "CRASH": "stdout/stderr 出现 Exception in thread \"main\"",
     "ASSEMBLE_ONLY": "只跑到 --assemble-only 的停点",
     "NO_PASS_LINE": "没有本件的 PASS 行",
+    "STATE_NOT_PASS": "本件的 state= 不是 PASS（LOADED_WITH_GAPS/REFUSED 都不算）",
     "MODS_EMPTY": "mods= 为空（空跑不算）",
-    "NO_GAPS_LINE": "没有 `artifact … file=<件>` 行",
-    "GAPS_POSITIVE": "制品行 gaps>0",
-    "MOD_GAPS_POSITIVE": "逐模组行 gaps>0",
+    "NO_GAPS_LINE": "没有 `artifact … file=<件>` 行（精确匹配文件名 token）",
+    "GAPS_POSITIVE": "制品行 gaps>0 或 gaps 字段缺失",
+    "ARTIFACT_REFUSED_POSITIVE": "制品行 refused>0 或 refused 字段缺失",
+    "SURFACE_SKIPPED": "制品行 surface 不是 evaluated（含 surface=skipped 或字段缺失）",
+    "MOD_GAPS_POSITIVE": "逐模组行 gaps>0 或 gaps 字段缺失",
+    "DEBT_PRESENT": "存在归本件（单件模式即任意 DEBT；组模式按模组= 归属）的 DEBT 行",
+    "MOD_ROW_MISSING": "PASS 行 mods= 里的模组缺少对应的 `mod <id>` 明细行",
     "INJECTION_REFUSED": "单件模式下注入面有拒绝",
     "REFUSED_THIS_ARTIFACT": "本件被拒绝",
     "NO_EVIDENCE": "没有本件 modId 的执行/注册/订阅/注入证据行",
@@ -58,17 +63,20 @@ def check_log(log, errlog, rc, artifact, mode):
     chk("CRASH", not any(l.startswith('Exception in thread "main"') for l in lines))
     chk("ASSEMBLE_ONLY", not any(l.startswith("assemble-only reached=") for l in lines))
 
-    pass_line = ""
-    for l in lines:
-        if l.startswith("PASS " + artifact + " "):
-            pass_line = l
-            break
+    pass_line = next((l for l in lines if l.startswith("PASS " + artifact + " ")), "")
+    state_line = ""
     if not pass_line:
         for l in lines:
-            if l.startswith("PASS "):
+            if l.startswith("verdict artifact=") and ("artifact=" + artifact + " ") in l:
+                state_line = l
                 pass_line = l
                 break
-    chk("NO_PASS_LINE", bool(pass_line))
+    if state_line:
+        st = re.search(r" state=([A-Z_]+)", state_line)
+        chk("STATE_NOT_PASS", bool(st) and st.group(1) == "PASS",
+            f"state={st.group(1) if st else '?'}（新行形：只有 state=PASS 才是判决通过）")
+    chk("NO_PASS_LINE", bool(pass_line),
+        f"需要精确 `PASS {artifact} …` 或 `verdict artifact={artifact} … state=PASS`，不拿别件顶替")
     mods = []
     m = re.search(r" mods=([^ ]*)", pass_line)
     if m:
@@ -77,22 +85,51 @@ def check_log(log, errlog, rc, artifact, mode):
 
     artifact_line = ""
     for l in lines:
-        if l.startswith("artifact ") and ("file=" + artifact) in l:
+        if not l.startswith("artifact "):
+            continue
+        fm = re.search(r"(?:^|\s)file=([^\s]+)", l)
+        if fm and (fm.group(1) == artifact or fm.group(1).endswith("/" + artifact)):
             artifact_line = l
             break
-    chk("NO_GAPS_LINE", bool(artifact_line))
+    chk("NO_GAPS_LINE", bool(artifact_line), f"没有精确 file={artifact} 的制品行")
     gaps = None
-    m = re.search(r"gaps=(\d+)", artifact_line)
+    m = re.search(r"(?:^|\s)gaps=(\d+)", artifact_line)
     if m:
         gaps = int(m.group(1))
     chk("GAPS_POSITIVE", gaps == 0, f"gaps={gaps}")
+    refused_count = None
+    rm = re.search(r"(?:^|\s)refused=(\d+)", artifact_line)
+    if rm:
+        refused_count = int(rm.group(1))
+    chk("ARTIFACT_REFUSED_POSITIVE", refused_count == 0, f"refused={refused_count}")
+    surface = None
+    sm = re.search(r"(?:^|\s)surface=([A-Za-z_]+)", artifact_line)
+    if sm:
+        surface = sm.group(1)
+    chk("SURFACE_SKIPPED", surface == "evaluated", f"surface={surface}")
 
+    missing_mods, bad_mods = [], []
     for mid in mods:
-        for l in lines:
-            if l.startswith("mod " + mid + " "):
-                mg = re.search(r"gaps=(\d+)", l)
-                chk("MOD_GAPS_POSITIVE", bool(mg) and mg.group(1) == "0", f"mod {mid}: {l[:120]}")
-                break
+        row = next((l for l in lines if l.startswith("mod " + mid + " ")), "")
+        if not row:
+            missing_mods.append(mid)
+            continue
+        mg = re.search(r"(?:^|\s)gaps=(\d+)", row)
+        if not mg or mg.group(1) != "0":
+            bad_mods.append(f"{mid}:{row[:80]}")
+    chk("MOD_ROW_MISSING", not missing_mods, ",".join(missing_mods))
+    chk("MOD_GAPS_POSITIVE", not bad_mods, ";".join(bad_mods))
+
+    debt_lines = [l for l in lines if l.startswith("DEBT ")]
+    if mode == "single":
+        own_debt = debt_lines
+    else:
+        own_debt = []
+        for line in debt_lines:
+            owners = re.findall(r"(?:模组|mod)[=:]([^\s,，]+)", line)
+            if any(mid in owners for mid in mods):
+                own_debt.append(line)
+    chk("DEBT_PRESENT", not own_debt, own_debt[0][:120] if own_debt else "0")
 
     if mode == "single":
         inj = next((l for l in lines if l.startswith("injection applied=")), "")
@@ -106,16 +143,16 @@ def check_log(log, errlog, rc, artifact, mode):
         chk("REFUSED_THIS_ARTIFACT", not any(l.startswith("refusal ") for l in lines))
 
     evidence = ""
-    pats = [re.compile(p) for p in (
-        r"^executed {id}@", r"^registered .*@{id}", r"^subscribed .*@{id}",
-        r"^clientHook .*@{id}", r"^APPLIED .*{id}", r"^LOCATED .*{id}")]
     for mid in mods:
-        for l in lines:
-            if any(p.pattern.format(id=re.escape(mid)) and p.match(l) for p in
-                   [re.compile(x.format(id=re.escape(mid))) for x in
-                    (r"^executed {id}@", r"^registered .*@{id}", r"^subscribed .*@{id}",
-                     r"^clientHook .*@{id}", r"^APPLIED .*{id}", r"^LOCATED .*{id}")]):
-                evidence = l
+        for pattern in (
+            r"^executed {id}@", r"^registered .*@{id}", r"^subscribed .*@{id}",
+            r"^clientHook .*@{id}", r"^APPLIED .*{id}", r"^LOCATED .*{id}",
+            r"^.*\bmodId={id}(?:\s|$)",
+        ):
+            regex = re.compile(pattern.format(id=re.escape(mid)))
+            hit = next((l for l in lines if regex.match(l)), None)
+            if hit:
+                evidence = hit
                 break
         if evidence:
             break
@@ -214,6 +251,22 @@ def self_test():
     expect("partial", GOOD.replace("mod a [完全生效] registeredMixins=3 carriedMixins=3 gaps=0", "mod a [加载器能力缺口] gaps=2").replace("verdict FULLY_EFFECTIVE", "verdict PARTIALLY_EFFECTIVE"), "MOD_GAPS_POSITIVE")
     expect("blank", "", "NOT_TRUE_PASS", rc=1)
     expect("refused", "REFUSED a.jar code=X\nrefusal MOD_DEFECT/X clause=CLS-006 subject=a\n", "REFUSED_THIS_ARTIFACT", rc=1)
+    expect("refused-nonzero", GOOD.replace("refused=0", "refused=4"), "ARTIFACT_REFUSED_POSITIVE")
+    expect("surface-skipped", GOOD.replace("surface=evaluated", "surface=skipped"), "SURFACE_SKIPPED")
+    expect("surface-field-missing", GOOD.replace(" surface=evaluated", ""), "SURFACE_SKIPPED")
+    expect("mod-row-missing", "\n".join(l for l in GOOD.splitlines() if not l.startswith("mod a ")), "MOD_ROW_MISSING")
+    expect("other-artifact-pass", GOOD.replace("PASS a.jar ", "PASS b.jar "), "NO_PASS_LINE")
+    expect("file-substring-not-enough", GOOD.replace("file=a.jar", "file=xa.jar"), "NO_GAPS_LINE")
+    expect("debt-present", GOOD + "DEBT 放弃：MIXIN 模组=a detail=x\n", "DEBT_PRESENT")
+    other_group_debt = GOOD + "DEBT 放弃：MIXIN 模组=other detail=x\n"
+    import io as _io
+    from contextlib import redirect_stdout as _redirect
+    buf = _io.StringIO()
+    with _redirect(buf):
+        other_rc = run(other_group_debt, 0, "group")
+    if other_rc != 0:
+        print("SELFTEST_FAIL other-mod-debt-group（别件 DEBT 不应在组模式算到本件头上）")
+        failed = 1
 
     man = os.path.join(tmp, "manifest.tsv")
     open(man, "w", encoding="utf-8").write("group\tfile\na\ta.jar\nb\tb.jar\n")
@@ -236,8 +289,20 @@ def self_test():
         print("SELFTEST_FAIL table-complete")
         failed = 1
 
+    # 新一代行形（2026-12-23 产品在装载完成点补的 `verdict artifact=… state=`）：
+    NEW_OK = """verdict artifact=a.jar mods=a units=1 state=PASS
+artifact mod=a gaps=0 refused=0 surface=evaluated file=a.jar attrib=none attrib_disagreements=0
+mod a gaps=0
+verdict FULLY_EFFECTIVE gaps=0 injection-refused=0 plan-debts=0
+executed a@main com.example.A#onInitialize()V
+"""
+    if run(NEW_OK) != 0:
+        print("SELFTEST_FAIL new-format-pass")
+        failed = 1
+    expect("new-format-with-gaps", NEW_OK.replace("state=PASS", "state=LOADED_WITH_GAPS"), "STATE_NOT_PASS")
+
     if failed == 0:
-        print("SELFTEST_OK 10 反例/正例夹具 + 2 表检查")
+        print("SELFTEST_OK 18 反例/正例夹具 + 1 组归属正例 + 2 表检查 + 2 新行形夹具")
     return 1 if failed else 0
 
 

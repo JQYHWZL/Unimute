@@ -103,7 +103,7 @@ class HostIndexSyntheticMembersTest {
                 directory.resolve("index.jar"),
                 HostNameMappings.fromTinyV2("intermediary", naming(directory)));
 
-        Map<String, String> provenance = HostIndexJarBuilder.verifyProvenance(projection.jar());
+        Map<String, String> provenance = HostIndexProvenance.verifyProvenance(projection.jar());
         String recorded = provenance.get("index.synthetic.members");
         assertTrue(recorded != null && Integer.parseInt(recorded) > 0,
                 "「本视图含合成成员」必须是产物自己写下的事实，而不是读者相信我们没滤：" + provenance.keySet());

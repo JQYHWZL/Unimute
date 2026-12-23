@@ -359,6 +359,105 @@ awk -F'	' 'NR>1{g[$1]++} END{for(k in g) print k, g[k]; print "total", NR-1}' sc
 
 ---
 
+## 12. 「AT 规则缺描述符」——缺的不是资产，是翻译那一层
+
+**当时怎么说的。** 问题总表 P16 的原文是「AT 规则不精确：**只有名字没有描述符**」，处置写的是
+「逐条补描述符，机械但量大」。按这句话，债在三份 `*.cfg` 数据资产里。
+
+**实际是什么。三份资产里方法规则一条不缺地带着描述符（514 条，「方法:无描述符」= 0）；丢描述符的是翻译那一步：**
+`host/AccessTransformers.ruleOf` 用 `new Rule(name, "", …)` 造规则，把原文里的 `(…)V` 整段扔掉。
+真机 `ItemOverrides <init>` 被两条一起收窄，是因为 `class_806` 里 `<init>()V` 与
+`<init>(Lclass_7775;Lclass_793;Ljava/util/List;)V` 同名，而规则表里只剩名字。
+
+**【凭据】** 2026-12-22，分支 `fix/at-descriptors-1222`（起点 `4deb19383`）：
+
+```
+$ python tools/at-descriptors/fill_at_descriptors.py --tally
+forge-47.4.28.cfg            {'方法:带描述符': 251, '方法:无描述符': 0, '字段/其它成员': 161, '类级': 45}
+forge-52.1.20-ca17680a.cfg   {'方法:带描述符': 222, '方法:无描述符': 0, '字段/其它成员': 116, '类级': 57}
+upstream-only-47.4.28.cfg    {'方法:带描述符': 41,  '方法:无描述符': 0, '字段/其它成员': 5,   '类级': 15}
+合计                          {'方法:带描述符': 514, '方法:无描述符': 0}
+```
+
+核对（上游映射表 + 真实字节两侧都要对上）用同一工具：1.20.1 的两份 `ALREADY=244+4`、`UNRESOLVED=7+37`、
+`AMBIGUOUS=0`；1.21.1 的那份标 `VERSION_UNVERIFIED=395`（仓里没有 1.21.1 的字节可核）。
+改前那一行的原文：`git show 4deb19383:src/main/java/dev/unimute/host/AccessTransformers.java`
+里 `return java.util.Optional.of(new Rule(translated, "", method, …));`。
+
+**现在怎么改的。** 保留描述符并把 `L…;` 逐段投影到 intermediary（表里没有的类型沿用原名，原版类型投影不到才记缺口）；
+没写描述符又命中多个同名成员的记歧义缺口（不替人挑一个，落地仍按上游语义）；描述符与字节对不上的退回按名字并记账。
+数据侧剩下的 44 条 `UNRESOLVED` 分三类：7 条成员声明在父类（本来就落不了地）、25 条 `upstream-only` 的描述符与
+1.20.1 不同、12 条类/成员名在 1.20.1 里不存在——后两类要由 `tools/upstream-patches/derive_at_extra.py` 的产出方重出，
+本批没有手改数据。
+
+**位置与提交。** 分支 `fix/at-descriptors-1222` 的 `b4d6b1caf`…`dce324cc1`（11 笔，未 push）。
+
+## 13. 新加的回送在链上没转发（「接上也会静默少做」）
+
+**当时怎么说的。** `e4c2440f2` 的提交正文写着「运行期那条路上也记账」。
+
+**实际是什么。** 运行期唯一的监听者包装 `WideningChain.dispatch` 只转发 `started/matched/skipped/unmatched`，
+新加的两个回送落到接口 default 空实现，运行期一次都不触发；而当时所有新用例都直接调 `WideningPlan` /
+`AccessTransformers.apply`，恰好绕过这一层。形态正是「接上也会静默少做」：退化照旧发生，台账里什么都没有。
+
+**【凭据】** 改前 `git show 48bff7318:src/main/java/dev/unimute/inject/widen/WideningChain.java` 的
+`dispatch(...)` 只覆写四条；`grep -c ambiguous` 在该文件上为 0（改后为 2）。
+
+**现在怎么改的。** `c68f7249a` 把两个回送转发到前端监听者，并新增
+`src/test/java/dev/unimute/inject/widen/WideningChainForwardsEveryFactTest.java`——用例只走产品那条路
+（`WideningChain.install` + `WideningChain.apply`）。教训一并写进该用例的 javadoc：
+**「核心 → 分发 → 监听者」三段式，用例至少要有条从产品入口进。**
+
+**位置与提交。** `WideningChain.java`、`WideningChainForwardsEveryFactTest.java`；`c68f7249a`。
+
+## 14. 以为「合进 main 就绿」，实际那两条链条目锚在一条已被改写掉的历史上
+
+**当时怎么说的。** 2026-12-22 清理 ci run `51088096705`（`review/arch-audit`，tip `87d871af9`）那六条真红时，
+`ChainRewriteBoundaryTest#realChainHasNoProblemsLeftAfterTheBoundary` 与
+`ContractIntegrityTest#chainIsAnchoredToGitHistory` 报「链条目第 425 条的 commit 2c764486… 不在 HEAD 的祖先链里」
+「第 426 条 4faaccb4…」。当时按「链要求锚点是主干祖先，集成分支上必然不成立」判成**预期红**，
+并写下一句「这两条若是 `main` 的祖先，等合进 main 就绿」。
+
+**实际是什么。那句「等合进 main 就绿」是错的。** 两条 commit 不是 `main`（`118b80c7d`）的祖先，
+也不在集成分支 tip（`87d871af9`）的祖先链上——它们只活在两条**未合并**的分支里。
+
+**【凭据】** 2026-12-22 在本机复算（`git cat-file -t` 先确认两者都是真提交，不是编出来的 sha）：
+
+```bash
+git merge-base --is-ancestor 2c7644868 118b80c7d ; echo $?   # 1 ＝ 不是祖先
+git merge-base --is-ancestor 4faaccb45 118b80c7d ; echo $?   # 1
+git branch -a --contains 2c7644868
+#   fix/staticcheck-silent-branches-2026-12-22
+#   fix/takeover-1222
+git rev-list --count main..fix/takeover-1222                          # 6452，tip 4faaccb4559fb55d8283d744a233accc2b8f0125
+git rev-list --count main..fix/staticcheck-silent-branches-2026-12-22 # 6453，tip 0f04a3d5699393ecca4ab12d6e28f70e75dab0f5
+```
+
+六千多个「不在 main 的提交」只能说明这两条分支建在 **2026-12-22 两次 `git filter-repo` 改写之前的那条历史**上
+（一次抹掉内部文档、一次清掉 `Co-authored-by` 尾注）。那条历史已经不存在，所以 425/426 不是「还没合」，
+是**锚在了一条被改写掉的历史上**——这正是 `historyRewrite` 边界要声明的事，不是门禁该放宽的地方。
+
+同一个读数还纠正了边界的落点：`seq 427`（`50b3386e6`）、`428`（`6b403a5fb`）、`429`（`47907fe9e`）、`430`（`38ad3c6db`）
+只锚在**集成分支的上游**，在 `main` 上同样解析不到。所以边界若只挪到 426 之后，`main` 上还会接着红四条；
+必须落在 `seq 431`（把 425–430 一并纳入豁免段），而这要求链里至少还有 `seq 432` 一条可解析条目——
+`ChainRewriteBoundaryTest` 的 `boundary < entries.size()` 这条判据就是防「边界把整条链都划进去」。
+
+**现在怎么改的。** 按「冻结链只许 append 边界」的规矩：在 `contracts/frozen-chain.json` 的 `historyRewrite`
+上追加一条新边界（`atEntrySeq` 从 425 挪到 431，旧边界原文整段收进 `previousBoundary`，理由点名两条 commit、
+各自所在分支与 tip、`merge-base --is-ancestor` 的两个非 0、两次 `filter-repo`、以及「seq 431 之后每条仍必须可解析
+且 `previousEntrySha256` 连续」）。**旧条目一条未删，任何 `previousEntrySha256` 未重算**，`CLS-024` 没有放宽。
+边界之后的两条链条目由 `freezeContract` 产出（先出一条把边界锚进历史，再出一条使 `boundary < 条数` 成立）。
+
+**位置与提交。** `contracts/frozen-chain.json`（`historyRewrite.atEntrySeq = 431`）、本条（本章编号取 14，因为 §12/§13 由 `fix/at-descriptors-1222` 占用——两章来自另一条分支，编号先让出去，合并顺序就不影响读法）。
+提交 `097d79a91`（边界与本节）、`5ab196ed0`（重算 1.2.458：`seq 431` 锚定）、
+`74dd9447e`（重算 1.2.459：`seq 432` 补在边界之后，使 `atEntrySeq < entries.size()` 成立）。
+
+两发重算的理由都是「新增 0 项、变更 0 项、移除 0 项」，两发的日志原样都是这一行——
+冻结面的内容哈希确实一处没动（`historyRewrite` 与 `docs/corrections.md` 都不在内容哈希面里）。
+旁证：两发之前先用同一套 sha256 复算过清单里 234 条路径，`changed=0 / removed=0`。
+
+---
+
 ## 附：位置与提交一览
 
 | # | 条目 | 主要位置 | 提交 | 状态 |
@@ -375,9 +474,27 @@ awk -F'	' 'NR>1{g[$1]++} END{for(k in g) print k, g[k]; print "total", NR-1}' sc
 | 9 | 两个对外分母（34 与 45）没说清是分组关系 | `RELEASE.md:1-20` | `25f5127c6` | 已改 |
 | 10 | 「44/45 零缺口」与「0/45」不是同一把尺 | `KNOWN-ISSUES.md:64-70`、`docs/acceptance-definition.md` §1.1、`docs/artifacts-45.md` | `b50703884`、`aa7343436`、`9f9747881` | 已记清 |
 | 11 | 英文 README 自称过期 vs 提交标题「按实际状态重写」 | `README.en.md:3-7` | `c5637176f`、`b3ef163da` | 已改 |
+| 12 | 「AT 规则缺描述符」：缺的不是资产，是翻译那一层 | `host/AccessTransformers.java`（`ruleOf`）、`tools/at-descriptors/` | `b4d6b1caf`…`dce324cc1` | 已改（未 push） |
+| 13 | 新加的回送在链上没转发（运行期两条账是死的） | `inject/widen/WideningChain.java` | `c68f7249a` | 已改（未 push） |
+| 14 | 「合进 main 就绿」的链条目 425/426 其实锚在已改写的历史上 | `contracts/frozen-chain.json`（`historyRewrite` 边界 431）、`docs/corrections.md` §14 | `097d79a91`（边界）、`5ab196ed0`（重算 1.2.458）、`74dd9447e`（重算 1.2.459） | 已改 |
 
 表里凡带数字的读数，凭据都在对应条目的【凭据】/【自述】里：能当场复算的给了命令与输入 sha256，
 复算不了的标明出自哪一笔提交或哪一份记录，并给出复现命令。
 
 同一天还有一条同族的口径变更，一并记在这里：**「查不到来源」不再是判「模组缺陷」的依据**。
 归因给模组需要正面证据说明我们的视野是完整的；给不出正面证据时，一律记加载器自己的未实现项。
+
+## 更正（2026-12-23）：覆盖相关的码不再记「模组缺陷」
+
+**此前**：`AttributionTable.debtOfCode` 假设「`…_UNRESOLVED` 这一类原码只可能在视野完整时产出」，
+凭码就答 `MOD_DEFECT`。与用户 2026-12-21 的最高优先令冲突——只有「模组↔模组冲突 / 同 modid 重复件 /
+制品物理损坏」三种算模组的问题，其余一律我方。
+
+**现在**：覆盖相关的两条（`MIXIN_TARGET_MEMBER_UNRESOLVED`、`MIXIN_TARGET_CLASS_UNRESOLVED`）凭码
+**恒答 `OUR_DEBT`**；要判模组必须走 `AttributionTable.of(code, coverageComplete = true)` 并把覆盖证据带进来。
+证据形态举例：`目标类在索引里、索引完整，而这个成员名在该类上不存在`——索引完整、类在、成员名不在
+⇒ 我们的投影没覆盖到，不是模组写错。
+
+**连带**：`ReportAttributionFieldTest` 三条期望值 `mod_defect → our_debt`；
+`PlayerFacingCopyVoiceTest#everyEntryFieldEqualsTheSourceThatOwnsIt` 的「来源」由 `Code.values()`
+改为 `CapabilityGapCodes.all()`，与生成器同源（逻辑审计 D-05）。

@@ -68,12 +68,26 @@ while IFS=$'\t' read -r coordinate jar; do
         exit 1
     fi
     printf 'anchor.%s=%s\n' "$coordinate" "$anchor" >> "$ANCHORS_FILE"
-    # 整个解包再删 META-INF：Git Bash 的 unzip 对星号模式匹配不到 org/ 下的条目
-    # （实测 `unzip ... 'org/*'` 退出码 0 却一个文件都不出），那就不要依赖模式。
+    # 逐条取，不用 `unzip -d` 也不用模式：这两种形态在本机 Git Bash 的 unzip 上**都实测过**
+    # 「返回 0 却一个文件都不出」（`unzip ... 'org/*'` 一次；`unzip -q -o ... -d ...` 在 dist 的两条路径上各一次）。
     # 但**失败不许吞**：吞掉之后清单照旧写坐标，产物就会「宣称带 jackson、实际一个类都没有」，
     # 玩家那边才 NoClassDefFoundError。打包后的核对在最后一步，这条是它的第一道闸。
-    if ! unzip -o -q "$jar" -d "$STAGE"; then
-        echo "解包失败：$jar（入口 jar 会缺它的类，而 bundled= 仍会写它——不静默跳过）" >&2
+    lib_entries=$(unzip -Z1 "$jar" 2>/dev/null) || lib_entries=""
+    if [ -z "$lib_entries" ]; then
+        echo "读不出条目表：$jar（入口 jar 会缺它的类，而 bundled= 仍会写它——不静默跳过）" >&2
+        exit 1
+    fi
+    lib_listed=0
+    while IFS= read -r entry; do
+        [ -n "$entry" ] || continue
+        case "$entry" in */) continue ;; esac
+        mkdir -p "$STAGE/$(dirname "$entry")" || { echo "建不出 $entry 的父目录（$jar）" >&2; exit 1; }
+        unzip -p "$jar" "$entry" > "$STAGE/$entry" 2>/dev/null \
+            || { echo "从 $jar 取出 $entry 失败（unzip -p 返回非 0）" >&2; exit 1; }
+        lib_listed=$((lib_listed + 1))
+    done <<< "$lib_entries"
+    if [ "$lib_listed" -eq 0 ]; then
+        echo "条目表读出来是空的：$jar（入口 jar 会缺它的类，而 bundled= 仍会写它）" >&2
         exit 1
     fi
 done < "$LIBS_FILE"

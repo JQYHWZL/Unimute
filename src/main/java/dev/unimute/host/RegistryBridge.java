@@ -168,8 +168,22 @@ public final class RegistryBridge {
 
     private static final Object LOCK = new Object();
 
+    /** 「能力缺席」的去重键：同一次运行里同一 (modId, 成员) 只记一行。 */
+    private static final Set<String> ABSENCE_RECORDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static boolean installed;
     private static List<Pending> pendings = new ArrayList<>();
+
+    /**
+     * 运行期（{@code RegisterEvent#register} / {@code DeferredRegister#register(bus)} 那两条路）产生的
+     * **模组间冲突**：先攒在这里，由报告那一路 {@link #drainRuntimeConflicts()} 取走。
+     *
+     * <p>为什么必须攒：这两条路在模组字节码里被调用，它们拿到的冲突此前只写进一个**没有消费方**的局部表，
+     * 然后 {@code return}——于是「两个模组抢同一个注册 id」在日志里、报表里、拒绝记录里都不存在，
+     * 只表现为「某个注册项凭空没落地」。项目口径是冲突必须**显式拒绝并点名两侧**，所以这里把它接回
+     * 同一个消费点（{@code HostLauncher.ReportSource#moreConflicts} 与 {@code HostRunner.execute}）。
+     */
+    private static final List<Conflict> RUNTIME_CONFLICTS = new ArrayList<>();
 
     /**
      * {@code install} 之前发生的延迟登记：**先记账、不拒绝**，install 时并进 {@link #pendings}。
@@ -685,14 +699,53 @@ public final class RegistryBridge {
         } catch (Absent absent) {
             refuseLanding(gaps, pending, absent.code, absent.detail);
         }
-        if (landed.isEmpty() && gaps.isEmpty()) {
-            throw new IllegalStateException("registerNow 既没落地也没记缺口：" + declaration
+        // 冲突是第三种结局：这条注册没落地，但**不是**「凭空消失」，也不是我们的缺口——
+        // 它必须带着两个来源进报表（否则两个模组抢同一个 id 这件事哪儿都看不见）。
+        recordRuntimeConflicts(conflicts);
+        if (landed.isEmpty() && gaps.isEmpty() && conflicts.isEmpty()) {
+            throw new IllegalStateException("registerNow 既没落地、没记缺口、也没记冲突：" + declaration
                     + " —— 这条注册会凭空消失");
         }
         if (!gaps.isEmpty()) {
             synchronized (LOCK) {
                 recordedGaps.addAll(gaps);
             }
+        }
+    }
+
+    /**
+     * 把运行期冲突攒进 {@link #RUNTIME_CONFLICTS}，并**逐条印一行**（{@link Conflict#line()}）。
+     *
+     * <p>两件事都做：印行保证日志当场可读（报告取不走的场合也不丢），攒队列保证报表能按制品挂行。
+     */
+    private static void recordRuntimeConflicts(List<Conflict> conflicts) {
+        if (conflicts.isEmpty()) {
+            return;
+        }
+        List<Conflict> copy = List.copyOf(conflicts);
+        synchronized (LOCK) {
+            RUNTIME_CONFLICTS.addAll(copy);
+        }
+        for (Conflict conflict : copy) {
+            HostJournal.out().println(conflict.line());
+        }
+    }
+
+    /**
+     * 取走运行期攒下的冲突（取走即清空：同一份报告只该见到一次）。
+     *
+     * <p>唯一消费方是报告那一路（{@code HostLauncher.ReportSource#moreConflicts} 与
+     * {@code HostRunner.execute} 的冲突列表）；没有消费者时它们会一直攒着——所以接上消费点是这条修复的一半，
+     * 另一半见 {@code RegistryBridgeRuntimeConflictTest}。
+     */
+    public static List<Conflict> drainRuntimeConflicts() {
+        synchronized (LOCK) {
+            if (RUNTIME_CONFLICTS.isEmpty()) {
+                return List.of();
+            }
+            List<Conflict> drained = List.copyOf(RUNTIME_CONFLICTS);
+            RUNTIME_CONFLICTS.clear();
+            return drained;
         }
     }
 
@@ -747,10 +800,12 @@ public final class RegistryBridge {
                 refuseLanding(gaps, pending, absent.code, absent.detail);
             }
         }
+        // 同上：冲突是第三种结局，先攒进报告队列再判「是不是真的什么都没发生」。
+        recordRuntimeConflicts(conflicts);
         synchronized (LOCK) {
             recordedGaps.addAll(gaps);
-            if (landed.isEmpty() && gaps.isEmpty()) {
-                throw new IllegalStateException("延迟项既没落地也没记缺口：" + namespace
+            if (landed.isEmpty() && gaps.isEmpty() && conflicts.isEmpty()) {
+                throw new IllegalStateException("延迟项既没落地、没记缺口、也没记冲突：" + namespace
                         + " 的 " + mine.size() + " 条 —— 这些注册会凭空消失");
             }
         }
@@ -804,7 +859,49 @@ public final class RegistryBridge {
     }
 
     /**
-     * 只给用例读：本次运行记下的缺口行。
+     * 记一行「这次能力缺口没让调用失败，但本次启动确实缺它」（缺口码 {@link HostFailure#SHIM_MEMBER_UNIMPLEMENTED}）。
+     *
+     * <p>与 {@link #shimMemberUnimplemented} 的分工：那个是「调用处必须失败」（装配完之后才成立，所以它会
+     * {@code requireInstalled()}）；这个是「上游语义允许空答案，因此不失败，但玩家仍有知情权」。
+     * 它**不**要求装配完成——这些调用点可能落在装配之前的自检路径上，那时抛出去会把「记一笔」变成「启动失败」。
+     *
+     * <p>同一次运行里同一 (modId, 成员) 只记一行：这些缺口是「能力缺失」这一个事实，不是每次调用都新增一条。
+     */
+    public static void shimCapabilityAbsent(String namespace, String member, String capability) {
+        Objects.requireNonNull(member, "member");
+        synchronized (LOCK) {
+            String modId = namespace == null || namespace.isBlank() ? "unimute-loader" : modIdOf(namespace);
+            String declaration = member + "@" + modId;
+            if (!ABSENCE_RECORDED.add(modId + "|" + declaration)) {
+                return;
+            }
+            recordedGaps.add(gap(
+                    HostFailure.SHIM_MEMBER_UNIMPLEMENTED,
+                    modId,
+                    declaration,
+                    declaration,
+                    "这个成员已声明且可调用，但它的真答案需要 " + capability
+                            + "，加载器还没有这一块；返回的是上游对「没有」的表示（null / 空 / 空表），"
+                            + "这一行就是那次放弃的记录"));
+        }
+    }
+
+    /**
+     * 缺口行（人读的那一份）：每条一行 {@code <码> <modId> <declaration>}。
+     *
+     * <p>给**装配之后**的只读查询用：验收断言、启动摘要、看门狗转储都印这一份。
+     * 与 {@link #survey} / {@link #summaryLine} 同源于 {@code recordedGaps}，不会出现两份事实；
+     * 只出字符串、不出内部的 {@code Gap} 对象——需要结构化读的是同包用例（{@link #gapsForTest}）。
+     */
+    public static List<String> gapLines() {
+        synchronized (LOCK) {
+            return recordedGaps.stream()
+                    .map(recorded -> recorded.code() + " " + recorded.modId() + " " + recorded.declaration())
+                    .toList();
+        }
+    }
+
+    /** 只给用例读：本次运行记下的缺口行。
      *
      * <p><b>产品路径不调</b>——产品读的是 {@link #survey} / {@link #summaryLine} 那一份，
      * 两者都由同一个 {@code recordedGaps} 派生，不会出现两份事实。

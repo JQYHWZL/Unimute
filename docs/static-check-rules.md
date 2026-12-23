@@ -8,7 +8,7 @@
 | 规则 | 含义 | 对应条款 | 违规样本 |
 | --- | --- | --- | --- |
 | `SC001` | catch 块为空：异常被完全吞掉 | CLS-002 | `src/test/resources/staticcheck/violations/Violations.java` |
-| `SC002` | catch 块既不抛出也不生成拒绝记录（仅记录日志或仅兜底）；**以 `.recordGap` 结尾的被调用表达式算已登记**（全限定 `X.Y.recordGap(...)` 与裸名 `recordGap(...)` 同形） | CLS-002 | 同上、`src/test/resources/staticcheck/sc002/SilentCatch.java` |
+| `SC002` | catch 块既不抛出也不生成拒绝记录（仅记录日志或仅兜底）；**以 `.recordGap` 结尾的被调用表达式**（全限定 `X.Y.recordGap(...)` 与裸名 `recordGap(...)` 同形）或**直接 `return new …` 一个实现 `dev.unimute.failure.RefusalEvidence` 的类型**算已生成拒绝证据。后者只给「判据点返回 sealed 失败值、唯一裁决点定码与退出码」的纯判据点使用；返回普通记录、null、空集合或仅打印仍判 SC002 | CLS-002 | 同上、`src/test/resources/staticcheck/sc002/SilentCatch.java`、`RefusalEvidenceCatch.java` |
 | `SC003` | null 守卫分支静默退出或返回默认值 | CLS-003 | 同上 |
 | `SC004` | catch 块内以默认值兜底返回 | CLS-003 | 同上 |
 | `SC005` | `Objects.isNull(...)` / `Objects.nonNull(...)` 守卫分支静默退出或返回默认值 | CLS-003 | `src/test/resources/staticcheck/gap/GapViolations.java` |

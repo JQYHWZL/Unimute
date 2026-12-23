@@ -32,11 +32,11 @@
 | C | 没崩 | stdout 与 stderr 都无 `Exception in thread "main"` |
 | D | 本件判决行是 `PASS` | `^PASS <artifact> mods=<非空>` |
 | E | `mods=` 非空 | 空跑（`mods=` 或 `mods=-`）不算通过 |
-| F | 本件零缺口 | `^artifact … gaps=0 … file=<artifact>` |
-| G | 缺口计数与明细不矛盾 | 本件 modId 命中的 `^DEBT ` 行数为 0 |
+| F | 本件零缺口且整面已评估 | 精确 `file=<artifact>` 行上 `gaps=0`、`refused=0`、`surface=evaluated` 三者同时成立；字段缺失、`file=` 子串撞名、`surface=skipped` 都不算 |
+| G | 缺口计数与明细不矛盾 | 本件 modId 命中的 `^DEBT ` 行数为 0（单件模式任何 `^DEBT ` 都算本件；组模式按 `模组=<id>` 归属，不把他件 DEBT 记到本件） |
 | H | 本件未被拒绝 | 无 `^REFUSED <artifact>`；单件模式下无任何 `^refusal ` |
 | I | 装载面跑到了（终态行存在） | `^verdict (FULLY_EFFECTIVE\|PARTIALLY_EFFECTIVE) gaps=N`。**只证明到了装载完成点，不用它的值下判断**（见 §1.4） |
-| K | 逐模组记录表零缺口 | 每个 modId 的 `^mod <id> … gaps=N` 里 N=0 |
+| K | 逐模组记录表零缺口 | `mods=` 里每个 modId 都必须存在对应的 `^mod <id> … gaps=0` 行；缺行按 `MOD_ROW_MISSING` 判不通过，不能因循环没命中而跳过 |
 | L | 单件模式下注入面零拒绝 | `^injection applied=… located=… refused=0 …`（组模式下该行是全体的数，不能按件归因，故不判） |
 | J | **本件自己的证据行** | 命中任一：`^executed <modId>@`、`^registered … @<modId>`、`^subscribed … @<modId>`、`^clientHook … @<modId>`、`^APPLIED … <modId>`、`… modId=<modId>` |
 
@@ -157,3 +157,24 @@ verdict FULLY_EFFECTIVE gaps=0
 
 读数在 [`docs/artifacts-45.md`](artifacts-45.md)。每张表的抬头必须带 §2.3 的六项指纹，
 否则该表只作过程记录，不作证据。
+
+## 6. 唯一执行入口（2026-12-23）
+
+五判据只有一份实现：`docs/acceptance/check-true-pass.py`（`--self-test` 覆盖两代日志行形、18 个反例/正例夹具 + 2 个表检查）。
+复跑时两步：
+
+```bash
+bash docs/acceptance/run-45.sh ... --mode single        # 出日志（需要 Java，只在统一窗口里跑）
+python docs/acceptance/measure-45.py --spec spec.tsv        --manifest scripts/corpus-1201.tsv --mode single  # 出结论（纯 Python，不出 JVM）
+```
+
+判决行有两代，抽取只留一处（`docs/acceptance/verdict-of.py`）：
+
+| 代 | 行形 | 判据 |
+| --- | --- | --- |
+| A | `PASS <jar> mods=… units=N` / `REFUSED …` | 行首 token |
+| B | `verdict artifact=<jar> mods=… units=N state=PASS\|LOADED_WITH_GAPS\|REFUSED`，另有裸 `PASS` / `REFUSED` | `state=` |
+
+**B 代是可机检的那一代**：`state=LOADED_WITH_GAPS` 明确表示「装上了但有缺口」，与 `PASS` 在数据里分开了。
+上一版跑批脚本只看 A 代行首，把 6 件有判决的记成 `did_not_run`——这条已修，自证见
+`docs/acceptance/baseline-45.tsv`（真通过 1 / 45）与 `handoffs/UNIM-340/README.md`。

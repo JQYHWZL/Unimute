@@ -90,11 +90,20 @@ public record StartupGaveUp(
         // 装配期真的问了插件的那些 mixin：插件说可以、于是进了注入的，不许在这里再写成「跳过」。
         // 判据与做决定的是同一处（{@code MixinPluginHost#noteApplied}），不在这里按配置里有没有 plugin 再猜一次。
         java.util.Set<String> appliedByPlugin = dev.unimute.host.early.MixinPluginHost.appliedMixins();
+        // 被判成软依赖探测的那些 (模组, 目标)：跳过记录照留在计划里（可数），但不进「放弃了什么」——
+        // 模组探的是一个没装的外部模组，对应功能本来就不存在，没有东西被放弃。
+        java.util.Set<String> probed = new java.util.TreeSet<>();
+        for (dev.unimute.failure.SoftProbe probe : plan.softProbes()) {
+            probed.add(probe.modId() + '\u0000' + probe.target());
+        }
         for (dev.unimute.preflight.MixinPreflight.OptionalMixinInapplicable item : plan.optionalInapplicable()) {
             if (!item.reason().contains(dev.unimute.preflight.MixinPreflight.Plan.CONDITIONAL_SKIP_MARKER)) {
                 continue;
             }
             if (appliedByPlugin.contains(item.mixinClass())) {
+                continue;
+            }
+            if (probed.contains(item.declaredBy() + '\u0000' + item.target())) {
                 continue;
             }
             PluginGated entry = new PluginGated(item.declaredBy(), simpleName(item.mixinClass()), item.target());
@@ -134,6 +143,11 @@ public record StartupGaveUp(
                         + "或由配置里的插件在运行期决定用不用），静态计划里不做它");
             }
         }
+        // 软依赖探测不列在本节：模组只是探了一下「那个外部模组装没装」，对应功能本来就不存在，
+        // 这里没有放弃任何东西。它另有出口（运行日志的探测观察行与报告里的探测计数列）。
+        // 这一行是玩家文案：不许出现码形态、内部名与命名空间路径（StartupGaveUpSectionsTest 逐句扫）。
+        lines.add("（模组只是探了一下别的模组装没装、对应功能本来就不存在的情况不计入本节："
+                + "那些条目不构成「放弃了什么」，逐条见运行日志的探测观察行与报告里的探测计数列）");
         long declared = registrationDefaults.stream().filter(RegistrationDefaults.Entry::declared).count();
         lines.add("=== 注册表默认键（" + registrationDefaults.size() + " 张表，其中 " + declared
                 + " 张答得出默认项）===");

@@ -66,10 +66,14 @@ class Corpus1201ProductionPathTest {
      */
     private static final Map<String, String> REFUSED_BASELINE = Map.of();
 
-    private static final Path LEDGER = Path.of(
-            System.getProperty(
-                    "unimute.corpus.ledger",
-                    System.getProperty("user.home") + "/.capy/work/corpus1201/ledger.tsv"));
+    /**
+     * 语料台账：位置由 {@link dev.unimute.corpus.RealCorpus} 一处回答（环境变量
+     * {@code UNIMUTE_MC_CORPUS_1_20_1}）。
+     *
+     * <p>此前这里是 {@code System.getProperty("user.home") + "/.capy/work/corpus1201/ledger.tsv"}：
+     * 开发机的家目录成了唯一找法，别的机器上永远是「台账不在」——而「不在」与「没验」在日志里一样。
+     */
+    private static final java.util.Optional<Path> LEDGER = dev.unimute.corpus.RealCorpus.ledger1201();
 
     /**
      * 语料台账缺席时的标记行前缀。缺席是**输入没到**，不是行为回归：本用例 skip 并打这一行，
@@ -81,19 +85,21 @@ class Corpus1201ProductionPathTest {
 
     @Test
     void everyCorpus1201ArtifactStaysWithinItsRecordedBaseline() throws IOException {
-        boolean ledgerPresent = Files.isRegularFile(LEDGER);
+        boolean ledgerPresent = LEDGER.filter(Files::isRegularFile).isPresent();
         if (!ledgerPresent) {
             System.out.println(CORPUS_ABSENT
-                    + " ledger=" + LEDGER.toAbsolutePath()
+                    + " ledger=" + LEDGER.orElse(Path.of("corpus-absent"))
                     + " wouldCheck=" + EXPECTED_ARTIFACTS
                     + " acceptance=everyCorpus1201ArtifactStaysWithinItsRecordedBaseline"
                     + " why=input-missing corpus-not-materialized");
         }
         assumeTrue(
                 ledgerPresent,
-                () -> CORPUS_ABSENT + " ledger=" + LEDGER.toAbsolutePath()
+                () -> CORPUS_ABSENT + " ledger="
+                        + LEDGER.orElse(Path.of("corpus-absent"))
                         + "：语料台账没到，这条验收用例本轮没跑（记 skipped，不记通过、不记被拒绝）");
-        List<Row> rows = readLedger(LEDGER);
+        List<Row> rows = readLedger(LEDGER.orElseThrow(() ->
+                new IllegalStateException("到了读台账这一步却没有台账路径：跳过判断与读之间状态变了")));
         assertEquals(EXPECTED_ARTIFACTS, rows.size(), "台账件数变了就是语料变了，必须立刻红：" + LEDGER);
 
         boolean mappingAvailable = SrgMapping.shared().isPresent();
@@ -275,46 +281,46 @@ class Corpus1201ProductionPathTest {
      */
     private static Map<String, Integer> baseline() {
         Map<String, Integer> values = new LinkedHashMap<>();
-        register(values, "BadOptimizations-3.0.1-1.20.1.jar", 5);
-        register(values, "Botania-1.20.1-456-FABRIC.jar", 15);
-        register(values, "FarmersDelight-1.20.1-1.3.4.jar", 2);
+        register(values, "BadOptimizations-3.0.1-1.20.1.jar", 2);
+        register(values, "Botania-1.20.1-456-FABRIC.jar", 12);
+        register(values, "FarmersDelight-1.20.1-1.3.4.jar", 1);
         register(values, "Jade-1.20.1-Forge-11.13.3.jar", 2);
         register(values, "Patchouli-1.20.1-85-FABRIC.jar", 1);
         register(values, "Patchouli-1.20.1-85-FORGE.jar", 0);
         register(values, "Placebo-1.20.1-8.6.3.jar", 3);
         register(values, "PuzzlesLib-v8.1.36-1.20.1-Forge.jar", 2);
-        register(values, "Steam_Rails-1.7.3+forge-mc1.20.1.jar", 113);
-        register(values, "True_POWER_of_Maid-1.20.1-1.2.3.jar", 3);
+        register(values, "Steam_Rails-1.7.3+forge-mc1.20.1.jar", 37);
+        register(values, "True_POWER_of_Maid-1.20.1-1.2.3.jar", 2);
         register(values, "appleskin-fabric-mc1.20.1-2.5.2.jar", 3);
         register(values, "architectury-9.2.14-fabric.jar", 15);
         register(values, "architectury-9.2.14-forge.jar", 2);
         register(values, "balm-forge-1.20.1-7.3.44.jar", 0);
         register(values, "c2me-fabric-mc1.20.1-0.2.0+alpha.11.18.jar", 0);
         register(values, "cloth-config-11.1.136-forge.jar", 0);
-        register(values, "continuity-3.0.0+1.20.1.forge.jar", 2);
-        register(values, "create-1.20.1-6.0.8.jar", 17);
-        register(values, "create-fabric-6.0.8.1+build.1744-mc1.20.1.jar", 31);
+        register(values, "continuity-3.0.0+1.20.1.forge.jar", 1);
+        register(values, "create-1.20.1-6.0.8.jar", 8);
+        register(values, "create-fabric-6.0.8.1+build.1744-mc1.20.1.jar", 13);
         register(values, "createaddition-fabric+1.20.1-1.3.4.jar", 3);
         register(values, "curios-forge-5.14.1+1.20.1.jar", 3);
         register(values, "embeddium-0.3.31+mc1.20.1.jar", 3);
         register(values, "entityculling-forge-1.12.2-mc1.20.1.jar", 4);
         register(values, "fabric-api-0.92.12+1.20.1.jar", 0);
         register(values, "fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar", 1);
-        register(values, "geckolib-fabric-1.20.1-4.8.6.jar", 10);
+        register(values, "geckolib-fabric-1.20.1-4.8.6.jar", 0);
         register(values, "geckolib-forge-1.20.1-4.8.6.jar", 0);
         register(values, "indium-1.0.36+mc1.20.1.jar", 1);
-        register(values, "iris-1.7.6+mc1.20.1.jar", 27);
-        register(values, "jei-1.20.1-fabric-15.75.0.243.jar", 4);
+        register(values, "iris-1.7.6+mc1.20.1.jar", 20);
+        register(values, "jei-1.20.1-fabric-15.75.0.243.jar", 2);
         register(values, "journeymap-forge-1.20.1-6.0.8.jar", 1);
         register(values, "krypton-0.2.3.jar", 2);
         register(values, "lithium-fabric-mc1.20.1-0.11.4.jar", 15);
-        register(values, "modernfix-forge-5.28.9+mc1.20.1.jar", 75);
+        register(values, "modernfix-forge-5.28.9+mc1.20.1.jar", 27);
         register(values, "modmenu-7.2.2.jar", 1);
         register(values, "oculus-mc1.20.1-1.8.0.jar", 48);
         register(values, "sodium-extra-0.5.9+mc1.20.1.jar", 1);
         register(values, "sodium-fabric-0.5.13+mc1.20.1.jar", 4);
         register(values, "solmaid-1.1.1-1.20.1.jar", 0);
-        register(values, "supplementaries-1.20-3.1.45-fabric.jar", 45);
+        register(values, "supplementaries-1.20-3.1.45-fabric.jar", 10);
         register(values, "touhoulittlemaid-1.5.3-forge+mc1.20.1.jar", 3);
         register(values, "trinkets-3.7.2.jar", 3);
         register(values, "waystones-forge-1.20.1-14.1.21.jar", 0);

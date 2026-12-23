@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import dev.unimute.convert.member.MemberAnnotations;
+import dev.unimute.inject.extras.ExtrasKind;
 import dev.unimute.ir.UmIr;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
@@ -27,32 +28,37 @@ import org.objectweb.asm.Type;
  * <ol>
  *   <li><b>已映射</b>：{@code @Mixin} 与决定注入目标集合的六个注解，照旧产出目标或选择器；</li>
  *   <li><b>Mixin 家族</b>（{@code org.spongepowered.asm.mixin.**}、{@code com.llamalad7.mixinextras.**}）里
- *       本类还不实现的部分（{@code @WrapOperation}、{@code @Pseudo}、{@code @Dynamic}……）进入
+ *       本类还不实现的部分（{@code @Pseudo}、{@code @Dynamic}、{@code @Intrinsic}……）进入
  *       {@code unmappable}，由转换器转成 {@code unmappedDeclarations} 并拒绝加载——不认识 Mixin 语义就放行，
- *       等于静默改变模组行为；</li>
+ *       等于静默改变模组行为。<b>例外是注入侧已经会改写的那一族</b>：{@link dev.unimute.inject.extras.ExtrasKind}
+ *       注册表里的 8 个描述符（7 个 MixinExtras 注入器 + {@code @ModifyArgs}）整族不再记未承载声明——支持面只有
+ *       ExtrasKind 一处，转换层再记一条就是同一处注入的重复记账。判据取「描述符在注册表里」，<b>不取
+ *       {@code rewriteImplemented()}</b>：那个标志对 {@code @ModifyReturnValue} 是过期的 {@code false}；</li>
  *   <li><b>其余一切注解</b>（{@code java.lang.Deprecated}、{@code @Generated}、{@code net.minecraft.class_5996}
  *       这类混淆名标记、{@code androidx.annotation.*}、空值注解……）不是模组对宿主的声明：既不映射也不拒绝，
  *       但逐条记进 {@link Declared#ignoredAnnotations()}，调用方可以原样写进审计信息，不允许静默丢弃。</li>
  * </ol>
  *
- * <p>判据是注解的<b>包路径</b>而不是简单名：第三方模组自带一个叫 {@code Shadow} 的注解不构成 Mixin 语义，
- * 反过来 {@code mixinextras} 里的注解即使 v1 没实现也必须拒绝。
+ * <p>判据是注解的<b>包路径</b>而不是简单名：第三方模组自带一个叫 {@code Shadow} 的注解不构成 Mixin 语义；
+ * {@code mixinextras} 里的注解属于 Mixin 家族，但「已由注入侧承载 / 仍未实现」由 {@link dev.unimute.inject.extras.ExtrasKind}
+ * 注册表决定，不由包前缀一刀切。
  */
 public final class MixinClassReader {
 
-    private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
+    // 描述符只有一份（dev.unimute.upstream.MixinAnnotations）：它们是上游事实，不归任何一层。
+    private static final String MIXIN = dev.unimute.upstream.MixinAnnotations.MIXIN;
 
     /** {@code @Final}：成员级事实，成员侧由 {@code convert/member/MemberAnnotations} 承载。 */
-    private static final String FINAL = "Lorg/spongepowered/asm/mixin/Final;";
-    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
-    private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
-    private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
-    private static final String MODIFY_ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
-    private static final String MODIFY_VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
+    private static final String FINAL = dev.unimute.upstream.MixinAnnotations.FINAL;
+    private static final String OVERWRITE = dev.unimute.upstream.MixinAnnotations.OVERWRITE;
+    private static final String INJECT = dev.unimute.upstream.MixinAnnotations.INJECT;
+    private static final String REDIRECT = dev.unimute.upstream.MixinAnnotations.REDIRECT;
+    private static final String MODIFY_ARG = dev.unimute.upstream.MixinAnnotations.MODIFY_ARG;
+    private static final String MODIFY_VARIABLE = dev.unimute.upstream.MixinAnnotations.MODIFY_VARIABLE;
     /** {@code @ModifyConstant}：注入点固定是 {@code CONSTANT}，上游没有 {@code at} 元素（{@code ModifyConstant.java:95}）。 */
-    private static final String MODIFY_CONSTANT = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
-    private static final String ACCESSOR = "Lorg/spongepowered/asm/mixin/gen/Accessor;";
-    private static final String INVOKER = "Lorg/spongepowered/asm/mixin/gen/Invoker;";
+    private static final String MODIFY_CONSTANT = dev.unimute.upstream.MixinAnnotations.MODIFY_CONSTANT;
+    private static final String ACCESSOR = dev.unimute.upstream.MixinAnnotations.ACCESSOR;
+    private static final String INVOKER = dev.unimute.upstream.MixinAnnotations.INVOKER;
 
     /**
      * 无选择器的注解：注入点就是被注解方法自身的签名。
@@ -107,9 +113,9 @@ public final class MixinClassReader {
      */
     static final String UNRECOGNIZED_TARGET_SEPARATOR = " target=";
 
-    private static final String SLICE = "Lorg/spongepowered/asm/mixin/injection/Slice;";
+    private static final String SLICE = dev.unimute.upstream.MixinAnnotations.SLICE;
 
-    private static final String AT = "Lorg/spongepowered/asm/mixin/injection/At;";
+    private static final String AT = dev.unimute.upstream.MixinAnnotations.AT;
 
     private static final List<String> MIXIN_FAMILY_PREFIXES =
             List.of("Lorg/spongepowered/asm/mixin/", "Lcom/llamalad7/mixinextras/");
@@ -387,6 +393,15 @@ public final class MixinClassReader {
                                         selectors.requireCount));
                             }
                         });
+                    }
+                    // 注入侧已经会改写的 MixinExtras 族：{@link ExtrasKind} 是这条支持面的**唯一**登记处
+                    // （7 个 MixinExtras 注入器 + @ModifyArgs，共 8 个描述符），注入台账 ExtrasStage 按它记
+                    // APPLIED/REFUSED。转换层在这里再记一条「未承载声明」就是同一处注入重复记账——记录里说
+                    // 「没承载」、运行期又真改了字节，`injection refused` 永不清零。所以这一族整族不再进 unmappable。
+                    // 判据取「描述符在注册表里」，不取 rewriteImplemented()：那个标志在 main 上对
+                    // @ModifyReturnValue 是过期的 false（ExtrasTransform 早已实现它）。
+                    if (ExtrasKind.byDescriptor(annotationDescriptor).isPresent()) {
+                        return null;
                     }
                     if (memberKind == null) {
                         classifyUnhandled(annotationDescriptor, location + "@" + simpleName(annotationDescriptor), "方法级");

@@ -11,6 +11,11 @@ name: ci
 # 再按传了哪个参数叠加对应的手动 job。`reason` 为空时 `freeze` **skipped**，不是 failure——
 # 缺理由是「没给它输入」，不是「它拒了输入」；`freezeContract` 自己的 `REFUSED/USAGE`
 # 拒绝路径原样留着：理由是空白串时任务照拒。
+#
+# 理由这一档的三种结局都有码（2026-12-22，ci run 51088096705 死在一条栈上之后定的）：
+# `FREEZE_REASON_MISSING`（空白＝没填，没启动 gradle 就失败）、`FREEZE_REASON_INVALID`
+# （判据拒了这条理由，附「要填什么」的样例）、以及空串时 `freeze-intent-notice` 写进 summary 的
+# 「这一发没有任何理由，什么都没重算」。判据只有一份：`ContractFreezer#reasonProblems`。
 on:
   push:
     # 批次分支**不再随 push 自动跑**：每次合入都触发一发会把队伍排满，而失败清单要
@@ -49,7 +54,7 @@ on:
       # 并点名受影响条款。以前它写死在 ci.yml 里——那等于理由由上一个改工作流的人决定，
       # 而需要理由的是这一次重算。写死在文件里的不是理由，是文本。
       reason:
-        description: 'freeze：为什么必须重算（数量 + 真实路径 + 受影响条款）；留空则本 job 跳过'
+        description: 'freeze：为什么必须重算（数量 + 真实路径 + 受影响条款 CLS-NNN）；留空则本 job 跳过，空白/不合格则带码失败（FREEZE_REASON_MISSING / FREEZE_REASON_INVALID）'
         required: false
         default: ''
       # 只给 mixed-format 用：三件真实制品的下载地址与校验和（换行分隔，每行 <url> <sha512>）。
@@ -190,6 +195,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # 验收判据自证（2026-12-24）：`check-true-pass.py --self-test` 里那组夹具就是九条「禁止的假通过」
+      # 的反例。纯 Python，不占 JVM、不占构建锁。**谁改判据谁自证**——判据被改而自检没跑过，
+      # 等于靶子被换掉，而这恰恰是「为了让某件通过而放宽判据」唯一能被机器抓住的地方。
+      - name: acceptance-criterion-self-test
+        run: python3 docs/acceptance/check-true-pass.py --self-test
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -445,6 +456,18 @@ jobs:
         run: |
           python3 tools/lint/scan.py --self-test
           python3 tools/lint/scan.py src/main/java
+
+      # 工具自证：三处「读失败被当成没有」（inventory 的 mixins 清单、shimgen 的 git 读取、
+      # host-line 的网络状态）各一条反证。样本现造在临时目录里，不碰仓库、不联网（host-line 那条
+      # 连的是 `127.0.0.1:1`，必然被拒）。第四处 corpus_analyze 的反证挂在 `tools/audit/run.sh` 里。
+      # 为什么进 CI：这三条修的都是「不报错、只产出看起来正常的结论」，靠人记着跑等于没修。
+      - name: Tool self-tests (input-error shapes)
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 tools/completeness/inventory_selftest.py
+          python3 tools/shimgen/shimgen_selftest.py
+          python3 tools/version-table/host-line_selftest.py
 
       # 两份门共用的输入：库类归属门禁要三份真库（brigadier / datafixerupper / authlib），
       # 语料基线门禁要 45 件 1.20.1 制品。两者都从公开的不可变来源取（Mojang manifest / Modrinth
@@ -1178,6 +1201,33 @@ jobs:
   # 那条拒绝路径**留着**（有人声称契约变了却不给理由，就该被拒）。但让它在 dispatch 上默认触发，
   # 等于每次手动跑都在 main 上留一条「拒绝」——那不是我们拒了一份坏输入，是我们没给它输入。
   # 判据在任务里，不在这一行：`reason` 是空白串时任务照样拒。
+  #
+  # 三种结局，各有各的话（2026-12-22 补齐「没有理由」这一档）：
+  #   reason 空串    → `freeze` 跳过；由 `freeze-intent-notice` 把「这一发没有任何理由」写进 summary。
+  #                    留着跳过是为了「只想跑 build 拿一发证据」的 dispatch 不被染红，但**不许静默**：
+  #                    有人以为在重算、实际什么都没跑，是这次要治的那种病。
+  #   reason 空白串  → 进了 `freeze` 作业，`FREEZE_REASON_MISSING` 带码失败（空白等于没填）。
+  #   reason 不合格  → `FREEZE_REASON_INVALID` 带码失败，并印出要填成什么样。
+  freeze-intent-notice:
+    if: github.event_name == 'workflow_dispatch' && inputs.reason == '' && inputs.tests == '' && inputs.mixed_artifacts == '' && inputs.xver == '' && inputs.matrix == '' && inputs.gametest == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 不判红：空 reason 的 dispatch 是「跑一发 build」的合法用法（ambient 证据）。但**不能静默**——
+      # 有人以为在重算冻结清单、实际 freeze 根本没跑，那一种「报告了成功、什么都没做」正是这次要治的形态。
+      - name: Say plainly that no freeze will run
+        run: |
+          {
+            echo "FREEZE_REASON_MISSING reasons=（这是输入缺席，不是判据拒绝）"
+            echo ""
+            echo "本次 dispatch 没有传 \`reason\`，所以 \`freeze\` 作业按设计跳过，**没有任何清单被重算**。"
+            echo "要重算就带一条能复核的理由："
+            echo '```'
+            echo 'gh workflow run ci.yml -f ref=<分支> -f reason="新增 2 项（contracts/compat.json、records/x.json）、变更 1 项、移除 0 项；影响 CLS-012"'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "FREEZE_REASON_MISSING note=no-reason-input freeze-skipped"
+
   freeze:
     if: github.event_name == 'workflow_dispatch' && inputs.reason != '' && inputs.tests == '' && inputs.mixed_artifacts == '' && inputs.xver == '' && inputs.matrix == '' && inputs.gametest == ''
     runs-on: ubuntu-latest
@@ -1233,13 +1283,18 @@ jobs:
             exit "$rc"
           fi
 
+      # 理由从**这次 dispatch** 取（`inputs.reason`），文件里不留任何默认值：写死在 ci.yml 里的不是理由，
+      # 是上一个改工作流的人留下的文本，而需要理由的是这一次重算。
+      #
+      # 为什么还要多一层 `scripts/freeze-reason-gate.sh`：判据（`ContractFreezer#reasonProblems`）本身
+      # 是对的，但它的失败长这样（ci run 51088096705，2026-12-22）：
+      #   `java.lang.IllegalArgumentException: 重算理由不合格，拒绝重算: [...]`
+      # ——没有码，也没说「要填成什么样」，读日志的人只能从栈里猜。那一层只做两件事：
+      # 空/空白理由在启动 gradle 之前带码拒绝（`FREEZE_REASON_MISSING`）；判据自己拒了这条理由时
+      # 归类成 `FREEZE_REASON_INVALID` 并把要填的样例印出来。**判据不复制**：合格与否仍由
+      # `ContractFreezer` 回答，否则就会长成「CI 放行、freezeContract 照拒」的两套规则。
       - name: Freeze contract
-        run: >
-          bash scripts/gradle-with-retry.sh
-          --max-workers=2
-          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          freezeContract
-          -PcontractChangeReason="$CONTRACT_CHANGE_REASON"
+        run: bash scripts/freeze-reason-gate.sh
         env:
           CONTRACT_CHANGE_REASON: ${{ inputs.reason }}
 
@@ -1972,8 +2027,13 @@ jobs:
   # 其余夹具从没被执行过。**没有执行者的夹具比没有夹具更糟**：它让人以为这个位置有守卫
   # （今天的 `Corpus1201ProductionPathTest` 就因为缺输入永远 SKIPPED，形同不存在）。
   #
-  # 名单是**显式**的：这里只跑不依赖 gradle / 语料 / 网络的纯夹具；要那些输入的（fetch-*、headless-version、
-  # judge-class-vocabulary…）另算，不进这一步——把跑不动的东西塞进来，只会换来一条恒红或恒绿的噪声。
+  # 名单是**显式**的：这里只跑不依赖 gradle / 语料 / 网络的纯夹具；要那些输入的（fetch-*、headless-version…）
+  # 另算，不进这一步——把跑不动的东西塞进来，只会换来一条恒红或恒绿的噪声。
+  # `judge-class-vocabulary.sh` 原先被排在名单外（当时觉得它要输入），实测它只读仓里的
+  # `rules/code-owners.tsv`，不起 JVM、不碰语料——「不跑的夹具」正是这一步存在的原因，所以列进来。
+  # `freeze-reason-gate.sh` 同理：gradle 那一次由 stub 代替，验的是「理由为空/不合格时带码且说清要填什么」。
+  # `judge-artifact-regex-portable.sh` 要 python（runner 自带）：它必须**真的**用 Python 方言编译一次，
+  # 只做文本比对的版本会放过「两边写法不同」这一半。
   # 每条都打 `SHELL_TEST file=… cases=… failed=…`，所以「跑了几条用例」是可读的，不是只有「步骤成功」。
   shell-tests:
     name: shell tests (判据夹具真的跑)
@@ -2002,6 +2062,11 @@ jobs:
             char-literal-guard.sh
             fqn-winners.sh
             handoff-materials-gate.sh
+            true-pass-gate.sh
+            mod-matrix-gate.sh
+            judge-class-vocabulary.sh
+            freeze-reason-gate.sh
+            judge-artifact-regex-portable.sh
           )
           files=0
           failed=0
@@ -2565,7 +2630,12 @@ jobs:
 
       # 发行件来自 `build`：`loader-dist.sh` 的 classpath.txt 是相对路径，粘到哪儿都一致，
       # 所以这里不重编、不重打，直接用 build 已经打过的那一份。
+      # `id: dist`：下一步（出表）要能说出「这一发到底有没有拿到发行件」，而不是只看目录在不在。
+      # 2026-12-23 实测（ci run 51351901317）：build 作业红了 → `loader-dist` 没上传 → 这一步红，
+      # 紧接着「Roll the release table」把「没有输入」也报成 `REPORT_FAILED kind=input`——
+      # 两道红里只有第一道是真的，第二道读起来像「表算不出来」。
       - name: Download the loader distribution
+        id: dist
         uses: actions/download-artifact@v4
         with:
           name: loader-dist
@@ -2594,6 +2664,7 @@ jobs:
           echo "ledger=$ledger rows=$(($(wc -l < "$ledger") - 1))"
 
       - name: Batch acceptance (all 45 artifacts)
+        id: acceptance
         run: |
           set +e
           set -uo pipefail
@@ -2607,12 +2678,33 @@ jobs:
       # 表格与汇总**即使上一步红了也要出**：DID_NOT_RUN>0 时那份「没跑起来」的清单才是要读的东西。
       - name: Roll the release table
         if: always()
+        env:
+          # 两个上一步的结论：`dist` = 有没有拿到发行件，`acceptance` = 跑批那一步跑没跑。
+          DIST_OUTCOME: ${{ steps.dist.outcome }}
+          ACCEPTANCE_OUTCOME: ${{ steps.acceptance.outcome }}
         run: |
           set -uo pipefail
           # 表出不来就让作业红：绿着而没有任何读数，比红更糟（前三次实测里有两次就是这种形态）。
           # 诊断三样一起打：解析到的 run_dir、acceptance 输出目录的实际内容、日志里出现过的 ACCEPTANCE_* 行。
+          #
+          # **「没有输入」不是「报告失败」**（2026-12-23，ci run 51351901317）：那一发 build 红了 →
+          # `loader-dist` 没上传 → 跑批步被 skip → 这里报 `REPORT_FAILED kind=input`，于是两道红里
+          # 第二道读起来像「表算不出来」，而事实是「这一发根本没有跑批输入」。两种结局分开写：
+          #   ACCEPTANCE_OUTCOME != success  → `REPORT_SKIPPED kind=no-input …`，本步不判红（缺件由上游那道红负责）
+          #   跑过但定位不到目录            → `REPORT_FAILED kind=input …`，照旧红（那是我们的解析缺陷）
+          # 也就是说：跳过这一步**只在跑批步确实没跑**时允许，跑过了就必须有表。
           run_dir=$(cat build/acceptance.run-dir 2>/dev/null || true)
-          echo "run_dir=${run_dir:-<none>}"
+          echo "run_dir=${run_dir:-<none>} dist=${DIST_OUTCOME} acceptance=${ACCEPTANCE_OUTCOME}"
+          if [ "${ACCEPTANCE_OUTCOME}" != "success" ]; then
+            echo "REPORT_SKIPPED kind=no-input detail=acceptance-not-run dist=${DIST_OUTCOME} acceptance=${ACCEPTANCE_OUTCOME}"
+            {
+              echo "### 本次无跑批输入，未出表"
+              echo ""
+              echo "\`Batch acceptance (all 45 artifacts)\` 这一步的结论是 \`${ACCEPTANCE_OUTCOME}\`（拿发行件那一步：\`${DIST_OUTCOME}\`），"
+              echo "所以这一发**没有跑批**、也没有表可出。这不是「报告失败」——缺件的原因在上游那道红里。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ -z "$run_dir" ] || [ ! -d "$run_dir" ]; then
             echo "REPORT_FAILED kind=input detail=run-dir-unresolved path=${run_dir:-<none>}"
             echo '--- ls build/acceptance:'; ls -R build/acceptance 2>&1 | head -20

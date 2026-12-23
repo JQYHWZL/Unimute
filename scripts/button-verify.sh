@@ -11,8 +11,14 @@
 set -uo pipefail
 
 TREE=${TREE:?用法: TREE=<worktree 目录> [RUN=1] [MOD=<jar>] bash scripts/button-verify.sh}
-HOST_JAR=${HOST_JAR:-D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar}
-MAPPINGS=${MAPPINGS:-C:/Users/Administrator/.capy/work/l34-target/interm-map/mappings/mappings.tiny}
+HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/lib/inputs.sh"
+. "$HERE/lib/platform.sh"
+# 四件外部输入：环境变量 → 仓库内文件 → `INPUT_MISSING` 退出 2。此前它们默认到开发机上的
+# `D:/Minecraft/meta/...` 与 `C:/Users/Administrator/.capy/work/...`——那是「只在这台机器上能跑」，
+# 而失败点在别的机器上看起来像那份 jar 坏了。
+HOST_JAR=$(unimute_input HOST_JAR "build/mojang-inputs/artifacts/1.20.1/client.jar"     "指到 1.20.1 客户端 jar（或跑 scripts/fetch-mojang-inputs.sh 生成仓库内那一份）" file) || exit 2
+MAPPINGS=$(unimute_input MAPPINGS "libs/maps/official-mojmap-intermediary-d725f882.tiny"     "指到 official→intermediary 映射表（随仓那份在 libs/maps/）" file) || exit 2
 # 默认走 --version-json：加载器自己按版本 json 解析库，不读也不写共享清单文件。
 # 共享清单 ~/.capy/work/host-jar/libraries-1.20.1.txt 被并发写坏过（一度只剩一行自引用），
 # 而它是加载器的**产物**（只给 L3 的索引构建读），不是我们的输入——所以别拿它当参数。
@@ -20,13 +26,12 @@ MAPPINGS=${MAPPINGS:-C:/Users/Administrator/.capy/work/l34-target/interm-map/map
 VERSION_JSON=${VERSION_JSON:-1}
 # 后备：--libraries 吃的是**目录或 jar**，不是一行一个路径的清单文件
 # （把 .txt 当参数传进去会被当 jar 打开，报 LIBRARY_JAR_UNUSABLE / ZipException）。
-LIBS=${LIBS:-D:/Minecraft/meta/libraries}
+# LIBS 只在 VERSION_JSON=0 那条路上用，所以**用到时才解析**（缺它不该让版本 json 那条路失败）。
+LIBS=${LIBS:-}
 MOD=${MOD:-}
-JAVA_HOME=${JAVA_HOME:-/d/Minecraft/meta/java_versions/mojang-java-runtime-epsilon-windows-x64-b374544c680d}
-GRADLE_CACHE=${GRADLE_CACHE:-C:/Users/Administrator/.gradle/caches/modules-2/files-2.1}
+# java 归 `scripts/lib/platform.sh:unimute_java`（JAVA_HOME 优先，其次 PATH），本脚本不再另写一份。
+GRADLE_CACHE=${GRADLE_CACHE:-$HOME/.gradle/caches/modules-2/files-2.1}
 
-HERE=$(cd "$(dirname "$0")" && pwd)
-. "$HERE/lib/platform.sh"
 JAVA=$(unimute_java) || exit 2
 CP="$(unimute_native_path "$TREE/build/classes/java/main")"
 # 库一律取 Gradle 解析出的版本（scripts/runtime-libs.sh），不在脚本里写死版本号、
@@ -36,9 +41,10 @@ while IFS=$'	' read -r coordinate jar; do
 done < <(bash "$(dirname "$0")/runtime-libs.sh" "$TREE")
 
 if [ "${VERSION_JSON:-1}" = "1" ]; then
-    VERSION_JSON_PATH=${VERSION_JSON_PATH:-D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json}
+    VERSION_JSON_PATH=$(unimute_input VERSION_JSON_PATH "build/mojang-inputs/artifacts/1.20.1/version.json"         "指到 1.20.1 的 version json（或跑 scripts/fetch-mojang-inputs.sh 生成仓库内那一份）" file) || exit 2
     args=(--run --mappings "$(unimute_native_path "$MAPPINGS")" --version-json "$(unimute_native_path "$VERSION_JSON_PATH")" "$(unimute_native_path "$HOST_JAR")")
 else
+    LIBS=$(unimute_input LIBS "build/mojang-inputs/libraries"         "指到 1.20.1 库树根（或跑 scripts/fetch-mojang-inputs.sh 生成仓库内那一份）" dir) || exit 2
     args=(--run --mappings "$(unimute_native_path "$MAPPINGS")" --libraries "$(unimute_native_path "$LIBS")" "$(unimute_native_path "$HOST_JAR")")
 fi
 [ -n "$MOD" ] && args+=("$(unimute_native_path "$MOD")")

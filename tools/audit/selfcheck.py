@@ -107,6 +107,68 @@ final class NarrowDocTable {
 }
 """,
 
+    # ================= 形态 1：非直接调用的消费形态（方法引用 / 字符串名） =================
+    # 真事：`WatchdogHooks.java:82` 用 `HealthMonitor::isBlocked` 把读口交给看门狗，
+    # 全仓没有一处 `isBlocked(`。分词器把 `::` 拆成两个 ':' 时，这条消费从来不算数，
+    # 于是「已接线」被判成「零消费」——假缺口比真缺口更贵。
+    "src/main/java/fx9/MethodRefHost.java": '''package fx9;
+
+/** 反向样本：唯一的消费点是 `Type::name` 方法引用。 */
+public final class MethodRefHost {
+
+    /** 只由 WatchdogLike 里的 `MethodRefHost::isBlocked` 引用。 */
+    public static boolean isBlocked() { // EXPECT: none
+        return System.nanoTime() == 0L;
+    }
+
+    /** 真零消费：方法引用也没有。 */
+    public static String nobodyReads() { // EXPECT: unconsumed/MED
+        return String.valueOf(1);
+    }
+}
+''',
+
+    "src/main/java/fx9/WatchdogLike.java": '''package fx9;
+
+import java.util.function.BooleanSupplier;
+
+/** 抄 WatchdogHooks:82 的形状：方法引用作为函数式接口实参交给别的组件。 */
+final class WatchdogLike {
+
+    static BooleanSupplier attach() {
+        return MethodRefHost::isBlocked; // EXPECT: none
+    }
+}
+''',
+
+    # 字符串形式的名字（反射按名取成员）：类名与成员名同时以字符串出现，才算「按名装载」的证据。
+    "src/main/java/fx9/ReflectiveHost.java": '''package fx9;
+
+public final class ReflectiveHost {
+
+    /** 只被 ReflectiveLoader 用 `getMethod("isReflectivelyRead")` 取到。 */
+    public static boolean isReflectivelyRead() { // EXPECT: string-consumed/LOW
+        return System.nanoTime() == 0L;
+    }
+
+    /** 真零消费：没有调用、没有方法引用、也没有字符串名。 */
+    public static String alsoNobodyReads() { // EXPECT: unconsumed/MED
+        return String.valueOf(2);
+    }
+}
+''',
+
+    "src/main/java/fx9/ReflectiveLoader.java": '''package fx9;
+
+final class ReflectiveLoader {
+
+    static Object load() throws Exception {
+        Class<?> type = Class.forName("fx9.ReflectiveHost");
+        return type.getMethod("isReflectivelyRead");
+    }
+}
+''',
+
     # ================= 形态 1：已定义但无人消费 =================
     # ---- 正方向 ----
     "src/main/java/fx/Positives.java": '''package fx;

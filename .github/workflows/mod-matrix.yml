@@ -5,7 +5,7 @@ name: mod-matrix
 # 为什么是 workflow_dispatch：一组要 8~13 分钟（拉原版 profile + 素材 + 真客户端进世界），
 # 50 组是几百个 runner 分钟。挂 push 会把每次推送的成本乘上 50；这里只手动派、分批派。
 #
-# 被测产物**不许现场手打**：主 job 从 main 上最近一次成功的 ci 运行里取两件 CI 制品——
+# 被测产物**不许现场手打**：主 job 只取 `candidate_sha`（缺省为本触发提交）精确对应的成功 CI 运行里的两件制品——
 #   `unimute-build-<sha>`  里是 `dist/unimute-boot-*.jar`（玩家机器上真正跑的那只入口 jar）
 #   `loader-dist`          里是 `lib/*.jar`（BootMain 要用的运行时库）与产物自证
 # 两者的 run id / sha256 都写进 matrix/provenance.json，汇总表抬头照抄——这样「这份结论是哪一版跑出来的」
@@ -57,13 +57,85 @@ on:
         type: boolean
         required: false
         default: false
+      candidate_sha:
+        description: '被测提交完整 40 位 sha（留空=本 workflow 触发的 github.sha）；只取该 sha 自己的成功 CI 产物，不借 main 旧产物'
+        type: string
+        required: false
+        default: ''
+      enforce_release_gate:
+        description: '严格发布闸门：要求 0-49 全 50 组、每组 20 件逐文件 FULLY_EFFECTIVE/gaps=0、注入零拒绝且 provenance 齐全同源，否则整个 workflow 变红'
+        type: boolean
+        required: false
+        default: false
+  workflow_call:
+    inputs:
+      groups:
+        description: '组号列表：区间或逗号分隔，例如 0-4 或 0,7,9,49'
+        type: string
+        required: false
+        default: '0-4'
+      seed:
+        description: '抽样种子'
+        type: string
+        required: false
+        default: '20261218'
+      ci_branch:
+        description: '仅兼容保留字段；被测 CI 产物始终按 target_sha 精确匹配，不按分支借最近一次'
+        type: string
+        required: false
+        default: 'main'
+      mc_version:
+        description: '样本版本轴与沙箱 MC 版本'
+        type: string
+        required: false
+        default: '1.20.1'
+      manifest:
+        description: '显式语料清单路径（留空按 mc_version 推导）'
+        type: string
+        required: false
+        default: ''
+      merge_runs:
+        description: '补跑合并：历史矩阵 run id 逗号分隔（只准同一构建指纹合并）'
+        type: string
+        required: false
+        default: ''
+      mods_per_group:
+        description: '每组件数'
+        type: string
+        required: false
+        default: '20'
+      timeout_seconds:
+        description: '客户端超时秒数'
+        type: string
+        required: false
+        default: '900'
+      max_parallel:
+        description: '同时跑几组'
+        type: string
+        required: false
+        default: '10'
+      same_mod_id_twice:
+        description: '允许同组同 mod id 两件制品'
+        type: boolean
+        required: false
+        default: false
+      candidate_sha:
+        description: '被测提交完整 40 位 sha（留空=caller github.sha）'
+        type: string
+        required: false
+        default: ''
+      enforce_release_gate:
+        description: '是否启用严格发布闸门'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
   actions: read
 
 env:
-  MC_VERSION: '1.20.1'
+  MC_VERSION: ${{ inputs.mc_version }}
   SANDBOX: ${{ github.workspace }}/.sandbox
   LIBGL_ALWAYS_SOFTWARE: '1'
   GALLIUM_DRIVER: 'llvmpipe'
@@ -73,7 +145,7 @@ env:
 # （先 `groups: 0-4` 验脚本，再 `groups: 0-49` 全量），纯按 ref 分组会让第二批把第一批取消，
 # 等于把「分批」这个能力本身弄没了。同批同种子才是重复劳动。
 concurrency:
-  group: mod-matrix-${{ github.ref }}-${{ inputs.groups }}-${{ inputs.seed }}
+  group: mod-matrix-${{ github.workflow_ref }}-${{ inputs.candidate_sha || github.sha }}-${{ inputs.groups }}-${{ inputs.seed }}-${{ inputs.enforce_release_gate }}
   cancel-in-progress: true
 
 jobs:
@@ -86,14 +158,27 @@ jobs:
       manifest: ${{ steps.manifest.outputs.path }}
       manifest_count: ${{ steps.manifest.outputs.count }}
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
+      target_sha: ${{ steps.target.outputs.sha }}
     steps:
       # 这一步在**没有 checkout 的作业里**看着像环境问题，实际上一条文件都读不到：
       # 下面 `Resolve manifest` 的 `[ -f scripts/corpus-*.tsv ]` 恒为假，于是第一次派发以
       # `MATRIX_PLAN_FAILED kind=manifest-missing` 停下（2026-12-19 run 50486720458 实测）。
       # run 自身的工作区是空的：清单在仓里，缺的是把仓取下来这一步。
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha || github.sha }}
+          fetch-depth: 0
 
-      # 组号在一步里展开成矩阵：`0-4` → 5 个 job。写死成 50 个 job 会让「先派 5 组验脚本」
+      - name: Resolve exact target sha
+        id: target
+        run: |
+          set -euo pipefail
+          target_sha=$(git rev-parse HEAD)
+          if ! [[ "$target_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "MATRIX_PLAN_FAILED kind=invalid-target-sha sha=$target_sha"; exit 2
+          fi
+          echo "target_sha=$target_sha"
+          echo "sha=$target_sha" >> "$GITHUB_OUTPUT"：`0-4` → 5 个 job。写死成 50 个 job 会让「先派 5 组验脚本」
       # 这件事必须改文件才能做，而改文件正是最容易被顺手改错的环节。
       - name: Expand group list
         id: expand
@@ -114,7 +199,10 @@ jobs:
                   groups.extend(range(int(low), int(high) + 1))
               else:
                   groups.append(int(part))
-          groups = sorted(set(g for g in groups if 0 <= g <= 49))
+          out_of_range = [g for g in groups if g < 0 or g > 49]
+          if out_of_range:
+              raise SystemExit(f"MATRIX_PLAN_FAILED kind=group-out-of-range values={out_of_range}（只允许 0-49）")
+          groups = sorted(set(groups))
           if not groups:
               raise SystemExit("MATRIX_PLAN_FAILED kind=empty-group-list")
           print(json.dumps({"group": groups}))
@@ -136,10 +224,8 @@ jobs:
             path="$EXPLICIT"
           else
             derived="scripts/corpus-$(printf '%s' "$MC" | tr -d '.').tsv"
-            # 1.20.1 有两份清单，件数差一个数量级：`corpus-1201.tsv` 45 件（手工挑的固定语料，给单件验收用）、
-            # `corpus-1201-1000.tsv` 1000 件（矩阵用）。矩阵的结论是「20 组 × 50 件」，默认必须取千件那份——
-            # 此前按 `<版本>` 推导只会得到 45 件那份，而报表上写着 1000 件，两者对不上时没人看得见。
-            # 千件清单确实不在时才退 45 件那份，并且**必须打一行**：静默退会让「1000 件」这个结论变成假的。
+            # 1.20.1 有 `corpus-1201.tsv`（45 件，单件验收）与 `corpus-1201-1000.tsv`（1000 件，矩阵）两份清单。
+            # 矩阵默认用千件那份（50 组×20 件）；缺千件清单时必须显式打印退到 45 件清单，且严格 --gate 会因件数/期望不符判红。
             if [ "$MC" = "1.20.1" ] && [ -f "scripts/corpus-1201-1000.tsv" ]; then
               path="scripts/corpus-1201-1000.tsv"
             else
@@ -168,6 +254,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.target_sha }}
+          fetch-depth: 0
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -184,36 +273,36 @@ jobs:
           restore-keys: |
             modmatrix-${{ runner.os }}-
 
-      # 被测产物：main 上最近一次成功 ci 的两件制品。取不到就**停**（这一步红了，结论文件由后面的
-      # always() 步骤写成 UNVERIFIED(artifact-missing)——「没取到产物」不是「模组不行」）。
-      - name: Fetch main artifacts
+      # 只取 target_sha 自己成功的 CI 产物；绝不退到 main 最近一次成功 CI（否则测的是旧代码）。
+      - name: Fetch exact target CI artifacts
         id: artifacts
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ needs.plan.outputs.target_sha }}
         run: |
           set -euo pipefail
-          # 产物来源分支可切：批次流水线（batch/next）绿之前，main 上可能还没有含修复的 build。
-          run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=${{ inputs.ci_branch }}&status=success&per_page=1")
-          run_id=$(printf '%s' "$run" | jq -r '.workflow_runs[0].id')
-          head_sha=$(printf '%s' "$run" | jq -r '.workflow_runs[0].head_sha')
-          html_url=$(printf '%s' "$run" | jq -r '.workflow_runs[0].html_url')
-          [ "$run_id" != "null" ] || { echo "MATRIX_ARTIFACT_FAILED kind=no-successful-ci-run-on-main"; exit 3; }
+          run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$TARGET_SHA&status=success&per_page=50")
+          matched=$(printf '%s' "$run" | jq -c --arg sha "$TARGET_SHA" '[.workflow_runs[] | select(.head_sha == $sha and .status == "completed" and .conclusion == "success")]')
+          run_id=$(printf '%s' "$matched" | jq -r '.[0].id // empty')
+          head_sha=$(printf '%s' "$matched" | jq -r '.[0].head_sha // empty')
+          html_url=$(printf '%s' "$matched" | jq -r '.[0].html_url // empty')
+          if [ -z "$run_id" ] || [ "$head_sha" != "$TARGET_SHA" ]; then
+            echo "MATRIX_ARTIFACT_FAILED kind=no-successful-ci-for-exact-target target=$TARGET_SHA"
+            exit 3
+          fi
           echo "MATRIX_CI run_id=$run_id head=$head_sha url=$html_url"
           mkdir -p staging
-          # 两件制品分别解到不同目录：`gh run download -n X -D dir` 是把**内容**解进 dir（不是 dir/X），
-          # 两件同解一处会互相覆盖（实测报 `openat README.txt: file exists`）。
           gh run download "$run_id" -R "$REPO" -n "unimute-build-$head_sha" -D staging/build-art
           gh run download "$run_id" -R "$REPO" -n "loader-dist" -D staging/loader-dist-art
           cp -r staging/build-art/. .
           entry=$(ls dist/unimute-boot-*.jar 2>/dev/null | head -n1 || true)
           [ -n "$entry" ] || { echo "MATRIX_ARTIFACT_FAILED kind=entry-jar-not-in-artifact run=$run_id"; ls -R dist staging | head -40; exit 3; }
           echo "MATRIX_ENTRY jar=$entry sha256=$(sha256sum "$entry" | cut -d' ' -f1)"
+          [ -f staging/loader-dist-art/unimute-loader.jar ] || { echo "MATRIX_ARTIFACT_FAILED kind=loader-jar-missing"; exit 3; }
           loader_sha=$(sha256sum staging/loader-dist-art/unimute-loader.jar | cut -d' ' -f1)
-          loader_id=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts" \
-            --jq ".artifacts[] | select(.name==\"loader-dist\") | .id")
-          build_id=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts" \
-            --jq ".artifacts[] | select(.name==\"unimute-build-$head_sha\") | .id")
+          loader_id=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts"             --jq ".artifacts[] | select(.name==\"loader-dist\") | .id")
+          build_id=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts"             --jq ".artifacts[] | select(.name==\"unimute-build-$head_sha\") | .id")
           {
             echo "run_id=$run_id"
             echo "head_sha=$head_sha"
@@ -238,26 +327,41 @@ jobs:
 
       - name: Write provenance
         if: always()
+        env:
+          P_MANIFEST: ${{ needs.plan.outputs.manifest }}
+          P_MANIFEST_COUNT: ${{ needs.plan.outputs.manifest_count }}
+          P_MANIFEST_SHA256: ${{ needs.plan.outputs.manifest_sha256 }}
+          P_MC: ${{ inputs.mc_version }}
+          P_SEED: ${{ inputs.seed }}
+          P_PER_GROUP: ${{ inputs.mods_per_group }}
+          P_MATRIX_RUN_ID: ${{ github.run_id }}
+          P_TARGET_SHA: ${{ needs.plan.outputs.target_sha }}
+          P_SAME_MOD_TWICE: ${{ inputs.same_mod_id_twice && 'true' || 'false' }}
         run: |
           set -uo pipefail
           mkdir -p matrix
           . ./matrix-provenance.env 2>/dev/null || true
-          python3 - <<PY
+          export P_RUN_ID="${run_id:-}" P_URL="${url:-}" P_HEAD_SHA="${head_sha:-}"             P_ENTRY="${entry:-}" P_ENTRY_SHA="${entry_sha:-}" P_LOADER_SHA="${loader_sha:-}"             P_LOADER_ID="${loader_id:-}" P_BUILD_ID="${build_id:-}"
+          python3 - <<'PY'
           import json, os
           data = {
-              "manifest": "${{ needs.plan.outputs.manifest }}",
-              "manifest_count": "${{ needs.plan.outputs.manifest_count }}",
-              "manifest_sha256": "${{ needs.plan.outputs.manifest_sha256 }}",
-              "mc_version": "${{ inputs.mc_version }}",
-              "seed": "${{ inputs.seed }}",
-              "ci_run_id": "${run_id:-}",
-              "ci_run_url": "${url:-}",
-              "ci_head_sha": "${head_sha:-}",
-              "entry_artifact": "${entry:-}",
-              "entry_jar_sha256": "${entry_sha:-}",
-              "loader_dist_sha256": "${loader_sha:-}",
-              "loader_dist_artifact_id": "${loader_id:-}",
-              "build_artifact_id": "${build_id:-}",
+              "manifest": os.environ["P_MANIFEST"],
+              "manifest_count": os.environ["P_MANIFEST_COUNT"],
+              "manifest_sha256": os.environ["P_MANIFEST_SHA256"],
+              "mc_version": os.environ["P_MC"],
+              "seed": os.environ["P_SEED"],
+              "mods_per_group": os.environ["P_PER_GROUP"],
+              "matrix_run_id": os.environ["P_MATRIX_RUN_ID"],
+              "same_mod_id_twice": os.environ["P_SAME_MOD_TWICE"] == "true",
+              "target_sha": os.environ["P_TARGET_SHA"],
+              "ci_run_id": os.environ["P_RUN_ID"],
+              "ci_run_url": os.environ["P_URL"],
+              "ci_head_sha": os.environ["P_HEAD_SHA"],
+              "entry_artifact": os.environ["P_ENTRY"],
+              "entry_jar_sha256": os.environ["P_ENTRY_SHA"],
+              "loader_dist_sha256": os.environ["P_LOADER_SHA"],
+              "loader_dist_artifact_id": os.environ["P_LOADER_ID"],
+              "build_artifact_id": os.environ["P_BUILD_ID"],
           }
           with open("matrix/provenance.json", "w", encoding="utf-8") as handle:
               json.dump(data, handle, ensure_ascii=False, indent=2)
@@ -325,19 +429,20 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.target_sha }}
+          fetch-depth: 0
 
-      # 取结论：先取本 run，再按 `merge_runs` 逐个取历史 run，最后交给 merge 脚本按
-      # 「同组保留 ci_run 更大的那份」合并并写出 superseded.json——**不做静默覆盖**。
-      # `merge_runs` 留空就是「只合并本 run」，行为与之前一致。
+      # 取结论：先取本 run，再按 `merge_runs` 逐个取历史 run；下载异常不中断出报告，缺组会在 --gate 里判失败。
       - name: Collect verdicts
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           MERGE_RUNS: ${{ inputs.merge_runs }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p staging/this staging/runs
-          gh run download "${{ github.run_id }}" -R "$REPO" -p 'mod-matrix-*' -D staging/this
+          gh run download "${{ github.run_id }}" -R "$REPO" -p 'mod-matrix-*' -D staging/this             || echo "MATRIX_COLLECT_WARN kind=this-run-download-incomplete"
           if [ -n "$MERGE_RUNS" ]; then
             for rid in $(printf '%s' "$MERGE_RUNS" | tr ',' ' '); do
               [ -n "$rid" ] || continue
@@ -345,32 +450,49 @@ jobs:
               gh run download "$rid" -R "$REPO" -p 'mod-matrix-*' -D "staging/runs/$rid"                 || echo "MATRIX_MERGE_SKIP run=$rid（取不到，记未取到；不拿别的 run 顶）"
             done
           fi
-      # 合并**之前**先对「本 run 的原始分片」断言一次：合并器会把同名重复抹平，
-      # 只在合并后断言就可能让「本 run 里某组有重复产物」这件事消失得无声无息。
+
+      # 诊断用合并前断言：失败不阻断报表生成；正式放行由下方 --gate 一票否决。
       - name: Assert buckets before merge (this run)
         run: |
-          set -euo pipefail
-          python3 scripts/mod-matrix-summary.py --dir staging/this --assert-only             --label run --per-group "${{ inputs.mods_per_group }}" --out /dev/null
+          set -uo pipefail
+          python3 scripts/mod-matrix-summary.py --dir staging/this --assert-only             --label run --expect "${{ needs.plan.outputs.count }}" --expect-groups "${{ inputs.groups }}"             --per-group "${{ inputs.mods_per_group }}" --out /dev/null             || echo "MATRIX_PRE_MERGE_ASSERT ok=0（详见上方输出；报告继续生成）"
 
       - name: Merge runs
+        id: merge
         run: |
-          set -euo pipefail
-          python3 scripts/mod-matrix-merge.py --from staging --out matrix
+          set -uo pipefail
+          if python3 scripts/mod-matrix-merge.py --from staging --out matrix; then
+            echo "rc=0" >> "$GITHUB_OUTPUT"
+          else
+            rc=$?
+            echo "MATRIX_MERGE_NONZERO rc=$rc"
+            echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Summarize
         run: |
-          set -euo pipefail
-          head_sha=$(git rev-parse HEAD)
-          python3 scripts/mod-matrix-summary.py --dir matrix \
-            --out "reports/mod-matrix-${head_sha:0:9}.md" \
-            --expect "${{ needs.plan.outputs.count }}" --head "$head_sha" --seed "${{ inputs.seed }}" \
-            --per-group "${{ inputs.mods_per_group }}"
-          cat "reports/mod-matrix-${head_sha:0:9}.md" >> "$GITHUB_STEP_SUMMARY"
+          set -uo pipefail
+          target_sha="${{ needs.plan.outputs.target_sha }}"
+          summary_dir="matrix"
+          if ! find matrix -maxdepth 1 -name '[0-9]*.json' 2>/dev/null | grep -q .; then
+            summary_dir="staging"
+          fi
+          python3 scripts/mod-matrix-summary.py --dir "$summary_dir"             --out "reports/mod-matrix-${target_sha:0:9}.md"             --expect "${{ needs.plan.outputs.count }}" --expect-groups "${{ inputs.groups }}"             --head "$target_sha" --seed "${{ inputs.seed }}"             --per-group "${{ inputs.mods_per_group }}"
+          cat "reports/mod-matrix-${target_sha:0:9}.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mod-matrix-report
           path: reports/mod-matrix-*.md
           retention-days: 30
           if-no-files-found: error
+
+      # 硬闸门放在上传报告之后并带 if: always()，既保留失败证据，又让 workflow 结果严格等于底线。
+      - name: Release gate (1000 seats, exact build, per-file clean)
+        if: ${{ always() && inputs.enforce_release_gate }}
+        run: |
+          set -euo pipefail
+          test "${{ steps.merge.outputs.rc }}" = "0" || { echo "RELEASE_GATE_FAILED reason=merge-failed"; exit 6; }
+          python3 scripts/mod-matrix-summary.py --dir matrix --out /dev/null             --gate --expect 50 --per-group 20 --expect-groups 0-49             --head "${{ needs.plan.outputs.target_sha }}" --seed "${{ inputs.seed }}"

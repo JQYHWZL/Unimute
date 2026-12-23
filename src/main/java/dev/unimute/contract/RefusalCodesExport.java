@@ -90,10 +90,12 @@ public final class RefusalCodesExport {
         if (dev.unimute.failure.Refusals.declaredCodes().contains(code) || bootCodes().contains(code)) {
             return "refusal";
         }
-        for (CapabilityGapCodes.Code candidate : CapabilityGapCodes.Code.values()) {
-            if (candidate.code().equals(code)) {
-                return "gap";
-            }
+        // 用 `all()` 而不是 `values()`：`all()` 已经排除了「枚举里有、但按判据是模组的事」的那几个码
+        // （`NOT_A_CAPABILITY_GAP`）。用 `values()` 会把它们当缺口导出——产物里于是出现
+        // `kind=gap` 而 `category=MOD_DEFECT/OBSERVATION` 的行，按 kind 聚合就把模组缺陷算成我方缺口
+        // （逻辑审计 D-05）。
+        if (CapabilityGapCodes.all().contains(code)) {
+            return "gap";
         }
         if (dev.unimute.failure.HostCodes.isRegistered(code)) {
             return "crash";

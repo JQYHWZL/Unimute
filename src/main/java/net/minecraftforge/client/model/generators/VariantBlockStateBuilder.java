@@ -148,6 +148,16 @@ public class VariantBlockStateBuilder implements IGeneratedBlockState {
         return declaredStates;
     }
 
+    /**
+     * 上游 {@code VariantBlockStateBuilder#getModels()}：当前已登记的状态 → 模型列表映射。
+     *
+     * <p>方块状态生成本身未承载（见类注释），返回空 {@code Map} 会让模组以为「没有状态要写」而静默产出空
+     * 方块状态（方块渲染成空气），因此带码抛。
+     */
+    public java.util.Map<Object, Object> getModels() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 VariantBlockStateBuilder#getModels：方块状态生成本身未承载，返回空表会让模组以为没有状态要写");
+    }
+
     private static void reportGenerationGap() {
         if (!generationReported) {
             generationReported = true;
@@ -156,5 +166,11 @@ public class VariantBlockStateBuilder implements IGeneratedBlockState {
                     + " —— 我们没有数据生成的输出端，方块状态不会真的写进 jar；"
                     + "模组的数据生成代码继续执行，缺口记在这里");
         }
+    }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code getOwner()Lnet/minecraft/world/level/block/Block;}；未实现，调用即抛。 */
+    public net.minecraft.class_2248 getOwner() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.generators.VariantBlockStateBuilder member=getOwner capability=stub");
     }
 }

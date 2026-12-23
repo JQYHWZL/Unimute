@@ -1375,8 +1375,8 @@ public final class HostClassIndex {
         // 索引 jar 自己带着「哪些类是垫片」的两张表（由 HostIndexJarBuilder 写）。读它才算消费了产出方的事实：
         // 不读的话，从索引 jar 建出来的索引一律把垫片类当成宿主字节原文，于是「垫片少一个成员」会被判成
         // 「宿主没有这个成员」，最后记到模组头上。老格式产物没有这两张表，那就是空集合——不影响任何判据。
-        declaredShims.addAll(HostIndexJarBuilder.shimClassesOf(jar));
-        declaredVerifiedShims.addAll(HostIndexJarBuilder.verifiedShimClassesOf(jar));
+        declaredShims.addAll(HostIndexProvenance.shimClassesOf(jar));
+        declaredVerifiedShims.addAll(HostIndexProvenance.verifiedShimClassesOf(jar));
     }
 
     /**

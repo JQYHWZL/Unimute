@@ -18,65 +18,88 @@ from collections import Counter
 
 VERDICT_ORDER = ["RAN_HANDOVER", "REFUSED", "CRASHED", "UNVERIFIED"]
 
-# 拒绝码按「谁的账」分桶。这不是新的判据，只是把 `refusal` 已带的码按既有三分法（我方债 / 模组缺陷 / 冲突）
-# 与「未取到」分开，好让第一轮 1000 件的输出**一次给出分桶计数**而不是一长串码。
-# 判据来源：码名自带前缀（MOD_ / DEPENDENCY_ / 互相冲突）与我方专有码（INTERNAL_DEFECT 等）。
-LOADER_DEBT_CODES = {
-    "INTERNAL_DEFECT", "WRITTEN_BYTECODE_INVALID", "HOST_LOADER_UNRESOLVED", "GAME_MAIN_ABSENT",
-    "GAME_MAIN_THREW", "MAPPINGS_ABSENT", "MOD_MAPPINGS_ABSENT", "UNMAPPED_DECLARATIONS",
-    "CLASS_REFERENCE_UNRESOLVED", "TRACE_INVALID", "AT_TARGET_MALFORMED", "MIXIN_REQUIRED_TARGET_NOT_PROVEN_ABSENT",
-    "MIXIN_TARGET_CLASS_UNRESOLVED", "MERGE_SHADOW_MEMBER_ABSENT", "FRAME_HIERARCHY_UNRESOLVED",
-    "ENTRYPOINT_INVOCATION_FAILED", "SHIM_MEMBER_UNIMPLEMENTED", "FORGE_ENTRYPOINT_ABSENT",
-    "NEOFORGE_ENTRYPOINT_ABSENT", "STATIC_MEMBER_PATCH_UNAVAILABLE",
-}
-CONFLICT_PREFIXES = ("MOD_ID_DUPLICATE", "MOD_ID_DECLARED_TWICE", "DEPENDENCY_", "PROVIDES_IMPERSONATES")
-MOD_DEFECT_PREFIXES = ("MOD_", "TARGET_VERSION_MISMATCH", "CLS-")
+# 拒绝码按「谁的账」分桶。判据**只有一份**：`rules/code-owners.tsv`（声明式数据，每行带 provenance），
+# 由 `scripts/lib/attribution.py` 读。此前这里另有一套 `LOADER_DEBT_CODES` + 两套前缀，
+# 与 `scripts/lib/judge-classify.sh`、`tools/audit/corpus_analyze.py` 各写一份——
+# 三处一旦分叉，同一批日志在两份报表里给出互相矛盾的归属。
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import attribution  # noqa: E402  （共享判据在 scripts/lib，路径要先进 sys.path）
+
+
+def parse_group_spec(spec):
+    """把 `0-4,7` 解析成升序去重列表；语法非法抛 ValueError。"""
+    groups = []
+    for part in str(spec or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            low, high = part.split("-", 1)
+            groups.extend(range(int(low), int(high) + 1))
+        else:
+            groups.append(int(part))
+    return sorted(set(groups))
+
+
+def _read_provenance_above(start_path, stop_dir):
+    current = os.path.abspath(os.path.dirname(start_path))
+    stop = os.path.abspath(stop_dir)
+    while True:
+        candidate = os.path.join(current, "provenance.json")
+        if os.path.isfile(candidate):
+            try:
+                with open(candidate, "r", encoding="utf-8") as handle:
+                    return json.load(handle) or {}
+            except (OSError, json.JSONDecodeError):
+                return {}
+        if current == stop or not current.startswith(stop + os.sep):
+            return {}
+        current = os.path.dirname(current)
 
 
 def artifact_rows(records, per_group):
-    """把「组级结论」摊成「逐件行」：件级判决只来自判定面（`artifact … verdict=`），
-    没有判定面（装配前就停了）的组，按取件清单把 20 件逐条记 `DID_NOT_RUN`。
-
-    两条轴写在同一张表的两个列上：`stage` 说明这组走到哪一步、`verdict` 是加载器对这件怎么判。
-    合成一条「件的通过率」就是把两条轴折成一条，那正是 197 与我都反对的。
-    """
+    """按**外层输入文件名**摊成逐件行；组级回退只算 DID_NOT_RUN，绝不算逐件 PASS(clean)。"""
     rows = []
     for record in records:
         stage = record.get("stage") or "UNKNOWN"
-        judged = record.get("artifacts") or []
-        if judged:
-            for art in judged:
+        mods = (record.get("mods") or [])[:per_group]
+        expected_names = {m.get("filename") for m in mods}
+        file_rows = record.get("artifact_files") or []
+        matched_files = Counter()
+        for art in file_rows:
+            if art.get("file") in expected_names:
+                matched_files[art.get("file")] += 1
+        for mod in mods:
+            filename = mod.get("filename")
+            matches = [a for a in file_rows if a.get("file") == filename]
+            if len(matches) == 1:
+                art = matches[0]
                 rows.append({"version": record.get("mc_version") or "1.20.1", "group": record.get("group"),
-                             "artifact": art.get("name"), "stage": stage, "verdict": art.get("verdict"),
-                             "gaps": art.get("gaps")})
-        else:
-            # 没有判定面（这一组在报表写出前就停了）：逐件行回退到**组级**判决，并标 `group-level`
-            # 前缀——它不是「每件各自被这样判」，只是「这 20 件一起得到这个结局」。
-            fallback = "GROUP:" + str(record.get("verdict"))
-            for mod in (record.get("mods") or [])[:per_group]:
+                             "artifact": filename, "stage": stage, "verdict": art.get("verdict"),
+                             "gaps": art.get("gaps"), "evidence_kind": "file"})
+            else:
+                fallback = "GROUP:" + str(record.get("verdict"))
                 rows.append({"version": record.get("mc_version") or "1.20.1", "group": record.get("group"),
-                             "artifact": mod.get("filename"), "stage": stage, "verdict": fallback, "gaps": None})
+                             "artifact": filename, "stage": stage, "verdict": fallback, "gaps": None,
+                             "evidence_kind": "missing-or-ambiguous-file"})
+        # 不属于本组取件清单的文件行也单独占位成非 clean，让桶总和断言当场发现多出/错件。
+        for art in file_rows:
+            if art.get("file") not in expected_names:
+                rows.append({"version": record.get("mc_version") or "1.20.1", "group": record.get("group"),
+                             "artifact": "<unexpected:" + str(art.get("file")) + ">", "stage": stage,
+                             "verdict": "UNEXPECTED_FILE", "gaps": art.get("gaps"), "evidence_kind": "extra"})
     return rows
 
 
 def artifact_bucket(record_by_group, row):
-    """四桶：PASS(clean) / REFUSED_OURS / NON_OURS / DID_NOT_RUN，任何一件必须恰好落一个。"""
+    """四桶：PASS(clean) / REFUSED_OURS / NON_OURS / DID_NOT_RUN，组级回退永不进 PASS(clean)。"""
     verdict = (row.get("verdict") or "").upper()
     if verdict.startswith("GROUP:"):
-        group_verdict = verdict.split(":", 1)[1]
-        if group_verdict == "RAN_HANDOVER":
-            return "PASS(clean)"
-        if group_verdict == "UNVERIFIED":
-            return "DID_NOT_RUN"
-        owner = bucket_of(record_by_group.get(row["group"], {}))
-        if owner.startswith("非我方"):
-            return "NON_OURS"
-        if owner == "未分类":
-            return "UNKNOWN_OWNER"
-        return "REFUSED_OURS"
-    if verdict in ("DID_NOT_RUN", "UNKNOWN", ""):
         return "DID_NOT_RUN"
-    # 「缺口是债，不是通过」：只要这一件带 gaps，就不是 clean——**不许按 verdict 字符串判**。
+    if row.get("evidence_kind") in ("missing-or-ambiguous-file", "extra"):
+        return "DID_NOT_RUN"
+    if verdict in ("DID_NOT_RUN", "UNKNOWN", "AMBIGUOUS", "UNEXPECTED_FILE", ""):
+        return "DID_NOT_RUN"
     gaps = row.get("gaps")
     if verdict in ("PASS", "FULLY_EFFECTIVE"):
         return "REFUSED_OURS" if (gaps or 0) > 0 else "PASS(clean)"
@@ -86,7 +109,6 @@ def artifact_bucket(record_by_group, row):
     if owner.startswith("非我方"):
         return "NON_OURS"
     if owner == "未分类":
-        # 算不清的不许混进「我方债」——那会把「不知道」写成「是我们的错」。
         return "UNKNOWN_OWNER"
     return "REFUSED_OURS"
 
@@ -101,13 +123,89 @@ def bucket_of(record):
     if verdict == "CRASHED":
         return "崩溃（试跑期）"
     code = record.get("refusal_code") or record.get("first_frame_code") or ""
-    if code in LOADER_DEBT_CODES:
+    owner = attribution.owner_of(code)
+    if owner == "OURS":
         return "我方债（加载器缺陷/能力缺口）"
-    if any(code.startswith(prefix) for prefix in CONFLICT_PREFIXES):
+    if owner in ("MOD_CONFLICT", "MOD_DEPENDENCY"):
         return "非我方（冲突/依赖）"
-    if any(code.startswith(prefix) for prefix in MOD_DEFECT_PREFIXES):
+    if owner == "MOD_DEFECT":
         return "非我方（模组缺陷）"
+    # 表里没有这个码：**不猜**。折成「我方债」会把「不知道」写成「是我们的错」，折成「模组缺陷」是反向的谎。
     return "未分类"
+
+
+COMMON_PROVENANCE_KEYS = ("ci_head_sha", "entry_jar_sha256", "manifest_sha256", "seed", "mc_version")
+
+
+def group_evidence_blockers(record, per_group):
+    """一组达到发布底线所需的逐件/注入条件（不含 provenance，provenance 由汇总闸门统一核对）。"""
+    blockers = []
+    mods = record.get("mods") or []
+    expected_files = [m.get("filename") for m in mods]
+    if len(mods) != per_group:
+        blockers.append(f"FETCH_MOD_COUNT_MISMATCH({len(mods)}!={per_group})")
+    bad_fetch = [f for f, m in zip(expected_files, mods) if m.get("state") != "ok"]
+    if bad_fetch:
+        blockers.append(f"FETCH_MOD_NOT_OK({len(bad_fetch)})")
+    if len(set(expected_files)) != len(expected_files) or None in expected_files:
+        blockers.append("FETCH_FILENAME_NOT_UNIQUE")
+    if record.get("verdict") != "RAN_HANDOVER":
+        blockers.append("GROUP_NOT_RAN_HANDOVER")
+    injection = record.get("injection") or {}
+    if injection.get("refused") != 0:
+        blockers.append(f"INJECTION_REFUSED_NOT_ZERO({injection.get('refused')})")
+    file_rows = record.get("artifact_files") or []
+    counts = Counter(r.get("file") for r in file_rows)
+    if len(file_rows) != len(expected_files) or counts != Counter(expected_files):
+        blockers.append("PER_FILE_EVIDENCE_SET_MISMATCH")
+    for r in file_rows:
+        if r.get("file") not in expected_files:
+            continue
+        if r.get("gaps") != 0 or r.get("verdict") != "FULLY_EFFECTIVE":
+            blockers.append(f"FILE_NOT_CLEAN({r.get('file')},gaps={r.get('gaps')},verdict={r.get('verdict')})")
+    return blockers
+
+
+def evaluate_release_gate(records, expect_groups, per_group, provenance,
+                          expected_head=None, expected_seed=None):
+    """严格发布底线判据：组号集合精确、逐件 FULLY_EFFECTIVE/gaps=0、注入零拒绝、全部同源同构建。"""
+    failures = []
+    expected_ids = sorted(expect_groups)
+    actual_ids = [r.get("group") for r in records]
+    if len(actual_ids) != len(expected_ids) or sorted(x for x in actual_ids if isinstance(x, int)) != expected_ids:
+        failures.append(f"GROUP_SET_MISMATCH(got={len(actual_ids)},expected={len(expected_ids)})")
+
+    required = COMMON_PROVENANCE_KEYS + ("mods_per_group",)
+    for key in required:
+        if provenance.get(key) in (None, ""):
+            failures.append(f"PROVENANCE_MISSING({key})")
+    if provenance.get("manifest_sha256") and not re.fullmatch(r"[0-9a-f]{64}", str(provenance["manifest_sha256"])):
+        failures.append("PROVENANCE_MANIFEST_SHA_INVALID")
+    if str(provenance.get("mods_per_group", per_group)) != str(per_group):
+        failures.append(f"PROVENANCE_PER_GROUP_MISMATCH({provenance.get('mods_per_group')}!={per_group})")
+    if expected_head and provenance.get("ci_head_sha") != expected_head:
+        failures.append(f"PROVENANCE_HEAD_MISMATCH({provenance.get('ci_head_sha')}!={expected_head})")
+    if expected_seed and str(provenance.get("seed")) != str(expected_seed):
+        failures.append(f"PROVENANCE_SEED_MISMATCH({provenance.get('seed')}!={expected_seed})")
+
+    merged = bool(provenance.get("merged"))
+    clean_files = 0
+    for record in records:
+        prov = record.get("provenance") or record.get("_provenance") or ({} if merged else provenance)
+        if not prov:
+            failures.append(f"group={record.get('group')}:PROVENANCE_MISSING_FOR_RECORD")
+        else:
+            for key in required:
+                if prov.get(key) != provenance.get(key):
+                    failures.append(f"group={record.get('group')}:PROVENANCE_MISMATCH({key})")
+        blockers = group_evidence_blockers(record, per_group)
+        failures.extend(f"group={record.get('group')}:{b}" for b in blockers)
+        counts = Counter(r.get("file") for r in (record.get("artifact_files") or []))
+        for r in (record.get("artifact_files") or []):
+            if counts[r.get("file")] == 1 and r.get("gaps") == 0 and r.get("verdict") == "FULLY_EFFECTIVE":
+                clean_files += 1
+    # 同一码在多组重复有意义（能看出规模），但只保留前 40 条明细打印，计数另行汇总。
+    return not failures, failures, clean_files, len(expected_ids) * per_group
 
 
 def load(dir_path):
@@ -134,6 +232,7 @@ def load(dir_path):
                       "injection": {"applied": None, "located": None, "refused": None, "classes": None},
                       "atlas_cycle_max": 0, "spawn": {"monotonic": False, "last": None}}
         record.setdefault("group", int(name.split(".")[0]))
+        record["_provenance"] = _read_provenance_above(path, dir_path)
         records.append(record)
     records.sort(key=lambda r: r.get("group", 0))
     return records
@@ -144,6 +243,24 @@ def cell(value):
         return "—"
     text = str(value).replace("|", "\\|")
     return text if len(text) <= 120 else text[:117] + "…"
+
+
+def structural_evidence_problems(records, expected_ids, per_group):
+    problems = []
+    ids = [r.get("group") for r in records]
+    expected_sorted = sorted(expected_ids)
+    if len(ids) != len(set(ids)):
+        problems.append("DUPLICATE_GROUP_RECORD")
+    ints = sorted(x for x in ids if isinstance(x, int))
+    if len(ints) != len(ids) or ints != expected_sorted:
+        problems.append(f"GROUP_SET_MISMATCH(got={ints},expected={expected_sorted})")
+    for record in records:
+        names = [m.get("filename") for m in (record.get("mods") or [])[:per_group]]
+        file_rows = record.get("artifact_files") or []
+        if len(record.get("mods") or []) != per_group or len(file_rows) != per_group \
+                or Counter(r.get("file") for r in file_rows) != Counter(names):
+            problems.append(f"group={record.get('group')}:PER_FILE_EVIDENCE_NOT_EXACTLY_ONE_PER_EXPECTED_JAR")
+    return problems
 
 
 def main():
@@ -157,7 +274,18 @@ def main():
     parser.add_argument("--assert-only", action="store_true",
                         help="只跑四桶断言并打一行 `MATRIX_ASSERT <label>=…`，不写报表（合并前后各跑一次用）")
     parser.add_argument("--label", default="merged", help="断言标签：run（合并前）/ merged（合并后）")
+    parser.add_argument("--expect-groups", default=None,
+                        help="期望组号规格，如 0-49 或 0-4,9；缺省为 0..expect-1")
+    parser.add_argument("--gate", action="store_true",
+                        help="严格发布闸门：50×20 逐件 FULLY_EFFECTIVE/gaps=0、注入零拒绝、同构建 provenance 齐全")
     args = parser.parse_args()
+
+    try:
+        expected_ids = parse_group_spec(args.expect_groups) if args.expect_groups is not None \
+            else list(range(args.expect))
+    except ValueError as exc:
+        print(f"MATRIX_EXPECT_GROUPS_INVALID error={exc}", file=sys.stderr)
+        return 2
 
     records = load(args.dir)
     if not records:
@@ -185,16 +313,31 @@ def main():
         for record in records if (record.get("culprit") or {}).get("artifact")
     )
 
-    # `--assert-only`：合并前后各断言一次用。判据与报表里那一条是同一条，不另写一份。
+    if args.gate:
+        ok, failures, clean_files, total_expected = evaluate_release_gate(
+            records, expected_ids, args.per_group, provenance,
+            expected_head=args.head, expected_seed=args.seed)
+        print(f"MATRIX_RELEASE_GATE groups={len(records)}/{len(expected_ids)} "
+              f"clean_files={clean_files}/{total_expected} failures={len(failures)} ok={1 if ok else 0}")
+        for item in failures[:40]:
+            print("  BLOCKER " + item)
+        if len(failures) > 40:
+            print(f"  … 另有 {len(failures) - 40} 条 blocker 未逐条展开")
+        return 0 if ok else 6
+
+    # `--assert-only`：合并前后各断言一次用；组集合精确唯一 + 每期望 jar 恰一条逐文件行 + 桶和相等。
     if args.assert_only:
         rows = artifact_rows(records, args.per_group)
         by_group = {record.get("group"): record for record in records}
         buckets = Counter(artifact_bucket(by_group, row) for row in rows)
-        expected = len(records) * args.per_group
+        expected = len(expected_ids) * args.per_group
         total = sum(buckets.values())
-        ok = 1 if total == expected else 0
-        print(f"MATRIX_ASSERT label={args.label} groups={len(records)} buckets-sum={total} "
-              f"expected={expected} ok={ok} buckets={dict(buckets)}")
+        structure = structural_evidence_problems(records, expected_ids, args.per_group)
+        ok = 1 if total == expected and not structure else 0
+        print(f"MATRIX_ASSERT label={args.label} groups={len(records)} expected_groups={len(expected_ids)} "
+              f"buckets-sum={total} expected={expected} structure_problems={len(structure)} ok={ok} buckets={dict(buckets)}")
+        for problem in structure[:10]:
+            print("  STRUCTURE_PROBLEM " + problem, file=sys.stderr)
         return 0 if ok else 4
 
     versions = sorted({record.get("mc_version") or "1.20.1" for record in records})
@@ -206,8 +349,9 @@ def main():
     lines.append(f"- seed：`{seed}`　每组：{args.per_group} 件")
     lines.append(f"- 版本轴：{' / '.join(versions)}（**每栏独立计数，不合成总通过率**）")
     if provenance:
-        for key in ("ci_run_id", "ci_run_url", "entry_artifact", "entry_jar_sha256",
-                    "loader_dist_artifact", "loader_dist_sha256", "corpus_manifest_sha256"):
+        for key in ("ci_head_sha", "ci_run_id", "ci_run_url", "entry_artifact", "entry_jar_sha256",
+                    "loader_dist_artifact", "loader_dist_sha256", "manifest_sha256",
+                    "corpus_manifest_sha256", "mods_per_group", "matrix_run_id"):
             if provenance.get(key):
                 lines.append(f"- {key}：`{provenance[key]}`")
     missing = args.expect - len(records)
@@ -291,7 +435,8 @@ def main():
     rows = artifact_rows(records, args.per_group)
     by_group = {record.get("group"): record for record in records}
     art_buckets = Counter(artifact_bucket(by_group, row) for row in rows)
-    expected = len(records) * args.per_group
+    expected = len(expected_ids) * args.per_group
+    structure = structural_evidence_problems(records, expected_ids, args.per_group)
     fallback_rows = sum(1 for row in rows if str(row.get("verdict") or "").startswith("GROUP:"))
     lines.append("## 逐件（判定面）四桶")
     lines.append("")
@@ -301,17 +446,16 @@ def main():
         lines.append(f"| {name} | {art_buckets.get(name, 0)} |")
     lines.append("")
     total = sum(art_buckets.values())
-    if total == expected:
-        lines.append(f"判据 `MATRIX_ASSERT {args.label}=1 buckets-sum={total} expected={expected}`（五桶相加 == 组数 × 每组件数）")
-        print(f"MATRIX_ASSERT label={args.label} buckets-sum={total} expected={expected} ok=1")
+    if total == expected and not structure:
+        lines.append(f"判据 `MATRIX_ASSERT {args.label}=1 buckets-sum={total} expected={expected} structure_problems=0`（逐件桶和 == 期望席位且逐文件证据完整）")
+        print(f"MATRIX_ASSERT label={args.label} buckets-sum={total} expected={expected} structure_problems=0 ok=1")
         if fallback_rows:
             lines.append("")
-            lines.append(f"其中 **{fallback_rows} 行是组级回退**（这一组在报表写出前就停了，没有逐件判定面）："
-                         "它们回答的是「这 20 件一起得到什么结局」，不是「每件各自怎么判」。")
+            lines.append(f"其中 **{fallback_rows} 行是组级回退**：只算 DID_NOT_RUN，不算逐件 PASS。")
     else:
-        lines.append(f"**判据失败** `MATRIX_ASSERT buckets-sum={total} expected={expected} ok=0`——"
-                     "有件没落进任何桶，或取件报告缺件；这一栏不许当通过率的分母")
-        print(f"MATRIX_ASSERT label={args.label} buckets-sum={total} expected={expected} ok=0")
+        lines.append(f"**判据失败** `MATRIX_ASSERT buckets-sum={total} expected={expected} structure_problems={len(structure)} ok=0`——"
+                     "组集合、每 jar 一条证据或桶和不符；这一栏不许当通过率的分母")
+        print(f"MATRIX_ASSERT label={args.label} buckets-sum={total} expected={expected} structure_problems={len(structure)} ok=0")
     lines.append("")
 
     superseded_path = os.path.join(args.dir, "superseded.json")

@@ -57,6 +57,17 @@ public final class IrFixtures {
                 targetClass, member, strategy, new UmIr.Origin("FABRIC", "class#member", "#" + member));
     }
 
+    /**
+     * 带注解级 {@code require} 的目标：{@code requiredCount} 为 {@code null} 表示没写（沿用配置级
+     * {@code defaultRequire}），{@code 0} 表示明确「不做计数要求」——两者不是一回事。
+     */
+    public static UmIr.InjectionTarget target(
+            String targetClass, String member, UmIr.InjectionStrategy strategy, Integer requiredCount) {
+        return new UmIr.InjectionTarget(
+                targetClass, member, strategy, new UmIr.Origin("FABRIC", "class#member", "#" + member),
+                null, UmIr.MemberNamespace.UNKNOWN, requiredCount);
+    }
+
     public static UmIr.InjectionTarget overwriteTick() {
         return target(MINECRAFT, TICK, UmIr.InjectionStrategy.OVERWRITE);
     }

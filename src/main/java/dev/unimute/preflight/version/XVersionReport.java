@@ -79,7 +79,8 @@ public record XVersionReport(
                 + " classes=" + table.classes() + " members=" + table.members()
                 + " hierarchy=" + (table.hierarchy() ? "present" : "absent")
                 + " nested=" + nestedJars
-                + " coverage=" + coverageText());
+                + " coverage=" + coverageText()
+                + (tableSource.get("from.line") instanceof String line ? " from=" + line : ""));
         for (CompatibilityJudge.Judgement judgement : judgements) {
             lines.add("xver-judgement id=" + judgement.id() + " verdict=" + judgement.verdict()
                     + " label=" + XVersionCodes.label(judgement.verdict())
@@ -178,7 +179,9 @@ public record XVersionReport(
             coverageJson.add(entry);
         }
         tableJson.put("coverage", coverageJson);
-        tableJson.put("source", tableSource);
+        Map<String, Object> sourceBlock = new LinkedHashMap<>(tableSource);
+        sourceBlock.remove("from.line");
+        tableJson.put("source", sourceBlock);
         root.put("table", tableJson);
         List<Object> judgementJson = new ArrayList<>();
         for (CompatibilityJudge.Judgement judgement : judgements) {

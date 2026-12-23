@@ -1,6 +1,8 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.GameAnchors;
 import dev.unimute.host.HostJournal;
+import dev.unimute.versions.Versions;
 
 import dev.unimute.failure.HostCodes;
 import dev.unimute.failure.LoadReport;
@@ -39,9 +41,12 @@ public final class ModsScreen {
 
     static final String UNAVAILABLE_LEDGER = "unimute ui mods-screen unavailable";
 
-    private static final String CLIENT = "net.minecraft.class_310";
-    private static final String SCREEN = "net.minecraft.class_437";
-    private static final String TEXT = "net.minecraft.class_2561";
+    private static final GameAnchors.Key CLIENT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/Minecraft");
+    private static final String CLIENT = GameAnchors.require(Versions.minecraft(), CLIENT_ANCHOR).dottedOwner();
+    private static final GameAnchors.Key SCREEN_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/screens/Screen");
+    private static final String SCREEN = GameAnchors.require(Versions.minecraft(), SCREEN_ANCHOR).dottedOwner();
+    private static final GameAnchors.Key TEXT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/network/chat/Component");
+    private static final String TEXT = GameAnchors.require(Versions.minecraft(), TEXT_ANCHOR).dottedOwner();
 
     /**
      * 左列一行的高度：两行文字（名字 + 版本/加载器）。
@@ -696,7 +701,10 @@ public final class ModsScreen {
      * <p>每个 (制品, 行数, 一屏行数) 只打一次：每帧重排时重复打等于没有信息。
      */
     private static void reportDetailOverflow(List<LoadOutcomeModel.Row> rows, int lines, int pitch) {
-        if (lines <= visibleRows || rows.isEmpty()) {
+        // 摘要视图（`selected == -1`）没有「选中的那一行」：`Math.min(-1, size-1)` 仍是 -1，
+        // `rows.get(-1)` 直接抛 IndexOutOfBoundsException，而这是**每帧渲染回调**——等于每帧一次异常，
+        // 模组列表屏打不开。同文件另两处取行都在前面挡了 `selected < 0`（`:1117`、`:1135` 一带），只有这一处漏了。
+        if (lines <= visibleRows || rows.isEmpty() || selected < 0) {
             return;
         }
         LoadOutcomeModel.Row row = rows.get(Math.min(selected, rows.size() - 1));

@@ -248,8 +248,8 @@ public final class SrgMapping {
         return Files.isRegularFile(candidate) ? Optional.of(candidate) : Optional.empty();
     }
 
-    /** 向上找布局根的层数上限：够到 {@code build/judge-reports/runs/batch} 这种评测工作目录，又不至于满盘找。 */
-    private static final int MAX_LAYOUT_DEPTH = 6;
+    /** 向上找布局根的层数上限：唯一处是 {@link dev.unimute.paths.RepositoryRoot#LAYOUT_DEPTH}。 */
+    private static final int MAX_LAYOUT_DEPTH = dev.unimute.paths.RepositoryRoot.LAYOUT_DEPTH;
 
     /**
      * 随仓映射表的位置：工作目录及其上 {@value #MAX_LAYOUT_DEPTH} 层里的 {@code libs/maps/}。

@@ -242,6 +242,15 @@ public record LoadReport(
          * 与「没有观察到不等于生效」正好相反。它也不是负例：随包装载本身不是缺口。
          */
         CARRIED,
+        /**
+         * 软依赖探测（UNIM-385）：模组只是问「某个外部东西在不在」，而它自己声明了可以不在。
+         *
+         * <p>既不是正例也不是负例：{@code @Pseudo} 指向没装的模组、{@code require=0} 零匹配被上游容许，
+         * 这些情形<b>上游同样什么也不做</b>——我们没有放弃任何东西。把它算进 {@link #notEffective()}，
+         * 一件只是探了一下别的模组的制品会被判「部分生效」（= 我方债），而它一切正常。
+         * 「同一件制品里确实少了一处功能」那一档仍走 {@link #SKIPPED}。
+         */
+        SOFT_PROBE,
         UNKNOWN;
 
         public boolean positive() {
@@ -358,21 +367,26 @@ public record LoadReport(
     /**
      * 一件制品的一行。
      *
-     * @param name    制品文件名（报表里唯一稳定的标识）
-     * @param loader  来源格式；判不出来时是 {@link Loader#UNKNOWN}，不许猜
-     * @param verdict 制品级结论
-     * @param details 逐条明细，按 {@code kind → subject → status → code} 固定排序
+     * @param name         展示行名（默认是 mod id，撞名时附外层文件名；不要拿它当文件名解析）
+     * @param loader       来源格式；判不出来时是 {@link Loader#UNKNOWN}，不许猜
+     * @param verdict      制品级结论
+     * @param details      逐条明细，按 {@code kind → subject → status → code} 固定排序
+     * @param identity     模组 id / 版本 / 作者身份三栏
+     * @param artifactFile 外层输入 jar 文件名（机器按文件聚合用；未知/未归属的旧调用为空串，绝不从 name 反推）
      */
-    public record Artifact(String name, Loader loader, Verdict verdict, List<Detail> details, Identity identity) {
+    public record Artifact(String name, Loader loader, Verdict verdict, List<Detail> details, Identity identity,
+                           String artifactFile) {
 
         /**
-         * 老形态（没有身份三样）：等价于「身份未知」。
-         *
-         * <p>为什么要它而不是把 identity 设成可空：模组屏要显示 id / 版本 / 作者，缺一个就得有明确值——
-         * 「未知」是一个值，null 不是。产出点还没接上身份时走这条，屏幕上显示 UNKNOWN，而不是空白。
+         * 老形态（没有身份三样与外层文件名）：身份与外层文件均记为未知。
          */
         public Artifact(String name, Loader loader, Verdict verdict, List<Detail> details) {
-            this(name, loader, verdict, details, Identity.unknown());
+            this(name, loader, verdict, details, Identity.unknown(), "");
+        }
+
+        /** 老形态（只有身份三样）：外层输入文件未知，机器消费方必须按「未知文件」处理，不能拿 name 顶替。 */
+        public Artifact(String name, Loader loader, Verdict verdict, List<Detail> details, Identity identity) {
+            this(name, loader, verdict, details, identity, "");
         }
 
         private static final Comparator<Detail> ORDER = Comparator.comparing((Detail item) -> item.kind().name())
@@ -385,6 +399,7 @@ public record LoadReport(
             Objects.requireNonNull(loader, "artifact.loader");
             Objects.requireNonNull(verdict, "artifact.verdict");
             Objects.requireNonNull(identity, "artifact.identity");
+            artifactFile = artifactFile == null ? "" : artifactFile.strip();
             List<Detail> sorted = new ArrayList<>(List.copyOf(Objects.requireNonNull(details, "artifact.details")));
             sorted.sort(ORDER);
             details = List.copyOf(sorted);
@@ -625,6 +640,7 @@ public record LoadReport(
             case SUPERSEDED -> "被后续步骤覆盖（本来做了，没留下效果）";
             case NOT_APPLICABLE -> "不适用（这件制品没有这一维）";
             case CARRIED -> "随包依赖（不单独占制品行）";
+            case SOFT_PROBE -> "软依赖探测（探不到，什么都没放弃）";
             case UNKNOWN -> "算不出来";
         };
     }

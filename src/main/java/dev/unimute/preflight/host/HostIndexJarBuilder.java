@@ -69,173 +69,43 @@ public final class HostIndexJarBuilder {
     private static final String VANILLA_PACKAGE = "net/minecraft/";
     private static final String JAR_SUFFIX = ".jar";
     private static final String JAR_METADATA_PREFIX = "META-INF/";
-    public static final String PROVENANCE_ENTRY = "META-INF/unimute-host-index.properties";
 
     /**
      * 逐包类数记录表：{@code 包<TAB>源 jar 类数<TAB>产物类数}，一行一个包，按包名升序。
      *
-     * <p>为什么这张表必须进产物：源 jar 与产物<b>不在同一个命名空间</b>。{@code com/mojang/blaze3d/platform/NativeImage}
-     * 在 intermediary 里叫 {@code net/minecraft/class_1011}（官方 tiny 表里逐行可查），所以拿两份 jar 的包路径直接相减，
-     * 会把每一个被映射过的类都算成「少收了」——那不是缺口，是拿两套名字比大小。表按<b>投影后</b>的包记录，
-     * 于是逐包对照不需要读者再做一次命名空间换算；产物里多出来的包（overlay、垫片）也各占一行，不会被并进源那几行。
+     * <p>为什么这张表必    /**
+     * 产物里的格式常量已搬去 {@link HostIndexFormat}（本类保留同名转发：编译期常量，值相同）。
+     *
+     * <p>为什么保留转发而不是让消费方改 import：这些名字是**产物与消费者之间的约定**
+     * （{@code HostTypeAliases}、{@code TableVerify}、{@code JarInjectionTargetRegistry} 与 25 个用例都按
+     * {@code HostIndexJarBuilder.X} 取）。一次搬家不该顺带改 25 个文件的限定名；定义处只有
+     * {@link HostIndexFormat} 一处，这里只是别名。
      */
-    public static final String PACKAGE_LEDGER_ENTRY = "META-INF/unimute-host-index-packages.tsv";
+    public static final String PROVENANCE_ENTRY = HostIndexFormat.PROVENANCE_ENTRY;
+    public static final String PACKAGE_LEDGER_ENTRY = HostIndexFormat.PACKAGE_LEDGER_ENTRY;
+    public static final String COVERAGE_GAP_CODE = HostIndexFormat.COVERAGE_GAP_CODE;
+    public static final String MEMBER_GAP_CODE = HostIndexFormat.MEMBER_GAP_CODE;
+    public static final String SHIM_ENTRY = HostIndexFormat.SHIM_ENTRY;
+    public static final String SHIM_COMPLETE_ENTRY = HostIndexFormat.SHIM_COMPLETE_ENTRY;
+    public static final String TYPE_ALIAS_ENTRY = HostIndexFormat.TYPE_ALIAS_ENTRY;
+    public static final String YARN_ALIAS_ENTRY = HostIndexFormat.YARN_ALIAS_ENTRY;
+    public static final String NAME_INDEX_ENTRY = HostIndexFormat.NAME_INDEX_ENTRY;
+    public static final String MAPPING_NAMESPACE = HostIndexFormat.MAPPING_NAMESPACE;
+    public static final String MAPPING_TABLE = HostIndexFormat.MAPPING_TABLE;
+    public static final String MAPPING_TABLE_SHA256 = HostIndexFormat.MAPPING_TABLE_SHA256;
+    public static final String SOURCE_MINECRAFT_VERSION = HostIndexFormat.SOURCE_MINECRAFT_VERSION;
+    public static final String INDEX_FORMAT = HostIndexFormat.INDEX_FORMAT;
 
-    /**
-     * 产物比源 jar 少收了类时的码。
-     *
-     * <p>它不是拒绝码（那条通道讲「哪个制品因为哪条条款被拒」），而是**生成期缺陷**：索引生成器自己收漏了类，
-     * 后面所有「这个类不存在」的结论都会集体错到模组头上。所以这条必须以一行带码的正文抛出来，
-     * 附逐包差额清单（哪个包、少哪几个类名），不许只报一个总数。
-     */
-    public static final String COVERAGE_GAP_CODE = "HOST_INDEX_COVERAGE_GAP";
-
-    /**
-     * 产物里某个类方法/字段条数少于源 jar 时的码。
-     *
-     * <p>与 {@link #COVERAGE_GAP_CODE} 是一对：那条管「类在不在」，这条管「**类里面还有什么**」。
-     * 只有类级闸门时，一个只剩名字、成员表全空的类会安静通过——它在索引里长得像个正常类，
-     * 下游按名字找成员必然落空，而落空的结论会被写成「模组声明不存在」。
-     */
-    public static final String MEMBER_GAP_CODE = "HOST_INDEX_MEMBER_GAP";
-
-    /**
-     * 垫片类清单：一个类一行（点分、升序）。
-     *
-     * <p>为什么必须单独一张表：从索引 jar 建索引时，一个 jar 只有一个来源种类，读不到每个类原来的来源。
-     * 消费方按这张表把对应类的**成员覆盖**降成 {@code PARTIAL}——那些类的成员表按构造不全
-     * （{@code ForgeHooksClient} 我们只有 2 个方法、上游数百个），「它没有成员 X」不许当结论。
-     * 类本身仍然在场：它确实是我们发的字节。
-     */
-    public static final String SHIM_ENTRY = "META-INF/unimute-shim-classes.tsv";
-
-    /**
-     * 垫片类里**成员面已按上游核对过**的那一批（点分、一行一个、升序）。
-     *
-     * <p>两份名单是两条轴：{@link #SHIM_ENTRY} 回答「哪个类是我们的垫片」（覆盖一律 {@code PARTIAL}），
-     * 这张表回答「哪几个垫片类的成员面已经核全」（覆盖可以当 {@code COMPLETE}）。只有已经在
-     * {@link #SHIM_ENTRY} 里的类才可能进这张表——免得凭一张手写清单把一个宿主类升级成我们的垫片面。
-     *
-     * <p>声明由**产出方**给：loader-dist 里同名的 {@code META-INF/unimute-shim-complete.tsv}，
-     * 生成器读到它才照抄进索引。生成器自己不看上游 API 面，它没有核对的资格。
-     */
-    public static final String SHIM_COMPLETE_ENTRY = "META-INF/unimute-shim-complete.tsv";
-
-    /**
-     * 垫片包前缀（L5 给的事实：同一只 loader jar 里 {@code dev/unimute/**} 是加载器本体，不是垫片）。
-     *
-     * <p><b>{@code org/apache/} 收窄成 {@code org/apache/logging/}，依据三条：</b>
-     * <ol>
-     *   <li>垫片树里 {@code org/apache/} 下只有两族：{@code logging/log4j}（10 个类，模组会链）
-     *       与 {@code maven/artifact/versioning}（2 个类，Maven 版本解析，构建期用，运行期没有模组会链）；</li>
-     *   <li>{@code org/apache/commons/**} 是上游库（commons-lang3/commons-io），归库面不归垫片面：
-     *       实测 42 件 1.20.1 制品里有 165 条引用落在 {@code org/apache/commons/**}，收窄前会被
-     *       {@link #isShimPackage} 记成「垫片需求」，于是「你没放库」被统计成「你缺垫片」；</li>
-     *   <li>运行时那份清单（{@code HostClassLoader.SHIM_PREFIXES}）本来就不含 {@code org/apache/}，
-     *       两处刻度不一致正是本文件第 105 行注释里点名的毛病。</li>
-     * </ol>
-     *
-     * <p>收窄对 log4j 的行为**不变**：{@code org/apache/logging/log4j/**} 仍在前缀内。
-     */
-    private static final List<String> SHIM_PREFIXES = List.of(
-            "net/minecraftforge/", "net/fabricmc/", "org/spongepowered/", "org/apache/logging/",
-            "cpw/mods/", "net/neoforged/");
-
-    /**
-     * 这个类名是不是落在垫片包里（{@code net/minecraftforge/**} 这类）。
-     *
-     * <p>给「索引里查不到的点名」用：查不到时 {@code kindOf} 为空，判不出它是不是我们的垫片面，
-     * 只能按包前缀判。前缀表与生成器取垫片面时是同一份，两处各写一份就会出现
-     * 「生成器算它是垫片、统计算它不是」这种对不上的刻度。
-     */
+    /** 见 {@link HostIndexFormat#isShimPackage}。 */
     public static boolean isShimPackage(String className) {
-        String internal = className.replace('.', '/');
-        return SHIM_PREFIXES.stream().anyMatch(internal::startsWith);
+        return HostIndexFormat.isShimPackage(className);
     }
 
-    /**
-     * 同一类型的两个名字：{@code mojmap<TAB>intermediary}，逐行升序。
-     *
-     * <p>为什么必须是产物内部的一张表：overlay 带进来的类（{@code com/mojang/blaze3d/vertex/PoseStack}）
-     * 与基础侧的 {@code net/minecraft/class_4587} 是**同一个类型**，两张成员表分属 mojmap / intermediary。
-     * 消费方拿着一个名字时要知道另一个叫什么，否则「跨侧比成员」会得出「成员不存在」这种假缺口。
-     *
-     * <p>只有两边名字**不同**的类才有一行；同名（identity）不写行——这是本文件里唯一一处
-     * 「同名 ⇒ 不写」成立的地方，因为它写的就是「两个名字」这张对照，同名的类没有第二个名字可写。
-     */
-    public static final String TYPE_ALIAS_ENTRY = "META-INF/unimute-type-alias.tsv";
+    /** 见 {@link HostIndexFormat#SHIM_PREFIXES}：垫片包前缀表，定义处只有那一处。 */
+    private static final java.util.List<String> SHIM_PREFIXES = HostIndexFormat.SHIM_PREFIXES;
 
-    /**
-     * yarn ↔ intermediary 的对照，**单独一张**，不与 {@link #TYPE_ALIAS_ENTRY} 混。
-     *
-     * <p>混起来就成了「三个名字」的表：mojmap↔intermediary 是同一类型的两个名字，
-     * yarn↔intermediary 是另一族命名体系的两个名字，读者会分不清哪一对在同一侧。
-     * 每行 {@code yarn 内部名	yarn 对应的 intermediary 内部名}，升序，无表头，同名不写行。
-     */
-    public static final String YARN_ALIAS_ENTRY = "META-INF/unimute-yarn-alias.tsv";
-
-    /**
-     * 「一个类的全部已知名字 → 规范键」的名字表。
-     *
-     * <p>与 {@link #TYPE_ALIAS_ENTRY} 的区别不是格式，是<b>谁保证完整</b>：旧表是「拿条目名去表里问一次」的产物，
-     * 问不到就没有行（实测 7413 个有条目的类里 5992 个没有行）；这张表在建索引时由同一批映射源<b>生成</b>，
-     * 每个规范键的全部已知写法一次写完，完整性由构造保证，不靠谁记得补。
-     */
-    public static final String NAME_INDEX_ENTRY = "META-INF/unimute-name-index.tsv";
-
-    /**
-     * 这份产物由<b>哪张表</b>生成的三键：命名空间、表名、表的 sha256。
-     *
-     * <p>为什么必须是产物里的三行、而不是只在 stdout 印一次：索引产物只有内容、没有版本。少了这三行，
-     * 消费方（{@code AccessTransformerSurfaceMain} 一类的按名查成员的判据）拿到一份成员名对不上的产物时，
-     * 能想到的只有两种解释——「表里本来就缺这一行」与「我们生成时把名字写漏了」——而这三种键连同
-     * {@code source.jar.sha256} 才是分辨它们的唯一凭据：类名与成员名来自哪一份字节、换名用的是哪一份表。
-     *
-     * <p>实测教训（2026-12-19）：喂给 AT 承载面的原版 jar 与表<b>不同源</b>时，产出的是一整片
-     * 「字节里没有」的假缺口，而日志里 `source.jar` 与表 sha 分处两处、谁也没把它们并排看过。
-     */
-    public static final String MAPPING_NAMESPACE = "mapping.namespace";
-
-    /** 见 {@link #MAPPING_NAMESPACE}：表文件名（不含路径——路径换机器就变，内容不变）。 */
-    public static final String MAPPING_TABLE = "mapping.table";
-
-    /** 见 {@link #MAPPING_NAMESPACE}：表的 sha256，消费方拿它与表自己的自述对撞。 */
-    public static final String MAPPING_TABLE_SHA256 = "mapping.table.sha256";
-
-    /**
-     * 这份索引是按**哪一版 Minecraft 的字节**建的。
-     *
-     * <p>为什么必须有这一格：生成器指纹只回答「判据是哪一版」，它答不了「字节是哪一版」。实测那次事故
-     * 就是这一格空着——同一版生成器产出的 1.21.1 索引喂进 1.20.1 的判据，指纹与格式全对，于是未解析构造器
-     * 从 4 条涨到 24 条，而结论集体指向模组。来源与判据是两条轴，缺一条就只能解释一半。
-     */
-    public static final String SOURCE_MINECRAFT_VERSION = "source.minecraft.version";
-
-    /**
-     * provenance 必须齐全的项。少了一项，消费方分辨不出「接口本来没字段」与「我们写漏了」。
-     *
-     * <p>{@link #SOURCE_MINECRAFT_VERSION} **刻意不在这张清单里**，而由 {@link #provenanceChecks}
-     * 单独判（写了且不同 ⇒ 拒；没写 ⇒ 记 {@code absent}，三态与归因行都如实说出来）。理由是两个方向都
-     * 有代价：把它列进来，所有按老格式手写的产物与夹具会一起被判死，而它们的字节并没有错——只是当时
-     * 还没有这一格；不列进来，就只能靠「写错必拒」这一半挡住事故，另一半（没写）如实印成「证明不了」。
-     * 判据不许两处：这两半都在 {@link #provenanceChecks} 里，别在消费点再写一份。
-     */
-    private static final List<String> PROVENANCE_KEYS = List.of(
-            "source.classes",
-            "source.interfaces",
-            "source.classes.with.fields",
-            "mapped.member.ratio",
-            "classes.with.zero.mapped.members",
-            "generator",
-            "generator.class.sha256");
-
-    /**
-     * 索引产物的格式版本。消费方读到别的版本必须带码拒，不许按老格式硬读。
-     *
-     * <p>为什么版本要写进产物而不是留给读者猜：{@code /1} 没有来源维度（每个类的成员覆盖一律当作 COMPLETE），
-     * 拿它当基准会把「垫片面没写到的成员」判成模组缺陷——那是本项目最贵的一类误判，且不会在任何断言上显形。
-     */
-    public static final String INDEX_FORMAT = "unimute-host-index/2";
+    /** 见 {@link HostIndexFormat#PROVENANCE_KEYS}：provenance 必须齐全的项，定义处只有那一处。 */
+    private static final java.util.List<String> PROVENANCE_KEYS = HostIndexFormat.PROVENANCE_KEYS;
     private static final String MODULE_INFO = "module-info";
     private static final int FLAGS = ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES;
     private static final LocalDateTime FIXED_ENTRY_TIME = LocalDateTime.of(1980, 1, 1, 0, 0);
@@ -559,7 +429,7 @@ public final class HostIndexJarBuilder {
         Set<String> verifiedShimClasses = new TreeSet<>();
         if (shimJar != null) {
             Path shim = requireFile(shimJar, "shimJar");
-            Set<String> declaredComplete = tsvNamesOf(shim, SHIM_COMPLETE_ENTRY);
+            Set<String> declaredComplete = HostIndexProvenance.tsvNamesOf(shim, SHIM_COMPLETE_ENTRY);
             for (SourceClass sourceClass : readClasses(shim).values()) {
                 // 同一只 jar 里还有 dev/unimute/**（加载器本体）与 donor：按前缀只取垫片那几栏。
                 if (SHIM_PREFIXES.stream().noneMatch(sourceClass.name()::startsWith)) {
@@ -923,8 +793,8 @@ public final class HostIndexJarBuilder {
                     srgToIntermediary, yarnAliasTable, shimJar);
             // 所有会改字节的步骤都在算 sha 之前：写完这里再算，名字里的 sha8 就是最终字节的 sha8。
             Map<String, String> provenance = new LinkedHashMap<>(provenanceExtras);
-            provenance.putAll(sourceIdentityEntries(identity));
-            writeProvenanceEntries(temporary, provenance);
+            provenance.putAll(HostIndexProvenance.sourceIdentityEntries(identity));
+            HostIndexProvenance.writeProvenanceEntries(temporary, provenance);
             String digest = sha256(temporary);
             Path addressed = directory.resolve(contentAddressedName(identity, naming, digest));
             if (Files.exists(addressed)) {
@@ -1118,167 +988,10 @@ public final class HostIndexJarBuilder {
         }
     }
 
-    /**
-     * 把产物里的**来源身份**改写成真正的客户端 jar。
-     *
-     * <p>为什么需要这一步：并库时投影器的输入是「客户端 jar + 各库合成出来的一个源」，
-     * 而 provenance 的 {@code source.jar} / {@code source.jar.sha256} 会如实记下那份**合成源**——
-     * 消费方拿真 client jar 的 sha 去比必然不一致（`scripts/host-index.sh` 的 provenance 自证就会红，
-     * 这次正是它抓到的）。来源身份必须是**我们实际拿来当 client 的那份字节**，不是合成源、更不是任何库。
-     *
-     * <p>写完立刻回读核对：写入点与读取点必须同一份输入自证，只写一次数不核对等于没写。
-     */
-    public static void rewriteSourceIdentity(Path artifact, Path clientJar) throws IOException {
-        Objects.requireNonNull(artifact, "artifact");
-        Map<String, String> entries = sourceIdentityEntries(clientJar);
-        writeProvenanceEntries(artifact, entries);
-        Map<String, String> check = provenanceIfPresent(artifact).orElseThrow(() ->
-                new IllegalStateException("改写后读不回 provenance: " + artifact.getFileName()));
-        if (!entries.get("source.jar").equals(check.get("source.jar"))
-                || !entries.get("source.jar.sha256").equals(check.get("source.jar.sha256"))) {
-            throw new IllegalStateException("来源身份写回后与客户端 jar 不一致（读到的 "
-                    + check.get("source.jar") + " / " + check.get("source.jar.sha256")
-                    + "，期望 " + entries.get("source.jar") + " / " + entries.get("source.jar.sha256") + "）");
-        }
-    }
-
-    /**
-     * 来源身份两键：{@code source.jar}（文件名，不含路径——路径换机器就变）与 {@code source.jar.sha256}。
-     *
-     * <p>这两键<b>只有一个产出方</b>：按内容寻址那条路把它们当额外键在**命名之前**写进临时产物
-     * （{@link #projectAddressed(IndexSource, Path, HostNameMappings, List, HostSrgMappings, HostNameMappings, HostNameMappings, Path, Path, Map)}），
-     * 显式文件名那条路在写完之后覆盖（名字由调用方给，覆盖不会让名字失真）。两条路共用这一份构造，
-     * 免得「按内容寻址时说的来源」与「写完之后改的来源」是两个值。
-     */
-    public static Map<String, String> sourceIdentityEntries(Path clientJar) throws IOException {
-        Path file = requireFile(clientJar, "clientJar");
-        return Map.of(
-                "source.jar", file.getFileName().toString(),
-                "source.jar.sha256", sha256(file));
-    }
-
-    /**
-     * 把几条 provenance 写进**已产出**的索引 jar，写完立刻回读核对。
-     *
-     * <p>与 {@link #rewriteSourceIdentity} 同一套做法（同一个写入点 {@link #rewriteProvenance}、同一种
-     * 「写完读回」）。只写一次不核对等于没写：{@code mapping.table.sha256} 这种键的全部价值在于
-     * 消费方能拿它跟表自己的自述对撞，写进去的若不是我们要写的值，那一撞就是个哑炮。
-     *
-     * @param artifact 索引 jar（必须有 provenance，否则抛：没有清单的 jar 里塞这三行是凭空造身份）
-     * @param entries  要写/覆盖的键值；键与值都不许为空——空值会让消费方把「我们没记」读成「本来没有」
-     */
-    public static void writeProvenanceEntries(Path artifact, Map<String, String> entries) throws IOException {
-        Objects.requireNonNull(artifact, "artifact");
-        Objects.requireNonNull(entries, "entries");
-        for (Map.Entry<String, String> entry : entries.entrySet()) {
-            if (entry.getKey() == null || entry.getKey().isBlank()
-                    || entry.getValue() == null || entry.getValue().isBlank()) {
-                throw new IllegalArgumentException("provenance 条目的键与值都不许为空：" + entry.getKey() + "=" + entry.getValue());
-            }
-        }
-        Map<String, String> properties = provenanceIfPresent(artifact).orElseThrow(() ->
-                new IllegalStateException("产物里没有 provenance，写不进额外身份: " + artifact.getFileName()));
-        Map<String, String> updated = new java.util.LinkedHashMap<>(properties);
-        updated.putAll(entries);
-        rewriteProvenance(artifact, updated);
-        Map<String, String> check = provenanceIfPresent(artifact).orElseThrow(() ->
-                new IllegalStateException("改写后读不回 provenance: " + artifact.getFileName()));
-        for (Map.Entry<String, String> entry : entries.entrySet()) {
-            if (!entry.getValue().equals(check.get(entry.getKey()))) {
-                throw new IllegalStateException("provenance 的 " + entry.getKey() + " 写回后读到的不是写进去的值（读到 "
-                        + check.get(entry.getKey()) + "，期望 " + entry.getValue() + "）：读不回就不许说这份产物出自哪张表");
-            }
-        }
-    }
-
-    /** 覆盖写回 provenance 条目（其余条目原样保留，顺序不变）。 */
-    private static void rewriteProvenance(Path artifact, Map<String, String> properties) throws IOException {
-        List<String> lines = new java.util.ArrayList<>();
-        lines.add("# 宿主类结构索引投影：只含类名、父类、声明方法/字段, 不是可运行宿主 jar");
-        for (Map.Entry<String, String> entry : new java.util.TreeMap<>(properties).entrySet()) {
-            lines.add(entry.getKey() + "=" + entry.getValue());
-        }
-        // 换行一律 '\n'，不用平台默认：用 System.lineSeparator() 时，同一份输入在 Windows 与 Linux 上
-        // 产出的索引字节不同、sha 不同、内容寻址的名字也不同——「同一输入两次生成」跨平台就不再成立。
-        byte[] body = (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8);
-        Path temp = Files.createTempFile(artifact.getParent(), "index-provenance-", ".tmp");
-        try (ZipFile in = new ZipFile(artifact.toFile());
-                ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(temp))) {
-            for (ZipEntry entry : java.util.Collections.list(in.entries())) {
-                // 条目时间必须照抄原条目的：`new ZipEntry(name)` 会把时间设成**当前时刻**，
-                // 于是同一个输入两次改写得到两个 sha——而这类产物的全部意义是「内容即身份」。
-                // 实测：改写后 sha 每次都变，文件名里的 sha8 与内容对不上（2026-12-19 抓到的）。
-                ZipEntry copy = new ZipEntry(entry.getName());
-                copy.setTime(entry.getTime());
-                out.putNextEntry(copy);
-                if (PROVENANCE_ENTRY.equals(entry.getName())) {
-                    out.write(body);
-                } else {
-                    try (InputStream input = in.getInputStream(entry)) {
-                        out.write(input.readAllBytes());
-                    }
-                }
-                out.closeEntry();
-            }
-        }
-        Files.move(temp, artifact, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-    }
-
     public static final String LIBRARIES_DECLARED = "source.libraries.declared";
 
     /** 见 {@link #LIBRARIES_DECLARED}。 */
     public static final String LIBRARIES_RESOLVED = "source.libraries.resolved";
-
-    /**
-     * 把库清单两格写进**已产出**的索引 jar。
-     *
-     * <p><b>这只属于「调用方指定文件名」那条路</b>：名字不是内容算出来的，所以写完再算 sha 不会让名字失真。
-     * 按内容寻址那条路必须先写、再算 sha、再命名，用
-     * {@link #projectAddressed(IndexSource, Path, HostNameMappings, List, HostSrgMappings, HostNameMappings, HostNameMappings, Path, Path, Map)}
-     * 的额外键参数传进去（键值同样来自 {@link #libraryInventoryEntries}）。
-     *
-     * @param declared 版本清单声明的库条数
-     * @param resolved 实际并进索引的库条数（{@code 0 <= resolved <= declared}）
-     */
-    public static void writeLibraryInventory(Path jar, int declared, int resolved) throws IOException {
-        writeProvenanceEntries(requireFile(jar, "jar"), libraryInventoryEntries(declared, resolved));
-    }
-
-    /**
-     * 库清单两键的**唯一产出方**：按内容寻址那条路在命名之前把它们当额外键写进临时产物，
-     * 显式文件名那条路在写完之后覆盖。两条路共用这一份构造与同一条「0 <= resolved <= declared」判据。
-     */
-    public static Map<String, String> libraryInventoryEntries(int declared, int resolved) {
-        if (declared < 0 || resolved < 0 || resolved > declared) {
-            throw new IllegalArgumentException("库清单数不成立：declared=" + declared + " resolved=" + resolved
-                    + "（要求 0 <= resolved <= declared）；声称并全了必须有据");
-        }
-        return Map.of(
-                LIBRARIES_DECLARED, Integer.toString(declared),
-                LIBRARIES_RESOLVED, Integer.toString(resolved));
-    }
-
-    public static java.util.Optional<Map<String, String>> provenanceIfPresent(Path jar) throws IOException {
-        Path file = requireFile(jar, "jar");
-        Map<String, String> properties = new LinkedHashMap<>();
-        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(file.toFile())) {
-            ZipEntry entry = zip.getEntry(PROVENANCE_ENTRY);
-            if (entry == null) {
-                return java.util.Optional.empty();
-            }
-            try (InputStream raw = zip.getInputStream(entry)) {
-                for (String line : new String(raw.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
-                    String text = line.trim();
-                    if (text.isEmpty() || text.startsWith("#") || !text.contains("=")) {
-                        continue;
-                    }
-                    int eq = text.indexOf('=');
-                    properties.put(text.substring(0, eq), text.substring(eq + 1));
-                }
-            }
-        }
-        return java.util.Optional.of(Map.copyOf(properties));
-    }
 
     /**
      * 一次自证的单项：**哪一维、期望是什么、产物里记的是什么**——三样缺一，读日志的人就判不出该重建索引
@@ -1324,135 +1037,6 @@ public final class HostIndexJarBuilder {
         }
     }
 
-    /**
-     * 这份 provenance 的三条自证轴：格式、生成器指纹、来源版本。
-     *
-     * <p>前两条回答「按哪版判据读」，第三条回答「读的是哪一版的字节」。上一次真实事故（1.21.1 索引喂 1.20.1
-     * 判据，未解析构造器 4 → 24，结论集体指向模组）正好落在第三条上：只核生成器时它就是全对。
-     */
-    public static List<ProvenanceCheck> provenanceChecks(Map<String, String> properties) throws IOException {
-        java.util.Objects.requireNonNull(properties, "provenance");
-        return List.of(
-                new ProvenanceCheck("format", INDEX_FORMAT, properties.get("format")),
-                new ProvenanceCheck(
-                        "generator.class.sha256", generatorFingerprint(), properties.get("generator.class.sha256")),
-                new ProvenanceCheck(
-                        SOURCE_MINECRAFT_VERSION,
-                        dev.unimute.versions.Versions.minecraft(),
-                        properties.get(SOURCE_MINECRAFT_VERSION)));
-    }
-
-    /** provenance 里缺了哪些必填项：缺项与「值不一样」是两件事，读的人要分得开。 */
-    public static List<String> missingProvenanceKeys(Map<String, String> properties) {
-        java.util.Objects.requireNonNull(properties, "provenance");
-        List<String> missing = new java.util.ArrayList<>();
-        for (String key : PROVENANCE_KEYS) {
-            if (!properties.containsKey(key)) {
-                missing.add(key);
-            }
-        }
-        return List.copyOf(missing);
-    }
-
-    /**
-     * 读产物的 provenance，核对「这份产物能不能被消费」：必填项必须齐全，且格式、生成器指纹、来源版本
-     * **三项都对得上**。
-     *
-     * <p>按内容寻址命名时文件名已经钉住内容，这一步是给**没有按内容命名**的旧产物兜底。任何一项不符都说明
-     * 它不能当基准——拿它得出的结论会集体指向模组，而模组是对的。
-     */
-    public static Map<String, String> verifyProvenance(Path jar) throws IOException {
-        Path file = requireFile(jar, "jar");
-        Map<String, String> properties = provenanceIfPresent(file)
-                .orElseThrow(() -> new IllegalStateException(
-                        "索引 jar 里没有 " + PROVENANCE_ENTRY + "，无法自证来源: " + file));
-        List<String> missing = missingProvenanceKeys(properties);
-        if (!missing.isEmpty()) {
-            throw new IllegalStateException("索引 jar 的 provenance 缺 " + String.join(", ", missing)
-                    + "，无法分辨「接口本来没字段」与「加载器写漏了」，也证明不了它是按哪一版建的: " + file);
-        }
-        List<ProvenanceCheck> refused = provenanceChecks(properties).stream()
-                .filter(ProvenanceCheck::refuses)
-                .toList();
-        if (!refused.isEmpty()) {
-            throw new IllegalStateException("索引 jar 与本版判据不符（"
-                    + refused.stream().map(ProvenanceCheck::describe).collect(java.util.stream.Collectors.joining("; "))
-                    + "）：拿它当基准会得出「模组声明不存在」的假缺口，拒绝消费 " + file);
-        }
-        return Map.copyOf(properties);
-    }
-
-    /**
-     * 产物里的垫片类清单（点分）；没有这张表时是空集合（老格式产物，消费方据此按 COVER 处理）。
-     *
-     * <p><b>读不出来抛 {@link java.io.UncheckedIOException}，不是返回空集合。</b>两个结局必须分开：
-     * 「这张表本来就没有」（老格式产物）是一个事实，返回空集合；「表在、读不动」是我们的数据问题，
-     * 返回空集合会让调用方把垫片类当宿主原文——那是归因错误的老路。
-     *
-     * <p>为什么是**非受检**：调用点之一 `HostClassIndex.mergeSource` 跑在并行流的 consumer 里，
-     * 那里本来就不能抛受检异常（`1c96ddc48` 把它改成 static 时丢掉了 `throws`，编译当场红）。
-     */
-    public static java.util.Set<String> verifiedShimClassesOf(Path jar) {
-        try {
-            return tsvNamesOf(requireFile(jar, "jar"), SHIM_COMPLETE_ENTRY);
-        } catch (IOException unreadable) {
-            throw new java.io.UncheckedIOException("读不动 " + jar + " 里的 " + SHIM_COMPLETE_ENTRY
-                    + "：" + unreadable.getMessage() + "；读不到垫片名单等于把垫片类当宿主原文，不许当空集合放过去",
-                    unreadable);
-        }
-    }
-
-    /** 读一只 jar 里的点名表（一行一个、忽略空行与 {@code #} 注释）；没有这张表就是空集合。 */
-    private static Set<String> tsvNamesOf(Path jar, String entryName) throws IOException {
-        Set<String> names = new TreeSet<>();
-        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.toFile())) {
-            ZipEntry entry = zip.getEntry(entryName);
-            if (entry != null) {
-                try (InputStream raw = zip.getInputStream(entry)) {
-                    for (String line : new String(raw.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
-                        String text = line.trim();
-                        if (!text.isEmpty() && !text.startsWith("#")) {
-                            names.add(text);
-                        }
-                    }
-                }
-            }
-        }
-        return Set.copyOf(names);
-    }
-
-    /**
-     * 产物里的垫片类清单（点分）；没有这张表时是空集合（老格式产物）。
-     *
-     * <p>与 {@link #verifiedShimClassesOf(Path)} 同一条口径：**表本来没有** → 空集合；
-     * **表在、读不动** → 抛 {@link java.io.UncheckedIOException}。理由与那条一样：读不到名单时返回空集合，
-     * 会让调用方把垫片类当成宿主原文，归因从「我们没承载」翻成「模组声明不存在」。
-     */
-    public static java.util.Set<String> shimClassesOf(Path jar) {
-        // requireFile 自己就把「文件不在」抛成 IllegalArgumentException（不返回空、不猜），所以这里不接它。
-        Path file = requireFile(jar, "jar");
-        java.util.Set<String> names = new java.util.TreeSet<>();
-        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(file.toFile())) {
-            ZipEntry entry = zip.getEntry(SHIM_ENTRY);
-            // 没有这张表就是空集合（老格式产物）：这是「选项缺席」，不是被守卫住然后静默返回的空分支。
-            if (entry != null) {
-                try (InputStream raw = zip.getInputStream(entry)) {
-                    for (String line : new String(raw.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
-                        String text = line.trim();
-                        if (!text.isEmpty() && !text.startsWith("#")) {
-                            names.add(text);
-                        }
-                    }
-                }
-            }
-        } catch (IOException unreadable) {
-            throw new java.io.UncheckedIOException("读不动 " + file + " 里的 " + SHIM_ENTRY + "："
-                    + unreadable.getMessage() + "；读不到垫片名单等于把垫片类当宿主原文，不许当空集合放过去",
-                    unreadable);
-        }
-        return java.util.Set.copyOf(names);
-    }
-
     /** provenance 的三态结论：齐全且由当前生成器产出 / 根本没有清单 / 有清单却证明不了是哪一版。 */
     public enum ProvenanceState {
         PRESENT("present"),
@@ -1469,31 +1053,6 @@ public final class HostIndexJarBuilder {
         public String label() {
             return label;
         }
-    }
-
-    /**
-     * 这份 jar 的 provenance 处于哪一态。<b>全仓只此一份判断</b>，消费方（注册表、{@code --alias} 刷新）都按它说。
-     *
-     * <p>与 {@link #verifyProvenance} 共用同一份解析（{@link #provenanceIfPresent}）与同一份必填清单
-     * （{@link #PROVENANCE_KEYS}）：一个答「能不能消费」，一个答「处于哪一态」，判据不许分成两套。
-     *
-     * <p><b>有清单却缺必填项，归 {@link ProvenanceState#FOREIGN} 而不是 {@code ABSENT}</b>：
-     * 那份 jar 自称是我们的产物，只是证明不了是哪一版生成的。把它印成 {@code none}，等于把「过期索引」
-     * 藏进一行看起来正常的归因里——而「过期索引 + 我们的判据」得出的结论会集体指向模组。
-     */
-    public static ProvenanceState provenanceState(Path jar) throws IOException {
-        java.util.Optional<Map<String, String>> claimed = provenanceIfPresent(requireFile(jar, "jar"));
-        if (claimed.isEmpty()) {
-            return ProvenanceState.ABSENT;
-        }
-        Map<String, String> properties = claimed.get();
-        if (!missingProvenanceKeys(properties).isEmpty()) {
-            return ProvenanceState.FOREIGN;
-        }
-        // 三条轴（格式 / 生成器指纹 / 来源版本）由 provenanceChecks 一处判：这里挑着比几个键，
-        // 迟早出现「STATE 说 present、消费方按另一维拒掉」——两份判据并存时谁也说不清哪边错。
-        boolean anyRefused = provenanceChecks(properties).stream().anyMatch(ProvenanceCheck::refuses);
-        return anyRefused ? ProvenanceState.FOREIGN : ProvenanceState.PRESENT;
     }
 
     /** 产物的 sha256（小写十六进制），用于把「验过哪一份索引」写进文档而不是写路径。 */
@@ -2795,7 +2354,7 @@ public final class HostIndexJarBuilder {
         Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    private static Path requireFile(Path path, String field) {
+    static Path requireFile(Path path, String field) {
         Objects.requireNonNull(path, "路径不得为空: " + field);
         Path absolute = path.toAbsolutePath().normalize();
         if (!Files.isRegularFile(absolute)) {
@@ -2804,7 +2363,7 @@ public final class HostIndexJarBuilder {
         return absolute;
     }
 
-    private static Path requireDirectory(Path path, String field) {
+    static Path requireDirectory(Path path, String field) {
         Objects.requireNonNull(path, "路径不得为空: " + field);
         Path absolute = path.toAbsolutePath().normalize();
         try {
@@ -2818,14 +2377,14 @@ public final class HostIndexJarBuilder {
         return absolute;
     }
 
-    private static String requireText(String value, String field) {
+    static String requireText(String value, String field) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException("字段不得为空: " + field);
         }
         return value;
     }
 
-    private static Path requireTarget(Path path, String field) {
+    static Path requireTarget(Path path, String field) {
         Objects.requireNonNull(path, "路径不得为空: " + field);
         Path absolute = path.toAbsolutePath().normalize();
         Path parent = absolute.getParent();

@@ -114,6 +114,13 @@ final class InstallTransaction {
             }
             java.util.Map<String, String> installed = new java.util.LinkedHashMap<>();
             for (String relative : created) {
+                if (LEDGER.equals(relative)) {
+                    // 台账不能记自己的哈希：这一段算在 write(ledgerPath, …) 之前，
+                    // 记下来的是**写前**状态（--reinstall 时就是旧台账的 sha），
+                    // 于是 rollback 一律判「被用户改过」而拒绝恢复（D-13）。
+                    // matchesOnDisk 对「没有条目的文件」只查存在性，少这一格不放松幂等判断。
+                    continue;
+                }
                 Path target = root.resolve(relative);
                 if (Files.isRegularFile(target)) {
                     installed.put(relative, Backup.sha256(target));

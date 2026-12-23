@@ -3,6 +3,7 @@ package dev.unimute.host.cli;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.host.patch.ForgePatchMembers;
 import dev.unimute.preflight.host.HostIndexJarBuilder;
+import dev.unimute.preflight.host.HostIndexProvenance;
 import dev.unimute.preflight.host.HostIndexProvenanceMismatch;
 import dev.unimute.preflight.host.JarInjectionTargetRegistry;
 import dev.unimute.preflight.host.MappingLibrary;
@@ -153,7 +154,7 @@ public final class TableVerify {
         if (!name.endsWith(".jar")) {
             return Kind.NONE;
         }
-        if (HostIndexJarBuilder.provenanceIfPresent(file).isPresent()) {
+        if (HostIndexProvenance.provenanceIfPresent(file).isPresent()) {
             return Kind.INDEX;
         }
         return containsEntry(file, PATCH_PROVENANCE) ? Kind.PATCH : Kind.NONE;
@@ -174,9 +175,9 @@ public final class TableVerify {
      * <p>刻意调产品那个入口而不是自己比一遍：自检与产品给出两个答案时，读的人只会更困惑。
      */
     private static TableRow indexTable(Path jar, List<String> axes, List<LoadRefusal> refusals) throws IOException {
-        Map<String, String> properties = HostIndexJarBuilder.provenanceIfPresent(jar).orElseThrow();
-        List<String> missing = HostIndexJarBuilder.missingProvenanceKeys(properties);
-        for (HostIndexJarBuilder.ProvenanceCheck check : HostIndexJarBuilder.provenanceChecks(properties)) {
+        Map<String, String> properties = HostIndexProvenance.provenanceIfPresent(jar).orElseThrow();
+        List<String> missing = HostIndexProvenance.missingProvenanceKeys(properties);
+        for (HostIndexJarBuilder.ProvenanceCheck check : HostIndexProvenance.provenanceChecks(properties)) {
             axes.add("fingerprint table=" + jar + " " + check.describe());
         }
         if (!missing.isEmpty()) {
@@ -186,7 +187,7 @@ public final class TableVerify {
         try {
             JarInjectionTargetRegistry.fromHostJar(jar);
             boolean unproven = !missing.isEmpty()
-                    || HostIndexJarBuilder.provenanceChecks(properties).stream().anyMatch(check -> !check.ok());
+                    || HostIndexProvenance.provenanceChecks(properties).stream().anyMatch(check -> !check.ok());
             return new TableRow("index", jar, unproven ? "unproven" : "ok");
         } catch (HostIndexProvenanceMismatch refused) {
             recordGap(refusals, refused.refusal());

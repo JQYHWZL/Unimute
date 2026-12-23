@@ -12,8 +12,15 @@ set -uo pipefail
 ROB_STAGE=${ROB_STAGE:-06-boot}
 rob_init
 
-META=$(native_path 'D:/Minecraft/meta')
+# meta 根（含 versions/ 与 natives/）：**由环境变量给**，本机路径不是默认值。
+# 此前这一行是 `native_path 'D:/Minecraft/meta'`，下面造夹具时另有三处直接写死同一个根——
+# 于是这个场景在任何没有那台机器 meta 的环境里都以「文件找不到」收场，而它要验的是「拒绝得清不清楚」。
+ROB_META=$(unimute_input ROB_META "" \
+    "指到 1.20.1 的 meta 根（含 versions/1.20.1-47.4.28/ 与 natives/1.20.1-47.4.28/）" dir) || exit 3
+META=$(native_path "$ROB_META")
 VERSION_ID=1.20.1
+# 造最小 meta 时借用的三件都在同一个根下：路径按 ROB_META 算，不另写绝对路径。
+BORROW_VERSION=1.20.1-47.4.28
 JAVAEXE=$(native_path "$(command -v "$ROB_JAVA")")
 
 # 最小 meta：版本 json（原版入口）+ version jar + 一个本地库 + 空 assets/java_versions。
@@ -21,10 +28,10 @@ make_fake_meta() {
     local root=$1 native_root
     native_root=$(native_path "$root")
     mkdir -p "$root/versions/$VERSION_ID" "$root/natives/$VERSION_ID" "$root/assets/indexes" "$root/java_versions"
-    rob_python - "$native_root" "$VERSION_ID" <<'PY' || return 3
+    rob_python - "$native_root" "$VERSION_ID" \
+        "$(native_path "$ROB_META/versions/$BORROW_VERSION/$BORROW_VERSION.json")" <<'PY' || return 3
 import json, os, pathlib, sys
-root, vid = sys.argv[1], sys.argv[2]
-src = pathlib.Path("D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json")
+root, vid, src = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
 manifest = json.loads(src.read_text(encoding="utf-8"))
 manifest["id"] = vid
 manifest["mainClass"] = "net.minecraft.client.main.Main"
@@ -32,8 +39,8 @@ manifest.pop("inheritsFrom", None)
 out = pathlib.Path(root) / "versions" / vid / (vid + ".json")
 out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 PY
-    cp 'D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.jar' "$root/versions/$VERSION_ID/$VERSION_ID.jar"
-    cp "$(find D:/Minecraft/meta/natives/1.20.1-47.4.28 -type f | head -n1)" "$root/natives/$VERSION_ID/" 2>/dev/null \
+    cp "$ROB_META/versions/$BORROW_VERSION/$BORROW_VERSION.jar" "$root/versions/$VERSION_ID/$VERSION_ID.jar"
+    cp "$(find "$ROB_META/natives/$BORROW_VERSION" -type f | head -n1)" "$root/natives/$VERSION_ID/" 2>/dev/null \
         || echo "夹具注意：真实 natives 目录里没有文件可借" >&2
 }
 

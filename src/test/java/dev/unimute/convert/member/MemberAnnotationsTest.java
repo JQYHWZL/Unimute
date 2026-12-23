@@ -45,8 +45,12 @@ class MemberAnnotationsTest {
     private static final String ACCESSOR = "Lorg/spongepowered/asm/mixin/gen/Accessor;";
     private static final String INVOKER = "Lorg/spongepowered/asm/mixin/gen/Invoker;";
     private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
-    private static final String WRAP_OPERATION =
-            "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
+    /**
+     * 一个仍在 Mixin 家族、且**不在 ExtrasKind 注册表**里、我们确实没承载的注解：用来验证「未承载的成员注解
+     * 记缺口、不整件拒」。@WrapOperation 曾是这里的样本，但它已被注入侧 ExtrasStage 承载（ExtrasKind 注册表），
+     * 转换层不再为它记缺口（UNIM-366），所以样本换成 @Intrinsic。
+     */
+    private static final String INTRINSIC = "Lorg/spongepowered/asm/mixin/Intrinsic;";
 
     private static final String MIXIN_CLASS = "com.example.mixin.MemberMixin";
     private static final String MIXIN_ENTRY = "com/example/mixin/MemberMixin.class";
@@ -151,7 +155,7 @@ class MemberAnnotationsTest {
         MemberAnnotations.Enrichment enrichment = MemberAnnotations.enrich("FABRIC", MIXIN_CLASS, MIXIN_ENTRY, bytes);
 
         List<MixinClassReader.Unmapped> wrapOperations = enrichment.declared().unmappable().stream()
-                .filter(item -> item.declaration().equals("WrapOperation"))
+                .filter(item -> item.declaration().equals("Intrinsic"))
                 .toList();
         assertEquals(1, wrapOperations.size(), () -> "Mixin 家族里 v1 没实现的成员注解必须仍记成未承载: " + wrapOperations);
 
@@ -165,12 +169,12 @@ class MemberAnnotationsTest {
                 converted.ir().unmappedDeclarations().isEmpty(),
                 () -> "缺口不进 unmappedDeclarations，否则按 CLS-006 拒绝: " + converted.ir().unmappedDeclarations());
         CapabilityGap gap = converted.gaps().stream()
-                .filter(item -> item.declaration().equals("WrapOperation"))
+                .filter(item -> item.declaration().equals("Intrinsic"))
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("WrapOperation 必须进缺口台账: " + converted.gaps()));
+                .orElseThrow(() -> new AssertionError("Intrinsic 必须进缺口台账: " + converted.gaps()));
         assertEquals("MIXIN_INJECTOR_UNSUPPORTED", gap.code(), "挂的必须是已登记的那一枚码");
         LoadReport.Detail line = GapLedger.reportDetails(converted.gaps()).stream()
-                .filter(detail -> detail.subject().contains("WrapOperation"))
+                .filter(detail -> detail.subject().contains("Intrinsic"))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("启动摘要必须逐条列出这条缺口: " + converted.gaps()));
         assertEquals("MIXIN_INJECTOR_UNSUPPORTED", line.code());
@@ -273,7 +277,7 @@ class MemberAnnotationsTest {
         ClassWriter writer = newWriter();
         declareMixinTarget(writer);
         field(writer, "flag", "Z", UNIQUE);
-        method(writer, "wrapTick", "()V", WRAP_OPERATION);
+        method(writer, "wrapTick", "()V", INTRINSIC);
         writer.visitEnd();
         return writer.toByteArray();
     }

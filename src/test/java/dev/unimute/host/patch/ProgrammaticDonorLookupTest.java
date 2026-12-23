@@ -148,9 +148,10 @@ class ProgrammaticDonorLookupTest {
             System.setOut(previous);
         }
         String out = captured.toString(StandardCharsets.UTF_8);
-        assertTrue(out.contains("patch-donor target=class_1886 member=" + CREATE + CREATE_DESCRIPTOR
+        assertTrue(out.contains("patch-donor target=class_1886 member=" + CREATE + ":" + CREATE_DESCRIPTOR
                         + " source=programmatic"),
-                "自证行必须点名 target/member/source 三样：这一档的字节不是从产物里读来的，"
+                "自证行必须点名 target/member/source 三样（member 是「名字:描述符」，不是粘连写法）："
+                        + "这一档的字节不是从产物里读来的，"
                         + "读日志的人只能靠这一行知道它来自我们，实际: " + out);
     }
 

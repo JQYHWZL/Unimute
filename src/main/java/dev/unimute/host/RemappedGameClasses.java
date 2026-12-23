@@ -1,7 +1,6 @@
 package dev.unimute.host;
 
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -29,7 +28,17 @@ final class RemappedGameClasses {
     private final Map<String, byte[]> officialBytes;
     private final IntermediaryNames names;
     private final List<Path> libraries;
-    private final Map<String, byte[]> cache = new HashMap<>();
+    /**
+     * 改写结果缓存。**必须是并发表**：调用方 {@link HostClassLoader} 只按「类名」加锁
+     * （{@code synchronized (getClassLoadingLock(binaryName))}），两个**不同类名**的加载线程
+     * 会同时进 {@link #bytes}，而 {@link java.util.HashMap#computeIfAbsent} 在并发下会破坏桶链
+     * （表现为丢条目、死循环、或 ConcurrentModificationException）。
+     *
+     * <p>这里用 {@code ConcurrentHashMap}：同一个键的改写只做一次（{@code computeIfAbsent} 对单键原子），
+     * 不同键之间不互相阻塞（只锁各自的桶）。改写是幂等的纯函数（输入只有 jar 字节与映射表），
+     * 重复计算不会产生两份不同答案。
+     */
+    private final Map<String, byte[]> cache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private RemappedGameClasses(
             Map<String, byte[]> officialBytes, IntermediaryNames names, List<Path> libraries) {

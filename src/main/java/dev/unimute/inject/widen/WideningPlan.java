@@ -188,12 +188,51 @@ public final class WideningPlan {
         sink.started(internalName);
         Rewriter rewriter = new Rewriter(internalName, rules, sink);
         new ClassReader(bytes).accept(rewriter, 0);
+        boolean changed = rewriter.changed;
+        int hits = rewriter.hitsCount;
+        byte[] current = changed ? rewriter.bytes() : bytes;
+
+        // 描述符漂移：写了描述符却一个成员都没命中，而同名成员在旁边。规则本身抄的是某一版上游，
+        // 抄错版本时「精确」反而让它一条都不落地——那比按名字命中多个更贵（功能静默消失）。
+        // 处置：清掉描述符重试一次，并把这件事回送出去。真的不存在（同名也没有）才走 unmatched。
+        List<WideningRule> retry = new ArrayList<>();
         for (WideningRule rule : rules) {
-            if (!rewriter.hit(rule)) {
-                sink.unmatched(rule);
+            if (rule.target() == WideningRule.Target.CLASS || rule.descriptor().isEmpty() || rewriter.hit(rule)) {
+                continue;
             }
+            retry.add(new WideningRule(rule.frontend(), rule.id(), rule.target(), rule.names(), "",
+                    rule.visibility(), rule.finalMode(), rule.source(), rule.raw(), rule.transitive()));
         }
-        return new Result(rewriter.changed ? rewriter.bytes() : bytes, rewriter.changed, rewriter.hitsCount);
+        Set<String> retriedHits = new HashSet<>();
+        if (!retry.isEmpty()) {
+            Rewriter second = new Rewriter(internalName, retry, sink);
+            new ClassReader(current).accept(second, 0);
+            for (WideningRule rule : retry) {
+                List<String> byName = second.matchedMembers(rule);
+                if (!byName.isEmpty()) {
+                    sink.descriptorDrifted(rule, byName);
+                }
+                if (second.hit(rule)) {
+                    retriedHits.add(rule.key());
+                }
+            }
+            if (second.changed) {
+                current = second.bytes();
+                changed = true;
+            }
+            hits += second.hitsCount;
+        }
+        for (WideningRule rule : rules) {
+            List<String> nameOnly = rewriter.matchedMembers(rule);
+            if (nameOnly.size() >= 2) {
+                sink.ambiguous(rule, nameOnly);
+            }
+            if (rewriter.hit(rule) || retriedHits.contains(rule.key())) {
+                continue;
+            }
+            sink.unmatched(rule);
+        }
+        return new Result(current, changed, hits);
     }
 
     private static boolean contains(byte[] haystack, String needle) {
@@ -227,6 +266,15 @@ public final class WideningPlan {
         private final WideningListener sink;
 
         private final Set<String> hits = new HashSet<>();
+
+        /**
+         * 没写描述符的规则命中了哪些成员（成员标签 = {@code 名字 + 描述符}）。
+         *
+         * <p>这一格存在的理由：AT 老写法与字段规则都是裸名字，同名重载在字节里是两条不同的成员，
+         * 而规则只说得出「名字」。命中两条以上时，规则本身不精确——这件事在改写核心里才看得见
+         * （只有这里逐个读得到成员表），所以在这里收，交给监听者记成缺口，不猜其中一条。
+         */
+        private final Map<String, Set<String>> nameOnlyHits = new java.util.LinkedHashMap<>();
 
         private final ClassWriter writer;
 
@@ -289,7 +337,25 @@ public final class WideningPlan {
             List<WideningRule> matched = rules.stream()
                     .filter(rule -> rule.target() == kind && rule.coversMember(name, descriptor))
                     .toList();
+            for (WideningRule rule : matched) {
+                // 只登记「没写描述符」的那一档：写了描述符还命中，说明匹配是精确的，没有歧义可言。
+                if (rule.descriptor().isEmpty()) {
+                    nameOnlyHits.computeIfAbsent(rule.key(), unused -> new java.util.LinkedHashSet<>())
+                            .add(name + descriptor);
+                }
+            }
             return applyRules(access, matched, name + descriptor, false);
+        }
+
+        /**
+         * 这条**没写描述符**的规则在这份字节里命中的成员；没命中给空表。
+         *
+         * <p>两种读者：{@code size >= 2} 是歧义（同名重载，我们判不出指的是谁），
+         * 而漂移重试那一次只关心「按名字到底命中了没有」，一条也算数。
+         */
+        List<String> matchedMembers(WideningRule rule) {
+            Set<String> members = nameOnlyHits.get(rule.key());
+            return members == null ? List.of() : List.copyOf(members);
         }
 
         /**

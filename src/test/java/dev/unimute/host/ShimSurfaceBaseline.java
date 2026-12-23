@@ -275,6 +275,32 @@ final class ShimSurfaceBaseline {
         return classesIn(productCodeSource());
     }
 
+    /**
+     * 生成器记下的「判不了」的类清单（{@code libs/shim-surface/unjudged-classes.txt}）：上游输入缺 jar 时，
+     * 我们这些「上游有没有」判不了的类，生成器不写 absent-class/own-class 行，改列在这里。
+     *
+     * <p>闸门读同一份：这些类的 {@code OWN_CLASS} 差异不按「表里没有」判红——**判不了不等于上游没有**。
+     * 文件不存在 → 空集（完整输入时生成器写的就是空文件）。
+     */
+    static Set<String> unjudgedClasses(Path repo) {
+        Path file = repo.resolve("libs").resolve("shim-surface").resolve("unjudged-classes.txt");
+        if (!Files.isRegularFile(file)) {
+            return Set.of();
+        }
+        Set<String> names = new TreeSet<>();
+        try {
+            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                String name = line.strip();
+                if (!name.isEmpty()) {
+                    names.add(name);
+                }
+            }
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException(new IOException("读不到 unjudged 清单 " + file, unreadable));
+        }
+        return names;
+    }
+
     /** 同一个读法的目录/ jar 入口：反例用例用它读自己造的替身类，走的是产品这条路。 */
     static Map<String, Map<Member, Integer>> classesIn(Path codeSource) {
         Map<String, Map<Member, Integer>> classes = new TreeMap<>();

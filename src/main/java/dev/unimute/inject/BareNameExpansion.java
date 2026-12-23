@@ -146,6 +146,48 @@ public final class BareNameExpansion {
         return select(targetClass, declared.get().stream().sorted().toList(), name);
     }
 
+    /**
+     * 通配选择器（{@code name*} / {@code name+} / 裸 {@code *} / 裸 {@code +}）展开成命中的全部重载。
+     *
+     * <p><b>上游语义是「同名全部重载」，不是名字前缀。</b>依据 {@code MemberInfo.parse}：末尾的
+     * {@code *}/{@code +} 只被剥成量词，名字原文保留；{@code MemberInfo.matches} 用
+     * {@code this.name.equals(name)} 比对。所以 {@code render*} 命中名为 {@code render} 的每个重载，
+     * <b>不命中</b> {@code renderAll}。名字被剥空（裸 {@code *}/{@code +}）时上游把 name 置为 null，
+     * 含义是「匹配全部成员」——方法选择器这一侧就是全部方法。
+     *
+     * <p>两个量词只在零命中上相反（{@code Quantifier.ANY} 下界 0、{@code PLUS} 下界 1），
+     * 由调用方按量词判，本方法只回答「有哪些命中」。字段不参与：方法选择器够不到字段，
+     * 把同名字段算进来只会凭空造出歧义。
+     *
+     * <p>与 {@link #expand(TargetMethodInventory, String, String)} 共用同一张成员清单与同一条「不按访问标志
+     * 收窄」的规矩；private 与合成 lambda 体同样要展开。
+     */
+    public static Result expandWildcard(TargetMethodInventory inventory, String targetClass, String name) {
+        // 只用目标类**自己声明**的方法：上游在 targetClass.methods 里找落点，声明在父类/接口上的方法注入不了
+        // （把继承来的成员当成落点，注入期会以「类里没有这个方法」拒掉）。构造器与静态初始化器也不随通配展开：
+        // 它们要显式写 `<init>`/`<clinit>`（{@link SelectorParser} 的 specialName 那一档），裸量词把它们带进来
+        // 只会把「一处不落地」放大成整类拒绝——这条边界写在这里，不藏在小字里。
+        Optional<Set<String>> declared = inventory.ownDeclaredMethods(targetClass);
+        if (declared.isEmpty()) {
+            return new Result.Unresolvable(targetClass,
+                    "宿主清单里没有这个类：这与「类里没有这个同名方法」是两件事，归加载器的类表而不是模组");
+        }
+        List<String> members = declared.get().stream().sorted().toList();
+        List<String> matched = members.stream()
+                .filter(member -> !isInitializer(member))
+                .filter(member -> name.isEmpty() || member.startsWith(name + "("))
+                .toList();
+        if (matched.isEmpty()) {
+            return new Result.Absent(targetClass, name, members.size());
+        }
+        return new Result.Expanded(targetClass, matched);
+    }
+
+    /** 构造器与静态初始化器：通配不展开它们（见 {@link #expandWildcard} 的边界说明）。 */
+    private static boolean isInitializer(String member) {
+        return member.startsWith("<init>") || member.startsWith("<clinit>");
+    }
+
     private static Result select(String targetClass, List<String> members, String name) {
         List<String> matched = members.stream()
                 .filter(member -> member.startsWith(name + "("))

@@ -76,13 +76,17 @@ class SelectorShapesTest {
     }
 
     @Test
-    void wildcardAndRegexAreOurGapWhileMalformedIsTheModsDefect() {
-        for (String selector : new String[] {"*", "+", "method_18099*", "method_18099+", "/get.*/"}) {
+    void wildcardIsCarriedWhileRegexStaysAGapAndMalformedIsTheModsDefect() {
+        for (String selector : new String[] {"*", "+", "method_18099*", "method_18099+"}) {
             assertEquals(
-                    SelectorShapes.Disposition.GAP,
+                    SelectorShapes.Disposition.CARRY,
                     SelectorShapes.dispositionOf(selector),
-                    "「我们不解释这种形态」记缺口、继续加载，不许硬拒: " + selector);
+                    "通配取同名全部重载：消费方必须承载它，不许记缺口: " + selector);
         }
+        assertEquals(
+                SelectorShapes.Disposition.GAP,
+                SelectorShapes.dispositionOf("/get.*/"),
+                "正则要另一套匹配语义，仍是我们的缺口");
         for (String selector : new String[] {"tick(", "a*b", "   "}) {
             assertEquals(
                     SelectorShapes.Disposition.REFUSE,

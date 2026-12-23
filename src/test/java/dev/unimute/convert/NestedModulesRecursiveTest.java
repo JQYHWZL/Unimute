@@ -36,6 +36,9 @@ class NestedModulesRecursiveTest {
 
     private static final String FABRIC_ITF = "net/fabricmc/api/ModInitializer";
 
+    /** 1.20.1 语料里 Create 那一件（按文件名找，组子目录由 {@code RealCorpus.requireArtifact} 回答）。 */
+    private static final String ARTIFACT = "create-fabric-6.0.8.1+build.1744-mc1.20.1.jar";
+
     /** 深度 2 的模组要进清单，来源路径必须是 {@code 中间.jar!/META-INF/jars/深.jar}，且层深报 2。 */
     @Test
     void secondLevelModuleIsExpandedWithFullOriginPath(@TempDir Path directory) throws Exception {
@@ -239,12 +242,19 @@ class NestedModulesRecursiveTest {
      */
     @Test
     void realCreateFabricArtifactExpandsEveryNestedModule() throws Exception {
-        Path artifact = Path.of(
-                System.getProperty("user.home"),
-                ".capy/work/corpus1201/create-fabric-6.0.8.1+build.1744-mc1.20.1.jar");
+        // 语料位置由 RealCorpus 一处回答（环境变量 UNIMUTE_MC_CORPUS_1_20_1 指到语料根）。
+        // 此前这里拼的是 user.home + "/.capy/work/corpus1201/..."：别的机器上永远「语料没到」。
+        java.util.Optional<Path> corpus = dev.unimute.corpus.RealCorpus.find1201();
         Assumptions.assumeTrue(
-                Files.isRegularFile(artifact),
-                () -> "corpus-absent artifact=" + artifact + "：语料没到，这条用例本轮没跑");
+                corpus.isPresent(),
+                () -> "corpus-absent family=nested-modules expect="
+                        + dev.unimute.corpus.RealCorpus.ENV_1_20_1 + "：语料没到，这条用例本轮没跑");
+        // 按文件名递归找，**不按平铺查**：`scripts/fetch-mc-corpus.sh` 落盘是 `<into>/<group>/<filename>`，
+        // 这一件在 `create/` 下（ci run 51088096705 的 CI_CORPUS_ARTIFACT 行：
+        // `path=/home/runner/.capy/work/corpus1201/create/create-fabric-6.0.8.1+build.1744-mc1.20.1.jar`）。
+        // 平铺查的后果不是「少一条结论」，而是把一个齐全的语料读成「语料被改坏了」——缺件归因错了一次，
+        // 后面整条链的读法就都跟着错。
+        Path artifact = dev.unimute.corpus.RealCorpus.requireArtifact(corpus.orElseThrow(), ARTIFACT);
 
         NestedModules.Result.Collected collected = collect(artifact);
 

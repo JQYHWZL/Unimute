@@ -217,7 +217,20 @@ elif [ "$SELF_BUILD_ENTRY_JAR" = "1" ]; then
     cp -r "$WORKTREE/build/classes/java/main"/. "$STAGE"/ || fail "拷贝 build/classes 失败"
     for tool in "$SANDBOX"/tools/*.jar; do
         [ -f "$tool" ] || continue
-        unzip -o -q "$tool" -d "$STAGE" || fail "解包 tool jar 失败: $tool"
+        # 逐条取，不用 `unzip -d`：那种形态在本机 Git Bash 的 unzip 上实测过「返回 0 却没写出文件」。
+        # 只信返回码时，自打的入口 jar 会缺整个 tool，而报错要到启动时才出现。
+        tool_entries=$(unzip -Z1 "$tool" 2>/dev/null) || tool_entries=""
+        [ -n "$tool_entries" ] || fail "读不出条目表: $tool"
+        tool_listed=0
+        while IFS= read -r entry; do
+            [ -n "$entry" ] || continue
+            case "$entry" in */) continue ;; esac
+            mkdir -p "$STAGE/$(dirname "$entry")" || fail "建不出 $entry 的父目录（$tool）"
+            unzip -p "$tool" "$entry" > "$STAGE/$entry" 2>/dev/null \
+                || fail "从 $tool 取出 $entry 失败（unzip -p 返回非 0）"
+            tool_listed=$((tool_listed + 1))
+        done <<< "$tool_entries"
+        [ "$tool_listed" -gt 0 ] || fail "条目表读出来是空的: $tool"
     done
     rm -rf "$STAGE/META-INF"
     (

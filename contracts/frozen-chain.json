@@ -1,25 +1,37 @@
 {
   "chainNote" : "每次重算追加一条；条目带 seq/commit/changed，并用 git 对象里的清单哈希与上一条做绑定。第九轮升级条目结构后从本轮重新起算：旧状态仍可从 git 历史（每次重算都提交过清单）复核。",
   "historyRewrite" : {
-    "atEntrySeq" : 425,
-    "reason" : "第四条边界（2026-12-21，主导者授权本线程写）：2026-12-21 的 git filter-repo 改写历史（为了把内部文档从全部历史里移除）之后，seq 195–424 的锚点提交都不再是 HEAD 的祖先——抽查四处原文：seq 195=25c7e0f26aec030923dd02e6046d2461b9fd238f、seq 197=34f5327108ab5b6365721626fcc4f35646499fc1、seq 199=1a7fe3d64c28453657414dadcb8f4707c2ca510e、seq 424=bb8b6813c2628bec28ca8a015474aa4c2927d300，四条 git merge-base --is-ancestor 全是非零；而 seq 194=035b111280f5 与 seq 425=2c76448686e7 仍在链上——坏的是中间这一段，不是整条链。这些条目本身没写错，是改写把它们的锚点提交移出了主干。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 425：seq 1–424 的锚点提交只验序号与非空 commit，不验祖先关系；从 seq 425 起恢复「commit 在祖先链里、锚点提交里清单哈希 = 上一条声明、改动集合 ⊆ 声明」三条。此前的边界（seq 180）是为 seq 175 那条重复条目追加的——同版本 1.2.201、同提交 b1e332936、同声明清单 092a4693，成因是冻结被中断后重跑，原文保留在 previousBoundary 里，不被本条替代。",
-    "declaredAt" : "2026-12-21",
-    "declaredBy" : "主导者授权（UNIM-331 执行，L5 宿主线程）",
+    "atEntrySeq" : 440,
+    "reason" : "历史改写边界（2026-12-23）：链条目 seq 431–439 共 9 条的锚定提交已不在 HEAD 的祖先链里——seq 431=097d79a91a635dad9ba75145ef7d5f5f09ef2332、seq 432=5ab196ed088b2fe235d6f7371f7518cfc32c5fc8、seq 433=c8ec48a1412c9fc9c9b8295b840ae2ce63e8ddb9、seq 434=f2f742d786be831ab36ab96583cd570f06d81500、seq 435=1f9ebe868de0eaf598373f1f17ebe9855470617d、seq 436=c664217d0651094cca61915d0bc79aaa7f6f384a、seq 437=3b5790196fd06d126952aa24a83cfe62fafcbdad、seq 438=a10a8e6902562596843efa8b92cc7e75c9eac5fa、seq 439=ea6b2e175334561e560f1fe42de9cc7670747f0e。原因是 2026-12-23 主导者对 main 做了一次 filter-branch 重写（去掉 Co-authored-by: capy-ai[bot] 尾注），新 main 的 tip 是 ef91731ea66c6ca893ee9d8cab1b79d01cfbce6b；上面 9 个提交的对象仍在本地对象库里，`git merge-base --is-ancestor <sha> ef91731ea` 全部非 0，即「对象还在、历史不再经过它们」——所以这不是「还没合」，是锚点被一次授权改写搬走了。改写之后重算出来的 seq 440（commit ef91731ea，version 1.2.467）是锚在真实历史里的，它仍归本边界之后的校验段。上一条边界（atEntrySeq 431）豁免的是 seq 1–430，其中包含它点名的 seq 175 那条同版本同提交的重复条目；本条把豁免段整体后移到 seq 439：**seq 440 之前一律豁免祖先链校验**，从 seq 440 起每条仍必须可解析为 HEAD 的祖先、且 previousEntrySha256 连续。旧条目一条未删，任何 previousEntrySha256 未重算。本次边界追加由主导者（UNIM-9）在 2026-12-23 的批复里授权，执行者 UNIM-378。",
+    "declaredAt" : "2026-12-23",
+    "declaredBy" : "UNIM-378（主导者 UNIM-9 2026-12-23 批复授权：filter-branch 改写 main 后追加边界，见 docs/corrections.md §14）",
     "previousBoundary" : {
-      "atEntrySeq" : 180,
-      "reason" : "第三条边界（2026-12-01，主写）：seq 175 是一条重复条目——它与 seq 174 同版本 1.2.201、同提交 b1e332936、同声明清单 092a4693，成因是那次冻结被中断后重跑，产物写了两遍（不是历史被改写）。实情：b1e332936 里的清单哈希是 f4f2e5ce（与 seq 173 一致），所以 seq 174 的「锚点提交里的清单 = 上一条声明」成立，而 seq 175 要求该提交里是 092a4693，恒不成立；seq 175 的 previousEntrySha256 还指向一条已被丢弃的写入。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 180：seq 1–179 的锚点提交只验序号与非空 commit，不验清单哈希与祖先关系；从 seq 180 起恢复「commit 在祖先链里、锚点提交里清单哈希 = 上一条声明、改动集合 ⊆ 声明」三条。代价写明白：我本轮追加的 seq 176–179 一起落进豁免区，它们本来可验——这是这类修法唯一不能省的一步，改它们就等于替历史作证。此前的边界（seq 113）是前篇，原文保留在 previousBoundary 里。",
-      "declaredAt" : "2026-12-01",
-      "declaredBy" : "主（L1 契约与诊断）",
+      "atEntrySeq" : 431,
+      "reason" : "历史改写边界（2026-12-22）：链条目 seq 425（commit 2c7644868，version 1.2.452）与 seq 426（commit 4faaccb45，1.2.453）的锚定提交已不在 HEAD 的祖先链里——两者只存在于两条未合并的分支上：fix/staticcheck-silent-branches-2026-12-22（tip 0f04a3d56，git rev-list --count main..该分支 = 6453）与 fix/takeover-1222（tip 4faaccb45，同一计数 = 6452），而 git merge-base --is-ancestor 2c7644868 main 与 git merge-base --is-ancestor 4faaccb45 main 均非 0。六千多个「不在 main 的提交」说明这两条分支建在 2026-12-22 两次 git filter-repo 改写之前的那条历史上（一次抹掉内部文档、一次清掉 Co-authored-by 尾注），那条历史已不存在：所以 425/426 不是「还没合」，是锚在了一条被改写掉的历史上。同一段里 seq 427（50b3386e6）、428（6b403a5fb）、429（47907fe9e）、430（38ad3c6db）只锚在集成分支的上游、在 main 上同样解析不到，故一并纳入本边界。因此：seq 431 之前（含 seq 175 那条同版本同提交的重复条目、seq 194–424、seq 425–430）豁免祖先链校验，从 seq 431 起每条仍必须可解析为 HEAD 的祖先且 previousEntrySha256 连续。旧条目一条未删，任何 previousEntrySha256 未重算。",
+      "declaredAt" : "2026-12-22",
+      "declaredBy" : "UNIM-378（按主导者 UNIM-9 2026-12-22 的裁定：追加边界，不合并那两条分支；见 docs/corrections.md §14）",
       "previousBoundary" : {
-        "atEntrySeq" : 113,
-        "reason" : "第二轮边界（2026-11-29，主写）：seq 105 与 seq 112 的锚点提交里登记的清单哈希与上一条链条目声明的不符——seq 105（提交 3bd98890）里清单是 26b8bfe5，而 seq 104 声明 b4d29157；seq 112（提交 0f1d2c5c）里清单是 7a6be915，而 seq 111 声明 b6bbacf2。形态是那两次冻结的产物落在了后一条提交里（1b9900dc 与 0a8bdd9e 各一次滞后），不是提交历史被改写。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 113：seq 1–112 的锚点提交只验序号与非空 commit，不验清单哈希；从 seq 113（今天的条目）起恢复「锚点提交里登记清单的哈希 = 上一条声明」这条校验。此前的边界（seq 54）是它的前篇而不是被替代——那条声明的是历史被改写，本条声明的是冻结产物滞后一次提交；链条目格式只允许一个分段点，故合并为一条并把上一条原文保留在 previousBoundary 里。",
-        "declaredAt" : "2026-11-29",
-        "declaredBy" : "主（L1 契约与诊断）",
+        "atEntrySeq" : 425,
+        "reason" : "第四条边界（2026-12-21，主导者授权本线程写）：2026-12-21 的 git filter-repo 改写历史（为了把内部文档从全部历史里移除）之后，seq 195–424 的锚点提交都不再是 HEAD 的祖先——抽查四处原文：seq 195=25c7e0f26aec030923dd02e6046d2461b9fd238f、seq 197=34f5327108ab5b6365721626fcc4f35646499fc1、seq 199=1a7fe3d64c28453657414dadcb8f4707c2ca510e、seq 424=bb8b6813c2628bec28ca8a015474aa4c2927d300，四条 git merge-base --is-ancestor 全是非零；而 seq 194=035b111280f5 与 seq 425=2c76448686e7 仍在链上——坏的是中间这一段，不是整条链。这些条目本身没写错，是改写把它们的锚点提交移出了主干。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 425：seq 1–424 的锚点提交只验序号与非空 commit，不验祖先关系；从 seq 425 起恢复「commit 在祖先链里、锚点提交里清单哈希 = 上一条声明、改动集合 ⊆ 声明」三条。此前的边界（seq 180）是为 seq 175 那条重复条目追加的——同版本 1.2.201、同提交 b1e332936、同声明清单 092a4693，成因是冻结被中断后重跑，原文保留在 previousBoundary 里，不被本条替代。",
+        "declaredAt" : "2026-12-21",
+        "declaredBy" : "主导者授权（UNIM-331 执行，L5 宿主线程）",
         "previousBoundary" : {
-          "atEntrySeq" : 54,
-          "reason" : "早期分支重写（round19 之前的多轮分支重建）之后，seq 1–53 的锚点提交已不在 HEAD 祖先链里：seq 31 指向 9586a4b8（不可达），seq 53 的锚点提交里登记的清单哈希与上一条声明不符（当年某次冻结在清单已被改动之后才锚定）。这里不删条目、不重算旧哈希——那会把证据改写成我们自己的说法；改成显式声明边界，边界之后（seq ≥ 54）的条目仍逐条按 git 对象校验祖先关系、清单哈希绑定与改动集合。",
-          "declaredAt" : "2026-11-29",
-          "declaredBy" : "主（L1 契约与诊断）"
+          "atEntrySeq" : 180,
+          "reason" : "第三条边界（2026-12-01，主写）：seq 175 是一条重复条目——它与 seq 174 同版本 1.2.201、同提交 b1e332936、同声明清单 092a4693，成因是那次冻结被中断后重跑，产物写了两遍（不是历史被改写）。实情：b1e332936 里的清单哈希是 f4f2e5ce（与 seq 173 一致），所以 seq 174 的「锚点提交里的清单 = 上一条声明」成立，而 seq 175 要求该提交里是 092a4693，恒不成立；seq 175 的 previousEntrySha256 还指向一条已被丢弃的写入。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 180：seq 1–179 的锚点提交只验序号与非空 commit，不验清单哈希与祖先关系；从 seq 180 起恢复「commit 在祖先链里、锚点提交里清单哈希 = 上一条声明、改动集合 ⊆ 声明」三条。代价写明白：我本轮追加的 seq 176–179 一起落进豁免区，它们本来可验——这是这类修法唯一不能省的一步，改它们就等于替历史作证。此前的边界（seq 113）是前篇，原文保留在 previousBoundary 里。",
+          "declaredAt" : "2026-12-01",
+          "declaredBy" : "主（L1 契约与诊断）",
+          "previousBoundary" : {
+            "atEntrySeq" : 113,
+            "reason" : "第二轮边界（2026-11-29，主写）：seq 105 与 seq 112 的锚点提交里登记的清单哈希与上一条链条目声明的不符——seq 105（提交 3bd98890）里清单是 26b8bfe5，而 seq 104 声明 b4d29157；seq 112（提交 0f1d2c5c）里清单是 7a6be915，而 seq 111 声明 b6bbacf2。形态是那两次冻结的产物落在了后一条提交里（1b9900dc 与 0a8bdd9e 各一次滞后），不是提交历史被改写。旧条目一条不删、任何 previousEntrySha256 都不重算；分段点放在 seq 113：seq 1–112 的锚点提交只验序号与非空 commit，不验清单哈希；从 seq 113（今天的条目）起恢复「锚点提交里登记清单的哈希 = 上一条声明」这条校验。此前的边界（seq 54）是它的前篇而不是被替代——那条声明的是历史被改写，本条声明的是冻结产物滞后一次提交；链条目格式只允许一个分段点，故合并为一条并把上一条原文保留在 previousBoundary 里。",
+            "declaredAt" : "2026-11-29",
+            "declaredBy" : "主（L1 契约与诊断）",
+            "previousBoundary" : {
+              "atEntrySeq" : 54,
+              "reason" : "早期分支重写（round19 之前的多轮分支重建）之后，seq 1–53 的锚点提交已不在 HEAD 祖先链里：seq 31 指向 9586a4b8（不可达），seq 53 的锚点提交里登记的清单哈希与上一条声明不符（当年某次冻结在清单已被改动之后才锚定）。这里不删条目、不重算旧哈希——那会把证据改写成我们自己的说法；改成显式声明边界，边界之后（seq ≥ 54）的条目仍逐条按 git 对象校验祖先关系、清单哈希绑定与改动集合。",
+              "declaredAt" : "2026-11-29",
+              "declaredBy" : "主（L1 契约与诊断）"
+            }
+          }
         }
       }
     }
@@ -4734,5 +4746,209 @@
     "changed" : [ "contracts/test-ratchet.json" ],
     "removed" : [ ],
     "reason" : "变更1、新增0、移除0：contracts/test-ratchet.json（重算棘轮files996→1018、testMethods4059→4144，含boot下新用例与改名brokenMetadataCountsAsModDefectNotGap→brokenMetadataCountsAsLoaderDefectNotGap）；受影响条款CLS-004/CLS-014/CLS-017"
+  }, {
+    "seq" : 427,
+    "version" : "1.2.454",
+    "manifestSha256" : "9404034ca1da6649e8adf985860dc2bf0edc35c0009992ed19c7d4f69953a981",
+    "anchorSha256" : "9881cc82f6e02670ad832706f5d82efeef26fca263d3624d7aa62b542b6f0920",
+    "previousEntrySha256" : "e2f668437d3a21cc158717be886125542a8432da8e717cc7d4afaba64eddf0f3",
+    "commit" : "50b3386e64cf483a10148e75136f773ae2540177",
+    "parentCommit" : "1ef051dd0925465a2ef52d1205c47283aea5db28",
+    "added" : [ "src/test/java/dev/unimute/failure/FailureDispositionTableTest.java", "src/test/java/dev/unimute/testsupport/PluginJarFixture.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json", "docs/refusal-codes.json", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/failure/FailureDispositionTableTest.java", "src/test/java/dev/unimute/testsupport/PluginJarFixture.java" ],
+    "removed" : [ ],
+    "reason" : "集成分支：新增 2 项（src/test/java/dev/unimute/failure/FailureDispositionTableTest.java、src/test/java/dev/unimute/testsupport/PluginJarFixture.java）、变更 3 项（contracts/test-ratchet.json、docs/refusal-codes.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
+  }, {
+    "seq" : 428,
+    "version" : "1.2.455",
+    "manifestSha256" : "2bca3ae2d613070be94a8ad805b282bddf63da1bc7a56af1c116bcb07a5091a4",
+    "anchorSha256" : "3ec61d0da10c1d6dd57fa2424ecd101bd58501d8420e22695204e973a86b3c27",
+    "previousEntrySha256" : "6be8ceedf602e0aee99e6000d5745c629ef75c0774a2a0143877f99fa960fb61",
+    "commit" : "6b403a5fbe35fec3101bf40422a0bc140feb9b01",
+    "parentCommit" : "68602fea136e50466de8822a7b2257572397a84c",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json", "docs/refusal-codes.json", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java", "src/test/java/dev/unimute/testsupport/PluginJarFixture.java" ],
+    "removed" : [ ],
+    "reason" : "集成：新增 0 项、变更 4 项（contracts/test-ratchet.json、docs/refusal-codes.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java、src/test/java/dev/unimute/testsupport/PluginJarFixture.java）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
+  }, {
+    "seq" : 429,
+    "version" : "1.2.456",
+    "manifestSha256" : "5b34e98c1feba5b8dd5de99fdb4fcb57dffc54117140074463b426108a7c562c",
+    "anchorSha256" : "ccdd46ba21197efbe5ae82c9cacf5c0eeb18be29e144e857a70a486b2a2da61a",
+    "previousEntrySha256" : "d101543dc361b705575d0ead1bebf112525d1b43ae20f3900456fc02092f52c7",
+    "commit" : "47907fe9e904f53c34cf510f92b8d95469679e4a",
+    "parentCommit" : "6b403a5fbe35fec3101bf40422a0bc140feb9b01",
+    "added" : [ "src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java", "src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java", "src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "集成：新增 3 项（src/test/java/dev/unimute/check/RefusalEvidenceSc002Test.java、src/test/resources/staticcheck/sc002/NonEvidenceRecordCatch.java、src/test/resources/staticcheck/sc002/RefusalEvidenceCatch.java）、变更 1 项（contracts/test-ratchet.json）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
+  }, {
+    "seq" : 430,
+    "version" : "1.2.457",
+    "manifestSha256" : "4e1aa1dc89cce2748819fcba75511d57957c18eafccfdf43896446f59caa6ea7",
+    "anchorSha256" : "f1d5bc3db875bb7733468b2b485ded7a81cd663e10d47126b63e42eaa8311310",
+    "previousEntrySha256" : "4dc49e606e87aed91e58d1d9ed2fd4b70cdd8b41102aeb5ef1aa9b43d8998a36",
+    "commit" : "38ad3c6dbe5ac25a73cdde0d439ec025dddcb080",
+    "parentCommit" : "9785f9291f5e8ad0d52e7a9301b1ba414e180076",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json", "src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java" ],
+    "removed" : [ ],
+    "reason" : "集成：新增 0 项、变更 2 项（contracts/test-ratchet.json、src/test/java/dev/unimute/failure/CodeLabelCoverageTest.java）、移除 0 项；CLS-001 归因形态与 CLS-006 完整性判据均未放宽"
+  }, {
+    "seq" : 431,
+    "version" : "1.2.458",
+    "manifestSha256" : "6731dfcbb6a1e7af19f86ebd5377734ddf5afa68ea696193357d50da4e9822f3",
+    "anchorSha256" : "54211f52a2faae9c7482ee1e250b71d6db1325de0b96f4b1e31f233a7701db78",
+    "previousEntrySha256" : "a889a006e10f5d02cc8389ac2cc9ba00330645dac0c6bfd84bdabb62adfdc070",
+    "commit" : "097d79a91a635dad9ba75145ef7d5f5f09ef2332",
+    "parentCommit" : "18edb112a38a6e5f981c9f7ebbc754136cce290f",
+    "added" : [ ],
+    "changed" : [ ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：本次重算只为把 historyRewrite 边界 431 锚进提交历史（边界声明与 docs/corrections.md 都不在内容哈希面），CLS-024 的祖先链判据未放宽"
+  }, {
+    "seq" : 432,
+    "version" : "1.2.459",
+    "manifestSha256" : "1d41e47fa067ccf58b01a57e04fbf48635fc4e92f6275b09c87baa3f8c92426e",
+    "anchorSha256" : "b0476cbb2a911d8d5983988d3924eabd0d502f422988f45ca0dea0ac8567b81b",
+    "previousEntrySha256" : "94ca1053bad1fecacddc1cb121ae7da0512dcc56fa3c024f8557439b2f85e627",
+    "commit" : "5ab196ed088b2fe235d6f7371f7518cfc32c5fc8",
+    "parentCommit" : "097d79a91a635dad9ba75145ef7d5f5f09ef2332",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：第二发重算只为在边界 431 之后再追加一条链条目，使 boundary < entries.size() 成立（CLS-024 要求边界之后仍有可解析条目），内容哈希面无变化"
+  }, {
+    "seq" : 433,
+    "version" : "1.2.460",
+    "manifestSha256" : "b1564fbb9e35ba909b6deef669074c872837f69602e728e40fced0b1bf800a65",
+    "anchorSha256" : "6a7717c7ad64f18a56dfc39c97051092f0ba375eb7234e8ccbab6c526e51fdf1",
+    "previousEntrySha256" : "38af445343488a991c9d741dc7a840a256c80c3dc7c46d6e6f2c9af757a6cb12",
+    "commit" : "c8ec48a1412c9fc9c9b8295b840ae2ce63e8ddb9",
+    "parentCommit" : "bf85603cd6d0751485e443e429ec7da011d96f68",
+    "added" : [ "src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java" ],
+    "changed" : [ "build.gradle", "contracts/compat.json", "contracts/test-ratchet.json", "src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java", "src/test/java/dev/unimute/testsupport/IrFixtures.java" ],
+    "removed" : [ ],
+    "reason" : "新增 1 项（src/test/java/dev/unimute/failure/FailureDispositionShimFramesTest.java）、变更 4 项（build.gradle、contracts/compat.json、contracts/test-ratchet.json、src/test/java/dev/unimute/ir/IrFixtures.java）、移除 0 项；本次合并批的契约面变更仅此，CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 434,
+    "version" : "1.2.461",
+    "manifestSha256" : "277dc42c78fa4ecc8565c972b6524201de223ac22db01226a42356ba7a84e920",
+    "anchorSha256" : "727ab1ed1a2706d532ad62fc05171567604734b440b650b624d2f30d7d6b280d",
+    "previousEntrySha256" : "54f7eb4d1c71ea409f407b9cf328c723329953ea45f630a8c250a636f98faba2",
+    "commit" : "f2f742d786be831ab36ab96583cd570f06d81500",
+    "parentCommit" : "23241f8f8a0cb627d89cd1c46a0bb692097207b8",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：棘轮重生成 87 包 1138 文件 4498 用例；另 libs/shim-surface/shim-surface-gaps.tsv 随垫片面表重生成）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 435,
+    "version" : "1.2.462",
+    "manifestSha256" : "2a48ef46372c7d46b410228995fc3d81d199ead8e515933ebdf61075d1b232e4",
+    "anchorSha256" : "8054953ced15667b740a3a1f4b75ca2ce82eae731514d743f6c8af47a863f02c",
+    "previousEntrySha256" : "07c5271e0420395b73a1edd6960a770505c988f1f600ba1ef4299c02b037fe59",
+    "commit" : "1f9ebe868de0eaf598373f1f17ebe9855470617d",
+    "parentCommit" : "d55b909d2fbe10380d2c6d57af9fac503cc995f5",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/compat.json 重出：exitCodes 一档随产品文案与码表变更）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 436,
+    "version" : "1.2.463",
+    "manifestSha256" : "7c391a6945ca21dd4eb4b692970fd4dfb008fc3f4a6b153b28bfc30e582007e4",
+    "anchorSha256" : "eb576e9cc9f4b5bf3ab82b3819078e779938acccea092a5977cdcc7695a1d3f9",
+    "previousEntrySha256" : "e4baa75e7bb50f6f9b0d31dc720daac5ec43fe9f82e495029cc9e3e5ce138825",
+    "commit" : "c664217d0651094cca61915d0bc79aaa7f6f384a",
+    "parentCommit" : "b8972da67f37ac14381d8edc5771fd52a7d7fbc0",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：三条用例改名 everyBuiltinSiteIsListedExactlyOnce → noBuiltinSourceIsRegisteredMoreThanOnce、theStrictPathNeverPrintsACodeThatIsNotRegistered → noProductFilePrintsACodeThatIsNotRegistered、theTallyLineDoesNotHardcodeATotalThatContradictsItsBuckets 并入后者，断言未删；unjudged 清单非放宽）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 437,
+    "version" : "1.2.464",
+    "manifestSha256" : "ab815eaa23c53fd14069523a7c01663409992b62fbad805aaed9b94e75281f56",
+    "anchorSha256" : "ca0422537ba6ab1bac46088556124c53e2f32e1708551cfa4334577b6bb1449f",
+    "previousEntrySha256" : "bfacbe0df7beacba46ba98aa8e992a273332cc6689b4aed0cf1891786752b26f",
+    "commit" : "3b5790196fd06d126952aa24a83cfe62fafcbdad",
+    "parentCommit" : "231c4d8b93efba53793da39870e79b8c0f5bacf3",
+    "added" : [ "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java", "src/test/java/dev/unimute/failure/SoftProbeShapesTest.java", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java", "src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java" ],
+    "changed" : [ "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java", "src/test/java/dev/unimute/failure/SoftProbeShapesTest.java", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java", "src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 4 项（src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java、src/test/java/dev/unimute/failure/SoftProbeShapesTest.java、src/test/java/dev/unimute/failure/UnknownContainmentTest.java、src/test/java/dev/unimute/failure/UnknownFaceMasterGateTest.java：未知面/软探测的判据与用例，均不放松既有断言）、变更 0 项、移除 0 项；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 438,
+    "version" : "1.2.465",
+    "manifestSha256" : "e813d45a34370b1c63eaed32201e2594f1c29c918dd07e919c708b0d9fc26262",
+    "anchorSha256" : "583e64e28093849bc26203a000c5369354e660abad0d4d46991fc0bff5eb96bf",
+    "previousEntrySha256" : "14dba9f26198c8dedd400e711b91f7d7fb8ed2a48fdafc4adc20fd8d6709d5ce",
+    "commit" : "a10a8e6902562596843efa8b92cc7e75c9eac5fa",
+    "parentCommit" : "ac62c90c20f8d0735fe3c194df7de762e7d28aba",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json", "src/test/java/dev/unimute/failure/SoftProbeDoesNotBecomeDebtTest.java", "src/test/java/dev/unimute/failure/UnknownContainmentTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 3 项、移除 0 项（contracts/test-ratchet.json：用例改名后重生成；src/test/java/dev/unimute/inject/ZeroMatchSkipReachesAbandonedSummaryTest.java：零匹配按 A 档口径；其余两份为 385 分诊用例；未放宽任何判据）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 439,
+    "version" : "1.2.466",
+    "manifestSha256" : "97cf3e85f83c11c3f4d858dfff531b00fdc8a4e40da03e8e12eb0728ae2962e2",
+    "anchorSha256" : "cc3ce50d79365ee206210b5a30b0b712638f9ccce100729b3764e20811877110",
+    "previousEntrySha256" : "864202022fc9514a8dca2d8445866b15e0d0add82aee7c90fd5d6c10f3bc5f5a",
+    "commit" : "ea6b2e175334561e560f1fe42de9cc7670747f0e",
+    "parentCommit" : "d25de49f0f4ac397211fe71d1137318a3c8084de",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项（contracts/test-ratchet.json：移除三条用例 pseudoMixinOnAnotherModsClassIsAProbeNotAGap / requireZeroOnAnotherModsMemberIsAProbeEvenWhenTheConfigIsRequired / requiredFalseOnAnotherModsClassIsAProbeNotAGiveUp——它们钉的是本轮被撤掉的「外部命名空间 ? 探测」分支，该分支会绕过既有归因裁定）；CLS-001 与 CLS-006 未放宽"
+  }, {
+    "seq" : 440,
+    "version" : "1.2.467",
+    "manifestSha256" : "bcba0cbafd3080fdd0929d1b946056ad479e1eba772643914b7aa8ff250e93b1",
+    "anchorSha256" : "660c2cebaed96fcaabbd329b1f5bc8b662dac263c899e59c73271fa324e10b3c",
+    "previousEntrySha256" : "d4d7f6cfe065c08365c02f1315db4fb1e51e4ff2fada7bd64f651c01f2f314a3",
+    "commit" : "ef91731ea66c6ca893ee9d8cab1b79d01cfbce6b",
+    "parentCommit" : "0303405d948007b3c38ca834f2877e97b41850b6",
+    "added" : [ "src/test/java/dev/unimute/failure/AttributionTableDebtOfCodeTest.java", "src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java" ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "docs/refusal-codes.json", "src/main/java/dev/unimute/contract/RefusalCodesExport.java", "src/test/java/dev/unimute/contract/RefusalCodesExportTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 2 项、变更 3 项、移除 0 项：src/test/java/dev/unimute/contract/RefusalCodesExportTest.java 的 kind=gap 期望集由 CapabilityGapCodes.Code.values() 改为 CapabilityGapCodes.all()（NOT_A_CAPABILITY_GAP 里 6 枚模组侧码不再算我们的缺口），docs/refusal-codes.json 由生成器重出，新增 failure/AttributionTableDebtOfCodeTest 与 failure/CodeOwnershipAgreementTest 两条用例，依据 CLS-016"
+  }, {
+    "seq" : 441,
+    "version" : "1.2.468",
+    "manifestSha256" : "6392a43c278a3a53e1196221e2aad0c1faaa6c13043093db11170b7b5c66d4c4",
+    "anchorSha256" : "dbe82332e360441f05e1420fc0bc605957a468b1715c3686c3af16273a6742d0",
+    "previousEntrySha256" : "a5dcbb2c7daf862c1e4ebe37c79ba8f1f85810385d14157a26750a8a8dda6495",
+    "commit" : "6bd6cc74dcea36f22886fb852ab191300760bd24",
+    "parentCommit" : "8f4fd5a1daaab4a1b66f30dd37198f21bc9d6c64",
+    "added" : [ ],
+    "changed" : [ ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 0 项、移除 0 项：本次只为在历史改写边界 440 之后追加一条链条目（边界声明与 scripts/**、.github/** 都不在内容哈希面），CLS-024 的祖先链判据未放宽"
+  }, {
+    "seq" : 442,
+    "version" : "1.2.469",
+    "manifestSha256" : "851080d6cf42bc0aaeb078d117b02eede805695e453d3efc97dd23d287ca1fe0",
+    "anchorSha256" : "959935623c03cd115ad17663ef3cecf9d08b3caa6322f1eaf5410b5bcc5c964f",
+    "previousEntrySha256" : "11b8da7c4c226d25d7366faa830a0f29afeb15c8622571b3d70bbae7aa280a5f",
+    "commit" : "a5b44bd86b87c580393417481a35964e4dfce23e",
+    "parentCommit" : "6bd6cc74dcea36f22886fb852ab191300760bd24",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java", "src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java", "src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 3 项、移除 0 项：src/test/java/dev/unimute/failure/PlayerFacingCopyVoiceTest.java 的 kind 期望来源改为 CapabilityGapCodes.all()（与生成器同源），src/test/java/dev/unimute/failure/ReportAttributionFieldTest.java 四条期望由 mod_defect 改为 our_debt（覆盖相关的码凭码恒答我方债），src/test/java/dev/unimute/failure/CodeOwnershipAgreementTest.java 改为双向闸门（Refusals.declaredCodes 必须有归因表条目，配额五条白名单），依据 CLS-016 与用户 2026-12-21 归因口径"
+  }, {
+    "seq" : 443,
+    "version" : "1.2.470",
+    "manifestSha256" : "4a98d3bded541581b14b118021da6bdb7798ac3e1c2a1c05183fa26634f64a6d",
+    "anchorSha256" : "8941ed7f56a81b6ea3e6ff9c7d1fff9c4b382a8228a4aec7a9238ffb6c9d6295",
+    "previousEntrySha256" : "285f81581aafd8c121811c4c4e162016b7b7c947dd5491722256250142201681",
+    "commit" : "c685f8b3d4f1609c49520376cd0309646a018513",
+    "parentCommit" : "833a686ecaf887bbe894344638c1a6ff9170bd34",
+    "added" : [ "src/test/resources/host/intermediary-literal-baseline.tsv" ],
+    "changed" : [ "build.gradle", "src/test/resources/host/intermediary-literal-baseline.tsv" ],
+    "removed" : [ ],
+    "reason" : "新增 1 项、变更 1 项、移除 0 项：新增 src/test/resources/host/intermediary-literal-baseline.tsv（事件锚点表落地后 host 包的中转名字面量基线，供 HostIntermediaryLiteralGateTest 比对），变更 build.gradle（joptsimple 以 compileOnly 进编译面，供 ITransformationService 的 OptionSpec 声明），依据 CLS-016 与码表登记面一致"
   } ]
 }

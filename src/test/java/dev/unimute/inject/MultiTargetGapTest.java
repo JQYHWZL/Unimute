@@ -91,7 +91,7 @@ class MultiTargetGapTest {
     /**
      * 一个 {@code @Mixin(value = targets)} 类、一个 {@code @Inject} 处理器。
      * {@code withDesc} 为真时写 {@code @At(desc = @Desc("ping"))}（缺口来自「我们没实现这一维」），
-     * 否则写量词选择器 {@code call*}（缺口来自「我们只解释精确选择器与裸名」）。
+     * 否则写正则选择器 {@code /cal.*\/}（缺口来自「正则这一维我们没做」；量词已按同名重载承载，不再记缺口）。
      */
     private static byte[] mixin(String className, List<String> targets, boolean withDesc) {
         ClassWriter writer = new ClassWriter(0);
@@ -111,7 +111,7 @@ class MultiTargetGapTest {
         visitor.visitMaxs(0, 1);
         AnnotationVisitor inject = visitor.visitAnnotation(INJECT, true);
         AnnotationVisitor method = inject.visitArray("method");
-        method.visit(null, withDesc ? "call()V" : "call*");
+        method.visit(null, withDesc ? "call()V" : "/cal.*/");
         method.visitEnd();
         AnnotationVisitor at = inject.visitAnnotation("at", AT);
         at.visit("value", "INVOKE");

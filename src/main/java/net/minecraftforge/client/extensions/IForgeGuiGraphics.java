@@ -96,4 +96,6 @@ public interface IForgeGuiGraphics {
                         + " —— 上游是十几个 GuiGraphics blit 调用拼出的九宫格/内切绘制；本宿主没有绘制上下文"
                         + "（见本接口的类注释）");
     }
+
+
 }

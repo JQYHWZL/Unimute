@@ -46,12 +46,18 @@ final class Backup {
      * 建备份。{@code existing} 是本次将**写入或替换且此刻已存在**的相对路径；{@code created} 是本次将新建的相对路径。
      */
     static Done create(Path root, String installId, String installerVersion, List<String> existing, List<String> created) {
-        Path directory = root.resolve(DIRECTORY).resolve(STAMP.format(Instant.now()));
+        Path stamped = root.resolve(DIRECTORY).resolve(STAMP.format(Instant.now()));
         // 时间戳目录名是「这一轮新建的备份」的唯一标识：同名目录已经存在，说明它属于别的某一次安装，
-        // 往里写会覆盖那一份的清单——那不是「我们本轮的东西」，既不能覆盖也不能在失败时顺手删掉。
-        if (Files.exists(directory)) {
-            throw new InstallRefusal(InstallCodes.INSTALL_BACKUP_FAILED,
-                    "已存在同名备份目录（同一秒内的第二次安装？）：" + directory + "；不覆盖既有备份");
+        // 往里写会覆盖那一份的清单——那不是「本轮的东西」，既不能覆盖也不能在失败时顺手删掉。
+        // **让路而不是拒绝**：同一秒内的第二次安装（`--reinstall`、脚本连跑）本来就会撞上同一个时间戳，
+        // 拒绝会让 `--reinstall` 在同一秒内永远失败（D-34 的实测红点就是这条）。
+        Path directory = stamped;
+        for (int suffix = 2; Files.exists(directory); suffix++) {
+            if (suffix > 1000) {
+                throw new InstallRefusal(InstallCodes.INSTALL_BACKUP_FAILED,
+                        "同名备份目录过多（同一秒内装了上千次？）：" + stamped + "；不覆盖既有备份");
+            }
+            directory = stamped.resolveSibling(stamped.getFileName() + "-" + suffix);
         }
         Map<String, String> files = new LinkedHashMap<>();
         try {

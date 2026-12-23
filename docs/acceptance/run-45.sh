@@ -12,6 +12,7 @@ set -uo pipefail
 REPO=${REPO:-$(cd "$(dirname "$0")/../.." && pwd)}
 DIST=""; LIBRARIES=""; HOST=""; MAPPINGS=""; VERSION_JSON=""; CORPUS=""; OUT=""; CLOSURE=""
 MODE=single; GROUP=all; ONLY=""; JARS_ARG=""; NS_FILTER=""; LIMIT=300; HEAP=3g
+VERDICT_ONLY=""; VERDICT_ERR=""; VERDICT_RC=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --dist) DIST=$2; shift 2;;
@@ -29,37 +30,109 @@ while [ $# -gt 0 ]; do
     --ns) NS_FILTER=$2; shift 2;;
     --timeout) LIMIT=$2; shift 2;;
     --heap) HEAP=$2; shift 2;;
+    --verdict-only) VERDICT_ONLY=$2; shift 2;;   # 只对一份已有日志抽判决（不跑 java），用于自证
+    --verdict-stderr) VERDICT_ERR=$2; shift 2;;
+    --verdict-exit) VERDICT_RC=$2; shift 2;;
     *) echo "usage error: $1" >&2; exit 2;;
   esac
 done
+# 自证入口：只对一份已有日志抽判决，**不起任何 java**。函数体从本文件里取（唯一实现，不复制一份）。
+if [ -n "$VERDICT_ONLY" ]; then
+  eval "$(sed -n '/^verdict_of() {/,/^}$/p' "$0")"
+  [ -n "$VERDICT_ERR" ] || VERDICT_ERR=/dev/null
+  printf 'verdict=%s
+' "$(verdict_of "$VERDICT_ONLY" "$VERDICT_ERR" "$VERDICT_RC")"
+  exit 0
+fi
+
 for v in DIST LIBRARIES HOST MAPPINGS VERSION_JSON CORPUS OUT; do
   [ -n "${!v}" ] || { echo "missing required option" >&2; exit 2; }
 done
 mkdir -p "$OUT/logs"
 
-NT() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+# MSYS 路径 → Windows 形态（`C:/…`）。**两种入参都吃**：`/c/...` 与 `C:/...`。
+# 空结果是必须失败的状态：`cygpath` 失败时 `$( )` 给出空串，而空串交给 java 的表现是
+# 「缺少宿主 jar」或「找不到或无法加载主类」——那是**我们自己丢了一个参数**，不是模组的问题，
+# 而这两种症状在日志里与「模组被拒」「没跑起来」长得一模一样。
+NT() {
+  local raw=$1 converted
+  if command -v cygpath >/dev/null 2>&1; then
+    converted=$(cygpath -m "$raw" 2>/dev/null) || converted=""
+    if [ -z "$converted" ]; then
+      case "$raw" in
+        [A-Za-z]:[\\/]*) converted=$raw ;;          # 已经是 Windows 形态：原样用，不去猜
+        *) echo "NT_FAILED path=$raw（cygpath -m 给不出结果）" >&2; return 1 ;;
+      esac
+    fi
+  else
+    converted=$raw
+  fi
+  printf '%s' "$converted"
+}
+
+# 转完必须核一次存在性：换形态丢字节的形态（`/c/…` 被吞成 `\c\…`）在 `-f` 之前是看不出来的。
+NT_FILE() {
+  local raw=$1 converted
+  converted=$(NT "$raw") || return 1
+  [ -f "$converted" ] || { echo "NT_FILE_MISSING raw=$raw converted=$converted" >&2; return 1; }
+  printf '%s' "$converted"
+}
+
+NT_DIR() {
+  local raw=$1 converted
+  converted=$(NT "$raw") || return 1
+  [ -d "$converted" ] || { echo "NT_DIR_MISSING raw=$raw converted=$converted" >&2; return 1; }
+  printf '%s' "$converted"
+}
+
 . "$REPO/scripts/lib/artifact-namespace.sh"
 
 CP_SEP=':'
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) CP_SEP=';' ;; esac
+# classpath 里的每一项都要换成 Windows 形态再写进 argfile：MSYS 形态（`/c/…`）交给 Windows JDK
+# 会直接变成「找不到或无法加载主类」，而那句话看起来像「发行件里没有主类」。
 CP=""
 while IFS= read -r entry; do
   [ -n "$entry" ] || continue
   case "$entry" in /*|[A-Za-z]:*) resolved=$entry ;; *) resolved="$DIST/$entry" ;; esac
-  CP=${CP:+$CP$CP_SEP}$resolved
+  converted=$(NT "$resolved") || exit 4
+  [ -e "$converted" ] || { echo "CP_MISSING entry=$resolved converted=$converted（classpath.txt 里的这一行找不到）" >&2; exit 4; }
+  CP=${CP:+$CP$CP_SEP}$converted
 done < "$DIST/classpath.txt"
-CP="$CP$CP_SEP$(find "$LIBRARIES" -name '*.jar' | sort | paste -sd"$CP_SEP" -)"
+while IFS= read -r lib; do
+  [ -n "$lib" ] || continue
+  converted=$(NT "$lib") || exit 4
+  CP=${CP:+$CP$CP_SEP}$converted
+done < <(find "$LIBRARIES" -name '*.jar' | sort)
 ARG_FILE="$OUT/logs/classpath.args"
 { printf -- '-cp\n'; printf '"%s"\n' "$CP"; } > "$ARG_FILE"
-ARG_FILE_NT=$(NT "$ARG_FILE")
+ARG_FILE_NT=$(NT_FILE "$ARG_FILE") || exit 4
 
-HOST_NT=$(NT "$HOST"); MAP_NT=$(NT "$MAPPINGS"); LIB_NT=$(NT "$LIBRARIES"); VJ_NT=$(NT "$VERSION_JSON")
+HOST_NT=$(NT_FILE "$HOST") || exit 4
+MAP_NT=$(NT_FILE "$MAPPINGS") || exit 4
+VJ_NT=$(NT_FILE "$VERSION_JSON") || exit 4
+LIB_NT=$(NT_DIR "$LIBRARIES") || exit 4
 TSV="$REPO/scripts/corpus-1201.tsv"
+
+# 最终形态落一份盘：跑不起来时先看这里，而不是去猜「是参数丢了还是模组被拒」。
+{
+  echo "# 一次调用的最终形态（本文件由 run-45.sh 生成，值就是递给 java 的那几个）"
+  echo "CP_SEP=$CP_SEP"
+  echo "ARG_FILE=$ARG_FILE"
+  echo "ARG_FILE_NT=$ARG_FILE_NT"
+  echo "HOST_NT=$HOST_NT"
+  echo "MAP_NT=$MAP_NT"
+  echo "LIB_NT=$LIB_NT"
+  echo "VJ_NT=$VJ_NT"
+  echo "classpath.entries=$(printf '%s' "$CP" | tr "$CP_SEP" '\n' | grep -c . || true)"
+  echo "cp.head=$(printf '%s' "$CP" | cut -c1-200)"
+} > "$OUT/logs/invocation.txt"
 
 java "@$ARG_FILE_NT" dev.unimute.host.LoaderMain > "$OUT/logs/selfcheck.stdout" 2> "$OUT/logs/selfcheck.stderr"
 SC=$?
 echo "classpath-selfcheck exit=$SC (expect 2)"
-[ "$SC" = 2 ] || { echo "SELFCHECK_FAILED exit=$SC"; exit 3; }
+# 自检失败时把 stderr 首行贴出来：这一档几乎总是「classpath 那一串不对」，而不是加载器拒绝。
+[ "$SC" = 2 ] || { echo "SELFCHECK_FAILED exit=$SC stderr.tail=$(tail -3 "$OUT/logs/selfcheck.stderr" | tr '\n' ' ')"; exit 3; }
 
 # 组内命名空间：只要集合里有 Forge/NeoForge 面制品就走 mojmap（与 judge-corpus batch 同一条取舍）
 group_ns() { # $1 dir
@@ -71,25 +144,78 @@ group_ns() { # $1 dir
   printf 'intermediary'
 }
 
+# 判决行的判据（与 docs/loader-cli-contract.md §3.1 同一套行首 token）：只认这几种。
+# **没有判决行 = 没跑起来**，不进拒绝、也不进通过——真实教训是验收脚本 classpath 写错时，
+# 13 件全部 exit=1 且零 refusal 行，那个分布与「全部被拒」一模一样。
+# $1 stdout 文件，$2 stderr 文件，$3 退出码 -> pass|refused|crashed|none
+#
+# **崩溃先判，且要看 stderr**：加载器的崩溃行（`ERROR 加载器自身崩溃 …`，带 `[INTERNAL_DEFECT]`、
+# 制品名与首三帧）是打给 stderr 的，只看 stdout 会把 rc=3 的一件读成「没跑起来」——实测在
+# architectury-9.2.14-fabric 上就是这样：rc=3、stderr 有 INTERNAL_DEFECT、runs.tsv 却写 did_not_run。
+# 「没跑起来」（什么都没发生）与「崩了」（有异常首帧）必须分开：前者不进任何统计，后者是一条崩溃。
+# 判决抽取只留**一处实现**：`verdict-of.py`（同时认 A 代 `PASS <jar> …` 与 B 代
+# `verdict artifact=<jar> … state=PASS|LOADED_WITH_GAPS`）。上一版只看 `^PASS ` / `^REFUSED` 两个行首，
+# 而 B 代打的是裸 `PASS` 与 `verdict artifact=… state=…`，于是 6 件明明有判决却落进 did_not_run
+# （2026-12-23 实测：2 件 state=PASS、4 件 state=LOADED_WITH_GAPS）。两份实现迟早分叉，所以这里只转调。
+verdict_of() {
+  local out=$1 err=$2 rc=$3 v script
+  if [ "$rc" = 3 ] \
+      || grep -aqE 'Exception in thread "main"' "$out" "$err" \
+      || grep -aq '加载器自身崩溃' "$err"; then
+    printf 'crashed'; return
+  fi
+  # python 是原生程序：`/c/…` 它打不开（症状是 run 直接没有输出，看起来像「没判决行」）。
+  script="$REPO/docs/acceptance/verdict-of.py"
+  command -v cygpath >/dev/null 2>&1 && script=$(cygpath -m "$script")
+  v=$(python "$script" "$out" 2>/dev/null | sed -n 's/^verdict=\([A-Z_]*\).*/\1/p')
+  case "$v" in
+    PASS) printf 'pass' ;;
+    LOADED_WITH_GAPS) printf 'gaps' ;;
+    REFUSED) printf 'refused' ;;
+    "")
+      if grep -aqE '^REFUSED|^refusal |UNIMUTE_LAUNCH_REFUSED code=|^gap ' "$out"; then printf 'refused'; else printf 'none'; fi ;;
+    *) printf 'refused' ;;
+  esac
+}
+
 run_set() { # $1 label, $2 stage dir, $3 ns
-  local label=$1 stage=$2 ns=$3 rundir started seconds rc
+  local label=$1 stage=$2 ns=$3 rundir started seconds rc verdict
   mapfile -t JARS < <(find "$stage" -maxdepth 1 -name '*.jar' | sort)
   rundir="$OUT/runs/$label"; mkdir -p "$rundir"
   { echo "# label=$label ns=$ns jars=${#JARS[@]}"; printf '# jar %s\n' "${JARS[@]##*/}"; } > "$OUT/logs/$label.what"
   started=$(date +%s)
   local args=()
-  local j
-  for j in "${JARS[@]}"; do args+=("$(NT "$j")"); done
+  local j converted
+  for j in "${JARS[@]}"; do
+    converted=$(NT "$j") || exit 4
+    [ -f "$converted" ] || { echo "JAR_MISSING raw=$j converted=$converted" >&2; exit 4; }
+    args+=("$converted")
+  done
+  # 每次调用的 argv 追加到同一份 invocation.txt：事后只看这一个文件就能分辨
+  # 「参数丢了」（这一行里某项是空）与「模组被拒」（这一行完整、判决行是 REFUSED）。
+  {
+    printf 'argv label=%s :: java -Xmx%s @%s --run --target-namespace %s --mappings %s --libraries %s --version-json %s %s' \
+      "$label" "$HEAP" "$ARG_FILE_NT" "$ns" "$MAP_NT" "$LIB_NT" "$VJ_NT" "$HOST_NT"
+    printf ' %s' "${args[@]}"
+    printf '\n'
+  } >> "$OUT/logs/invocation.txt"
   ( cd "$rundir" || exit 3; timeout "$LIMIT" java -Xmx"$HEAP" "@$ARG_FILE_NT" dev.unimute.host.LoaderMain \
       --run --target-namespace "$ns" --mappings "$MAP_NT" --libraries "$LIB_NT" --version-json "$VJ_NT" \
       "$HOST_NT" "${args[@]}" ) > "$OUT/logs/$label.stdout" 2> "$OUT/logs/$label.stderr"
   rc=$?
   seconds=$(( $(date +%s) - started ))
-  printf '%s\t%s\t%s\t%s\t%s\n' "$label" "$ns" "$rc" "$seconds" "${#JARS[@]}" >> "$OUT/runs.tsv"
-  echo "[run] $label ns=$ns jars=${#JARS[@]} rc=$rc ${seconds}s"
+  verdict=$(verdict_of "$OUT/logs/$label.stdout" "$OUT/logs/$label.stderr" "$rc")
+  if [ "$verdict" = none ]; then
+    # 有 stderr 就说清楚它说了什么；没有就说没有——两种都只说明「没跑起来」。
+    echo "NO_VERDICT_LINE label=$label rc=$rc（stdout 里没有 PASS/REFUSED/refusal 判决行 = 没跑起来，不进拒绝也不进通过）" \
+      "stderr.head=$(head -2 "$OUT/logs/$label.stderr" | tr '\n' ' ')"
+    verdict=did_not_run
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$label" "$ns" "$rc" "$seconds" "${#JARS[@]}" "$verdict" >> "$OUT/runs.tsv"
+  echo "[run] $label ns=$ns jars=${#JARS[@]} rc=$rc ${seconds}s verdict=$verdict"
 }
 
-printf 'label\ttarget-ns\texit\tseconds\tjars\n' > "$OUT/runs.tsv"
+printf 'label\ttarget-ns\texit\tseconds\tjars\tverdict\n' > "$OUT/runs.tsv"
 
 if [ "$MODE" = group ]; then
   STAGE="$OUT/stage-$GROUP"; rm -rf "$STAGE"; mkdir -p "$STAGE"

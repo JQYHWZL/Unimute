@@ -125,6 +125,20 @@ dependencies {
     implementation 'com.electronwill.night-config:core:3.6.4'
     implementation 'com.electronwill.night-config:toml:3.6.4'
 
+    // jopt-simple：与 night-config 同一套办法（主导者 2026-12-23 裁定）——它是 Forge 运行期的**真实第三方依赖**，
+    // `cpw.mods.modlauncher.api.ITransformationService$OptionResult` 的公开签名里就有 `joptsimple.OptionSpec`，
+    // 所以按随发真库进面，**不给它写垫片**（写垫片等于替模组编造参数解析结果）。
+    //
+    // 版本依据：`D:/Minecraft/meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json` 的 libraries 段同时列了
+    // `net.sf.jopt-simple:jopt-simple:5.0.4` 与 `6.0-alpha-3`；被 `cpw.mods:modlauncher:10.0.9` 实际使用的是
+    // **6.0-alpha-3**（jar sha256 d440ceb839d6adb5cfa81aa321813d60255e68a3e9ca564c91126599310abde5，79,368 B）。
+    // 取错版本的症状是运行期 `AbstractMethodError`，比缺件难查。
+    //
+    // `compileOnly` 与 `implementation` 同坐标是刻意的：`implementation` 负责随发与运行期，
+    // `compileOnly` 保证即使将来把打包面收窄，声明 `OptionSpec` 的那两行成员仍编得过。
+    implementation 'net.sf.jopt-simple:jopt-simple:6.0-alpha-3'
+    compileOnly 'net.sf.jopt-simple:jopt-simple:6.0-alpha-3'
+
     // brigadier：`net.minecraftforge.client.event.RegisterClientCommandsEvent` 的签名里有
     // `com.mojang.brigadier.CommandDispatcher`，而 `libs/minecraft-1.20.1-intermediary.jar` 里没有它。
     // 版本**照 1.20.1 的 version json 原文取**（`com.mojang:brigadier:1.1.8`，
@@ -741,7 +755,13 @@ tasks.register('widenCompileView', JavaExec) {
     dependsOn 'atgenClasses', 'verifyMapSnapshots'
     // `AccessTransformers.readBundled` 从 **classpath 资源** 读 `dev/unimute/host/at/index.txt` 与各份 cfg，
     // 而 `atgen` 只有编译产物、没有资源目录——不挂这一行就是「规则数 0 → 产物与源 jar 逐字节相同」。
-    classpath = sourceSets.atgen.runtimeClasspath + files('src/main/resources')
+    // 补丁 donor 产物也要在 classpath 上：编译视图现在按**全量**装静态成员补丁（与运行期同一张表、同一个
+    // ForgePatchMembers），而 donor 的 provenance 与条目是 `META-INF/unimute-patch-donors.*` 资源。
+    // 不挂它，`ForgePatchMembers.donorsBundled()` 为假，编译视图会带码拒（COMPILE_VIEW_PATCH_DONORS_ABSENT）——
+    // 那是故意的：静默少一档成员正是这次要消灭的形态。
+    def patchDonorJars = fileTree('libs/patch-donors') { include '*.jar' }
+    classpath = sourceSets.atgen.runtimeClasspath + files('src/main/resources') + patchDonorJars
+    inputs.files(patchDonorJars)
     mainClass = 'dev.unimute.host.CompileView'
     // 编译期 AW 清单：与 AT 并列的第二路输入。它不是 atgen 的 classpath 资源，必须以文件形式声明成 input
     // 并显式传参——否则缓存不认它（产物陈旧），而「没传」时编译视图会静默变窄。
@@ -768,9 +788,14 @@ tasks.register('widenCompileView', JavaExec) {
         // 在产物上长得一样，所以路径与存在性一起打。
         println "compile-view aw=${awListFile.absolutePath} exists=${awListFile.exists()}"
     }
+    // 接口注入的判据问「本进程 classpath + 本树源码」两路：atgen 的 classpath 上没有主输出（也就没有
+    // net/minecraftforge/** 那批垫片），源码这一路必须显式给，否则表里 49 个接口会在编译期被静默跳过，
+    // 而运行期照样注入——同一个类在两种视图里落出不同的 interfaces 集合。
+    def shimSourceDir = file('src/main/java')
+    inputs.dir(shimSourceDir)
     args = ['--source', file('libs/minecraft-1.20.1-intermediary.jar').absolutePath,
             '--out', atViewJarFile.get().asFile.absolutePath] + mappingsArg +
-            ['--aw', awListFile.absolutePath]
+            ['--aw', awListFile.absolutePath, '--shim-source', shimSourceDir.absolutePath]
 }
 
 tasks.register('verifyCompileView', JavaExec) {

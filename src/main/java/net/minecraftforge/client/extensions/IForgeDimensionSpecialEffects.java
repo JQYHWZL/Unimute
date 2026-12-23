@@ -48,4 +48,6 @@ public interface IForgeDimensionSpecialEffects {
     /** 调整光贴图配色（每个 16×16 的 sky/block 亮度组合各调一次）；{@code colors} 是就地改的 {@code [r, g, b]}。 */
     default void adjustLightmapColors(class_638 level, float partialTicks, float skyDarken,
             float blockLightRedFlicker, float skyLight, int pixelX, int pixelY, Vector3f colors) {}
+
+
 }

@@ -1,6 +1,8 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.GameAnchors;
 import dev.unimute.host.HostJournal;
+import dev.unimute.versions.Versions;
 
 import dev.unimute.host.ClientBrand;
 import dev.unimute.host.HostLoaderHandle;
@@ -24,9 +26,11 @@ public final class WindowBrand {
     public static final String ENFORCE_FAILED =
             dev.unimute.failure.CapabilityGapCodes.Code.UI_BRAND_TITLE_FAILED.code();
 
-    private static final String CLIENT_CLASS = "net.minecraft.class_310";
+    private static final GameAnchors.Key CLIENT_CLASS_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/Minecraft");
+    private static final String CLIENT_CLASS = GameAnchors.require(Versions.minecraft(), CLIENT_CLASS_ANCHOR).dottedOwner();
 
-    private static final String WINDOW_CLASS = "net.minecraft.class_1041";
+    private static final GameAnchors.Key WINDOW_CLASS_ANCHOR = GameAnchors.Key.ofClass("com/mojang/blaze3d/platform/Window");
+    private static final String WINDOW_CLASS = GameAnchors.require(Versions.minecraft(), WINDOW_CLASS_ANCHOR).dottedOwner();
 
     private static final String CLIENT_INSTANCE = "method_1551";
 

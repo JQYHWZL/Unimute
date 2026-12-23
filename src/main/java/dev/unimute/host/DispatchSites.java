@@ -165,15 +165,17 @@ public final class DispatchSites {
                 "\"net.minecraftforge.client.event.RegisterClientReloadListenersEvent\"",
                 "EventDispatch.postModBus(modId, constructor.newInstance(resourceManager))",
                 "postClientReloadListeners"));
-        // 游戏内事件：每一条都挂在一个 javap 核过的原版成员上，钩子文件见各行的 `builtin/`. 
-        // 输入：`KeyboardHandler#keyPress`（class_309#method_1466）的 HEAD，不取消（上游不可取消）。
+        // 游戏内事件：每一条都挂在一个 javap 核过的原版成员上，钩子文件见各行的 `builtin/`。
+        // 落点用人类可读的键指认（`GameAnchors.KEY_PRESS` = `KeyboardHandler#keyPress`），中途名由
+        // `GameAnchors` 按目标版本解析——这一行的注释里不再写 class_/method_，否则换版本时会静默过期。
+        // 输入：按键事件的 HEAD，不取消（上游不可取消）。
         rows.add(new Site(
                 "net/minecraftforge/client/event/InputEvent$Key",
                 "src/main/java/dev/unimute/host/builtin/InputKeyDispatch.java",
                 "new InputEvent.Key(",
                 "dev.unimute.host.EventDispatch.post(new InputEvent.Key(",
                 "key"));
-        // 实体进世界：`PersistentEntitySectionManager#addEntity`（class_5579#method_31820）的 HEAD，
+        // 实体进世界：落点键 `GameAnchors.ENTITY_JOIN_LEVEL`（`PersistentEntitySectionManager#addEntity`）的 HEAD，
         // 取消即这次实体不进世界（上游同一位置同一后果）。
         rows.add(new Site(
                 "net/minecraftforge/event/entity/EntityJoinLevelEvent",
@@ -181,15 +183,16 @@ public final class DispatchSites {
                 "new EntityJoinLevelEvent(",
                 "dev.unimute.host.EventDispatch.post(event)",
                 "shouldSkipAdd"));
-        // 物品提示行：`ItemStack#getTooltipLines`（class_1799#method_7950）的 RETURN，
-        // 把事件里的表交回原版（取消语义不存在：上游不可取消）。
+        // 物品提示行：落点键 `GameAnchors.ITEM_TOOLTIP`（`ItemStack#getTooltipLines`）的 RETURN，
+        // 把事件里的表交回原版（取消语义不存在：上游不可取消）。1.21.1 起这条方法的签名多了一个参数，
+        // 所以那个版本上这个键解析不出来——这是版本事实，不是模组的缺陷。
         rows.add(new Site(
                 "net/minecraftforge/event/entity/player/ItemTooltipEvent",
                 "src/main/java/dev/unimute/host/builtin/ItemTooltipDispatch.java",
                 "new ItemTooltipEvent(",
                 "dev.unimute.host.EventDispatch.post(event)",
                 "lines"));
-        // 生物受击：`LivingEntity#hurt`（class_1309#method_5643）的 HEAD，投递点仍在垫片的 ForgeHooks 里
+        // 生物受击：落点键 `GameAnchors.LIVING_ATTACK`（`LivingEntity#hurt`）的 HEAD，投递点仍在垫片的 ForgeHooks 里
         // （`onPlayerAttack` 是无条件发事件的那一支，理由见 `LivingAttackHook`），所以证据行指向它。
         rows.add(new Site(
                 "net/minecraftforge/event/entity/living/LivingAttackEvent",
@@ -214,6 +217,22 @@ public final class DispatchSites {
                     "EventDispatch.postModBus(modId, event)",
                     "postLifecycleStage"));
         }
+        // 关卡装载/卸载：一对纯通知事件，落点照上游 Forge——Load 在 `ClientLevel` 构造器 RETURN，
+        // Unload 在 `Minecraft#setLevel` 一进来为旧关卡发。两条都由 `builtin/LevelEventDispatch` 投递。
+        // 语料订阅榜里这一对合计 13 行、4 件，此前整族记成 EVENT_UNMAPPED（模组没写错，是我们没接）。
+        String levelEvents = "src/main/java/dev/unimute/host/builtin/LevelEventDispatch.java";
+        rows.add(new Site(
+                "net/minecraftforge/event/level/LevelEvent$Load",
+                levelEvents,
+                "new LevelEvent.Load(",
+                "EventDispatch.post(new LevelEvent.Load(",
+                "loaded"));
+        rows.add(new Site(
+                "net/minecraftforge/event/level/LevelEvent$Unload",
+                levelEvents,
+                "new LevelEvent.Unload(",
+                "EventDispatch.post(new LevelEvent.Unload(",
+                "unloaded"));
         return Collections.unmodifiableList(rows);
     }
 

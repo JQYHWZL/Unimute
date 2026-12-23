@@ -141,7 +141,10 @@ final class ExtrasTransform {
         for (int position = landings.size() - 1; position >= 0; position--) {
             AbstractInsnNode landing = method.instructions.get(landings.get(position));
             Type valueType = valueTypeOf(landing);
-            if (valueType == null || valueType == Type.VOID_TYPE) {
+            if (valueType == null) {
+                return unsupportedLanding(plan, landing);
+            }
+            if (valueType == Type.VOID_TYPE) {
                 return new Refused(LedgerCodes.HANDLER_SHAPE_UNSUPPORTED,
                         "@ModifyExpressionValue 的落点指令 " + describe(landing) + " 不产出值，没有可改的表达式值");
             }
@@ -195,6 +198,21 @@ final class ExtrasTransform {
         pushCapturedTargetArgs(insns, method, captured);
         emitHandlerCall(insns, handler);
         return insns;
+    }
+
+    /**
+     * 落点形态我们还没承载：这是<b>加载器</b>的缺口，不是模组写错。
+     *
+     * <p>为什么单独一个出口：{@code @At("NEW")}（语料 8 条）与 {@code invokedynamic} 的落点都是合法声明，
+     * 而「有效实参 + 产出值」这个模型还没覆盖它们。以前这一档落
+     * {@code HANDLER_SHAPE_UNSUPPORTED}（「处理器形状不对」）——那是把我们的缺口写成作者写错了，
+     * 玩家会去找模组作者，而作者手里的声明是对的。
+     */
+    private static Refused unsupportedLanding(ExtrasPlan plan, AbstractInsnNode landing) {
+        return new Refused(LedgerCodes.KIND_UNSUPPORTED,
+                plan.kind().annotationName() + " 的落点 " + describe(landing)
+                        + " 加载器还没承载这一形态（加载器的缺口，声明本身合法）："
+                        + "同一方法里其余注入照常落地，这一条不写字节");
     }
 
     /**
@@ -351,7 +369,7 @@ final class ExtrasTransform {
                 body.add(new InsnNode(Opcodes.SWAP));
             }
         }
-        body.add(new InsnNode(Opcodes.POP));
+        popTrailingArray(body, targetArgs.length);
         body.add(new MethodInsnNode(instance ? Opcodes.INVOKESPECIAL : Opcodes.INVOKESTATIC, classNode.name,
                 wrappedName, original.desc, false));
         if (returnType == Type.VOID_TYPE) {
@@ -537,7 +555,7 @@ final class ExtrasTransform {
             Type[] effectiveArgs = effectiveArgs(landing);
             if (effectiveArgs == null || effectiveArgs.length == 0) {
                 return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        "@ModifyReceiver 的落点指令 " + describe(landing) + " 加载器还没承载");
+                        "@ModifyReceiver 的落点指令 " + describe(landing) + " 加载器还没承载（加载器的缺口）");
             }
             Refused shape = checkReceiverShape(plan, handler, effectiveArgs, method);
             if (shape != null) {
@@ -612,7 +630,8 @@ final class ExtrasTransform {
             Type returnType = valueTypeOf(landing);
             if (effectiveArgs == null || returnType == null) {
                 return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        plan.kind().annotationName() + " 的落点指令 " + describe(landing) + " 加载器还没承载");
+                        plan.kind().annotationName() + " 的落点指令 " + describe(landing)
+                                + " 加载器还没承载（加载器的缺口，同一方法里其余注入照常落地）");
             }
             Refused shape = checkConditionShape(plan, handler, effectiveArgs, method);
             if (shape != null) {
@@ -690,8 +709,7 @@ final class ExtrasTransform {
             Type[] effectiveArgs = effectiveArgs(landing);
             Type returnType = valueTypeOf(landing);
             if (effectiveArgs == null || returnType == null) {
-                return new Refused(LedgerCodes.KIND_UNSUPPORTED,
-                        "@WrapOperation 的落点指令 " + describe(landing) + " 加载器还没承载");
+                return unsupportedLanding(plan, landing);
             }
             Refused shape = checkOperationShape(plan, handler, effectiveArgs, returnType, method);
             if (shape != null) {
@@ -787,7 +805,7 @@ final class ExtrasTransform {
                 body.add(new InsnNode(Opcodes.SWAP));
             }
         }
-        body.add(new InsnNode(Opcodes.POP));
+        popTrailingArray(body, effectiveArgs.length);
         body.add(landing.clone(Map.of()));
         if (returnType == Type.VOID_TYPE) {
             body.add(new InsnNode(Opcodes.ACONST_NULL));
@@ -799,6 +817,22 @@ final class ExtrasTransform {
         body.add(new InsnNode(Opcodes.ARETURN));
         classNode.methods.add(bridge);
         return name;
+    }
+
+    /**
+     * 桥方法末尾那个「删掉残留实参数组引用」的 {@code POP}，只在真的有实参时才有东西可删。
+     *
+     * <p>循环每拆一格实参都会在栈顶留下一个 {@code Object[]} 引用（供下一格 {@code AALOAD} 用），
+     * 末尾靠这一条 {@code POP} 收尾。<b>零实参时栈上没有那个引用</b>——常量落点
+     * （{@code @WrapOperation(constant = @Constant(…))}）与无参静态方法都会走到这里，
+     * 以前无条件 {@code POP} 会在第一条指令就把栈弹空：校验器报
+     * 「Cannot pop operand off an empty stack at instruction 4」，整个类被撤回成
+     * {@code INJECT_OUTPUT_BYTECODE_INVALID}——看起来像我们把字节改坏了，其实是桥少了这一格判断。
+     */
+    private static void popTrailingArray(InsnList body, int argumentCount) {
+        if (argumentCount > 0) {
+            body.add(new InsnNode(Opcodes.POP));
+        }
     }
 
     private static boolean hasMethod(ClassNode classNode, String name) {
@@ -928,6 +962,13 @@ final class ExtrasTransform {
                 handler.descriptor(), false));
     }
 
+    /**
+     * 落点指令在栈顶产出的值类型；不产出值时为 {@code VOID_TYPE}，判不出时为 {@code null}。
+     *
+     * <p>常量指令也要回答类型：{@code @ModifyExpressionValue(at = @At("CONSTANT", args = …))} 改的是
+     * 「压上来那个常量」，它的类型由常量本身的种类决定（{@code ICONST_5} 是 int、{@code LDC "x"} 是 String）。
+     * 以前这里只认调用与字段，常量落点会掉进「不产出值」的拒绝里——那是把我们的缺口写成模组写错了。
+     */
     private static Type valueTypeOf(AbstractInsnNode instruction) {
         if (instruction instanceof MethodInsnNode call) {
             return Type.getReturnType(call.desc);
@@ -938,7 +979,7 @@ final class ExtrasTransform {
                 default -> Type.VOID_TYPE;
             };
         }
-        return null;
+        return ExtrasConstantPoint.constantOf(instruction).map(ExtrasConstantPoint::typeOf).orElse(null);
     }
 
     private static Type[] effectiveArgs(AbstractInsnNode instruction) {
@@ -963,9 +1004,17 @@ final class ExtrasTransform {
                 default -> null;
             };
         }
+        if (ExtrasConstantPoint.constantOf(instruction).isPresent()) {
+            // 常量指令没有实参：被包的是「压这个值」本身，Operation.call() 不带参数。
+            return new Type[0];
+        }
         return null;
     }
 
+    /**
+     * 落点指令在人话里的样子：拒绝理由里必须能看出「是哪一条指令」，否则玩家与作者都无从判断
+     * 这是模组写错了还是我们没做到。
+     */
     private static String describe(AbstractInsnNode instruction) {
         if (instruction instanceof MethodInsnNode call) {
             return call.owner + "." + call.name + call.desc;
@@ -973,7 +1022,15 @@ final class ExtrasTransform {
         if (instruction instanceof FieldInsnNode field) {
             return field.owner + "." + field.name + ":" + field.desc;
         }
-        return "opcode " + instruction.getOpcode();
+        if (instruction instanceof TypeInsnNode type && type.getOpcode() == Opcodes.NEW) {
+            return "NEW " + type.desc;
+        }
+        if (instruction instanceof InvokeDynamicInsnNode dynamic) {
+            return "invokedynamic " + dynamic.name + dynamic.desc;
+        }
+        return ExtrasConstantPoint.constantOf(instruction)
+                .map(ExtrasConstantPoint::describe)
+                .orElse("opcode " + instruction.getOpcode());
     }
 
     private static String describeTypes(Type[] types) {
@@ -991,7 +1048,18 @@ final class ExtrasTransform {
         return type.getSort() >= Type.BOOLEAN && type.getSort() <= Type.DOUBLE;
     }
 
+    /**
+     * {@code Operation} 的桥方法返回 {@code Object}：void 目标返回 {@code Void}（{@code null}），不是 {@code V}。
+     *
+     * <p>这一档以前写成 {@code V}：{@code @WrapOperation} 包一个 void 调用（{@code PUTFIELD}、
+     * {@code setBlockState} 这类）时，桥方法的描述符是 {@code (Object[])V}，方法体最后一条却是
+     * {@code ARETURN}——校验器当场拒掉，记录表被撤成「我们把字节改坏了」。上游 {@code Operation<Void>}
+     * 的表现是「调完返回 null」，所以这里返回 {@code java/lang/Void}。
+     */
     private static Type boxed(Type type) {
+        if (type == Type.VOID_TYPE) {
+            return Type.getObjectType("java/lang/Void");
+        }
         return isPrimitive(type) ? Type.getObjectType(boxInternal(type)) : type;
     }
 

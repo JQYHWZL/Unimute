@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -323,6 +324,90 @@ public final class ClassPatchAppender {
      * <p>字段没有指令可比，这三项就是它的全部内容。判「已经落过」只能靠它们——只看访问标志会让
      * 「标志相同、常量值不同」被判成已落，而那正是静态常量补丁最要紧的那一半。
      */
+    /**
+     * 目标字节是不是已经带着这些成员（形状与来源类一致）——「追加器无事可做」是否等于「已经落了」的正面证据。
+     *
+     * <p>这一条存在的理由：上游 AT（恒开的 {@code forge-47.4.28.cfg}）与我们自己的补丁表可以对同一条成员
+     * 主张同一件事（例如 {@code ExperienceOrb.f_20770_} 的 private→public 两处都写了）。AT 先跑，
+     * 补丁到时字节已经是对的——这不算失败，但也不许只凭「追加器跳过了」就放过：必须能在字节里逐条指出
+     * 名字与形状，指不出来就仍是缺失。
+     */
+    public static boolean alreadyCarries(byte[] targetBytes, byte[] donorBytes,
+            String donorName, String targetName, List<Member> members) {
+        ClassNode target = read(targetBytes);
+        ClassNode donor = read(donorBytes);
+        Map<String, MethodNode> donorMethods = indexMethods(donor);
+        Map<String, FieldNode> donorFields = indexFields(donor);
+        Map<String, MethodNode> targetMethods = indexMethods(target);
+        Map<String, FieldNode> targetFields = indexFields(target);
+        return members.stream().allMatch(member -> carries(targetMethods, targetFields,
+                donorMethods, donorFields, donorName, targetName, member));
+    }
+
+    /**
+     * 一条成员在目标字节里是不是已经与来源类同形。
+     *
+     * <p>「缺任何一头」用 {@code Optional} 表达成 {@code false}，而不是一个「查不到就提前退出」的分支：
+     * 这一层的语义就是「拿不出正面证据就不算已落」，答案本来只有一个布尔，没有第二种结局。
+     */
+    private static boolean carries(Map<String, MethodNode> targetMethods, Map<String, FieldNode> targetFields,
+            Map<String, MethodNode> donorMethods, Map<String, FieldNode> donorFields,
+            String donorName, String targetName, Member member) {
+        String key = member.name() + member.descriptor();
+        if (member.isMethod()) {
+            return Optional.ofNullable(targetMethods.get(key))
+                    .flatMap(existing -> Optional.ofNullable(donorMethods.get(key))
+                            .map(from -> sameLinkingShape(existing, from, member, donorName, targetName)))
+                    .orElse(false);
+        }
+        return Optional.ofNullable(targetFields.get(key))
+                .flatMap(existing -> Optional.ofNullable(donorFields.get(key))
+                        .map(from -> sameDeclaration(existing, from)))
+                .orElse(false);
+    }
+
+    /**
+     * 两个方法在「链接结果」上是否同形：{@code static}／可见性／{@code final} 逐位相同，
+     * {@code REPLACE} 那档还要求指令逐条相同。
+     *
+     * <p>只比名字与描述符时，「一边 static、一边实例方法」或 public 对 private 的差别在判据里不存在；
+     * 那种差别落到运行期是 {@link IncompatibleClassChangeError} / {@link IllegalAccessError}，
+     * 而调用点看不出是我们少补了一个成员。
+     */
+    private static boolean sameLinkingShape(MethodNode existing, MethodNode from, Member member,
+            String donorName, String targetName) {
+        return (existing.access & LINKING_ACCESS) == (from.access & LINKING_ACCESS)
+                && (member.mode() != Mode.REPLACE || sameInstructions(existing, from, donorName, targetName));
+    }
+
+    /** 按「名字 + 描述符」索引方法表；索引本身是判据的输入，不在这里判缺席。 */
+    private static Map<String, MethodNode> indexMethods(ClassNode node) {
+        Map<String, MethodNode> index = new LinkedHashMap<>();
+        for (MethodNode method : node.methods) {
+            index.put(method.name + method.desc, method);
+        }
+        return index;
+    }
+
+    /** 按「名字 + 描述符」索引字段表。 */
+    private static Map<String, FieldNode> indexFields(ClassNode node) {
+        Map<String, FieldNode> index = new LinkedHashMap<>();
+        for (FieldNode field : node.fields) {
+            index.put(field.name + field.desc, field);
+        }
+        return index;
+    }
+
+    /**
+     * 决定链接结果的访问位：{@code static}、可见性、{@code final}。
+     *
+     * <p>只比「名字 + 描述符」时，一边 {@code static} 一边实例方法、或 public 与 private 的差别
+     * 在判据里根本不存在——那种差别落到运行期是 {@link IncompatibleClassChangeError} /
+     * {@link IllegalAccessError}，而调用点看不出是我们少补了一个成员。
+     */
+    private static final int LINKING_ACCESS = Opcodes.ACC_STATIC | Opcodes.ACC_PUBLIC | Opcodes.ACC_PRIVATE
+            | Opcodes.ACC_PROTECTED | Opcodes.ACC_FINAL;
+
     private static boolean sameDeclaration(FieldNode existing, FieldNode donor) {
         // 两个参数都不做 null 判断，因为调用点已经把缺席判成了别的东西：donor 没有这条字段时在装配前就带码拒，
         // 目标类没有这条字段时在替换分支里直接抛。在这里再返回一个 false，等于把「缺席」折成「声明不同」，

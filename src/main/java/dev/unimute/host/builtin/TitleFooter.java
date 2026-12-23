@@ -1,6 +1,8 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.host.GameAnchors;
 import dev.unimute.host.HostJournal;
+import dev.unimute.versions.Versions;
 
 import dev.unimute.failure.HostCodes;
 import dev.unimute.host.ClientBrand;
@@ -36,9 +38,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class TitleFooter {
 
-    private static final String CLIENT = "net.minecraft.class_310";
-    private static final String GRAPHICS = "net.minecraft.class_332";
-    private static final String FONT = "net.minecraft.class_327";
+    private static final GameAnchors.Key CLIENT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/Minecraft");
+    private static final String CLIENT = GameAnchors.require(Versions.minecraft(), CLIENT_ANCHOR).dottedOwner();
+    private static final GameAnchors.Key GRAPHICS_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/GuiGraphics");
+    private static final String GRAPHICS = GameAnchors.require(Versions.minecraft(), GRAPHICS_ANCHOR).dottedOwner();
+    private static final GameAnchors.Key FONT_ANCHOR = GameAnchors.Key.ofClass("net/minecraft/client/gui/Font");
+    private static final String FONT = GameAnchors.require(Versions.minecraft(), FONT_ANCHOR).dottedOwner();
 
     /** 原版版本串的左端点（{@code class_442#method_25394} 里 {@code iconst_2}）。 */
     private static final int LEFT_INSET = 2;

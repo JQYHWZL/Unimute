@@ -68,6 +68,26 @@ public final class RealCorpus {
         return requireDirectory(Path.of(corpora), ENV_1_20_1);
     }
 
+    /**
+     * 1.20.1 语料目录：设了<b>且</b>真的在就返回，否则空。
+     *
+     * <p>只给「允许带痕迹跳过」的用例族用（它们各自打一行 {@code corpus-absent} 并记 skipped）。
+     * 新写的用例一律用 {@link #require1201()}：缺输入不是「判据不适用」。
+     */
+    public static java.util.Optional<Path> find1201() {
+        String corpora = System.getenv(ENV_1_20_1);
+        if (corpora == null || corpora.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        Path path = Path.of(corpora).toAbsolutePath().normalize();
+        return Files.isDirectory(path) ? java.util.Optional.of(path) : java.util.Optional.empty();
+    }
+
+    /** 语料目录下的那份台账（{@code ledger.tsv}）：语料在场才回答，台账在不在由调用方判。 */
+    public static java.util.Optional<Path> ledger1201() {
+        return find1201().map(directory -> directory.resolve("ledger.tsv"));
+    }
+
     /** 1.21.1 语料是否在场：变量设了<b>且</b>目录真的在。 */
     public static boolean has1211() {
         String corpora = System.getenv(ENV_1_21_1);

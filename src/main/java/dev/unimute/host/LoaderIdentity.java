@@ -15,8 +15,9 @@ import java.util.Map;
  *
  * <p><b>为什么不许在这里写常量</b>：唯一主导原则里「加载器身份查询由我们作答」——版本也是身份的一部分，
  * 而且它有后果（答低了正常模组被误杀，答高了没实现的 API 被放行、然后在运行期崩）。
- * 这个数字只能有一处：契约表。{@code convert/TargetVersion.TARGET_MINECRAFT} 与
- * {@code LoaderMain.GAME_VERSION} 这类字面量都是第二份来源，会与契约漂移。
+ * 这个数字只能有一处：契约表。{@code convert/TargetVersion.TARGET_MINECRAFT} 这类字面量是第二份来源，
+ * 会与契约漂移；{@code LoaderMain.gameVersion()} / {@code BootMain.defaultVersion()} 都只是本类这套
+ * 读取的入口，自身不带数字。
  *
  * <p><b>读不到就抛，不猜</b>：找不到契约文件、JSON 解析不了、表里没有这个身份，一律抛
  * {@link IllegalStateException} 并点名找过哪些位置。返回一个「大概是 1.20.1」的默认值等于编造版本号——

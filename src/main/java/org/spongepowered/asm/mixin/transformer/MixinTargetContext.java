@@ -17,8 +17,9 @@ import org.spongepowered.asm.mixin.refmap.IMixinContext;
  * {@code getTargetMethod}:仅这四个是语料引用过的。<b>未声明</b>：{@code getClassNode}、{@code remap}、
  * {@code findMethod}、{@code getMethods} 等——要我们的重映射与目标解析语义，属注入层。
  *
- * <p><b>语义未实现</b>：全部成员抛 {@link UnsupportedOperationException}。这套上下文的上游实现与
- * mixin 的变换管线绑死，我们用 IR 那一套；在这里造第二份会静默分叉。
+ * <p><b>语义未实现</b>：除 {@code getExtensions}（转问本运行时的扩展登记表）与 {@code getOption}
+ * （转问 {@code MixinEnvironment} 的开关缓存）之外，其余成员抛 {@link UnsupportedOperationException}。
+ * 这套上下文的上游实现与 mixin 的变换管线绑死，我们用 IR 那一套；在这里造第二份会静默分叉。
  */
 public class MixinTargetContext extends ClassContext implements IMixinContext {
 
@@ -71,6 +72,17 @@ public class MixinTargetContext extends ClassContext implements IMixinContext {
     @Override
     public int getPriority() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 MixinTargetContext#getPriority：见类注释");
+    }
+
+    /**
+     * 上游 {@code MixinTargetContext#getOption(Option)}：转问当前环境的开关缓存。
+     *
+     * <p>为什么不在本类另读系统属性：开关在环境建立那一刻就定下来了（见 {@code MixinEnvironment#options}），
+     * 两处各读一次会出现「注入器看到开着、宿主看到关着」，而这正是模组最难查的一类不一致。
+     */
+    @Override
+    public boolean getOption(org.spongepowered.asm.mixin.MixinEnvironment.Option option) {
+        return org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().getOption(option);
     }
 
     @Override

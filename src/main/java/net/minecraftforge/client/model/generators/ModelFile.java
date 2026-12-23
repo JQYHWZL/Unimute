@@ -58,4 +58,15 @@ public abstract class ModelFile {
             super(location);
         }
     }
+    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游成员 {@code exists()Z}（访问 0x0404 = {@code protected abstract}）；未实现，调用即抛。 */
+    protected boolean exists() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.generators.ModelFile member=exists capability=stub");
+    }
+
+    /** 上游成员 {@code getUncheckedLocation()Lnet/minecraft/resources/ResourceLocation;}；未实现，调用即抛。 */
+    public net.minecraft.class_2960 getUncheckedLocation() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.generators.ModelFile member=getUncheckedLocation capability=stub");
+    }
 }

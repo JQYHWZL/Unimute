@@ -36,8 +36,15 @@ public @interface Inject {
      */
     String[] method() default {};
 
-    /** 注入点。缺省时上游语义是 {@code @At("HEAD")}，所以这里必须给默认值而不是让调用方去猜。 */
-    At at() default @At("HEAD");
+    /**
+     * 注入点。**类型必须是数组**：上游 mixin 0.8.5 的原文是 {@code at ()[Lorg/spongepowered/asm/mixin/injection/At;}
+     * （{@code javap -p -s}）。写成单体 {@code At} 时，模组侧任何反射读 {@code @Inject}（{@code getAnnotations()}、
+     * {@code toString()}）都会撞 {@code AnnotationTypeMismatchException}；而 {@code @At} 写成单数在数组类型下
+     * 依然合法（单元素数组），所以不需要保留两套。
+     *
+     * <p>缺省值仍是上游的 {@code @At("HEAD")}（数组的单元素缺省写法）。
+     */
+    At[] at() default @At("HEAD");
 
     /** 处理器能否调用 {@code ci.cancel()} 提前返回。 */
     boolean cancellable() default false;

@@ -32,9 +32,9 @@ import java.util.TreeMap;
  * <p>顶层平台级键的判定依据见 {@code ForgeConverter} 的白名单说明：它们的取值只影响展示或平台自身的
  * 版本校验，UMIR v1 没有对应字段，本宿主也不按它们准入。
  */
-final class ModsTomlScan {
+public final class ModsTomlScan {
 
-    static final String PATH = "META-INF/mods.toml";
+    public static final String PATH = dev.unimute.convert.DescriptorPaths.MODS_TOML;
 
     private static final String DEPENDENCIES_PREFIX = "dependencies.";
     private static final String DEFAULT_LOADER = "javafml";

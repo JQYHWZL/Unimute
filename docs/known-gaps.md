@@ -1246,3 +1246,86 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 2. **改归属要写明理由**：一行从 L5 挪到 L2，必须写「为什么不是原来那条线的未实现项」，否则下次还会被挪回来。
 3. **清单不许装能力红以外的赌**：「这个功能没做」可以进清单；「等某层改了我这条断言就绿」不进清单，那是已知红清单（本文上半部分）。
 4. **每轮收尾核对一次总数**：清单条目数 + 已知红清单条目数 必须等于「审计给出的总数 − 已补数」，对不上说明有缺口在传话里丢了。
+
+---
+
+## 垫片：Mixin 注入对象模型 20 条不予实现 + 6 条只差接线（2026-12-22 主导者裁定）
+
+主导者裁定：本轮**维持「声明面 + 带码抛 + 登记为不支持」**，不实现 Mixin 的注入对象模型。理由与「唯一主导原则」一致：我们的注入在 `dev.unimute.inject/**` 的 IR 层做，复刻 `Injector`/`InjectionInfo` 那条状态机会算出**第二份写入点**，两份必然分叉。下面是裁定要求的三件事（逐条坐标 / 语料引用 / 若要做第一步是什么）。
+
+### 一、清单：20 条不予实现 + 6 条只差接线（逐条坐标）
+
+`Injector`（3）+ `InjectionInfo`（17）= **20 条裁定不做**；`UnimuteMixinTransformer` 那 6 条**不属于「不做」**——类本身已实现，缺的是 `setClassTransform` 的装配（见第三节第 1 步）。另有 `IForgeBlock#canSustainPlant` 1 条，见第四节。
+
+
+**`org.spongepowered.asm.mixin.injection.code.Injector`**（注入器基类，3 条）
+
+| 成员 | 坐标 | 签名（上游原文） |
+| --- | --- | --- |
+| `Injector` | `src/main/java/org/spongepowered/asm/mixin/injection/code/Injector.java:39` | `public Injector(InjectionInfo info, String methodName)` |
+| `inject` | `src/main/java/org/spongepowered/asm/mixin/injection/code/Injector.java:50` | `public void inject(Target target, List<AbstractInsnNode> nodes)` |
+| `invokeHandler` | `src/main/java/org/spongepowered/asm/mixin/injection/code/Injector.java:55` | `protected AbstractInsnNode invokeHandler(InsnList insns)` |
+
+**`org.spongepowered.asm.mixin.injection.struct.InjectionInfo`**（注入器登记与写入点，17 条）
+
+| 成员 | 坐标 | 签名（上游原文） |
+| --- | --- | --- |
+| `InjectionInfo` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:43` | `protected InjectionInfo(MixinTargetContext context, MethodNode method, AnnotationNode annotation)` |
+| `InjectionInfo` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:49` | `protected InjectionInfo( MixinTargetContext context, MethodNode method, AnnotationNode annotation, String injectorType)` |
+| `parse` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:60` | `public static InjectionInfo parse(MixinTargetContext mixin, MethodNode method)` |
+| `register` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:94` | `public static void register(Class<? extends InjectionInfo> infoClass)` |
+| `inject` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:99` | `public void inject()` |
+| `prepare` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:104` | `public void prepare()` |
+| `preInject` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:109` | `public void preInject()` |
+| `postInject` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:114` | `public void postInject()` |
+| `getInjectorAnnotation` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:119` | `public static AnnotationNode getInjectorAnnotation(IMixinInfo mixin, MethodNode method)` |
+| `addCallbackInvocation` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:124` | `public void addCallbackInvocation(MethodNode handler)` |
+| `getOrder` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:134` | `public int getOrder()` |
+| `getRegisteredAnnotations` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:139` | `public static Set<Class<? extends Annotation>> getRegisteredAnnotations()` |
+| `getTargets` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:144` | `public Collection<Target> getTargets()` |
+| `isValid` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:149` | `public boolean isValid()` |
+| `getClassRef` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:154` | `public String getClassRef()` |
+| `getTargetClassRef` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:159` | `public String getTargetClassRef()` |
+| `getTarget` | `src/main/java/org/spongepowered/asm/mixin/injection/struct/InjectionInfo.java:164` | `public TargetClassContext getTarget()` |
+
+**`org.spongepowered.asm.mixin.transformer.UnimuteMixinTransformer`**（Mixin 变换器（我们自己的实现），6 条）
+
+| 成员 | 坐标 | 签名（上游原文） |
+| --- | --- | --- |
+| `transformClassBytes` | `src/main/java/org/spongepowered/asm/mixin/transformer/UnimuteMixinTransformer.java:90` | `public byte[] transformClassBytes(String name, String transformedName, byte[] bytes)` |
+| `transformClass` | `src/main/java/org/spongepowered/asm/mixin/transformer/UnimuteMixinTransformer.java:106` | `public boolean transformClass(MixinEnvironment environment, String name, ClassNode classNode)` |
+| `reload` | `src/main/java/org/spongepowered/asm/mixin/transformer/UnimuteMixinTransformer.java:127` | `public List<String> reload(String mixinClass, ClassNode classNode)` |
+| `computeFramesForClass` | `src/main/java/org/spongepowered/asm/mixin/transformer/UnimuteMixinTransformer.java:132` | `public boolean computeFramesForClass(MixinEnvironment environment, String name, ClassNode classNode)` |
+| `generateClass` | `src/main/java/org/spongepowered/asm/mixin/transformer/UnimuteMixinTransformer.java:137` | `public byte[] generateClass(MixinEnvironment environment, String name)` |
+| `generateClass` | `src/main/java/org/spongepowered/asm/mixin/transformer/UnimuteMixinTransformer.java:142` | `public boolean generateClass(MixinEnvironment environment, String name, ClassNode classNode)` |
+
+每条的行为：调用即抛 `UnsupportedOperationException`，消息带码与成员名（`InjectionInfo#…` / `Injector#…`），不返回空集合或 null——空集合会让「一次都没匹配到」与「我们根本没算」看起来一样。
+
+### 二、它们在语料里被谁引用（45 件真实制品的字节码扫描，2026-12-22）
+
+扫法：逐个 jar 读 `.class`，在常量池里搜内部名（脚本 `~/.capy/work/corpus_refs.py`，只读、不起 JVM）。
+
+| 类型 | 引用它的制品 | 处数 |
+| --- | --- | --- |
+| `org/spongepowered/asm/mixin/injection/struct/InjectionInfo` | **0** | 0 |
+| `org/spongepowered/asm/mixin/injection/code/Injector` | **0** | 0 |
+| `org/spongepowered/asm/mixin/transformer/UnimuteMixinTransformer` | **0** | 0 |
+| `InjectionInfo$AnnotationType` | **0** | 0 |
+| `org/spongepowered/asm/mixin/transformer/IMixinTransformer` | 1（embeddium-0.3.31+mc1.20.1.jar） | 2 |
+| `org/spongepowered/asm/mixin/extensibility/IMixinConfigPlugin` | 15（architectury、create、iris、sodium、oculus、lithium、krypton、modernfix、embeddium、BadOptimizations、PuzzlesLib、Steam_Rails、车万女仆 …） | 26 |
+
+结论两条，都影响后续排期：
+1. **这 21 个成员在 45 件里一处引用都没有**——它们不是当前通过率的障碍。真正被引用的是 `IMixinConfigPlugin`（15 件）与 `IMixinTransformer`（1 件），那两个类型的成员是另一批，不在本小节里。
+2. 因此「先做注入对象模型」的收益为 0；而「接上 `setClassTransform`」的收益不为 0（见第三节第 1 步），但它属于 `IMixinTransformer` 那条链，与本小节的 21 条不是同一件事。
+
+### 三、如果要做，第一步是什么
+
+1. **先把变换钩子接上，而不是先写对象模型**：`UnimuteMixinTransformer#setClassTransform` 在产品代码里**零调用点**（`grep` 全仓只有声明），于是 `transformClassBytes` 等 6 个成员今天恒抛——实现是好的，缺的是装配侧注册。接线归 L4/L5（装配器在建立注入管线之后调用一次）。
+2. **再定「自定义注入器」的登记面**：`InjectionInfo.register(Class)` + `@AnnotationType` 是一张「注解类型 → 注入器类」的表。要做就得让**我们的**注入引擎在解析 `@Inject` 家族时按 annotationClass 查这张表，而不是让垫片自己算写入点。没有消费者之前不建表——建了没人读，就是「看起来对的换绿」。
+3. **最后才是那 17 个读取器**（`getTargets`/`isValid`/`getClassRef`…）：它们只有在第 2 步的引擎真的持有「这次注入的写入点」之后才有正确答案，早做等于编。
+
+### 四、同一批里另一条要裁定的（不是 Mixin）
+
+`net.minecraftforge.common.extensions.IForgeBlock#canSustainPlant`：上游是 **abstract**，真正的实现在 Forge 对 `Block` 的补丁里（我们没有成员补丁面），所以「按上游语义实现」要先裁定「vanilla `Block#canSustainPlant` 该返回什么」。在此之前保持带码抛，不返回 `false` 冒充「这个方块不养植物」。
+
+状态：**待补**（本批按裁定不做；引用数 0 的那 21 条不是通过率的障碍，排在 `IMixinConfigPlugin` 之后）。

@@ -23,8 +23,9 @@ authoritative class set is the one CI already produced. Download it with
 
 and pass `--classes-from <dir>`. `--classes` is the same thing under its old name.
 
-`--libraries` defaults to the `D:/Minecraft/meta/libraries` profile root used by this device; every
-jar is looked up by its profile-relative path, so a CI checkout only needs the same layout.
+`--libraries` has **no machine default**: give it, or set `UNIMUTE_MC_LIBRARIES`, or generate
+`build/mojang-inputs/libraries` with `scripts/fetch-mojang-inputs.sh`; missing input is `INPUT_MISSING`
+(exit 2). Every jar is looked up by its profile-relative path, so any checkout with the same layout works.
 """
 import gzip
 import hashlib
@@ -36,6 +37,9 @@ import sys
 import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
+import inputs  # noqa: E402  （共享定位点在 tools/shared，路径要先进 sys.path）
 
 ACC_PUBLIC = 0x0001
 ACC_PROTECTED = 0x0004
@@ -466,8 +470,14 @@ def collect_upstream(repo, libraries, class_map, srg_methods, srg_fields):
 
 def main(argv):
     repo = Path(argv[argv.index("--repo") + 1])
-    libraries = Path(argv[argv.index("--libraries") + 1]) if "--libraries" in argv \
-        else Path(r"D:/Minecraft/meta/libraries")
+    # 库树是**外部输入**：此前没有 `--libraries` 时回落到 `D:/Minecraft/meta/libraries`，
+    # 于是「上游输入在哪」变成「这台机器上碰巧有一棵」，别的机器上失败点看起来像上游件坏了。
+    libraries = inputs.resolve(
+        "1.20.1 库树根（上游 jar 按 profile 相对路径在这棵树里找）",
+        "用 --libraries 指过去，或导出 UNIMUTE_MC_LIBRARIES=<库树根>；"
+        "或用 scripts/fetch-mojang-inputs.sh 生成 build/mojang-inputs/libraries",
+        explicit=argv[argv.index("--libraries") + 1] if "--libraries" in argv else None,
+        env="UNIMUTE_MC_LIBRARIES", repo_local="build/mojang-inputs/libraries", repo_root=repo)
     # 输出根：默认写仓库 libs/（基线维护者的动作）；--out-dir 让「只想看数」的跑不碰仓库。
     out_root = Path(argv[argv.index("--out-dir") + 1]) if "--out-dir" in argv else repo / "libs"
     (out_root / "shim-surface").mkdir(parents=True, exist_ok=True)
@@ -567,6 +577,7 @@ def main(argv):
     refs, _artifacts, refs_source = read_reference_surface(
         Path(argv[argv.index("--refs") + 1]) if "--refs" in argv else DEFAULT_REFS)
     marks, rules = read_marks(repo / "libs" / "shim-surface" / "shim-surface-marks.tsv")
+    unjudged = []
 
     tree_sha = argv[argv.index("--tree-sha") + 1] if "--tree-sha" in argv else "unknown"
     main_sha = argv[argv.index("--main-sha") + 1] if "--main-sha" in argv else "unknown"
@@ -657,10 +668,12 @@ def main(argv):
         if name not in upstream:
             if missing:
                 # 输入不全时，「我们自己的类」与「基线没给这个类」必须区分得开：
-                # 这里一律记 undetermined，并把缺的坐标列全（不是只给个数）。
-                table.append(row("CLASS", name, "", "", "", "", "undetermined", "UPSTREAM_INPUT_INCOMPLETE",
-                                 incomplete,
-                                 "先补上游输入再判：缺件未补齐之前，这一行不下任何 own-class 结论"))
+                # 四个处置状态只有 absent-class / own-class / declared-gap / deferred / fill 这一组（闸门只认这些）；
+                # 「上游输入不全、先不判」记 deferred + marks=UPSTREAM_INPUT_INCOMPLETE，并把缺的坐标列全。
+                # 类级行的处置词只有 absent-class / own-class / declared-gap（闸门钉死的），没有「先不判」这一档。
+                # 所以输入不全时**不往表里写这一行**——写任何一档都是在替它下结论。
+                # 但也不能静默：记进 unjudged 清单，末尾单独打出来，谁读表谁看得见「这一类没判」。
+                unjudged.append((name, incomplete))
                 counts["undetermined"] += 1
             else:
                 table.append(row("CLASS", name, "", "", "", "", "own-class", "CLASS_NOT_UPSTREAM",
@@ -857,10 +870,18 @@ def main(argv):
     (out_root / "shim-surface" / "shim-surface-priority.tsv").write_text(
         "\n".join(priority) + "\n", encoding="utf-8", newline="\n")
 
+    # unjudged 清单（输入不全、上游有没有判不了的「我们的类」）：一行一个内部名、排序、无则空文件。
+    # 闸门读同一份做豁免；只在 upstream 缺 jar（provenance missing-jar>0）时才允许非空——完整输入下它必须是空的。
+    unjudged_names = sorted({name for name, _ in unjudged})
+    (out_root / "shim-surface" / "unjudged-classes.txt").write_text(
+        ("\n".join(unjudged_names) + "\n") if unjudged_names else "", encoding="utf-8", newline="\n")
+    assert len(unjudged_names) == len(unjudged), (
+        "unjudged 清单去重后条数与 unjudged 不一致：%d vs %d" % (len(unjudged_names), len(unjudged)))
+
     print("gap table: missing=%d (open %d) extra=%d (open %d) absent-class=%d own-class=%d "
-          "undetermined=%d marks=%d"
+          "undetermined=%d marks=%d unjudged_classes=%d"
           % (len(missing), len(open_missing), len(extra), len(open_extra),
-             counts["absent-class"], counts["own-class"], counts["undetermined"], len(marks)))
+             counts["absent-class"], counts["own-class"], counts["undetermined"], len(marks), len(unjudged)))
     if missing:
         print("SHIM_UPSTREAM_INCOMPLETE missing-jar=%d（own-class 已全部降级为 undetermined；先补上游输入）"
               % len(missing))
@@ -880,4 +901,8 @@ def main(argv):
             print("  ", entry)
 
 
-main(sys.argv)
+try:
+    main(sys.argv)
+except inputs.MissingInput as failure:
+    print(str(failure), file=sys.stderr)
+    sys.exit(2)

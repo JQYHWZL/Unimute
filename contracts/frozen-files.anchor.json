@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "3df12501d5f401b3db21dfe765713dd3a05ac2bfb84c3a8f7f409ba6a4b9e625",
+  "sha256" : "4a98d3bded541581b14b118021da6bdb7798ac3e1c2a1c05183fa26634f64a6d",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "变更1、新增0、移除0：contracts/test-ratchet.json（重算棘轮files996→1018、testMethods4059→4144，含boot下新用例与改名brokenMetadataCountsAsModDefectNotGap→brokenMetadataCountsAsLoaderDefectNotGap）；受影响条款CLS-004/CLS-014/CLS-017",
-  "chainVersion" : "1.2.453"
+  "lastChangeReason" : "新增 1 项、变更 1 项、移除 0 项：新增 src/test/resources/host/intermediary-literal-baseline.tsv（事件锚点表落地后 host 包的中转名字面量基线，供 HostIntermediaryLiteralGateTest 比对），变更 build.gradle（joptsimple 以 compileOnly 进编译面，供 ITransformationService 的 OptionSpec 声明），依据 CLS-016 与码表登记面一致",
+  "chainVersion" : "1.2.470"
 }

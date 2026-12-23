@@ -62,4 +62,6 @@ public interface IClientMobEffectExtensions {
             int x, int y, float z, float alpha) {
         return false;
     }
+
+
 }

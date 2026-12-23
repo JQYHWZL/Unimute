@@ -46,6 +46,19 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+sys.path.insert(0, os.path.join(REPO, "tools", "shared"))
+import inputs  # noqa: E402  （共享定位点在 tools/shared，路径要先进 sys.path）
+
+# 上游 Forge jar 是**外部输入**：此前默认值写成 `~/.capy/work/libs1201/forge-…-universal.jar`，
+# 于是「没给 --upstream」在本机静默用上某一轮下载的那份，在别的机器上失败点看起来像 jar 坏了。
+FORGE_UPSTREAM_ENV = "UNIMUTE_FORGE_UPSTREAM"
+
+
+def resolve_upstream(explicit: str | None) -> str:
+    return str(inputs.resolve(
+        "Forge 上游 jar（1.20.1-47.4.28-universal）",
+        "用 --upstream 指过去，或导出 " + FORGE_UPSTREAM_ENV + "=<jar>",
+        explicit=explicit, env=FORGE_UPSTREAM_ENV, repo_root=REPO, kind="file"))
 # 唯一一张被跟踪的产出表：只有 --in-place 才能写它（见 src/test/.../HandoffOutputStaysOutOfRepoTest）。
 TRACKED_TABLE = os.path.join(REPO, "libs", "patch-donors", "forge-vanilla-member-patches.tsv")
 TAB = "\t"
@@ -261,9 +274,12 @@ def forge_declarations(upstream_jar: str, class_map: dict[str, str]) -> dict[tup
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--corpus", default=os.path.expanduser("~/.capy/work/corpus1201-dl"))
+    parser.add_argument("--corpus", default=None,
+                        help="平铺一目录的语料 jar（本工具只读该目录顶层）；"
+                             "也可用 UNIMUTE_FORGE_CENSUS_CORPUS，两者都不给就是 INPUT_MISSING")
     parser.add_argument("--host", default=os.path.join(REPO, "libs", "minecraft-1.20.1-intermediary.jar"))
-    parser.add_argument("--upstream", default=os.path.expanduser("~/.capy/work/libs1201/forge-1.20.1-47.4.28-universal.jar"))
+    parser.add_argument("--upstream", default=None,
+                        help="也可用 UNIMUTE_FORGE_UPSTREAM；两者都不给就是 INPUT_MISSING")
     parser.add_argument("--class-map", default=os.path.join(REPO, "libs", "maps", "mojmap-intermediary-a577a487.tiny"))
     parser.add_argument("--member-map", default=os.path.join(REPO, "libs", "maps", "srg-intermediary-a11f5271.tiny"))
     parser.add_argument("--out", default=None,
@@ -272,6 +288,9 @@ def main() -> int:
                         help="写回仓库里被跟踪的 libs/patch-donors/forge-vanilla-member-patches.tsv（维护批才用）。")
     args = parser.parse_args()
 
+    # 用法闸先判，输入后解析：**不给输出**是用法错误，与「上游/语料在不在」无关。
+    # 顺序反了会掩盖真正该拒的那一条——用例 `HandoffOutputStaysOutOfRepoTest#censusWithoutOutIsRefused`
+    # 跑的就是「零参数」，它要看到 CENSUS_OUT_REQUIRED；若先解析输入，拿到的会是 INPUT_MISSING。
     if args.out is None:
         if not args.in_place:
             print("forge_patch_census: [CENSUS_OUT_REQUIRED] 拒绝在未指定输出时写仓库。"                              "\n  这是生成器，输出写到哪要显式说：--out <文件>；"
@@ -282,6 +301,12 @@ def main() -> int:
     if args.out == TRACKED_TABLE and not args.in_place:
         print("forge_patch_census: [CENSUS_OUT_TRACKED] 目标是被跟踪的表但没有 --in-place：" + args.out, file=sys.stderr)
         return 2
+
+    args.upstream = resolve_upstream(args.upstream)
+    args.corpus = str(inputs.resolve(
+        "语料目录（顶层平铺的 jar；本工具按 os.listdir 只读顶层）",
+        "用 --corpus 指过去，或导出 UNIMUTE_FORGE_CENSUS_CORPUS=<目录>",
+        explicit=args.corpus, env="UNIMUTE_FORGE_CENSUS_CORPUS", repo_root=REPO))
 
     class_map, _ = read_tiny(args.class_map)
     _, member_map = read_tiny(args.member_map)
@@ -324,4 +349,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except inputs.MissingInput as failure:
+        print(str(failure), file=sys.stderr)
+        sys.exit(2)

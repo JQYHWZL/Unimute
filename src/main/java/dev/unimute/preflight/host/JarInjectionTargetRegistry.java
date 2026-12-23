@@ -5,6 +5,7 @@ import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.Refusals;
 import dev.unimute.failure.ViewEvidence;
 import dev.unimute.preflight.InjectionTargetRegistry;
+import dev.unimute.preflight.InjectionTargetRegistry.Namespace;
 import dev.unimute.preflight.selector.NamedSelectorAttribution;
 import dev.unimute.preflight.selector.SelectorResolver;
 import dev.unimute.preflight.selector.YarnMemberTable;
@@ -49,9 +50,9 @@ import org.objectweb.asm.Type;
  *   <li>{@code MIXIN_TARGET_MEMBER_MALFORMED}：成员声明不是合法的 name+descriptor。</li>
  *   <li>{@code MIXIN_TARGET_TYPE_REFERENCE_UNSUPPORTED}：refmap 里的**类型引用**条目（整条类型路径，
  *       没有成员名与描述符），不是成员选择器。</li>
- *   <li>{@code MIXIN_TARGET_WILDCARD_UNSUPPORTED}：通配选择器在单值入口上命中多处。命中的每一条都是确定要
- *       全应用的，单值入口表达不了多个落点，调用方改用 {@link #resolvePrefix} 取集合——不是歧义（歧义是
- *       「缺描述符无法定夺」），也不是模组写错。</li>
+ *   <li>通配选择器（{@code name*} / {@code name+} / 裸 {@code *} / 裸 {@code +}）不再进否定分支：命中一处给
+ *       {@link Resolution.Resolved}，命中多处给 {@link Resolution.Multiple}（上游语义是「全部应用」），
+ *       零命中按继承链证据给成员缺席码。集合入口另有 {@link #resolvePrefix}，两条路同一份展开判据。</li>
  *   <li>{@code MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED}：选择器写成正则。正则的匹配语义不在本类推断。</li>
  *   <li>{@code MIXIN_TARGET_NAME_NOT_PROJECTED}：目标写的是官方名，而本次没有 mojmap↔intermediary 投影，
  *       「在不在」无从判定——归加载器自己的问题，不记模组缺陷。</li>
@@ -80,16 +81,6 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     private static final String INVARIANT =
             "宿主注入目标必须是宿主类或其直接父类字节码中真实声明的方法：类名存在且 name+descriptor 精确匹配";
     private static final int MAX_LISTED_METHODS = 8;
-    /**
-     * 通配选择器的能力缺口码，引用登记处的常量。
-     *
-     * <p>此前这里是一份字面量的第二定义，理由是「登记由主做，登记前 isCapabilityGap 返回 false」——
-     * 那个理由已经过期：码在 {@link CapabilityGapCodes.Code} 里登记了。两份并存时，产出点写裸串的那一条
-     * 在报表里会被算成「未登记码」，一次真实拒绝就这么消失在「其它」里。
-     */
-    private static final String WILDCARD_UNSUPPORTED =
-            CapabilityGapCodes.Code.MIXIN_TARGET_WILDCARD_UNSUPPORTED.code();
-
     /** 正则选择器的能力缺口码，与通配分开：修复动作不同（正则要改写，通配可以补精确名）。 */
     private static final String REGEX_UNSUPPORTED =
             CapabilityGapCodes.Code.MIXIN_TARGET_SELECTOR_REGEX_UNSUPPORTED.code();
@@ -617,7 +608,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     public JarInjectionTargetRegistry withShimList(Path distJar) throws IOException {
         Objects.requireNonNull(distJar, "发行件路径不得为空");
         return withShimClasses(
-                HostIndexJarBuilder.shimClassesOf(distJar), "shim-list:" + distJar.getFileName());
+                HostIndexProvenance.shimClassesOf(distJar), "shim-list:" + distJar.getFileName());
     }
 
     private JarInjectionTargetRegistry withShimFace(ShimSource face) {
@@ -661,6 +652,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <p>归因要的是这一格，不是 {@link #classCoverage}：后者答的是「宿主那份索引完不完整」，
      * 而「目标是另一个制品的内部类」既不是宿主缺，也不是模组写错——两句话压成一句，就会出一条指向我们自己的假债。
      */
+    @Override
     public HostClassBoundary.Origin targetOrigin(String className) {
         Objects.requireNonNull(className, "目标类名不得为空");
         return HostClassBoundary.originOf(index, artifactIndex, className);
@@ -818,11 +810,11 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     }
 
     private static ProvenanceState provenanceStateOf(Path jar) {
-        // 判据只有一份，在产出方那里（HostIndexJarBuilder.provenanceState）。本类只把它翻译成自己的枚举：
+        // 判据只有一份，在产出方那里（HostIndexProvenance.provenanceState）。本类只把它翻译成自己的枚举：
         // 两份判断并存时，「有清单但缺必填项」这一形态就会一边算 ABSENT、一边算 MISMATCH，
         // 而这两种标签在归因行里的意思相反——前者说「没有可核对的指纹」，后者说「自称过又对不上」。
         try {
-            return switch (HostIndexJarBuilder.provenanceState(jar)) {
+            return switch (HostIndexProvenance.provenanceState(jar)) {
                 case PRESENT -> ProvenanceState.PRESENT;
                 case ABSENT -> ProvenanceState.ABSENT;
                 case FOREIGN -> ProvenanceState.MISMATCH;
@@ -901,13 +893,13 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <p>核对的判据只有 {@link HostIndexJarBuilder#verifyProvenance} 一处，本方法不另写一份比较。
      */
     private static void requireVerifiedIndex(Path jar) throws IOException {
-        Optional<Map<String, String>> claimed = HostIndexJarBuilder.provenanceIfPresent(jar);
+        Optional<Map<String, String>> claimed = HostIndexProvenance.provenanceIfPresent(jar);
         // 「没有清单」不是放弃，而是这类建源本来就没有指纹可核对（原始客户端 jar），
         // 它由归因行里的 provenance=none 如实说出来。核对整段放进「有清单」那一支，
         // 「守卫 + return」在静态检查里与静默降级长得一样，读的人分不出两者。
         if (claimed.isPresent()) {
             try {
-                HostIndexJarBuilder.verifyProvenance(jar);
+                HostIndexProvenance.verifyProvenance(jar);
             } catch (IllegalStateException mismatch) {
                 throw new HostIndexProvenanceMismatch(indexMismatchRefusal(jar, claimed.get()), mismatch);
             }
@@ -929,12 +921,12 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         // 三条轴**逐条印**（对上印对上），不是只印不符的那条：拒绝行要让人一眼看出「该重建索引」
         // 还是「生成器变了」——只印坏的那一维，读的人无从排除另一种解释。
         List<String> axes = new java.util.ArrayList<>();
-        for (HostIndexJarBuilder.ProvenanceCheck check : HostIndexJarBuilder.provenanceChecks(claimed)) {
+        for (HostIndexJarBuilder.ProvenanceCheck check : HostIndexProvenance.provenanceChecks(claimed)) {
             axes.add(check.describe());
         }
         // 缺项与「值不一样」在读数里就能分开：缺项那一行印 actual=absent。必填项另有清单，
         // 逐项印出来是为了让重建索引的人知道这份产物是「哪一版的老格式」。
-        List<String> missing = HostIndexJarBuilder.missingProvenanceKeys(claimed);
+        List<String> missing = HostIndexProvenance.missingProvenanceKeys(claimed);
         if (!missing.isEmpty()) {
             axes.add("provenance 缺项 " + String.join(", ", missing));
         }
@@ -986,8 +978,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         // 来源维度：产物自带垫片类清单时，把这些类重标成 SHIM——它们的成员覆盖是 PARTIAL，
         // 「它没有成员 X」不许当结论。老格式产物没有这张表，读出来是空集合，行为与上一版逐字相同。
         HostClassIndex base = HostClassIndex.ofJar(jarPath)
-                .withShimClasses(HostIndexJarBuilder.shimClassesOf(jarPath))
-                .withVerifiedShimClasses(HostIndexJarBuilder.verifiedShimClassesOf(jarPath));
+                .withShimClasses(HostIndexProvenance.shimClassesOf(jarPath))
+                .withVerifiedShimClasses(HostIndexProvenance.verifiedShimClassesOf(jarPath));
         return installAliases(base, HostTypeAliases.ofJar(jarPath));
     }
 
@@ -1043,7 +1035,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             Path jarPath, Optional<LibraryInventory> declaredByVersionJson) throws IOException {
         requireVerifiedIndex(jarPath);
         AliasedIndex aliased = aliasedIndex(jarPath);
-        Optional<Map<String, String>> properties = HostIndexJarBuilder.provenanceIfPresent(jarPath);
+        Optional<Map<String, String>> properties = HostIndexProvenance.provenanceIfPresent(jarPath);
         Objects.requireNonNull(declaredByVersionJson, "版本清单（没有就传 Optional.empty）不得为空");
         Optional<LibraryInventory> libraries = properties.flatMap(JarInjectionTargetRegistry::declaredLibraries);
         boolean artifactMerged =
@@ -1078,7 +1070,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                         provenanceStateOf(jarPath)));
         registry.aliasAudit = aliased.audit();
         // 产物自带清单就是它的垫片源声明：有就按它收，没有就交给调用方按本加载器自己的字节收（withOwnShimFace）。
-        return HostIndexJarBuilder.shimClassesOf(jarPath).isEmpty() ? registry : registry.withShimList(jarPath);
+        return HostIndexProvenance.shimClassesOf(jarPath).isEmpty() ? registry : registry.withShimList(jarPath);
     }
 
     /**
@@ -1408,19 +1400,12 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     }
 
     /**
-     * 选择器自己的成员命名空间决定「同名」的范围。
+     * 带命名空间限定的解析；不带限定时等价于 {@link #resolve(String, String)}。
      *
-     * <p>{@code @Inject(method = "innerTexture")} 只可能落在方法上，但同名成员里还有一个字段——
-     * 按 {@code ANY} 判就是歧义，按 {@code METHOD} 判就是唯一命中。Mixin 自己也是这么分开的；
-     * 这里不是放宽唯一性，是把选择器本来就说了的信息用上。
+     * <p>限定用的是 {@link InjectionTargetRegistry.Namespace}——枚举只有一份，在接口那一层。
+     * 实现里曾经另有一个同名枚举，于是「问的是哪个命名空间」有两个类型可以指同一个值。
      */
-    public enum Namespace {
-        ANY,
-        METHOD,
-        FIELD
-    }
-
-    /** 带命名空间限定的解析；不带限定时等价于 {@link #resolve(String, String)}。 */
+    @Override
     public Resolution resolveIn(String targetClass, String member, Namespace namespace) {
         // 目标类名先换到索引的命名空间：换一次名之后，继承链、成员文本、全部既有判据都在同一套名字里工作。
         // 不换的后果是「索引里没有这个类」去冒充「这个类不存在」——假缺口的第二种形态。
@@ -1440,7 +1425,12 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         }
         memberText = srgMatches.isEmpty() ? memberText : srgMatches.get(0);
 
-        Optional<Resolution> projected = projectedResolution(className, memberText);
+        // 「同名」的范围由两个来源共同定，取更具体的那一个：形态自己说出来的（`name(desc)` 只能是方法、
+        // `name:desc` 只能是字段）优先，形态说不出来的（裸名、通配、带前缀）才用调用方给的限定。
+        // 此前这里恒传 {@code ANY}，于是 {@code Namespace.METHOD/FIELD} 在生产里从来没有被走过——
+        // 一个只在用例里存在的菱形。
+        Namespace narrowed = narrowByShape(memberText, namespace);
+        Optional<Resolution> projected = projectedResolution(className, memberText, narrowed);
         // yarn 名这一关放在投影**之后**：投影能解析时一律以投影为准（同一套名字两张表各说一个成员时，
         // 先来的那张赢，次序写死才可复算）。只有投影给不出结论时才问 yarn 表——
         // Fabric 生态里选择器常写 yarn 成员名（`centerIndicesToUpgrade`），宿主的成员表是 intermediary，
@@ -1450,7 +1440,8 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             String translated = yarnMember(className, memberText).orElse(memberText);
             if (!translated.equals(memberText)) {
                 memberText = translated;
-                projected = projectedResolution(className, memberText);
+                narrowed = narrowByShape(memberText, namespace);
+                projected = projectedResolution(className, memberText, narrowed);
             }
         }
         if (projected.isPresent()) {
@@ -1504,7 +1495,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             return unresolved(refuseRegexUnsupported(className, memberText, regex.pattern()));
         }
         if (parsed instanceof SelectorResolver.Parsed.Wildcard wildcard) {
-            return resolveWildcard(className, wildcard.selector(), wildcard.quantifier());
+            return resolveWildcard(className, wildcard.selector());
         }
         if (parsed instanceof SelectorResolver.Parsed.Qualified qualified) {
             if (qualified.member().isBlank()) {
@@ -1524,15 +1515,22 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             if (STATIC_INITIALIZER.equals(descriptorless.name())) {
                 return resolveStaticInitializer(className);
             }
-            return resolveBareName(className, descriptorless.name(), namespace);
+            // 裸名正是「同名成员跨方法/字段」唯一会出现的地方：这里必须用收窄之后的限定，
+            // 否则 {@code @Inject(method = "innerTexture")} 与 {@code @Shadow 字段 innerTexture}
+            // 会被同一条 {@code ANY} 判成歧义，两个模组都被告知自己的目标不明确。
+            return resolveBareName(className, descriptorless.name(), narrowed);
         }
 
-        int paren = memberText.indexOf('(');
-        if (paren <= 0) {
+        // 七个变体里六格已有自己的判据，剩下一格是 {@link SelectorResolver.Parsed.Explicit}。
+        // 这里把它**显式**判掉，而不是从原串里重新切：隐式尾支的含义是「新增一个变体就静默落进这条手工解析」，
+        // 而编译器不会给任何提示（同一个 sealed 类型在 {@code HostLauncher} 里用的是穷尽 switch，口径相反）。
+        // 取法收在 {@link #explicitParts} 一处：那条路同时是「非显式变体必须抛出」的判据所在。
+        String[] explicit = explicitParts(parsed, memberText);
+        String methodName = explicit[0];
+        String descriptor = explicit[1];
+        if (methodName.isEmpty() || !descriptor.startsWith("(")) {
             return unresolved(refuseMemberShape(className, memberText, "缺少方法名或描述符括号"));
         }
-        String methodName = memberText.substring(0, paren);
-        String descriptor = memberText.substring(paren);
         try {
             if (!canonicalDescriptor(descriptor).equals(descriptor)) {
                 return unresolved(refuseMemberShape(className, memberText, "描述符含多余内容，不是规范的 name+descriptor"));
@@ -1582,9 +1580,11 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     /**
      * 通配选择器（{@code setupAnim*}）的全部落点，按成员文本排序。
      *
-     * <p>Mixin 的语义是「匹配该类所有以该前缀开头的方法，全部应用」，所以它是一个<b>集合</b>，
-     * 不能压成「解析成功/歧义/畸形」里的任何一格。字段不参与：方法选择器够不到字段，
-     * 把它算进来只会凭空造出歧义（ArmorTrim 的 innerTexture 就是字段与方法同名）。
+     * <p>Mixin 的语义是「匹配该类所有同名重载（裸量词取全部方法），全部应用」，所以它是一个<b>集合</b>，
+     * 不能压成「解析成功/歧义/畸形」里的任何一格。三个边界与上游一致，写在这里而不是靠小字：
+     * <b>只看目标类自己声明的方法</b>（上游在 {@code targetClass.methods} 里找落点，父类/接口上的方法
+     * 注入不了）、<b>字段不参与</b>（方法选择器够不到字段）、<b>构造器/静态初始化器不随通配展开</b>
+     * （要显式写 {@code <init>}/{@code <clinit>}）。
      */
     public List<Resolution.Resolved> resolvePrefix(String targetClass, String pattern) {
         return expandPrefix(targetClass, pattern).matches();
@@ -1593,31 +1593,45 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     /** 通配展开连同继承链遍历的事实一起带出——零命中时要靠它说清我们探了哪儿、断在谁身上。 */
     private PrefixExpansion expandPrefix(String targetClass, String pattern) {
         String className = intoIndexNamespace(requireText(targetClass, "targetClass").replace('/', '.'));
-        String prefix = wildcardPrefix(requireText(pattern, "pattern"));
-        // 前缀为空是裸量词（* / +）的合法取值：上游语义是「全部方法」，不是「没有方法」。
+        String name = wildcardPrefix(requireText(pattern, "pattern"));
+        // 名字为空是裸量词（* / +）的合法取值：上游语义是「全部方法」，不是「没有方法」。
+        // 继承链遍历只为零命中的证据服务；命中集合只取目标类自己声明的那一层。
         ChainWalk walk = walkChain(
                 className,
-                member -> prefix.isEmpty() || member.startsWith(prefix + "("),
+                member -> wildcardMethodMatches(member, name),
                 member -> false);
         List<Resolution.Resolved> matches = new java.util.ArrayList<>();
-        for (Map.Entry<String, String> entry : walk.declarers().entrySet()) {
-            matches.add(new Resolution.Resolved(className, entry.getKey(), entry.getValue()));
+        for (String member : factsAt(className)) {
+            if (wildcardMethodMatches(member, name)) {
+                matches.add(new Resolution.Resolved(className, member, className));
+            }
         }
         return new PrefixExpansion(List.copyOf(matches), walk);
+    }
+
+    /** 通配命中判据：方法（不是字段）、不是构造器/静态初始化器、名字全等（裸量词名字为空即全部）。 */
+    private static boolean wildcardMethodMatches(String member, String name) {
+        if (member.indexOf('(') < 0) {
+            return false;
+        }
+        if (member.startsWith("<init>") || member.startsWith("<clinit>")) {
+            return false;
+        }
+        return name.isEmpty() || member.startsWith(name + "(");
     }
 
     /** 通配展开的结果：命中集合 + 那一趟继承链遍历的全部事实。 */
     private record PrefixExpansion(List<Resolution.Resolved> matches, ChainWalk walk) {}
 
     /**
-     * 单值入口遇到通配时的去向：恰好一个就当成单值解析，其余两档各自明说。
+     * 通配选择器（{@code setupAnim*} / 裸 {@code *}）的落点：上游语义是「同名全部重载、全部应用」
+     * （{@code MemberInfo.matches} 用名字全等；裸量词的名字为空，匹配全部方法），
+     * 所以多命中是 {@link Resolution.Multiple}，不是歧义、也不是我们的未承载。
      *
-     * <p>多于一个不能伪装成「歧义」——歧义是「缺描述符无法定夺」，而通配的多个落点是确定要全应用的；
-     * 也不能伪装成「畸形」，模组没写错。这是一条我们的未承载，所以给专门的码，并把全部落点列在理由里，
-     * 让调用方立刻能改用 {@link #resolvePrefix} 拿到集合。
+     * <p>恰好一条走 {@link Resolution.Resolved}；零命中分两档：链上有未索引类型就报继承链断点，
+     * 全探过则按成员缺席（量词 {@code +} 要求至少一个，{@code *} 允许零个——后者由调用方按 require 判）。
      */
-    private Resolution resolveWildcard(
-            String className, String memberText, SelectorResolver.Quantifier quantifier) {
+    private Resolution resolveWildcard(String className, String memberText) {
         PrefixExpansion expansion = expandPrefix(className, memberText);
         List<Resolution.Resolved> matches = expansion.matches();
         noteHits(bareHitView(className, memberText, expansion.walk()));
@@ -1630,28 +1644,16 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             }
             return concludeMemberAbsent(className, memberText, expansion.walk().explored(), factsAt(className));
         }
-        Set<String> names = new TreeSet<>();
+        // 多命中不是缺陷：把每一处都交出去，由预检逐条展开成插槽（MixinPreflight 已按 Multiple 展开）。
+        List<Resolution.Member> members = new ArrayList<>(matches.size());
         for (Resolution.Resolved match : matches) {
-            names.add(match.member() + " @" + match.declaredBy());
+            Hit hit = hitOf(match.member(), match.declaredBy());
+            members.add(new Resolution.Member(hit.name(), hit.descriptor(), hit.access()));
         }
-        return unresolved(Refusals.capabilityGap(
-                COMPONENT,
-                INVARIANT,
-                CLAUSE,
-                WILDCARD_UNSUPPORTED,
-                className + "#" + memberText,
-                "通配选择器 \"" + memberText + "\"（量词 " + quantifier.marker() + "，"
-                        + (quantifier == SelectorResolver.Quantifier.PLUS ? "至少一个匹配" : "全部匹配")
-                        + "）在 " + className + " 上命中 " + matches.size()
-                        + " 个方法: " + describe(names)
-                        + "；Mixin 语义要求全部应用，单值解析入口表达不了多个落点——"
-                        + "这是加载器没实现（不是模组写错，也不是歧义），调用方改用 resolvePrefix 取集合",
-                // 这里与视野无关：命中是数出来的（names 就在上面），缺的是「多值入口」。带整命名空间视野是如实陈述，
-                // 不是给这条码降级找理由——它没有降级对家。
-                viewForNamespace()));
+        return new Resolution.Multiple(className, memberText, members);
     }
 
-    /** 通配前缀：末尾的量词字符去掉，遇到不认识的形态就按整串当前缀（不猜）。 */
+    /** 通配的名字：末尾的量词字符去掉；不认识的形态整串当名字（不猜）。 */
     private static String wildcardPrefix(String pattern) {
         String text = pattern.trim();
         if (text.endsWith("*") || text.endsWith("+")) {
@@ -2001,6 +2003,18 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * 两者回答的是不同问题——「能落到几处」与「这一次落在哪一处」。
      */
     public MemberHits hitsIn(String targetClass, String member) {
+        return hitsIn(targetClass, member, Namespace.ANY);
+    }
+
+    /**
+     * 带命名空间限定的「同名成员」查询：{@link #hitsIn(String, String)} 的限定版。
+     *
+     * <p>此前这个方法内部把 {@code ANY} 写死，而带描述符那一支的匹配又固定成 {@code name(}——
+     * 等于在「问的是哪个命名空间」这件事上有两份判据：参数一路传下来，判定却只认方法。
+     * 于是字段选择器的同名自证永远印「0 条」，而解析侧其实查过字段。
+     */
+    public MemberHits hitsIn(String targetClass, String member, Namespace namespace) {
+        Namespace narrowed = narrowByShape(member, namespace);
         String className = intoIndexNamespace(requireText(targetClass, "targetClass").replace('/', '.'));
         String request = requireText(member, "member");
         // SRG 名先在注册表侧换算：与 resolveIn 同一处判据。多候选 / 未映射都是「没取到」，不许报成 matches=0。
@@ -2033,7 +2047,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         if (bare.isPresent()) {
             ChainWalk walk = walkChain(
                     className,
-                    candidate -> isNamed(candidate, bare.get(), Namespace.ANY),
+                    candidate -> isNamed(candidate, bare.get(), narrowed),
                     candidate -> false);
             if (walk.declarers().isEmpty() && unjudgedForLackOfProjection(className, memberText)) {
                 return noteHits(new MemberHits.NotFetched(
@@ -2048,7 +2062,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         if (paren > 0 || memberText.indexOf(':') > 0) {
             String name = memberNameOf(memberText);
             Set<String> wanted = memberTextVariants(memberText);
-            ChainWalk walk = walkChain(className, wanted::contains, candidate -> candidate.startsWith(name + "("));
+            ChainWalk walk = walkChain(className, wanted::contains, candidate -> isNamed(candidate, name, narrowed));
             if (walk.declarers().isEmpty() && unjudgedForLackOfProjection(className, memberText)) {
                 return noteHits(new MemberHits.NotFetched(
                         className,
@@ -2266,21 +2280,48 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <p>两种写法都要试：类名与成员名可以同时是 intermediary，也可以只有成员是（类名已被还原）。
      * 都不命中时返回空，交回原来的判据——投影绝不把「确实不存在」变成「通过」。
      */
-    private Optional<Resolution> projectedResolution(String className, String memberText) {
+    /**
+     * 投影表这一支。
+     *
+     * <p>{@code namespace} 必须**真的用上**：此前这个方法根本不收它，于是在形态判定与命名空间过滤之前
+     * 就可能给出 {@code Resolved}/{@code Multiple}，一条方法选择器于是能把同名字段也算进落点——
+     * 症状是注入数对不上，而台账写着 APPLIED。过滤按命中文本自己的形态做（方法 {@code name(desc)}、
+     * 字段 {@code name:desc}），不按请求的方向猜。
+     *
+     * <p>收窄之后一条都不剩时**落回空**（交给直查那条路），不许在这里把「收窄后没有」说成「不存在」。
+     */
+    private Optional<Resolution> projectedResolution(String className, String memberText, Namespace namespace) {
         return projection.flatMap(translator -> {
             for (String memberNamespace :
                     List.of(translator.intermediaryNamespace(), translator.mojmapNamespace())) {
                 HostMemberProjection.Resolution candidate = translator.resolve(
                         index, translator.mojmapNamespace(), memberNamespace, className, memberText);
                 if (candidate instanceof HostMemberProjection.Resolution.Resolved resolved) {
+                    if (!inNamespace(resolved.member(), namespace)) {
+                        continue;
+                    }
                     return Optional.of(new Resolution.Resolved(
                             resolved.className(), resolved.member(), resolved.declaredBy()));
                 }
                 if (candidate instanceof HostMemberProjection.Resolution.Multiple multiple) {
                     // 投影侧的裸名多命中与直查同一条语义：全部命中、全部交出去，不在这里挑。
-                    List<Hit> hits = new ArrayList<>(multiple.matches().size());
-                    List<Resolution.Member> matches = new ArrayList<>(multiple.matches().size());
+                    List<HostMemberProjection.Resolution.Resolved> kept = new ArrayList<>(multiple.matches().size());
                     for (HostMemberProjection.Resolution.Resolved resolved : multiple.matches()) {
+                        if (inNamespace(resolved.member(), namespace)) {
+                            kept.add(resolved);
+                        }
+                    }
+                    if (kept.isEmpty()) {
+                        continue;
+                    }
+                    if (kept.size() == 1) {
+                        HostMemberProjection.Resolution.Resolved only = kept.get(0);
+                        return Optional.of(new Resolution.Resolved(
+                                only.className(), only.member(), only.declaredBy()));
+                    }
+                    List<Hit> hits = new ArrayList<>(kept.size());
+                    List<Resolution.Member> matches = new ArrayList<>(kept.size());
+                    for (HostMemberProjection.Resolution.Resolved resolved : kept) {
                         Hit hit = hitOf(resolved.member(), resolved.declaredBy());
                         hits.add(hit);
                         matches.add(new Resolution.Member(hit.name(), hit.descriptor(), hit.access()));
@@ -2291,6 +2332,54 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             }
             return Optional.empty();
         });
+    }
+
+    /**
+     * 形态能定的那两档：{@code name(desc)} 只可能是方法、{@code name:desc} 只可能是字段。
+     *
+     * <p>形态定不了（裸名、正则、通配、带前缀）时保留调用方给的限定——那是注解种类能说的话，
+     * 文本本身说不了。两者的优先级是「更具体的赢」，不是「后到的覆盖先到的」。
+     */
+    static Namespace narrowByShape(String memberText, Namespace requested) {
+        SelectorResolver.Parsed parsed = SelectorResolver.parse(memberText);
+        if (parsed instanceof SelectorResolver.Parsed.ExplicitField) {
+            return Namespace.FIELD;
+        }
+        if (parsed instanceof SelectorResolver.Parsed.Explicit) {
+            return Namespace.METHOD;
+        }
+        return requested;
+    }
+
+    /** 一条命中文本自己属于哪个命名空间：方法写 {@code name(desc)}，字段写 {@code name:desc}。 */
+    private static Namespace kindOfMember(String member) {
+        return member.indexOf(':') > 0 ? Namespace.FIELD : Namespace.METHOD;
+    }
+
+    /** 收窄限定下这条命中算不算；{@code ANY} 一律算。 */
+    private static boolean inNamespace(String member, Namespace namespace) {
+        return namespace == Namespace.ANY || kindOfMember(member) == namespace;
+    }
+
+    /**
+     * 显式 {@code name(descriptor)} 那一档的**唯一**取法：名字与描述符取自变体自己的字段，不从原串重切。
+     *
+     * <p>为什么必须只有一处：{@link #resolveIn} 的阶梯把七个 {@code Parsed} 变体一一判过，最后只剩
+     * {@code Explicit}；此前那一段是**隐式 else**——直接 {@code indexOf('(')} 从原文切。今天两者结果相同
+     * （{@code Explicit.member()} 就是 {@code name + descriptor}），但只要新增一个变体、或 {@code Explicit}
+     * 改了归一化写法，新形态就会被当成「显式方法」解析，而编译器不会提醒任何人。
+     *
+     * <p>所以这里对**非** {@code Explicit} 直接抛：它是一条「未来变体必须在此表态」的判据，不是兜底。
+     *
+     * @return 长度为 2 的数组：{@code [名字, 描述符]}（描述符以 {@code (} 开头，含返回类型）
+     */
+    static String[] explicitParts(SelectorResolver.Parsed parsed, String memberText) {
+        if (!(parsed instanceof SelectorResolver.Parsed.Explicit explicit)) {
+            throw new IllegalStateException("选择器变体没有自己的判据：" + parsed.getClass().getName()
+                    + "（" + memberText + "）——新增 Parsed 变体时必须在 resolveIn 的阶梯里写明怎么解析，"
+                    + "落进尾支就等于把它当成显式方法");
+        }
+        return new String[] {explicit.name(), explicit.descriptor()};
     }
 
     private static Resolution unresolved(LoadRefusal refusal) {
@@ -3557,7 +3646,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * <ul>
      *   <li><b>没有描述符</b>（{@code thenApply}）：合法形态，由宿主方法表解析，解析不到才算宿主的事；</li>
      *   <li><b>通配量词</b>（{@code *} / {@code name*} / {@code name+}）：也是合法形态，走 {@link #resolveWildcard}
-     *       落能力缺口，继续加载。</li>
+     *       取同名全部重载（一条给 {@code Resolved}、多条给 {@code Multiple}）。</li>
      * </ul>
      *
      * <p>把它们折回这里，就是「解析器说合法、消费方说畸形」那次漂移——同一个写法两处两种命运，

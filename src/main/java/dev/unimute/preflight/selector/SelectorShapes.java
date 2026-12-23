@@ -37,7 +37,7 @@ import java.util.Objects;
  * }</pre>
  *
  * <p>本包用它自证（{@code SelectorShapesTest} 逐行比 {@link #classOf} 与 {@link #dispositionOf}，
- * 另外在注册表上验消费点：通配落缺口、畸形硬拒）。加一种新形态时只改这里与两个枚举，
+ * 另外在注册表上验消费点：通配按同名重载展开、正则落缺口、畸形硬拒）。加一种新形态时只改这里与两个枚举，
  * 各处的用例会在下一次构建里逐行报出谁没跟上。
  */
 public final class SelectorShapes {
@@ -117,13 +117,13 @@ public final class SelectorShapes {
                     "构造器是明写的名字，不是畸形"),
             new Row("<init>(I)V", Shape.EXPLICIT, Disposition.CARRY,
                     "带描述符的构造器是显式选择器"),
-            new Row("method_18099*", Shape.WILDCARD_ANY, Disposition.GAP,
-                    "名字 + 量词：上游 MemberInfo 的 Quantifier.ANY；加载器不解释前缀匹配，记缺口继续加载"),
-            new Row("*", Shape.WILDCARD_ANY, Disposition.GAP,
-                    "裸量词 * = 全部方法（modernfix 的真实写法），同样是加载器没实现，不是模组写错"),
-            new Row("method_18099+", Shape.WILDCARD_PLUS, Disposition.GAP,
-                    "名字 + 量词：上游 MemberInfo 的 Quantifier.PLUS（至少一个匹配）"),
-            new Row("+", Shape.WILDCARD_PLUS, Disposition.GAP,
+            new Row("method_18099*", Shape.WILDCARD_ANY, Disposition.CARRY,
+                    "名字 + 量词：上游 MemberInfo 的 Quantifier.ANY；同名全部重载，全部应用（零命中允许）"),
+            new Row("*", Shape.WILDCARD_ANY, Disposition.CARRY,
+                    "裸量词 * = 全部方法（modernfix 的真实写法），名字为空是它的合法取值"),
+            new Row("method_18099+", Shape.WILDCARD_PLUS, Disposition.CARRY,
+                    "名字 + 量词：上游 MemberInfo 的 Quantifier.PLUS（同名重载至少一个，零命中不成立）"),
+            new Row("+", Shape.WILDCARD_PLUS, Disposition.CARRY,
                     "裸量词 + = 至少一个"),
             new Row("/get.*/", Shape.REGEX, Disposition.GAP,
                     "正则选择器：合法形态，v1 不解释，记缺口"),
@@ -155,8 +155,9 @@ public final class SelectorShapes {
     public static Disposition dispositionOf(Shape shape) {
         Objects.requireNonNull(shape, "shape");
         return switch (shape) {
-            case EXPLICIT, EXPLICIT_FIELD, QUALIFIED, BARE_NAME -> Disposition.CARRY;
-            case WILDCARD_ANY, WILDCARD_PLUS, REGEX -> Disposition.GAP;
+            case EXPLICIT, EXPLICIT_FIELD, QUALIFIED, BARE_NAME, WILDCARD_ANY, WILDCARD_PLUS ->
+                    Disposition.CARRY;
+            case REGEX -> Disposition.GAP;
             case MALFORMED -> Disposition.REFUSE;
         };
     }

@@ -157,29 +157,22 @@ class DomainLedgerContractTest {
      * **找不到就硬失败**，并把取件命令写进消息——静默跳过等于让这条判据永远绿。
      */
     private static Path corpusArtifact(String fileName) throws IOException {
-        List<Path> roots = new ArrayList<>();
-        String configured = System.getenv("UNIMUTE_MC_CORPUS_1_20_1");
-        if (configured != null && !configured.isBlank()) {
-            roots.add(Path.of(configured));
-        }
-        roots.add(Path.of(System.getProperty("user.home"), ".capy", "work", "corpus1201"));
-        for (Path root : roots) {
-            if (!Files.isDirectory(root)) {
-                continue;
-            }
-            try (var stream = Files.walk(root, 3)) {
-                Optional<Path> hit = stream
-                        .filter(path -> path.getFileName() != null && path.getFileName().toString().equals(fileName))
-                        .filter(Files::isRegularFile)
-                        .findFirst();
-                if (hit.isPresent()) {
-                    return hit.get();
-                }
+        // 语料位置只有一个定位点（`dev.unimute.corpus.RealCorpus`，环境变量 UNIMUTE_MC_CORPUS_1_20_1）。
+        // 此前这里第二档是 `user.home + ".capy/work/corpus1201"`：那条在本机永远命中，在别的机器上
+        // 永远落空，而两边的结论读起来一样——「查不到」被当成了「不存在」。
+        Path root = dev.unimute.corpus.RealCorpus.require1201();
+        try (var stream = Files.walk(root, 3)) {
+            Optional<Path> hit = stream
+                    .filter(path -> path.getFileName() != null && path.getFileName().toString().equals(fileName))
+                    .filter(Files::isRegularFile)
+                    .findFirst();
+            if (hit.isPresent()) {
+                return hit.get();
             }
         }
-        throw new IllegalStateException("语料缺件: " + fileName
-                + "。取件：bash scripts/fetch-mc-corpus.sh --into <目录>（CI 由 mc-inputs 取到 "
-                + "$UNIMUTE_MC_CORPUS_1_20_1）。查不到不等于不存在——这条判据不许静默跳过");
+        throw new IllegalStateException("语料缺件: " + fileName + "（语料根 " + root + " 下递归三级没有）"
+                + "。取件：bash scripts/fetch-mc-corpus.sh --into <目录>，再把 "
+                + dev.unimute.corpus.RealCorpus.ENV_1_20_1 + " 指过去。查不到不等于不存在——这条判据不许静默跳过");
     }
 
     /** 制品（含嵌套 jar）里有没有这个内部名对应的 class 条目。 */

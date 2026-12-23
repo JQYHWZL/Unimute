@@ -14,11 +14,15 @@ import net.minecraft.class_2960;
  * 然后交给 {@code NewRegistryEvent#create(...)}。所以这批 setter 必须<b>真的把值存下来</b>——存不下来的话，
  * {@code getSaveToDisc()} 这类 getter 会答一个与设置相反的值，而调用方按它决定要不要落盘。
  *
- * <p><b>没声明的成员</b>：五个回调接口 {@code add/onAdd/onClear/onCreate/onValidate/onBake}
- * 与 {@code set/missing}（形参是 {@code IForgeRegistry$AddCallback} 一族）、{@code getAdd/getClear/getCreate/
- * getValidate/getBake}（返回值是它们）、{@code intrusiveHolderCallback}、{@code create()}。
- * 前两组要的六个接口我们没实现（那是装填期的钩子，我们不做装填），硬声明就是链接不到的空壳；
- * {@code create()} 是包内方法、上游靠它造真表，我们造表的入口在 {@link NewRegistryEvent}。
+ * <p><b>回调槽（2026-12-23 补齐）</b>：{@code onAdd/onClear/onCreate/onValidate/onBake/missing} 与五个
+ * {@code add(...)} 重载、{@code set(MissingFactory)}、{@code addCallback(Object)}、六个 getter 都已声明。
+ * 形参/返回值是 {@code IForgeRegistry} 的六个嵌套接口（本仓已声明），六个槽都带**空实现初值**——
+ * 上游的 getter 紧接着被 {@code .onBake(...)} 这样直接调用，返回 null 会把「没人装回调」变成模组侧 NPE。
+ * 缺省 {@code MissingFactory} 的 {@code createMissing} 返回 null，那正是「没有占位对象」的语义。
+ *
+ * <p><b>仍没声明的成员</b>：{@code intrusiveHolderCallback}（要 {@code IForgeRegistry$IntrusiveHolderCallback}
+ * 与 intrusive holder 台账，我们都没有）与 {@code create()}（包内方法，上游靠它造真表；
+ * 我们造表的入口在 {@link NewRegistryEvent}）。
  *
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
@@ -137,6 +141,158 @@ public class RegistryBuilder<T> {
     RegistryBuilder<T> hasWrapper() {
         this.hasWrapper = true;
         return this;
+    }
+
+    // ---- 装填期回调（上游 IForgeRegistry 的六个嵌套接口；本仓已声明这六个类型） ----
+    //
+    // 六个字段都带**空实现初值**：上游的 getter 从不返回 null（调用方直接
+    // getAdd().onAdd(...)），返回 null 会把「没人装回调」变成模组侧的 NPE。
+    // MissingFactory 的默认实现返回 null —— 那正是「没有占位对象」这条真实语义。
+
+    private IForgeRegistry.AddCallback<T> addCallback = (owner, stage, id, key, obj, oldObj) -> {
+    };
+
+    private IForgeRegistry.ClearCallback<T> clearCallback = (owner, stage) -> {
+    };
+
+    private IForgeRegistry.CreateCallback<T> createCallback = (owner, stage) -> {
+    };
+
+    private IForgeRegistry.ValidateCallback<T> validateCallback = (owner, stage, id, key, obj) -> {
+    };
+
+    private IForgeRegistry.BakeCallback<T> bakeCallback = (owner, stage) -> {
+    };
+
+    private IForgeRegistry.MissingFactory<T> missingFactory = (key, isNetwork) -> null;
+
+    /** 上游：装「登记时」回调，链式返回自己。 */
+    public RegistryBuilder<T> onAdd(IForgeRegistry.AddCallback<T> callback) {
+        this.addCallback = Objects.requireNonNull(callback, "callback");
+        return this;
+    }
+
+    /** 上游：装「清空时」回调。 */
+    public RegistryBuilder<T> onClear(IForgeRegistry.ClearCallback<T> callback) {
+        this.clearCallback = Objects.requireNonNull(callback, "callback");
+        return this;
+    }
+
+    /** 上游：装「创建时」回调。 */
+    public RegistryBuilder<T> onCreate(IForgeRegistry.CreateCallback<T> callback) {
+        this.createCallback = Objects.requireNonNull(callback, "callback");
+        return this;
+    }
+
+    /** 上游：装「校验时」回调。 */
+    public RegistryBuilder<T> onValidate(IForgeRegistry.ValidateCallback<T> callback) {
+        this.validateCallback = Objects.requireNonNull(callback, "callback");
+        return this;
+    }
+
+    /** 上游：装「烘焙时」回调。 */
+    public RegistryBuilder<T> onBake(IForgeRegistry.BakeCallback<T> callback) {
+        this.bakeCallback = Objects.requireNonNull(callback, "callback");
+        return this;
+    }
+
+    /** 上游：装「缺号造占位」的工厂。 */
+    public RegistryBuilder<T> missing(IForgeRegistry.MissingFactory<T> factory) {
+        this.missingFactory = Objects.requireNonNull(factory, "factory");
+        return this;
+    }
+
+    /** 上游 {@code add(AddCallback)}：与 {@link #onAdd} 同一个槽（上游就是转调）。 */
+    public RegistryBuilder<T> add(IForgeRegistry.AddCallback<T> callback) {
+        return onAdd(callback);
+    }
+
+    /** 上游 {@code add(ClearCallback)}。 */
+    public RegistryBuilder<T> add(IForgeRegistry.ClearCallback<T> callback) {
+        return onClear(callback);
+    }
+
+    /** 上游 {@code add(CreateCallback)}。 */
+    public RegistryBuilder<T> add(IForgeRegistry.CreateCallback<T> callback) {
+        return onCreate(callback);
+    }
+
+    /** 上游 {@code add(ValidateCallback)}。 */
+    public RegistryBuilder<T> add(IForgeRegistry.ValidateCallback<T> callback) {
+        return onValidate(callback);
+    }
+
+    /** 上游 {@code add(BakeCallback)}。 */
+    public RegistryBuilder<T> add(IForgeRegistry.BakeCallback<T> callback) {
+        return onBake(callback);
+    }
+
+    /** 上游 {@code set(MissingFactory)}：与 {@link #missing} 同一个槽（上游就是转调）。 */
+    public RegistryBuilder<T> set(IForgeRegistry.MissingFactory<T> factory) {
+        return missing(factory);
+    }
+
+    /**
+     * 上游 {@code addCallback(Object)}：按 {@code instanceof} 把回调派到对应的槽。
+     *
+     * <p>六个类型一个都不匹配时**抛** {@link IllegalArgumentException}（上游那句
+     * {@code Cannot register … as a callback} 的实际作用）：静默忽略等于告诉调用方「装上了」，
+     * 而它的回调永远不会被调用。
+     */
+    @SuppressWarnings("unchecked")
+    public RegistryBuilder<T> addCallback(Object callback) {
+        Objects.requireNonNull(callback, "callback");
+        if (callback instanceof IForgeRegistry.AddCallback) {
+            return onAdd((IForgeRegistry.AddCallback<T>) callback);
+        }
+        if (callback instanceof IForgeRegistry.ClearCallback) {
+            return onClear((IForgeRegistry.ClearCallback<T>) callback);
+        }
+        if (callback instanceof IForgeRegistry.CreateCallback) {
+            return onCreate((IForgeRegistry.CreateCallback<T>) callback);
+        }
+        if (callback instanceof IForgeRegistry.ValidateCallback) {
+            return onValidate((IForgeRegistry.ValidateCallback<T>) callback);
+        }
+        if (callback instanceof IForgeRegistry.BakeCallback) {
+            return onBake((IForgeRegistry.BakeCallback<T>) callback);
+        }
+        if (callback instanceof IForgeRegistry.MissingFactory) {
+            return missing((IForgeRegistry.MissingFactory<T>) callback);
+        }
+        throw new IllegalArgumentException("Cannot register " + callback
+                + " as a callback：本方法的六个槽只认 IForgeRegistry 的 AddCallback/ClearCallback/CreateCallback/"
+                + "ValidateCallback/BakeCallback/MissingFactory，收到 " + callback.getClass().getName());
+    }
+
+    /** 上游 {@code getAdd()}：没装过时给空实现（不返回 null）。 */
+    public IForgeRegistry.AddCallback<T> getAdd() {
+        return this.addCallback;
+    }
+
+    /** 上游 {@code getClear()}。 */
+    public IForgeRegistry.ClearCallback<T> getClear() {
+        return this.clearCallback;
+    }
+
+    /** 上游 {@code getCreate()}。 */
+    public IForgeRegistry.CreateCallback<T> getCreate() {
+        return this.createCallback;
+    }
+
+    /** 上游 {@code getValidate()}。 */
+    public IForgeRegistry.ValidateCallback<T> getValidate() {
+        return this.validateCallback;
+    }
+
+    /** 上游 {@code getBake()}。 */
+    public IForgeRegistry.BakeCallback<T> getBake() {
+        return this.bakeCallback;
+    }
+
+    /** 上游 {@code getMissingFactory()}：没装过时给「没有占位对象」的工厂（{@code createMissing} 返回 null）。 */
+    public IForgeRegistry.MissingFactory<T> getMissingFactory() {
+        return this.missingFactory;
     }
 
     /** 默认项的标识符；没设过时是 {@code null}（上游同样如此）。 */

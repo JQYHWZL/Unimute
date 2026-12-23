@@ -42,4 +42,10 @@ public class RegisterClientTooltipComponentFactoriesEvent extends Event implemen
     private Map<Class<?>, Function<?, ?>> factories() {
         return Map.copyOf(factories);
     }
+// ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
+
+    /** 上游构造器 {@code <init>(Ljava/util/Map;)V}；未实现，调用即抛。 */
+    public RegisterClientTooltipComponentFactoriesEvent(java.util.Map a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent member=<init>(Ljava/util/Map;)V capability=stub");
+    }
 }

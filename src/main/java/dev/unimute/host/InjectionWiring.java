@@ -237,6 +237,10 @@ public final class InjectionWiring {
             // 中段派发：只认 INVOKE 锚点（HEAD/RETURN 都取不到那一刻的实例）。
             "dev.unimute.host.builtin.PlayerRespawnHook",
             "dev.unimute.host.builtin.ExplosionStartHook",
+            // 关卡装载/卸载：Load 在 `ClientLevel` 构造器 RETURN、Unload 在 `Minecraft#setLevel` HEAD，
+            // 两处都是上游 Forge 47.4.28 的原文位置（证据见各 hook 的 javadoc 与 LevelLoadHookAnchorTest）。
+            "dev.unimute.host.builtin.LevelLoadHook",
+            "dev.unimute.host.builtin.LevelUnloadHook",
             // 游戏内事件（输入 / 实体 / 物品）的第一批原版锚点：每条都在
             // `harness/anchors` 那份普查里点得出「原版类#成员」与描述符，见各 hook 的 javadoc。
             "dev.unimute.host.builtin.InputKeyHook",
@@ -278,6 +282,9 @@ public final class InjectionWiring {
                     Object.class, boolean.class),
             new HandlerCall("dev.unimute.host.builtin.ItemTooltipDispatch", "lines",
                     Object.class, Object.class, Object.class, Object.class),
+            // 关卡 Load/Unload：形参是关卡（跨加载器只传 Object，收窄在派发类里做一次）。
+            new HandlerCall("dev.unimute.host.builtin.LevelEventDispatch", "loaded", Object.class),
+            new HandlerCall("dev.unimute.host.builtin.LevelEventDispatch", "unloaded", Object.class),
             // 模型装载钩子只报「被问到了」：处理器把入参原样交进来，落点打一行自证。
             new HandlerCall("dev.unimute.host.builtin.ModelBakeryInvocations", "record", Object.class),
             // 返回类型是合并后的新表：上游那张是 ImmutableMap，改它会 UnsupportedOperationException，
@@ -467,20 +474,12 @@ public final class InjectionWiring {
         // 插件记录表属于这一次装配：先清空，跨启动不许串（同一个 JVM 里跑第二次启动会读到上一次的否决行）。
         dev.unimute.host.early.MixinPluginHost.resetEvidence();
         List<InjectionEngine.MixinSource> mixins = new ArrayList<>();
-        // 宿主自有的注入源排在最前：门面（标题界面的 Mods 按钮）与入口点触发点，都不依赖任何模组声明。
-        // 它们不属于任何模组配置，所以下界由我们显式声明为 0（不要求）：缺了会抛，而不是由 0 兜底——
-        // 「内置站点零匹配」按缺席记（builtin-site state=absent），那是既有的口径。
+        // 宿主自有的注入源由 {@link #applyForBatch} **一处**登记（含下界与登记序），这里不再加一遍：
+        // 两处都加时同一站点在台账里翻倍、同一钩子被写两次调用，priority 也被第二份顶掉。
+        // 登记序：内置源占前 BUILTIN_HOOK_CLASSES.size() 个号，模组从它之后接着排。
         // 配置登记序：装载序（`LoadOrder`，已含 `mods.toml` 的 ordering 弱边）× 制品内配置顺序 × 类名顺序。
         // 上游 0.8.5 在 priority 相同的同落点注入上退到这一维；我们这边它必须是**同一个数**，不许各层各推一份。
-        // 内置源排在最前（它们先被装配，也先被注册），上游缺省 priority 1000。
-        int[] registrationRank = {0};
-        for (String builtin : BUILTIN_HOOK_CLASSES) {
-            mixins.add(new InjectionEngine.MixinSource(builtin, builtinHookBytes(builtin), 0, true,
-                    new InjectionEngine.Ordering(
-                            java.util.OptionalInt.of(UmIr.MixinConfig.DEFAULT_PRIORITY),
-                            java.util.OptionalInt.of(registrationRank[0]++),
-                            java.util.Map.of())));
-        }
+        int[] registrationRank = {BUILTIN_HOOK_CLASSES.size()};
         List<HostRunner.Gap> gaps = new ArrayList<>();
         // 制品自有类按「一件制品一个包」交出去，并表规则在 {@link #applyForBatch} 里，不在这里再写一遍。
         List<ArtifactClasses> artifacts = new ArrayList<>();
@@ -599,6 +598,17 @@ public final class InjectionWiring {
                 }
                 if (pluginHost != null) {
                     dev.unimute.host.early.MixinPluginHost.noteLine(pluginHost.evidenceLine(config.configId()));
+                    // 插件用到了我们没接线的通道（getMixins / getRefMapperConfig / preApply / postApply）：
+                    // 记一条带码缺口，别让「插件追加的 mixin 整条消失、日志干净」这件事再发生一次。
+                    pluginHost.unsupportedChannelNote().ifPresent(note -> {
+                        gaps.add(new HostRunner.Gap(
+                                dev.unimute.failure.CapabilityGapCodes.Code.MIXIN_PLUGIN_UNSUPPORTED.code(),
+                                mod.mod().id(),
+                                "config=" + config.configId() + " plugin=" + config.plugin()
+                                        + "；" + note + "（→ MIXIN_PLUGIN_UNSUPPORTED，Attribution.LoaderInternal）"));
+                        dev.unimute.host.early.MixinPluginHost.noteLine(
+                                "mixin-plugin coverage config=" + config.configId() + " " + note);
+                    });
                     pluginHost.close();
                 }
             }
@@ -612,27 +622,86 @@ public final class InjectionWiring {
         // 不回滚的话，启动摘要那几行自证会把同一批选择器算两遍（C4：两阶段重跑让 static 计数算两次）。
         HostNamespaceTranslation.Counters beforeExploration = HostNamespaceTranslation.counters();
         CrossModPatch.Facts facts = new CrossModPatch.Facts(ownerByClass, modByMixin, modName);
-        Applied first = applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
-                LandingChoiceGate.remembered(choicesFile), facts);
-        if (!first.landing().clean()) {
-            HostNamespaceTranslation.restore(beforeExploration);
-            // 两阶段：第一趟只拿去问玩家（字节与记录表整体丢弃），问完用存活集合重解析一遍。
-            LandingChoiceGate.Resolved resolved = LandingChoiceGate.resolve(
-                    first.landing(), modByMixin, choicesFile, strict, LaunchChoice.installed());
-            if (resolved.blocked()) {
-                // 拒绝事实交回 runHost：判决行与退出码只在那里产出，这里不打行、不自造退出码。
-                return first.withRefusal(resolved.refusalCode().orElse(LaunchChoice.UNAVAILABLE), resolved.refusalWhy())
-                        .withLeadingLines(resolved.lines());
-            }
-            first = applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
-                    resolved.choices(), facts).withLeadingLines(resolved.lines());
-        }
-        Applied batch = first;
+        // 两阶段：第一趟只用它的发现面去问玩家（字节与记录表整体丢弃），第二趟用存活集合重跑。
+        // 两趟分别落在 exploration / settled 两个变量上——此前共用同一个 `first`，第二趟的结果被写回
+        // 「第一趟」那一格，读代码的人分不清手里是丢弃的探索结果还是最终落地结果；`withRefusal`/
+        // `withLeadingLines` 也都挂在那个歧义的名字上。拆开后第二趟永远拿不到第一趟的残留。
+        Applied batch = twoPhase(
+                () -> applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
+                        LandingChoiceGate.remembered(choicesFile), facts),
+                () -> HostNamespaceTranslation.restore(beforeExploration),
+                landing -> LandingChoiceGate.resolve(
+                        landing, modByMixin, choicesFile, strict, LaunchChoice.installed()),
+                choices -> applyForBatch(mixins, hostClasses, artifacts, refMaps, modByMixin, types, strict,
+                        choices, facts));
+        // 只有这一个出口，且先把两段缺口并好再交出去：读取阶段的缺口（件/插件/字节缺席）
+        // 在拒绝路径上**同样必须**并进台账——「我们没做」在拒绝时最需要被看见。
+        // 此前拒绝出口 `return first.withRefusal(...)` 直接返回、绕过了这次合并，缺口全丢。
+        return mergeGaps(batch, gaps);
+    }
+
+    /**
+     * 把装配期读取阶段记下的缺口并进最终结果，**四个字段之外一律照搬**（记录表、计数、拒绝事实都不动）。
+     *
+     * <p>抽出来是为了让「拒绝时也并缺口」这条成为**唯一**出口的一份实现，而不是每个 return 各写一遍、
+     * 漏掉一条就静默丢账。{@code batch} 自带的那批缺口（引擎的 {@code ARG_TRANSFORM_UNIMPLEMENTED} 等）
+     * 与装配循环里记的 {@code outerGaps} 一起进 {@code gaps()}。
+     */
+    static Applied mergeGaps(Applied batch, List<HostRunner.Gap> outerGaps) {
         List<HostRunner.Gap> allGaps = new ArrayList<>(batch.gaps());
-        allGaps.addAll(gaps);
-        return new Applied(batch.transformedClasses(), batch.ledgerLines(), batch.absentLines(), batch.builtinSites(),
-                batch.ledger(), batch.applied(), batch.located(), batch.refused(), batch.absent(), allGaps,
-                batch.bootstrapHook(), batch.landing(), batch.crossModLines(), batch.refusal());
+        allGaps.addAll(outerGaps);
+        return new Applied(batch.transformedClasses(), batch.ledgerLines(), batch.absentLines(),
+                batch.builtinSites(), batch.ledger(), batch.applied(), batch.located(), batch.refused(),
+                batch.absent(), allGaps, batch.bootstrapHook(), batch.landing(), batch.crossModLines(),
+                batch.refusal());
+    }
+
+    /**
+     * 两阶段落点裁定的编排：第一趟只用它的发现面去问玩家（字节与记录表整体丢弃），第二趟用存活集合重跑。
+     *
+     * <p><b>为什么拆成一个方法、而不是在原地用同一个 {@code first} 变量：</b>两趟共用一个变量时，
+     * 第二趟的结果会写回「第一趟」那一格，{@code withRefusal} / {@code withLeadingLines} 都作用在那个
+     * 歧义的名字上——读代码的人分不清此刻手里是丢弃的探索结果还是最终落地结果，{@code batch = first}
+     * 更读不出「这到底是第几趟」。拆开后 {@code exploration} 与 {@code settled} 是两个不同的事实：
+     * 第二趟永远拿不到第一趟的残留，回滚（{@code rollbackExploration}）也只在第一趟产物被丢弃时发生。
+     *
+     * @param exploration        第一趟：只为问玩家，其字节与记录表整体丢弃
+     * @param rollbackExploration 丢弃第一趟时回滚它的 static 计数（同一批选择器不算两遍）
+     * @param resolve            用第一趟的发现面问出存活集合，或给出带码拒绝
+     * @param settled            第二趟：用存活集合重跑
+     */
+    static Applied twoPhase(
+            ExplorationPass exploration,
+            Runnable rollbackExploration,
+            java.util.function.Function<dev.unimute.inject.LandingArbitration.Analysis, LandingChoiceGate.Resolved>
+                    resolve,
+            SettledPass settled) throws java.io.IOException {
+        Applied explored = exploration.run();
+        if (explored.landing().clean()) {
+            // 第一趟就干净：没有要问玩家的冲突，它就是最终结果，不回滚、不重跑。
+            return explored;
+        }
+        rollbackExploration.run();
+        LandingChoiceGate.Resolved resolved = resolve.apply(explored.landing());
+        if (resolved.blocked()) {
+            // 拒绝事实交回 runHost：判决行与退出码只在那里产出，这里不打行、不自造退出码。
+            return explored
+                    .withRefusal(resolved.refusalCode().orElse(LaunchChoice.UNAVAILABLE), resolved.refusalWhy())
+                    .withLeadingLines(resolved.lines());
+        }
+        return settled.run(resolved.choices()).withLeadingLines(resolved.lines());
+    }
+
+    /** 第一趟（探索）：只为问玩家，其产物整体丢弃。可抛 {@link java.io.IOException}（读制品字节）。 */
+    @FunctionalInterface
+    interface ExplorationPass {
+        Applied run() throws java.io.IOException;
+    }
+
+    /** 第二趟（落地）：用存活集合重跑。 */
+    @FunctionalInterface
+    interface SettledPass {
+        Applied run(Map<String, String> choices) throws java.io.IOException;
     }
 
     /**
@@ -883,9 +952,17 @@ public final class InjectionWiring {
                 }
             }
         }
+        // 内置注入源在这里**唯一一次**登记：门面（标题界面的 Mods 按钮）与入口点触发点，不依赖任何模组声明。
+        // 下界显式声明为 0（不要求）：缺了会抛，而不是由 0 兜底；「内置站点零匹配」按缺席记
+        // （builtin-site state=absent）。登记序排在最前（它们先被装配，也先被注册），缺省 priority 1000。
         List<InjectionEngine.MixinSource> all = new ArrayList<>();
+        int builtinRank = 0;
         for (String builtin : BUILTIN_HOOK_CLASSES) {
-            all.add(new InjectionEngine.MixinSource(builtin, builtinHookBytes(builtin), 0));
+            all.add(new InjectionEngine.MixinSource(builtin, builtinHookBytes(builtin), 0, true,
+                    new InjectionEngine.Ordering(
+                            java.util.OptionalInt.of(UmIr.MixinConfig.DEFAULT_PRIORITY),
+                            java.util.OptionalInt.of(builtinRank++),
+                            java.util.Map.of())));
         }
         all.addAll(mixins);
         return run(all, hostClasses, modClasses, classTableNotes, artifacts.size(), new ArrayList<>(), refMaps,

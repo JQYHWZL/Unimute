@@ -36,6 +36,26 @@ public final class RepositoryRoot {
     /** 仓库根的转发键：与 {@code MappingTables}、{@code ClauseRegistry} 用的是同一个。 */
     public static final String PROPERTY = "unimute.repoRoot";
 
+    /**
+     * 仓库根的**标记文件**（仓库相对）。
+     *
+     * <p>判「这一层是不是仓库根」只认它。此前各调用方自己挑标记：{@code ClauseRegistry} 认
+     * {@code contracts/clauses.json} 文件、{@code Versions} 认 {@code contracts/} 目录——
+     * 两份判据在「目录在但清单不在」（仓被改坏、或指向一个半拷贝的目录）这一格上分叉，
+     * 而那一格正是需要它们给出**同一个**答案的地方。要加新的标记，改这一行，别在各个调用点再写。
+     */
+    public static final String CONTRACT_MARKER = "contracts/clauses.json";
+
+    /**
+     * 「从工作目录向上够几层」的缺省深度：够到 {@code build/judge-reports/runs/batch} 这类评测工作目录，
+     * 又不至于满盘找。
+     *
+     * <p>此前这个 6 写在两处（`convert.SrgMapping` 与 `preflight.host.MappingTables`），两处都是
+     * {@link #candidates(int)} 的入参——同一个「找随仓数据」的判据，层数不能有两个答案：
+     * 一边 6 一边 7 的后果是「同一个工作目录下，一族表找得到、另一族找不到」。
+     */
+    public static final int LAYOUT_DEPTH = 6;
+
     /** 一份找到的根：{@code source} 是它从哪一档来的（拒绝行与观测行都印这个）。 */
     public record Found(Path root, String source) {
 

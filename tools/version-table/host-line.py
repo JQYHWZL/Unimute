@@ -52,31 +52,48 @@ MAVEN_SHA1 = MAVEN + ".sha1"
 
 
 def head_or_get(url: str, timeout: int = 60):
+    """返回 `(status, body, 传输错误 or None)`。
+
+    `status == -1` 表示**没拿到响应**（DNS / 连接 / TLS / 超时），与「服务器说没有」（404 之类）是两件事。
+    此前两者都是 `-1`，于是「本次没连上」被写成「maven.fabricmc.net 没有这一版的 intermediary」——
+    那是一句关于对端的事实，而我们根本没问出答案。
+    """
     request = urllib.request.Request(url, headers={"User-Agent": "unimute-version-table/1"})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.status, response.read()
+            return response.status, response.read(), None
     except urllib.error.HTTPError as error:
-        return error.code, b""
-    except Exception:
-        return -1, b""
+        return error.code, b"", None
+    except Exception as error:
+        return -1, b"", "%s: %s" % (type(error).__name__, error)
 
 
 def intermediary(version: str, out_dir: Path, download: bool) -> dict:
     url = MAVEN.format(v=version)
-    status, body = head_or_get(url)
+    status, body, transport_error = head_or_get(url)
     if status != 200:
+        if transport_error is not None:
+            # 没连上：这一版有没有中介映射**未验证**。不许写成「没有」——那句话会把我们的网络问题
+            # 记成对端的事实，而下游（verdict）会据此把它当「缺席」处理。
+            return {"state": "unreachable", "url": url, "http": status,
+                    "reason": "没连上 maven.fabricmc.net（%s）：这一版有没有 intermediary 未验证，不代表没有"
+                              % transport_error}
         return {"state": "absent", "url": url, "http": status,
                 "reason": "maven.fabricmc.net 没有这一版的 intermediary（HTTP %d）" % status}
     digest = hashlib.sha256(body).hexdigest()
     sha1_declared = "-"
-    code, declared = head_or_get(MAVEN_SHA1.format(v=version))
+    sha1_transport = None
+    code, declared, sha1_transport = head_or_get(MAVEN_SHA1.format(v=version))
     if code == 200:
         sha1_declared = declared.decode("ascii", "replace").strip().split()[0]
     sha1_actual = hashlib.sha1(body).hexdigest()
     record = {"state": "present", "url": url, "size": len(body), "sha256": digest,
               "sha1": sha1_actual, "sha1.declared": sha1_declared,
               "sha1.matches": (sha1_declared == "-" or sha1_declared == sha1_actual)}
+    if sha1_transport is not None:
+        # 校验和那一半没取到：这一件的 sha1 比对**未做**，不是「比对通过」。
+        record["sha1.matches"] = False
+        record["sha1.unverified"] = ("没取到 .sha1（%s）：本次没有做校验和比对" % sha1_transport)
     if download:
         out_dir.mkdir(parents=True, exist_ok=True)
         target = out_dir / ("intermediary-%s-v2.jar" % version)

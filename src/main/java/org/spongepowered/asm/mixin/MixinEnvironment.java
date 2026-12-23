@@ -29,9 +29,14 @@ package org.spongepowered.asm.mixin;
  * 逐类变换那几条在管线没接上时**带码抛**（不是静默返回原字节）。注册也从「等上游来注册」内部化成
  * 「本类初始化时就把它填上」——我们的宿主没有别人来注册这一步。
  *
- * <p><b>未声明</b>：{@code registerConfiguration}、{@code getOption}、{@code getProfiler}、
- * {@code addConfiguration} 等——它们要 mixin 自己的配置阶段机与服务发现，我们不复刻。
- * （{@code getPhase}/{@code setSide}/{@code addTransformerExclusion} 已实现，见上。）
+ * <p><b>开关面（{@code Option} / {@code getOption} / {@code setOption} / {@code getOptionValue}）</b>：
+ * 照上游整族移植（{@code MixinEnvironment.java:202-562} 的 30 个常量、四种继承档、属性名规则与枚举取值），
+ * 见 {@link Option} 的类注释。开关在环境建立那一刻缓存进 {@code options[]}，之后不再现查系统属性——
+ * 与上游同一时序。
+ *
+ * <p><b>仍未声明</b>：{@code registerConfiguration}、{@code getProfiler}、{@code addConfiguration} 等
+ * ——它们要 mixin 自己的配置阶段机与服务发现，我们不复刻。
+ * （{@code getPhase}/{@code setSide}/{@code addTransformerExclusion}/{@code getOption} 已实现，见上。）
  */
 public final class MixinEnvironment implements org.spongepowered.asm.util.ITokenProvider {
 
@@ -47,7 +52,20 @@ public final class MixinEnvironment implements org.spongepowered.asm.util.IToken
     private static final java.util.Set<String> TRANSFORMER_EXCLUSIONS =
             java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
 
+    /**
+     * 上游 {@code options} 字段：每个开关在**环境建立那一刻**的取值，之后就按这份缓存回答。
+     *
+     * <p>为什么是缓存而不是每次现查属性：上游就是这么做的（{@code MixinEnvironment.java:860} 的
+     * {@code boolean[] options}，构造时逐项 {@code option.getBooleanValue()}），而这个差别是可观察的——
+     * 启动之后改系统属性，上游不会改口，我们也不该改口。
+     */
+    private final boolean[] options;
+
     private MixinEnvironment() {
+        this.options = new boolean[Option.values().length];
+        for (Option option : Option.values()) {
+            this.options[option.ordinal()] = option.getBooleanValue();
+        }
     }
 
     /** 上游: 当前环境（我们只有一个宿主环境）。 */
@@ -321,6 +339,40 @@ public final class MixinEnvironment implements org.spongepowered.asm.util.IToken
     }
 
     /**
+     * 上游 {@code getOption(Option)}：读**环境建立时缓存**的那一格里值（不是现查系统属性）。
+     *
+     * <p>模组问它来判断「严格校验开没开 / 要不要重映射 refmap / 兼容级是哪一档」。此前本类没有这个成员，
+     * 模组链接它会 {@code NoSuchMethodError}；而 {@code Option} 类型本身也不存在，连入参都造不出来。
+     */
+    public boolean getOption(Option option) {
+        return this.options[option.ordinal()];
+    }
+
+    /**
+     * 上游 {@code setOption(Option, boolean)}：写这一格缓存，之后的 {@link #getOption} 立即改口。
+     *
+     * <p>上游的调用方是 mixin 自己的启动链（按命令行与属性把开关落进数组）；我们内部没有那条链，
+     * 但装配器与用例需要它——写的是同一格，语义一致：**只改缓存，不改系统属性**。
+     */
+    public void setOption(Option option, boolean value) {
+        this.options[option.ordinal()] = value;
+    }
+
+    /** 上游 {@code getOptionValue(Option)}：字符串型开关取值，默认值见 {@link Option} 各常量的登记。 */
+    public String getOptionValue(Option option) {
+        return option.getStringValue();
+    }
+
+    /**
+     * 上游 {@code getOption(Option, E)}：按枚举名取选项值，名字不认识时返回默认值。
+     *
+     * <p>上游原文 {@code MixinEnvironment.java:1381-1383}：{@code return option.getEnumValue(defaultValue);}。
+     */
+    public <E extends Enum<E>> E getOption(Option option, E defaultValue) {
+        return option.getEnumValue(defaultValue);
+    }
+
+    /**
      * 上游 {@code MixinEnvironment.Side}：客户端/服务端。
      *
      * <p>上游的每个常量带常量体，各自实现受保护的 {@code detect()}（判断当前进程是哪一侧）。
@@ -362,6 +414,214 @@ public final class MixinEnvironment implements org.spongepowered.asm.util.IToken
         /** 上游: 这个侧是不是客户端。 */
         public boolean isClient() {
             return this == CLIENT;
+        }
+    }
+
+    /**
+     * 上游 {@code MixinEnvironment.Option}（Mixin 0.8.5，{@code MixinEnvironment.java:202-562}）：
+     * 一张「运行期开关」表，每个常量带一个**系统属性名**、可选的父开关与继承关系。
+     *
+     * <p>为什么必须有这个类型：{@code getOption} 的入参就是它。没有它，模组连问「严格校验开没开」都造不出
+     * 入参（链接期 {@code NoClassDefFoundError}）；{@code libs/shim-surface/shim-surface-gaps.tsv} 里
+     * {@code MixinEnvironment$Option} 与 {@code MixinEnvironment$Option$Inherit} 那两条 {@code absent-class}
+     * 说的就是这件事。
+     *
+     * <p>语义逐条照上游搬，四个继承档各是各的：
+     * <ul>
+     *   <li>{@code ALWAYS_FALSE}：恒假，连属性都不看；</li>
+     *   <li>{@code INDEPENDENT}：只看自己那条属性，父只用于分组与命名；</li>
+     *   <li>{@code INHERIT}：自己为真或**任一父**为真；</li>
+     *   <li>{@code ALLOW_OVERRIDE}：父为真时仍允许自己显式写 {@code false} 关掉。</li>
+     * </ul>
+     *
+     * <p>属性名是「父名前缀 + {@code .} + 自己那一段」，根前缀 {@code mixin}——
+     * 所以 {@code DEBUG_EXPORT} 的键是 {@code mixin.debug.export}，不是 {@code mixin.export}。
+     *
+     * <p><b>可见性照上游</b>：{@code getBooleanValue}/{@code getStringValue}/{@code getProperty} 都是包私有，
+     * {@code toString()} 是 public。差别只有一处、且有理由：放宽可见性会在垫片面差异里凭空多出几条
+     * {@code EXTRA}（上游没有的公开成员），而这条闸门正是用来拦「我们比上游多」的。
+     * 用例因此只走 public 面：{@code toString()}（上游就是 {@code isFlag ? 布尔 : 字符串}）、
+     * {@code getOptionValue}、{@code getOption}/{@code setOption}。
+     */
+    public enum Option {
+
+        DEBUG_ALL("debug"),
+        DEBUG_EXPORT(Option.DEBUG_ALL, "export"),
+        DEBUG_EXPORT_FILTER(Option.DEBUG_EXPORT, "filter", false),
+        DEBUG_EXPORT_DECOMPILE(Option.DEBUG_EXPORT, Inherit.ALLOW_OVERRIDE, "decompile"),
+        DEBUG_EXPORT_DECOMPILE_THREADED(Option.DEBUG_EXPORT_DECOMPILE, Inherit.ALLOW_OVERRIDE, "async"),
+        DEBUG_EXPORT_DECOMPILE_MERGESIGNATURES(
+                Option.DEBUG_EXPORT_DECOMPILE, Inherit.ALLOW_OVERRIDE, "mergeGenericSignatures"),
+        DEBUG_VERIFY(Option.DEBUG_ALL, "verify"),
+        DEBUG_VERBOSE(Option.DEBUG_ALL, "verbose"),
+        DEBUG_INJECTORS(Option.DEBUG_ALL, "countInjections"),
+        DEBUG_STRICT(Option.DEBUG_ALL, Inherit.INDEPENDENT, "strict"),
+        DEBUG_UNIQUE(Option.DEBUG_STRICT, "unique"),
+        DEBUG_TARGETS(Option.DEBUG_STRICT, "targets"),
+        DEBUG_PROFILER(Option.DEBUG_ALL, Inherit.ALLOW_OVERRIDE, "profiler"),
+        DUMP_TARGET_ON_FAILURE("dumpTargetOnFailure"),
+        CHECK_ALL("checks"),
+        CHECK_IMPLEMENTS(Option.CHECK_ALL, "interfaces"),
+        CHECK_IMPLEMENTS_STRICT(Option.CHECK_IMPLEMENTS, Inherit.ALLOW_OVERRIDE, "strict"),
+        IGNORE_CONSTRAINTS("ignoreConstraints"),
+        HOT_SWAP("hotSwap"),
+        ENVIRONMENT(Inherit.ALWAYS_FALSE, "env"),
+        OBFUSCATION_TYPE(Option.ENVIRONMENT, Inherit.ALWAYS_FALSE, "obf"),
+        DISABLE_REFMAP(Option.ENVIRONMENT, Inherit.INDEPENDENT, "disableRefMap"),
+        REFMAP_REMAP(Option.ENVIRONMENT, Inherit.INDEPENDENT, "remapRefMap"),
+        REFMAP_REMAP_RESOURCE(Option.ENVIRONMENT, Inherit.INDEPENDENT, "refMapRemappingFile", ""),
+        REFMAP_REMAP_SOURCE_ENV(Option.ENVIRONMENT, Inherit.INDEPENDENT, "refMapRemappingEnv", "searge"),
+        REFMAP_REMAP_ALLOW_PERMISSIVE(
+                Option.ENVIRONMENT, Inherit.INDEPENDENT, "allowPermissiveMatch", true, "true"),
+        IGNORE_REQUIRED(Option.ENVIRONMENT, Inherit.INDEPENDENT, "ignoreRequired"),
+        DEFAULT_COMPATIBILITY_LEVEL(Option.ENVIRONMENT, Inherit.INDEPENDENT, "compatLevel"),
+        SHIFT_BY_VIOLATION_BEHAVIOUR(Option.ENVIRONMENT, Inherit.INDEPENDENT, "shiftByViolation", "warn"),
+        INITIALISER_INJECTION_MODE("initialiserInjectionMode", "default");
+
+        /** 上游: 子开关对父开关的继承关系（四个档各自一种语义，见类注释）。 */
+        private enum Inherit {
+            INHERIT,
+            ALLOW_OVERRIDE,
+            INDEPENDENT,
+            ALWAYS_FALSE
+        }
+
+        /** 上游: 所有选项属性的根前缀。 */
+        private static final String PREFIX = "mixin";
+
+        /** 上游: 父开关；{@code null} 表示它是根开关。 */
+        final Option parent;
+
+        /** 上游: 继承关系。 */
+        final Inherit inheritance;
+
+        /** 上游: 完整属性名（父名前缀 + 自己那一段）。 */
+        final String property;
+
+        /** 上游: 字符串型开关的默认值。 */
+        final String defaultValue;
+
+        /** 上游: 这个开关是布尔型（用属性名当开关）还是字符串型。 */
+        final boolean isFlag;
+
+        /** 上游: 到根的层数，用于分组。 */
+        final int depth;
+
+        Option(String property) {
+            this(null, property, true);
+        }
+
+        Option(Inherit inheritance, String property) {
+            this(null, inheritance, property, true);
+        }
+
+        Option(String property, boolean flag) {
+            this(null, property, flag);
+        }
+
+        Option(String property, String defaultStringValue) {
+            this(null, Inherit.INDEPENDENT, property, false, defaultStringValue);
+        }
+
+        Option(Option parent, String property) {
+            this(parent, Inherit.INHERIT, property, true);
+        }
+
+        Option(Option parent, Inherit inheritance, String property) {
+            this(parent, inheritance, property, true);
+        }
+
+        Option(Option parent, String property, boolean isFlag) {
+            this(parent, Inherit.INHERIT, property, isFlag, null);
+        }
+
+        Option(Option parent, Inherit inheritance, String property, boolean isFlag) {
+            this(parent, inheritance, property, isFlag, null);
+        }
+
+        Option(Option parent, String property, String defaultStringValue) {
+            this(parent, Inherit.INHERIT, property, false, defaultStringValue);
+        }
+
+        Option(Option parent, Inherit inheritance, String property, String defaultStringValue) {
+            this(parent, inheritance, property, false, defaultStringValue);
+        }
+
+        Option(Option parent, Inherit inheritance, String property, boolean isFlag, String defaultStringValue) {
+            this.parent = parent;
+            this.inheritance = inheritance;
+            this.property = (parent != null ? parent.property : Option.PREFIX) + "." + property;
+            this.defaultValue = defaultStringValue;
+            this.isFlag = isFlag;
+            int levels = 0;
+            for (Option walk = parent; walk != null; walk = walk.parent) {
+                levels++;
+            }
+            this.depth = levels;
+        }
+
+        Option getParent() {
+            return this.parent;
+        }
+
+        /** 上游: 完整属性名（{@code mixin.…}）。 */
+        String getProperty() {
+            return this.property;
+        }
+
+        @Override
+        public String toString() {
+            return this.isFlag ? String.valueOf(this.getBooleanValue()) : this.getStringValue();
+        }
+
+        private boolean getLocalBooleanValue(boolean defaultValue) {
+            return Boolean.parseBoolean(System.getProperty(this.property, Boolean.toString(defaultValue)));
+        }
+
+        private boolean getInheritedBooleanValue() {
+            return this.parent != null && this.parent.getBooleanValue();
+        }
+
+        /**
+         * 上游 {@code getBooleanValue()}：这个开关这一刻是否打开。
+         *
+         * <p>四档的实现与上游逐句一致——{@code INDEPENDENT} 在算出 local 之后立刻返回，
+         * {@code ALLOW_OVERRIDE} 最后一步再读一次 local（于是「父开、自己显式写 false」能关掉）。
+         */
+        final boolean getBooleanValue() {
+            if (this.inheritance == Inherit.ALWAYS_FALSE) {
+                return false;
+            }
+            boolean local = this.getLocalBooleanValue(false);
+            if (this.inheritance == Inherit.INDEPENDENT) {
+                return local;
+            }
+            boolean inherited = local || this.getInheritedBooleanValue();
+            return this.inheritance == Inherit.INHERIT ? inherited : this.getLocalBooleanValue(inherited);
+        }
+
+        /** 上游 {@code getStringValue()}：字符串型开关的取值（父未开时取默认值）。 */
+        final String getStringValue() {
+            return (this.inheritance == Inherit.INDEPENDENT || this.parent == null || this.parent.getBooleanValue())
+                    ? System.getProperty(this.property, this.defaultValue) : this.defaultValue;
+        }
+
+        /**
+         * 上游 {@code getEnumValue(E)}：属性值是枚举名（忽略大小写），认不出就返回默认值。
+         *
+         * <p>上游用 {@code Enum.valueOf} 加一个 {@code catch (IllegalArgumentException)} 吞掉错名字。
+         * 这里改成**逐项比对**：语义一模一样（错名字 → 默认值），但没有那个 catch ——
+         * 「属性写错一个枚举名不该让启动失败」这条意图写在循环里，不需要靠吞异常表达。
+         */
+        <E extends Enum<E>> E getEnumValue(E defaultValue) {
+            String value = System.getProperty(this.property, defaultValue.name())
+                    .toUpperCase(java.util.Locale.ROOT);
+            for (E candidate : defaultValue.getDeclaringClass().getEnumConstants()) {
+                if (candidate.name().equals(value)) {
+                    return candidate;
+                }
+            }
+            return defaultValue;
         }
     }
 }

@@ -97,14 +97,9 @@ class SkipLedgerTest {
                     "候选制品一处都没有时跳过；痕迹行 corpus-absent 列出两个查找位置"),
             new Site(
                     "src/test/java/dev/unimute/convert/NestedModulesRecursiveTest.java",
-                    Kind.MIGRATION,
+                    Kind.DECLARED_ABSENT,
                     "corpus-absent",
-                    "读的是写死的 ~/.capy/work/corpus1201/<文件名>，该改成 RealCorpus.requireArtifact（缺件即红）"),
-            new Site(
-                    "src/test/java/dev/unimute/convert/TinyNamespaceGuardTest.java",
-                    Kind.MIGRATION,
-                    "SRG_TABLE_GUARD UNVERIFIED",
-                    "srg→intermediary 表就在 libs/maps/srg-intermediary-a11f5271.tiny，该改成读随仓表 + 缺则红"),
+                    "2026-12-21 已改成读 RealCorpus：环境变量没设时带痕迹跳过；语料在而缺件则硬红"),
             new Site(
                     "src/test/java/dev/unimute/host/builtin/CommandRegisterHookTest.java",
                     Kind.MIGRATION,
@@ -115,11 +110,6 @@ class SkipLedgerTest {
                     Kind.MIGRATION,
                     "未验（不是通过）",
                     "库 jar 缺席时跳过；库根已统一到 RealHostInputs.libraries()，CI 的 build 作业一定先跑 fetch-mojang-inputs.sh，该改成红"),
-            new Site(
-                    "src/test/java/dev/unimute/boot/EntryGameDirectoryJudgementTest.java",
-                    Kind.DECLARED_ABSENT,
-                    "只有 Windows 有「非法路径字符」这一档",
-                    "「路径写法非法」只在 Windows 上可构造（冒号等保留字符）；POSIX 上任何字节串都是合法文件名，这条判据在那个平台没有对应输入"),
             new Site(
                     "src/test/java/dev/unimute/boot/EntryChildProcessVerdictTest.java",
                     Kind.DECLARED_ABSENT,
@@ -137,7 +127,7 @@ class SkipLedgerTest {
                     "CI 的 build 作业第一步就跑那个脚本，缺席只可能是环境坏了 ⇒ 该改成红"));
 
     /** 迁移债上限：只许降不许升。降了请把这个数一起改小，涨了要在报告里写明理由。 */
-    private static final int MIGRATION_MAX = 5;
+    private static final int MIGRATION_MAX = 3;
 
     /** 跳过点的调用形态。行首是 {@code *} / {@code //} / {@code /*} 的行是注释，不算。 */
     private static final Pattern CALL = Pattern.compile("\\b(assumeTrue|assumeFalse)\\s*\\(");
