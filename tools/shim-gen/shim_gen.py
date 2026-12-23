@@ -388,6 +388,10 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                         child = classify.ClassPlan(owner=ref, mode=current.mode, model=nested_model,
                                                    source=context.index.sources[ref],
                                                    jar_label=context.index.jar_of.get(ref, ""))
+                        if nested_model.is_enum:
+                            # 补壳走的是「只声明」路径，不会再跑 `_finish`——枚举常量要在这里直接带上，
+                            # 否则写出来是 `enum X { ; }`（G 报的 NodeType 空枚举就是这条）。
+                            child.fields = context.enum_constants(nested_model)
                         current.children.append(child)
                         added_this_round.add(ref)
                         changed = True
@@ -1445,8 +1449,25 @@ def caller_arity_problems(context: classify.Context, plans: dict[str, classify.C
         arities.setdefault(simple, set()).update(ctors)
         owners_of.setdefault(simple, []).append(plan.owner)
 
-    problems: list[str] = []
+    # 树里**已经存在**的构造器也算「可用」：分族跑时本批只规划了这一族，
+    # 别的族已有的类不该被当成「没有构造器」而整族拒写（四族都因此被 self-check 挡住过）。
     base_root = root or os.path.join(upstreams.REPO, "src", "main", "java")
+    for base, _dirs, files in os.walk(base_root):
+        for name in files:
+            if not name.endswith(".java"):
+                continue
+            path = os.path.join(base, name)
+            simple = name[:-5].split("$")[-1]
+            if simple not in arities:
+                continue
+            body = REGION.sub("", read_text(path))
+            for count, variadic in declared_constructors_with_varargs(body, simple):
+                if variadic:
+                    varargs_min[simple] = min(varargs_min.get(simple, count), count - 1)
+                else:
+                    arities[simple].add(count)
+
+    problems: list[str] = []
     for base, _dirs, files in os.walk(base_root):
         for name in files:
             if not name.endswith(".java"):

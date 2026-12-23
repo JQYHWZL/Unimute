@@ -302,6 +302,7 @@ class Context:
         self._required_cache: dict[str, list[tuple[str, str]]] = {}
         self._super_args_cache: dict[str, list[str] | None] = {}
         self._super_params_cache: dict[str, list[str]] = {}
+        self._tree_ctors: dict[str, set[int] | None] = {}
         self.platform = upstreams.PlatformIndex()
         self.by_outer: dict[str, list[str]] = collections.defaultdict(list)
         for name in index.models:
@@ -446,6 +447,12 @@ class Context:
         if parent is None or parent == "java/lang/Object" or model.is_interface or model.is_enum:
             return []
         translated = self.translate(parent)
+        tree = self._tree_ctor_arities(translated)
+        if tree is not None and 0 in tree:
+            # 父类在**我们树里**（手写或本批生成）且声明了无参构造器：就叫它。
+            # 上游那个带参构造器我们没实现，照上游写 `super(a,b,c)` 落不到我们的父类上
+            # （G 报的 B2 首条：`TransformingThrowablePatternConverter` super 3 参、父类只有 `()`）。
+            return []
         candidate = self.model_of(translated)
         if candidate is None:
             if translated in self.own:
@@ -463,7 +470,33 @@ class Context:
         if not ctors:
             return None
         ctors.sort(key=lambda m: (m.descriptor != "()V", m.descriptor))
+        # 只做「父类树里有 `()` 就叫 `super()`」这一条（直接把子类与父类对齐）；
+        # 树里没有同参数个数的构造器时**不**据此整类封杀——那样会一次丢掉 200+ 个类
+        # （实测 pruned=266），而那是手写父类缺上游构造器面的问题，不是生成器能判的。
         return [default_argument(part) for part in descriptor_params(ctors[0].descriptor)]
+
+    def _tree_ctor_arities(self, internal: str) -> set[int] | None:
+        """我们树里的这个类**声明了**哪些参数个数的构造器；树里没有这个文件返回 None。"""
+        cached = self._tree_ctors.get(internal)
+        if cached is not None or internal in self._tree_ctors:
+            return cached
+        rel = self.own.get(internal)
+        path = os.path.join(self.repo, "src", "main", "java", (rel or internal) + ".java")
+        if not os.path.exists(path):
+            self._tree_ctors[internal] = None
+            return None
+        simple = internal.rsplit("/", 1)[-1].rsplit("$", 1)[-1]
+        out: set[int] = set()
+        try:
+            text = self._read_file(path)
+        except OSError:
+            self._tree_ctors[internal] = None
+            return None
+        for match in re.finditer(r"%s\s*\(([^)]*)\)\s*(?:throws [\w.,\s]+)?\{" % re.escape(simple), text):
+            params = [item for item in match.group(1).split(",") if item.strip()]
+            out.add(len(params))
+        self._tree_ctors[internal] = out
+        return out
 
     def _own_super_arguments(self, internal: str) -> list[str] | None:
         path = os.path.join(self.repo, "src", "main", "java", self.own[internal] + ".java")
@@ -486,6 +519,9 @@ class Context:
         if not ctors:
             return []
         ctors.sort(key=lambda m: (m.descriptor != "()V", m.descriptor))
+        # 只做「父类树里有 `()` 就叫 `super()`」这一条（直接把子类与父类对齐）；
+        # 树里没有同参数个数的构造器时**不**据此整类封杀——那样会一次丢掉 200+ 个类
+        # （实测 pruned=266），而那是手写父类缺上游构造器面的问题，不是生成器能判的。
         return [default_argument(part) for part in descriptor_params(ctors[0].descriptor)]
 
     def _mc_model(self, internal: str) -> classfile.ClassModel | None:
@@ -630,12 +666,34 @@ class Context:
 
     def _post_check_one(self, plan: ClassPlan, index_by_row: dict) -> None:
         finals = self.final_methods(plan.model)
+        # D2：泛型接口擦除后的桥（`accept(Object)` 与 `accept(String[])` 同在某类里）——
+        # 同名同参数个数、且其中一条形参全是 Object/无类型信息的那条是 javac 自己会生成的桥，
+        # 我们写出来就与泛型签名冲突。只保留更具体的那条。
+        groups: dict[tuple[str, int], list[Emission]] = collections.defaultdict(list)
+        for item in plan.members:
+            if item.name == "<init>":
+                continue
+            groups[(item.name, len(descriptor_params(item.descriptor)))].append(item)
+        bridges: set[tuple[str, str]] = set()
+        for (name, _arity), items in groups.items():
+            if len(items) < 2:
+                continue
+            erased_sets = [(em, tuple(descriptor_params(em.descriptor))) for em in items]
+            generic = [em for em, params in erased_sets
+                       if all(part in ("Ljava/lang/Object;",) for part in params) and params]
+            specific = [em for em, params in erased_sets if (em, params) not in
+                        [(g, tuple(descriptor_params(g.descriptor))) for g in generic]]
+            if generic and specific:
+                for em in generic:
+                    bridges.add((em.name, em.descriptor))
         kept: list[Emission] = []
         seen: set[tuple[str, tuple[str, ...]]] = set()
         for emission in plan.members:
             key = (emission.name, tuple(descriptor_params(emission.descriptor)))
             reason = None
-            if key in seen:
+            if (emission.name, emission.descriptor) in bridges:
+                reason = "not-declarable:generic-bridge"
+            elif key in seen:
                 reason = "duplicate-erasure"
             elif key in finals:
                 reason = "override-final:" + finals[key]
