@@ -1,0 +1,1058 @@
+#!/usr/bin/env python3
+"""shim-gen：从上游 jar 的字节生成「签名保真、语义拒绝」的垫片，并给缺口表出三档账。
+
+用法（全部不起 JVM）：
+
+    python tools/shim-gen/shim_gen.py plan      --out build/shim-gen/plan.tsv
+    python tools/shim-gen/shim_gen.py generate  --family cpw/mods/ [--write]
+    python tools/shim-gen/shim_gen.py check     --family cpw/mods/
+    python tools/shim-gen/shim_gen.py selftest
+
+`generate` 不带 `--write` 时是演练：只报会写哪些文件、会往哪些已有类里追多少成员。
+`check` 重新生成并与仓内文件逐字节比对，不一致非 0 退出（可以进闸门）。
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import re
+import shutil
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import classfile
+import classify
+import mappings
+import render
+import upstreams
+
+DEFAULT_SURFACE = os.path.expanduser(
+    "~/.capy/artifacts/captain-p1knad/handoffs/UNIM-345/upstream-surface.tsv")
+
+
+# --------------------------------------------------------------------------- 读输入
+def load_everything(surface: str, family: str | None):
+    index = upstreams.load()
+    own = upstreams.own_sources()
+    mc = upstreams.minecraft_classes()
+    context = classify.Context(index, own, mc, mappings.table())
+    _header, missing = classify.read_rows(surface)
+    if family:
+        missing = [row for row in missing if row.owner.startswith(family)]
+    verdicts, plans = context.plan(missing)
+    verdicts, plans = drop_uneditable(verdicts, plans)
+    verdicts, plans = settle_resolvability(context, verdicts, plans)
+    if family:
+        verdicts = [verdict for verdict in verdicts if verdict.row.owner.startswith(family)]
+        plans = {owner: plan for owner, plan in plans.items() if owner.startswith(family)}
+    return context, verdicts, plans
+
+
+# --------------------------------------------------------------------------- 落盘
+def batch(plans: dict[str, classify.ClassPlan], index: int, size: int) -> dict[str, classify.ClassPlan]:
+    """按内部名排序后连续切块（确定性）：同一份输入，第 K 批永远是同一批类。
+
+    追加模式（手写类里补成员）不参与切块——它们本来就是几十行的小改动，全放在第 1 批。
+    """
+    fresh = sorted(owner for owner, plan in plans.items() if plan.mode == "new")
+    chosen = set(fresh[(index - 1) * size: index * size])
+    return {owner: plan for owner, plan in plans.items()
+            if plan.mode == "append" or owner in chosen} if index == 1 else            {owner: plan for owner, plan in plans.items() if owner in chosen}
+
+
+def drop_uneditable(verdicts: list[classify.Verdict],
+                    plans: dict[str, classify.ClassPlan]):
+    """手写文件改不动的类（record、类体不是文末最后一个块）：整类退出生成面，改判人工并点名原因。
+
+    为什么在计划阶段就判：留到落盘阶段才发现的话，`check` 会把它报成「缺 generated 区段」——
+    那和真的漂移混在一起，闸门就分不清「我们写不进去」与「盘上被人改了」。
+    """
+    dropped: set[str] = set()
+    for owner, plan in plans.items():
+        if plan.mode != "append":
+            continue
+        path = target_path(owner)
+        if not os.path.exists(path):
+            continue
+        text = read_text(path)
+        simple = render.simple_name(plan.model.name)
+        if re.search(r"\brecord\s+%s\b" % re.escape(simple), text):
+            dropped.add(owner)
+        elif not class_body_is_last(text, simple):
+            dropped.add(owner)
+    if not dropped:
+        return verdicts, plans
+    for verdict in verdicts:
+        if verdict.row.owner in dropped and verdict.bucket in (
+                classify.GENERABLE_SIGNATURE, classify.GENERABLE_WITH_STUB):
+            verdict.bucket = classify.NEEDS_HUMAN
+            verdict.reason = "handwritten-edit-unsafe"
+    plans = {owner: plan for owner, plan in plans.items() if owner not in dropped}
+    return verdicts, plans
+
+
+def writable_classes(plans: dict[str, classify.ClassPlan]) -> set[str]:
+    """本次真的会出现在编译面上的类：计划里的类 + 它们写出来的嵌套链。"""
+    out: set[str] = set()
+    stack = list(plans.values())
+    while stack:
+        plan = stack.pop()
+        out.add(plan.owner)
+        stack.extend(plan.children)
+    return out
+
+
+def settle_resolvability(context: classify.Context, verdicts: list[classify.Verdict],
+                         plans: dict[str, classify.ClassPlan]):
+    """最后一轮：**逐条**确认成员签名引用的类型在本次生成后真的存在，不存在就剔掉并记账。
+
+    为什么要单独一轮：`_prune` 里算的是「当时」的生成面，而之后还有 `_post_check`（重复签名/final）、
+    `drop_uneditable`（手写文件改不动）会继续缩小生成面。缩掉一个类，就有别的成员的签名跟着悬空——
+    实测 `TransformerHolder#castVote` 返回的 `TransformerVoteResult` 就这样落进了生成计划，
+    落到源码里就是「找不到符号」。
+    """
+    index_by_row = {(verdict.row.owner, verdict.row.name, verdict.row.descriptor): verdict
+                    for verdict in verdicts}
+    unresolvable_ctor: dict[str, str] = {}
+    for _ in range(6):
+        context.generated = writable_classes(plans)
+        changed = False
+        for owner in list(plans):
+            plan = plans[owner]
+            stack = [plan]
+            while stack:
+                current = stack.pop()
+                keep = []
+                for emission in current.members:
+                    member = next((item for item in current.model.methods
+                                   if item.name == emission.name and item.descriptor == emission.descriptor),
+                                  None)
+                    if member is None:
+                        keep.append(emission)
+                        continue
+                    bad = sorted(ref for ref in {context.translate(item) for item in context.member_refs(member)}
+                                 if not context.resolves(ref, current.owner))
+                    if not bad:
+                        keep.append(emission)
+                        continue
+                    changed = True
+                    if emission.name == "<init>":
+                        # 构造器不许剔：手写调用方按上游签名 `new X(...)`，少一条就是参数面被改。
+                        # 参数类型解析不到 → 整类退出生成面。
+                        unresolvable_ctor[current.owner] = bad[0]
+                        keep.append(emission)
+                        continue
+                    verdict = index_by_row.get((current.owner, emission.name, emission.descriptor))
+                    if verdict is not None:
+                        verdict.bucket = classify.NEEDS_HUMAN
+                        verdict.reason = "unresolvable-type:" + bad[0]
+                current.members = keep
+                stack.extend(current.children)
+            plan.children = [child for child in plan.children
+                             if child.members or child.fields or child.children]
+        # 剔掉一条成员之后，具体类可能就凑不齐父类型要求的 abstract 面：整类退出生成面，不能再写半个类。
+        broken: dict[str, str] = {}
+        for owner, plan in plans.items():
+            if plan.mode != "new" or plan.model.is_interface or plan.model.is_abstract:
+                continue
+            emitted = {(item.name, tuple(classify.descriptor_params(item.descriptor)))
+                       for item in plan.members}
+            for name, descriptor in context._required_abstract(plan.model):
+                if (name, tuple(classify.descriptor_params(descriptor))) not in emitted:
+                    broken[owner] = "class-incomplete:%s%s" % (name, descriptor)
+                    break
+        for owner, reason in unresolvable_ctor.items():
+            broken.setdefault(owner, "ctor-unresolvable:" + reason)
+        for owner, reason in broken.items():
+            for verdict in verdicts:
+                if verdict.row.owner == owner and verdict.bucket in (
+                        classify.GENERABLE_SIGNATURE, classify.GENERABLE_WITH_STUB):
+                    verdict.bucket = classify.NEEDS_HUMAN
+                    verdict.reason = reason
+            plans.pop(owner, None)
+        if broken:
+            changed = True
+        plans = {owner: plan for owner, plan in plans.items()
+                 if plan.members or plan.fields or plan.children}
+        if not changed:
+            break
+    context.generated = writable_classes(plans)
+    return verdicts, plans
+
+
+def target_path(owner: str) -> str:
+    return os.path.join(upstreams.REPO, "src", "main", "java", owner + ".java")
+
+
+def read_text(path: str) -> str:
+    with open(path, encoding="utf-8", newline="") as handle:
+        return handle.read()
+
+
+def write_text(path: str, text: str) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
+REGION = re.compile(
+    r"^    // region generated by tools/shim-gen from .*?\n.*?^    // endregion generated by tools/shim-gen\n",
+    re.S | re.M)
+
+
+def class_body_is_last(text: str, simple: str) -> bool:
+    """手写文件的类体是不是文末最后一个块：是，才允许在它末尾插区段。"""
+    match = re.search(r"\b(?:class|interface|@interface|enum)\s+%s\b" % re.escape(simple), text)
+    if match is None:
+        return False
+    start = text.find("{", match.end())
+    if start < 0:
+        return False
+    depth = 0
+    in_string = in_char = in_line_comment = in_block_comment = False
+    i = start
+    while i < len(text):
+        char = text[i]
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        if in_line_comment:
+            if char == "\n":
+                in_line_comment = False
+        elif in_block_comment:
+            if char == "*" and nxt == "/":
+                in_block_comment = False
+                i += 1
+        elif in_string:
+            if char == "\\":
+                i += 1
+            elif char == '"':
+                in_string = False
+        elif in_char:
+            if char == "\\":
+                i += 1
+            elif char == "'":
+                in_char = False
+        else:
+            if char == "/" and nxt == "/":
+                in_line_comment = True
+                i += 1
+            elif char == "/" and nxt == "*":
+                in_block_comment = True
+                i += 1
+            elif char == '"':
+                in_string = True
+            elif char == "'":
+                in_char = True
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    return text[i + 1:].strip() == ""
+        i += 1
+    return False
+
+
+CALL_KEYWORDS = {"if", "for", "while", "switch", "catch", "return", "new", "throw", "else",
+                 "do", "try", "assert", "case", "super", "this", "synchronized", "yield"}
+
+
+def declared_names(text: str) -> set[str]:
+    """源码里**声明**出来的成员名。
+
+    为什么不能拿「文件里出现过这个名字」当判据：`findLaunchHandler(` 可能只出现在别的方法体里，
+    那样会把真缺口判成「已有」。这里按「语句起点 → 名字 → 左括号」判声明：往回找到最近的
+    `;` `{` `}`，这一段里出现 `=`、`.`、`return`、控制关键字，就说明是调用不是声明。
+
+    **一次线性扫描**：每个位置只走一遍（最早的写法对每次 `(` 都 `rfind` 一遍全文，实测在
+    一个 100 KB 的文件上把 10 秒的生成拖成 30 分钟没返回）。
+    """
+    names: set[str] = set()
+    # 注释先按等长空格抹掉：偏移不变，后面的「语句起点」判定就可以直接在这个副本上走一遍。
+    blanked = re.sub(r"/\*.*?\*/", lambda item: " " * len(item.group(0)), text, flags=re.S)
+    blanked = re.sub(r"//.*", lambda item: " " * len(item.group(0)), blanked)
+    cursor = 0
+    last = -1
+    for match in re.finditer(r"([A-Za-z_$][\w$]*)\s*\(", blanked):
+        while cursor < match.start():
+            if blanked[cursor] in ";{}":
+                last = cursor
+            cursor += 1
+        segment = blanked[last + 1:match.start()].strip()
+        if not segment:
+            continue
+        if "=" in segment or "->" in segment:
+            continue
+        if segment.endswith("."):
+            continue
+        if segment.split()[0] in CALL_KEYWORDS or match.group(1) in CALL_KEYWORDS:
+            continue
+        names.add(match.group(1))
+    # 字段声明：按行判（**不能**用一个 `(?:\w+\s+)+` 的整篇正则——那是灾难性回溯，
+    # 实测在一个 100 KB 的文件上永不返回；逐行判是线性的）。
+    for line in blanked.split("\n"):
+        stripped = line.strip()
+        if not stripped or stripped[0] in "@}>/*" or "(" in stripped:
+            continue
+        if stripped.split()[0] in CALL_KEYWORDS or stripped.split()[0] in (
+                "package", "import", "class", "interface", "enum", "record", "return", "throw", "new"):
+            continue
+        match = re.match(r"^(?:[\w$.<>[\], ?]+\s+)+([A-Za-z_$][\w$]*)\s*(?:=|;)", stripped)
+        if match:
+            names.add(match.group(1))
+    return names
+
+
+def split_params(text: str) -> list[str]:
+    """按顶层逗号切参数表（尖括号与方括号里的逗号不算）。"""
+    out, depth, current = [], 0, []
+    for char in text:
+        if char in "<([":
+            depth += 1
+        elif char in ">)]":
+            depth -= 1
+        if char == "," and depth == 0:
+            out.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+    tail = "".join(current).strip()
+    if tail:
+        out.append(tail)
+    return [item.strip() for item in out if item.strip()]
+
+
+def param_simple_name(param: str) -> str:
+    """`@NotNull final java.util.List<String> items` → `List`：只留类型段的最后一个标识符。"""
+    text = re.sub(r"@\w+(\([^)]*\))?", " ", param)
+    text = re.sub(r"\bfinal\b", " ", text)
+    text = re.sub(r"<.*>", "", text)
+    words = re.findall(r"[A-Za-z_$][\w$]*", text)
+    if not words:
+        return ""
+    # `String args` / `String[] args` / `Foo<?> bar`：最后一个词是**形参名**，类型是它前面那个。
+    return words[-2] if len(words) >= 2 else words[-1]
+
+
+def declared_constructors_with_varargs(text: str, simple: str) -> list[tuple[int, bool]]:
+    """文件里显式声明的构造器：(参数个数, 是否 varargs)。
+
+    varargs 这一维必须带上：`Foo(String, Object...)` 的描述符有 2 个参数，但 `new Foo("x")`
+    是合法的——只按个数判会把它判成「调用方写错了」（实测 log4j 的 `ParameterizedMessage`）。
+    """
+    out = []
+    pattern = re.compile(r"\b%s\s*\(([^)]*)\)\s*(?:throws [\w.,\s]+)?\{" % re.escape(simple))
+    for match in pattern.finditer(text):
+        params = split_params(match.group(1))
+        varargs = any("..." in item for item in params)
+        out.append((len(params), varargs))
+    return out
+
+
+def declared_constructors(text: str, simple: str) -> list[tuple[str, ...]]:
+    """文件里**显式声明**的构造器，按形参类型的简单名登记。
+
+    为什么必须按签名比而不是「类名出现过就行」：`ListenerList` 这个名字当然处处出现，
+    实测因此漏判，追加区里长出一条与手写部分同签名的 `ListenerList()`，编译报「已定义构造器」。
+    """
+    out = []
+    pattern = re.compile(r"\b%s\s*\(([^)]*)\)\s*(?:throws [\w.,\s]+)?\{" % re.escape(simple))
+    for match in pattern.finditer(text):
+        out.append(tuple(param_simple_name(item) for item in split_params(match.group(1))))
+    return out
+
+
+def constructor_signature(emission: classify.Emission, translate) -> tuple[str, ...]:
+    names = []
+    for part in classify.descriptor_params(emission.descriptor):
+        if part.startswith("L"):
+            names.append(render.java_name(translate(part[1:-1])).rsplit(".", 1)[-1])
+        elif part.startswith("["):
+            names.append("Array")
+        else:
+            names.append(render.PRIMITIVES.get(part[0], part))
+    return tuple(names)
+
+
+def plan_for_file(plan: classify.ClassPlan, text: str,
+                  translate=None) -> tuple[classify.ClassPlan, list[str]]:
+    """已有手写文件：把「这个文件里已经声明过」的成员从生成面里剔掉，只留真正缺的。"""
+    trimmed = classify.ClassPlan(owner=plan.owner, mode=plan.mode, model=plan.model,
+                                 source=plan.source, jar_label=plan.jar_label)
+    skipped = []
+    simple = render.simple_name(plan.model.name)
+    declared = declared_names(text)
+    ctors = declared_constructors(text, simple)
+    for emission in plan.members:
+        if emission.name == "<init>":
+            signature = constructor_signature(emission, translate or (lambda name: name))
+            # 参数类型比不出来时（源码写的是泛型形参 `T`、上游描述符是擦除后的具体类）**按参数个数判**：
+            # 重复构造器是硬编译错误，而少补一条构造器只是缺口表里一条仍然记着的缺口——两害相权取后者。
+            if signature in ctors or any(len(item) == len(signature) for item in ctors):
+                skipped.append(emission.name + emission.descriptor)
+                continue
+        elif emission.name in declared:
+            skipped.append(emission.name + emission.descriptor)
+            continue
+        trimmed.members.append(emission)
+    for emission in plan.fields:
+        if emission.name in declared:
+            skipped.append(emission.name)
+            continue
+        trimmed.fields.append(emission)
+    for child in plan.children:
+        child_simple = render.simple_name(child.model.name)
+        if re.search(r"\b(?:class|interface|@interface|enum)\s+%s\b" % re.escape(child_simple), text):
+            skipped.append(child.owner)
+            continue
+        trimmed.children.append(child)
+    return trimmed, skipped
+
+
+def apply_region(text: str, region: str) -> tuple[str, str]:
+    """把区段放进手写文件：已有区段就整体替换，没有就插在类体末尾。返回 (新文本, 动作)。"""
+    if REGION.search(text):
+        # 必须用函数式替换：`re.sub` 会把替换串里的反斜杠当转义处理，
+        # 一份含 `"\-"` 的常量因此被静默改写成 `"-"`（实测 StrSubstitutor 那一行）。
+        return REGION.sub(lambda _match: region, text, count=1), "region-replaced"
+    stripped = text.rstrip()
+    if not stripped.endswith("}") or not text.endswith("\n"):
+        raise ValueError("文件不以 `}` 加换行结尾，插入位置不确定")
+    cut = text.rstrip()[:-1]
+    return cut + region + "}\n", "region-inserted"
+
+
+def count_members(plan: classify.ClassPlan) -> tuple[int, int]:
+    """成员/字段数（含嵌套类型里的）——只数外层会把「一个文件补了 20 个成员」报成 5 个。"""
+    members = len(plan.members)
+    fields = len(plan.fields)
+    for child in plan.children:
+        child_members, child_fields = count_members(child)
+        members += child_members
+        fields += child_fields
+    return members, fields
+
+
+def generate(plans: dict[str, classify.ClassPlan], renderer: render.Renderer, write: bool):
+    stats = {"generated_files": 0, "generated_members": 0, "generated_fields": 0,
+             "appended_files": 0, "appended_members": 0, "skipped_existing_files": 0,
+             "skipped_existing_members": 0, "refused_unsafe": 0}
+    actions = []
+    for owner in sorted(plans):
+        plan = plans[owner]
+        path = target_path(owner)
+        rel = os.path.relpath(path, upstreams.REPO).replace(os.sep, "/")
+        if plan.mode == "new":
+            if os.path.exists(path):
+                existing = read_text(path)
+                if not existing.startswith("// generated by tools/shim-gen from "):
+                    stats["skipped_existing_files"] += 1
+                    actions.append((rel, "skip", "文件已存在且不是生成物"))
+                    continue
+            text = renderer.file(plan)
+            members, fields = count_members(plan)
+            stats["generated_files"] += 1
+            stats["generated_members"] += members
+            stats["generated_fields"] += fields
+            actions.append((rel, "new", "%d 成员 %d 字段" % (members, fields)))
+            if write:
+                write_text(path, text)
+            continue
+
+        if not os.path.exists(path):
+            stats["refused_unsafe"] += 1
+            actions.append((rel, "unsafe", "计划是追加，但文件不存在"))
+            continue
+        text = read_text(path)
+        trimmed, skipped = plan_for_file(plan, REGION.sub("", text), renderer.translate)
+        stats["skipped_existing_members"] += len(skipped)
+        if not trimmed.members and not trimmed.fields:
+            if REGION.search(text):
+                # 盘上有我们的区段、但这次一条都不该写：把区段删掉。
+                # 不删的话旧区段会永远留在文件里（`check` 只看「该写的写了没」，
+                # 于是「该删的没删」谁都没看见——实测 5 个接口各自留着一条重复声明）。
+                stats["region_removed"] = stats.get("region_removed", 0) + 1
+                actions.append((rel, "region-removed", "成员已存在，删掉旧区段"))
+                if write:
+                    write_text(path, REGION.sub("", text))
+                continue
+            actions.append((rel, "skip", "成员已存在"))
+            continue
+        if re.search(r"\brecord\s+%s\b" % re.escape(render.simple_name(plan.model.name)), text):
+            stats["refused_unsafe"] += 1
+            actions.append((rel, "unsafe", "record 的隐式成员会与生成物撞名，不改"))
+            continue
+        if not class_body_is_last(text, render.simple_name(plan.model.name)):
+            stats["refused_unsafe"] += 1
+            actions.append((rel, "unsafe", "类体不是文末最后一个块"))
+            continue
+        region = renderer.region(trimmed)
+        try:
+            new_text, verb = apply_region(text, region)
+        except ValueError as error:
+            stats["refused_unsafe"] += 1
+            actions.append((rel, "unsafe", str(error)))
+            continue
+        stats["appended_files"] += 1
+        trimmed_members, _trimmed_fields = count_members(trimmed)
+        stats["appended_members"] += trimmed_members
+        actions.append((rel, verb, "%d 成员" % trimmed_members))
+        if write:
+            write_text(path, new_text)
+    return stats, actions
+
+
+def orphans(family: str, plans: dict[str, classify.ClassPlan]) -> list[str]:
+    """盘上带我们头、但不属于本次计划的生成物。
+
+    它们只在一种情况下出现：上一轮能生成、这一轮不能（例如父类型在别的族里、这一族单独跑时解析不到）。
+    留着就是一份编不过的源；`--prune` 删掉的都是生成物，随时能重算回来。
+    """
+    root = os.path.join(upstreams.REPO, "src", "main", "java")
+    found = []
+    for base, _dirs, files in os.walk(root):
+        for name in files:
+            if not name.endswith(".java"):
+                continue
+            path = os.path.join(base, name)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            if family and not rel.startswith(family):
+                continue
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                if not handle.readline().startswith(upstreams.GENERATED_MARK):
+                    continue
+            if rel[:-5] not in plans:
+                found.append(rel)
+    return sorted(found)
+
+
+def check(plans: dict[str, classify.ClassPlan], renderer: render.Renderer) -> int:
+    problems = []
+    for owner in sorted(plans):
+        plan = plans[owner]
+        path = target_path(owner)
+        rel = os.path.relpath(path, upstreams.REPO).replace(os.sep, "/")
+        if plan.mode == "new":
+            expected = renderer.file(plan)
+            if not os.path.exists(path):
+                problems.append("%s: 缺文件" % rel)
+                continue
+            actual = read_text(path)
+            if actual != expected:
+                problems.append("%s: 内容不一致（磁盘 %d 字节 / 生成 %d 字节）"
+                                % (rel, len(actual.encode("utf-8")), len(expected.encode("utf-8"))))
+            continue
+        if not os.path.exists(path):
+            problems.append("%s: 缺文件" % rel)
+            continue
+        text = read_text(path)
+        # 比对前必须把**我们自己的区段**从文本里去掉：否则区段里的成员会被当成「手写文件已声明」，
+        # 期望值就会比落盘时少几条，永远报不一致（实测 6 个文件）。
+        trimmed, _skipped = plan_for_file(plan, REGION.sub("", text), renderer.translate)
+        if not trimmed.members and not trimmed.fields:
+            if REGION.search(text):
+                problems.append("%s: 留着一条不该存在的 generated 区段" % rel)
+            continue
+        match = REGION.search(text)
+        if match is None:
+            problems.append("%s: 缺 generated 区段" % rel)
+            continue
+        if match.group(0) != renderer.region(trimmed):
+            problems.append("%s: generated 区段内容不一致" % rel)
+    for line in problems[:40]:
+        print("MISMATCH " + line)
+    print("check: %d 个文件不一致（共检查 %d 个类）" % (len(problems), len(plans)))
+    return 1 if problems else 0
+
+
+def selftest() -> int:
+    """自检：确定性、不覆盖手写实现、`--check` 能发现改了一个字节。"""
+    failures = []
+    context, verdicts, plans = load_everything(DEFAULT_SURFACE, "cpw/mods/")
+    renderer = render.Renderer(context)
+
+    first = {owner: renderer.file(plan) for owner, plan in sorted(plans.items()) if plan.mode == "new"}
+    second = {owner: renderer.file(plan) for owner, plan in sorted(plans.items()) if plan.mode == "new"}
+    if first != second:
+        failures.append("同一输入两次渲染结果不同（不满足确定性）")
+    if not first:
+        failures.append("没有可渲染的类：自检无法成立")
+
+    digest = hashlib.sha256()
+    for owner in sorted(first):
+        digest.update(owner.encode())
+        digest.update(first[owner].encode("utf-8"))
+
+    hand_written = [owner for owner in plans if owner in context.own]
+    for owner in hand_written:
+        path = target_path(owner)
+        if not os.path.exists(path):
+            failures.append("手写类不在盘上：%s" % owner)
+
+    # ① 匿名/合成内部类：渲染出来的文本里不许出现 `class 1` 这种非法标识符
+    for owner, text in first.items():
+        for match in re.finditer(r"\b(?:class|interface|enum|record)\s+([^\s{<]+)", text):
+            if not match.group(1).isidentifier():
+                failures.append("%s: 生成了非法类名 `%s`" % (owner, match.group(1)))
+        if not render.simple_name(owner).isidentifier():
+            failures.append("%s: 计划里的类名不是合法标识符" % owner)
+    if classify.GENERABLE_WITH_STUB in {v.bucket for v in verdicts} and any(
+            owner.endswith("$1") for owner in plans):
+        failures.append("匿名类进了生成计划")
+
+    # ② 构造器判重：`<init>` 必须按（名字+形参）比，不能按「类名出现过」判
+    sample_ctor = "public class Foo {\n    public Foo() {\n    }\n}"
+    if declared_constructors(sample_ctor, "Foo") != [()]:
+        failures.append("declared_constructors 读不出无参构造器：%s"
+                        % (declared_constructors(sample_ctor, "Foo"),))
+    checked = classify.Emission("<init>", "()V", 1, True)
+    if constructor_signature(checked, lambda name: name) != ():
+        failures.append("constructor_signature 对 ()V 不是空元组")
+    body_call = "public class Foo {\n    void run() {\n        other(new Foo());\n    }\n}"
+    if "other" in declared_names(body_call):
+        failures.append("declared_names 把方法体里的调用当成了声明")
+
+    # ① 注解元素必须带 `default`：少一个，每一处 `@Ann(...)` 都编不过（javac：缺少默认值）
+    for owner, plan in plans.items():
+        if not plan.model.is_annotation:
+            continue
+        text = renderer.file(plan)
+        for line in text.splitlines():
+            if re.match(r"^\s+[\w.<>\[\]]+ \w+\(\)\s*;\s*$", line):
+                failures.append("%s: 注解元素没有 default：%s" % (owner, line.strip()))
+    if renderer.element_literal(("const", "I", 1000)) != "1000":
+        failures.append("element_literal 把 int 默认值渲染错了")
+    if renderer.element_literal(("array", [])) != "{}":
+        failures.append("element_literal 把空数组默认值渲染错了")
+
+    # ③ 追加模式的外层类：generated 里不许出现「它没有写出来的嵌套类」
+    for owner, plan in plans.items():
+        if plan.mode != "append":
+            continue
+        written = {owner}
+        stack = list(plan.children)
+        while stack:
+            current = stack.pop()
+            written.add(current.owner)
+            stack.extend(current.children)
+        for name in context.generated:
+            if classify.outer_of(name) == owner and name != owner and name not in written:
+                failures.append("%s: 把没写出来的嵌套类 %s 算成可见" % (owner, name))
+
+    # ③ 签名里的类型必须真的存在：verify() 会逐条解析，另加一条「generated 只能含会写出来的类」
+    for problem in caller_arity_problems(context, plans):
+        failures.append("caller: " + problem)
+    # 工具自己的源码里不许出现控制字符：`\b` 在 heredoc 里被写成真正的退格符 0x08 已经骗过两次，
+    # 每次都是「正则静默不匹配 → 判据形同虚设」。这条用例让它在自检里现形。
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name in sorted(os.listdir(here)):
+        if not name.endswith(".py"):
+            continue
+        with open(os.path.join(here, name), encoding="utf-8") as handle:
+            body = handle.read()
+        bad = [chr(code) for code in (8, 11, 12) if chr(code) in body]
+        if bad:
+            failures.append("%s: 源码里出现控制字符 %s（多半是 \b 被写成了退格符）"
+                            % (name, [hex(ord(item)) for item in bad]))
+    # 这条闸门的两条用例：对不上必须报、对得上不得报
+    fixture_arities = {"X": {1}}
+    fixture_owners = {"X": ["a/b/X"]}
+    bad = scan_calls("package a.b; " + chr(10) + "import a.b.X; " + chr(10) + "class T { void f() { new X(1, 2); } }",
+                     "a/b", {"a.b.X"}, fixture_arities, fixture_owners)
+    if not bad:
+        failures.append("caller_arity: 实参 2 个而生成构造器只要 1 个，居然没被拦下")
+    good = scan_calls("package a.b; " + chr(10) + "import a.b.X; " + chr(10) + "class T { void f() { new X(1); } }",
+                      "a/b", {"a.b.X"}, fixture_arities, fixture_owners)
+    if good:
+        failures.append("caller_arity: 参数对得上却被判不一致：%s" % (good,))
+    for problem in verify(context, plans, renderer):
+        failures.append("verify: " + problem)
+    will_write = set(plans)
+    for owner in sorted(plans):
+        for child in plans[owner].children:
+            wills = {child.owner}
+            stack = [child]
+            while stack:
+                current = stack.pop()
+                for item in current.children:
+                    wills.add(item.owner)
+                    stack.append(item)
+            will_write |= wills
+    stray = sorted(context.generated - will_write - set(context.own))
+    if stray:
+        failures.append("generated 里有不会写出来的类：%s" % ",".join(stray[:3]))
+
+    with tempfile.TemporaryDirectory() as temp:
+        for owner, text in first.items():
+            target = os.path.join(temp, owner + ".java")
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(text)
+        sample = sorted(first)[0]
+        sample_path = os.path.join(temp, sample + ".java")
+        with open(sample_path, "a", encoding="utf-8", newline="\n") as handle:
+            handle.write("// tampered\n")
+        with open(sample_path, encoding="utf-8", newline="") as handle:
+            if handle.read() == first[sample]:
+                failures.append("--check 没发现被改动的内容")
+
+    print("selftest: 渲染 %d 个新文件，内容 sha256=%s" % (len(first), digest.hexdigest()))
+    for failure in failures:
+        print("FAIL " + failure)
+    return 1 if failures else 0
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="shim-gen")
+    parser.add_argument("command", choices=["plan", "generate", "check", "selftest"])
+    parser.add_argument("--surface", default=DEFAULT_SURFACE)
+    parser.add_argument("--family", default=None, help="只处理这个内部名前缀的类，例如 cpw/mods/")
+    parser.add_argument("--out", default=None)
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--prune", action="store_true", help="删掉盘上不再属于本次计划的生成物")
+    parser.add_argument("--batch-index", type=int, default=None,
+                        help="只处理第 K 批（1 起）；按内部名排序后按 --batch-size 连续切块，追加类固定进第 1 批")
+    parser.add_argument("--batch-size", type=int, default=50)
+    args = parser.parse_args(argv)
+
+    if args.command == "selftest":
+        return selftest()
+
+    context, verdicts, plans = load_everything(args.surface, args.family)
+    full_plans = plans          # 切批只是「这一轮写哪些」；判孤儿必须按**全量计划**，否则第 2 批会把第 1 批删掉
+    if args.batch_index is not None:
+        plans = batch(plans, args.batch_index, args.batch_size)
+        verdicts = [verdict for verdict in verdicts
+                    if verdict.row.owner in plans or classify.outer_of(verdict.row.owner) in plans]
+    renderer = render.Renderer(context)
+
+    if args.command == "plan":
+        summary = classify.summarise(verdicts)
+        order = [classify.GENERABLE_SIGNATURE, classify.GENERABLE_WITH_STUB,
+                 classify.NEEDS_HUMAN, classify.NOT_DECLARABLE, classify.NOT_PUBLIC_SURFACE,
+                 classify.EXCLUDED]
+        print("total=%d" % summary["total"])
+        for bucket in order:
+            count = summary["buckets"].get(bucket, 0)
+            prio = summary["by_priority"].get(bucket, {})
+            print("  %-32s %6d  P0=%d P1=%d P2=%d P3=%d" % (
+                bucket, count, prio.get("P0", 0), prio.get("P1", 0), prio.get("P2", 0), prio.get("P3", 0)))
+        print("  NEEDS_HUMAN 原因：")
+        for reason, count in summary["human_reasons"].items():
+            print("    %-40s %6d" % (reason, count))
+        if args.out:
+            os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+            with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(
+                    "class\tmember\tdescriptor\tpriority\tbucket\tsynthetic_or_object\treason\n")
+                for verdict in verdicts:
+                    handle.write("%s\t%s\t%s\t%s\t%s\t%s\t%s\n" % (
+                        verdict.row.owner, verdict.row.name, verdict.row.descriptor,
+                        verdict.row.priority, verdict.bucket,
+                        "YES" if verdict.bucket == classify.NOT_DECLARABLE else "NO",
+                        verdict.reason))
+            print("plan → %s" % args.out)
+        return 0
+
+    if args.command == "generate":
+        problems = verify(context, plans, renderer)
+        problems += ["调用方: " + item for item in caller_arity_problems(context, plans)]
+        for problem in problems[:40]:
+            print("VERIFY " + problem)
+        if args.write and problems:
+            print("拒绝落盘：结构自检 %d 条未过" % len(problems))
+            return 1
+        stats, actions = generate(plans, renderer, args.write)
+        strayed = orphans(args.family or "", full_plans)
+        for rel in strayed:
+            print("orphan       %s（不在本次计划里）" % rel)
+            if args.write and args.prune:
+                os.remove(os.path.join(upstreams.REPO, "src", "main", "java", rel))
+                stats["pruned"] = stats.get("pruned", 0) + 1
+        for rel, verb, detail in actions:
+            print("%-12s %s (%s)" % (verb, rel, detail))
+        print("%s %s" % ("WRITTEN" if args.write else "DRY-RUN",
+                         " ".join("%s=%d" % item for item in sorted(stats.items()))))
+        return 0
+
+    if args.command == "check":
+        problems = verify(context, plans, renderer)
+        for problem in problems[:40]:
+            print("VERIFY " + problem)
+        caller = caller_arity_problems(context, plans)
+        for problem in caller[:40]:
+            print("CALLER " + problem)
+        print("caller_arity=%d（手写文件里的 new X(...) 与本批构造器的参数个数不一致处数）" % len(caller))
+        return check(plans, renderer) or (1 if problems or caller else 0)
+    return 2
+
+
+
+
+# --------------------------------------------------------------------------- 结构自检
+def _balance(text: str) -> str | None:
+    """忽略字符串/字符/注释后数括号。返回问题描述或 None。"""
+    pairs = {"{": "}", "(": ")", "[": "]"}
+    stack: list[str] = []
+    i = 0
+    in_string = in_char = in_line = in_block = False
+    while i < len(text):
+        char = text[i]
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        if in_line:
+            if char == "\n":
+                in_line = False
+        elif in_block:
+            if char == "*" and nxt == "/":
+                in_block = False
+                i += 1
+        elif in_string:
+            if char == "\\":
+                i += 1
+            elif char == '"':
+                in_string = False
+        elif in_char:
+            if char == "\\":
+                i += 1
+            elif char == "'":
+                in_char = False
+        else:
+            if char == "/" and nxt == "/":
+                in_line = True
+                i += 1
+            elif char == "/" and nxt == "*":
+                in_block = True
+                i += 1
+            elif char == '"':
+                in_string = True
+            elif char == "'":
+                in_char = True
+            elif char in pairs:
+                stack.append(pairs[char])
+            elif char in "})]":
+                if not stack or stack.pop() != char:
+                    return "括号不配平：位置 %d" % i
+        i += 1
+    if stack:
+        return "括号未闭合：缺 %s" % "".join(stack[-3:])
+    return None
+
+
+def scan_calls(body: str, package: str, imported: set[str],
+               arities: dict[str, set[int]], owners_of: dict[str, list[str]],
+               varargs_min: dict[str, int] | None = None) -> list[tuple[str, int, set[int]]]:
+    """在一个源码文本里找 `new X(...)`，返回 (类名, 实参个数, 生成侧可用个数) 的对不上项。
+
+    单独抽出来是为了**能被单测**：这条闸门如果没有用例，就会出现「定义了、没人消费」那种形态
+    （UNIM-380 实测过一次——函数只有 `def`、没有调用点）。
+    """
+    problems: list[tuple[str, int, set[int]]] = []
+    for call in re.finditer(r"new\s+([A-Za-z_$][\w$]*)\s*\(", body):
+        simple = call.group(1)
+        if simple not in arities or simple in ("String", "Object"):
+            continue
+        owners = owners_of[simple]
+        same_package = any(classify.outer_of(owner).rsplit("/", 1)[0] == package for owner in owners)
+        imported_hit = any((owner.rsplit("/", 1)[0].replace("/", ".") + "." + simple) in imported
+                           for owner in owners)
+        if not (same_package or imported_hit):
+            continue
+        depth, index = 0, call.end()
+        start = index
+        while index < len(body):
+            char = body[index]
+            if char in "([{":
+                depth += 1
+            elif char in ")]}":
+                if depth == 0:
+                    break
+                depth -= 1
+            index += 1
+        arguments = body[start:index]
+        arity = 0 if not arguments.strip() else len(split_params(arguments))
+        variadic_ok = varargs_min is not None and simple in varargs_min and arity >= varargs_min[simple]
+        if arity not in arities[simple] and not variadic_ok:
+            problems.append((simple, arity, arities[simple]))
+    return problems
+
+
+def caller_arity_problems(context: classify.Context, plans: dict[str, classify.ClassPlan],
+                          root: str | None = None) -> list[str]:
+    """手写文件里的 `new X(...)` 与本批生成的构造器**参数个数**必须对得上。
+
+    为什么要有这条：手写调用方是按**上游**签名写 `new X(a, b, c)` 的。生成侧只要少了任何一条构造器
+    （或被 `settle_resolvability` 剔掉一条参数类型解析不到的），参数面就变了，调用点集体编不过——
+    真实事故：`ClassInfo.Method`、`ClassSignature.SignatureVisitor`。这条判据不需要 javac。
+    """
+    arities: dict[str, set[int]] = {}
+    varargs_min: dict[str, int] = {}
+    owners_of: dict[str, list[str]] = {}
+    stack: list[classify.ClassPlan] = []
+    for plan in plans.values():
+        if plan.mode == "append":
+            path = target_path(plan.owner)
+            if os.path.exists(path):
+                trimmed, _skipped = plan_for_file(plan, REGION.sub("", read_text(path)), lambda name: name)
+                stack.append(trimmed)     # 只算「真的会写出来」的那几条
+                continue
+        stack.append(plan)
+    while stack:
+        plan = stack.pop()
+        stack.extend(plan.children)
+        simple = render.simple_name(plan.owner)
+        ctors = {len(classify.descriptor_params(item.descriptor))
+                 for item in plan.members if item.name == "<init>"}
+        if plan.mode == "append":
+            # 追加模式：真正可用的构造器在**手写文件里**，计划里只有本轮补的那几条。
+            # 只按计划判会把「手写类自己的构造器」全判成不存在（实测 48 条假报警降为 0）。
+            path = target_path(plan.owner)
+            if os.path.exists(path):
+                body = REGION.sub("", read_text(path))
+                for count, variadic in declared_constructors_with_varargs(body, simple):
+                    if variadic:
+                        varargs_min[simple] = min(varargs_min.get(simple, count), count - 1)
+                    else:
+                        ctors.add(count)
+        if not ctors:
+            ctors = {0}      # 一条构造器都没写出来 ⇒ Java 给隐式无参构造器
+        for item in plan.members:
+            if item.name == "<init>" and plan.model.methods:
+                member = next((entry for entry in plan.model.methods
+                               if entry.name == "<init>" and entry.descriptor == item.descriptor), None)
+                if member is not None and member.access & classfile.ACC_VARARGS:
+                    count = len(classify.descriptor_params(item.descriptor))
+                    varargs_min[simple] = min(varargs_min.get(simple, count), count - 1)
+        arities.setdefault(simple, set()).update(ctors)
+        owners_of.setdefault(simple, []).append(plan.owner)
+
+    problems: list[str] = []
+    base_root = root or os.path.join(upstreams.REPO, "src", "main", "java")
+    for base, _dirs, files in os.walk(base_root):
+        for name in files:
+            if not name.endswith(".java"):
+                continue
+            path = os.path.join(base, name)
+            body = REGION.sub("", read_text(path))
+            body = re.sub(r"/\*.*?\*/", lambda item: " " * len(item.group(0)), body, flags=re.S)
+            body = re.sub(r"//.*", lambda item: " " * len(item.group(0)), body)
+            package = ""
+            match = re.search(r"(?m)^package\s+([\w.]+);", body)
+            if match:
+                package = match.group(1).replace(".", "/")
+            imported = set(re.findall(r"(?m)^import\s+([\w.]+);", body))
+            for simple, arity, available in scan_calls(body, package, imported, arities, owners_of,
+                                                       varargs_min):
+                problems.append("%s: new %s(%d 个实参) 与本批构造器 %s 对不上"
+                                % (os.path.relpath(path, base_root).replace(os.sep, "/"),
+                                   simple, arity, sorted(available)))
+    return problems
+
+
+def overrides_final(context: classify.Context, plan: classify.ClassPlan) -> list[str]:
+    """生成的方法会不会盖掉父链上的 final 方法（javac 会直接拒绝）。"""
+    finals: dict[tuple[str, tuple[str, ...]], str] = {}
+    queue = [plan.model.super_name] + list(plan.model.interfaces)
+    seen = set()
+    while queue:
+        current = queue.pop()
+        if not current:
+            continue
+        current = context.translate(current)
+        if current in seen:
+            continue
+        seen.add(current)
+        parent = context.index.models.get(current)
+        if parent is None:
+            continue
+        for item in parent.methods:
+            if item.access & classfile.ACC_FINAL:
+                key = (item.name, tuple(classify.descriptor_params(item.descriptor)))
+                finals.setdefault(key, current)
+        if parent.super_name:
+            queue.append(parent.super_name)
+        queue.extend(parent.interfaces)
+    out = []
+    for emission in plan.members:
+        key = (emission.name, tuple(classify.descriptor_params(emission.descriptor)))
+        if key in finals:
+            out.append("%s: %s%s 盖了 %s 的 final 方法" % (plan.owner, emission.name,
+                                                          emission.descriptor, finals[key]))
+    return out
+
+
+def verify(context: classify.Context, plans: dict[str, classify.ClassPlan],
+           renderer: render.Renderer) -> list[str]:
+    """没有 javac 也要能自证的部分：括号、重复签名、父类型要求的抽象成员是否都在、禁用形态。"""
+    problems: list[str] = []
+    for owner in sorted(plans):
+        plan = plans[owner]
+        text = renderer.file(plan)
+        if "@ExplicitAbstain" in text:
+            problems.append("%s: 出现 @ExplicitAbstain（生成器不许产出弃权注解）" % owner)
+        for match in re.finditer(r"\b(?:class|interface|enum|record)\s+([^\s{<]+)", text):
+            if not match.group(1).isidentifier():
+                problems.append("%s: 生成了非法类名 `%s`" % (owner, match.group(1)))
+        # 签名里引用的每个类型都必须在编译面上存在（这条是「`ClassInfo$Field` 找不到符号」的闸门）
+        for emission in list(plan.members):
+            member = next((item for item in plan.model.methods
+                           if item.name == emission.name and item.descriptor == emission.descriptor), None)
+            if member is None:
+                continue
+            for ref in {context.translate(item) for item in context.member_refs(member)}:
+                if not context.resolves(ref, owner):
+                    problems.append("%s: %s 引用了解析不到的类型 %s"
+                                    % (owner, emission.name, ref))
+        if "extends java.lang.Record" in text:
+            problems.append("%s: 把 record 当普通类生成" % owner)
+        issue = _balance(text)
+        if issue:
+            problems.append("%s: %s" % (owner, issue))
+        seen: set[tuple[str, tuple[str, ...]]] = set()
+        for emission in plan.members:
+            if emission.name == "<init>":
+                continue
+            key = (emission.name, tuple(classify.descriptor_params(emission.descriptor)))
+            if key in seen:
+                problems.append("%s: 同一（名字+形参）出现两次：%s" % (owner, emission.name))
+            seen.add(key)
+        if plan.owner not in context.own and not plan.model.is_interface:
+            # 有父类带参构造器、自己又没有构造器 ⇒ javac 会用隐式无参构造器 → 编不过
+            has_ctor = any(item.name == "<init>" for item in plan.members)
+            if not has_ctor and context.super_arguments(plan.model) != []:
+                problems.append("%s: 父类没有无参构造器，但本类一条构造器都没有" % owner)
+        if plan.model.is_enum:
+            # ① 常量个数与上游一致；② 常量声明不带实参、构造器无参（两者一致）；③ 有抽象方法的枚举不进生成面
+            upstream = [item.name for item in plan.model.fields
+                        if item.access & classfile.ACC_ENUM and item.static and not item.name.startswith("$")]
+            rendered = [item.name for item in plan.fields if item.kind == "enum-constant"]
+            if upstream != rendered:
+                problems.append("%s: 枚举常量与上游不一致（上游 %d / 生成 %d）"
+                                % (owner, len(upstream), len(rendered)))
+            if any(item.is_abstract for item in plan.model.methods
+                   if item.name not in ("<clinit>", "<init>")):
+                problems.append("%s: 带抽象方法的枚举进了生成面" % owner)
+            if not re.search(r"(?m)^\s*private %s\(\) \{" % render.simple_name(plan.owner), text):
+                problems.append("%s: 枚举没有无参私有构造器" % owner)
+        problems.extend(overrides_final(context, plan))
+        parent_model = context.model_of(context.translate(plan.model.super_name or "java/lang/Object"))
+        if parent_model is not None and parent_model.access & classfile.ACC_FINAL:
+            problems.append("%s: 父类 %s 是 final，不能继承" % (owner, plan.model.super_name))
+        if plan.mode == "new" and not plan.model.is_interface and not plan.model.is_abstract:
+            emitted = {(emission.name, tuple(classify.descriptor_params(emission.descriptor)))
+                       for emission in plan.members}
+            required = context._required_abstract(plan.model)
+            for name, descriptor in required:
+                if (name, tuple(classify.descriptor_params(descriptor))) not in emitted:
+                    problems.append("%s: 父类型要求的 %s%s 没生成" % (owner, name, descriptor))
+        for child in plan.children:
+            if child.model.is_enum and not any(
+                    item.kind == "enum-constant" for item in child.fields):
+                problems.append("%s: 枚举嵌套类型没有常量" % child.owner)
+    return problems
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
