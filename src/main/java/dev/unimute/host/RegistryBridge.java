@@ -175,6 +175,17 @@ public final class RegistryBridge {
     private static List<Pending> pendings = new ArrayList<>();
 
     /**
+     * 主线程（由 {@code HostLauncher} 拉起主线程时登记）。{@code null} 表示从没登记过——
+     * 那时不做线程判断，行为与改前一致（测试线程与旧路径因此都不受影响）。
+     */
+    private static volatile Thread mainThread;
+
+    /** 登记主线程：之后 `registerNow` 在**别的**线程上被调用时走安全排队，而不是直接落。 */
+    public static void markMainThread(Thread thread) {
+        mainThread = thread;
+    }
+
+    /**
      * 运行期（{@code RegisterEvent#register} / {@code DeferredRegister#register(bus)} 那两条路）产生的
      * **模组间冲突**：先攒在这里，由报告那一路 {@link #drainRuntimeConflicts()} 取走。
      *
@@ -683,6 +694,20 @@ public final class RegistryBridge {
         Objects.requireNonNull(namespace, "namespace");
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(factory, "factory");
+        // 不在主线程上（且主线程登记过）：注册表是单线程的，直接落会被原版以它自己的异常原文拒掉，
+        // 而玩家看不出那是**我们的债**。改成安全排队——进同一条 `pendings` 通道，等主线程下一次落地取走，
+        // 并留一行「已排队」（这一档不出码，出码的是「冻结之后」那一档）。
+        if (mainThread != null && Thread.currentThread() != mainThread) {
+            Pending queued = new Pending(0L, modIdOf(namespace), namespace, path, registry, factory,
+                    "RegisterEvent#" + namespace + ":" + path);
+            synchronized (LOCK) {
+                pendings.add(queued);
+            }
+            HostJournal.out().println("registry-queued declaration=RegisterEvent#" + namespace + ":" + path
+                    + " thread=" + Thread.currentThread().getName()
+                    + "（不在主线程上：已安全排队，等主线程落地）");
+            return;
+        }
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         if (loader == null) {
             throw new IllegalStateException("registerNow 时 TCCL 为空：原版类型只能在宿主加载器里解析，"
