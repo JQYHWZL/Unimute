@@ -928,6 +928,18 @@ class Context:
         plan.members.sort(key=lambda item: (item.name, item.descriptor))
         plan.fields = self._fields(plan.model)
         fresh = plan.owner not in self.own
+        if fresh and not plan.model.is_interface and not plan.model.is_annotation:
+            # **给生成物补上游构造器面**：子类按上游签名写 `super(a,b,c)`，父类若只声明了无参壳，
+            # 那一条 `super` 就落不下去（G 的 B2：185 条 / 75 个父类，头部 AbstractAppender×16…）。
+            have = {item.descriptor for item in plan.members if item.name == "<init>"}
+            for item in plan.model.methods:
+                if item.name != "<init>" or item.synthetic or not item.visible:
+                    continue
+                if item.descriptor in have:
+                    continue
+                plan.members.append(Emission(item.name, item.descriptor, item.access, False,
+                                             "upstream-ctor"))
+                have.add(item.descriptor)
         if fresh and not plan.model.is_interface and not plan.model.is_enum:
             # 一条构造器都没写出来时，Java 会塞一个隐式无参构造器 —— 而它要 `super()`。
             # 父类若没有可见的无参构造器，那个隐式构造器就编不过（javac：无法将构造器应用到给定类型）。
