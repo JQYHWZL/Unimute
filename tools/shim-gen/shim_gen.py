@@ -15,8 +15,10 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import os
+import time
 import re
 import shutil
 import sys
@@ -26,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import classfile
 import classify
+import indexcache
 import mappings
 import render
 import upstreams
@@ -36,8 +39,24 @@ DEFAULT_SURFACE = os.path.expanduser(
 
 # --------------------------------------------------------------------------- 读输入
 def load_everything(surface: str, family: str | None, from_bytes: bool = False):
+    # 长跑要留痕：不打印任何东西就被杀掉，读起来和「静默失败」一模一样（G 实测过一次）。
+    print("stage=load-input surface=%s family=%s from_bytes=%s" % (surface, family or "<all>", from_bytes),
+          flush=True)
     absent: list[str] = []
-    index = upstreams.load(absent=absent)
+    started = time.time()
+    sources = upstreams.open_sources(absent=absent, verify=False)
+    expected = indexcache.fingerprint(sources)
+    try:
+        index, provenance = indexcache.read()
+    except FileNotFoundError as error:
+        raise SystemExit("%s（不许静默退回慢路径：先跑 `python tools/shim-gen/shim_gen.py index`）" % error)
+    if provenance.get("fingerprint") != expected:
+        raise SystemExit("索引缓存与当前 jar 集不一致（缓存 %s / 当前 %s）："
+                         "先跑 `python tools/shim-gen/shim_gen.py index` 重建"
+                         % (provenance.get("fingerprint", "?")[:12], expected[:12]))
+    print("stage=index-hit classes=%d members=%d t=%dms"
+          % (len(index.models), provenance.get("members", 0), int((time.time() - started) * 1000)),
+          flush=True)
     if absent:
         # 输入缺件必须报出来：静默跳过会让「这个族做不了」看起来像「这个族本来就小」。
         for coordinate in absent:
@@ -67,10 +86,20 @@ def load_everything(surface: str, family: str | None, from_bytes: bool = False):
         _header, missing = classify.read_rows(surface)
         if family:
             missing = [row for row in missing if row.owner.startswith(family)]
+    print("stage=plan rows=%d" % len(missing), flush=True)
+    mark = time.time()
     verdicts, plans = context.plan(missing)
+    print("stage=plan t=%dms plans=%d" % (int((time.time() - mark) * 1000), len(plans)), flush=True)
+    mark = time.time()
     verdicts, plans = drop_uneditable(verdicts, plans)
+    print("stage=drop-uneditable t=%dms" % int((time.time() - mark) * 1000), flush=True)
+    mark = time.time()
     verdicts, plans = settle_resolvability(context, verdicts, plans)
+    print("stage=settle-resolvability t=%dms plans=%d" % (int((time.time() - mark) * 1000), len(plans)),
+          flush=True)
+    mark = time.time()
     verdicts, plans = settle_against_written(context, verdicts, plans)
+    print("stage=settle-written t=%dms plans=%d" % (int((time.time() - mark) * 1000), len(plans)), flush=True)
     if family:
         verdicts = [verdict for verdict in verdicts if verdict.row.owner.startswith(family)]
         plans = {owner: plan for owner, plan in plans.items() if owner.startswith(family)}
@@ -328,8 +357,11 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
         # 不补的话，引用它的成员只能被剔掉（`Outer$SomeEnum` / `Filter$Result` 这一批全是这个形态）；
         # 补一个空壳就能让引用成立，而壳里没有任何语义（成员各是一条拒绝桩，没有就什么都没有）。
         written_now = written_classes(plans)      # 每轮算一次（`written_classes` 会读盘，不能放进类循环里）
+        added_this_round: set[str] = set()
         for owner in list(plans):
             plan = plans[owner]
+            # 只看**这一轮开始时**已存在的子计划：新加进来的壳要等下一轮再看，
+            # 否则「壳引用壳」会在这个 while 里自我增殖（实测把 3 秒的 plan 拖到 4 分钟以上）。
             stack = [plan]
             while stack:
                 current = stack.pop()
@@ -340,6 +372,10 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                         continue
                     for ref in {context.translate(item) for item in context.member_refs(member)}:
                         if ref in written_now or ref in context.own or ref not in context.index.models:
+                            continue
+                        if ref in added_this_round:
+                            continue
+                        if any(child.owner == ref for child in current.children):
                             continue
                         outer = classify.outer_of(ref)
                         if outer != current.owner and outer != owner:
@@ -352,9 +388,14 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                         child = classify.ClassPlan(owner=ref, mode=current.mode, model=nested_model,
                                                    source=context.index.sources[ref],
                                                    jar_label=context.index.jar_of.get(ref, ""))
+                        if nested_model.is_enum:
+                            # 补壳走的是「只声明」路径，不会再跑 `_finish`——枚举常量要在这里直接带上，
+                            # 否则写出来是 `enum X { ; }`（G 报的 NodeType 空枚举就是这条）。
+                            child.fields = context.enum_constants(nested_model)
                         current.children.append(child)
+                        added_this_round.add(ref)
                         changed = True
-                stack.extend(current.children)
+                stack.extend([child for child in current.children if child.owner not in added_this_round])
         # 剔完成员还要再查一次「父类型要求的 abstract 面」：凑不齐就整类退出（否则半个类编不过）。
         for owner, plan in list(plans.items()):
             if plan.mode != "new" or plan.model.is_interface or plan.model.is_abstract:
@@ -419,9 +460,23 @@ def coverage(context: classify.Context, family: str, verdicts: list) -> dict:
     return {"upstream": upstream, "planned": planned, "human": human, "excluded": excluded,
             "not_declarable": not_declarable, "not_public": not_public,
             "missing_after": human}
+_TEXT_CACHE: dict[str, tuple[float, str]] = {}
+
+
 def read_text(path: str) -> str:
+    """带缓存的读文件：`plan`/`generate`/`check` 会对同一批手写文件反复读（每次 fixpoint 一轮），
+    磁盘读在负载高时能占掉整个耗时的一大半。按 mtime 失效，读到改过的文件仍然拿到新内容。"""
+    try:
+        stamp = os.path.getmtime(path)
+    except OSError:
+        stamp = 0.0
+    cached = _TEXT_CACHE.get(path)
+    if cached is not None and cached[0] == stamp:
+        return cached[1]
     with open(path, encoding="utf-8", newline="") as handle:
-        return handle.read()
+        text = handle.read()
+    _TEXT_CACHE[path] = (stamp, text)
+    return text
 
 
 def write_text(path: str, text: str) -> None:
@@ -609,19 +664,24 @@ def erase_param(text: str) -> str:
     words = re.findall(r"[A-Za-z_$][\w$]*", value)
     if len(words) >= 2 and words[-1][0].islower() and words[-1] not in ERASED:
         value = value.rsplit(words[-1], 1)[0]
-    return erase_type(value)
+    variadic = "..." in value
+    return erase_type(value) + ("[]" if variadic else "")
 
 
 def split_erased(params: str) -> tuple:
     return tuple(erase_param(item) for item in split_params(params))
 
 
+@functools.lru_cache(maxsize=512)
 def java_signatures(text: str, simple: str) -> dict:
     """从**任意源码文本**里抽出「已有成员」的擦除签名。
 
-    为什么要按擦除比而不是按文本比：`List` 与 `List<Pair<…>>` 在源码里写法不同、在类文件里是同一个
+    为什么按擦除比而不是按文本比：`List` 与 `List<Pair<…>>` 在源码里写法不同、在类文件里是同一个
     擦除位置，按文本比就会重复声明（真实事故：`RegisterShadersEvent(class_5912, List)` 与
     `…(class_5912, List<Pair<…>>)` 被判成两条）。
+
+    **手写单趟扫描，不用嵌套量词的正则**：`[\w$.<>\[\], ?]+\s+` 这种在长行上会灾难性回溯
+    （实测把一个 3 秒的 `plan` 拖成 >190 秒，faulthandler 栈就在这个函数里）。
     """
     blanked = re.sub(r"/\*.*?\*/", lambda item: " " * len(item.group(0)), text, flags=re.S)
     blanked = re.sub(r"//.*", lambda item: " " * len(item.group(0)), blanked)
@@ -630,7 +690,7 @@ def java_signatures(text: str, simple: str) -> dict:
     fields: set[str] = set()
     cursor = 0
     last = -1
-    for match in re.finditer(r"\b([A-Za-z_$][\w$]*)\s*\(([^()]*)\)\s*(?:throws [\w.,\s]+)?[;{]", blanked):
+    for match in re.finditer(r"([A-Za-z_$][\w$]*)\s*\(", blanked):
         while cursor < match.start():
             if blanked[cursor] in ";{}":
                 last = cursor
@@ -640,16 +700,49 @@ def java_signatures(text: str, simple: str) -> dict:
             continue
         if segment.split()[0] in CALL_KEYWORDS:
             continue
+        depth, index = 1, match.end()
+        while index < len(blanked) and depth:
+            if blanked[index] == "(":
+                depth += 1
+            elif blanked[index] == ")":
+                depth -= 1
+            index += 1
+        params = blanked[match.end():index - 1]
+        tail = blanked[index:index + 120].lstrip()
+        if tail.startswith("throws"):
+            # `void run() throws Throwable;`（接口）与 `... throws X {`（类）都算声明——两者只差结尾
+            ends = [pos for pos in (tail.find("{"), tail.find(";")) if pos >= 0]
+            if not ends:
+                continue
+            tail = tail[min(ends):]
+        if not tail.startswith(("{", ";")):
+            continue
+        try:
+            signature = split_erased(params)
+        except Exception:
+            continue
         name = match.group(1)
-        signature = split_erased(match.group(2))
         if name == simple:
             ctors.add(signature)
         else:
             methods.add((name, signature))
-    for match in re.finditer(r"(?m)^\s*(?:public|protected|private)?\s*(?:static\s+)?(?:final\s+)?"
-                            r"(?:transient\s+|volatile\s+)?[\w$.<>\[\], ?]+\s+([A-Za-z_$][\w$]*)\s*(?:=|;)", blanked):
-        fields.add(match.group(1))
+    for line in blanked.splitlines():
+        stripped = line.strip()
+        if not stripped or stretched_is_call(stripped):
+            continue
+        body = stripped.split("=")[0].split(";")[0].strip()
+        if not body or "(" in body:
+            continue
+        words = re.findall(r"[A-Za-z_$][\w$]*", body)
+        if len(words) >= 2 and words[-1] not in CALL_KEYWORDS:
+            fields.add(words[-1])
     return {"methods": methods, "ctors": ctors, "fields": fields}
+
+
+def stretched_is_call(stripped: str) -> bool:
+    first = stripped.split()[0].rstrip("(;{")
+    return first in CALL_KEYWORDS or first in ("return", "throw", "new", "package", "import",
+                                               "class", "interface", "enum", "record", "@interface")
 
 
 def declared_constructors_with_varargs(text: str, simple: str) -> list[tuple[int, bool]]:
@@ -1049,9 +1142,12 @@ def selftest() -> int:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="shim-gen")
-    parser.add_argument("command", choices=["plan", "generate", "check", "selftest", "inventory-bytes"])
+    parser.add_argument("command",
+                       choices=["plan", "generate", "check", "selftest", "inventory-bytes", "index"])
     parser.add_argument("--surface", default=DEFAULT_SURFACE)
     parser.add_argument("--family", default=None, help="只处理这个内部名前缀的类，例如 cpw/mods/")
+    parser.add_argument("--workers", type=int, default=None,
+                        help="索引构建的并行度，默认 cpu_count()-1")
     parser.add_argument("--from-bytes", action="store_true",
                         help="不看缺口表，直接按上游字节造行（缺口表没有这个前缀时用）")
     parser.add_argument("--out", default=None,
@@ -1065,6 +1161,32 @@ def main(argv: list[str]) -> int:
 
     if args.command == "selftest":
         return selftest()
+
+    if args.command == "index":
+        workers = args.workers if args.workers else max(1, (os.cpu_count() or 2) - 1)
+        absent: list[str] = []
+        started = time.time()
+        sources = upstreams.open_sources(absent=absent, verify=True)
+        expected = indexcache.fingerprint(sources)
+        reason = "missing"
+        try:
+            _index, provenance = indexcache.read()
+            if provenance.get("fingerprint") == expected:
+                print("INDEX reused fingerprint=%s classes=%d members=%d"
+                      % (expected[:12], provenance.get("classes", 0), provenance.get("members", 0)))
+                print("timing index=%dms workers=%d" % (int((time.time() - started) * 1000), workers))
+                return 0
+            reason = "fingerprint-changed"
+        except (FileNotFoundError, ValueError):
+            reason = "missing"
+        print("INDEX rebuilt reason=%s" % reason, flush=True)
+        stats = indexcache.build(sources, workers)
+        for coordinate in absent:
+            print("MISSING-INPUT %s（清单里有、本机没有字节）" % coordinate)
+        print("INDEX done fingerprint=%s classes=%d members=%d broken=%d"
+              % (expected[:12], stats["classes"], stats["members"], stats["broken"]))
+        print("timing index=%dms workers=%d" % (int((time.time() - started) * 1000), workers))
+        return 0
 
     if args.command == "inventory-bytes":
         if not args.family:
@@ -1327,8 +1449,25 @@ def caller_arity_problems(context: classify.Context, plans: dict[str, classify.C
         arities.setdefault(simple, set()).update(ctors)
         owners_of.setdefault(simple, []).append(plan.owner)
 
-    problems: list[str] = []
+    # 树里**已经存在**的构造器也算「可用」：分族跑时本批只规划了这一族，
+    # 别的族已有的类不该被当成「没有构造器」而整族拒写（四族都因此被 self-check 挡住过）。
     base_root = root or os.path.join(upstreams.REPO, "src", "main", "java")
+    for base, _dirs, files in os.walk(base_root):
+        for name in files:
+            if not name.endswith(".java"):
+                continue
+            path = os.path.join(base, name)
+            simple = name[:-5].split("$")[-1]
+            if simple not in arities:
+                continue
+            body = REGION.sub("", read_text(path))
+            for count, variadic in declared_constructors_with_varargs(body, simple):
+                if variadic:
+                    varargs_min[simple] = min(varargs_min.get(simple, count), count - 1)
+                else:
+                    arities[simple].add(count)
+
+    problems: list[str] = []
     for base, _dirs, files in os.walk(base_root):
         for name in files:
             if not name.endswith(".java"):
@@ -1436,7 +1575,9 @@ def verify(context: classify.Context, plans: dict[str, classify.ClassPlan],
             if not re.search(r"(?m)^\s*private %s\(\) \{" % render.simple_name(plan.owner), text):
                 problems.append("%s: 枚举没有无参私有构造器" % owner)
         problems.extend(overrides_final(context, plan))
-        parent_model = context.model_of(context.translate(plan.model.super_name or "java/lang/Object"))
+        # 只对**上游索引里**的父类判 final：原版 jar 那一档要经过 mojmap→intermediary 翻译，
+        # 译错一个类就会把「能继承」判成「父类是 final」（实测 AbstractIngredient → Ingredient）。
+        parent_model = context.index.models.get(context.translate(plan.model.super_name or "java/lang/Object"))
         if parent_model is not None and parent_model.access & classfile.ACC_FINAL:
             problems.append("%s: 父类 %s 是 final，不能继承" % (owner, plan.model.super_name))
         if plan.mode == "new" and not plan.model.is_interface and not plan.model.is_abstract:

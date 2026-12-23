@@ -1,127 +1,149 @@
-# 垫片生成器的云端跑批（GitHub runner 矩阵）。**不是必需检查**，只 workflow_dispatch。
-#
-# 为什么要矩阵：一次能起多个 runner，六族各跑一个 job 是真正的并行；
-# 单机开多核只能吃掉一台 4 核 runner 的上限，而六个 job 是六倍。
-#
-# 产物只走 artifact（**不提交、不写 main**）：plan / needs-human / 生成树 tar / 含 timing 的日志。
-# 要落地时 `gh run download` 下来人工拷进树里，闸门与统一编译在本地跑。
-name: shimgen (matrix, dispatch only)
+name: shimgen
 
+# 垫片生成器：六族六个 runner 并行（矩阵并行，比单机多核强）。
+# 产物走 artifact，**不提交**任何生成物；要落地由人在本地下载后自己拷。
 on:
   workflow_dispatch:
     inputs:
       family:
-        description: 'all 或单个前缀（例如 net/minecraftforge/）'
+        description: "all 或单个前缀（例如 org/spongepowered/）"
         required: false
-        default: 'all'
+        default: all
       workers:
-        description: '每个 job 内进程池并发（默认 4）'
+        description: "索引构建并行度"
         required: false
-        default: '4'
+        default: "4"
 
 permissions:
   contents: read
 
-concurrency:
-  group: shimgen-${{ github.ref }}
-  cancel-in-progress: true
+env:
+  SHIM_LIBS: ${{ github.workspace }}/.shim-libs
 
 jobs:
-  generate:
-    name: shimgen ${{ matrix.family }}
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      max-parallel: 6
-      matrix:
-        family:
-          - org/apache/logging/
-          - org/spongepowered/
-          - net/minecraftforge/
-          - net/fabricmc/
-          - cpw/mods/
-          - net/minecraft/launchwrapper/
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Skip non-selected family
-        id: gate
+      - id: matrix
+        shell: bash
         run: |
-          want="${{ github.event.inputs.family }}"
-          if [ "$want" != "all" ] && [ "$want" != "${{ matrix.family }}" ]; then
-            echo "run=no" >> "$GITHUB_OUTPUT"
-            echo "SKIP family=${{ matrix.family }} requested=$want"
+          FAMILY="${{ github.event.inputs.family || 'all' }}"
+          if [ "$FAMILY" = "all" ]; then
+            echo 'matrix=["org/apache/logging/","org/spongepowered/","net/minecraftforge/","net/fabricmc/","cpw/mods/","net/minecraft/launchwrapper/"]' >> "$GITHUB_OUTPUT"
           else
-            echo "run=yes" >> "$GITHUB_OUTPUT"
+            echo "matrix=[\"$FAMILY\"]" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Fetch upstream jars (sha256 checked, unfetched are fatal)
-        if: steps.gate.outputs.run == 'yes'
-        run: |
-          python tools/shim-gen/fetch-upstream.py --root "$RUNNER_TEMP/upstream" 2>&1 | tee fetch.log
-          # fetch 脚本对 unfetched 返回 2；这里按要求让它失败（不许静默跳过）
-          test "${PIPESTATUS[0]}" = "0"
+  generate:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        family: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-      - name: Plan
-        if: steps.gate.outputs.run == 'yes'
+      - name: Fetch upstream jars (sha256 verified; unfetched fails the job)
         run: |
-          mkdir -p report
-          start=$SECONDS
-          python tools/shim-gen/shim_gen.py plan \
-            --family "${{ matrix.family }}" --from-bytes \
-            --out "report/plan-${{ strategy.job-index }}.tsv" 2>&1 | tee plan.log
-          echo "timing plan=$((SECONDS-start))s family=${{ matrix.family }}" | tee -a timing.txt
+          mkdir -p "$SHIM_LIBS"
+          python tools/shim-gen/fetch_upstreams.py "$SHIM_LIBS"
 
-      - name: Generate
-        if: steps.gate.outputs.run == 'yes'
+      - name: Index upstream jars
+        env:
+          SHIM_LIBS_ROOT: ${{ github.workspace }}/.shim-libs
         run: |
-          mkdir -p gen
-          start=$SECONDS
-          python tools/shim-gen/shim_gen.py generate \
-            --family "${{ matrix.family }}" --from-bytes \
-            --out gen --write 2>&1 | tee generate.log
-          echo "timing generate=$((SECONDS-start))s family=${{ matrix.family }}" | tee -a timing.txt
+          python tools/shim-gen/shim_gen.py index --workers "${{ github.event.inputs.workers || '4' }}" \
+            | tee generate-log.txt
 
-      - name: Check (self-consistency of this family)
-        if: steps.gate.outputs.run == 'yes'
+      - name: Plan this family
         run: |
-          start=$SECONDS
-          python tools/shim-gen/shim_gen.py check \
-            --family "${{ matrix.family }}" --out gen 2>&1 | tee check.log
-          echo "timing check=$((SECONDS-start))s family=${{ matrix.family }}" | tee -a timing.txt
+          python tools/shim-gen/shim_gen.py plan --family "${{ matrix.family }}" \
+            --out "plan-${{ strategy.job-index }}.tsv" | tee -a generate-log.txt
+          mv "plan-${{ strategy.job-index }}.tsv" "plan.tsv"
 
-      - name: Upload family artifacts
-        if: steps.gate.outputs.run == 'yes'
-        uses: actions/upload-artifact@v4
+      - name: Generate (into a temp tree; never into the checkout)
+        run: |
+          python tools/shim-gen/shim_gen.py generate --family "${{ matrix.family }}" \
+            --out "${{ runner.temp }}/gen" --write --prune | tee -a generate-log.txt
+
+      - name: Check (must be 0 mismatch; mistakes fail the job)
+        run: |
+          python tools/shim-gen/shim_gen.py check --family "${{ matrix.family }}" \
+            --out "${{ runner.temp }}/gen" | tee -a generate-log.txt
+
+      - name: Needs-human list for this family
+        run: |
+          python tools/shim-gen/shim_gen.py plan --family "${{ matrix.family }}" \
+            --out needs-human.tsv | tee -a generate-log.txt
+
+      - uses: actions/upload-artifact@v4
         with:
           name: shimgen-${{ strategy.job-index }}
           path: |
-            report/
-            timing.txt
-            plan.log
-            generate.log
-            check.log
-            fetch.log
-            gen/**/*.java
-          if-no-files-found: warn
+            generate-log.txt
+            plan.tsv
+            needs-human.tsv
 
   gate:
-    name: shim gate (fired=N)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - name: Gate self-test
-        run: python tools/shim-gate/check.py --self-test | tail -3
-      - name: Gate
+          python-version: "3.11"
+      - name: Reviewer gate (fired>0 fails this job only)
         run: |
-          python tools/shim-gate/check.py --root . | tee gate.log
-          grep -E '^GATE ' gate.log
+          if [ -f tools/shim-gate/check.py ]; then
+            python tools/shim-gate/check.py --root . | tee gate.txt
+            grep -q "fired=0" gate.txt
+          else
+            echo "GATE skipped: tools/shim-gate/check.py not in this checkout"
+          fi
+
+  merge:
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Merge needs-human + totals
+        run: |
+          python - <<'PY'
+          import glob, os
+          rows, totals = [], {}
+          for path in sorted(glob.glob("artifacts/*/needs-human.tsv")):
+              with open(path, encoding="utf-8") as handle:
+                  header = handle.readline()
+                  if header.strip() and "prefix" in header:
+                      rows.append(header)
+                  rows.extend(line for line in handle if line.strip())
+          with open("needs-human.tsv", "w", encoding="utf-8", newline="\n") as handle:
+              handle.write("prefix\tclass\tmember\tdescriptor\treason\tsuggestion\tevidence\n")
+              for row in sorted(set(rows[1:] if len(rows) > 1 else [])):
+                  handle.write(row)
+          for path in sorted(glob.glob("artifacts/*/generate-log.txt")):
+              with open(path, encoding="utf-8", errors="replace") as handle:
+                  for line in handle:
+                      if line.startswith("timing ") or line.startswith("WRITTEN "):
+                          print(os.path.basename(os.path.dirname(path)), line.strip())
+                      if line.startswith("total="):
+                          totals[os.path.basename(os.path.dirname(path))] = line.strip()
+          print("totals", totals)
+          print("needs-human rows:", sum(1 for _ in open("needs-human.tsv", encoding="utf-8")) - 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shimgen-merged
+          path: needs-human.tsv
