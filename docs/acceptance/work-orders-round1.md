@@ -110,6 +110,19 @@ RUN45() { bash docs/acceptance/run-45.sh \
 - **最小复现**：`RUN45 --group overall`；`grep LANGUAGE_ADAPTER_UNSUPPORTED`。
 - **期望读数**：计数归 0；`fabric-language-kotlin` 的 `artifact … gaps=` 由 1 降为 0。
 
+## W15 · 事件表未映射（`EVENT_UNMAPPED`）
+
+- **根因**：模组监听的事件类型在「Forge 事件 → 我们的规范化事件」表里没有条目，订阅被记成未映射。
+- **影响（2026-12-23 基线，按第一阻断码）**：**3 件**——balm、geckolib-forge、Patchouli-forge。
+- **最小复现**：`python docs/acceptance/blockers.py --runs <run45 目录> --manifest scripts/corpus-1201.tsv --out /tmp/b.tsv`；`awk -F'	' '$6=="EVENT_UNMAPPED"'`。
+- **期望读数**：`EVENT_UNMAPPED` 计数归 0，且这三件出现 `subscribed … @<modId>` 证据行。
+
+## W16 · 垫片成员缺失（`MOD_SHIM_MEMBER_ABSENT`）
+
+- **根因**：模组引用我们垫片上的成员，而垫片里没有该成员（上游有、我们没实现）。本轮「垫片全面补齐」正是修它。
+- **影响**：至少 balm、geckolib-forge 两件（`MOD_SHIM_MEMBER_ABSENT` 与 `EVENT_UNMAPPED` 共现）。
+- **期望读数**：计数归 0；`grep -c MOD_SHIM_MEMBER_ABSENT` = 0，且这些件的 `state` 从 `REFUSED` 前进到 `LOADED_WITH_GAPS` 或 `PASS`。
+
 ---
 
 ## 验证口径（2026-12-21 15:44 之后有效）
