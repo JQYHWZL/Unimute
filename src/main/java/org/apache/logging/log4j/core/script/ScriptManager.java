@@ -27,7 +27,7 @@ public class ScriptManager {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.script.ScriptManager.MainScriptRunner#getScriptEngine()Ljavax/script/ScriptEngine;");
         }
         public MainScriptRunner(org.apache.logging.log4j.core.script.ScriptManager a0, javax.script.ScriptEngine a1, org.apache.logging.log4j.core.script.AbstractScript a2) {
-            super((org.apache.logging.log4j.core.script.ScriptManager) null, (org.apache.logging.log4j.core.script.ScriptManager.1) null);
+            super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.script.ScriptManager.MainScriptRunner#<init>(Lorg/apache/logging/log4j/core/script/ScriptManager;Ljavax/script/ScriptEngine;Lorg/apache/logging/log4j/core/script/AbstractScript;)V");
         }
     }
@@ -48,7 +48,7 @@ public class ScriptManager {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.script.ScriptManager.ThreadLocalScriptRunner#getScriptEngine()Ljavax/script/ScriptEngine;");
         }
         public ThreadLocalScriptRunner(org.apache.logging.log4j.core.script.ScriptManager a0, org.apache.logging.log4j.core.script.AbstractScript a1) {
-            super((org.apache.logging.log4j.core.script.ScriptManager) null, (org.apache.logging.log4j.core.script.ScriptManager.1) null);
+            super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.script.ScriptManager.ThreadLocalScriptRunner#<init>(Lorg/apache/logging/log4j/core/script/ScriptManager;Lorg/apache/logging/log4j/core/script/AbstractScript;)V");
         }
     }
