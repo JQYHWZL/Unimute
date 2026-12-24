@@ -411,6 +411,63 @@ def pass_types(root, tree, index, table, plan_path, stats, apply):
     return total
 
 
+def _decl_file_only(path, rel, tree):
+    jf = tree.by_file.get(rel)
+    if jf is None:
+        return False
+    return len([d for d in jf.types if d.parent is None]) == 1
+
+
+def pass_duplicate_types(root, tree, stats, apply):
+    """Remove duplicate declarations of the same FQN (G19 D7).
+
+    Generator shells can create the same nested type both inside its outer file
+    and as a standalone `Outer$Inner.java`. Keep the nested declaration (so
+    `Outer.Inner` references still resolve) and delete the standalone file when
+    it only declares that type.
+    """
+    groups = {}
+    for jf in tree.files:
+        for decl in jf.types:
+            groups.setdefault(decl.fqn, []).append((jf, decl))
+    removed = 0
+    for fqn, entries in sorted(groups.items()):
+        if len(entries) < 2:
+            continue
+        keeper = None
+        for jf, decl in entries:
+            if decl.parent is not None:
+                keeper = (jf, decl)
+                break
+        if keeper is None:
+            for jf, decl in entries:
+                if "$" not in os.path.basename(jf.path):
+                    keeper = (jf, decl)
+                    break
+        if keeper is None:
+            keeper = entries[0]
+        for jf, decl in entries:
+            if (jf, decl) == keeper:
+                continue
+            if decl.parent is None and _decl_file_only(jf.path, jf.rel, tree):
+                if apply:
+                    try:
+                        os.remove(jf.path)
+                    except OSError:
+                        pass
+            else:
+                lines = jf.text.split("\n")
+                new_text = "\n".join(lines[:decl.line - 1] + lines[decl.body_end:])
+                if apply:
+                    write_text(jf.path, new_text)
+            removed += 1
+            stats.events.append(("DUP", "removed duplicate declaration %s at %s:%d" % (
+                fqn, jf.rel, decl.line)))
+    if removed:
+        stats.add("D7", removed)
+    return removed
+
+
 def pass_merge_headers(root, tree, stats, apply):
     """Merge a generated multi-line type header (`record X(...)` / `implements`) onto one line.
 
@@ -997,6 +1054,8 @@ def main(argv=None):
     tree.reload()
     if os.environ.get("POSTPASS_DEBUG"):
         print("[postpass] types done", stats.by, file=sys.stderr, flush=True)
+    pass_duplicate_types(root, tree, stats, args.apply)
+    tree.reload()
     pass_merge_headers(root, tree, stats, args.apply)
     tree.reload()
     pass_enum_fill(root, tree, index, table, stats, args.apply)
