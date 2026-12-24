@@ -12,6 +12,7 @@ public interface IModLoadingState {
     java.util.Optional inlineRunnable();
     java.util.function.Function message();
     java.lang.String name();
+    net.minecraftforge.fml.ModLoadingPhase phase();
     java.lang.String previous();
     java.util.function.ToIntFunction size();
 }

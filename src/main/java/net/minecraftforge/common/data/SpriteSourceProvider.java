@@ -8,20 +8,28 @@ package net.minecraftforge.common.data;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class SpriteSourceProvider extends net.minecraftforge.common.data.JsonCodecProvider {
+    protected static final net.minecraft.class_2960 BANNER_PATTERNS_ATLAS;
+    protected static final net.minecraft.class_2960 BEDS_ATLAS;
+    protected static final net.minecraft.class_2960 BLOCKS_ATLAS;
+    protected static final net.minecraft.class_2960 CHESTS_ATLAS;
+    protected static final net.minecraft.class_2960 MOB_EFFECTS_ATLAS;
+    protected static final net.minecraft.class_2960 PAINTINGS_ATLAS;
+    protected static final net.minecraft.class_2960 PARTICLES_ATLAS;
+    protected static final net.minecraft.class_2960 SHIELD_PATTERNS_ATLAS;
+    protected static final net.minecraft.class_2960 SHULKER_BOXES_ATLAS;
+    protected static final net.minecraft.class_2960 SIGNS_ATLAS;
     protected abstract void addSources();
     protected void gather(java.util.function.BiConsumer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider#gather(Ljava/util/function/BiConsumer;)V");
     }
-    public SpriteSourceProvider() {
-        super((net.minecraft.class_7784) null, (net.minecraftforge.common.data.ExistingFileHelper) null, (java.lang.String) null, (com.mojang.serialization.DynamicOps) null, (net.minecraft.class_3264) null, (java.lang.String) null, (com.mojang.serialization.Codec) null, (java.util.Map) null);
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider#<init>()V");
-    }
-    public SpriteSourceProvider(net.minecraft.class_7784 a0, net.minecraftforge.common.data.ExistingFileHelper a1) {
-        super((net.minecraft.class_7784) null, (net.minecraftforge.common.data.ExistingFileHelper) null, (java.lang.String) null, (com.mojang.serialization.DynamicOps) null, (net.minecraft.class_3264) null, (java.lang.String) null, (com.mojang.serialization.Codec) null, (java.util.Map) null);
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider#<init>(Lnet/minecraft/data/PackOutput;Lnet/minecraftforge/common/data/ExistingFileHelper;)V");
-    }
     public SpriteSourceProvider(net.minecraft.class_7784 a0, net.minecraftforge.common.data.ExistingFileHelper a1, java.lang.String a2) {
         super((net.minecraft.class_7784) null, (net.minecraftforge.common.data.ExistingFileHelper) null, (java.lang.String) null, (com.mojang.serialization.DynamicOps) null, (net.minecraft.class_3264) null, (java.lang.String) null, (com.mojang.serialization.Codec) null, (java.util.Map) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider#<init>(Lnet/minecraft/data/PackOutput;Lnet/minecraftforge/common/data/ExistingFileHelper;Ljava/lang/String;)V");
+    }
+    public static final class SourceList {
+        protected SourceList() {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider.SourceList#<init>()V");
+        }
     }
 }

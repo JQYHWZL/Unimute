@@ -18,4 +18,7 @@ public interface IModStateTransition {
     }
     java.util.function.BiFunction postDispatchHook();
     java.util.function.BiFunction preDispatchHook();
+    net.minecraftforge.fml.ThreadSelector threadSelector();
+    public static interface EventGenerator extends java.util.function.Function {
+    }
 }

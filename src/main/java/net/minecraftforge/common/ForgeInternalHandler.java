@@ -11,14 +11,26 @@ public class ForgeInternalHandler {
     public void builtinMobSpawnBlocker(net.minecraftforge.event.entity.EntityJoinLevelEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#builtinMobSpawnBlocker(Lnet/minecraftforge/event/entity/EntityJoinLevelEvent;)V");
     }
+    public void checkSettings(net.minecraftforge.event.TickEvent.ClientTickEvent a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#checkSettings(Lnet/minecraftforge/event/TickEvent$ClientTickEvent;)V");
+    }
+    public void onChunkUnload(net.minecraftforge.event.level.ChunkEvent.Unload a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onChunkUnload(Lnet/minecraftforge/event/level/ChunkEvent$Unload;)V");
+    }
     public void onCommandsRegister(net.minecraftforge.event.RegisterCommandsEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onCommandsRegister(Lnet/minecraftforge/event/RegisterCommandsEvent;)V");
+    }
+    public void onDimensionUnload(net.minecraftforge.event.level.LevelEvent.Unload a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onDimensionUnload(Lnet/minecraftforge/event/level/LevelEvent$Unload;)V");
     }
     public void onEntityJoinWorld(net.minecraftforge.event.entity.EntityJoinLevelEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onEntityJoinWorld(Lnet/minecraftforge/event/entity/EntityJoinLevelEvent;)V");
     }
     public void onResourceReload(net.minecraftforge.event.AddReloadListenerEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onResourceReload(Lnet/minecraftforge/event/AddReloadListenerEvent;)V");
+    }
+    public void playerLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#playerLogin(Lnet/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent;)V");
     }
     public void resourceReloadListeners(net.minecraftforge.event.AddReloadListenerEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#resourceReloadListeners(Lnet/minecraftforge/event/AddReloadListenerEvent;)V");
