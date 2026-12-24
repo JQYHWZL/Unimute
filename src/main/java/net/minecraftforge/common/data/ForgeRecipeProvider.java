@@ -8,11 +8,11 @@ package net.minecraftforge.common.data;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class ForgeRecipeProvider extends net.minecraft.class_7803 {
-    protected void m_245200_(java.util.function.Consumer a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeRecipeProvider#m_245200_(Ljava/util/function/Consumer;)V");
+    protected void x_m_245200_(java.util.function.Consumer a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeRecipeProvider#x_m_245200_(Ljava/util/function/Consumer;)V");
     }
-    protected java.util.concurrent.CompletableFuture m_253240_(net.minecraft.class_7403 a0, net.minecraft.class_2960 a1, net.minecraft.class_161.class_162 a2) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeRecipeProvider#m_253240_(Lnet/minecraft/data/CachedOutput;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/Advancement$Builder;)Ljava/util/concurrent/CompletableFuture;");
+    protected java.util.concurrent.CompletableFuture x_m_253240_(net.minecraft.class_7403 a0, net.minecraft.class_2960 a1, net.minecraft.class_161.class_162 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeRecipeProvider#x_m_253240_(Lnet/minecraft/data/CachedOutput;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/Advancement$Builder;)Ljava/util/concurrent/CompletableFuture;");
     }
     protected java.util.concurrent.CompletableFuture saveAdvancement(net.minecraft.class_7403 a0, net.minecraft.class_2444 a1, com.google.gson.JsonObject a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeRecipeProvider#saveAdvancement(Lnet/minecraft/data/CachedOutput;Lnet/minecraft/data/recipes/FinishedRecipe;Lcom/google/gson/JsonObject;)Ljava/util/concurrent/CompletableFuture;");

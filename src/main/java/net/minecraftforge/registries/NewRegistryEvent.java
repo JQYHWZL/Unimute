@@ -86,4 +86,20 @@ public class NewRegistryEvent extends Event implements IModBusEvent {
     public String toString() {
         return "RegistryEvent.NewRegistry";
     }
+
+    /** 上游包内类 {@code NewRegistryEvent.RegistryHolder}：建表后持有注册表的可写单元格（{@link java.util.function.Supplier}）。 */
+    static class RegistryHolder<V> implements java.util.function.Supplier<IForgeRegistry<V>> {
+
+        IForgeRegistry<V> registry;
+
+        @Override
+        public IForgeRegistry<V> get() {
+            return registry;
+        }
+    }
+
+    /** 上游包内 record {@code NewRegistryEvent.RegistryData}：一条建表请求（builder + 持有者 + 回调）。纯数据。 */
+    record RegistryData<V>(RegistryBuilder<V> builder, RegistryHolder<V> registryHolder,
+            java.util.function.Consumer<IForgeRegistry<V>> onFill) {
+    }
 }

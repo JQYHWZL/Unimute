@@ -8,11 +8,11 @@ package net.minecraftforge.common.data;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class ForgeBiomeTagsProvider extends net.minecraft.class_6957 {
-    public java.lang.String m_6055_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBiomeTagsProvider#m_6055_()Ljava/lang/String;");
+    public java.lang.String x_m_6055_() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBiomeTagsProvider#x_m_6055_()Ljava/lang/String;");
     }
-    protected void m_6577_(net.minecraft.class_7225.class_7874 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBiomeTagsProvider#m_6577_(Lnet/minecraft/core/HolderLookup$Provider;)V");
+    protected void x_m_6577_(net.minecraft.class_7225.class_7874 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBiomeTagsProvider#x_m_6577_(Lnet/minecraft/core/HolderLookup$Provider;)V");
     }
     public ForgeBiomeTagsProvider() {
         super((net.minecraft.class_7784) null, (java.util.concurrent.CompletableFuture) null);

@@ -8,6 +8,11 @@ import dev.unimute.failure.FailureKind;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.LoadReport;
 import dev.unimute.failure.Refusals;
+import dev.unimute.coexist.CoexistAlert;
+import dev.unimute.coexist.CoexistConflictException;
+import dev.unimute.coexist.CoexistMode;
+import dev.unimute.coexist.CoexistPath;
+import dev.unimute.coexist.CoexistStop;
 import dev.unimute.host.builtin.BootstrapHook;
 import dev.unimute.host.packs.PackStackState;
 import dev.unimute.inject.InjectionEngine;
@@ -599,10 +604,18 @@ public final class HostLauncher {
         // 登记与点火之间的顺序由 seamedRun 一处写死，launch 不自己排第二遍。
         Map<String, ModClassLoader> modLoaders;
         try {
-            ContainerChoices.Choice choice = ContainerChoices.resolver(
+            ContainerChoices.Choice normalChoice = ContainerChoices.resolver(
                     gameDirFor(gameArgs), LaunchChoice.installed(), strict);
+            CoexistPath coexistPath = CoexistPath.open(
+                    planned.mods(), jarsByFileName, CoexistMode.fromProcess(gameArgs),
+                    CoexistAlert.installed().orElseGet(CoexistAlert::noDisplay), out);
+            ContainerChoices.Choice choice = coexistChoice(coexistPath, normalChoice);
             modLoaders = HostRunner.openModLoaders(
                     planned.mods(), jarsByFileName, loader, planned.classSet(), choice, modClassProducts);
+        } catch (CoexistConflictException conflict) {
+            CoexistStop stop = conflict.stop();
+            throw new LaunchRefused(stop.refusal().code(), conflict.line(), conflict,
+                    stop.refusal().kind(), stop.finding().minimalSet());
         } catch (ContainerChoices.Unreadable unreadable) {
             // 我们自己的选择记录坏了：不沿用半份记录、也不替玩家决定，带码拒绝并把文件路径印出来。
             throw new LaunchRefused(LaunchChoice.UNAVAILABLE, unreadable.getMessage(), unreadable,
@@ -798,6 +811,30 @@ public final class HostLauncher {
                 Set.copyOf(planned.modIds()),
                 registry,
                 exited);
+    }
+
+    /**
+     * 共存模式（{@code UNIMUTE_COEXIST=1}）下的容器选择：房间里的 mod id 由房间的规范变体装载，
+     * 其余 mod id 仍走原来的 {@code normal} 选择。
+     *
+     * <p><b>未开启时原样返回 {@code normal}</b>——同一实例、同一行为，接线前后没有可观察差异。
+     */
+    static ContainerChoices.Choice coexistChoice(CoexistPath path, ContainerChoices.Choice normal) {
+        Objects.requireNonNull(path, "path");
+        Objects.requireNonNull(normal, "normal");
+        if (!path.active()) {
+            return normal;
+        }
+        return (modId, units) -> {
+            String picked = path.canonicalArtifact(modId);
+            if (picked.isEmpty()) {
+                return normal.decide(modId, units);
+            }
+            HostJournal.out().println("coexist-room-pick mod=" + modId + " kept=" + picked
+                    + " variants=" + units.stream().map(unit -> unit.artifact().fileName()).sorted().toList()
+                    + " —— 房间输出已过闸，宿主容器按规范变体装载");
+            return Optional.of(picked);
+        };
     }
 
     /**

@@ -88,6 +88,7 @@ def load_everything(surface: str, family: str | None, from_bytes: bool = False):
             missing = [row for row in missing if row.owner.startswith(family)]
     print("stage=plan rows=%d" % len(missing), flush=True)
     mark = time.time()
+    context.families = {family_of(row.owner) for row in missing}
     verdicts, plans = context.plan(missing)
     print("stage=plan t=%dms plans=%d" % (int((time.time() - mark) * 1000), len(plans)), flush=True)
     mark = time.time()
@@ -401,7 +402,10 @@ def settle_against_written(context, verdicts, plans):
         queue = list(plans.values())
         while queue:
             current = queue.pop()
-            wanted = []
+            # **无条件全展开**：每个 plan 的 `children_of` 全部补壳（不过滤引用）——
+            # 壳与壳之间会互相引用（`InterfaceMethod extends Method`、`BoundElement extends TokenElement`），
+            # 只按成员引用补会漏掉它们。
+            wanted = list(context.children_of.get(current.owner, []))
             for emission in current.members:
                 member = next((item for item in current.model.methods
                                if item.name == emission.name and item.descriptor == emission.descriptor), None)
@@ -468,6 +472,28 @@ def settle_against_written(context, verdicts, plans):
                  if plan.members or plan.fields or plan.children}
         if not changed:
             break
+    # **最后一道保险**：每个 plan 的 `children_of` 全部展开成壳（递归），不看引用条件。
+    expanded = set()
+    stack = list(plans.values())
+    while stack:
+        current = stack.pop()
+        if current.owner in expanded:
+            continue
+        expanded.add(current.owner)
+        outer_path = target_path(current.owner)
+        outer_text = read_text(outer_path) if os.path.exists(outer_path) else ""
+        for nested in context.children_of.get(current.owner, []):
+            if any(child.owner == nested for child in current.children):
+                continue
+            inner_simple = nested.rsplit("$", 1)[-1]
+            if re.search(r"\b(?:class|interface|enum|record|@interface)\s+%s\b" % re.escape(inner_simple),
+                         outer_text):
+                continue
+            child = make_shell(context, current.mode, nested)
+            if child is None:
+                continue
+            current.children.append(child)
+            stack.append(child)
     context.generated = written_classes(plans)
     return verdicts, plans
 
@@ -1029,7 +1055,13 @@ def generate(plans: dict[str, classify.ClassPlan], renderer: render.Renderer, wr
     return stats, actions
 
 
-def orphans(family: str, plans: dict[str, classify.ClassPlan]) -> list[str]:
+def family_of(internal: str) -> str:
+    parts = internal.split("/")
+    return "/".join(parts[:2]) + "/" if len(parts) > 1 else internal
+
+
+def orphans(family: str, plans: dict[str, classify.ClassPlan],
+            families: set | None = None) -> list[str]:
     """盘上带我们头、但不属于本次计划的生成物。
 
     它们只在一种情况下出现：上一轮能生成、这一轮不能（例如父类型在别的族里、这一族单独跑时解析不到）。
@@ -1048,8 +1080,12 @@ def orphans(family: str, plans: dict[str, classify.ClassPlan]) -> list[str]:
             with open(path, encoding="utf-8", errors="replace") as handle:
                 if not handle.readline().startswith(upstreams.GENERATED_MARK):
                     continue
-            if rel[:-5] not in plans:
-                found.append(rel)
+            if rel[:-5] in plans:
+                continue
+            if families is not None and family_of(rel[:-5]) not in families:
+                # 这一族本轮**没扫到行**（例如 `--from-bytes` 才覆盖的 fabric）：不算孤儿，别删。
+                continue
+            found.append(rel)
     return sorted(found)
 
 
@@ -1399,7 +1435,7 @@ def main(argv: list[str]) -> int:
             print("拒绝落盘：结构自检 %d 条未过" % len(problems))
             return 1
         stats, actions = generate(plans, renderer, args.write)
-        strayed = orphans(args.family or "", full_plans)
+        strayed = orphans(args.family or "", full_plans, getattr(context, "families", None))
         for rel in strayed:
             print("orphan       %s（不在本次计划里）" % rel)
             if args.write and args.prune:

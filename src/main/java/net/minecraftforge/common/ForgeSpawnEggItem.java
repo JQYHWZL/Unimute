@@ -103,8 +103,8 @@ public class ForgeSpawnEggItem extends class_1826 {
     protected net.minecraft.class_2357 createDispenseBehavior() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeSpawnEggItem#createDispenseBehavior()Lnet/minecraft/core/dispenser/DispenseItemBehavior;");
     }
-    public net.minecraft.class_1299 m_43228_(net.minecraft.class_2487 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeSpawnEggItem#m_43228_(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/EntityType;");
+    public net.minecraft.class_1299 x_m_43228_(net.minecraft.class_2487 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeSpawnEggItem#x_m_43228_(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/EntityType;");
     }
     public static class CommonHandler {
         public static void onCommonSetup(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent a0) {
