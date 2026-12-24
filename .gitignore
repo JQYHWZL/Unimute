@@ -53,3 +53,7 @@ unimute-arbitration.txt
 
 # 开发机产物（javac 的 @argfile 里带绝对路径）：不许进仓
 javac.*.args
+
+# 交接材料不进仓库（CI 的 handoff 闸门要求：handoffs/ 与 reports/ 不许存在）
+handoffs/
+reports/

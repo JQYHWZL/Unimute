@@ -429,8 +429,11 @@ def pass_enum_fill(root, tree, index, table, stats, apply):
             args = emit.enum_ctor_defaults(info, table)
             arg_text = "(" + ", ".join(args) + ")" if args else ""
             indent = (decl.indent or "") + "    "
-            line = indent + ", ".join(name + arg_text for name in names) + ";"
-            edits.append((decl.line + 1, decl.line, [line]))
+            block = []
+            for idx, name in enumerate(names):
+                sep = ";" if idx == len(names) - 1 else ","
+                block.append(indent + name + arg_text + sep)
+            edits.append((decl.line + 1, decl.line, block))
             added += 1
         if edits:
             new_text = apply_line_edits(jf.path, jf.text, edits)
