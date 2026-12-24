@@ -40,7 +40,8 @@ class PostedForgeEventsCallerTest {
 
     /** 反射/间接投递：事件 → 真正发起投递的那个方法名（调用方在别的文件里）。 */
     private static final Map<String, String> INDIRECT = Map.of(
-            "net/minecraftforge/fml/event/lifecycle/FMLCommonSetupEvent", "postCommonSetup");
+            "net/minecraftforge/fml/event/lifecycle/FMLCommonSetupEvent", "postCommonSetup",
+            "net/minecraftforge/event/entity/EntityAttributeCreationEvent", "postEntityAttributeCreation");
 
     private static final Pattern POST = Pattern.compile("EVENT_BUS\\.post\\(\\s*new\\s+([A-Za-z0-9_$.]+)");
 

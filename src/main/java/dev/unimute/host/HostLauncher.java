@@ -757,6 +757,9 @@ public final class HostLauncher {
             // 而模组的 setup 回调里常常就在用刚落地的东西，反过来会让它们读到空表。
             // 回调自己抛异常不吞：上游同样让模组的初始化异常冒到启动失败，吞掉才是把「模组坏了」写成「一切正常」。
             HostJournal.out().println(RegistryBridge.postCommonSetup(armedModIds));
+            // 实体属性注册窗口紧跟 COMMON_SETUP：上游在模组 setup 之后让模组把 AttributeSupplier 交上来，
+            // 落到原版 DefaultAttributes；不投的话模组那一行 put 永远不执行，实体的属性一个都没有。
+            HostJournal.out().println(RegistryBridge.postEntityAttributeCreation(armedModIds));
             // COMMON_SETUP 之后的三个阶段：客户端侧 setup（SIDED_SETUP）、模组间通信入队与处理。
             // 上游在这三处让模组做「依赖别的模组已经初始化好的东西」的工作（客户端渲染登记、IMC 收发），
             // 次序错了模组读到的是空表，所以次序写死在这里、不散到调用点。

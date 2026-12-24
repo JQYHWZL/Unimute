@@ -40,6 +40,8 @@ class PostedForgeEventsDriftTest {
     /** 反射投递的条目：类名 → 证据文件（该文件里必须有这个类名的字面量）。 */
     private static final Map<String, String> REFLECTIVE = Map.of(
             "net/minecraftforge/fml/event/lifecycle/FMLCommonSetupEvent",
+            "src/main/java/dev/unimute/host/RegistryBridge.java",
+            "net/minecraftforge/event/entity/EntityAttributeCreationEvent",
             "src/main/java/dev/unimute/host/RegistryBridge.java");
 
     private static final Pattern POST = Pattern.compile("EVENT_BUS\\.post\\(\\s*new\\s+([A-Za-z0-9_$.]+)");
