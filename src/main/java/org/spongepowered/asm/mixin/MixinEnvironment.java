@@ -655,6 +655,9 @@ public final class MixinEnvironment implements org.spongepowered.asm.util.IToken
         public int compareTo(org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper#compareTo(Lorg/spongepowered/asm/mixin/MixinEnvironment$TokenProviderWrapper;)I");
         }
+        public int compareTo(java.lang.Object a0) {
+            return this.compareTo((org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper) a0);
+        }
         public org.spongepowered.asm.mixin.extensibility.IEnvironmentTokenProvider getProvider() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper#getProvider()Lorg/spongepowered/asm/mixin/extensibility/IEnvironmentTokenProvider;");
         }

@@ -45,9 +45,9 @@ public final class Profiler {
         public org.spongepowered.asm.util.perf.Profiler.Section next(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.DisabledSection#next(Ljava/lang/String;)Lorg/spongepowered/asm/util/perf/Profiler$Section;");
         }
-        public DisabledSection() {
+        public DisabledSection(org.spongepowered.asm.util.perf.Profiler a0, java.lang.String a1) {
             super((java.lang.String) null);
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.DisabledSection#<init>()V");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.DisabledSection#<init>(Lorg/spongepowered/asm/util/perf/Profiler;Ljava/lang/String;)V");
         }
     }
     public static class LiveSection extends org.spongepowered.asm.util.perf.Profiler.DisabledSection {
@@ -87,9 +87,15 @@ public final class Profiler {
         public long getTotalTime() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.LiveSection#getTotalTime()J");
         }
-        public LiveSection() {
+        public org.spongepowered.asm.util.perf.Profiler.Section end() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.LiveSection#end()Lorg/spongepowered/asm/util/perf/Profiler$Section;");
+        }
+        public org.spongepowered.asm.util.perf.Profiler.Section stop() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.LiveSection#stop()Lorg/spongepowered/asm/util/perf/Profiler$Section;");
+        }
+        public LiveSection(org.spongepowered.asm.util.perf.Profiler a0, java.lang.String a1, int a2) {
             super((org.spongepowered.asm.util.perf.Profiler) null, (java.lang.String) null);
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.LiveSection#<init>()V");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.LiveSection#<init>(Lorg/spongepowered/asm/util/perf/Profiler;Ljava/lang/String;I)V");
         }
     }
     public static class ResultSection extends org.spongepowered.asm.util.perf.Profiler.Section {
@@ -126,9 +132,9 @@ public final class Profiler {
         public long getTotalTime() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.ResultSection#getTotalTime()J");
         }
-        public ResultSection() {
+        public ResultSection(java.lang.String a0) {
             super((java.lang.String) null);
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.ResultSection#<init>()V");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.ResultSection#<init>(Ljava/lang/String;)V");
         }
     }
     public static abstract class Section {
@@ -190,8 +196,18 @@ public final class Profiler {
         public void setInfo(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.Section#setInfo(Ljava/lang/String;)V");
         }
+        public long[] getTimes() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.Section#getTimes()[J");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.Section#toString()Ljava/lang/String;");
+        }
         protected org.spongepowered.asm.util.perf.Profiler.Section stop() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.Section#stop()Lorg/spongepowered/asm/util/perf/Profiler$Section;");
+        }
+        public Section(java.lang.String a0) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.Section#<init>(Ljava/lang/String;)V");
         }
     }
     public static class SubSection extends org.spongepowered.asm.util.perf.Profiler.LiveSection {
@@ -207,9 +223,9 @@ public final class Profiler {
         public void setInfo(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.SubSection#setInfo(Ljava/lang/String;)V");
         }
-        public SubSection() {
+        public SubSection(org.spongepowered.asm.util.perf.Profiler a0, java.lang.String a1, int a2, java.lang.String a3, org.spongepowered.asm.util.perf.Profiler.Section a4) {
             super((org.spongepowered.asm.util.perf.Profiler) null, (java.lang.String) null, 0);
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.SubSection#<init>()V");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.perf.Profiler.SubSection#<init>(Lorg/spongepowered/asm/util/perf/Profiler;Ljava/lang/String;ILjava/lang/String;Lorg/spongepowered/asm/util/perf/Profiler$Section;)V");
         }
     }
 }
