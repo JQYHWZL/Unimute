@@ -15,8 +15,15 @@ public class LanguageLoadingProvider {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.LanguageLoadingProvider#forEach(Ljava/util/function/Consumer;)V");
     }
     public static class ModLanguageWrapper {
+        public net.minecraftforge.forgespi.language.IModLanguageProvider getModLanguageProvider() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.LanguageLoadingProvider.ModLanguageWrapper#getModLanguageProvider()Lnet/minecraftforge/forgespi/language/IModLanguageProvider;");
+        }
         public org.apache.maven.artifact.versioning.ArtifactVersion getVersion() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.LanguageLoadingProvider.ModLanguageWrapper#getVersion()Lorg/apache/maven/artifact/versioning/ArtifactVersion;");
+        }
+        public ModLanguageWrapper(net.minecraftforge.forgespi.language.IModLanguageProvider a0, org.apache.maven.artifact.versioning.ArtifactVersion a1) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.LanguageLoadingProvider.ModLanguageWrapper#<init>(Lnet/minecraftforge/forgespi/language/IModLanguageProvider;Lorg/apache/maven/artifact/versioning/ArtifactVersion;)V");
         }
     }
 }

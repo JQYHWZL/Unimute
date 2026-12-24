@@ -8,6 +8,7 @@ package net.minecraftforge.eventbus;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class NamedEventListener implements net.minecraftforge.eventbus.api.IEventListener {
+    public static final boolean DEBUG;
     public void invoke(net.minecraftforge.eventbus.api.Event a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.NamedEventListener#invoke(Lnet/minecraftforge/eventbus/api/Event;)V");
     }

@@ -26,4 +26,8 @@ public class MobSpawnSettingsBuilder extends net.minecraft.class_5483.class_5496
     public java.util.Set getSpawnerTypes() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.world.MobSpawnSettingsBuilder#getSpawnerTypes()Ljava/util/Set;");
     }
+    public MobSpawnSettingsBuilder(net.minecraft.class_5483 a0) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.world.MobSpawnSettingsBuilder#<init>(Lnet/minecraft/world/level/biome/MobSpawnSettings;)V");
+    }
 }

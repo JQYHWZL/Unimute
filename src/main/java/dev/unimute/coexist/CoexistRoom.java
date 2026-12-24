@@ -58,7 +58,7 @@ public final class CoexistRoom {
     /**
      * 为一间房建起同一批类加载器与同一份输入。
      *
-     * @param artifact 制品文件名（房间里所有变体都必须是这件制品）
+     * @param artifact 房间标识：单文件房间用制品文件名，多加载器变体房间用制品/模组标识（如 mod id）
      * @param mode     显式开关；未开启时拒绝
      * @param input    所有变体共享的同一份输入（同一批制品 / 同一份声明数据）
      * @param variants 这件制品的多个加载器变体
@@ -88,10 +88,6 @@ public final class CoexistRoom {
             if (byId.put(variant.variantId(), variant) != null) {
                 throw new IllegalArgumentException("房间 " + roomArtifact + " 里变体标识重复："
                         + variant.variantId());
-            }
-            if (!roomArtifact.equals(variant.artifact())) {
-                throw new IllegalArgumentException("变体 " + variant.variantId() + " 属于制品 "
-                        + variant.artifact() + "，不属于本房间的 " + roomArtifact);
             }
             for (OutputClaim claim : variant.outputs()) {
                 if (!variant.variantId().equals(claim.variant())) {

@@ -20,7 +20,7 @@ public class ArgumentList {
     public java.lang.String remove(java.lang.String a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ArgumentList#remove(Ljava/lang/String;)Ljava/lang/String;");
     }
-    public class EntryValue implements java.util.function.Supplier {
+    public static class EntryValue implements java.util.function.Supplier {
         public java.lang.String[] get() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ArgumentList.EntryValue#get()[Ljava/lang/String;");
         }
@@ -32,6 +32,10 @@ public class ArgumentList {
         }
         public void setValue(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ArgumentList.EntryValue#setValue(Ljava/lang/String;)V");
+        }
+        public EntryValue(net.minecraftforge.fml.loading.targets.ArgumentList a0, boolean a1, java.lang.String a2, java.lang.String a3, java.lang.String a4) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ArgumentList.EntryValue#<init>(Lnet/minecraftforge/fml/loading/targets/ArgumentList;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
         }
     }
 }

@@ -40,7 +40,13 @@ final class EventSubscriberScanner {
      * @param method    被标注的方法名
      * @param descriptor 方法描述符
      */
-    record Callback(String className, String method, String descriptor) {
+    record Callback(String className, String method, String descriptor, int priority, boolean receiveCancelled) {
+
+        /** 没有注解值时：{@code NORMAL}、取消后不续投（上游默认）。 */
+        public Callback(String className, String method, String descriptor) {
+            this(className, method, descriptor,
+                    net.minecraftforge.eventbus.api.EventPriority.NORMAL.ordinal(), false);
+        }
 
         Callback {
             if (className == null || className.isBlank() || method == null || method.isBlank()
@@ -183,7 +189,28 @@ final class EventSubscriberScanner {
                     @Override
                     public AnnotationVisitor visitAnnotation(String annotation, boolean visible) {
                         if (SUBSCRIBE_EVENT.equals(annotation)) {
+                            // 注解值要读出来：priority 决定投递次序（缺省 NORMAL），receiveCancelled 决定
+                            // 事件被取消之后还叫不叫它。此前这两个值被整个丢掉，所有订阅一律落成 NORMAL。
+                            int slot = callbacks.size();
                             callbacks.add(new Callback(internalName, name, descriptor));
+                            return new AnnotationVisitor(Opcodes.ASM9) {
+                                @Override
+                                public void visit(String key, Object value) {
+                                    if ("receiveCancelled".equals(key)) {
+                                        callbacks.set(slot, new Callback(internalName, name, descriptor,
+                                                callbacks.get(slot).priority(), Boolean.TRUE.equals(value)));
+                                    }
+                                }
+
+                                @Override
+                                public void visitEnum(String key, String enumDescriptor, String value) {
+                                    if ("priority".equals(key)) {
+                                        callbacks.set(slot, new Callback(internalName, name, descriptor,
+                                                net.minecraftforge.eventbus.api.EventPriority.valueOf(value).ordinal(),
+                                                callbacks.get(slot).receiveCancelled()));
+                                    }
+                                }
+                            };
                         }
                         return null;
                     }

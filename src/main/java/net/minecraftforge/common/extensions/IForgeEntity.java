@@ -165,6 +165,10 @@ public interface IForgeEntity extends ICapabilitySerializable<class_2487> {
     default boolean isEyeInFluidType(net.minecraftforge.fluids.FluidType a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeEntity#isEyeInFluidType(Lnet/minecraftforge/fluids/FluidType;)Z");
     }
+    boolean isInFluidType();
+    default boolean isInFluidType(net.minecraft.class_3610 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeEntity#isInFluidType(Lnet/minecraft/world/level/material/FluidState;)Z");
+    }
     default boolean isMultipartEntity() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeEntity#isMultipartEntity()Z");
     }

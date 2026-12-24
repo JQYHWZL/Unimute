@@ -18,8 +18,4 @@ public class FakePlayerFactory {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.FakePlayerFactory#<init>()V");
     }
-
-    /** 上游包内 record {@code FakePlayerFactory.FakePlayerKey}：假玩家的缓存键 = 世界 + 用户名。纯数据。 */
-    record FakePlayerKey(net.minecraft.class_3218 level, com.mojang.authlib.GameProfile username) {
-    }
 }

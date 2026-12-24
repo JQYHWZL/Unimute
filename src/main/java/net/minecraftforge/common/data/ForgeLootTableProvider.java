@@ -14,8 +14,8 @@ public final class ForgeLootTableProvider extends net.minecraft.class_2438 {
     protected void validate(java.util.Map a0, net.minecraft.class_58 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeLootTableProvider#validate(Ljava/util/Map;Lnet/minecraft/world/level/storage/loot/ValidationContext;)V");
     }
-    public ForgeLootTableProvider() {
+    public ForgeLootTableProvider(net.minecraft.class_7784 a0) {
         super((net.minecraft.class_7784) null, (java.util.Set) null, (java.util.List) null);
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeLootTableProvider#<init>()V");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeLootTableProvider#<init>(Lnet/minecraft/data/PackOutput;)V");
     }
 }

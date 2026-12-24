@@ -23,4 +23,8 @@ public class EventBusErrorMessage implements org.apache.logging.log4j.message.Me
     public java.lang.Throwable getThrowable() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.EventBusErrorMessage#getThrowable()Ljava/lang/Throwable;");
     }
+    public EventBusErrorMessage(net.minecraftforge.eventbus.api.Event a0, int a1, net.minecraftforge.eventbus.api.IEventListener[] a2, java.lang.Throwable a3) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.EventBusErrorMessage#<init>(Lnet/minecraftforge/eventbus/api/Event;I[Lnet/minecraftforge/eventbus/api/IEventListener;Ljava/lang/Throwable;)V");
+    }
 }
