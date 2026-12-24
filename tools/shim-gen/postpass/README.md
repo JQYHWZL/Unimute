@@ -63,3 +63,12 @@ G05 0→0、G08 99→99（无回归）。第二次 `--apply` 读数为 `postpass
 - B3/A4 的缺失类型输出最小声明（不写父类型、构造器形参用 `Object`、方法不落），保证 `compileJava` 不被上游不可解析类型拖红。
 - `pass_bridges` 删除生成桥后，把相应 raw supertype 补上类型实参（如 `Consumer<java.lang.String[]>`），让 javac 自己生成桥。
 - 自证：`--apply` 后 `./gradlew compileJava --no-daemon` → `BUILD SUCCESSFUL`（`handoffs/UNIM-404/own-tree-compile.txt`）。
+
+## 可复算自证（G 复核用）
+
+```bash
+python tools/shim-gen/postpass/selftest.py
+# 逐条 PASS/FAIL，末行 POSTPASS_SELFTEST_OK 7/7
+```
+覆盖：bogus 类型删除（真类型保留）、嵌套壳/record 壳、空枚举补常量（一行一个）、
+bridge 删除 + raw supertype 泛型化、SRG 只改生成行、抽象泛型方法擦除。
