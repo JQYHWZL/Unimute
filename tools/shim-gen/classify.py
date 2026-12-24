@@ -930,8 +930,9 @@ class Context:
         if member.name == "<init>":
             if self.super_arguments(model) is None:
                 return NEEDS_HUMAN, "super-constructor-absent"
-            if priority == "P0" and body_kind(member.code, member.census) == "real":
-                return NEEDS_HUMAN, "constructor-initialises-state"
+            # G08：构造器不按「P0 有实现体」判人工——异常类那种 `super(msg)` 的构造器被误判成
+            # 「构造器要初始化状态」整类跳过（`UnregisteredPermissionException extends RuntimeException` 一批）。
+            # 构造器本身是拒绝桩，语义由我们的桩承担。
             return GENERABLE_WITH_STUB, "constructor-stub"
         if member.code is None:
             return GENERABLE_SIGNATURE, "upstream-declaration-only"

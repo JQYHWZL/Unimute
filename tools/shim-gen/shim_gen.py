@@ -1653,11 +1653,18 @@ def caller_arity_problems(context: classify.Context, plans: dict[str, classify.C
             if simple not in arities:
                 continue
             body = REGION.sub("", read_text(path))
-            for count, variadic in declared_constructors_with_varargs(body, simple):
-                if variadic:
-                    varargs_min[simple] = min(varargs_min.get(simple, count), count - 1)
-                else:
-                    arities[simple].add(count)
+            # 文件里声明的**嵌套类型**也算：嵌套类的构造器写在它外层文件里，没有独立的
+            # `Nested.java`（`UnimuteMixinTransformer.java` 里的 `Extensions()` 就是这么漏的）。
+            names = {simple}
+            names.update(re.findall(r"(?:class|interface|enum|record)\s+(\w+)", body))
+            for owner_simple in names:
+                if owner_simple not in arities:
+                    continue
+                for count, variadic in declared_constructors_with_varargs(body, owner_simple):
+                    if variadic:
+                        varargs_min[owner_simple] = min(varargs_min.get(owner_simple, count), count - 1)
+                    else:
+                        arities[owner_simple].add(count)
 
     problems: list[str] = []
     for base, _dirs, files in os.walk(base_root):
