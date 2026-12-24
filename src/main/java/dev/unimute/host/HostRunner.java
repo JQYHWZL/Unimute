@@ -632,12 +632,97 @@ public final class HostRunner implements AutoCloseable {
             ContainerChoices.Choice choice,
             Map<String, byte[]> injectionProducts)
             throws IOException {
+        return openModLoaders(mods, jarsByFileName, parent, classes, choice, injectionProducts, java.util.Set.of());
+    }
+
+    /** 一个模组单元在开加载器前备齐的事实：制品路径、类集合、该模组自己的注入产物。 */
+    private record PreparedUnit(
+            UmIr.Mod mod,
+            String artifactName,
+            Path jar,
+            List<String> containers,
+            LoadClassSet own,
+            Map<String, byte[]> ownProducts) {}
+
+    private static Optional<PreparedUnit> prepareUnit(
+            UmIr.Mod mod,
+            Map<String, java.util.Set<String>> modContainersByArtifact,
+            Map<String, Path> jarsByFileName,
+            LoadClassSet classes,
+            Map<String, byte[]> injectionProducts) {
+        Optional<Path> resolved = ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName());
+        if (resolved.isEmpty()) {
+            // 同样不许抛：没有路径是我们的债，记一行、跳过这件的加载器，
+            // 它的入口点会以带码失败出现在记录表里，而不是把整次启动拒掉。
+            HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
+                    + " artifact=" + mod.artifact().fileName() + "：本次不建加载器");
+            return Optional.empty();
+        }
+        Path jar = resolved.get();
+        // **每个制品只装自己的容器**（外层 jar 或它里面那一层内嵌 jar）：真机证据是四个模组的
+        // modclass 行里 classes 全是 3762（= 外层整只 create.jar 的规模），于是 ponder 的加载器也
+        // 「含有」com.simibubi.create.Create，冲突判据只好报「同一个类出现在四个模组里」。
+        // 判据是对的，喂进去的输入是错的：整集是按**制品**合起来的，不是按模组分的。
+        // 跨制品引用不走类集合，走宿主加载器的 modClass() 那一条（按名问到定义它的模组加载器）。
+        String artifactName = mod.artifact().fileName();
+        String container = artifactName.contains(ArtifactSources.NESTED_SEPARATOR)
+                ? artifactName
+                : ArtifactSources.outerFileName(artifactName);
+        LoadClassSet base = classes == null ? LoadClassSet.ofJar(jar) : classes;
+        // 打包方（自己就是外层容器的那件）额外带上同一制品里没有模组身份的嵌套容器；
+        // 内嵌模组只拿自己那一层，不拿别人的，也不拿同一制品里其它模组的。
+        List<String> containers = new ArrayList<>();
+        containers.add(container);
+        if (container.equals(ArtifactSources.outerFileName(artifactName))) {
+            java.util.Set<String> modules = modContainersByArtifact.getOrDefault(
+                    ArtifactSources.outerFileName(artifactName), java.util.Set.of());
+            for (String candidate : base.containers()) {
+                if (candidate.startsWith(ArtifactSources.outerFileName(artifactName)
+                        + ArtifactSources.NESTED_SEPARATOR) && !modules.contains(candidate)) {
+                    containers.add(candidate);
+                }
+            }
+        }
+        // 固定排序：同一次加载的输出不许随容器枚举顺序漂移。
+        java.util.Collections.sort(containers);
+        Optional<LoadClassSet> own = base.onlyContainers(containers);
+        if (own.isEmpty()) {
+            // 名字在 UMIR 里、集合里却没有这个容器：这件的类我们一份都没拿进来。不回落整集
+            // （回落就是把别人的类当成自己的），也不静默跳过（跳过等于「这件没声明」）。
+            HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
+                    + " artifact=" + artifactName + "：类集合里没有容器 " + containers + "，本次不建加载器");
+            return Optional.empty();
+        }
+        // 这个模组自己那几格注入产物：按它的类集合过滤，别的模组的产物一格都不许进来
+        // （同一份字节被两个加载器各定义一次 = 两个同名 Class）。
+        Map<String, byte[]> ownProducts = new LinkedHashMap<>();
+        for (Map.Entry<String, byte[]> product : injectionProducts.entrySet()) {
+            if (own.get().find(product.getKey()).isPresent()) {
+                ownProducts.put(product.getKey(), product.getValue());
+            }
+        }
+        return Optional.of(new PreparedUnit(mod, artifactName, jar, List.copyOf(containers), own.get(), ownProducts));
+    }
+
+    /**
+     * 同上，另带「共存房间」的 mod id 集合：这些 mod id 的多个不同 payload 原件不丢弃、不拒绝，
+     * 全部同时装进同一个 {@link ModClassLoader}（房间内变体共享 Class 空间与 API 解析）。
+     */
+    static Map<String, ModClassLoader> openModLoaders(
+            List<UmIr.Mod> mods,
+            Map<String, Path> jarsByFileName,
+            ClassLoader parent,
+            LoadClassSet classes,
+            ContainerChoices.Choice choice,
+            Map<String, byte[]> injectionProducts,
+            java.util.Set<String> coexistRoomModIds)
+            throws IOException {
         // 一次装载的容器身份从这里开始：上表若不清，同一 JVM 里同 id 装载两次会撞「元数据已经声明过了」。
         dev.unimute.host.shims.ForgeModContainers.reset();
         // 一个 mod id 只对应一个容器（上游语义）。同一个 id 落在多件单元上是合法形态（两件父制品各带一份
         // 同一个库），但容器只有一个：先按 payload 归类，同字节去重、不同字节带码拒绝——两条都不许落到
         // 垫片那句「元数据已经声明过了」的 IllegalStateException 上（那会把整批装载打成 DID_NOT_RUN）。
-        ContainerPlan containerPlan = containerPlan(mods, choice);
+        ContainerPlan containerPlan = containerPlan(mods, choice, coexistRoomModIds);
         for (String note : containerPlan.notes()) {
             HostJournal.out().println(note);
         }
@@ -658,74 +743,53 @@ public final class HostRunner implements AutoCloseable {
                             : ArtifactSources.outerFileName(artifact));
         }
         Map<String, ModClassLoader> opened = new LinkedHashMap<>();
+        Map<String, List<UmIr.Mod>> keepById = new LinkedHashMap<>();
         for (UmIr.Mod mod : containerPlan.keep()) {
-            Optional<Path> resolved = ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName());
-            if (resolved.isEmpty()) {
-                // 同样不许抛：没有路径是我们的债，记一行、跳过这件的加载器，
-                // 它的入口点会以带码失败出现在记录表里，而不是把整次启动拒掉。
-                HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
-                        + " artifact=" + mod.artifact().fileName() + "：本次不建加载器");
+            keepById.computeIfAbsent(mod.mod().id(), unused -> new ArrayList<>()).add(mod);
+        }
+        for (Map.Entry<String, List<UmIr.Mod>> entry : keepById.entrySet()) {
+            List<PreparedUnit> units = new ArrayList<>();
+            for (UmIr.Mod mod : entry.getValue()) {
+                prepareUnit(mod, modContainersByArtifact, jarsByFileName, classes, injectionProducts)
+                        .ifPresent(units::add);
+            }
+            if (units.isEmpty()) {
                 continue;
             }
-            Path jar = resolved.get();
-            // **每个制品只装自己的容器**（外层 jar 或它里面那一层内嵌 jar）：真机证据是四个模组的
-            // modclass 行里 classes 全是 3762（= 外层整只 create.jar 的规模），于是 ponder 的加载器也
-            // 「含有」com.simibubi.create.Create，冲突判据只好报「同一个类出现在四个模组里」。
-            // 判据是对的，喂进去的输入是错的：整集是按**制品**合起来的，不是按模组分的。
-            // 跨制品引用不走类集合，走宿主加载器的 modClass() 那一条（按名问到定义它的模组加载器）。
-            String artifactName = mod.artifact().fileName();
-            String container = artifactName.contains(ArtifactSources.NESTED_SEPARATOR)
-                    ? artifactName
-                    : ArtifactSources.outerFileName(artifactName);
-            LoadClassSet base = classes == null ? LoadClassSet.ofJar(jar) : classes;
-            // 打包方（自己就是外层容器的那件）额外带上同一制品里没有模组身份的嵌套容器；
-            // 内嵌模组只拿自己那一层，不拿别人的，也不拿同一制品里其它模组的。
-            java.util.List<String> containers = new java.util.ArrayList<>();
-            containers.add(container);
-            if (container.equals(ArtifactSources.outerFileName(artifactName))) {
-                java.util.Set<String> modules = modContainersByArtifact.getOrDefault(
-                        ArtifactSources.outerFileName(artifactName), java.util.Set.of());
-                for (String candidate : base.containers()) {
-                    if (candidate.startsWith(ArtifactSources.outerFileName(artifactName)
-                            + ArtifactSources.NESTED_SEPARATOR) && !modules.contains(candidate)) {
-                        containers.add(candidate);
-                    }
+            ModClassLoader loader;
+            if (units.size() == 1) {
+                PreparedUnit unit = units.get(0);
+                loader = ModClassLoader.open(
+                        unit.mod().mod().id(), unit.mod().sourceLoader(), unit.jar(), parent,
+                        unit.own(), unit.ownProducts());
+            } else {
+                java.util.List<ModClassLoader.RoomMember> members = new ArrayList<>();
+                for (PreparedUnit unit : units) {
+                    members.add(new ModClassLoader.RoomMember(
+                            unit.mod().sourceLoader(), unit.jar(), unit.own(), unit.ownProducts()));
                 }
+                loader = ModClassLoader.openRoom(entry.getKey(), parent, members);
+                HostJournal.out().println("modclass-room mod=" + entry.getKey() + " variants="
+                        + units.stream().map(unit -> unit.mod().artifact().fileName()).sorted().toList()
+                        + " classes=" + loader.loadedClassNames().size());
             }
-            // 固定排序：同一次加载的输出不许随容器枚举顺序漂移。
-            java.util.Collections.sort(containers);
-            java.util.Optional<LoadClassSet> own = base.onlyContainers(containers);
-            if (own.isEmpty()) {
-                // 名字在 UMIR 里、集合里却没有这个容器：这件的类我们一份都没拿进来。不回落整集
-                // （回落就是把别人的类当成自己的），也不静默跳过（跳过等于「这件没声明」）。
-                HostJournal.out().println(InjectionWiring.ARTIFACT_UNRESOLVED + " mod=" + mod.mod().id()
-                        + " artifact=" + artifactName + "：类集合里没有容器 " + containers + "，本次不建加载器");
-                continue;
-            }
-            // 这个模组自己那几格注入产物：按它的类集合过滤，别的模组的产物一格都不许进来
-            // （同一份字节被两个加载器各定义一次 = 两个同名 Class）。
-            Map<String, byte[]> ownProducts = new LinkedHashMap<>();
-            for (Map.Entry<String, byte[]> product : injectionProducts.entrySet()) {
-                if (own.get().find(product.getKey()).isPresent()) {
-                    ownProducts.put(product.getKey(), product.getValue());
+            for (PreparedUnit unit : units) {
+                if (!unit.ownProducts().isEmpty()) {
+                    HostJournal.out().println("modclass-injection mod=" + unit.mod().mod().id()
+                            + " products=" + unit.ownProducts().size());
                 }
+                // 宿主 API 面必须在模组类装载之前可见：垫片装进这个模组自己的加载器，
+                // 于是「执行模组」这件事从任何入口进来都先有同一套 API，而不是只有 CLI 那条路径装得上。
+                FabricCompat.install();
+                ForgeCompat.install();
+                reportModClass(unit.mod(), unit.artifactName(), unit.containers(), loader);
             }
-            ModClassLoader loader = ModClassLoader.open(
-                    mod.mod().id(), mod.sourceLoader(), jar, parent, own.get(), ownProducts);
-            if (!ownProducts.isEmpty()) {
-                HostJournal.out().println("modclass-injection mod=" + mod.mod().id()
-                        + " products=" + ownProducts.size());
-            }
-            // 宿主 API 面必须在模组类装载之前可见：垫片装进这个模组自己的加载器，
-            // 于是「执行模组」这件事从任何入口进来都先有同一套 API，而不是只有 CLI 那条路径装得上。
-            FabricCompat.install();
-            ForgeCompat.install();
-            reportModClass(mod, artifactName, containers, loader);
             // 容器回答 IModInfo 的四项真数据从这里来（flywheel 用 getVersion() 比版本）。
-            dev.unimute.host.shims.ForgeModContainers.forMod(mod.mod().id())
-                    .declareMetadata(mod.mod().name(), mod.mod().version(),
-                            dev.unimute.host.shims.ModVersionView.fromDependencies(mod.dependencies()));
-            opened.put(mod.mod().id(), loader);
+            UmIr.Mod primary = units.get(0).mod();
+            dev.unimute.host.shims.ForgeModContainers.forMod(primary.mod().id())
+                    .declareMetadata(primary.mod().name(), primary.mod().version(),
+                            dev.unimute.host.shims.ModVersionView.fromDependencies(primary.dependencies()));
+            opened.put(entry.getKey(), loader);
         }
         // 双向可见：宿主类里的注入代码引用模组类时必须解析得到（Sodium 的真崩溃）。
         // 只在这里接一次，因为宿主加载器只有一个入口（loadClass），没有第二条拼名字的路。
@@ -776,6 +840,15 @@ public final class HostRunner implements AutoCloseable {
      *               分歧不走这条接缝：它们是同一个库的多份副本，合并即可，没有可问的选择
      */
     static ContainerPlan containerPlan(List<UmIr.Mod> mods, ContainerChoices.Choice choice) {
+        return containerPlan(mods, choice, java.util.Set.of());
+    }
+
+    /**
+     * 同上，另带「共存房间」的 mod id 集合：这些 mod id 的多个原件变体不丢弃、不拒绝，
+     * 全部留在装载集合里（由 {@link ModClassLoader#openRoom} 同时装进同一容器）。
+     */
+    static ContainerPlan containerPlan(
+            List<UmIr.Mod> mods, ContainerChoices.Choice choice, java.util.Set<String> coexistRoomModIds) {
         Map<String, List<UmIr.Mod>> byId = new LinkedHashMap<>();
         for (UmIr.Mod mod : mods) {
             byId.computeIfAbsent(mod.mod().id(), unused -> new ArrayList<>()).add(mod);
@@ -787,6 +860,22 @@ public final class HostRunner implements AutoCloseable {
             if (units.size() == 1) {
                 keep.add(units.get(0));
                 continue;
+            }
+            if (coexistRoomModIds.contains(entry.getKey())) {
+                List<UmIr.Mod> originals = new ArrayList<>();
+                for (UmIr.Mod unit : units) {
+                    if (!unit.artifact().fileName().contains(ArtifactSources.NESTED_SEPARATOR)) {
+                        originals.add(unit);
+                    }
+                }
+                if (originals.size() >= 2) {
+                    originals.sort(Comparator.comparing(unit -> unit.artifact().fileName()));
+                    notes.add("共存房间 id=" + entry.getKey() + " variants="
+                            + originals.stream().map(unit -> unit.artifact().fileName()).toList()
+                            + " —— 房间输出已过闸，多个变体同时装进同一容器（共享 Class 空间与 API 解析）");
+                    keep.addAll(originals);
+                    continue;
+                }
             }
             Set<String> payloads = new LinkedHashSet<>();
             for (UmIr.Mod unit : units) {
