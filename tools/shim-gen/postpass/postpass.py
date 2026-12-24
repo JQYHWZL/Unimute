@@ -411,6 +411,175 @@ def pass_types(root, tree, index, table, plan_path, stats, apply):
     return total
 
 
+def _decl_file_only(path, rel, tree):
+    jf = tree.by_file.get(rel)
+    if jf is None:
+        return False
+    return len([d for d in jf.types if d.parent is None]) == 1
+
+
+def pass_duplicate_types(root, tree, stats, apply):
+    """Remove duplicate declarations of the same FQN (G19 D7).
+
+    Generator shells can create the same nested type both inside its outer file
+    and as a standalone `Outer$Inner.java`. Keep the nested declaration (so
+    `Outer.Inner` references still resolve) and delete the standalone file when
+    it only declares that type.
+    """
+    groups = {}
+    for jf in tree.files:
+        for decl in jf.types:
+            groups.setdefault(decl.fqn, []).append((jf, decl))
+    removed = 0
+    for fqn, entries in sorted(groups.items()):
+        if len(entries) < 2:
+            continue
+        keeper = None
+        for jf, decl in entries:
+            if decl.parent is not None:
+                keeper = (jf, decl)
+                break
+        if keeper is None:
+            for jf, decl in entries:
+                if "$" not in os.path.basename(jf.path):
+                    keeper = (jf, decl)
+                    break
+        if keeper is None:
+            keeper = entries[0]
+        for jf, decl in entries:
+            if (jf, decl) == keeper:
+                continue
+            if decl.parent is None and _decl_file_only(jf.path, jf.rel, tree):
+                if apply:
+                    try:
+                        os.remove(jf.path)
+                    except OSError:
+                        pass
+            else:
+                lines = jf.text.split("\n")
+                new_text = "\n".join(lines[:decl.line - 1] + lines[decl.body_end:])
+                if apply:
+                    write_text(jf.path, new_text)
+            removed += 1
+            stats.events.append(("DUP", "removed duplicate declaration %s at %s:%d" % (
+                fqn, jf.rel, decl.line)))
+    if removed:
+        stats.add("D7", removed)
+    return removed
+
+
+def pass_dollar_refs(root, tree, stats, apply):
+    """Rewrite dotted refs to a standalone `Outer$Inner.java` top-level type.
+
+    Java source must name such a top-level type with `$` (or import it), not
+    `Outer.Inner`; the gate's D6 check flags the dotted form too. Replace the
+    dotted reference in generated lines with the `$` simple name and add an
+    import when the type lives in another package.
+    """
+    fixed = 0
+    for jf in list(tree.files):
+        if jf.generated_from is None and not jf.regions:
+            continue
+        refs = {}
+        for raw, line in jf.type_refs(generated_only=True):
+            internal = resolve_dotted(tree, index=None, dotted=raw) if False else None
+            # resolve without an index: only tree declarations matter here
+            parts = raw.split(".")
+            for cut in range(len(parts), 0, -1):
+                head = "/".join(parts[:cut - 1])
+                tail = parts[cut - 1:]
+                for join in range(len(tail), 0, -1):
+                    cand = (head + "/" if head else "") + "$".join(tail[:join])
+                    if cand in tree.decls:
+                        internal = cand
+                        break
+                if internal:
+                    break
+            if not internal:
+                continue
+            decl = tree.decls.get(internal)
+            if decl is None or decl.parent is not None or "$" not in decl.simple:
+                continue
+            refs[raw] = decl
+        if not refs:
+            continue
+        lines = jf.text.split("\n")
+        imports = []
+        for raw, decl in sorted(refs.items(), key=lambda kv: -len(kv[0])):
+            simple = decl.simple
+            pkg = decl.fqn.rsplit("/", 1)[0].replace("/", ".") if "/" in decl.fqn else ""
+            if pkg and pkg != jf.package:
+                imp = "import %s.%s;" % (pkg, simple)
+                if imp not in jf.text:
+                    imports.append(imp)
+            for i, line in enumerate(lines, start=1):
+                if jf.line_generated_from(i) is None:
+                    continue
+                if raw in line:
+                    lines[i - 1] = line.replace(raw, simple)
+                    fixed += 1
+                    stats.events.append(("D6", "dollar ref %s -> %s in %s:%d" % (raw, simple, jf.rel, i)))
+        if imports:
+            pos = 0
+            for i, line in enumerate(lines):
+                if line.startswith("package "):
+                    pos = i + 1
+                    break
+            block = [""] + imports
+            lines[pos:pos] = block
+        if apply:
+            write_text(jf.path, "\n".join(lines))
+    if fixed:
+        stats.add("D6", fixed)
+    return fixed
+
+
+def pass_merge_headers(root, tree, stats, apply):
+    """Merge a generated multi-line type header (`record X(...)` / `implements`) onto one line.
+
+    The gate's declaration scanner only attaches a body when the opening brace is
+    on the declaration line. Leaving `implements ... {` on the next line makes the
+    gate read the following nested types with the wrong parent (observed on
+    `ForgeFeature` records). Merging the continuation keeps both scanners aligned.
+    """
+    merged = 0
+    for jf in list(tree.files):
+        if jf.generated_from is None:
+            continue
+        lines = jf.text.split("\n")
+        edits = []
+        for decl in jf.types:
+            line = lines[decl.line - 1] if decl.line - 1 < len(lines) else ""
+            if "{" in line:
+                continue
+            i = decl.line
+            joined = line.rstrip()
+            found = False
+            while i < len(lines) and i < decl.line + 8:
+                seq = lines[i].strip()
+                if not seq:
+                    break
+                if seq.startswith("@"):
+                    break
+                joined = joined + " " + seq
+                if "{" in seq:
+                    found = True
+                    break
+                if seq.endswith(";"):
+                    break
+                i += 1
+            if found:
+                edits.append((decl.line, i + 1, [joined]))
+                merged += 1
+        if edits:
+            new_text = apply_line_edits(jf.path, jf.text, edits)
+            if apply:
+                write_text(jf.path, new_text)
+    if merged:
+        stats.add("HDR", merged)
+    return merged
+
+
 def pass_enum_fill(root, tree, index, table, stats, apply):
     added = 0
     for jf in list(tree.files):
@@ -522,6 +691,8 @@ def pass_bridges(root, tree, index, stats, apply):
                             if not (oparams and all(p == "java/lang/Object" for p in oparams)):
                                 sibling = other
                                 break
+                        if sibling is None:
+                            continue
                         header_line = jf.raw_lines[decl.line - 1] if decl.line - 1 < len(jf.raw_lines) else ""
                         new_header = header_line
                         if sibling is not None:
@@ -949,6 +1120,12 @@ def main(argv=None):
     tree.reload()
     if os.environ.get("POSTPASS_DEBUG"):
         print("[postpass] types done", stats.by, file=sys.stderr, flush=True)
+    pass_duplicate_types(root, tree, stats, args.apply)
+    tree.reload()
+    pass_dollar_refs(root, tree, stats, args.apply)
+    tree.reload()
+    pass_merge_headers(root, tree, stats, args.apply)
+    tree.reload()
     pass_enum_fill(root, tree, index, table, stats, args.apply)
     tree.reload()
     pass_duplicates(root, tree, stats, args.apply)
