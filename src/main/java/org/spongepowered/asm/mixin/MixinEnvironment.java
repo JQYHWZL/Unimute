@@ -646,6 +646,11 @@ public final class MixinEnvironment implements org.spongepowered.asm.util.IToken
     public org.spongepowered.asm.mixin.MixinEnvironment registerTokenProvider(org.spongepowered.asm.mixin.extensibility.IEnvironmentTokenProvider a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment#registerTokenProvider(Lorg/spongepowered/asm/mixin/extensibility/IEnvironmentTokenProvider;)Lorg/spongepowered/asm/mixin/MixinEnvironment;");
     }
+    public static class PhaseConsumer implements org.spongepowered.asm.util.IConsumer {
+        public void accept(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment.PhaseConsumer#accept(Ljava/lang/Object;)V");
+        }
+    }
     public static class TokenProviderWrapper implements java.lang.Comparable {
         public int compareTo(org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper#compareTo(Lorg/spongepowered/asm/mixin/MixinEnvironment$TokenProviderWrapper;)I");

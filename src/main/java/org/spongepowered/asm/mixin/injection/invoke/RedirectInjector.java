@@ -44,11 +44,17 @@ public class RedirectInjector extends org.spongepowered.asm.mixin.injection.invo
         super((org.spongepowered.asm.mixin.injection.struct.InjectionInfo) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.invoke.RedirectInjector#<init>(Lorg/spongepowered/asm/mixin/injection/struct/InjectionInfo;Ljava/lang/String;)V");
     }
+    public static class ConstructorRedirectData {
+    }
     public static class Meta {
         public static final java.lang.String KEY = "redirector";
         public Meta(org.spongepowered.asm.mixin.injection.invoke.RedirectInjector a0, int a1, boolean a2, java.lang.String a3, java.lang.String a4) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.invoke.RedirectInjector.Meta#<init>(Lorg/spongepowered/asm/mixin/injection/invoke/RedirectInjector;IZLjava/lang/String;Ljava/lang/String;)V");
         }
+    }
+    public static class RedirectedFieldData extends org.spongepowered.asm.mixin.injection.code.Injector.InjectorData {
+    }
+    public static class RedirectedInvokeData extends org.spongepowered.asm.mixin.injection.code.Injector.InjectorData {
     }
 }

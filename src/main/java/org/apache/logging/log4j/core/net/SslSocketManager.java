@@ -24,9 +24,4 @@ public class SslSocketManager extends org.apache.logging.log4j.core.net.TcpSocke
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.SslSocketManager.SslFactoryData#<init>(Lorg/apache/logging/log4j/core/net/ssl/SslConfiguration;Ljava/lang/String;IIIZLorg/apache/logging/log4j/core/Layout;ILorg/apache/logging/log4j/core/net/SocketOptions;)V");
         }
     }
-    public static class SslSocketManagerFactory extends org.apache.logging.log4j.core.net.TcpSocketManager.TcpSocketManagerFactory {
-        public java.lang.Object createManager(java.lang.String a0, java.lang.Object a1) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.SslSocketManager.SslSocketManagerFactory#createManager(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;");
-        }
-    }
 }

@@ -91,4 +91,36 @@ public final class ThreadContext {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyIterator#remove()V");
         }
     }
+    public static class EmptyThreadContextStack extends java.util.AbstractCollection implements org.apache.logging.log4j.spi.ThreadContextStack {
+        public java.util.List asList() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#asList()Ljava/util/List;");
+        }
+        public org.apache.logging.log4j.ThreadContext.ContextStack copy() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#copy()Lorg/apache/logging/log4j/ThreadContext$ContextStack;");
+        }
+        public int getDepth() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#getDepth()I");
+        }
+        public org.apache.logging.log4j.ThreadContext.ContextStack getImmutableStackOrNull() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#getImmutableStackOrNull()Lorg/apache/logging/log4j/ThreadContext$ContextStack;");
+        }
+        public java.lang.String peek() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#peek()Ljava/lang/String;");
+        }
+        public java.lang.String pop() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#pop()Ljava/lang/String;");
+        }
+        public void push(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#push(Ljava/lang/String;)V");
+        }
+        public void trim(int a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#trim(I)V");
+        }
+        public int size() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#size()I");
+        }
+        public java.util.Iterator iterator() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext.EmptyThreadContextStack#iterator()Ljava/util/Iterator;");
+        }
+    }
 }

@@ -97,6 +97,8 @@ public class CommandLine {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine#<init>(Ljava/lang/Object;)V");
     }
+    public static final class Assert {
+    }
     public static class BuiltIn {
         public static class BigDecimalConverter implements org.apache.logging.log4j.core.tools.picocli.CommandLine.ITypeConverter {
             public java.math.BigDecimal convert(java.lang.String a0) {
@@ -213,6 +215,8 @@ public class CommandLine {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.BuiltIn.UUIDConverter#convert(Ljava/lang/String;)Ljava/util/UUID;");
             }
         }
+    }
+    public static  @interface Command extends java.lang.annotation.Annotation {
     }
     public static class DefaultExceptionHandler implements org.apache.logging.log4j.core.tools.picocli.CommandLine.IExceptionHandler {
         public java.util.List handleException(org.apache.logging.log4j.core.tools.picocli.CommandLine.ParameterException a0, java.io.PrintStream a1, org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi a2, java.lang.String[] a3) {
@@ -537,6 +541,8 @@ public class CommandLine {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.InitializationException#<init>(Ljava/lang/String;Ljava/lang/Exception;)V");
         }
     }
+    public static class Interpreter {
+    }
     public static class MaxValuesforFieldExceededException extends org.apache.logging.log4j.core.tools.picocli.CommandLine.ParameterException {
         public MaxValuesforFieldExceededException(org.apache.logging.log4j.core.tools.picocli.CommandLine a0, java.lang.String a1) {
             super((org.apache.logging.log4j.core.tools.picocli.CommandLine) null, (java.lang.String) null);
@@ -554,6 +560,8 @@ public class CommandLine {
             super((org.apache.logging.log4j.core.tools.picocli.CommandLine) null, (java.lang.String) null);
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.MissingTypeConverterException#<init>(Lorg/apache/logging/log4j/core/tools/picocli/CommandLine;Ljava/lang/String;)V");
         }
+    }
+    public static  @interface Option extends java.lang.annotation.Annotation {
     }
     public static class OverwrittenOptionException extends org.apache.logging.log4j.core.tools.picocli.CommandLine.ParameterException {
         public OverwrittenOptionException(org.apache.logging.log4j.core.tools.picocli.CommandLine a0, java.lang.String a1) {
@@ -579,6 +587,8 @@ public class CommandLine {
             super((java.lang.String) null);
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.ParameterIndexGapException#<init>(Ljava/lang/String;)V");
         }
+    }
+    public static  @interface Parameters extends java.lang.annotation.Annotation {
     }
     public static class PicocliException extends java.lang.RuntimeException {
         public PicocliException(java.lang.String a0) {
@@ -647,6 +657,8 @@ public class CommandLine {
         DEBUG, INFO, OFF, WARN;
         private TraceLevel() {
         }
+    }
+    public static class Tracer {
     }
     public static class TypeConversionException extends org.apache.logging.log4j.core.tools.picocli.CommandLine.PicocliException {
         public TypeConversionException(java.lang.String a0) {

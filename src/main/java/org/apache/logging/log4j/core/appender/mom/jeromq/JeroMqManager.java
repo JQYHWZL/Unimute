@@ -20,4 +20,11 @@ public class JeroMqManager extends org.apache.logging.log4j.core.appender.Abstra
         super((org.apache.logging.log4j.core.LoggerContext) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager#<init>()V");
     }
+    public static class JeroMqConfiguration {
+    }
+    public static class JeroMqManagerFactory implements org.apache.logging.log4j.core.appender.ManagerFactory {
+        public java.lang.Object createManager(java.lang.String a0, java.lang.Object a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager.JeroMqManagerFactory#createManager(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;");
+        }
+    }
 }

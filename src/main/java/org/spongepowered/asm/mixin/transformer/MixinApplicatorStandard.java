@@ -116,6 +116,4 @@ public class MixinApplicatorStandard {
         private InitialiserInjectionMode() {
         }
     }
-    public static class Range {
-    }
 }

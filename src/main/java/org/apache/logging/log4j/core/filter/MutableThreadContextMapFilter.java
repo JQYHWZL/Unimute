@@ -38,6 +38,8 @@ public class MutableThreadContextMapFilter extends org.apache.logging.log4j.core
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.filter.MutableThreadContextMapFilter.Builder#<init>()V");
         }
     }
+    public static class ConfigResult extends org.apache.logging.log4j.core.util.internal.HttpInputStreamUtil.Result {
+    }
     public static class FileMonitor implements java.lang.Runnable {
         public void run() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.filter.MutableThreadContextMapFilter.FileMonitor#run()V");

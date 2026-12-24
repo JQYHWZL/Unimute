@@ -23,4 +23,10 @@ public class XmlConfiguration extends org.apache.logging.log4j.core.config.Abstr
         private ErrorType() {
         }
     }
+    public static class Status {
+        public Status(java.lang.String a0, org.w3c.dom.Element a1, org.apache.logging.log4j.core.config.xml.XmlConfiguration.ErrorType a2) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.xml.XmlConfiguration.Status#<init>(Ljava/lang/String;Lorg/w3c/dom/Element;Lorg/apache/logging/log4j/core/config/xml/XmlConfiguration$ErrorType;)V");
+        }
+    }
 }

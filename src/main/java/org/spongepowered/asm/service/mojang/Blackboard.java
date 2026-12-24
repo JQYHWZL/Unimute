@@ -27,6 +27,4 @@ public class Blackboard implements org.spongepowered.asm.service.IGlobalProperty
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.service.mojang.Blackboard#<init>()V");
     }
-    public static class Key implements org.spongepowered.asm.service.IPropertyKey {
-    }
 }

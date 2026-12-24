@@ -27,4 +27,10 @@ public abstract class SimpleLiteralPatternConverter extends org.apache.logging.l
         super((java.lang.String) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.SimpleLiteralPatternConverter#<init>()V");
     }
+    public static final class Noop extends org.apache.logging.log4j.core.pattern.SimpleLiteralPatternConverter {
+    }
+    public static final class Space extends org.apache.logging.log4j.core.pattern.SimpleLiteralPatternConverter {
+    }
+    public static final class StringValue extends org.apache.logging.log4j.core.pattern.SimpleLiteralPatternConverter {
+    }
 }

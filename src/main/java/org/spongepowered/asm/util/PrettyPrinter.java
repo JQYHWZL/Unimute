@@ -179,6 +179,16 @@ public class PrettyPrinter {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.PrettyPrinter.CentredText#<init>(Lorg/spongepowered/asm/util/PrettyPrinter;Ljava/lang/Object;)V");
         }
     }
+    public static class Column {
+    }
+    public static class HorizontalRule implements org.spongepowered.asm.util.PrettyPrinter.ISpecialEntry {
+        public HorizontalRule(org.spongepowered.asm.util.PrettyPrinter a0, char[] a1) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.PrettyPrinter.HorizontalRule#<init>(Lorg/spongepowered/asm/util/PrettyPrinter;[C)V");
+        }
+    }
+    public static interface ISpecialEntry {
+    }
     public static interface IVariableWidthEntry {
         int getWidth();
     }

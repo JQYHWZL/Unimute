@@ -16,6 +16,20 @@ public abstract class NameAbbreviator {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.NameAbbreviator#<init>()V");
     }
+    public static class MaxElementAbbreviator extends org.apache.logging.log4j.core.pattern.NameAbbreviator {
+        public void abbreviate(java.lang.String a0, java.lang.StringBuilder a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.NameAbbreviator.MaxElementAbbreviator#abbreviate(Ljava/lang/String;Ljava/lang/StringBuilder;)V");
+        }
+        public MaxElementAbbreviator(int a0, org.apache.logging.log4j.core.pattern.NameAbbreviator.MaxElementAbbreviator.Strategy a1) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.NameAbbreviator.MaxElementAbbreviator#<init>(ILorg/apache/logging/log4j/core/pattern/NameAbbreviator$MaxElementAbbreviator$Strategy;)V");
+        }
+        public static enum Strategy {
+            DROP, RETAIN;
+            private Strategy() {
+            }
+        }
+    }
     public static class NOPAbbreviator extends org.apache.logging.log4j.core.pattern.NameAbbreviator {
         public void abbreviate(java.lang.String a0, java.lang.StringBuilder a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.NameAbbreviator.NOPAbbreviator#abbreviate(Ljava/lang/String;Ljava/lang/StringBuilder;)V");
@@ -29,5 +43,7 @@ public abstract class NameAbbreviator {
         public void abbreviate(java.lang.String a0, java.lang.StringBuilder a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.NameAbbreviator.PatternAbbreviator#abbreviate(Ljava/lang/String;Ljava/lang/StringBuilder;)V");
         }
+    }
+    public static final class PatternAbbreviatorFragment {
     }
 }

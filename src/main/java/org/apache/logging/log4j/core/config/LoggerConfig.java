@@ -203,6 +203,11 @@ public class LoggerConfig extends org.apache.logging.log4j.core.filter.AbstractF
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.LoggerConfig.LevelAndRefs#<init>()V");
         }
     }
+    public static enum LoggerConfigPredicate {
+        ALL, ASYNCHRONOUS_ONLY, SYNCHRONOUS_ONLY;
+        private LoggerConfigPredicate() {
+        }
+    }
     public static class RootLogger extends org.apache.logging.log4j.core.config.LoggerConfig {
         public static org.apache.logging.log4j.core.config.LoggerConfig createLogger(java.lang.String a0, org.apache.logging.log4j.Level a1, java.lang.String a2, org.apache.logging.log4j.core.config.AppenderRef[] a3, org.apache.logging.log4j.core.config.Property[] a4, org.apache.logging.log4j.core.config.Configuration a5, org.apache.logging.log4j.core.Filter a6) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.LoggerConfig.RootLogger#createLogger(Ljava/lang/String;Lorg/apache/logging/log4j/Level;Ljava/lang/String;[Lorg/apache/logging/log4j/core/config/AppenderRef;[Lorg/apache/logging/log4j/core/config/Property;Lorg/apache/logging/log4j/core/config/Configuration;Lorg/apache/logging/log4j/core/Filter;)Lorg/apache/logging/log4j/core/config/LoggerConfig;");

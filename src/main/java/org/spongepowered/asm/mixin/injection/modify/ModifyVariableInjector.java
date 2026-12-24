@@ -33,6 +33,4 @@ public class ModifyVariableInjector extends org.spongepowered.asm.mixin.injectio
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.modify.ModifyVariableInjector.Context#<init>(Lorg/spongepowered/asm/mixin/injection/struct/InjectionInfo;Lorg/objectweb/asm/Type;ZLorg/spongepowered/asm/mixin/injection/struct/Target;Lorg/objectweb/asm/tree/AbstractInsnNode;)V");
         }
     }
-    public static abstract class LocalVariableInjectionPoint extends org.spongepowered.asm.mixin.injection.InjectionPoint {
-    }
 }

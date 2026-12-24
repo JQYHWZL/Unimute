@@ -52,23 +52,6 @@ public class ConditionalRecipe {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#<init>()V");
         }
     }
-    public static class Finished implements net.minecraft.class_2444 {
-        public void method_10416(com.google.gson.JsonObject a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_10416(Lcom/google/gson/JsonObject;)V");
-        }
-        public net.minecraft.class_2960 method_10417() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_10417()Lnet/minecraft/class_2960;");
-        }
-        public net.minecraft.class_1865 method_17800() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_17800()Lnet/minecraft/class_1865;");
-        }
-        public com.google.gson.JsonObject method_10415() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_10415()Lcom/google/gson/JsonObject;");
-        }
-        public net.minecraft.class_2960 method_10418() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_10418()Lnet/minecraft/class_2960;");
-        }
-    }
     public static class Serializer implements net.minecraft.class_1865 {
         public net.minecraft.class_1860 method_8121(net.minecraft.class_2960 a0, com.google.gson.JsonObject a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Serializer#method_8121(Lnet/minecraft/class_2960;Lcom/google/gson/JsonObject;)Lnet/minecraft/class_1860;");

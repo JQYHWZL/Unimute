@@ -123,6 +123,8 @@ public class FastDatePrinter implements org.apache.logging.log4j.core.util.datet
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.util.datetime.FastDatePrinter.TextField#estimateLength()I");
         }
     }
+    public static class TimeZoneDisplayKey {
+    }
     public static class TimeZoneNameRule implements org.apache.logging.log4j.core.util.datetime.FastDatePrinter.Rule {
         public void appendTo(java.lang.Appendable a0, java.util.Calendar a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.util.datetime.FastDatePrinter.TimeZoneNameRule#appendTo(Ljava/lang/Appendable;Ljava/util/Calendar;)V");

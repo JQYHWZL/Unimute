@@ -87,6 +87,8 @@ public class GameData {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.BlockCallbacks#onCreate(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;)V");
         }
     }
+    public static class ClearableObjectIntIdentityMap extends net.minecraft.class_2361 {
+    }
     public static class ItemCallbacks implements net.minecraftforge.registries.IForgeRegistry.AddCallback, net.minecraftforge.registries.IForgeRegistry.ClearCallback, net.minecraftforge.registries.IForgeRegistry.CreateCallback {
         public void onAdd(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1, int a2, net.minecraft.class_5321 a3, java.lang.Object a4, java.lang.Object a5) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.ItemCallbacks#onAdd(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;ILnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Ljava/lang/Object;)V");

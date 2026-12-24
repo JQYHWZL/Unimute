@@ -90,4 +90,9 @@ public final class ConsoleAppender extends org.apache.logging.log4j.core.appende
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.ConsoleAppender.SystemOutStream#<init>()V");
         }
     }
+    public static enum Target {
+        SYSTEM_ERR, SYSTEM_OUT;
+        private Target() {
+        }
+    }
 }

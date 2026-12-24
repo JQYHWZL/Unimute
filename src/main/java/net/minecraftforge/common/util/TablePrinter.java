@@ -18,4 +18,6 @@ public class TablePrinter {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.TablePrinter#<init>()V");
     }
+    public static class Header {
+    }
 }

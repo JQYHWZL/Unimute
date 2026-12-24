@@ -27,4 +27,6 @@ public class CallbackInjector extends org.spongepowered.asm.mixin.injection.code
         super((org.spongepowered.asm.mixin.injection.struct.InjectionInfo) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.callback.CallbackInjector#<init>(Lorg/spongepowered/asm/mixin/injection/struct/InjectionInfo;ZLorg/spongepowered/asm/mixin/injection/callback/LocalCapture;Ljava/lang/String;)V");
     }
+    public static class Callback extends org.objectweb.asm.tree.InsnList {
+    }
 }

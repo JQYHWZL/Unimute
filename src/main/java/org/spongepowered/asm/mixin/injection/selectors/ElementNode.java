@@ -211,6 +211,46 @@ public abstract class ElementNode<TNode> {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode#<init>()V");
     }
+    public static class ElementNodeField extends org.spongepowered.asm.mixin.injection.selectors.ElementNode {
+        public java.lang.Object get() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeField#get()Ljava/lang/Object;");
+        }
+        public java.lang.String getDesc() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeField#getDesc()Ljava/lang/String;");
+        }
+        public java.lang.String getName() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeField#getName()Ljava/lang/String;");
+        }
+        public java.lang.String getOwner() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeField#getOwner()Ljava/lang/String;");
+        }
+        public java.lang.String getSignature() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeField#getSignature()Ljava/lang/String;");
+        }
+        public org.spongepowered.asm.mixin.injection.selectors.ElementNode.NodeType getType() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeField#getType()Lorg/spongepowered/asm/mixin/injection/selectors/ElementNode$NodeType;");
+        }
+    }
+    public static class ElementNodeFieldInsn extends org.spongepowered.asm.mixin.injection.selectors.ElementNode {
+        public java.lang.Object get() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeFieldInsn#get()Ljava/lang/Object;");
+        }
+        public java.lang.String getDesc() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeFieldInsn#getDesc()Ljava/lang/String;");
+        }
+        public java.lang.String getName() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeFieldInsn#getName()Ljava/lang/String;");
+        }
+        public java.lang.String getOwner() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeFieldInsn#getOwner()Ljava/lang/String;");
+        }
+        public java.lang.String getSignature() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeFieldInsn#getSignature()Ljava/lang/String;");
+        }
+        public org.spongepowered.asm.mixin.injection.selectors.ElementNode.NodeType getType() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeFieldInsn#getType()Lorg/spongepowered/asm/mixin/injection/selectors/ElementNode$NodeType;");
+        }
+    }
     public static class ElementNodeInvokeDynamicInsn extends org.spongepowered.asm.mixin.injection.selectors.ElementNode {
         public java.lang.Object get() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeInvokeDynamicInsn#get()Ljava/lang/Object;");
@@ -255,6 +295,54 @@ public abstract class ElementNode<TNode> {
         }
         public org.spongepowered.asm.mixin.injection.selectors.ElementNode next() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeIterator#next()Lorg/spongepowered/asm/mixin/injection/selectors/ElementNode;");
+        }
+    }
+    public static class ElementNodeMethod extends org.spongepowered.asm.mixin.injection.selectors.ElementNode {
+        public java.lang.Object get() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethod#get()Ljava/lang/Object;");
+        }
+        public java.lang.String getDesc() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethod#getDesc()Ljava/lang/String;");
+        }
+        public java.lang.String getName() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethod#getName()Ljava/lang/String;");
+        }
+        public java.lang.String getOwner() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethod#getOwner()Ljava/lang/String;");
+        }
+        public java.lang.String getSignature() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethod#getSignature()Ljava/lang/String;");
+        }
+        public org.spongepowered.asm.mixin.injection.selectors.ElementNode.NodeType getType() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethod#getType()Lorg/spongepowered/asm/mixin/injection/selectors/ElementNode$NodeType;");
+        }
+    }
+    public static class ElementNodeMethodInsn extends org.spongepowered.asm.mixin.injection.selectors.ElementNode {
+        public java.lang.Object get() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethodInsn#get()Ljava/lang/Object;");
+        }
+        public java.lang.String getDesc() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethodInsn#getDesc()Ljava/lang/String;");
+        }
+        public java.lang.String getName() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethodInsn#getName()Ljava/lang/String;");
+        }
+        public java.lang.String getOwner() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethodInsn#getOwner()Ljava/lang/String;");
+        }
+        public java.lang.String getSignature() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethodInsn#getSignature()Ljava/lang/String;");
+        }
+        public org.spongepowered.asm.mixin.injection.selectors.ElementNode.NodeType getType() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.ElementNodeMethodInsn#getType()Lorg/spongepowered/asm/mixin/injection/selectors/ElementNode$NodeType;");
+        }
+        public static enum NodeType {
+            FIELD, FIELD_INSN, INVOKEDYNAMIC_INSN, METHOD, METHOD_INSN, UNDEFINED;
+            private NodeType() {
+            }
+            public int compareTo(java.lang.Object a0) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.selectors.ElementNode.NodeType#compareTo(Ljava/lang/Object;)I");
+            }
         }
     }
     // endregion generated by tools/shim-gen

@@ -17,6 +17,9 @@ public class LenientUnboundedMapCodec implements com.mojang.serialization.codecs
     public com.mojang.serialization.Codec elementCodec() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.LenientUnboundedMapCodec#elementCodec()Lcom/mojang/serialization/Codec;");
     }
+    public com.mojang.serialization.DataResult encode(java.lang.Object a0, com.mojang.serialization.DynamicOps a1, java.lang.Object a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.LenientUnboundedMapCodec#encode(Ljava/lang/Object;Lcom/mojang/serialization/DynamicOps;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;");
+    }
     public com.mojang.serialization.DataResult encode(java.util.Map a0, com.mojang.serialization.DynamicOps a1, java.lang.Object a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.LenientUnboundedMapCodec#encode(Ljava/util/Map;Lcom/mojang/serialization/DynamicOps;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;");
     }

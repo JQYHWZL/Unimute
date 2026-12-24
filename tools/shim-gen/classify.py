@@ -290,6 +290,7 @@ class Context:
         self.own = own
         self.mc = mc
         self.compile_view = upstreams.compile_view(repo)
+        self.lib_jars = upstreams.LibJars(repo)
         self.mappings = table
         self.repo = repo
         self.generated: set[str] = set()     # 本次会出现在编译面上的类型（含嵌套）
@@ -333,6 +334,9 @@ class Context:
             model = self._mc_model(internal)
             if model is not None:
                 return model
+        lib_model = self.lib_jars.model(internal)
+        if lib_model is not None:
+            return lib_model
         return self.platform.model(internal)
 
     def resolves(self, internal: str, referrer: str) -> bool:

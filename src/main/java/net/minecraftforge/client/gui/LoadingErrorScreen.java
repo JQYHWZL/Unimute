@@ -12,14 +12,4 @@ public class LoadingErrorScreen extends net.minecraft.class_421 {
         super((net.minecraft.class_2561) null, (net.minecraft.class_2561) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.LoadingErrorScreen#<init>(Lnet/minecraftforge/fml/LoadingFailedException;Ljava/util/List;Ljava/io/File;)V");
     }
-    public static class LoadingEntryList extends net.minecraft.class_4280 {
-        public static class LoadingMessageEntry extends net.minecraft.class_4280.class_4281 {
-            public net.minecraft.class_2561 method_37006() {
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.LoadingErrorScreen.LoadingEntryList.LoadingMessageEntry#method_37006()Lnet/minecraft/class_2561;");
-            }
-            public void method_25343(net.minecraft.class_332 a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, boolean a8, float a9) {
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.LoadingErrorScreen.LoadingEntryList.LoadingMessageEntry#method_25343(Lnet/minecraft/class_332;IIIIIIIZF)V");
-            }
-        }
-    }
 }

@@ -190,4 +190,6 @@ public abstract class AbstractJacksonLayout extends org.apache.logging.log4j.cor
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractJacksonLayout.ReadOnlyLogEventWrapper#<init>(Lorg/apache/logging/log4j/core/LogEvent;)V");
         }
     }
+    public static class ResolvableKeyValuePair {
+    }
 }
