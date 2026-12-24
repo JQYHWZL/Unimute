@@ -113,7 +113,8 @@ public final class HostRunner implements AutoCloseable {
             "net/minecraftforge/event/server/ServerStoppingEvent", EventKind.SERVER_STOPPING,
             "net/minecraftforge/event/server/ServerStoppedEvent", EventKind.SERVER_STOPPED,
             "net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent", EventKind.PLAYER_JOIN,
-            "net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent", EventKind.PLAYER_LEAVE);
+            "net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent", EventKind.PLAYER_LEAVE,
+            "net/minecraftforge/event/entity/EntityAttributeCreationEvent", EventKind.ENTITY_ATTRIBUTE_CREATION);
 
     /**
      * 本路径**有派发点**的事件种类：{@code run} 在这里真的调用一次 {@link HostEvents#fire(EventKind, Object)}。
