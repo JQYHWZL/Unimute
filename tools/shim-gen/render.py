@@ -260,8 +260,10 @@ class Renderer:
         candidate = self.context.model_of(self.translate(parent))
         if candidate is None or candidate.is_interface:
             return []
+        # 只认我们自己会生成的那些构造器（public/protected）：上游的包私有构造器我们不抄，
+        # 父类在我们的输出里就没有它，`super(...)` 就编不过。那些情形退回无参 `super()`。
         ctors = [item for item in candidate.methods
-                 if item.name == "<init>" and not (item.access & classfile.ACC_PRIVATE)]
+                 if item.name == "<init>" and item.access & (classfile.ACC_PUBLIC | classfile.ACC_PROTECTED)]
         if not ctors:
             return []
         ctors.sort(key=lambda item: (item.descriptor != "()V", item.descriptor))
@@ -279,6 +281,17 @@ class Renderer:
         if flags is None:
             return True
         return bool(flags & classfile.ACC_STATIC) or model.is_interface or model.is_annotation
+
+    def comparable_to_self(self, plan: classify.ClassPlan, model: classfile.ClassModel, name: str) -> bool:
+        """`implements Comparable`（裸）且自带 `compareTo(自己)` 的类：擦除后那不算覆写，得写实参，
+        否则 javac 报「不是抽象的, 并且未覆盖 Comparable 中的抽象方法 compareTo(Object)」。"""
+        for member in model.methods:
+            if member.name != "compareTo" or not member.descriptor.startswith("(L"):
+                continue
+            parameter = member.descriptor[2:member.descriptor.find(";")]
+            if parameter == model.name:
+                return True
+        return False
 
     def nested_flags(self, internal: str) -> int | None:
         outer = classify.outer_of(internal)
@@ -315,6 +328,9 @@ class Renderer:
                 modifiers.append("final")
             head = "%s%sclass %s" % (indent, "".join(item + " " for item in modifiers), name)
         parents = [self.name_for(parent) for parent in model.interfaces]
+        if "java.lang.Comparable" in parents and self.comparable_to_self(plan, model, name):
+            parents = ["java.lang.Comparable<%s>" % name if item == "java.lang.Comparable" else item
+                       for item in parents]
         if model.is_interface:
             if parents:
                 head += " extends " + ", ".join(parents)
