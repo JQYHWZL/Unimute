@@ -265,4 +265,41 @@ public abstract class RenderTooltipEvent extends Event {
             return originalBorderEnd;
         }
     }
+    public static class GatherComponents extends net.minecraftforge.eventbus.api.Event {
+
+        public GatherComponents() {
+            throw new UnsupportedOperationException(
+                    "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RenderTooltipEvent$GatherComponents member=<init>()V capability=stub");
+        }
+
+        /** 上游成员 {@code getItemStack()Lnet/minecraft/world/item/ItemStack;}；未实现，调用即抛。 */
+        public net.minecraft.class_1799 getItemStack() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RenderTooltipEvent$GatherComponents member=getItemStack capability=stub");
+        }
+
+        /** 上游成员 {@code getScreenWidth()I}；未实现，调用即抛。 */
+        public int getScreenWidth() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RenderTooltipEvent$GatherComponents member=getScreenWidth capability=stub");
+        }
+
+        /** 上游成员 {@code getScreenHeight()I}；未实现，调用即抛。 */
+        public int getScreenHeight() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RenderTooltipEvent$GatherComponents member=getScreenHeight capability=stub");
+        }
+
+        /** 上游成员 {@code getTooltipElements()Ljava/util/List;}；未实现，调用即抛。 */
+        public java.util.List getTooltipElements() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RenderTooltipEvent$GatherComponents member=getTooltipElements capability=stub");
+        }
+
+        /** 上游成员 {@code getMaxWidth()I}；未实现，调用即抛。 */
+        public int getMaxWidth() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RenderTooltipEvent$GatherComponents member=getMaxWidth capability=stub");
+        }
+
+        /** 上游成员 {@code setMaxWidth(I)V}；未实现，调用即抛。 */
+        public void setMaxWidth(int a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RenderTooltipEvent$GatherComponents member=setMaxWidth capability=stub");
+        }
+    }
 }

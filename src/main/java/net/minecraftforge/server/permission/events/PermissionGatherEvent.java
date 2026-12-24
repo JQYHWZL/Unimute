@@ -64,4 +64,21 @@ public class PermissionGatherEvent extends Event {
     public PermissionGatherEvent() {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.permission.events.PermissionGatherEvent member=<init>()V capability=stub");
     }
+    public static class Handler extends net.minecraftforge.server.permission.events.PermissionGatherEvent {
+
+        public Handler() {
+            throw new UnsupportedOperationException(
+                    "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.permission.events.PermissionGatherEvent$Handler member=<init>()V capability=stub");
+        }
+
+        /** 上游成员 {@code getAvailablePermissionHandlerFactories()Ljava/util/Map;}；未实现，调用即抛。 */
+        public java.util.Map getAvailablePermissionHandlerFactories() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.permission.events.PermissionGatherEvent$Handler member=getAvailablePermissionHandlerFactories capability=stub");
+        }
+
+        /** 上游成员 {@code addPermissionHandler(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraftforge/server/permission/handler/IPermissionHandlerFactory;)V}；未实现，调用即抛。 */
+        public void addPermissionHandler(net.minecraft.class_2960 a0, net.minecraftforge.server.permission.handler.IPermissionHandlerFactory a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.permission.events.PermissionGatherEvent$Handler member=addPermissionHandler capability=stub");
+        }
+    }
 }

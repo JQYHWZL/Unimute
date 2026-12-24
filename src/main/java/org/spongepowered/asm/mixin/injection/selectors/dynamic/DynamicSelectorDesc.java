@@ -135,4 +135,15 @@ public class DynamicSelectorDesc implements org.spongepowered.asm.mixin.injectio
     public org.spongepowered.asm.mixin.injection.selectors.MatchResult match(org.spongepowered.asm.mixin.injection.selectors.ElementNode a0) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.selectors.dynamic.DynamicSelectorDesc member=match(Lorg/spongepowered/asm/mixin/injection/selectors/ElementNode;)Lorg/spongepowered/asm/mixin/injection/selectors/MatchResult; capability=needs_human");
     }
+    public static class Next extends org.spongepowered.asm.mixin.injection.selectors.dynamic.DynamicSelectorDesc {
+
+        public org.spongepowered.asm.mixin.injection.selectors.ITargetSelector next() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.selectors.dynamic.DynamicSelectorDesc$Next member=next()Lorg/spongepowered/asm/mixin/injection/selectors/ITargetSelector; capability=generable_with_stub");
+        }
+
+        Next(org.spongepowered.asm.mixin.injection.selectors.dynamic.DynamicSelectorDesc a0, int a1, org.spongepowered.asm.mixin.injection.selectors.dynamic.IResolvedDescriptor a2) {
+            super((org.spongepowered.asm.mixin.injection.selectors.InvalidSelectorException) null, (java.lang.String) null, (org.objectweb.asm.Type) null, (java.lang.String) null, (org.objectweb.asm.Type[]) null, (org.objectweb.asm.Type) null, (org.spongepowered.asm.util.Quantifier) null, (java.util.List) null);
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.selectors.dynamic.DynamicSelectorDesc$Next member=<init>(Lorg/spongepowered/asm/mixin/injection/selectors/dynamic/DynamicSelectorDesc;ILorg/spongepowered/asm/mixin/injection/selectors/dynamic/IResolvedDescriptor;)V capability=upstream_ctor");
+        }
+    }
 }

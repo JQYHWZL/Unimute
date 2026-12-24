@@ -78,4 +78,78 @@ public class EnumArgument<T extends Enum<T>> implements ArgumentType<T> {
         }
         return names;
     }
+    public static class Info implements net.minecraft.class_2314 {
+
+        public Info() {
+            throw new UnsupportedOperationException(
+                    "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info member=<init>()V capability=stub");
+        }
+
+        /** 上游成员 {@code serializeToNetwork(Lnet/minecraftforge/server/command/EnumArgument$Info$Template;Lnet/minecraft/network/FriendlyByteBuf;)V}；未实现，调用即抛。 */
+        public void serializeToNetwork(net.minecraftforge.server.command.EnumArgument.Info.Template a0, net.minecraft.class_2540 a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info member=serializeToNetwork capability=stub");
+        }
+
+        /** 上游成员 {@code deserializeFromNetwork(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraftforge/server/command/EnumArgument$Info$Template;}；未实现，调用即抛。 */
+        public net.minecraftforge.server.command.EnumArgument.Info.Template deserializeFromNetwork(net.minecraft.class_2540 a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info member=deserializeFromNetwork capability=stub");
+        }
+
+        /** 上游成员 {@code serializeToJson(Lnet/minecraftforge/server/command/EnumArgument$Info$Template;Lcom/google/gson/JsonObject;)V}；未实现，调用即抛。 */
+        public void serializeToJson(net.minecraftforge.server.command.EnumArgument.Info.Template a0, com.google.gson.JsonObject a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info member=serializeToJson capability=stub");
+        }
+
+        /** 上游成员 {@code unpack(Lnet/minecraftforge/server/command/EnumArgument;)Lnet/minecraftforge/server/command/EnumArgument$Info$Template;}；未实现，调用即抛。 */
+        public net.minecraftforge.server.command.EnumArgument.Info.Template unpack(net.minecraftforge.server.command.EnumArgument a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info member=unpack capability=stub");
+        }
+
+        /** MC 接口侧实现（intermediary 名，上游源码里写作 mojmap 名） {@code method_10007(Lnet/minecraft/class_2314$class_7217;Lnet/minecraft/class_2540;)V}；未实现，调用即抛。 */
+        public void method_10007(net.minecraft.class_2314.class_7217 a0, net.minecraft.class_2540 a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info member=method_10007 capability=stub");
+        }
+
+        /** MC 接口侧实现（intermediary 名，上游源码里写作 mojmap 名） {@code method_10005(Lnet/minecraft/class_2540;)Lnet/minecraft/class_2314$class_7217;}；未实现，调用即抛。 */
+        public net.minecraft.class_2314.class_7217 method_10005(net.minecraft.class_2540 a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info member=method_10005 capability=stub");
+        }
+
+        /** MC 接口侧实现（intermediary 名，上游源码里写作 mojmap 名） {@code method_10006(Lnet/minecraft/class_2314$class_7217;Lcom/google/gson/JsonObject;)V}；未实现，调用即抛。 */
+        public void method_10006(net.minecraft.class_2314.class_7217 a0, com.google.gson.JsonObject a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info member=method_10006 capability=stub");
+        }
+
+        /** MC 接口侧实现（intermediary 名，上游源码里写作 mojmap 名） {@code method_41726(Lcom/mojang/brigadier/arguments/ArgumentType;)Lnet/minecraft/class_2314$class_7217;}；未实现，调用即抛。 */
+        public net.minecraft.class_2314.class_7217 method_41726(com.mojang.brigadier.arguments.ArgumentType a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info member=method_41726 capability=stub");
+        }
+            public static class Template implements net.minecraft.class_2314.class_7217 {
+
+            public Template() {
+                throw new UnsupportedOperationException(
+                        "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info$Template member=<init>()V capability=stub");
+            }
+
+            /** 上游成员 {@code instantiate(Lnet/minecraft/commands/CommandBuildContext;)Lnet/minecraftforge/server/command/EnumArgument;}；未实现，调用即抛。 */
+            public net.minecraftforge.server.command.EnumArgument instantiate(net.minecraft.class_7157 a0) {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info$Template member=instantiate capability=stub");
+            }
+
+            /** 上游成员 {@code m_213709_()Lnet/minecraft/commands/synchronization/ArgumentTypeInfo;}；未实现，调用即抛。 */
+            public net.minecraft.class_2314 m_213709_() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info$Template member=m_213709_ capability=stub");
+            }
+
+            /** MC 接口侧实现（intermediary 名，上游源码里写作 mojmap 名） {@code method_41730(Lnet/minecraft/class_7157;)Lcom/mojang/brigadier/arguments/ArgumentType;}；未实现，调用即抛。 */
+            public com.mojang.brigadier.arguments.ArgumentType method_41730(net.minecraft.class_7157 a0) {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info$Template member=method_41730 capability=stub");
+            }
+
+            /** MC 接口侧实现（intermediary 名，上游源码里写作 mojmap 名） {@code method_41728()Lnet/minecraft/class_2314;}；未实现，调用即抛。 */
+            public net.minecraft.class_2314 method_41728() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info$Template member=method_41728 capability=stub");
+            }
+        }
+}
 }

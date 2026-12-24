@@ -17,7 +17,24 @@ import org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext;
  *   public void preApply(ITargetClassContext);
  *   public void postApply(ITargetClassContext);
  *   public void export(MixinEnvironment, String, boolean, ClassNode);
- * }
+ *  *     public static class ValidationFailedException extends org.spongepowered.asm.mixin.throwables.MixinException {
+
+ *         ValidationFailedException(java.lang.String a0, java.lang.Throwable a1) {
+ *             super((java.lang.String) null);
+ *             throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.transformer.ext.extensions.ExtensionCheckClass$ValidationFailedException member=<init>(Ljava/lang/String;Ljava/lang/Throwable;)V capability=generable_with_stub");
+ *         }
+
+ *         ValidationFailedException(java.lang.String a0) {
+ *             super((java.lang.String) null);
+ *             throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.transformer.ext.extensions.ExtensionCheckClass$ValidationFailedException member=<init>(Ljava/lang/String;)V capability=generable_with_stub");
+ *         }
+
+ *         ValidationFailedException(java.lang.Throwable a0) {
+ *             super((java.lang.String) null);
+ *             throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.transformer.ext.extensions.ExtensionCheckClass$ValidationFailedException member=<init>(Ljava/lang/Throwable;)V capability=generable_with_stub");
+ *         }
+ *     }
+}
  * </pre>
  *
  * <p><b>实现了</b>：{@link #checkActive} —— 恒答 {@code false}，**并记一行缺口**

@@ -34,4 +34,7 @@ public interface ITargetSelectorDynamic extends ITargetSelector {
 
         String value();
     }
+    public static interface SelectorAnnotation extends java.lang.annotation.Annotation {
+        java.lang.Class value();
+    }
 }
