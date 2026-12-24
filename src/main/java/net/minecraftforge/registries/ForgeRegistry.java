@@ -788,4 +788,12 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
         }
         return key.substring(colon + 1);
     }
+
+    /** 上游包内 record {@code ForgeRegistry.DumpRow}：{@code /forge dump} 输出的一行（id / key / value）。纯数据。 */
+    record DumpRow(String id, String key, String value) {
+    }
+
+    /** 上游包内 record {@code ForgeRegistry.OverrideOwner}：被别的模组改写归属的注册项（owner + key）。纯数据。 */
+    record OverrideOwner<V>(String owner, net.minecraft.class_5321<V> key) {
+    }
 }

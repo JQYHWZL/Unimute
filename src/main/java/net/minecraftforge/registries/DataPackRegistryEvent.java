@@ -79,4 +79,11 @@ public class DataPackRegistryEvent extends Event implements IModBusEvent {
                     "数据包注册表的创建（上游在 DataPack 装载阶段造 Registry 并按 codec 反序列化）");
         }
     }
+
+    /**
+     * 上游包内 record {@code DataPackRegistryData}：数据包注册表的装载数据（{@code RegistryData}）+ 网络 codec。
+     * 纯数据，record 自带构造器与访问器。
+     */
+    record DataPackRegistryData<T>(net.minecraft.class_7655.class_7657<T> loaderData, Codec<T> networkCodec) {
+    }
 }
