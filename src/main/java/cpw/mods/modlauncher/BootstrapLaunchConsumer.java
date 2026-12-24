@@ -7,10 +7,7 @@ package cpw.mods.modlauncher;
  * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
-public class BootstrapLaunchConsumer implements java.util.function.Consumer {
-    public void accept(java.lang.Object a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.BootstrapLaunchConsumer#accept(Ljava/lang/Object;)V");
-    }
+public class BootstrapLaunchConsumer implements java.util.function.Consumer<java.lang.String[]>{
     public void accept(java.lang.String[] a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.BootstrapLaunchConsumer#accept([Ljava/lang/String;)V");
     }
