@@ -21,7 +21,18 @@ import java.util.regex.Pattern;
  * @param sourceRef 来源引用，形如 {@code ModLifecycle.java:12}
  */
 public record EventSubscription(
-        String eventType, String callbackClass, String callbackMethod, String sourceRef) {
+        String eventType, String callbackClass, String callbackMethod, String sourceRef,
+        int priority, boolean receiveCancelled) {
+
+    /**
+     * 旧构造形态（没有注解值）：优先级取 {@code NORMAL}（{@code EventPriority.NORMAL.ordinal()} 的值），
+     * 取消后不续投。
+     */
+    public EventSubscription(
+            String eventType, String callbackClass, String callbackMethod, String sourceRef) {
+        this(eventType, callbackClass, callbackMethod, sourceRef,
+                net.minecraftforge.eventbus.api.EventPriority.NORMAL.ordinal(), false);
+    }
 
     private static final Pattern EVENT_TYPE = Pattern.compile("[a-z0-9_]+:[a-z0-9_]+");
 
