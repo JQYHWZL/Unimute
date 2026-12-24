@@ -32,6 +32,34 @@ import java.util.Objects;
  */
 public final class ModClassLoader extends URLClassLoader implements ClassDefiner {
 
+    /**
+     * 共存房间里的一个加载器变体：同一 mod id 的多个来源格式制品在一个 {@link ModClassLoader}
+     * 里同时定义、共享 API 解析。
+     */
+    public record RoomMember(
+            String sourceLoader,
+            Path jar,
+            LoadClassSet classes,
+            java.util.Map<String, byte[]> injectionProducts) {
+
+        public RoomMember {
+            Objects.requireNonNull(sourceLoader, "member.sourceLoader");
+            Objects.requireNonNull(jar, "member.jar");
+            Objects.requireNonNull(classes, "member.classes");
+            injectionProducts = java.util.Map.copyOf(
+                    java.util.Objects.requireNonNull(injectionProducts, "member.injectionProducts"));
+        }
+    }
+
+    /** 已建好的变体行：类集合 / 注入产物 / 保护域 / 嵌套资源各自独立，房间共享同一个 Class 空间。 */
+    private record Member(
+            String sourceLoader,
+            Path jar,
+            LoadClassSet classes,
+            java.util.Map<String, byte[]> injectionProducts,
+            ProtectionDomain protectionDomain,
+            java.util.List<dev.unimute.convert.SourceJar> nestedResources) {}
+
     private static final String COMPONENT = "class-loading";
     private static final String CLAUSE = "CLS-004";
 
@@ -65,6 +93,9 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * {@code getSigners()} 也是 {@code null}，与 {@link HostClassLoader} 那条「不做签名语义」的口径一致。
      */
     private final ProtectionDomain protectionDomain;
+    /** 房间里的全部变体行（单变体路径只有一个）；第一个是规范变体，供 {@link #jar()} / {@link #sourceLoader()} 诊断。 */
+    private final java.util.List<Member> members;
+
     /** 这个加载器服务哪些类、每类字节是什么：**唯一一份**，由 {@link LoadClassSet} 持有。 */
     private final LoadClassSet classes;
 
@@ -99,22 +130,53 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      */
     private final java.util.Set<String> identityFallbacksReported = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private ModClassLoader(String modId, String sourceLoader, Path jar, ClassLoader parent, LoadClassSet classes,
-            java.util.Map<String, byte[]> injectionProducts) throws IOException {
-        super("mod:" + modId, new URL[] {jar.toUri().toURL()}, parent);
+    private ModClassLoader(String modId, ClassLoader parent, java.util.List<RoomMember> room) throws IOException {
+        super("mod:" + modId, urlsOf(room), parent);
+        if (room.isEmpty()) {
+            throw new IllegalArgumentException("模组 " + modId + " 的类加载器至少需要一个变体");
+        }
+        RoomMember primary = room.get(0);
         this.modId = modId;
-        this.sourceLoader = sourceLoader;
-        this.jar = jar;
-        this.classes = classes;
-        this.injectionProducts = java.util.Map.copyOf(
-                java.util.Objects.requireNonNull(injectionProducts, "injectionProducts"));
+        this.sourceLoader = primary.sourceLoader();
+        this.jar = primary.jar();
+        this.classes = primary.classes();
+        this.injectionProducts = java.util.Map.copyOf(primary.injectionProducts());
         this.protectionDomain = new ProtectionDomain(
-                new CodeSource(jar.toUri().toURL(), (Certificate[]) null), null);
-        this.nestedResources = nestedResourceViews(jar);
-        // 把制品打开成 jar: 文件系统并**留到本加载器关闭**：模组写 `Paths.get(<自己 jar 的 URI>)`
-        // （真机 r27 的 touhou_little_maid）时，那条路径要求这个 URI 的 zipfs 已经存在。
-        // 上游 Forge 在模组发现阶段就开着（SecureJar），模组正依赖这一点。
-        ModJarFileSystems.acquire(jar);
+                new CodeSource(primary.jar().toUri().toURL(), (Certificate[]) null), null);
+        this.nestedResources = nestedResourceViews(primary.jar());
+        java.util.List<Member> built = new java.util.ArrayList<>();
+        java.util.Set<Path> acquired = new java.util.LinkedHashSet<>();
+        for (RoomMember member : room) {
+            if (!member.jar().toFile().isFile()) {
+                throw new IOException("模组制品不存在或不是普通文件: " + member.jar().getFileName());
+            }
+            built.add(new Member(
+                    member.sourceLoader(),
+                    member.jar(),
+                    member.classes(),
+                    member.injectionProducts(),
+                    new ProtectionDomain(
+                            new CodeSource(member.jar().toUri().toURL(), (Certificate[]) null), null),
+                    nestedResourceViews(member.jar())));
+            // 把制品打开成 jar: 文件系统并**留到本加载器关闭**：模组写 `Paths.get(<自己 jar 的 URI>)`
+            // （真机 r27 的 touhou_little_maid）时，那条路径要求这个 URI 的 zipfs 已经存在。
+            // 上游 Forge 在模组发现阶段就开着（SecureJar），模组正依赖这一点。
+            if (acquired.add(member.jar())) {
+                ModJarFileSystems.acquire(member.jar());
+            }
+        }
+        this.members = java.util.List.copyOf(built);
+    }
+
+    private static URL[] urlsOf(java.util.List<RoomMember> room) throws IOException {
+        if (room.isEmpty()) {
+            return new URL[0];
+        }
+        URL[] urls = new URL[room.size()];
+        for (int index = 0; index < room.size(); index++) {
+            urls[index] = room.get(index).jar().toUri().toURL();
+        }
+        return urls;
     }
 
     /**
@@ -129,7 +191,8 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (!jar.toFile().isFile()) {
             throw new IOException("模组制品不存在或不是普通文件: " + jar.getFileName());
         }
-        return new ModClassLoader(modId, UNKNOWN_SOURCE, jar, parent, LoadClassSet.ofJar(jar), java.util.Map.of());
+        return new ModClassLoader(modId, parent, java.util.List.of(
+                new RoomMember(UNKNOWN_SOURCE, jar, LoadClassSet.ofJar(jar), java.util.Map.of())));
     }
 
     /**
@@ -145,7 +208,8 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (!jar.toFile().isFile()) {
             throw new IOException("模组制品不存在或不是普通文件: " + jar.getFileName());
         }
-        return new ModClassLoader(modId, UNKNOWN_SOURCE, jar, parent, classes, java.util.Map.of());
+        return new ModClassLoader(modId, parent, java.util.List.of(
+                new RoomMember(UNKNOWN_SOURCE, jar, classes, java.util.Map.of())));
     }
 
     /**
@@ -166,7 +230,8 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (!jar.toFile().isFile()) {
             throw new IOException("模组制品不存在或不是普通文件: " + jar.getFileName());
         }
-        return new ModClassLoader(modId, sourceLoader, jar, parent, classes, java.util.Map.of());
+        return new ModClassLoader(modId, parent, java.util.List.of(
+                new RoomMember(sourceLoader, jar, classes, java.util.Map.of())));
     }
 
     /**
@@ -188,7 +253,33 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (!jar.toFile().isFile()) {
             throw new IOException("模组制品不存在或不是普通文件: " + jar.getFileName());
         }
-        return new ModClassLoader(modId, sourceLoader, jar, parent, classes, injectionProducts);
+        return new ModClassLoader(modId, parent, java.util.List.of(
+                new RoomMember(sourceLoader, jar, classes, injectionProducts)));
+    }
+
+    /**
+     * 打开一间「共存房间」的模组类加载器：同一 mod id 的多个加载器变体<b>同时</b>在这一个
+     * {@link ModClassLoader} 里定义，共享同一个 Class 空间（变体之间可经 API 互通，不隔开）。
+     *
+     * <p>同名类由排在前面的变体（规范变体）提供；一个类只要任一变体定义了它，全部变体看到的是
+     * 同一个 Class 对象。每个变体仍各自保留来源格式、制品路径、类集合与注入产物，注入改写按
+     * 「定义这个类的那个变体」的字节走。
+     */
+    public static ModClassLoader openRoom(
+            String modId, ClassLoader parent, java.util.List<RoomMember> members) throws IOException {
+        Objects.requireNonNull(modId, "modId");
+        Objects.requireNonNull(parent, "parent");
+        Objects.requireNonNull(members, "members");
+        if (members.isEmpty()) {
+            throw new IllegalArgumentException("房间 " + modId + " 至少需要一个加载器变体");
+        }
+        for (RoomMember member : members) {
+            Objects.requireNonNull(member, "member");
+            if (!member.jar().toFile().isFile()) {
+                throw new IOException("模组制品不存在或不是普通文件: " + member.jar().getFileName());
+            }
+        }
+        return new ModClassLoader(modId, parent, members);
     }
 
     /** 来源格式；没有登记时是 {@link #UNKNOWN_SOURCE}。 */
@@ -213,7 +304,11 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * 会把首轮注入变成「看不见」。
      */
     public java.util.Set<String> loadedClassNames() {
-        return classes.internalNames();
+        java.util.Set<String> names = new java.util.TreeSet<>();
+        for (Member member : members) {
+            names.addAll(member.classes().internalNames());
+        }
+        return java.util.Set.copyOf(names);
     }
 
     /**
@@ -225,6 +320,11 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      */
     public byte[] classBytesOf(String internalName) {
         java.util.Objects.requireNonNull(internalName, "internalName");
+        for (Member member : members) {
+            if (member.classes().find(internalName).isPresent()) {
+                return member.classes().bytesOf(internalName);
+            }
+        }
         return classes.bytesOf(internalName);
     }
 
@@ -236,6 +336,11 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * 一件模组自带一份 MixinExtras、另一件自带另一版本，是**同一份库的两种打包**，不是两个模组各自的类撞了。
      */
     public boolean classFromNestedJar(String internalName) {
+        for (Member member : members) {
+            if (member.classes().find(internalName).isPresent()) {
+                return member.classes().fromNestedJar(internalName);
+            }
+        }
         return classes.fromNestedJar(internalName);
     }
 
@@ -259,7 +364,8 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     @Override
     public java.io.InputStream getResourceAsStream(String name) {
         return java.util.Optional.ofNullable(super.getResourceAsStream(name))
-                .or(() -> nestedResources.stream()
+                .or(() -> members.stream()
+                        .flatMap(member -> member.nestedResources().stream())
                         .filter(view -> view.entryNames().contains(name))
                         .findFirst()
                         .map(view -> new java.io.ByteArrayInputStream(view.requireEntry(name))))
@@ -298,7 +404,20 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     }
 
     public boolean contains(String binaryName) {
-        return classes.lookup(binaryName.replace('.', '/')) instanceof LoadClassSet.Lookup.Found;
+        return defines(binaryName.replace('.', '/'));
+    }
+
+    private java.util.Optional<Member> memberDefining(String internalName) {
+        for (Member member : members) {
+            if (member.classes().find(internalName).isPresent()) {
+                return java.util.Optional.of(member);
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    private boolean defines(String internalName) {
+        return memberDefining(internalName).isPresent();
     }
 
     /**
@@ -688,7 +807,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
             } catch (ClassNotFoundException hostAbsent) {
                 // 宿主没有这个类：模组自带的是它唯一的一份（典型：整包 mixin 库里我们没垫的类）。
                 // 这时用模组自己那份是正确的结局，但必须说出来——静默会让人以为这族只有我们在提供。
-                if (classes.find(internal).isPresent()) {
+                if (defines(internal)) {
                     recordIdentityFallback(internal);
                     loaded = findClass(name);
                 } else {
@@ -696,7 +815,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                 }
             }
         }
-        if (loaded == null && classes.find(internal).isPresent()) {
+        if (loaded == null && defines(internal)) {
             // <b>模组自己的类必须 child-first</b>：它就在本加载器的类集合里，而本加载器是唯一会给它跑
             // ModByteProjection 的地方。父层（宿主加载器）若答得上来，返回的是**没有投影过的原字节**，
             // 于是模组代码里仍是 mojmap 名，撞上宿主 intermediary 类型就报 NoSuchFieldError——
@@ -732,15 +851,17 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     @Override
     protected Class<?> findClass(String name) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
-        // 只认「这个加载器自己的类集合里有它」的那一份：加载器被直接问到一个不归它的类时，
+        // 只认「这个房间的类集合里有它」的那一份：加载器被直接问到一个不归它的类时，
         // 拿别人的注入产物去定义会造出第二个同名类（两个 Class 对象，强转就是 ClassCastException）。
-        byte[] injected = classes.find(internal).isPresent() ? injectionProducts.get(internal) : null;
+        Member member = memberDefining(internal).orElseThrow(
+                () -> new ClassNotFoundException("模组 " + modId + " 的类集合里没有 " + name));
+        byte[] injected = member.injectionProducts().get(internal);
         if (injected != null) {
-            return defineInjected(name, internal, injected);
+            return defineInjected(name, internal, injected, member);
         }
         byte[] original;
         try {
-            original = classes.bytesOf(internal);
+            original = member.classes().bytesOf(internal);
         } catch (RuntimeException inconsistent) {
             // 「整集里有它、却读不出字节」是我们两份视图不一致（LOADER_DEFECT），不是模组缺陷。
             // 它必须是一条带码的失败，而不是一条裸异常：裸异常会一路冒到进程边界，
@@ -756,7 +877,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (original == null) {
             throw new ClassNotFoundException("模组 " + modId + " 的类集合里没有 " + name);
         }
-        byte[] projected = ModByteProjection.project(original, name, modId, jar);
+        byte[] projected = ModByteProjection.project(original, name, modId, member.jar());
         byte[] bytecode = RegistryCallRedirect.mentionsVanillaRegister(projected)
                 ? RegistryCallRedirect.rewrite(projected)
                 : projected;
@@ -764,7 +885,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         WrittenBytecodeVerification.requireValid(name, bytecode);
         // 定义成功就是一次进度：健康判据据此把「正在装载」与「卡住」分开（r28 那次误判的直接修正）。
         WatchdogHooks.progress();
-        return defineClass(name, bytecode, 0, bytecode.length, protectionDomain);
+        return defineClass(name, bytecode, 0, bytecode.length, member.protectionDomain());
     }
 
     /**
@@ -780,13 +901,13 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * <p>留一行 {@code injection mod-class defined=… sha=…}：这一行是「装进去了」的凭据，
      * 与记录表里的 {@code APPLIED} 一一对应。没有它，「改了却没人用」和「改了也确实装进去了」长得一样。
      */
-    private Class<?> defineInjected(String name, String internal, byte[] bytes) {
-        byte[] projected = ModByteProjection.project(bytes, name, modId, jar);
+    private Class<?> defineInjected(String name, String internal, byte[] bytes, Member member) {
+        byte[] projected = ModByteProjection.project(bytes, name, modId, member.jar());
         byte[] bytecode = RegistryCallRedirect.mentionsVanillaRegister(projected)
                 ? RegistryCallRedirect.rewrite(projected)
                 : projected;
         WrittenBytecodeVerification.requireValid(name, bytecode);
-        Class<?> defined = defineClass(name, bytecode, 0, bytecode.length, protectionDomain);
+        Class<?> defined = defineClass(name, bytecode, 0, bytecode.length, member.protectionDomain());
         if (injectionDefined.add(internal)) {
             HostJournal.out().println("injection mod-class defined=" + internal
                     + " mod=" + modId
@@ -842,7 +963,12 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     public void close() throws IOException {
         super.close();
         // 顺序：先关本加载器（它可能还握着 jar 句柄），再归还文件系统引用；最后一个持有者才真正 close。
-        ModJarFileSystems.release(jar);
+        java.util.Set<Path> released = new java.util.LinkedHashSet<>();
+        for (Member member : members) {
+            if (released.add(member.jar())) {
+                ModJarFileSystems.release(member.jar());
+            }
+        }
     }
 
     /** 执行层的受检失败：把 {@link HostFailure} 带过调用栈，不携带任何模组可控的字符串以外的状态。 */

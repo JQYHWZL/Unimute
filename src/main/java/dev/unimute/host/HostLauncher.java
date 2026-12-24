@@ -611,7 +611,8 @@ public final class HostLauncher {
                     CoexistAlert.installed().orElseGet(CoexistAlert::noDisplay), out);
             ContainerChoices.Choice choice = coexistChoice(coexistPath, normalChoice);
             modLoaders = HostRunner.openModLoaders(
-                    planned.mods(), jarsByFileName, loader, planned.classSet(), choice, modClassProducts);
+                    planned.mods(), jarsByFileName, loader, planned.classSet(), choice, modClassProducts,
+                    coexistPath.roomModIds());
         } catch (CoexistConflictException conflict) {
             CoexistStop stop = conflict.stop();
             throw new LaunchRefused(stop.refusal().code(), conflict.line(), conflict,

@@ -128,6 +128,11 @@ public final class CoexistPath {
         return canonicalByModId.getOrDefault(modId, "");
     }
 
+    /** 有房间的 mod id 集合（容器层据此把这些 id 的全部变体同时装载）。 */
+    public Set<String> roomModIds() {
+        return Set.copyOf(canonicalByModId.keySet());
+    }
+
     public List<String> log() {
         return log;
     }
