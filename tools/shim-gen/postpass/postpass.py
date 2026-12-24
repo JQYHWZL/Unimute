@@ -411,6 +411,52 @@ def pass_types(root, tree, index, table, plan_path, stats, apply):
     return total
 
 
+def pass_merge_headers(root, tree, stats, apply):
+    """Merge a generated multi-line type header (`record X(...)` / `implements`) onto one line.
+
+    The gate's declaration scanner only attaches a body when the opening brace is
+    on the declaration line. Leaving `implements ... {` on the next line makes the
+    gate read the following nested types with the wrong parent (observed on
+    `ForgeFeature` records). Merging the continuation keeps both scanners aligned.
+    """
+    merged = 0
+    for jf in list(tree.files):
+        if jf.generated_from is None:
+            continue
+        lines = jf.text.split("\n")
+        edits = []
+        for decl in jf.types:
+            line = lines[decl.line - 1] if decl.line - 1 < len(lines) else ""
+            if "{" in line:
+                continue
+            i = decl.line
+            joined = line.rstrip()
+            found = False
+            while i < len(lines) and i < decl.line + 8:
+                seq = lines[i].strip()
+                if not seq:
+                    break
+                if seq.startswith("@"):
+                    break
+                joined = joined + " " + seq
+                if "{" in seq:
+                    found = True
+                    break
+                if seq.endswith(";"):
+                    break
+                i += 1
+            if found:
+                edits.append((decl.line, i + 1, [joined]))
+                merged += 1
+        if edits:
+            new_text = apply_line_edits(jf.path, jf.text, edits)
+            if apply:
+                write_text(jf.path, new_text)
+    if merged:
+        stats.add("HDR", merged)
+    return merged
+
+
 def pass_enum_fill(root, tree, index, table, stats, apply):
     added = 0
     for jf in list(tree.files):
@@ -522,6 +568,8 @@ def pass_bridges(root, tree, index, stats, apply):
                             if not (oparams and all(p == "java/lang/Object" for p in oparams)):
                                 sibling = other
                                 break
+                        if sibling is None:
+                            continue
                         header_line = jf.raw_lines[decl.line - 1] if decl.line - 1 < len(jf.raw_lines) else ""
                         new_header = header_line
                         if sibling is not None:
@@ -949,6 +997,8 @@ def main(argv=None):
     tree.reload()
     if os.environ.get("POSTPASS_DEBUG"):
         print("[postpass] types done", stats.by, file=sys.stderr, flush=True)
+    pass_merge_headers(root, tree, stats, args.apply)
+    tree.reload()
     pass_enum_fill(root, tree, index, table, stats, args.apply)
     tree.reload()
     pass_duplicates(root, tree, stats, args.apply)

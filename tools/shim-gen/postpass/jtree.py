@@ -235,6 +235,7 @@ class JavaFile:
         depth = 0
         stack = []
         pending_member = []
+        pending_headers = []
         for idx, line in enumerate(self.lines, start=1):
             stripped = line.strip()
             depths[idx] = depth
@@ -247,79 +248,95 @@ class JavaFile:
             depth_before = depth
             opens = line.count("{")
             closes = line.count("}")
-            in_member = bool(stack) and depth_before == stack[-1].body_depth
-            head = TYPE_RE.match(stripped)
             handled = False
-            if head and (not stack or in_member):
-                kind = head.group("kind")
-                mods = set(head.group("mods").split())
-                simple = head.group("name")
-                parent = stack[-1] if stack else None
-                if parent is not None:
-                    fqn = parent.fqn + "$" + simple
-                else:
-                    fqn = (self.package.replace(".", "/") + "/" if self.package else "") + simple
-                gen = self.line_generated_from(idx)
-                decl = TypeDecl(simple, kind, mods, fqn, self.rel, idx, gen, parent)
-                decl.line_text = self.raw_lines[idx - 1] if idx - 1 < len(self.raw_lines) else ""
-                decl.indent = line[:len(line) - len(line.lstrip())]
-                self._parse_supertypes(decl, stripped)
-                if parent is not None:
-                    parent.children[simple] = decl
+            if pending_headers:
+                decl = pending_headers.pop(0)
                 decl.body_depth = depth_before + (1 if opens else 0)
-                stack.append(decl)
-                self.types.append(decl)
-                self.by_fqn[fqn] = decl
+                if opens:
+                    self._parse_supertypes(decl, stripped)
+                    stack.append(decl)
+                else:
+                    pending_headers.insert(0, decl)
                 handled = True
-            elif in_member and stack:
-                current = stack[-1]
-                if current.kind == "enum":
-                    em = ENUM_CONST_RE.match(stripped)
-                    if em and em.group("name") not in MODIFIERS:
-                        current.enum_constants.append((em.group("name"), arity(em.group("args") or "")))
-                        handled = True
-                    elif stripped.rstrip(";") and "," in stripped:
-                        head_part = stripped.split(",")[0]
-                        if "(" not in head_part:
-                            parts = split_top_level(stripped.rstrip(";").strip())
-                            if parts and all(re.match(r"^[A-Za-z_$][\w$]*\s*(\([^)]*\))?$", p.strip())
-                                             for p in parts):
-                                for part in parts:
-                                    name = part.strip().split("(")[0].strip()
-                                    args = part.strip()[len(name):].strip()
-                                    current.enum_constants.append((name, arity(args.strip("()"))))
-                                handled = True
-                if not handled:
-                    mm = MEMBER_RE.match(stripped)
-                    if mm and mm.group("name") not in MODIFIERS:
-                        mods = set(mm.group("mods").split())
-                        name = mm.group("name")
-                        ret = (mm.group("ret") or "").strip()
-                        kind = "method"
-                        if not ret:
-                            kind = "ctor" if name == current.simple else "member"
-                        has_body = mm.group("end") == "{"
-                        member = Member(name, kind, arity(mm.group("params")), mm.group("params"), mods,
-                                        has_body, idx, idx, self.line_generated_from(idx), current.fqn)
-                        current.members.append(member)
-                        if has_body:
-                            pending_member.append(member)
-                        handled = True
+                if opens and "}" in line:
+                    self.types_end_line = None
+            if not handled:
+                in_member = bool(stack) and stack[-1].body_depth is not None and depth_before == stack[-1].body_depth
+                head = TYPE_RE.match(stripped)
+                if head and (not stack or in_member):
+                    kind = head.group("kind")
+                    mods = set(head.group("mods").split())
+                    simple = head.group("name")
+                    parent = stack[-1] if stack else None
+                    if parent is not None:
+                        fqn = parent.fqn + "$" + simple
                     else:
-                        fm = FIELD_RE.match(stripped)
-                        if fm and fm.group("name") not in MODIFIERS:
-                            mods = set(fm.group("mods").split())
-                            member = Member(fm.group("name"), "field", -1, "", mods, False, idx, idx,
-                                            self.line_generated_from(idx), current.fqn)
-                            current.members.append(member)
+                        fqn = (self.package.replace(".", "/") + "/" if self.package else "") + simple
+                    gen = self.line_generated_from(idx)
+                    decl = TypeDecl(simple, kind, mods, fqn, self.rel, idx, gen, parent)
+                    decl.line_text = self.raw_lines[idx - 1] if idx - 1 < len(self.raw_lines) else ""
+                    decl.indent = line[:len(line) - len(line.lstrip())]
+                    self._parse_supertypes(decl, stripped)
+                    if parent is not None:
+                        parent.children[simple] = decl
+                    if opens:
+                        decl.body_depth = depth_before + 1
+                        stack.append(decl)
+                    else:
+                        decl.body_depth = None
+                        pending_headers.append(decl)
+                    self.types.append(decl)
+                    self.by_fqn[fqn] = decl
+                    handled = True
+                elif in_member and stack:
+                    current = stack[-1]
+                    if current.kind == "enum":
+                        em = ENUM_CONST_RE.match(stripped)
+                        if em and em.group("name") not in MODIFIERS:
+                            current.enum_constants.append((em.group("name"), arity(em.group("args") or "")))
                             handled = True
+                        elif stripped.rstrip(";") and "," in stripped:
+                            head_part = stripped.split(",")[0]
+                            if "(" not in head_part:
+                                parts = split_top_level(stripped.rstrip(";").strip())
+                                if parts and all(re.match(r"^[A-Za-z_$][\w$]*\s*(\([^)]*\))?$", p.strip())
+                                                 for p in parts):
+                                    for part in parts:
+                                        name = part.strip().split("(")[0].strip()
+                                        args = part.strip()[len(name):].strip()
+                                        current.enum_constants.append((name, arity(args.strip("()"))))
+                                    handled = True
+                    if not handled:
+                        mm = MEMBER_RE.match(stripped)
+                        if mm and mm.group("name") not in MODIFIERS:
+                            mods = set(mm.group("mods").split())
+                            name = mm.group("name")
+                            ret = (mm.group("ret") or "").strip()
+                            kind = "method"
+                            if not ret:
+                                kind = "ctor" if name == current.simple else "member"
+                            has_body = mm.group("end") == "{"
+                            member = Member(name, kind, arity(mm.group("params")), mm.group("params"), mods,
+                                            has_body, idx, idx, self.line_generated_from(idx), current.fqn)
+                            current.members.append(member)
+                            if has_body:
+                                pending_member.append(member)
+                            handled = True
+                        else:
+                            fm = FIELD_RE.match(stripped)
+                            if fm and fm.group("name") not in MODIFIERS:
+                                mods = set(fm.group("mods").split())
+                                member = Member(fm.group("name"), "field", -1, "", mods, False, idx, idx,
+                                                self.line_generated_from(idx), current.fqn)
+                                current.members.append(member)
+                                handled = True
             depth = depth_before + opens - closes
             after[idx] = depth
             for member in pending_member:
                 if depth <= depths[member.line]:
                     member.end_line = idx
             pending_member = [m for m in pending_member if m.end_line == m.line]
-            while stack and depth < stack[-1].body_depth:
+            while stack and stack[-1].body_depth is not None and depth < stack[-1].body_depth:
                 stack[-1].body_end = idx
                 stack.pop()
         for decl in self.types:
