@@ -132,17 +132,17 @@ public class IntersectionIngredient extends AbstractIngredient {
     protected void invalidate() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#invalidate()V");
     }
-    public net.minecraft.class_1799[] m_43908_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#m_43908_()[Lnet/minecraft/world/item/ItemStack;");
+    public net.minecraft.class_1799[] x_m_43908_() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#x_m_43908_()[Lnet/minecraft/world/item/ItemStack;");
     }
-    public it.unimi.dsi.fastutil.ints.IntList m_43931_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#m_43931_()Lit/unimi/dsi/fastutil/ints/IntList;");
+    public it.unimi.dsi.fastutil.ints.IntList x_m_43931_() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#x_m_43931_()Lit/unimi/dsi/fastutil/ints/IntList;");
     }
-    public com.google.gson.JsonElement m_43942_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#m_43942_()Lcom/google/gson/JsonElement;");
+    public com.google.gson.JsonElement x_m_43942_() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#x_m_43942_()Lcom/google/gson/JsonElement;");
     }
-    public boolean m_43947_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#m_43947_()Z");
+    public boolean x_m_43947_() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#x_m_43947_()Z");
     }
     public boolean test(net.minecraft.class_1799 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.IntersectionIngredient#test(Lnet/minecraft/world/item/ItemStack;)Z");

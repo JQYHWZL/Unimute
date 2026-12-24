@@ -489,8 +489,15 @@ class Context:
         rel = self.own.get(internal)
         path = os.path.join(self.repo, "src", "main", "java", (rel or internal) + ".java")
         if not os.path.exists(path):
-            self._tree_ctors[internal] = None
-            return None
+            # 嵌套类没有自己的文件：去**外层**文件里找它的构造器声明
+            # （`Profiler$Section` 的构造器面在 `Profiler.java` 里）。
+            outer = self.own.get(internal.rsplit("$", 1)[0]) if "$" in internal else None
+            alt = os.path.join(self.repo, "src", "main", "java", outer + ".java") if outer else None
+            if alt and os.path.exists(alt):
+                path = alt
+            else:
+                self._tree_ctors[internal] = None
+                return None
         simple = internal.rsplit("/", 1)[-1].rsplit("$", 1)[-1]
         out: set[int] = set()
         try:
