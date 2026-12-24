@@ -576,7 +576,9 @@ public record MappingProfile(
         // 这一版现在是数据（`src/main/resources/dev/unimute/version/profiles/1.20.1.json`），
         // 方法名保留只为既有调用点与对拍用例：`MappingProfileTest#profileJsonLoadsIntoTheSameProfileTheFactoryBuilds`
         // 拿**独立的内联 JSON** 与它比，等价性由那条用例守着，不是由这段代码自证。
-        return dev.unimute.preflight.version.ProfileSpecs.require("1.20.1");
+        // 目标版本从**契约版本表**取（唯一来源），不在这一层写死字面量：写死之后表换了、这里还按旧版
+        // 找档案，取到的是一份与身份答复不一致的档案（模组看到「1.20.1」而档案是另一版）。
+        return dev.unimute.preflight.version.ProfileSpecs.require(dev.unimute.host.LoaderIdentity.minecraft());
     }
 
     /**
