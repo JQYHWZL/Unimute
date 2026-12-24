@@ -305,8 +305,11 @@ class Context:
         self._tree_ctors: dict[str, set[int] | None] = {}
         self.platform = upstreams.PlatformIndex()
         self.by_outer: dict[str, list[str]] = collections.defaultdict(list)
+        self.children_of: dict[str, list[str]] = collections.defaultdict(list)
         for name in index.models:
             self.by_outer[outer_of(name)].append(name)
+            if "$" in name:
+                self.children_of[name.rsplit("$", 1)[0]].append(name)
 
     # ---------------------------------------------------------------- 类型解析
     def translate(self, internal: str) -> str:

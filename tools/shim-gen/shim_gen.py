@@ -409,7 +409,7 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
             outer_simple = render.simple_name(owner)
             outer_path = target_path(owner)
             outer_text = read_text(outer_path) if os.path.exists(outer_path) else ""
-            for nested in context.by_outer.get(owner, []):
+            for nested in context.children_of.get(owner, []):
                 if nested == owner or nested in written_now:
                     continue
                 inner_simple = nested.rsplit("$", 1)[-1]
@@ -438,6 +438,16 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                     # `compareTo(Object)` 就是「不是抽象的，并且未覆盖…」（实测 ClassSignature$TypeVar）。
                     for name, descriptor in context._required_abstract(nested_model):
                         child.members.append(classify.Emission(name, descriptor, 1, False, "inherited"))
+                if not nested_model.is_interface and not nested_model.is_annotation:
+                    have = {item.descriptor for item in child.members if item.name == "<init>"}
+                    for item in nested_model.methods:
+                        if item.name != "<init>" or item.synthetic or not item.visible:
+                            continue
+                        if item.descriptor in have:
+                            continue
+                        child.members.append(classify.Emission(item.name, item.descriptor, item.access,
+                                                               False, "upstream-ctor"))
+                        have.add(item.descriptor)
                 plan.children.append(child)
                 changed = True
         # 嵌套再嵌套（`ClassSignature$SignatureParser$TokenElement`）：对每个已经加进去的壳再展开一层。
@@ -445,7 +455,7 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
         while queue:
             current = queue.pop()
             outer_text = read_text(target_path(current.owner)) if os.path.exists(target_path(current.owner)) else ""
-            for nested in context.by_outer.get(current.owner, []):
+            for nested in context.children_of.get(current.owner, []):
                 if nested == current.owner:
                     continue
                 if any(existing.owner == nested for existing in current.children):
@@ -491,11 +501,27 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                     plans.pop(owner, None)
                     changed = True
                     break
+        # record（含嵌套 record）：不按普通类写（`extends java.lang.Record` 编不过，我们也没实现它）。
+        def is_record(plan) -> bool:
+            return bool(plan.model.super_name
+                        and context.translate(plan.model.super_name) == "java/lang/Record")
         for plan in list(plans.values()):
-            plan.children = [child for child in plan.children
-                             if child.members or child.fields or child.children]
+            kept = []
+            for child in plan.children:
+                if is_record(child):
+                    for verdict in verdicts:
+                        if verdict.row.owner == child.owner and verdict.bucket in (
+                                classify.GENERABLE_SIGNATURE, classify.GENERABLE_WITH_STUB):
+                            verdict.bucket = classify.NEEDS_HUMAN
+                            verdict.reason = "record-type"
+                    changed = True
+                    continue
+                kept.append(child)
+            plan.children = [child for child in kept if child.members or child.fields or child.children]
         plans = {owner: plan for owner, plan in plans.items()
                  if plan.members or plan.fields or plan.children}
+        if changed and not dropping:
+            pass
         if not changed:
             break
     context.generated = written_classes(plans)
@@ -844,6 +870,8 @@ def java_signatures(text: str, simple: str) -> dict:
             if not ends:
                 continue
             tail = tail[min(ends):]
+        if tail.startswith("default"):
+            tail = tail[len("default"):].lstrip()      # 注解元素 `String[] targets() default {};`
         if not tail.startswith(("{", ";")):
             continue
         try:
