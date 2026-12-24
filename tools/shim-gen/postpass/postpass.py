@@ -468,6 +468,72 @@ def pass_duplicate_types(root, tree, stats, apply):
     return removed
 
 
+def pass_dollar_refs(root, tree, stats, apply):
+    """Rewrite dotted refs to a standalone `Outer$Inner.java` top-level type.
+
+    Java source must name such a top-level type with `$` (or import it), not
+    `Outer.Inner`; the gate's D6 check flags the dotted form too. Replace the
+    dotted reference in generated lines with the `$` simple name and add an
+    import when the type lives in another package.
+    """
+    fixed = 0
+    for jf in list(tree.files):
+        if jf.generated_from is None and not jf.regions:
+            continue
+        refs = {}
+        for raw, line in jf.type_refs(generated_only=True):
+            internal = resolve_dotted(tree, index=None, dotted=raw) if False else None
+            # resolve without an index: only tree declarations matter here
+            parts = raw.split(".")
+            for cut in range(len(parts), 0, -1):
+                head = "/".join(parts[:cut - 1])
+                tail = parts[cut - 1:]
+                for join in range(len(tail), 0, -1):
+                    cand = (head + "/" if head else "") + "$".join(tail[:join])
+                    if cand in tree.decls:
+                        internal = cand
+                        break
+                if internal:
+                    break
+            if not internal:
+                continue
+            decl = tree.decls.get(internal)
+            if decl is None or decl.parent is not None or "$" not in decl.simple:
+                continue
+            refs[raw] = decl
+        if not refs:
+            continue
+        lines = jf.text.split("\n")
+        imports = []
+        for raw, decl in sorted(refs.items(), key=lambda kv: -len(kv[0])):
+            simple = decl.simple
+            pkg = decl.fqn.rsplit("/", 1)[0].replace("/", ".") if "/" in decl.fqn else ""
+            if pkg and pkg != jf.package:
+                imp = "import %s.%s;" % (pkg, simple)
+                if imp not in jf.text:
+                    imports.append(imp)
+            for i, line in enumerate(lines, start=1):
+                if jf.line_generated_from(i) is None:
+                    continue
+                if raw in line:
+                    lines[i - 1] = line.replace(raw, simple)
+                    fixed += 1
+                    stats.events.append(("D6", "dollar ref %s -> %s in %s:%d" % (raw, simple, jf.rel, i)))
+        if imports:
+            pos = 0
+            for i, line in enumerate(lines):
+                if line.startswith("package "):
+                    pos = i + 1
+                    break
+            block = [""] + imports
+            lines[pos:pos] = block
+        if apply:
+            write_text(jf.path, "\n".join(lines))
+    if fixed:
+        stats.add("D6", fixed)
+    return fixed
+
+
 def pass_merge_headers(root, tree, stats, apply):
     """Merge a generated multi-line type header (`record X(...)` / `implements`) onto one line.
 
@@ -1055,6 +1121,8 @@ def main(argv=None):
     if os.environ.get("POSTPASS_DEBUG"):
         print("[postpass] types done", stats.by, file=sys.stderr, flush=True)
     pass_duplicate_types(root, tree, stats, args.apply)
+    tree.reload()
+    pass_dollar_refs(root, tree, stats, args.apply)
     tree.reload()
     pass_merge_headers(root, tree, stats, args.apply)
     tree.reload()
