@@ -153,4 +153,88 @@ public final class StatusLogger extends AbstractLogger {
         };
     }
 
+
+    /**
+     * 上游 {@code isEnabled(Level, Marker)}：有监听方时按监听门槛判、否则按本类级别判；本实现简化成
+     * 「按本类级别判」（与已有的 {@link #isEnabled(Level)} 同口径），保留全部重载是因为
+     * {@code ExtendedLogger} 的调用点按形状分派。
+     */
+    public boolean isEnabled(Level candidate, Marker marker) {
+        return isEnabled(candidate);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Throwable throwable) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object... params) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6, Object p7) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6, Object p7, Object p8) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6, Object p7, Object p8, Object p9) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, CharSequence message, Throwable throwable) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, Object message, Throwable throwable) {
+        return isEnabled(level, marker);
+    }
+
+    public boolean isEnabled(Level level, Marker marker, Message message, Throwable throwable) {
+        return isEnabled(level, marker);
+    }
+
+    /** 上游 {@code logMessage(String, Level, Marker, Message, Throwable)}：转调本类已有的带位置重载。 */
+    public void logMessage(String fqcn, Level level, Marker marker, Message message, Throwable throwable) {
+        logMessage(level, marker, fqcn, null, message, throwable);
+    }
 }
