@@ -29,4 +29,82 @@ public abstract class ConfigurationFactory {
      */
     public abstract Configuration getConfiguration(org.apache.logging.log4j.core.LoggerContext context,
             ConfigurationSource source);
+
+    public static final String LOG4J1_CONFIGURATION_FILE_PROPERTY = "log4j.configuration";
+
+    public static final String LOG4J1_EXPERIMENTAL = "log4j1.compatibility";
+
+    public static final String AUTHORIZATION_PROVIDER = "authorizationProvider";
+
+    public static final String CATEGORY = "ConfigurationFactory";
+
+    protected static final String TEST_PREFIX = "log4j2-test";
+
+    protected static final String DEFAULT_PREFIX = "log4j2";
+
+    protected static final String LOG4J1_VERSION = "1";
+
+    protected static final String LOG4J2_VERSION = "2";
+
+    private static volatile org.apache.logging.log4j.core.util.AuthorizationProvider authorizationProvider;
+
+    /** 上游：这个工厂支持哪些配置类型（子类给）。 */
+    protected abstract String[] getSupportedTypes();
+
+    /** 上游：测试用前缀（{@code log4j2-test}）。 */
+    protected String getTestPrefix() {
+        return TEST_PREFIX;
+    }
+
+    /** 上游：正式前缀（{@code log4j2}）。 */
+    protected String getDefaultPrefix() {
+        return DEFAULT_PREFIX;
+    }
+
+    /** 上游：本工厂面向的 log4j 版本（{@code 2}）。 */
+    protected String getVersion() {
+        return LOG4J2_VERSION;
+    }
+
+    /** 上游：当前装配的授权提供方；未配置时为 {@code null}。 */
+    public static org.apache.logging.log4j.core.util.AuthorizationProvider getAuthorizationProvider() {
+        return authorizationProvider;
+    }
+
+    /** 上游：按 {@code authorizationProvider} 属性反射造一个授权提供方（未配置时 {@code null}）。 */
+    public static org.apache.logging.log4j.core.util.AuthorizationProvider authorizationProvider(
+            org.apache.logging.log4j.util.PropertiesUtil properties) {
+        String providerClass = properties.getStringProperty(AUTHORIZATION_PROVIDER);
+        if (providerClass == null || providerClass.isBlank()) {
+            return null;
+        }
+        try {
+            return (org.apache.logging.log4j.core.util.AuthorizationProvider) Class.forName(providerClass)
+                    .getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("无法实例化授权提供方 " + providerClass, error);
+        }
+    }
+
+    /**
+     * 上游 {@code getInstance()}：懒建默认工厂。本仓没有任何一个 {@code ConfigurationFactory} 子类，
+     * 所以这里带码抛 {@code SHIM_MEMBER_UNIMPLEMENTED}，不给一个假实例。
+     */
+    public static ConfigurationFactory getInstance() {
+        throw new UnsupportedOperationException(
+                dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                        + " ConfigurationFactory#getInstance：本仓没有可用的配置工厂子类");
+    }
+
+    /** 上游 {@code getInputFromString(String, ClassLoader)}：把配置串折成 {@link ConfigurationSource}。 */
+    protected ConfigurationSource getInputFromString(String config, ClassLoader loader) {
+        try {
+            java.net.URI uri = java.net.URI.create(config);
+            java.net.URL url = uri.getScheme() == null ? new java.net.URL(config) : uri.toURL();
+            java.io.File file = "file".equals(url.getProtocol()) ? new java.io.File(url.getPath()) : null;
+            return new ConfigurationSource(url.openStream(), file);
+        } catch (java.io.IOException | IllegalArgumentException error) {
+            throw new IllegalStateException("无法从字符串读取配置源: " + config, error);
+        }
+    }
 }
