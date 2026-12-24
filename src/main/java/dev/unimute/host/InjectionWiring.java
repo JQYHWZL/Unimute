@@ -246,7 +246,9 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.InputKeyHook",
             "dev.unimute.host.builtin.EntityJoinLevelHook",
             "dev.unimute.host.builtin.ItemTooltipHook",
-            "dev.unimute.host.builtin.LivingAttackHook");
+            "dev.unimute.host.builtin.LivingAttackHook",
+            // 客户端物品扩展（IClientItemExtensions）的消费点：原版 ItemRenderer#render 的 HEAD。
+            "dev.unimute.host.builtin.ClientItemExtensionHook");
 
     /** 入口点触发点的注入源：它的落地状态决定走 ② 钩子还是 ① 兜底。 */
     private static final String BOOTSTRAP_HOOK_CLASS = "dev.unimute.host.builtin.BootstrapHook";
@@ -275,6 +277,9 @@ public final class InjectionWiring {
                     Object.class, Object.class, Object.class),
             new HandlerCall("dev.unimute.host.builtin.PlayerInteractDispatch", "leftClickBlock",
                     Object.class, Object.class, Object.class, Object.class),
+            // 客户端物品扩展的消费点：物品栈 + 展示上下文 + 姿态栈 + 缓冲（对象一律 Object）+ 光照 + 叠加。
+            new HandlerCall("dev.unimute.host.builtin.ClientItemExtensionDispatch", "render",
+                    Object.class, Object.class, Object.class, Object.class, int.class, int.class),
             // 游戏内事件的三处处理器：形参写注入点收到的实际类型（对象一律 Object，基本类型照抄）。
             new HandlerCall("dev.unimute.host.builtin.InputKeyDispatch", "key",
                     long.class, int.class, int.class, int.class, int.class),

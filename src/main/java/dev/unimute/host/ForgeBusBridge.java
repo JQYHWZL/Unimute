@@ -63,6 +63,18 @@ public final class ForgeBusBridge {
     }
 
     /**
+     * 泛型监听器（{@code IEventBus#addGenericListener}）：泛型过滤类、优先级、{@code receiveCancelled}、
+     * 显式事件类型四件事实分开传，登记表里各占一个字段——不拼成展示字符串再由派发机反解析。
+     *
+     * <p>过滤类必须是字段：只比擦除类会让 {@code Register<Block>} 的监听器收到 {@code Register<Item>} 的事件。
+     */
+    public static void addGenericListener(Object listener, String priority, boolean receiveCancelled,
+            String filterName, String eventTypeName, String bus) {
+        record(EventDispatch.registerGenericConsumer(listener, priority, receiveCancelled, filterName,
+                eventTypeName, bus));
+    }
+
+    /**
      * 注销某一条总线上与这个对象相关的登记项。
      *
      * <p>为什么必须带总线：上游 {@code EventBus#unregister} 只管自己那条总线。跨总线摘的后果是

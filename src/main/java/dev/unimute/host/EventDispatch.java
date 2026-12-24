@@ -98,6 +98,7 @@ public final class EventDispatch {
      * @param eventType       事件类型；{@code null} 表示没能确定（未派发）
      * @param priority        {@code EventPriority} 的 ordinal；未确定时 {@code -1}
      * @param receiveCancelled 上游 {@code receiveCancelled}
+     * @param genericFilter   {@code addGenericListener} 带下来的泛型过滤类；不是泛型监听器时为 {@code null}
      * @param method          {@code @SubscribeEvent} 方法；{@code null} 表示这是 {@code Consumer} 形态
      * @param target          监听器实例（方法形态）或 {@code Consumer} 本身
      * @param seq             登记序号，同优先级时按它排
@@ -107,8 +108,8 @@ public final class EventDispatch {
      * @param reason          未派发时的理由；可派发时为空串
      */
     public record Subscriber(String form, String className, Class<?> eventType, int priority,
-            boolean receiveCancelled, Method method, Object target, long seq, String owner, String bus,
-            String reason) {
+            boolean receiveCancelled, Class<?> genericFilter, Method method, Object target, long seq,
+            String owner, String bus, String reason) {
 
         /** 这条登记项是不是一种「能派发」的形态（方法，或 {@code Consumer}）。类型读不出的另算缺口。 */
         public boolean dispatchable() {
@@ -212,7 +213,7 @@ public final class EventDispatch {
             int priority = priorityOrdinal(annotation.get("priority"));
             boolean receiveCancelled = Boolean.TRUE.equals(annotation.get("receiveCanceled"));
             Subscriber entry = new Subscriber("object@" + priorityName(priority), single.getClass().getName(),
-                    parameters[0], priority, receiveCancelled, method, single, SEQ.incrementAndGet(),
+                    parameters[0], priority, receiveCancelled, null, method, single, SEQ.incrementAndGet(),
                     ownerOf(single), busName, "");
             SUBSCRIBERS.add(entry);
             created.add(entry);
@@ -260,14 +261,14 @@ public final class EventDispatch {
             if (!java.lang.reflect.Modifier.isStatic(method.getModifiers())) {
                 created.add(new Subscriber(form, type.getName(), parameters.length == 1 ? parameters[0] : null,
                         priorityOrdinal(annotationOf(method).get("priority")),
-                        Boolean.TRUE.equals(annotationOf(method).get("receiveCanceled")), method, null,
+                        Boolean.TRUE.equals(annotationOf(method).get("receiveCanceled")), null, method, null,
                         SEQ.incrementAndGet(), owner, busName,
                         "@Mod.EventBusSubscriber 要求 static 方法，这个 " + method.getName()
                                 + " 是实例方法：上游也不会调它，加载器照此不派发"));
                 continue;
             }
             if (parameters.length != 1) {
-                created.add(new Subscriber(form, type.getName(), null, -1, false, method, null,
+                created.add(new Subscriber(form, type.getName(), null, -1, false, null, method, null,
                         SEQ.incrementAndGet(), owner, busName,
                         "@SubscribeEvent 方法 " + method.getName() + " 有 " + parameters.length
                                 + " 个形参；上游要求恰好一个事件形参，这条不会派发"));
@@ -275,7 +276,7 @@ public final class EventDispatch {
             }
             SUBSCRIBERS.add(new Subscriber(form, type.getName(), parameters[0],
                     priorityOrdinal(annotationOf(method).get("priority")),
-                    Boolean.TRUE.equals(annotationOf(method).get("receiveCanceled")), method, null,
+                    Boolean.TRUE.equals(annotationOf(method).get("receiveCanceled")), null, method, null,
                     SEQ.incrementAndGet(), owner, busName, ""));
             created.add(SUBSCRIBERS.get(SUBSCRIBERS.size() - 1));
         }
@@ -312,9 +313,51 @@ public final class EventDispatch {
                         + "类型不符时抛的 ClassCastException 会把客户端打断（真机 A 组实测）。"
                         + "要接上这类监听器，得在登记处读类文件的 invokedynamic 引导参数（上游 jodah TypeResolver 的做法）";
         Subscriber entry = new Subscriber("consumer@" + priorityName(ordinal), single.getClass().getName(),
-                eventType, ordinal, true, null, single, SEQ.incrementAndGet(), ownerOf(single), busName, note);
+                eventType, ordinal, true, null, null, single, SEQ.incrementAndGet(), ownerOf(single), busName, note);
         SUBSCRIBERS.add(entry);
         return List.of(entry);
+    }
+
+    /**
+     * 登记 {@code addGenericListener} 形态的监听器：事件类型、优先级、{@code receiveCancelled}、泛型过滤类
+     * 四件事实各自成为登记表的字段，派发机只读字段，不从展示用的 {@code form} 字符串反解析。
+     *
+     * @param priority         {@code EventPriority} 的名字
+     * @param receiveCancelled 上游 {@code addGenericListener(…, boolean receiveCancelled, …)}
+     * @param filterName       泛型过滤类名（{@code addGenericListener(Class<F> …)} 的第一个实参）
+     * @param eventTypeName    显式给出的事件类型名；{@code null} 表示由监听器形状推
+     * @return 这一次新建的那一条登记项
+     */
+    public static List<Subscriber> registerGenericConsumer(Object listener, String priority, boolean receiveCancelled,
+            String filterName, String eventTypeName, String bus) {
+        String busName = busName(bus);
+        int ordinal = priorityOrdinalByName(priority);
+        ClassLoader loader = listener.getClass().getClassLoader();
+        Class<?> filter = resolve(loader, filterName);
+        Class<?> eventType = eventTypeName == null || eventTypeName.isBlank()
+                ? consumerEventType(listener)
+                : resolve(loader, eventTypeName);
+        String note = eventType != null ? ""
+                : "Consumer 的事件类型静态读不出（方法引用 / 同类里多个兄弟 lambda）：这条不派发，"
+                        + "任何事件都不会交给它——派发它就得把事件 checkcast 成它声明的类，"
+                        + "类型不符时抛的 ClassCastException 会把客户端打断（真机 A 组实测）";
+        Subscriber entry = new Subscriber(
+                "generic@" + priorityName(ordinal) + (receiveCancelled ? "+cancelled" : "")
+                        + " filter=" + filterName + (eventTypeName == null ? "" : " type=" + eventTypeName),
+                listener.getClass().getName(), eventType, ordinal, receiveCancelled, filter, null, listener,
+                SEQ.incrementAndGet(), ownerOf(listener), busName, note);
+        SUBSCRIBERS.add(entry);
+        return List.of(entry);
+    }
+
+    /** 按名字取类：用监听器自己的类加载器（泛型过滤类与事件类都是模组交上来的）。 */
+    private static Class<?> resolve(ClassLoader loader, String className) {
+        try {
+            return Class.forName(className, false, loader);
+        } catch (ClassNotFoundException missing) {
+            throw new IllegalStateException("监听器交上来的类名在它自己的类加载器里找不到：" + className
+                    + "——这条登记不能静默丢，丢了的症状是「模组注册了监听器却一次也收不到事件」", missing);
+        }
     }
 
     /** 注销：按对象身份摘掉它的登记项（{@code @SubscribeEvent} 对象与 {@code Consumer} 走同一张表）。 */
@@ -441,7 +484,40 @@ public final class EventDispatch {
      */
     private static boolean accepts(Subscriber subscriber, Object event) {
         Class<?> eventType = eventTypeOf(subscriber);
-        return eventType != null && eventType.isInstance(event);
+        return eventType != null && eventType.isInstance(event) && genericFilterAccepts(subscriber, event);
+    }
+
+    /**
+     * {@code addGenericListener(Class<F> filter, …)} 的泛型过滤：只有事件自己的泛型实参是 {@code F} 的
+     * 实例才派发（上游 {@code EventBus#passGenericFilter} 的判据就是 {@code getGenericType()}）。
+     *
+     * <p>只比擦除类是不够的：{@code RegistryEvent.Register<Block>} 与 {@code RegistryEvent.Register<Item>}
+     * 擦除后是同一个类，于是「注册方块」的监听器会收到注册物品那一场事件——模组拿到的实参类型不对，
+     * 轻则把物品当方块转出去，重则 ClassCastException 从监听器里冒出来。
+     *
+     * <p>事件不是 {@code GenericEvent}（拿不到泛型实参）时**不派发**：上游同样丢，宁可这一条收不到，
+     * 也不把类型不符的事件交给它。
+     */
+    private static boolean genericFilterAccepts(Subscriber subscriber, Object event) {
+        Class<?> filter = subscriber.genericFilter();
+        if (filter == null) {
+            return true;
+        }
+        Object actual = genericTypeOf(event);
+        if (actual instanceof Class<?> generic) {
+            return filter.isAssignableFrom(generic);
+        }
+        if (actual instanceof ParameterizedType parameterized
+                && parameterized.getRawType() instanceof Class<?> raw) {
+            return filter.isAssignableFrom(raw);
+        }
+        return false;
+    }
+
+    /** 事件的泛型实参（上游 {@code GenericEvent#getGenericType()}，经反射读，跨加载器边界只传 Object）。 */
+    private static Object genericTypeOf(Object event) {
+        Method getter = finder(event.getClass(), "getGenericType", 0);
+        return getter == null ? null : invoke(getter, event);
     }
 
     /** 这条登记项声明的事件类型；读不出时返回 {@code null}（那条不派发，登记时已落缺口行）。 */
@@ -839,7 +915,7 @@ public final class EventDispatch {
     }
 
     private static Subscriber unresolved(String form, String className, String reason, String bus) {
-        return new Subscriber(form, className, null, -1, true, null, null, SEQ.incrementAndGet(), "",
+        return new Subscriber(form, className, null, -1, true, null, null, null, SEQ.incrementAndGet(), "",
                 busName(bus), reason);
     }
 

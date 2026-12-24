@@ -99,7 +99,11 @@ final class WrittenBytecodeVerification {
         if (wrongFamily.isPresent()) {
             throw new WrittenBytecodeInvalid(binaryName, wrongFamily.get());
         }
-        if (reader.readUnsignedShort(6) < FRAMED_VERSION) {
+        // 数据流（带帧）校验的适用范围：JVMS 4.10.1 里 class 版本 ≤50 走旧式推论校验（没有 StackMapTable），
+        // 且 50（Java 6）**仍然允许** jsr/ret——子程序是版本 51 起才禁的（JVMS 4.9.1）。这份校验只会
+        // 带帧那一档，所以版本 ≤50 的一律不归它判：此前用 `<`（只跳过 <50）让 v50 进入本校验，随后
+        // 见到 jsr/ret 直接判「不支持」，而同一份字节 HotSpot 照常定义执行。
+        if (reader.readUnsignedShort(6) <= FRAMED_VERSION) {
             return;
         }
         // 链尾挂一个 ClassWriter：只有它会把标签的字节偏移解析出来，证据里才能给出「块@偏移」。
@@ -865,7 +869,8 @@ final class WrittenBytecodeVerification {
                     String value = popExpecting("reference", text);
                     storeLocal(varIndex, value, text);
                 }
-                case Opcodes.RET -> fail("ret: 本校验不支持子程序（JSR/RET 只出现在 Java 6 之前的字节里）");
+                case Opcodes.RET -> fail("ret: 本校验不支持子程序（JSR/RET 自版本 51 起才被禁止，"
+                        + "v50 的这类字节不进入本校验）");
                 default -> fail("opcode " + opcode + ": 不是局部变量指令");
             }
         }
@@ -906,7 +911,8 @@ final class WrittenBytecodeVerification {
                 }
                 case Opcodes.IFNULL, Opcodes.IFNONNULL -> popReference(text);
                 case Opcodes.GOTO -> unreachable = true;
-                case Opcodes.JSR -> fail("jsr: 本校验不支持子程序（JSR/RET 只出现在 Java 6 之前的字节里）");
+                case Opcodes.JSR -> fail("jsr: 本校验不支持子程序（JSR/RET 自版本 51 起才被禁止，"
+                        + "v50 的这类字节不进入本校验）");
                 default -> fail("opcode " + opcode + ": 不是跳转指令");
             }
         }

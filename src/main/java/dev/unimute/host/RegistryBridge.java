@@ -1244,6 +1244,110 @@ public final class RegistryBridge {
     }
 
     /**
+     * 投递 {@code EntityAttributeCreationEvent}：模组在这里往 {@code Map<EntityType, AttributeSupplier>}
+     * 注册自己实体的属性（上游 47.4.28 在 mod 总线上发它，原版没有任何构造点）。
+     *
+     * <p><b>为什么宿主必须自己投</b>：模组只写 {@code event.put(MyEntities.FOO, Foo.createAttributes())}，
+     * 不投事件它就永远不执行——建出来的实体什么属性都没有，而日志里一行都看不出来。
+     *
+     * <p><b>写回原版</b>：原版 {@code DefaultAttributes}（{@code class_5135}）的 {@code field_23730}
+     * 是一张不可变表，上游靠它自己打的补丁往这张表里 {@code put}；我们跑的是原版 jar，所以只能把整张表
+     * 抄成一个新的 {@code LinkedHashMap}、写入模组登记的那些条目，再把同一个静态字段指向新表。
+     * 这一步失败（字段找不到/访问不了/不是 Map）一律抛 {@link Absent} 记缺口，绝不静默丢掉模组登记。
+     *
+     * <p><b>与上游的差异</b>：上游每模组一条 mod bus，我们全进程一条、靠 {@code EventDispatch.postModBus}
+     * 按登记时的模组上下文过滤；所有模组共用同一张表，所以「两个模组抢同一个实体类型的属性」由垫片的
+     * {@code put} 当场抛出并指名双方（与上游 {@code Duplicate DefaultAttributes entry} 同严格度）。
+     *
+     * @param modIds 这一次要为其投递的模组 id
+     * @return 一行自证，供启动摘要打印
+     */
+    public static String postEntityAttributeCreation(java.util.Collection<String> modIds) {
+        final String eventSimpleName = "EntityAttributeCreationEvent";
+        try {
+            ClassLoader loader = requireLoader();
+            Class<?> eventType = load(loader, "net.minecraftforge.event.entity." + eventSimpleName);
+            Class<?> defaultsType = load(loader, "net.minecraft.class_5135");
+            java.util.Map<Object, Object> attributes = new java.util.LinkedHashMap<>();
+            int posted = 0;
+            int canceled = 0;
+            for (String modId : modIds) {
+                Object event = constructWithArgument(eventType, attributes);
+                if (EventDispatch.postModBus(modId, event)) {
+                    canceled++;
+                }
+                posted++;
+            }
+            int merged = publishEntityAttributes(defaultsType, attributes);
+            return "forge-entity-attributes event=" + eventSimpleName + " mods=" + modIds.size()
+                    + " posted=" + posted + " canceled=" + canceled + " registered=" + attributes.size()
+                    + " merged=" + merged
+                    + " divergence=上游由 Forge 补丁往可变的 SUPPLIERS 里 put；原版那张不可变，我们整表换新写回同一字段";
+        } catch (Absent missing) {
+            // 事件投不出去 = 模组注册的实体属性不生效（建实体时属性全空），属我方缺口：记一行、启动继续。
+            HostBridge.recordGap(missing.code, "forge-entity-attributes:" + eventSimpleName,
+                    "实体属性注册事件投不出去（模组注册的实体属性不生效，建实体时属性为空）：" + missing.detail,
+                    HostBridge.ATTRIBUTION_OURS);
+            return "forge-entity-attributes event=" + eventSimpleName + " posted=0 failed=1 code="
+                    + missing.code + " detail=" + missing.detail;
+        }
+    }
+
+    /** 唯一形参构造：事件拿的是一张由宿主建好、所有模组共用的表。 */
+    private static Object constructWithArgument(Class<?> eventType, Object argument) {
+        for (Constructor<?> candidate : eventType.getConstructors()) {
+            if (candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0].isInstance(argument)) {
+                try {
+                    return candidate.newInstance(argument);
+                } catch (InstantiationException | IllegalAccessException | InvocationTargetException failed) {
+                    throw new Absent(LANDING_GAP_CODE,
+                            "构造 " + eventType.getName() + " 失败：" + failed);
+                }
+            }
+        }
+        throw new Absent(LANDING_GAP_CODE, eventType.getName() + " 没有形参能接住属性表的公开构造："
+                + "上游这一族事件由加载器替模组构造，构造器形态变了就得重核垫片");
+    }
+
+    /**
+     * 把模组登记的实体属性写回原版 {@code DefaultAttributes}：换表、写回同一个静态字段。
+     *
+     * @return 写回了几条（没有模组登记时不碰原版那张表）
+     */
+    static int publishEntityAttributes(Class<?> defaultsType, java.util.Map<Object, Object> attributes) {
+        if (attributes.isEmpty()) {
+            return 0;
+        }
+        java.lang.reflect.Field suppliers;
+        try {
+            suppliers = defaultsType.getDeclaredField("field_23730");
+            suppliers.setAccessible(true);
+        } catch (NoSuchFieldException | SecurityException missing) {
+            throw new Absent(LANDING_GAP_CODE, "原版 DefaultAttributes(class_5135) 找不到可访问的 field_23730："
+                    + missing + "——这一版与垫片对不上，模组登记的实体属性写不回去");
+        }
+        Object current;
+        try {
+            current = suppliers.get(null);
+        } catch (IllegalAccessException denied) {
+            throw new Absent(LANDING_GAP_CODE, "读不到 class_5135.field_23730：" + denied);
+        }
+        if (!(current instanceof java.util.Map<?, ?> table)) {
+            throw new Absent(LANDING_GAP_CODE,
+                    "class_5135.field_23730 不是 Map（是 " + current + "）：表形态变了，实体属性写不回去");
+        }
+        java.util.Map<Object, Object> merged = new java.util.LinkedHashMap<>();
+        merged.putAll(table);
+        merged.putAll(attributes);
+        try {
+            suppliers.set(null, merged);
+        } catch (IllegalAccessException denied) {
+            throw new Absent(LANDING_GAP_CODE, "写不回 class_5135.field_23730：" + denied);
+        }
+        return attributes.size();
+    }
+
+    /**
      * 模组生命周期阶段事件 → 该阶段在 {@code ModLoadingStage} 里的常量名。
      *
      * <p>这五条都是 {@code ParallelDispatchEvent} 的子类（与 {@code FMLCommonSetupEvent} 同一族、同一个构造器

@@ -103,7 +103,7 @@ public class FastDatePrinter implements org.apache.logging.log4j.core.util.datet
         }
     }
     public static interface Rule {
-        static final org.apache.logging.log4j.core.util.datetime.FastDatePrinter.Rule[] EMPTY_ARRAY;
+        static final org.apache.logging.log4j.core.util.datetime.FastDatePrinter.Rule[] EMPTY_ARRAY = null;
         void appendTo(java.lang.Appendable a0, java.util.Calendar a1);
         int estimateLength();
     }

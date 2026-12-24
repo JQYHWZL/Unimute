@@ -8,7 +8,7 @@ package net.minecraftforge.forgespi.locating;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public interface ModFileFactory {
-    static final net.minecraftforge.forgespi.locating.ModFileFactory FACTORY;
+    static final net.minecraftforge.forgespi.locating.ModFileFactory FACTORY = null;
     net.minecraftforge.forgespi.locating.IModFile build(cpw.mods.jarhandling.SecureJar a0, net.minecraftforge.forgespi.locating.IModProvider a1, net.minecraftforge.forgespi.locating.ModFileFactory.ModFileInfoParser a2);
     public static interface ModFileInfoParser {
         net.minecraftforge.forgespi.language.IModFileInfo build(net.minecraftforge.forgespi.locating.IModFile a0);

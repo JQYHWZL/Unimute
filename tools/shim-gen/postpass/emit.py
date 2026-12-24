@@ -321,8 +321,12 @@ def header_shell(info, table, indent):
         comps = info.record_components or []
         comp_text = ", ".join("%s %s" % (java_type(desc, table), cname) for cname, desc in comps)
         return "%s%s record %s(%s) {" % (indent, vis, name, comp_text)
-    static = "static " if True else ""
-    return "%s%s %sclass %s {" % (indent, vis, static, name)
+    mods = [vis, "static"]
+    if info.is_abstract:
+        mods.append("abstract")
+    elif info.is_final:
+        mods.append("final")
+    return "%s%s class %s {" % (indent, " ".join(mods), name)
 
 
 def render_nested_shell(info, table, indent):
@@ -344,6 +348,30 @@ def render_nested_shell(info, table, indent):
     elif info.is_annotation or info.is_interface:
         pass
     else:
+        lines.extend(ctor_lines(info, table, indent + "    ", info.name, "()", split_super=True))
+    lines.append(indent + "}")
+    return "\n".join(lines)
+
+
+def render_nested_full(info, table, indent):
+    """Nested declaration with upstream members and constructors (postpass insertion)."""
+    lines = [header_shell(info, table, indent)]
+    if info.is_enum:
+        names = enum_constant_names(info)
+        args = enum_ctor_defaults(info, table)
+        arg_text = "(" + ", ".join(args) + ")" if args else ""
+        for idx, name in enumerate(names):
+            sep = ";" if idx == len(names) - 1 else ","
+            lines.append(indent + "    " + name + arg_text + sep)
+        if not names:
+            lines.append(indent + "    ;")
+        lines.append(indent + "    private %s() {" % info.name.rsplit("/", 1)[-1].rsplit("$", 1)[-1])
+        lines.append(indent + "    }")
+    elif info.is_record or info.is_annotation or info.is_interface:
+        pass
+    else:
+        lines.extend(field_lines(info, table, indent + "    "))
+        lines.extend(method_lines(info, table, indent + "    ", info.name))
         lines.extend(ctor_lines(info, table, indent + "    ", info.name, "()", split_super=True))
     lines.append(indent + "}")
     return "\n".join(lines)

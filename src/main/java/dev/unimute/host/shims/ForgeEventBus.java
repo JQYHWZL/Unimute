@@ -167,10 +167,10 @@ public final class ForgeEventBus implements IEventBus {
     public <T extends GenericEvent<? extends F>, F> void addGenericListener(
             Class<F> genericClassFilter, EventPriority priority, boolean receiveCancelled, Class<T> eventType,
             Consumer<T> listener) {
-        String form = "generic@" + priority + cancelPolicy(receiveCancelled)
-                + " filter=" + genericClassFilter.getName()
-                + (eventType == null ? "" : " type=" + eventType.getName());
-        ForgeBusBridge.addListener(form, listener, bus);
+        // 四件事实分开传（泛型过滤类、优先级、receiveCancelled、显式事件类型），不拼成给人看的字符串：
+        // 拼进字符串之后派发机只能反解析，而反解析的默认值就是「过滤类丢了、优先级回落 NORMAL」。
+        ForgeBusBridge.addGenericListener(listener, priority.name(), receiveCancelled,
+                genericClassFilter.getName(), eventType == null ? null : eventType.getName(), bus);
     }
 
     @Override

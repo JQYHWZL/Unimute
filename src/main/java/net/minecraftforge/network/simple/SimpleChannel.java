@@ -1,12 +1,13 @@
 package net.minecraftforge.network.simple;
 
-import dev.unimute.failure.Refusals;
 import dev.unimute.failure.HostCodes;
-import java.util.Map;
+import dev.unimute.failure.Refusals;
+import dev.unimute.host.NetworkBridge;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -27,27 +28,21 @@ import net.minecraftforge.network.PacketDistributor;
  * {@code FMLCommonSetupEvent} 里一串 {@code registerMessage(...)}，运行期 {@code sendToServer(...)} /
  * {@code send(PacketDistributor.PLAYER.with(...), msg)}。
  *
- * <h2>已实现</h2>
+ * <h2>发送与编码怎么落地（本地即时投递）</h2>
+ *
+ * <p>单机 / 局域网里客户端与服务端住在同一进程。这里不真的开网络：发送路径先在真的
+ * {@code FriendlyByteBuf} 上走一遍模组的编码器（{@link #encodeMessage}），把编号写成包的首字节
+ * 连同负载组成一段字节，再交给 {@link NetworkBridge} 投给本进程里的同通道接收端；接收端用同一个
+ * 编号找回处理器、解码、构造带真实方向的 {@code NetworkEvent.Context}，最后调模组的处理器。
+ * <b>编解码必须真跑一遍</b>：模组的编解码器会断言字节，跳过这一趟等于替它伪造结果。
+ *
+ * <p>做不到的形态一律带码出声，不静默、不回假值：
  * <ul>
- *   <li>{@link #registerMessage} 的两档（5 参与 6 参）：真的把编号、类型、编解码器记进表里，
- *       <b>编号或类型重复立刻拒绝</b>。上游对重复编号也是抛（{@code IllegalArgumentException}），
- *       而这类错误在模组侧只表现为「某条消息永远收不到」；</li>
- *   <li>{@link #messageBuilder} 的两档与 {@link MessageBuilder} 的链式方法；</li>
- *   <li>{@link #channelName()} / {@link #protocolVersion()} 这类自报（我们的诊断与注册台账读它）。</li>
+ *   <li>模组自建分发目标带着自己的发包函数 → 我们造不出打过 Forge 补丁的原版 CustomPayloadPacket
+ *       （{@code NetworkDirection.buildPacket} 未承载），按 {@code NETWORK_TRANSPORT_UNSUPPORTED} 拒绝；</li>
+ *   <li>登录期方向（{@code LOGIN_TO_*}）没有同进程对端 → 同码拒绝；</li>
+ *   <li>{@link #isRemotePresent} 要问握手数据，回 {@code false} 等于替对端断言「没装」→ 同码拒绝。</li>
  * </ul>
- *
- * <h2>未实现：发送与编码</h2>
- * <p>{@code sendToServer} / {@code send} / {@code sendTo} / {@code reply} / {@code toVanillaPacket} /
- * {@code encodeMessage} / {@code isRemotePresent} 全部<b>抛带码异常</b>，码是
- * {@code NETWORK_TRANSPORT_UNSUPPORTED}。
- *
- * <p>为什么不「记一条日志然后丢掉」：丢了之后模组看起来一切正常，玩家遇到的是「某个功能没反应」，
- * 而日志里那一行在玩家看来是加载器在正常工作。<b>静默少做是最坏的一种</b>。
- * 为什么不回假值：{@code isRemotePresent} 回 {@code false} 会让模组以为对端没装而跳过自己的流程，
- * 同样是不报错地改变行为。
- *
- * <p>这一档的处置口径与项目既定一致：能力缺口 = 我们的债，被调用时立刻可见（带码抛出），
- * 而不是把债藏进一条没人读的日志。
  *
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
@@ -62,11 +57,8 @@ public class SimpleChannel {
 
     private final Predicate<String> serverAcceptedVersions;
 
-    /** 编号 → 处理器。上游用 fastutil 的两个数组表，语义相同。 */
-    private final Map<Integer, IndexedMessageCodec.MessageHandler<?>> byIndex = new ConcurrentHashMap<>();
-
-    /** 消息类型 → 编号：用来挡「同一个类型登记两次」。 */
-    private final Map<Class<?>, Integer> indexByType = new ConcurrentHashMap<>();
+    /** 编号 ↔ 消息类型的编解码表（与上游同一个角色）。 */
+    private final IndexedMessageCodec codec;
 
     public SimpleChannel(
             class_2960 channelName,
@@ -77,6 +69,8 @@ public class SimpleChannel {
         this.protocolVersion = Objects.requireNonNull(protocolVersion, "版本供应者");
         this.clientAcceptedVersions = Objects.requireNonNull(clientAcceptedVersions, "客户端接受判据");
         this.serverAcceptedVersions = Objects.requireNonNull(serverAcceptedVersions, "服务端接受判据");
+        this.codec = new IndexedMessageCodec(channelName.toString());
+        NetworkBridge.registerReceiver(channelName.toString(), this::receiveLocal);
     }
 
     /** 通道名（我们的诊断与注册台账读它；上游没有这个方法，加它不改变模组看到的面）。 */
@@ -122,66 +116,64 @@ public class SimpleChannel {
         Objects.requireNonNull(decoder, "解码器");
         Objects.requireNonNull(messageConsumer, "处理器");
         Objects.requireNonNull(networkDirection, "方向（上游用 Optional.empty() 表示不限）");
-        if (id < 0) {
+        if (id < 0 || id > 255) {
             throw new IllegalArgumentException(Refusals.NETWORK_MESSAGE_INDEX_INVALID + ": 通道 " + channelName
-                    + " 的消息编号不能为负（上游同样拒）：" + id);
+                    + " 的消息编号必须在 0..255 之间（线上判别字节是一个无符号字节，超出会静默截断成另一条消息）："
+                    + id);
         }
-        IndexedMessageCodec.MessageHandler<MSG> handler =
-                new IndexedMessageCodec.MessageHandler<>(id, messageType, encoder, decoder);
-        IndexedMessageCodec.MessageHandler<?> sameIndex = byIndex.putIfAbsent(id, handler);
-        if (sameIndex != null) {
-            throw new IllegalArgumentException(Refusals.NETWORK_MESSAGE_INDEX_DUPLICATE + ": 通道 " + channelName
-                    + " 的编号 " + id + " 已经被 " + sameIndex.getMessageType().getName()
-                    + " 占用，再登记 " + messageType.getName() + " 会让其中一条永远收不到");
-        }
-        Integer sameType = indexByType.putIfAbsent(messageType, id);
-        if (sameType != null) {
-            byIndex.remove(id, handler);
-            throw new IllegalArgumentException(Refusals.NETWORK_MESSAGE_TYPE_DUPLICATE + ": 通道 " + channelName
-                    + " 的消息类型 " + messageType.getName() + " 已经用编号 " + sameType
-                    + " 登记过，重复登记会让两条编号指向同一个类型");
-        }
-        return handler;
+        return codec.addCodec(id, messageType, encoder, decoder, messageConsumer, networkDirection);
     }
 
     /** 已登记的编号（诊断用；模组看不到这一面）。 */
     public Set<Integer> registeredIndexes() {
-        return Set.copyOf(byIndex.keySet());
+        return codec.registeredIndexes();
     }
 
-    /**
-     * 编码一条消息（上游：编号 + 负载写进 buffer）。
-     *
-     * <p>未实现：写 buffer 用的是 {@code FriendlyByteBuf} 的一组写入方法（{@code writeVarInt} 等），
-     * 那些成员的 intermediary 名我们还没逐个核过；凭猜测写一个名字，结果是运行期
-     * {@code NoSuchMethodError} 指着 buffer 而不是指着我们。等发送面真正接上时一起核。
-     */
+    /** 上游：编号 + 负载经消息自己的编码器写进 buffer，返回编号（编号由发送侧放进包的首字节）。 */
     public <MSG> int encodeMessage(MSG message, class_2540 buffer) {
-        throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
-                + " 还没有字节级编码（要写 FriendlyByteBuf 的那组方法，其 intermediary 名还没核）");
+        return codec.build(message, buffer);
     }
 
     public <MSG> void sendToServer(MSG message) {
-        throw transport("sendToServer", message);
+        deliverLocally(message, NetworkDirection.PLAY_TO_SERVER, "sendToServer");
     }
 
     public <MSG> void sendTo(MSG message, class_2535 connection, NetworkDirection direction) {
-        throw transport("sendTo", message);
+        Objects.requireNonNull(connection, "连接");
+        deliverLocally(message, requirePlayDirection(direction, "sendTo"), "sendTo");
     }
 
     public <MSG> void send(PacketDistributor.PacketTarget target, MSG message) {
-        throw transport("send", message);
+        Objects.requireNonNull(target, "分发目标");
+        if (target.hasCustomSender()) {
+            throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
+                    + " 的 send(…) 目标是模组自建分发目标，它带着自己的发包函数；我们造不出打过 Forge 补丁的"
+                    + "原版 CustomPayloadPacket，这条发送路径落不到本地投递（这一条是能力缺口，不是模组的问题）");
+        }
+        deliverLocally(message, requirePlayDirection(target.getDirection(), "send"), "send");
     }
 
     public <MSG> void reply(MSG message, NetworkEvent.Context context) {
-        throw transport("reply", message);
+        Objects.requireNonNull(context, "上下文");
+        NetworkDirection direction = context.getDirection();
+        if (direction == null) {
+            throw new UnsupportedOperationException(HostCodes.NETWORK_CONTEXT_UNSUPPORTED + ": 通道 " + channelName
+                    + " 的 reply(…) 上下文没有方向，无法决定回复往哪发");
+        }
+        deliverLocally(message, requirePlayDirection(direction.reply(), "reply"), "reply");
     }
 
     public <MSG> class_2596 toVanillaPacket(MSG message, NetworkDirection direction) {
-        throw transport("toVanillaPacket", message);
+        Objects.requireNonNull(direction, "方向");
+        class_2540 buffer = new class_2540(Unpooled.buffer());
+        int index = encodeMessage(message, buffer);
+        return direction
+                .buildPacket(org.apache.commons.lang3.tuple.Pair.of(buffer, index), channelName)
+                .getThis();
     }
 
     public boolean isRemotePresent(class_2535 connection) {
+        Objects.requireNonNull(connection, "连接");
         throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
                 + " 还无法回答「对端装没装这个通道」（没有握手）；返回 false 会让模组以为对端没装而跳过自己的流程");
     }
@@ -196,10 +188,52 @@ public class SimpleChannel {
         return new MessageBuilder<>(this, type, id, Optional.of(Objects.requireNonNull(direction, "方向")));
     }
 
-    private UnsupportedOperationException transport(String what, Object message) {
-        return new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
-                + " 的 " + what + "(…) 需要真实连接，我们还没有网络层（消息类型 "
-                + (message == null ? "null" : message.getClass().getName()) + "）。这一条是能力缺口，不是模组的问题");
+    /**
+     * 走完「编码 → 线上字节 → 本地投递」。
+     *
+     * <p>字节布局与上游一致：首字节是无符号消息编号，其后是编码器写出的负载。编号由
+     * {@link #encodeMessage} 返回；负载在真的 {@code FriendlyByteBuf} 上写出来，再原样抄进这段字节。
+     */
+    private <MSG> void deliverLocally(MSG message, NetworkDirection direction, String what) {
+        Objects.requireNonNull(message, "消息");
+        class_2540 outbound = new class_2540(Unpooled.buffer());
+        int index = encodeMessage(message, outbound);
+        byte[] payload = new byte[outbound.readableBytes()];
+        outbound.getBytes(outbound.readerIndex(), payload);
+        ByteBuf wire = Unpooled.buffer(1 + payload.length);
+        wire.writeByte(index);
+        wire.writeBytes(payload);
+        byte[] bytes = new byte[wire.readableBytes()];
+        wire.getBytes(wire.readerIndex(), bytes);
+        NetworkBridge.LocalPacket packet =
+                new NetworkBridge.LocalPacket(channelName.toString(), bytes, direction.name());
+        if (!NetworkBridge.deliver(packet)) {
+            throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
+                    + " 的 " + what + "(…) 没有本地接收端（本进程里没有同通道的端点）；这一条是能力缺口，不是模组的问题");
+        }
+    }
+
+    /** 同进程接收端：读编号、解码、构造带真实方向的上下文，再交给模组的处理器。 */
+    private void receiveLocal(NetworkBridge.LocalPacket packet) {
+        NetworkDirection direction = NetworkDirection.valueOf(packet.direction());
+        class_2540 inbound = new class_2540(Unpooled.wrappedBuffer(packet.bytes()));
+        if (!inbound.isReadable()) {
+            throw new IllegalArgumentException(Refusals.NETWORK_MESSAGE_INDEX_INVALID + ": 通道 " + channelName
+                    + " 收到空的本地包，读不出消息编号");
+        }
+        int index = inbound.readUnsignedByte();
+        NetworkEvent.Context context = NetworkEvent.Context.localDelivery(direction);
+        codec.consume(inbound, index, () -> context);
+    }
+
+    private NetworkDirection requirePlayDirection(NetworkDirection direction, String what) {
+        Objects.requireNonNull(direction, "方向");
+        if (direction != NetworkDirection.PLAY_TO_SERVER && direction != NetworkDirection.PLAY_TO_CLIENT) {
+            throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED + ": 通道 " + channelName
+                    + " 的 " + what + "(…) 方向是 " + direction
+                    + "（登录握手）；我们只有同进程本地投递，没有登录期通道。这一条是能力缺口，不是模组的问题");
+        }
+        return direction;
     }
 
     /**

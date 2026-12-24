@@ -1,9 +1,10 @@
 package net.minecraftforge.network;
 
 import dev.unimute.failure.Refusals;
-import java.util.Map;
+import dev.unimute.host.HostBridge;
+import dev.unimute.host.NetworkBridge;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.class_2960;
@@ -79,12 +80,6 @@ public class NetworkRegistry {
     /** 上游用于「接受原版」的标记串（模组会拿它的值做版本比较）。 */
     public static String ACCEPTVANILLA = "ACCEPTVANILLA";
 
-    /** 已登记的通道名（同一进程内，键是通道标识符）。 */
-    private static final Map<class_2960, SimpleChannel> CHANNELS = new ConcurrentHashMap<>();
-
-    /** 已登记的事件通道（{@code newEventChannel} 的那一族）。 */
-    private static final Map<class_2960, EventNetworkChannel> EVENT_CHANNELS = new ConcurrentHashMap<>();
-
     public NetworkRegistry() {}
 
     /** 上游：接受 {@code accepted} 这个版本，或者对端根本没装这个通道。 */
@@ -112,18 +107,15 @@ public class NetworkRegistry {
             Predicate<String> clientAcceptedVersions,
             Predicate<String> serverAcceptedVersions) {
         Objects.requireNonNull(name, "通道名");
-        SimpleChannel channel = new SimpleChannel(
-                name,
-                Objects.requireNonNull(networkProtocolVersion, "通道 " + name + " 的版本供应者"),
-                Objects.requireNonNull(clientAcceptedVersions, "通道 " + name + " 的客户端接受判据"),
-                Objects.requireNonNull(serverAcceptedVersions, "通道 " + name + " 的服务端接受判据"));
-        SimpleChannel previous = CHANNELS.putIfAbsent(name, channel);
-        if (previous != null) {
-            throw new IllegalStateException(Refusals.NETWORK_CHANNEL_DUPLICATE + ": 通道 " + name
-                    + " 已经被登记过（同名通道重复登记是模组冲突，不是加载器可协调的降级场景）；"
-                    + "先登记的那一条仍在，新的一条被拒");
+        Objects.requireNonNull(networkProtocolVersion, "通道 " + name + " 的版本供应者");
+        Objects.requireNonNull(clientAcceptedVersions, "通道 " + name + " 的客户端接受判据");
+        Objects.requireNonNull(serverAcceptedVersions, "通道 " + name + " 的服务端接受判据");
+        Optional<NetworkBridge.ChannelConflict> conflict = NetworkBridge.claimChannel(
+                name.toString(), HostBridge.currentMod(), "NetworkRegistry.newSimpleChannel");
+        if (conflict.isPresent()) {
+            throw new IllegalStateException(conflict.get().line());
         }
-        return channel;
+        return new SimpleChannel(name, networkProtocolVersion, clientAcceptedVersions, serverAcceptedVersions);
     }
 
     /**
@@ -144,12 +136,12 @@ public class NetworkRegistry {
         Objects.requireNonNull(eventSupplier, "通道 " + name + " 的事件供应者");
         Objects.requireNonNull(clientAcceptedVersions, "通道 " + name + " 的客户端接受判据");
         Objects.requireNonNull(serverAcceptedVersions, "通道 " + name + " 的服务端接受判据");
-        EventNetworkChannel channel = new EventNetworkChannel(name, eventSupplier);
-        EventNetworkChannel previous = EVENT_CHANNELS.putIfAbsent(name, channel);
-        if (previous != null) {
-            throw new IllegalStateException(Refusals.NETWORK_CHANNEL_DUPLICATE + ": 事件通道 " + name
-                    + " 已经被登记过（同名通道重复登记是模组冲突，不是加载器可协调的降级场景）");
+        Optional<NetworkBridge.ChannelConflict> conflict = NetworkBridge.claimChannel(
+                name.toString(), HostBridge.currentMod(), "NetworkRegistry.newEventChannel");
+        if (conflict.isPresent()) {
+            throw new IllegalStateException(conflict.get().line());
         }
+        EventNetworkChannel channel = new EventNetworkChannel(name, eventSupplier);
         dev.unimute.host.RegistryBridge.shimMemberUnimplemented(name.method_12836(),
                 "NetworkRegistry#newEventChannel",
                 "事件通道的收发（没有入站连接，通道事件永远不会被派发；addListener 的处理器不会被执行）");

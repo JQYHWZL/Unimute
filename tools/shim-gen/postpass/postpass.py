@@ -411,6 +411,331 @@ def pass_types(root, tree, index, table, plan_path, stats, apply):
     return total
 
 
+def _decl_file_only(path, rel, tree):
+    jf = tree.by_file.get(rel)
+    if jf is None:
+        return False
+    return len([d for d in jf.types if d.parent is None]) == 1
+
+
+def _java_param_types(descriptor, table):
+    return [emit.java_type(part, table) for part in emit.param_types(descriptor)]
+
+
+def _existing_ctor_sigs(decl):
+    sigs = []
+    for m in decl.members:
+        if m.kind != "ctor":
+            continue
+        types = tuple(strip_java_param_type(p) for p in jtree.split_top_level(m.params_raw or ""))
+        sigs.append(types)
+    return sigs
+
+
+def _choose_super_args(tree, index, table, decl, own_types):
+    if not decl.extends:
+        return "()"
+    parent_internal = resolve_parent_decl(tree, index, decl.extends[0], decl)
+    if not parent_internal:
+        return "()"
+    pinfo = index.upstream.get(parent_internal)
+    candidates = []
+    if pinfo is not None:
+        for m in pinfo.methods:
+            if m.name == "<init>":
+                candidates.append(_java_param_types(m.descriptor, table))
+    pdecl = tree.decl(parent_internal)
+    if not candidates and pdecl is not None:
+        candidates = [list(_existing_ctor_sigs(pdecl)[0])] if _existing_ctor_sigs(pdecl) else []
+    for cand in candidates:
+        indices = []
+        for ptype in cand:
+            found = None
+            for idx, own in enumerate(own_types):
+                if own == ptype or own.rsplit(".", 1)[-1] == ptype.rsplit(".", 1)[-1]:
+                    found = idx
+                    break
+            if found is None:
+                indices = []
+                break
+            indices.append(found)
+        if len(indices) == len(cand):
+            return "(" + ", ".join("a%d" % i for i in indices) + ")"
+    if candidates:
+        cand = candidates[0]
+        desc = []
+        for ptype in cand:
+            desc.append("null")
+        return "(" + ", ".join(desc) + ")"
+    return "()"
+
+
+def _insert_ctor(tree, index, table, parent_decl, ctor, stats, apply):
+    jf = tree.file_for_fqn(parent_decl.fqn)
+    if jf is None or parent_decl.kind in ("interface", "enum", "record"):
+        return False
+    own_types = _java_param_types(ctor.descriptor, table)
+    sig = tuple(tuple(own_types),)
+    if any(existing == tuple(own_types) for existing in _existing_ctor_sigs(parent_decl)):
+        return False
+    simple = parent_decl.simple
+    indent = (parent_decl.indent or "") + "    "
+    params = ", ".join("%s a%d" % (t, i) for i, t in enumerate(own_types))
+    super_args = _choose_super_args(tree, index, table, parent_decl, own_types)
+    msg = "public %s(%s) {" % (simple, params)
+    block = [
+        indent + msg,
+        indent + "    super" + super_args + ";",
+        indent + "    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + \" 本成员由 postpass 生成、语义未实现 %s#<init>%s\");" % (parent_decl.fqn, escape_descriptor(ctor.descriptor)),
+        indent + "}",
+    ]
+    if not insert_before_line(tree, parent_decl, "\n".join(block), apply):
+        return False
+    stats.events.append(("INS", "inserted ctor %s%s" % (parent_decl.fqn, ctor.descriptor)))
+    return True
+
+
+def escape_descriptor(descriptor):
+    return descriptor.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def pass_materialize_dollar_children(root, tree, index, table, stats, apply):
+    fixed = 0
+    for jf in list(tree.files):
+        base = os.path.basename(jf.path)
+        if "$" not in base:
+            continue
+        top_decls = [d for d in jf.types if d.parent is None]
+        if len(top_decls) != 1:
+            continue
+        decl = top_decls[0]
+        if "$" not in decl.simple:
+            continue
+        parts = decl.fqn.split("$")
+        top_internal = parts[0]
+        top = tree.decl(top_internal)
+        if top is None:
+            continue
+        current = top
+        ok_chain = True
+        for part in parts[1:-1]:
+            nxt = current.children.get(part)
+            if nxt is None:
+                ok_chain = False
+                break
+            current = nxt
+        if not ok_chain:
+            continue
+        leaf = parts[-1]
+        if leaf in current.children:
+            continue
+        info = index.upstream.get(decl.fqn)
+        if info is None:
+            continue
+        block = emit.render_nested_full(info, table, (current.indent or "") + "    ")
+        if not insert_before_line(tree, current, block, apply):
+            continue
+        if apply:
+            try:
+                os.remove(jf.path)
+            except OSError:
+                pass
+        fixed += 1
+        stats.events.append(("NST", "materialized nested %s from %s" % (decl.fqn, jf.rel)))
+    if fixed:
+        stats.add("NEST", fixed)
+    return fixed
+
+
+def pass_insert_members(root, tree, index, table, stats, apply):
+    """Insert missing upstream constructors needed by subclasses' super(...) calls,
+    and the erased bridge method required by raw Comparable/Comparator supertypes."""
+    fixed = 0
+    handled = set()
+    for jf in list(tree.files):
+        for decl in list(jf.types):
+            if not is_generated_type(decl) or not decl.extends:
+                continue
+            parent_internal = resolve_parent_decl(tree, index, decl.extends[0], decl)
+            if not parent_internal:
+                continue
+            p_info = index.upstream.get(parent_internal)
+            if p_info is None:
+                continue
+            for m in decl.members:
+                if m.kind != "ctor":
+                    continue
+                for arity, _line in jf.super_calls(m.line, m.end_line):
+                    key = (parent_internal, arity)
+                    if key in handled:
+                        continue
+                    parent_decl = tree.decl(parent_internal)
+                    if parent_decl is None:
+                        continue
+                    if any(c.kind == "ctor" and c.arity == arity for c in parent_decl.members):
+                        handled.add(key)
+                        continue
+                    cands = [c for c in p_info.methods
+                             if c.name == "<init>" and len(emit.param_types(c.descriptor)) == arity]
+                    if not cands:
+                        continue
+                    if _insert_ctor(tree, index, table, parent_decl, cands[0], stats, apply):
+                        fixed += 1
+                    handled.add(key)
+
+    # raw Comparable / Comparator (generated classes): add the erased method if absent.
+    for jf in list(tree.files):
+        for decl in jf.types:
+            if not is_generated_type(decl):
+                continue
+            header_text = jf.raw_lines[decl.line - 1] if decl.line - 1 < len(jf.raw_lines) else ""
+            raw_comp = re.search(r"\bComparable\b(?!\s*<)", header_text)
+            raw_cmp = re.search(r"\bComparator\b(?!\s*<)", header_text)
+            if not raw_comp and not raw_cmp:
+                continue
+            want = "compareTo" if raw_comp else "compare"
+            arity = 1 if want == "compareTo" else 2
+            has_object = False
+            for m in decl.members:
+                if m.kind != "method" or m.name != want or m.arity != arity:
+                    continue
+                parts = [jf.erase_type(p) for p in jtree.split_top_level(m.params_raw or "")]
+                if parts and all(p == "java/lang/Object" for p in parts):
+                    has_object = True
+                    break
+            if has_object:
+                continue
+            indent = (decl.indent or "") + "    "
+            params = "java.lang.Object a0" if arity == 1 else "java.lang.Object a0, java.lang.Object a1"
+            block = [
+                indent + "public int %s(%s) {" % (want, params),
+                indent + "    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + \" 本成员由 postpass 生成、语义未实现 %s#%s\");" % (decl.fqn, want),
+                indent + "}",
+            ]
+            if insert_before_line(tree, decl, "\n".join(block), apply):
+                fixed += 1
+                stats.events.append(("INS", "inserted %s bridge into %s" % (want, decl.fqn)))
+    if fixed:
+        stats.add("INS", fixed)
+    return fixed
+
+
+def pass_duplicate_types(root, tree, stats, apply):
+    """Remove duplicate declarations of the same FQN (G19 D7).
+
+    Generator shells can create the same nested type both inside its outer file
+    and as a standalone `Outer$Inner.java`. Keep the nested declaration (so
+    `Outer.Inner` references still resolve) and delete the standalone file when
+    it only declares that type.
+    """
+    groups = {}
+    for jf in tree.files:
+        for decl in jf.types:
+            groups.setdefault(decl.fqn, []).append((jf, decl))
+    removed = 0
+    for fqn, entries in sorted(groups.items()):
+        if len(entries) < 2:
+            continue
+        keeper = None
+        for jf, decl in entries:
+            if decl.parent is not None:
+                keeper = (jf, decl)
+                break
+        if keeper is None:
+            for jf, decl in entries:
+                if "$" not in os.path.basename(jf.path):
+                    keeper = (jf, decl)
+                    break
+        if keeper is None:
+            keeper = entries[0]
+        for jf, decl in entries:
+            if (jf, decl) == keeper:
+                continue
+            if decl.parent is None and _decl_file_only(jf.path, jf.rel, tree):
+                if apply:
+                    try:
+                        os.remove(jf.path)
+                    except OSError:
+                        pass
+            else:
+                lines = jf.text.split("\n")
+                new_text = "\n".join(lines[:decl.line - 1] + lines[decl.body_end:])
+                if apply:
+                    write_text(jf.path, new_text)
+            removed += 1
+            stats.events.append(("DUP", "removed duplicate declaration %s at %s:%d" % (
+                fqn, jf.rel, decl.line)))
+    if removed:
+        stats.add("D7", removed)
+    return removed
+
+
+def pass_dollar_refs(root, tree, stats, apply):
+    """Rewrite dotted refs to a standalone `Outer$Inner.java` top-level type.
+
+    Java source must name such a top-level type with `$` (or import it), not
+    `Outer.Inner`; the gate's D6 check flags the dotted form too. Replace the
+    dotted reference in generated lines with the `$` simple name and add an
+    import when the type lives in another package.
+    """
+    fixed = 0
+    for jf in list(tree.files):
+        if jf.generated_from is None and not jf.regions:
+            continue
+        refs = {}
+        for raw, line in jf.type_refs(generated_only=True):
+            internal = resolve_dotted(tree, index=None, dotted=raw) if False else None
+            # resolve without an index: only tree declarations matter here
+            parts = raw.split(".")
+            for cut in range(len(parts), 0, -1):
+                head = "/".join(parts[:cut - 1])
+                tail = parts[cut - 1:]
+                for join in range(len(tail), 0, -1):
+                    cand = (head + "/" if head else "") + "$".join(tail[:join])
+                    if cand in tree.decls:
+                        internal = cand
+                        break
+                if internal:
+                    break
+            if not internal:
+                continue
+            decl = tree.decls.get(internal)
+            if decl is None or decl.parent is not None or "$" not in decl.simple:
+                continue
+            refs[raw] = decl
+        if not refs:
+            continue
+        lines = jf.text.split("\n")
+        imports = []
+        for raw, decl in sorted(refs.items(), key=lambda kv: -len(kv[0])):
+            simple = decl.simple
+            pkg = decl.fqn.rsplit("/", 1)[0].replace("/", ".") if "/" in decl.fqn else ""
+            if pkg and pkg != jf.package:
+                imp = "import %s.%s;" % (pkg, simple)
+                if imp not in jf.text:
+                    imports.append(imp)
+            for i, line in enumerate(lines, start=1):
+                if jf.line_generated_from(i) is None:
+                    continue
+                if raw in line:
+                    lines[i - 1] = line.replace(raw, simple)
+                    fixed += 1
+                    stats.events.append(("D6", "dollar ref %s -> %s in %s:%d" % (raw, simple, jf.rel, i)))
+        if imports:
+            pos = 0
+            for i, line in enumerate(lines):
+                if line.startswith("package "):
+                    pos = i + 1
+                    break
+            block = [""] + imports
+            lines[pos:pos] = block
+        if apply:
+            write_text(jf.path, "\n".join(lines))
+    if fixed:
+        stats.add("D6", fixed)
+    return fixed
+
+
 def pass_merge_headers(root, tree, stats, apply):
     """Merge a generated multi-line type header (`record X(...)` / `implements`) onto one line.
 
@@ -650,6 +975,118 @@ def pass_bridges(root, tree, index, stats, apply):
     if added:
         stats.add("D2", added)
     return removed + added
+
+
+def _default_for_java_type(type_text):
+    t = type_text.strip()
+    if t in ("byte", "short", "int", "long"):
+        return "0"
+    if t == "float":
+        return "0.0f"
+    if t == "double":
+        return "0.0d"
+    if t == "boolean":
+        return "false"
+    if t == "char":
+        return "'\\0'"
+    return "null"
+
+
+def pass_syntax_fixes(root, tree, stats, apply):
+    """Small compile-safety repairs on generated lines."""
+    fixed = 0
+    for jf in list(tree.files):
+        if jf.generated_from is None and not jf.regions:
+            continue
+        lines = jf.text.split("\n")
+        changed = False
+        # 1) static final generated fields without an initializer
+        for idx, line in enumerate(lines, start=1):
+            if jf.line_generated_from(idx) is None:
+                continue
+            m = re.match(r"^(\s*)((?:public |protected |private )?)static final\s+([\w$.]+(?:<[^;]*>)?(?:\[\])?)\s+([A-Za-z_$][\w$]*)\s*;\s*$", line)
+            if m:
+                lines[idx - 1] = "%s%sstatic final %s %s = %s;" % (
+                    m.group(1), m.group(2), m.group(3), m.group(4),
+                    _default_for_java_type(m.group(3)))
+                changed = True
+                fixed += 1
+                stats.events.append(("SYN", "initialized static final field %s in %s:%d" % (
+                    m.group(4), jf.rel, idx)))
+        # 2) generated duplicate enum constants in files that already declare them
+        for decl in jf.types:
+            if decl.kind != "enum":
+                continue
+            hand_names = set()
+            for idx in range(decl.line, (decl.body_end or decl.line) + 1):
+                if jf.line_generated_from(idx) is not None:
+                    continue
+                stripped = lines[idx - 1].strip() if idx - 1 < len(lines) else ""
+                for m in re.finditer(r"\b([A-Z][A-Z0-9_]{2,})\b", stripped):
+                    hand_names.add(m.group(1))
+            removes = []
+            for idx in range(decl.line, (decl.body_end or decl.line) + 1):
+                if jf.line_generated_from(idx) is None:
+                    continue
+                stripped = lines[idx - 1].strip() if idx - 1 < len(lines) else ""
+                if not re.match(r"^[A-Z][A-Z0-9_]*(\s*\([^;]*\))?(\s*,\s*[A-Z][A-Z0-9_]*(\s*\([^;]*\))?)*\s*;?\s*$", stripped):
+                    continue
+                names = set(re.findall(r"\b([A-Z][A-Z0-9_]{2,})\b", stripped))
+                if names and names <= hand_names:
+                    removes.append(idx)
+            for idx in reversed(removes):
+                lines.pop(idx - 1)
+                changed = True
+                fixed += 1
+                stats.events.append(("SYN", "removed duplicate generated enum constants in %s:%d" % (jf.rel, idx)))
+        # 3) enum punctuation at the constant list (handwritten enum with edited constants)
+        for decl in jf.types:
+            if decl.kind != "enum":
+                continue
+            base = (decl.indent or "") + "    "
+            const_idx = []
+            for idx in range(decl.line, (decl.body_end or decl.line) + 1):
+                if idx - 1 >= len(lines):
+                    break
+                raw = lines[idx - 1]
+                indent_len = len(raw) - len(raw.lstrip())
+                if indent_len != len(base):
+                    continue
+                stripped = raw.strip()
+                if re.match(r"^[A-Z][A-Z0-9_]*\s*(\(.*\))?\s*[,;]?$", stripped):
+                    const_idx.append(idx)
+            if len(const_idx) > 1:
+                for pos, idx in enumerate(const_idx):
+                    raw = lines[idx - 1]
+                    if pos < len(const_idx) - 1:
+                        if raw.rstrip().endswith(";"):
+                            lines[idx - 1] = raw.rstrip()[:-1] + ","
+                            changed = True
+                            fixed += 1
+                    else:
+                        if raw.rstrip().endswith(","):
+                            lines[idx - 1] = raw.rstrip()[:-1] + ";"
+                            changed = True
+                            fixed += 1
+                        elif not raw.rstrip().endswith(";"):
+                            lines[idx - 1] = raw.rstrip() + ";"
+                            changed = True
+                            fixed += 1
+        # 4) anonymous class type written as `.1` in generated signatures
+        for idx, line in enumerate(lines, start=1):
+            if jf.line_generated_from(idx) is None:
+                continue
+            new_line = re.sub(r"\b(?:[A-Za-z_$][\w$]*\.)+\d+\b", "java.lang.Object", line)
+            if new_line != line:
+                lines[idx - 1] = new_line
+                changed = True
+                fixed += 1
+                stats.events.append(("SYN", "removed anonymous type ref in %s:%d" % (jf.rel, idx)))
+        if changed and apply:
+            write_text(jf.path, "\n".join(lines))
+    if fixed:
+        stats.add("SYN", fixed)
+    return fixed
 
 
 def pass_srg(root, tree, index, stats, apply):
@@ -997,6 +1434,14 @@ def main(argv=None):
     tree.reload()
     if os.environ.get("POSTPASS_DEBUG"):
         print("[postpass] types done", stats.by, file=sys.stderr, flush=True)
+    pass_duplicate_types(root, tree, stats, args.apply)
+    tree.reload()
+    pass_materialize_dollar_children(root, tree, index, table, stats, args.apply)
+    tree.reload()
+    pass_insert_members(root, tree, index, table, stats, args.apply)
+    tree.reload()
+    pass_dollar_refs(root, tree, stats, args.apply)
+    tree.reload()
     pass_merge_headers(root, tree, stats, args.apply)
     tree.reload()
     pass_enum_fill(root, tree, index, table, stats, args.apply)
@@ -1004,6 +1449,8 @@ def main(argv=None):
     pass_duplicates(root, tree, stats, args.apply)
     tree.reload()
     pass_bridges(root, tree, index, stats, args.apply)
+    tree.reload()
+    pass_syntax_fixes(root, tree, stats, args.apply)
     tree.reload()
     pass_srg(root, tree, index, stats, args.apply)
     tree.reload()

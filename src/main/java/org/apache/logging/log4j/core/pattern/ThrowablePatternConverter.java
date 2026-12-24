@@ -97,4 +97,9 @@ public class ThrowablePatternConverter extends LogEventPatternConverter {
     public String getSuffix() {
         return options.getSuffix();
     }
+
+    /** 上游 {@code getOptions()}：解析后的选项对象。 */
+    public ThrowableFormatOptions getOptions() {
+        return options;
+    }
 }

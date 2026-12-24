@@ -103,6 +103,10 @@ public final class PostedForgeEvents {
         // 通用初始化阶段：落地之后由 RegistryBridge 按模组各投一次（反射，所以 grep 不到 post(new …) 的形态）。
         table.put("net/minecraftforge/fml/event/lifecycle/FMLCommonSetupEvent",
                 "src/main/java/dev/unimute/host/RegistryBridge.java:975");
+        // 实体属性注册：模组在这里把 AttributeSupplier 交给宿主（反射构造，同样 grep 不到 post(new …)）。
+        // 投递点是 RegistryBridge#postEntityAttributeCreation，写回原版 DefaultAttributes 的整表替换也写在它旁边。
+        table.put("net/minecraftforge/event/entity/EntityAttributeCreationEvent",
+                "src/main/java/dev/unimute/host/RegistryBridge.java:1275");
         // 下面五条原来都在「有 post 调用、零调用方」那一栏里：钩子接上之后它们才第一次真的可达。
         // 投递点写 post 所在行（调用方由 PostedForgeEventsCallerTest 反查，钩子文件见各行括注）。
         table.put("net/minecraftforge/event/TickEvent$ServerTickEvent",

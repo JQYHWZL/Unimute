@@ -783,14 +783,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * <p>合并选哪一份必须**确定性**：按模组 id 字典序取第一个，否则两次启动可能装进不同的那一份。
      */
     private Class<?> modClass(String binaryName) {
-        List<ModClassLoader> owners = new java.util.ArrayList<>(2);
-        synchronized (modLoaders) {
-            for (ModClassLoader loader : modLoaders.values()) {
-                if (loader.contains(binaryName)) {
-                    owners.add(loader);
-                }
-            }
-        }
+        List<ModClassLoader> owners = modOwners(binaryName);
         if (owners.isEmpty()) {
             return null;
         }
@@ -799,6 +792,43 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         if (owners.size() == 1) {
             return owners.get(0).loadOwn(binaryName);
         }
+        return sharedOwner(binaryName, owners).loadOwn(binaryName);
+    }
+
+    /**
+     * 模组自己的加载器正要定义这个类，而另一个模组也带着同名类：按与 {@link #modClass} 同一套规则
+     * 决定由谁定义（嵌套 jar 的库按 sha256 最小复用；顶层自有类冲突照旧硬拒）。
+     *
+     * <p>为什么这条入口也要查：此前只有宿主按名解析（{@code modClass}）会合并，模组加载器自己
+     * {@code defineClass} 时各装一份。后果是两个 {@code Class} 对象——{@code instanceof} 与强转在跨模组时
+     * 静默失败，而上游单一定义者只有一个 Class。
+     *
+     * @return 另一个加载器已经定义好的那个类；{@code null} 表示「就由 requester 自己定义」
+     */
+    Class<?> sharedModClass(String binaryName, ClassLoader requester) {
+        List<ModClassLoader> owners = modOwners(binaryName);
+        if (owners.size() <= 1) {
+            return null;
+        }
+        ModClassLoader chosen = sharedOwner(binaryName, owners);
+        return chosen == requester ? null : chosen.loadOwn(binaryName);
+    }
+
+    /** 带着这个类的模组加载器（按并入顺序）。 */
+    private List<ModClassLoader> modOwners(String binaryName) {
+        List<ModClassLoader> owners = new java.util.ArrayList<>(2);
+        synchronized (modLoaders) {
+            for (ModClassLoader loader : modLoaders.values()) {
+                if (loader.contains(binaryName)) {
+                    owners.add(loader);
+                }
+            }
+        }
+        return owners;
+    }
+
+    /** 同名类出现在多只模组加载器里时的唯一决定者；真冲突直接抛出，不降级。 */
+    private static ModClassLoader sharedOwner(String binaryName, List<ModClassLoader> owners) {
         owners.sort(java.util.Comparator.comparing(ModClassLoader::modId));
         java.util.Set<String> families = new java.util.LinkedHashSet<>();
         for (ModClassLoader owner : owners) {
@@ -825,7 +855,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                             .toList()
                     + " 决定=取 " + chosen.modId()
                     + " 规则=全部重复都出自嵌套 jar（随包携带的库），按 sha256 字典序取最小");
-            return chosen.loadOwn(binaryName);
+            return chosen;
         }
         if (families.size() < owners.size()) {
             throw new IllegalStateException("类名冲突：" + binaryName + " 同时出现在 " + described
@@ -846,7 +876,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         HostJournal.out().println("modclass-merge name=" + binaryName + " mods=" + owners.stream()
                 .map(ModClassLoader::modId).toList() + " families=" + families
                 + " bytes.sha256=" + sha8(reference) + " 决定=取 " + first.modId());
-        return first.loadOwn(binaryName);
+        return first;
     }
 
     /**

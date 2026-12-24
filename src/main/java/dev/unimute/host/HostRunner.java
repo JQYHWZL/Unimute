@@ -113,7 +113,8 @@ public final class HostRunner implements AutoCloseable {
             "net/minecraftforge/event/server/ServerStoppingEvent", EventKind.SERVER_STOPPING,
             "net/minecraftforge/event/server/ServerStoppedEvent", EventKind.SERVER_STOPPED,
             "net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent", EventKind.PLAYER_JOIN,
-            "net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent", EventKind.PLAYER_LEAVE);
+            "net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent", EventKind.PLAYER_LEAVE,
+            "net/minecraftforge/event/entity/EntityAttributeCreationEvent", EventKind.ENTITY_ATTRIBUTE_CREATION);
 
     /**
      * 本路径**有派发点**的事件种类：{@code run} 在这里真的调用一次 {@link HostEvents#fire(EventKind, Object)}。
@@ -649,7 +650,7 @@ public final class HostRunner implements AutoCloseable {
             Map<String, java.util.Set<String>> modContainersByArtifact,
             Map<String, Path> jarsByFileName,
             LoadClassSet classes,
-            Map<String, byte[]> injectionProducts) {
+            Map<String, byte[]> injectionProducts) throws IOException {
         Optional<Path> resolved = ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName());
         if (resolved.isEmpty()) {
             // 同样不许抛：没有路径是我们的债，记一行、跳过这件的加载器，
