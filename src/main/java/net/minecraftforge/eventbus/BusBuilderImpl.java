@@ -35,4 +35,8 @@ public final class BusBuilderImpl implements net.minecraftforge.eventbus.api.Bus
     public net.minecraftforge.eventbus.api.BusBuilder useModLauncher() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.BusBuilderImpl#useModLauncher()Lnet/minecraftforge/eventbus/api/BusBuilder;");
     }
+    public BusBuilderImpl() {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.BusBuilderImpl#<init>()V");
+    }
 }

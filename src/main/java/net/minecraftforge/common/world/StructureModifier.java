@@ -8,5 +8,13 @@ package net.minecraftforge.common.world;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public interface StructureModifier {
+    static final com.mojang.serialization.Codec DIRECT_CODEC;
+    static final com.mojang.serialization.Codec LIST_CODEC;
+    static final com.mojang.serialization.Codec REFERENCE_CODEC;
     com.mojang.serialization.Codec codec();
+    public static enum Phase {
+        ADD, AFTER_EVERYTHING, BEFORE_EVERYTHING, MODIFY, REMOVE;
+        private Phase() {
+        }
+    }
 }

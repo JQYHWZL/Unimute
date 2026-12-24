@@ -29,7 +29,21 @@ import java.util.Set;
 public final class HostEvents {
 
     /** 一条已登记的订阅：事件类型、归属模组、回调的两个静态事实。 */
-    public record Subscription(EventKind kind, String modId, String callbackClass, String callbackMethod) {
+    /**
+     * 一条订阅。
+     *
+     * @param priority         {@code @SubscribeEvent(priority = …)} 那一档（{@code EventPriority} 的 ordinal，
+     *                         缺省 {@code NORMAL}）；派发按它排序，同档才按模组/类/方法键
+     * @param receiveCancelled {@code @SubscribeEvent(receiveCancelled = …)}：事件已被取消后要不要继续叫它
+     */
+    public record Subscription(EventKind kind, String modId, String callbackClass, String callbackMethod,
+            int priority, boolean receiveCancelled) {
+
+        /** 没有注解值时的形态：{@code NORMAL}、取消后不续投（上游默认）。 */
+        public Subscription(EventKind kind, String modId, String callbackClass, String callbackMethod) {
+            this(kind, modId, callbackClass, callbackMethod,
+                    net.minecraftforge.eventbus.api.EventPriority.NORMAL.ordinal(), false);
+        }
 
         public Subscription {
             Objects.requireNonNull(kind, "subscription.kind");
@@ -208,7 +222,15 @@ public final class HostEvents {
         this.resolver = Objects.requireNonNull(resolver, "resolver");
     }
 
+    /** 旧形态（没有注解值）：{@code NORMAL}、取消后不续投。 */
     public Result subscribe(String modId, EventKind kind, String callbackClass, String callbackMethod) {
+        return subscribe(modId, kind, callbackClass, callbackMethod,
+                net.minecraftforge.eventbus.api.EventPriority.NORMAL.ordinal(), false);
+    }
+
+    /** 带注解值的订阅：{@code priority} 决定投递次序，{@code receiveCancelled} 决定事件取消后还叫不叫它。 */
+    public Result subscribe(String modId, EventKind kind, String callbackClass, String callbackMethod,
+            int priority, boolean receiveCancelled) {
         Objects.requireNonNull(modId, "modId");
         if (kind == null) {
             return new Result.Rejected(HostFailure.refuseLoaderGap(
@@ -218,7 +240,8 @@ public final class HostEvents {
                     modId,
                     "模组 " + modId + " 订阅了宿主没有的事件类型：宿主只有 " + EventKind.byKey().keySet() + " 六种"));
         }
-        Subscription subscription = new Subscription(kind, modId, callbackClass, callbackMethod);
+        Subscription subscription = new Subscription(kind, modId, callbackClass, callbackMethod,
+                priority, receiveCancelled);
         Set<Subscription> table = subscriptions.computeIfAbsent(kind, key -> new LinkedHashSet<>());
         for (Subscription existing : table) {
             if (existing.key().equals(subscription.key())) {
@@ -277,7 +300,10 @@ public final class HostEvents {
     public Dispatch fire(EventKind kind, Object event, boolean payloadComplete) {
         Objects.requireNonNull(kind, "kind");
         List<Subscription> ordered = new ArrayList<>(subscriptions.getOrDefault(kind, Set.of()));
-        ordered.sort(Comparator.comparing(Subscription::modId)
+        // 优先级在最前（HIGHEST=0 … LOWEST=4、MONITOR=5）：上游按它定投递次序，同优先级才轮到确定的
+        // 模组/类/方法键（否则同一条订阅在不同次启动里的相对顺序会随集合遍历变）。
+        ordered.sort(Comparator.comparingInt(Subscription::priority)
+                .thenComparing(Subscription::modId)
                 .thenComparing(Subscription::callbackClass)
                 .thenComparing(Subscription::callbackMethod));
         List<Subscription> delivered = new ArrayList<>();
@@ -285,6 +311,13 @@ public final class HostEvents {
         List<HostFailure> failures = new ArrayList<>();
         List<Incomplete> incomplete = new ArrayList<>();
         for (Subscription subscription : ordered) {
+            // 事件已被取消时，上游只继续通知 `@SubscribeEvent(receiveCancelled = true)` 的监听器。
+            // 判据只看事件对象自己（`Event#isCanceled`），不看我们记了什么。
+            if (event instanceof net.minecraftforge.eventbus.api.Event forgeEvent
+                    && forgeEvent.isCanceled()
+                    && !subscription.receiveCancelled()) {
+                continue;
+            }
             LiveListener liveListener = live.get(subscription.key());
             if (liveListener != null) {
                 try {

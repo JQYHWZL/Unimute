@@ -27,6 +27,11 @@ public class BiomeManager {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.BiomeManager.BiomeEntry#<init>(Lnet/minecraft/resources/ResourceKey;I)V");
         }
     }
+    public static enum BiomeType {
+        COOL, DESERT, DESERT_LEGACY, ICY, WARM;
+        private BiomeType() {
+        }
+    }
     public static class TrackedList extends java.util.ArrayList {
         public void add(int a0, java.lang.Object a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.BiomeManager.TrackedList#add(ILjava/lang/Object;)V");
@@ -48,9 +53,6 @@ public class BiomeManager {
         }
         public java.lang.Object remove(int a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.BiomeManager.TrackedList#remove(I)Ljava/lang/Object;");
-        }
-        public boolean remove(java.lang.Object a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.BiomeManager.TrackedList#remove(Ljava/lang/Object;)Z");
         }
         public boolean removeAll(java.util.Collection a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.BiomeManager.TrackedList#removeAll(Ljava/util/Collection;)Z");

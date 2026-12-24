@@ -69,7 +69,7 @@ public class UnionFileSystemProvider extends java.nio.file.spi.FileSystemProvide
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystemProvider#<init>()V");
     }
-    public class UnionBasicFileAttributeView implements java.nio.file.attribute.BasicFileAttributeView {
+    public static class UnionBasicFileAttributeView implements java.nio.file.attribute.BasicFileAttributeView {
         public java.lang.String name() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystemProvider.UnionBasicFileAttributeView#name()Ljava/lang/String;");
         }
@@ -78,6 +78,10 @@ public class UnionFileSystemProvider extends java.nio.file.spi.FileSystemProvide
         }
         public void setTimes(java.nio.file.attribute.FileTime a0, java.nio.file.attribute.FileTime a1, java.nio.file.attribute.FileTime a2) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystemProvider.UnionBasicFileAttributeView#setTimes(Ljava/nio/file/attribute/FileTime;Ljava/nio/file/attribute/FileTime;Ljava/nio/file/attribute/FileTime;)V");
+        }
+        public UnionBasicFileAttributeView(cpw.mods.niofs.union.UnionFileSystemProvider a0, java.nio.file.Path a1, java.nio.file.LinkOption[] a2) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystemProvider.UnionBasicFileAttributeView#<init>(Lcpw/mods/niofs/union/UnionFileSystemProvider;Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)V");
         }
     }
 }

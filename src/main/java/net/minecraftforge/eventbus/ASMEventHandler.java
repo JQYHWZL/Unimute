@@ -15,4 +15,8 @@ public class ASMEventHandler implements net.minecraftforge.eventbus.api.IEventLi
     public void invoke(net.minecraftforge.eventbus.api.Event a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.ASMEventHandler#invoke(Lnet/minecraftforge/eventbus/api/Event;)V");
     }
+    public ASMEventHandler(net.minecraftforge.eventbus.IEventListenerFactory a0, java.lang.Object a1, java.lang.reflect.Method a2, boolean a3) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.ASMEventHandler#<init>(Lnet/minecraftforge/eventbus/IEventListenerFactory;Ljava/lang/Object;Ljava/lang/reflect/Method;Z)V");
+    }
 }

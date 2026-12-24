@@ -8,6 +8,9 @@ package net.minecraftforge.fml.loading.moddiscovery;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ModFileParser {
+    public static net.minecraftforge.forgespi.language.IModFileInfo readModList(net.minecraftforge.fml.loading.moddiscovery.ModFile a0, net.minecraftforge.forgespi.locating.ModFileFactory.ModFileInfoParser a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModFileParser#readModList(Lnet/minecraftforge/fml/loading/moddiscovery/ModFile;Lnet/minecraftforge/forgespi/locating/ModFileFactory$ModFileInfoParser;)Lnet/minecraftforge/forgespi/language/IModFileInfo;");
+    }
     public ModFileParser() {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModFileParser#<init>()V");

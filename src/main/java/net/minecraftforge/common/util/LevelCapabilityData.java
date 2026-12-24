@@ -12,12 +12,6 @@ public class LevelCapabilityData extends net.minecraft.class_18 {
     public static net.minecraftforge.common.util.LevelCapabilityData load(net.minecraft.class_2487 a0, net.minecraftforge.common.util.INBTSerializable a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.LevelCapabilityData#load(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraftforge/common/util/INBTSerializable;)Lnet/minecraftforge/common/util/LevelCapabilityData;");
     }
-    public net.minecraft.class_2487 x_m_7176_(net.minecraft.class_2487 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.LevelCapabilityData#x_m_7176_(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;");
-    }
-    public boolean x_m_77764_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.LevelCapabilityData#x_m_77764_()Z");
-    }
     public net.minecraft.class_2487 method_75(net.minecraft.class_2487 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.LevelCapabilityData#method_75(Lnet/minecraft/class_2487;)Lnet/minecraft/class_2487;");
     }

@@ -1,0 +1,24 @@
+package org.apache.logging.log4j.core.config.plugins.validation;
+
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+/**
+ * 校验注解的元注解（对标 log4j-core 2.19.0 的
+ * {@code org.apache.logging.log4j.core.config.plugins.validation.Constraint}）。
+ *
+ * <p>上游原文：{@code @Documented @Target(ANNOTATION_TYPE) @Retention(RUNTIME)}
+ * {@code Class<? extends ConstraintValidator<? extends Annotation>> value();}。
+ *
+ * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
+ * 只有模组没有提供时，才落到本类。
+ */
+@Documented
+@Target(ElementType.ANNOTATION_TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+public @interface Constraint {
+    Class<? extends ConstraintValidator> value();
+}
