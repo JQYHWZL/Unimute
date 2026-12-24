@@ -90,8 +90,12 @@ public final class PreflightTableBundleMain {
                 Path.of(first(options, "surface")),
                 Optional.ofNullable(firstOrNull(options, "shim")).map(Path::of),
                 Optional.ofNullable(firstOrNull(options, "maps")).map(Path::of),
-                firstOrNull(options, "mc-version") == null ? "1.20.1" : firstOrNull(options, "mc-version"),
-                firstOrNull(options, "loader-version") == null ? "47.4.28" : firstOrNull(options, "loader-version"));
+                firstOrNull(options, "mc-version") == null
+                        ? dev.unimute.host.LoaderIdentity.minecraft()
+                        : firstOrNull(options, "mc-version"),
+                firstOrNull(options, "loader-version") == null
+                        ? dev.unimute.host.LoaderIdentity.versionOf("forge")
+                        : firstOrNull(options, "loader-version"));
         Path manifest = buildBundle(build, out);
         System.out.println("bundle.manifest=" + manifest.toAbsolutePath());
         return 0;
