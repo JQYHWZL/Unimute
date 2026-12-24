@@ -650,7 +650,7 @@ public final class HostRunner implements AutoCloseable {
             Map<String, java.util.Set<String>> modContainersByArtifact,
             Map<String, Path> jarsByFileName,
             LoadClassSet classes,
-            Map<String, byte[]> injectionProducts) {
+            Map<String, byte[]> injectionProducts) throws IOException {
         Optional<Path> resolved = ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName());
         if (resolved.isEmpty()) {
             // 同样不许抛：没有路径是我们的债，记一行、跳过这件的加载器，
