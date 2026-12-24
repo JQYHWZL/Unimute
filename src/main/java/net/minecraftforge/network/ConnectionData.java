@@ -37,4 +37,37 @@ public class ConnectionData {
     public com.google.common.collect.ImmutableMap getChannels() {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.ConnectionData member=getChannels capability=stub");
     }
+
+    /**
+     * 上游 {@code ConnectionData.ModMismatchData}（record）：一次连接里「哪些模组/通道对不上」的账。
+     * 三个组件按上游顺序；{@code containsMismatches()} 是「表非空」，逐条照字节码。
+     *
+     * <p><b>没实现</b>：{@code channel(...)} 与 {@code registry(...)} 两个静态工厂——它们要查
+     * {@code NetworkRegistry.buildChannelVersions()} 与 {@code ModList.getModContainerById(...)} 的完整链路，
+     * 本仓的 {@code ConnectionData} 还是桩（{@code getModData}/{@code getChannels} 带码抛），故同样带码抛
+     * {@code SHIM_MEMBER_UNIMPLEMENTED}，不返回假结果。
+     */
+    public record ModMismatchData(java.util.Map<net.minecraft.class_2960, String> mismatchedModData,
+            java.util.Map<net.minecraft.class_2960, org.apache.commons.lang3.tuple.Pair<String, String>> presentModData,
+            boolean mismatchedDataFromServer) {
+
+        public static ModMismatchData channel(java.util.Map<net.minecraft.class_2960, String> mismatchedModData,
+                net.minecraftforge.network.ConnectionData connectionData, boolean isRemote) {
+            throw new UnsupportedOperationException(
+                    dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                            + " ConnectionData$ModMismatchData#channel：ConnectionData 的 getModData/getChannels 还是桩");
+        }
+
+        public static ModMismatchData registry(
+                com.google.common.collect.Multimap<net.minecraft.class_2960, net.minecraft.class_2960> mismatched,
+                net.minecraftforge.network.ConnectionData connectionData) {
+            throw new UnsupportedOperationException(
+                    dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                            + " ConnectionData$ModMismatchData#registry：ConnectionData 的 getModData 还是桩");
+        }
+
+        public boolean containsMismatches() {
+            return mismatchedModData != null && !mismatchedModData.isEmpty();
+        }
+    }
 }

@@ -105,10 +105,31 @@ public class ServerStatusPing {
      */
     public record ChannelData(class_2960 res, String version, boolean required) {
 
+        /** 上游 {@code ChannelData.CODEC}：{@code res}/{@code version}/{@code required} 三个键。 */
+        public static final com.mojang.serialization.Codec<ChannelData> CODEC =
+                com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
+                        class_2960.field_25139.fieldOf("res").forGetter(ChannelData::res),
+                        com.mojang.serialization.Codec.STRING.fieldOf("version").forGetter(ChannelData::version),
+                        com.mojang.serialization.Codec.BOOL.fieldOf("required").forGetter(ChannelData::required))
+                        .apply(instance, ChannelData::new));
+
         public ChannelData {
             if (res == null) {
                 throw new IllegalArgumentException("通道的资源位置不得为空：没有它这条通道无从标识");
             }
         }
+    }
+
+    /**
+     * 上游 {@code ServerStatusPing.ModInfo}（record）：{@code modId} + {@code modmarker}（模组版本标记）。
+     * 纯数据 + 一个 {@code CODEC}（键名 {@code modId}/{@code modmarker}，与上游字节一致）。
+     */
+    public record ModInfo(String modId, String modmarker) {
+
+        public static final com.mojang.serialization.Codec<ModInfo> CODEC =
+                com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
+                        com.mojang.serialization.Codec.STRING.fieldOf("modId").forGetter(ModInfo::modId),
+                        com.mojang.serialization.Codec.STRING.fieldOf("modmarker").forGetter(ModInfo::modmarker))
+                        .apply(instance, ModInfo::new));
     }
 }

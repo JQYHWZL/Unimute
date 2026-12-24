@@ -169,4 +169,8 @@ public class ObjectHolderRegistry {
             }
         }
     }
+
+    /** 上游包内 record {@code ObjectHolderRegistry.VanillaObjectHolderData}：原版对象持有者的一格三元组。纯数据。 */
+    record VanillaObjectHolderData(String holderClass, String registryName, String registryType) {
+    }
 }
