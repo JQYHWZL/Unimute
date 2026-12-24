@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.470",
+  "frozenVersion" : "1.2.471",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 1 项、变更 1 项、移除 0 项：新增 src/test/resources/host/intermediary-literal-baseline.tsv（事件锚点表落地后 host 包的中转名字面量基线，供 HostIntermediaryLiteralGateTest 比对），变更 build.gradle（joptsimple 以 compileOnly 进编译面，供 ITransformationService 的 OptionSpec 声明），依据 CLS-016 与码表登记面一致",
-    "added" : [ "src/test/resources/host/intermediary-literal-baseline.tsv" ],
-    "changed" : [ "build.gradle（b0e7ec90eaffbeac7110ddf7a6881e2d7a2785a0e6df76ded6a7f5ee5472c514 → 32e2243971437b240803a59beec7d71abbb9c5666a4b173c59f31969e6919430）" ],
+    "reason" : "新增 0 项、变更 2 项、移除 0 项：contracts/test-ratchet.json 并入 dev/unimute/merge 包（88 包 / 1167 文件 / 4606 用例），docs/refusal-codes.json 随新增拒绝码 REGISTRY_LATE_REGISTRATION 重出（由 freezeCodegen 写出，非手改），依据 CLS-006（晚注册属我方缺口）与 CLS-016（登记面与产物一致）",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（02e84444e73e96c7648a601d411e1c349f718d83a63a9d9a1f0dc5543ca66fce → c1e7d1c95c74bb6b698a6914361d5e32bb6cf61b4baf240844285eeeea2f06cc）", "docs/refusal-codes.json（5830130d2efeb505cdcaeccb314cf018e7d854b7489597fcee3196f3f1f3772b → a0b4d9cdac8125d8c939bc1fafe1bb393b66cc49e28293fa8851ef89cc18f7a9）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2263,6 +2263,11 @@
     "added" : [ "src/test/resources/host/intermediary-literal-baseline.tsv" ],
     "changed" : [ "build.gradle（b0e7ec90eaffbeac7110ddf7a6881e2d7a2785a0e6df76ded6a7f5ee5472c514 → 32e2243971437b240803a59beec7d71abbb9c5666a4b173c59f31969e6919430）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 2 项、移除 0 项：contracts/test-ratchet.json 并入 dev/unimute/merge 包（88 包 / 1167 文件 / 4606 用例），docs/refusal-codes.json 随新增拒绝码 REGISTRY_LATE_REGISTRATION 重出（由 freezeCodegen 写出，非手改），依据 CLS-006（晚注册属我方缺口）与 CLS-016（登记面与产物一致）",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（02e84444e73e96c7648a601d411e1c349f718d83a63a9d9a1f0dc5543ca66fce → c1e7d1c95c74bb6b698a6914361d5e32bb6cf61b4baf240844285eeeea2f06cc）", "docs/refusal-codes.json（5830130d2efeb505cdcaeccb314cf018e7d854b7489597fcee3196f3f1f3772b → a0b4d9cdac8125d8c939bc1fafe1bb393b66cc49e28293fa8851ef89cc18f7a9）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2744,6 +2749,7 @@
     "src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java" : [ "everyPrefixResolvesToTheSameClassInHostAndModLoader", "isOwnedPrefix", "loaderMainRunHostPrintsTheLineRightBeforeTheInjectionSummary", "releaseHostLoaderHandle", "requireLibraryJars", "seamLaunchPrintsTheSameLineAtTheSamePlace", "theOwnershipLineNamesExactlyThePrefixesTheLoaderOwns" ],
     "src/test/java/dev/unimute/host/HostPipelineTest.java" : [ "aModWithAnItemAEventAndATickHookReallyRuns", "constructor", "printlnConcatenated", "printlnConstant" ],
     "src/test/java/dev/unimute/host/HostProvidedDependenciesTest.java" : [ "aModDependingOnTheFabricLoaderIdentityPasses", "aModDependingOnlyOnJavaAndMinecraftPasses" ],
+    "src/test/java/dev/unimute/host/HostResourceNameProjectionTest.java" : [ "aRenamedClassIsReachableByItsOfficialResourcePath" ],
     "src/test/java/dev/unimute/host/HostRunnerContainerPlanTest.java" : [ "anOriginalWinsOverItsBundledCopy", "differentPayloadsUnderOneIdAreRefusedWithACode", "distinctIdsPassThroughUntouched", "openModLoadersDeclaresTheContainerOnceAndNeverThrowsTheShimGuard", "sha", "theSamePayloadFromTwoParentsIsDeduplicatedWithANote" ],
     "src/test/java/dev/unimute/host/HostShimSourceTest.java" : [ "absentShimByteIsACodedFailureNamingTheClass", "everyShimPrefixHasOneTruthInTheExclusiveTable", "nonShimClassesAreNotServedAsShims", "shimBytesComeFromOurOwnArtifact", "shimClassesAreDefinedByTheHostLoaderNotTheAppLoader" ],
     "src/test/java/dev/unimute/host/IModInfoSurfaceTest.java" : [ "answersTheFourThingsWeReallyKnow", "assertUnimplemented", "dependenciesAreRealValuesFromTheConversionProduct", "displayVersionIsMavenSemantic", "everythingElseThrowsWithItsOwnCodeAndMemberName", "getModId", "interfaceDeclaresEveryUpstreamMemberWithTheUpstreamReturnType", "isMandatory", "nestedModVersionAndEnumsKeepTheUpstreamShape", "setOwner", "unboundedFieldIsPresentAndUnbounded" ],
@@ -2827,6 +2833,8 @@
     "src/test/java/dev/unimute/host/NeoForgeEntrypointTypeNamesTest.java" : [ "theBusAndTheContainerNameTheTypesThatUpstreamBytesDeclare", "theSuppliedTypesOf1201StayOnTheForgePackages" ],
     "src/test/java/dev/unimute/host/NestedGapCodeShapeTest.java" : [ "observationLinesWithoutACodeDoNotBecomeGaps", "registeredCodesStillPassThroughUnchanged" ],
     "src/test/java/dev/unimute/host/NestedJarProfileSeamTest.java" : [ "innerModuleConvertsWithTheSameProfileTheOuterUsed", "innerModuleFollowsWhicheverProfileTheOuterDeclares" ],
+    "src/test/java/dev/unimute/host/NestedJarResourceLookupTest.java" : [ "aResourceInsideANestedJarIsReachableThroughTheModLoader" ],
+    "src/test/java/dev/unimute/host/NestedLibraryDuplicateClassTest.java" : [ "aClassOneModOwnsAtTheTopLevelStillConflictsNamingBothSides", "capture", "chosenLine", "nestedCopiesOfTheSameLibraryAreMergedAndBothShasAreLogged", "run", "theSameInputChoosesTheSameCopyTwice" ],
     "src/test/java/dev/unimute/host/NestedModuleDependencyTest.java" : [ "genuinelyMissingDependencyIsStillRefusedAndNamed", "getCommonSuperClass", "nestedModuleSatisfiesTheOuterModsDependency" ],
     "src/test/java/dev/unimute/host/NestedModuleReportFoldTest.java" : [ "aRefusalNamingTheNestedModuleLandsOnEveryCarryingRow", "descriptor", "thePipelineReportsWhichOuterCarriesEachNestedCopy", "twoArtifactsCarryingTheSameNestedModuleGiveOneRowPerArtifactAndOneSharedSourceFact" ],
     "src/test/java/dev/unimute/host/NoFabricModelApiShimTest.java" : [ "noClassSurvivesUnderTheFabricModelApiNamespace" ],
@@ -2864,6 +2872,7 @@
     "src/test/java/dev/unimute/host/RegistryCallRedirectTest.java" : [ "argumentsOf", "detectionMatchesRewrite", "matchingCallIsRedirectedToTheWrapper", "opcodeName", "sameNameDifferentDescriptorIsLeftAlone", "sameSignatureDifferentOwnerIsLeftAlone", "visitMethodInsn", "wrapperDescriptorKeepsTheSameStackShape" ],
     "src/test/java/dev/unimute/host/RegistryDuplicateIsAConflictTest.java" : [ "aConflictMustNameBothSourcesAndTheFullId", "anUnrelatedFailureIsNotMistakenForADuplicate", "theVanillaDuplicateMessageIsRecognisedThroughWrapping" ],
     "src/test/java/dev/unimute/host/RegistryGapRootCauseTest.java" : [ "boom", "exceptionInInitializerErrorShowsTheInnerLayer", "sameRootCauseIsExpandedOnceAndGroupedInTheSummary", "staticInitializerFailureCarriesItsReasonIntoTheGapLine" ],
+    "src/test/java/dev/unimute/host/RegistryLateRegistrationQueueTest.java" : [ "capture", "registeringFromAnotherThreadIsQueuedInsteadOfLanded", "run" ],
     "src/test/java/dev/unimute/host/RegistryNotBootstrappedJudgementTest.java" : [ "doesNotClaimAModExceptionThatMerelySaysIllegalState", "doesNotClaimOtherExceptionsOrNothingAtAll", "recognisesTheGuardTwoLevelsDeep", "recognisesTheGuardWrappedInAClassInitialisationFailure", "recognisesTheVanillaBootstrapGuard", "theCodeLivesOnTheLoaderSide" ],
     "src/test/java/dev/unimute/host/RegistryReadbackReconciliationTest.java" : [ "bothNumbersAndTheDiffAppearOnOneLine", "differenceLinesAreDeterministic", "ledgerEntryWithoutReadbackIsSilentUnderDoing", "matchingEntriesProduceNoGap", "readbackEntryWithoutLedgerIsOurCoverageGap" ],
     "src/test/java/dev/unimute/host/RegistryReadbackTest.java" : [ "aDisappearingEntryIsNeitherARegistrationNorSilent", "onlyTheEntriesAddedBetweenTheTwoSnapshotsAreRegistrations", "theSameIdentifierSwitchingToAnotherValueClassIsReportedAsReplaced", "twoIdenticalSnapshotsProduceNothing" ],
@@ -3177,6 +3186,11 @@
     "src/test/java/dev/unimute/ir/NullComponentOmittedTest.java" : [ "absentPriorityWritesNoKeyAndDeclaredPriorityWritesAnInteger", "absentRequiredCountWritesNoKeyAndZeroStillWritesZero", "mixinClassRoundTripsWithNullPriorityAsAbsent", "otherNullComponentsStillWriteNull" ],
     "src/test/java/dev/unimute/ir/ProvidedFieldsTest.java" : [ "blankProvidedModIdIsRejected", "identityJsonShapeMatchesSchemaPropertiesExactly", "identityWithoutProvidesCarriesEmptyArrayNotMissingField", "providesAreSortedByModIdAndSerializeAsObjects" ],
     "src/test/java/dev/unimute/ir/UmIrFieldSlotsTest.java" : [ "accessWidenerDeclarationRequiresAllThreeParts", "accessWidenersAreOrderedByEntryAndDeclarationsAreDeduplicated", "blankShadowMemberIsRejectedRatherThanSilentlyDropped", "entrypointWithoutMethodReferenceCarriesNullAndWithItCarriesBothParts", "methodReferenceDescriptorMustCarryAReturnType", "mixinClassWithoutOptionalOrShadowsSaysNothingRatherThanDeclaringEmpty", "shadowMembersAreSortedAndDeduplicated" ],
+    "src/test/java/dev/unimute/merge/AtMergeTest.java" : [ "distinctDescriptorsMeanDistinctOverloadsAndDoNotConflict", "oneArtifactContradictingItselfIsNotBlamedOnAMod", "oppositeFinalDirectionsAreAConflictWithWitness", "publicAndPublicFinalOnTheSameMemberWidenInsteadOfConflicting", "thirdPartyModLoadingIsNotAConflict", "wildcardMemberRuleOverlapsTheDescribedOverload" ],
+    "src/test/java/dev/unimute/merge/DependencyClosureTest.java" : [ "fabricConjunctionsAndTrailingDashAreUnderstood", "oneSideSatisfiableIsNotAConflict", "overlappingRangesWithAnAvailableVersionPass", "rangesWithNoCommonAvailableVersionConflictWithPairWitness", "unparsableRangeIsRefusedAsLoaderDebtNotAsSatisfied" ],
+    "src/test/java/dev/unimute/merge/InjectionMergeTest.java" : [ "differentPointsOnTheSameMethodDoNotConflict", "overwriteWithDistinctPrioritiesLetsTheHigherOneWin", "overwriteWithoutDescriptorIsUnresolvedNotAConflict", "twoInjectsAtTheSamePointStackInsteadOfConflicting", "twoOverwritesOnTheSameMethodConflict", "twoRedirectsOnTheSameInstructionConflict" ],
+    "src/test/java/dev/unimute/merge/RangeSetTest.java" : [ "containmentAgreesWithTheEvaluatorOnSharedForms", "disjointRangesDoNotOverlap", "disjunctionAcceptsAnyClause", "fabricConjunctionIsTheIntersectionOfItsClauses", "touchingIntervalsOverlapOnlyWhenBothSidesIncludeTheBoundary", "unparsableTextIsEmptyNotUniversal", "wildcardIsTreatedAsPossiblyOverlapping" ],
+    "src/test/java/dev/unimute/merge/ResourceMergeTest.java" : [ "distinctPathsAndPerArtifactDescriptorsProduceNoOverrides", "sameAssetPathNamesEveryProviderInsteadOfSilentlyOverriding", "sameModTwoLoaderEditionsAreNotAMergeConflict", "tagFilesAreMergedNotShadowed" ],
     "src/test/java/dev/unimute/paths/RepositoryRootSingleImplementationTest.java" : [ "layoutDepthHasOneAnswer", "noSecondUpwardSearchRemainsInVersions", "propertyPointingAtADirectoryWithoutTheMarkerIsNotTreatedAsTheRoot", "propertyTierIsExplicitAndNotBackfilledFromCwd" ],
     "src/test/java/dev/unimute/plan/InjectionMergeTest.java" : [ "differentCodeIsKeptForTheInjectionLayerToSettle", "falsificationOneOperandApartIsNeverMerged", "sameCodeMergesIntoOneEntryAndSaysWhichTwo", "uncomputablePayloadStopsWithItsCodeAndTheFirstReason" ],
     "src/test/java/dev/unimute/plan/MemberNamespaceIdempotenceTest.java" : [ "aLaterRunDoesNotDeleteAnEarlierRunsDecision", "aRealConflictWritesExactlyOneStoredEntry", "anAlreadyPrefixedNameIsNeverPrefixedAgain", "decidingTwiceOnTheSameFactsGivesTheSameRenames", "twoFactsFromTheSameUnitAreNotAConflict" ],
@@ -3438,7 +3452,7 @@
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "02e84444e73e96c7648a601d411e1c349f718d83a63a9d9a1f0dc5543ca66fce"
+    "sha256" : "c1e7d1c95c74bb6b698a6914361d5e32bb6cf61b4baf240844285eeeea2f06cc"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
@@ -3447,7 +3461,7 @@
     "sha256" : "4f9afcc0931f25cb6fb0b4b924001b35a083e3dd7400887df9b4c51335e45781"
   }, {
     "path" : "docs/refusal-codes.json",
-    "sha256" : "5830130d2efeb505cdcaeccb314cf018e7d854b7489597fcee3196f3f1f3772b"
+    "sha256" : "a0b4d9cdac8125d8c939bc1fafe1bb393b66cc49e28293fa8851ef89cc18f7a9"
   }, {
     "path" : "records/round1/monitoring-1001.json",
     "sha256" : "a123e33e2fd9a0a381d2071572a269c6818f751640ec22bd8d3e258004f3b6c1"
