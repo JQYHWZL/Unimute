@@ -40,6 +40,15 @@ public final class FabricModIndex {
     /** 启动目录：{@code FabricLoader.getGameDir()} 与配置目录都由它派生，只记这一份。 */
     private static Path gameDir;
 
+    /**
+     * 模组 id → **来源格式**（{@code FABRIC} / {@code FORGE} / {@code NEOFORGE}）。
+     *
+     * <p>身份查询（{@code isLoaded("forge")} / {@code isLoaded("fabricloader")} / {@code isLoaded("minecraft")}）
+     * 按它作答：模组按自己的来源格式分支，答错会让它走错路（Forge 料答 fabricloader 就是「这个平台不是我以为的那个」）。
+     * 此前这里没有这张表，三问全 {@code false}。
+     */
+    private static Map<String, String> formats = Map.of();
+
     /** 模组之间共享的取放表（{@code ObjectShare}）：进程级、本次加载有效。 */
     private static final java.util.concurrent.ConcurrentHashMap<String, Object> SHARED =
             new java.util.concurrent.ConcurrentHashMap<>();
@@ -59,8 +68,13 @@ public final class FabricModIndex {
             containers.put(mod.mod().id(), new Container(mod,
                     ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName()).orElse(null)));
         }
+        Map<String, String> byFormat = new LinkedHashMap<>();
+        for (UmIr.Mod mod : mods) {
+            byFormat.put(mod.mod().id(), mod.sourceLoader());
+        }
         synchronized (LOCK) {
             current = Map.copyOf(containers);
+            formats = Map.copyOf(byFormat);
             gameDir = runningGameDir;
         }
     }
@@ -76,6 +90,24 @@ public final class FabricModIndex {
                 throw new IllegalStateException("宿主还没有记录启动目录：FabricLoader 在加载期绑定之前被调用了");
             }
             return gameDir;
+        }
+    }
+
+    /**
+     * 这个模组的来源格式（{@code FABRIC} / {@code FORGE} / {@code NEOFORGE}）；没有装配过或没有这个模组时为空。
+     *
+     * <p>读者是身份查询：{@code isModLoaded("forge")} 一类按它作答（见 {@code FabricLoader} 的实现）。
+     */
+    public static Optional<String> sourceFormat(String modId) {
+        synchronized (LOCK) {
+            return Optional.ofNullable(formats.get(modId));
+        }
+    }
+
+    /** 本次装配的全部模组 id → 来源格式（身份查询另一条路：不知道提问者时只答「这一批里有没有」）。 */
+    public static Map<String, String> sourceFormats() {
+        synchronized (LOCK) {
+            return formats;
         }
     }
 

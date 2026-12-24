@@ -191,7 +191,37 @@ public interface FabricLoader {
         @Override
         public boolean isModLoaded(String modId) {
             requireModTable();
-            return dev.unimute.host.FabricModIndex.container(modId).isPresent();
+            java.util.Optional<Boolean> identity = identityAnswer(modId);
+            return identity.orElseGet(
+                    () -> dev.unimute.host.FabricModIndex.container(modId).isPresent());
+        }
+
+        /**
+         * 平台身份三问：{@code minecraft} 恒在；{@code forge}/{@code fabricloader}/{@code fabric} 按**提问模组自己的
+         * 来源格式**作答（模组按来源格式分支，答错会让它走错路：Forge 料答 fabricloader 等于告诉它「这个平台不是
+         * 我以为的那个」）。{@code neoforge} 在 1.20.1 上恒 false（见 {@code ForgeLineIdentity}）。
+         *
+         * <p>此前这里直接查模组表，三问全 false——模组的 {@code isLoaded("forge")} 分支因此走错，日志里一行都没有。
+         * 没有当前模组上下文（原版/宿主自己问）时，答「这一批里有没有这种来源格式的模组」。
+         */
+        private static java.util.Optional<Boolean> identityAnswer(String modId) {
+            if ("minecraft".equals(modId)) {
+                return java.util.Optional.of(true);
+            }
+            if ("neoforge".equals(modId)) {
+                return java.util.Optional.of(false);
+            }
+            if (!"forge".equals(modId) && !"fabricloader".equals(modId) && !"fabric".equals(modId)) {
+                return java.util.Optional.empty();
+            }
+            String wanted = "forge".equals(modId) ? "FORGE" : "FABRIC";
+            String caller = dev.unimute.host.HostBridge.currentMod();
+            if (caller != null) {
+                return java.util.Optional.of(dev.unimute.host.FabricModIndex.sourceFormat(caller)
+                        .map(wanted::equals).orElse(false));
+            }
+            return java.util.Optional.of(dev.unimute.host.FabricModIndex.sourceFormats().values().stream()
+                    .anyMatch(wanted::equals));
         }
 
         /**
