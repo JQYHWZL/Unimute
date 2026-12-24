@@ -401,7 +401,10 @@ def settle_against_written(context, verdicts, plans):
         queue = list(plans.values())
         while queue:
             current = queue.pop()
-            wanted = []
+            # **无条件全展开**：每个 plan 的 `children_of` 全部补壳（不过滤引用）——
+            # 壳与壳之间会互相引用（`InterfaceMethod extends Method`、`BoundElement extends TokenElement`），
+            # 只按成员引用补会漏掉它们。
+            wanted = list(context.children_of.get(current.owner, []))
             for emission in current.members:
                 member = next((item for item in current.model.methods
                                if item.name == emission.name and item.descriptor == emission.descriptor), None)
@@ -468,6 +471,28 @@ def settle_against_written(context, verdicts, plans):
                  if plan.members or plan.fields or plan.children}
         if not changed:
             break
+    # **最后一道保险**：每个 plan 的 `children_of` 全部展开成壳（递归），不看引用条件。
+    expanded = set()
+    stack = list(plans.values())
+    while stack:
+        current = stack.pop()
+        if current.owner in expanded:
+            continue
+        expanded.add(current.owner)
+        outer_path = target_path(current.owner)
+        outer_text = read_text(outer_path) if os.path.exists(outer_path) else ""
+        for nested in context.children_of.get(current.owner, []):
+            if any(child.owner == nested for child in current.children):
+                continue
+            inner_simple = nested.rsplit("$", 1)[-1]
+            if re.search(r"\b(?:class|interface|enum|record|@interface)\s+%s\b" % re.escape(inner_simple),
+                         outer_text):
+                continue
+            child = make_shell(context, current.mode, nested)
+            if child is None:
+                continue
+            current.children.append(child)
+            stack.append(child)
     context.generated = written_classes(plans)
     return verdicts, plans
 
