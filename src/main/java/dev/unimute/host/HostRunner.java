@@ -1459,7 +1459,9 @@ public final class HostRunner implements AutoCloseable {
                     // 这两份视图不换算，回调类就永远「不在制品里」，而症状看起来像模组的问题。
                     callback.className().replace('/', '.'),
                     callback.method(),
-                    callback.className() + "#" + callback.method() + callback.descriptor()));
+                    callback.className() + "#" + callback.method() + callback.descriptor(),
+                    callback.priority(),
+                    callback.receiveCancelled()));
         }
         for (String className : subscribers.subscriberClasses()) {
             if (coveredClasses.contains(className)) {
