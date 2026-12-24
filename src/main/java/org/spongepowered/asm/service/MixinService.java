@@ -87,4 +87,12 @@ public final class MixinService {
         lines.add("propertyService=" + propertyService.getClass().getName());
         return List.copyOf(lines);
     }
+    public static class LogBuffer {
+        public static class LogEntry {
+
+            LogEntry(java.lang.String a0, java.lang.Object[] a1, java.lang.Throwable a2) {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.service.MixinService$LogBuffer$LogEntry member=<init>(Ljava/lang/String;[Ljava/lang/Object;Ljava/lang/Throwable;)V capability=needs_human");
+            }
+        }
+    }
 }

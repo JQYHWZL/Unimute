@@ -57,4 +57,93 @@ public final class MethodSlice {
     public String toString() {
         return "MethodSlice{id=" + this.id + "}";
     }
+    public static class InsnListSlice extends org.spongepowered.asm.mixin.injection.code.InsnListReadOnly {
+
+        InsnListSlice(org.objectweb.asm.tree.InsnList a0, int a1, int a2) {
+            super((org.objectweb.asm.tree.InsnList) null);
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=<init>(Lorg/objectweb/asm/tree/InsnList;II)V capability=needs_human");
+        }
+
+        public java.util.ListIterator iterator() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=iterator()Ljava/util/ListIterator; capability=generable_with_stub");
+        }
+
+        public java.util.ListIterator iterator(int a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=iterator(I)Ljava/util/ListIterator; capability=generable_with_stub");
+        }
+
+        public org.objectweb.asm.tree.AbstractInsnNode[] toArray() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=toArray()[Lorg/objectweb/asm/tree/AbstractInsnNode; capability=generable_with_stub");
+        }
+
+        public int size() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=size()I capability=generable_with_stub");
+        }
+
+        public org.objectweb.asm.tree.AbstractInsnNode getFirst() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=getFirst()Lorg/objectweb/asm/tree/AbstractInsnNode; capability=generable_with_stub");
+        }
+
+        public org.objectweb.asm.tree.AbstractInsnNode getLast() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=getLast()Lorg/objectweb/asm/tree/AbstractInsnNode; capability=generable_with_stub");
+        }
+
+        public org.objectweb.asm.tree.AbstractInsnNode get(int a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=get(I)Lorg/objectweb/asm/tree/AbstractInsnNode; capability=generable_with_stub");
+        }
+
+        public boolean contains(org.objectweb.asm.tree.AbstractInsnNode a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=contains(Lorg/objectweb/asm/tree/AbstractInsnNode;)Z capability=generable_with_stub");
+        }
+
+        public int indexOf(org.objectweb.asm.tree.AbstractInsnNode a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=indexOf(Lorg/objectweb/asm/tree/AbstractInsnNode;)I capability=generable_with_stub");
+        }
+
+        public int realIndexOf(org.objectweb.asm.tree.AbstractInsnNode a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice member=realIndexOf(Lorg/objectweb/asm/tree/AbstractInsnNode;)I capability=generable_with_stub");
+        }
+            public static class SliceIterator implements java.util.ListIterator<org.objectweb.asm.tree.AbstractInsnNode> {
+
+            SliceIterator(java.util.ListIterator a0, int a1, int a2, int a3) {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=<init>(Ljava/util/ListIterator;III)V capability=needs_human");
+            }
+
+            public boolean hasNext() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=hasNext()Z capability=generable_with_stub");
+            }
+
+            public org.objectweb.asm.tree.AbstractInsnNode next() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=next()Lorg/objectweb/asm/tree/AbstractInsnNode; capability=generable_with_stub");
+            }
+
+            public boolean hasPrevious() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=hasPrevious()Z capability=generable_with_stub");
+            }
+
+            public org.objectweb.asm.tree.AbstractInsnNode previous() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=previous()Lorg/objectweb/asm/tree/AbstractInsnNode; capability=generable_with_stub");
+            }
+
+            public int nextIndex() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=nextIndex()I capability=generable_with_stub");
+            }
+
+            public int previousIndex() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=previousIndex()I capability=generable_with_stub");
+            }
+
+            public void remove() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=remove()V capability=generable_with_stub");
+            }
+
+            public void set(org.objectweb.asm.tree.AbstractInsnNode a0) {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=set(Lorg/objectweb/asm/tree/AbstractInsnNode;)V capability=generable_with_stub");
+            }
+
+            public void add(org.objectweb.asm.tree.AbstractInsnNode a0) {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.code.MethodSlice$InsnListSlice$SliceIterator member=add(Lorg/objectweb/asm/tree/AbstractInsnNode;)V capability=generable_with_stub");
+            }
+        }
+}
 }

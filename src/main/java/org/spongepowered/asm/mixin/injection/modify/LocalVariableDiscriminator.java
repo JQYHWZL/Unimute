@@ -18,7 +18,17 @@ import org.spongepowered.asm.mixin.injection.struct.Target;
  *       boolean printLVT);
  *   public boolean isArgsOnly(); public int getOrdinal(); public int getIndex();
  *   public java.util.Set&lt;java.lang.String&gt; getNames(); public boolean hasNames(); public boolean printLVT();
- *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode); }
+ *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode);  *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode);     public static class Local {
+
+ *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode);         Local(org.spongepowered.asm.mixin.injection.modify.LocalVariableDiscriminator.Context a0, java.lang.String a1, org.objectweb.asm.Type a2) {
+ *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode);             throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.modify.LocalVariableDiscriminator$Context$Local member=<init>(Lorg/spongepowered/asm/mixin/injection/modify/LocalVariableDiscriminator$Context;Ljava/lang/String;Lorg/objectweb/asm/Type;)V capability=needs_human");
+ *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode);         }
+
+ *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode);         public java.lang.String toString() {
+ *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode);             throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.modify.LocalVariableDiscriminator$Context$Local member=toString()Ljava/lang/String; capability=upstream_member");
+ *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode);         }
+ *   public static class Context { public Context(InjectionInfo, Type, boolean, Target, AbstractInsnNode);     }
+}
  * }
  * </pre>
  *

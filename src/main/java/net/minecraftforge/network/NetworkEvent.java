@@ -161,4 +161,38 @@ public class NetworkEvent extends net.minecraftforge.eventbus.api.Event {
                     HostCodes.NETWORK_CONTEXT_UNSUPPORTED + ": 我们还没有入站包处理，Context 里没有连接");
         }
     }
+    public static class GatherLoginPayloadsEvent extends net.minecraftforge.eventbus.api.Event {
+
+        public GatherLoginPayloadsEvent() {
+            throw new UnsupportedOperationException(
+                    "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$GatherLoginPayloadsEvent member=<init>()V capability=stub");
+        }
+
+        /** 上游成员 {@code add(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)V}；未实现，调用即抛。 */
+        public void add(net.minecraft.class_2540 a0, net.minecraft.class_2960 a1, java.lang.String a2) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$GatherLoginPayloadsEvent member=add capability=stub");
+        }
+
+        /** 上游成员 {@code add(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Z)V}；未实现，调用即抛。 */
+        public void add(net.minecraft.class_2540 a0, net.minecraft.class_2960 a1, java.lang.String a2, boolean a3) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$GatherLoginPayloadsEvent member=add capability=stub");
+        }
+
+        /** 上游成员 {@code isLocal()Z}；未实现，调用即抛。 */
+        public boolean isLocal() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$GatherLoginPayloadsEvent member=isLocal capability=stub");
+        }
+    }
+    public static class PacketDispatcher {
+
+        public PacketDispatcher() {
+            throw new UnsupportedOperationException(
+                    "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$PacketDispatcher member=<init>()V capability=stub");
+        }
+
+        /** 上游成员 {@code sendPacket(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)V}；未实现，调用即抛。 */
+        public void sendPacket(net.minecraft.class_2960 a0, net.minecraft.class_2540 a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$PacketDispatcher member=sendPacket capability=stub");
+        }
+    }
 }

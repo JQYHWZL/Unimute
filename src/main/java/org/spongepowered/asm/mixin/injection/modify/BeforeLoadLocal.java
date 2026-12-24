@@ -24,7 +24,7 @@ package org.spongepowered.asm.mixin.injection.modify;
  *   <li>非恒定公开字段 returnType, discriminator, opcode, ordinal：它们的值由上游构造/初始化算出来，我们能写的只有 null/0，那是假值，所以宁可缺席（{@code NoSuchFieldError}）。</li>
  * </ul>
  */
-public class BeforeLoadLocal extends org.spongepowered.asm.mixin.injection.modify.ModifyVariableInjector$LocalVariableInjectionPoint {
+public class BeforeLoadLocal extends org.spongepowered.asm.mixin.injection.modify.ModifyVariableInjector.LocalVariableInjectionPoint {
 
     BeforeLoadLocal(org.spongepowered.asm.mixin.injection.struct.InjectionPointData a0) {
         super((org.spongepowered.asm.mixin.injection.struct.InjectionPointData) null);

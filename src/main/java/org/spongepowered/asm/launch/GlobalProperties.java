@@ -25,23 +25,33 @@ package org.spongepowered.asm.launch;
  */
 public class GlobalProperties {
 
-    public static java.lang.Object get(org.spongepowered.asm.launch.GlobalProperties$Keys a0) {
+    public static java.lang.Object get(org.spongepowered.asm.launch.GlobalProperties.Keys a0) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.launch.GlobalProperties member=get(Lorg/spongepowered/asm/launch/GlobalProperties$Keys;)Ljava/lang/Object; capability=needs_human");
     }
 
-    public static void put(org.spongepowered.asm.launch.GlobalProperties$Keys a0, java.lang.Object a1) {
+    public static void put(org.spongepowered.asm.launch.GlobalProperties.Keys a0, java.lang.Object a1) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.launch.GlobalProperties member=put(Lorg/spongepowered/asm/launch/GlobalProperties$Keys;Ljava/lang/Object;)V capability=needs_human");
     }
 
-    public static java.lang.Object get(org.spongepowered.asm.launch.GlobalProperties$Keys a0, java.lang.Object a1) {
+    public static java.lang.Object get(org.spongepowered.asm.launch.GlobalProperties.Keys a0, java.lang.Object a1) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.launch.GlobalProperties member=get(Lorg/spongepowered/asm/launch/GlobalProperties$Keys;Ljava/lang/Object;)Ljava/lang/Object; capability=needs_human");
     }
 
-    public static java.lang.String getString(org.spongepowered.asm.launch.GlobalProperties$Keys a0, java.lang.String a1) {
+    public static java.lang.String getString(org.spongepowered.asm.launch.GlobalProperties.Keys a0, java.lang.String a1) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.launch.GlobalProperties member=getString(Lorg/spongepowered/asm/launch/GlobalProperties$Keys;Ljava/lang/String;)Ljava/lang/String; capability=needs_human");
     }
 
     public GlobalProperties() {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.launch.GlobalProperties member=<init>()V capability=stub");
+    }
+    public static class Keys {
+
+        public static org.spongepowered.asm.launch.GlobalProperties.Keys of(java.lang.String a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.launch.GlobalProperties$Keys member=of(Ljava/lang/String;)Lorg/spongepowered/asm/launch/GlobalProperties$Keys; capability=needs_human");
+        }
+
+        public Keys() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.launch.GlobalProperties$Keys member=<init>()V capability=stub");
+        }
     }
 }

@@ -70,4 +70,26 @@ public class AccessorInfo extends org.spongepowered.asm.mixin.struct.SpecialMeth
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.gen.AccessorInfo.AccessorName#of(Ljava/lang/String;)Lorg/spongepowered/asm/mixin/gen/AccessorInfo$AccessorName;");
         }
     }
+    public static enum AccessorType {
+
+    FIELD_GETTER,
+    FIELD_SETTER,
+    METHOD_PROXY,
+    OBJECT_FACTORY;
+
+        /**
+         * 上游枚举常量的构造实参原样丢弃，不伪造数值：常量身份、{@code values()} 顺序、
+         * {@code valueOf} 与上游一致；读取枚举自身字段的访问器一律抛拒绝，不返回假值。
+         */
+        private AccessorType(Object... ignored) {
+        }
+
+        public boolean isExpectedPrefix(java.lang.String a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.gen.AccessorInfo$AccessorType member=isExpectedPrefix(Ljava/lang/String;)Z capability=needs_human");
+        }
+
+        public java.util.Set getExpectedPrefixes() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.gen.AccessorInfo$AccessorType member=getExpectedPrefixes()Ljava/util/Set; capability=needs_human");
+        }
+    }
 }

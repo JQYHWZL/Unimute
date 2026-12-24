@@ -51,15 +51,15 @@ public class CallbackInjector extends org.spongepowered.asm.mixin.injection.code
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.callback.CallbackInjector member=inject(Lorg/spongepowered/asm/mixin/injection/struct/Target;Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;)V capability=needs_human");
     }
 
-    public void instanceCallbackInfo(org.spongepowered.asm.mixin.injection.callback.CallbackInjector$Callback a0, java.lang.String a1, java.lang.String a2, boolean a3) {
+    public void instanceCallbackInfo(org.spongepowered.asm.mixin.injection.callback.CallbackInjector.Callback a0, java.lang.String a1, java.lang.String a2, boolean a3) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.callback.CallbackInjector member=instanceCallbackInfo(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInjector$Callback;Ljava/lang/String;Ljava/lang/String;Z)V capability=needs_human");
     }
 
-    public void injectCancellationCode(org.spongepowered.asm.mixin.injection.callback.CallbackInjector$Callback a0) {
+    public void injectCancellationCode(org.spongepowered.asm.mixin.injection.callback.CallbackInjector.Callback a0) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.callback.CallbackInjector member=injectCancellationCode(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInjector$Callback;)V capability=needs_human");
     }
 
-    public void injectReturnCode(org.spongepowered.asm.mixin.injection.callback.CallbackInjector$Callback a0) {
+    public void injectReturnCode(org.spongepowered.asm.mixin.injection.callback.CallbackInjector.Callback a0) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.callback.CallbackInjector member=injectReturnCode(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInjector$Callback;)V capability=needs_human");
     }
 

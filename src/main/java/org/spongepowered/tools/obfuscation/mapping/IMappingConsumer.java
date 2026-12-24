@@ -18,5 +18,23 @@ public interface IMappingConsumer {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.obfuscation.mapping.IMappingConsumer.MappingSet#<init>()V");
         }
-    }
+            public static class Pair {
+
+            Pair(org.spongepowered.asm.obfuscation.mapping.IMapping a0, org.spongepowered.asm.obfuscation.mapping.IMapping a1) {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.tools.obfuscation.mapping.IMappingConsumer$MappingSet$Pair member=<init>(Lorg/spongepowered/asm/obfuscation/mapping/IMapping;Lorg/spongepowered/asm/obfuscation/mapping/IMapping;)V capability=needs_human");
+            }
+
+            public boolean equals(java.lang.Object a0) {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.tools.obfuscation.mapping.IMappingConsumer$MappingSet$Pair member=equals(Ljava/lang/Object;)Z capability=upstream_member");
+            }
+
+            public int hashCode() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.tools.obfuscation.mapping.IMappingConsumer$MappingSet$Pair member=hashCode()I capability=upstream_member");
+            }
+
+            public java.lang.String toString() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.tools.obfuscation.mapping.IMappingConsumer$MappingSet$Pair member=toString()Ljava/lang/String; capability=upstream_member");
+            }
+        }
+}
 }

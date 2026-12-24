@@ -47,4 +47,48 @@ public final class MessageRouter {
         }
         current.printMessage(kind, message);
     }
+    public static class DebugInterceptingMessager implements javax.annotation.processing.Messager {
+
+        public void printMessage(javax.tools.Diagnostic.Kind a0, java.lang.CharSequence a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$DebugInterceptingMessager member=printMessage(Ljavax/tools/Diagnostic$Kind;Ljava/lang/CharSequence;)V capability=generable_with_stub");
+        }
+
+        public void printMessage(javax.tools.Diagnostic.Kind a0, java.lang.CharSequence a1, javax.lang.model.element.Element a2) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$DebugInterceptingMessager member=printMessage(Ljavax/tools/Diagnostic$Kind;Ljava/lang/CharSequence;Ljavax/lang/model/element/Element;)V capability=generable_with_stub");
+        }
+
+        public void printMessage(javax.tools.Diagnostic.Kind a0, java.lang.CharSequence a1, javax.lang.model.element.Element a2, javax.lang.model.element.AnnotationMirror a3) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$DebugInterceptingMessager member=printMessage(Ljavax/tools/Diagnostic$Kind;Ljava/lang/CharSequence;Ljavax/lang/model/element/Element;Ljavax/lang/model/element/AnnotationMirror;)V capability=generable_with_stub");
+        }
+
+        public void printMessage(javax.tools.Diagnostic.Kind a0, java.lang.CharSequence a1, javax.lang.model.element.Element a2, javax.lang.model.element.AnnotationMirror a3, javax.lang.model.element.AnnotationValue a4) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$DebugInterceptingMessager member=printMessage(Ljavax/tools/Diagnostic$Kind;Ljava/lang/CharSequence;Ljavax/lang/model/element/Element;Ljavax/lang/model/element/AnnotationMirror;Ljavax/lang/model/element/AnnotationValue;)V capability=generable_with_stub");
+        }
+
+        DebugInterceptingMessager(javax.annotation.processing.Messager a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$DebugInterceptingMessager member=<init>(Ljavax/annotation/processing/Messager;)V capability=upstream_ctor");
+        }
+    }
+    public static class LoggingMessager implements javax.annotation.processing.Messager {
+
+        public void printMessage(javax.tools.Diagnostic.Kind a0, java.lang.CharSequence a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$LoggingMessager member=printMessage(Ljavax/tools/Diagnostic$Kind;Ljava/lang/CharSequence;)V capability=generable_with_stub");
+        }
+
+        public void printMessage(javax.tools.Diagnostic.Kind a0, java.lang.CharSequence a1, javax.lang.model.element.Element a2) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$LoggingMessager member=printMessage(Ljavax/tools/Diagnostic$Kind;Ljava/lang/CharSequence;Ljavax/lang/model/element/Element;)V capability=generable_with_stub");
+        }
+
+        public void printMessage(javax.tools.Diagnostic.Kind a0, java.lang.CharSequence a1, javax.lang.model.element.Element a2, javax.lang.model.element.AnnotationMirror a3) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$LoggingMessager member=printMessage(Ljavax/tools/Diagnostic$Kind;Ljava/lang/CharSequence;Ljavax/lang/model/element/Element;Ljavax/lang/model/element/AnnotationMirror;)V capability=generable_with_stub");
+        }
+
+        public void printMessage(javax.tools.Diagnostic.Kind a0, java.lang.CharSequence a1, javax.lang.model.element.Element a2, javax.lang.model.element.AnnotationMirror a3, javax.lang.model.element.AnnotationValue a4) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$LoggingMessager member=printMessage(Ljavax/tools/Diagnostic$Kind;Ljava/lang/CharSequence;Ljavax/lang/model/element/Element;Ljavax/lang/model/element/AnnotationMirror;Ljavax/lang/model/element/AnnotationValue;)V capability=generable_with_stub");
+        }
+
+        LoggingMessager() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.logging.MessageRouter$LoggingMessager member=<init>()V capability=upstream_ctor");
+        }
+    }
 }

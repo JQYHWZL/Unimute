@@ -295,5 +295,10 @@ public class SimpleChannel {
             }
             channel.registerMessage(id, type, encoder, decoder, consumer, direction);
         }
-    }
+            public static interface ToBooleanBiFunction {
+
+            /** 上游成员 {@code applyAsBool(Ljava/lang/Object;Ljava/lang/Object;)Z}；未实现，调用即抛。 */
+            public boolean applyAsBool(java.lang.Object a0, java.lang.Object a1);
+        }
+}
 }

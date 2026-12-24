@@ -51,4 +51,21 @@ public class ModifyVariableInjector extends org.spongepowered.asm.mixin.injectio
     public void inject(org.spongepowered.asm.mixin.injection.struct.Target a0, org.spongepowered.asm.mixin.injection.struct.InjectionNodes.InjectionNode a1) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.modify.ModifyVariableInjector member=inject(Lorg/spongepowered/asm/mixin/injection/struct/Target;Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;)V capability=needs_human");
     }
+    public static class Context extends org.spongepowered.asm.mixin.injection.modify.LocalVariableDiscriminator.Context {
+
+        Context(org.spongepowered.asm.mixin.injection.struct.InjectionInfo a0, org.objectweb.asm.Type a1, boolean a2, org.spongepowered.asm.mixin.injection.struct.Target a3, org.objectweb.asm.tree.AbstractInsnNode a4) {
+            super((org.spongepowered.asm.mixin.injection.struct.InjectionInfo) null, (org.objectweb.asm.Type) null, false, (org.spongepowered.asm.mixin.injection.struct.Target) null, (org.objectweb.asm.tree.AbstractInsnNode) null);
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.modify.ModifyVariableInjector$Context member=<init>(Lorg/spongepowered/asm/mixin/injection/struct/InjectionInfo;Lorg/objectweb/asm/Type;ZLorg/spongepowered/asm/mixin/injection/struct/Target;Lorg/objectweb/asm/tree/AbstractInsnNode;)V capability=needs_human");
+        }
+    }
+    public static class LocalVariableInjectionPoint extends org.spongepowered.asm.mixin.injection.InjectionPoint {
+
+        public boolean find(java.lang.String a0, org.objectweb.asm.tree.InsnList a1, java.util.Collection a2) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.modify.ModifyVariableInjector$LocalVariableInjectionPoint member=find(Ljava/lang/String;Lorg/objectweb/asm/tree/InsnList;Ljava/util/Collection;)Z capability=needs_human");
+        }
+
+        LocalVariableInjectionPoint(org.spongepowered.asm.mixin.injection.struct.InjectionPointData a0) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.modify.ModifyVariableInjector$LocalVariableInjectionPoint member=<init>(Lorg/spongepowered/asm/mixin/injection/struct/InjectionPointData;)V capability=upstream_ctor");
+        }
+    }
 }

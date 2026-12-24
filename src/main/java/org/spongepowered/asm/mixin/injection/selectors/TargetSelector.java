@@ -15,7 +15,17 @@ import java.util.Map;
  *   public static ITargetSelector parseAndValidate(IAnnotationHandle, ISelectorContext)
  *       throws InvalidSelectorException;
  *   public static ITargetSelector parseAndValidate(String, ISelectorContext) throws InvalidSelectorException;
- * }
+ *  *     public static class Result {
+
+ *         public java.lang.Object getSingleResult(boolean a0) {
+ *             throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.selectors.TargetSelector$Result member=getSingleResult(Z)Ljava/lang/Object; capability=needs_human");
+ *         }
+
+ *         Result(org.spongepowered.asm.mixin.injection.selectors.ElementNode a0, java.util.List a1) {
+ *             throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.injection.selectors.TargetSelector$Result member=<init>(Lorg/spongepowered/asm/mixin/injection/selectors/ElementNode;Ljava/util/List;)V capability=upstream_ctor");
+ *         }
+ *     }
+}
  * </pre>
  *
  * <p><b>实现了</b>：{@link #register}（真注册表：同 namespace 下同名后写覆盖，上游亦然）。
