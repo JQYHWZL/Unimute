@@ -8,6 +8,9 @@ package org.spongepowered.asm.mixin.injection.invoke;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ModifyConstantInjector extends org.spongepowered.asm.mixin.injection.invoke.RedirectInjector {
+    protected void inject(org.spongepowered.asm.mixin.injection.struct.Target a0, org.spongepowered.asm.mixin.injection.struct.InjectionNodes.InjectionNode a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.invoke.ModifyConstantInjector#inject(Lorg/spongepowered/asm/mixin/injection/struct/Target;Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;)V");
+    }
     public ModifyConstantInjector(org.spongepowered.asm.mixin.injection.struct.InjectionInfo a0) {
         super((org.spongepowered.asm.mixin.injection.struct.InjectionInfo) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.invoke.ModifyConstantInjector#<init>(Lorg/spongepowered/asm/mixin/injection/struct/InjectionInfo;)V");

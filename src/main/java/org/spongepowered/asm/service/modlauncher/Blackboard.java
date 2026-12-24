@@ -27,4 +27,10 @@ public class Blackboard implements org.spongepowered.asm.service.IGlobalProperty
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.service.modlauncher.Blackboard#<init>()V");
     }
+    public static class Key implements org.spongepowered.asm.service.IPropertyKey {
+        public Key(org.spongepowered.asm.service.modlauncher.Blackboard a0, cpw.mods.modlauncher.api.TypesafeMap a1, java.lang.String a2, java.lang.Class a3) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.service.modlauncher.Blackboard.Key#<init>(Lorg/spongepowered/asm/service/modlauncher/Blackboard;Lcpw/mods/modlauncher/api/TypesafeMap;Ljava/lang/String;Ljava/lang/Class;)V");
+        }
+    }
 }

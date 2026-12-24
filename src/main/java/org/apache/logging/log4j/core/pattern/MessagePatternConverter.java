@@ -18,10 +18,4 @@ public class MessagePatternConverter extends org.apache.logging.log4j.core.patte
         super((java.lang.String) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.MessagePatternConverter#<init>()V");
     }
-    public static final class FormattedMessagePatternConverter extends org.apache.logging.log4j.core.pattern.MessagePatternConverter {
-    }
-    public static final class RenderingPatternConverter extends org.apache.logging.log4j.core.pattern.MessagePatternConverter {
-    }
-    public static final class SimpleMessagePatternConverter extends org.apache.logging.log4j.core.pattern.MessagePatternConverter {
-    }
 }

@@ -1358,6 +1358,14 @@ public abstract class AbstractLogger implements ExtendedLogger, java.io.Serializ
     public void warn(org.apache.logging.log4j.util.Supplier a0, java.lang.Throwable a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.spi.AbstractLogger#warn(Lorg/apache/logging/log4j/util/Supplier;Ljava/lang/Throwable;)V");
     }
+    public AbstractLogger(java.lang.String a0) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.spi.AbstractLogger#<init>(Ljava/lang/String;)V");
+    }
+    public AbstractLogger(java.lang.String a0, org.apache.logging.log4j.message.MessageFactory a1) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.spi.AbstractLogger#<init>(Ljava/lang/String;Lorg/apache/logging/log4j/message/MessageFactory;)V");
+    }
     public static class LocalLogBuilder extends java.lang.ThreadLocal {
         protected org.apache.logging.log4j.internal.DefaultLogBuilder initialValue() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.spi.AbstractLogger.LocalLogBuilder#initialValue()Lorg/apache/logging/log4j/internal/DefaultLogBuilder;");

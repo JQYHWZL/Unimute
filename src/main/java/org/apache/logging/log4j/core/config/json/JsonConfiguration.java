@@ -26,10 +26,4 @@ public class JsonConfiguration extends org.apache.logging.log4j.core.config.Abst
         private ErrorType() {
         }
     }
-    public static class Status {
-        public Status(java.lang.String a0, com.fasterxml.jackson.databind.JsonNode a1, org.apache.logging.log4j.core.config.json.JsonConfiguration.ErrorType a2) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.json.JsonConfiguration.Status#<init>(Ljava/lang/String;Lcom/fasterxml/jackson/databind/JsonNode;Lorg/apache/logging/log4j/core/config/json/JsonConfiguration$ErrorType;)V");
-        }
-    }
 }

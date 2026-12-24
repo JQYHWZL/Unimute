@@ -84,22 +84,6 @@ public final class PatternLayout {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.PatternLayout.Builder#withRegexReplacement(Lorg/apache/logging/log4j/core/pattern/RegexReplacement;)Lorg/apache/logging/log4j/core/layout/PatternLayout$Builder;");
         }
     }
-    public static final class NoFormatPatternSerializer implements org.apache.logging.log4j.core.layout.PatternLayout.PatternSerializer {
-        public boolean requiresLocation() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.PatternLayout.NoFormatPatternSerializer#requiresLocation()Z");
-        }
-        public java.lang.String toSerializable(org.apache.logging.log4j.core.LogEvent a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.PatternLayout.NoFormatPatternSerializer#toSerializable(Lorg/apache/logging/log4j/core/LogEvent;)Ljava/lang/String;");
-        }
-    }
-    public static final class PatternFormatterPatternSerializer implements org.apache.logging.log4j.core.layout.PatternLayout.PatternSerializer {
-        public boolean requiresLocation() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.PatternLayout.PatternFormatterPatternSerializer#requiresLocation()Z");
-        }
-        public java.lang.String toSerializable(org.apache.logging.log4j.core.LogEvent a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.PatternLayout.PatternFormatterPatternSerializer#toSerializable(Lorg/apache/logging/log4j/core/LogEvent;)Ljava/lang/String;");
-        }
-    }
     public static final class PatternSelectorSerializer implements org.apache.logging.log4j.core.layout.AbstractStringLayout.Serializer, org.apache.logging.log4j.core.impl.LocationAware {
         public boolean requiresLocation() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.PatternLayout.PatternSelectorSerializer#requiresLocation()Z");
@@ -110,8 +94,6 @@ public final class PatternLayout {
         public java.lang.StringBuilder toSerializable(org.apache.logging.log4j.core.LogEvent a0, java.lang.StringBuilder a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.PatternLayout.PatternSelectorSerializer#toSerializable(Lorg/apache/logging/log4j/core/LogEvent;Ljava/lang/StringBuilder;)Ljava/lang/StringBuilder;");
         }
-    }
-    public static interface PatternSerializer extends org.apache.logging.log4j.core.layout.AbstractStringLayout.Serializer, org.apache.logging.log4j.core.impl.LocationAware {
     }
     public static final class PatternSerializerWithReplacement implements org.apache.logging.log4j.core.layout.AbstractStringLayout.Serializer, org.apache.logging.log4j.core.impl.LocationAware {
         public boolean requiresLocation() {

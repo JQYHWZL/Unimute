@@ -38,9 +38,35 @@ public class ConditionalRecipe {
         public net.minecraftforge.common.crafting.ConditionalRecipe.Builder generateAdvancement(net.minecraft.class_2960 a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#generateAdvancement(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
         }
+        public net.minecraftforge.common.crafting.ConditionalRecipe.Builder setAdvancement(java.lang.String a0, java.lang.String a1, net.minecraftforge.common.crafting.ConditionalAdvancement.Builder a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#setAdvancement(Ljava/lang/String;Ljava/lang/String;Lnet/minecraftforge/common/crafting/ConditionalAdvancement$Builder;)Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
+        }
+        public net.minecraftforge.common.crafting.ConditionalRecipe.Builder setAdvancement(net.minecraft.class_2960 a0, net.minecraftforge.common.crafting.ConditionalAdvancement.Builder a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#setAdvancement(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraftforge/common/crafting/ConditionalAdvancement$Builder;)Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
+        }
+        public net.minecraftforge.common.crafting.ConditionalRecipe.Builder setAdvancement(net.minecraftforge.common.crafting.ConditionalAdvancement.Builder a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#setAdvancement(Lnet/minecraftforge/common/crafting/ConditionalAdvancement$Builder;)Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
+        }
         public Builder() {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#<init>()V");
+        }
+    }
+    public static class Finished implements net.minecraft.class_2444 {
+        public void method_10416(com.google.gson.JsonObject a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_10416(Lcom/google/gson/JsonObject;)V");
+        }
+        public net.minecraft.class_2960 method_10417() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_10417()Lnet/minecraft/class_2960;");
+        }
+        public net.minecraft.class_1865 method_17800() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_17800()Lnet/minecraft/class_1865;");
+        }
+        public com.google.gson.JsonObject method_10415() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_10415()Lcom/google/gson/JsonObject;");
+        }
+        public net.minecraft.class_2960 method_10418() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Finished#method_10418()Lnet/minecraft/class_2960;");
         }
     }
     public static class Serializer implements net.minecraft.class_1865 {

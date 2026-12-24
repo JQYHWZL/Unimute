@@ -42,6 +42,14 @@ public class TcpSocketManager extends org.apache.logging.log4j.core.net.Abstract
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.TcpSocketManager#<init>(Ljava/lang/String;Ljava/io/OutputStream;Ljava/net/Socket;Ljava/net/InetAddress;Ljava/lang/String;IIIZLorg/apache/logging/log4j/core/Layout;ILorg/apache/logging/log4j/core/net/SocketOptions;)V");
     }
     public static class FactoryData {
+        protected int bufferSize;
+        protected int connectTimeoutMillis;
+        protected java.lang.String host;
+        protected boolean immediateFail;
+        protected org.apache.logging.log4j.core.Layout layout;
+        protected int port;
+        protected int reconnectDelayMillis;
+        protected org.apache.logging.log4j.core.net.SocketOptions socketOptions;
         public FactoryData(java.lang.String a0, int a1, int a2, int a3, boolean a4, org.apache.logging.log4j.core.Layout a5, int a6, org.apache.logging.log4j.core.net.SocketOptions a7) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.TcpSocketManager.FactoryData#<init>(Ljava/lang/String;IIIZLorg/apache/logging/log4j/core/Layout;ILorg/apache/logging/log4j/core/net/SocketOptions;)V");
@@ -55,6 +63,12 @@ public class TcpSocketManager extends org.apache.logging.log4j.core.net.Abstract
         }
     }
     public static class Reconnector extends org.apache.logging.log4j.core.util.Log4jThread {
+        public void run() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.TcpSocketManager.Reconnector#run()V");
+        }
+        public void shutdown() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.TcpSocketManager.Reconnector#shutdown()V");
+        }
         public Reconnector(org.apache.logging.log4j.core.net.TcpSocketManager a0, org.apache.logging.log4j.core.appender.OutputStreamManager a1) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.TcpSocketManager.Reconnector#<init>(Lorg/apache/logging/log4j/core/net/TcpSocketManager;Lorg/apache/logging/log4j/core/appender/OutputStreamManager;)V");
@@ -63,6 +77,12 @@ public class TcpSocketManager extends org.apache.logging.log4j.core.net.Abstract
     public static class TcpSocketManagerFactory implements org.apache.logging.log4j.core.appender.ManagerFactory {
         public java.lang.Object createManager(java.lang.String a0, java.lang.Object a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.TcpSocketManager.TcpSocketManagerFactory#createManager(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;");
+        }
+        public org.apache.logging.log4j.core.net.TcpSocketManager createManager(java.lang.String a0, org.apache.logging.log4j.core.net.TcpSocketManager.FactoryData a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.TcpSocketManager.TcpSocketManagerFactory#createManager(Ljava/lang/String;Lorg/apache/logging/log4j/core/net/TcpSocketManager$FactoryData;)Lorg/apache/logging/log4j/core/net/TcpSocketManager;");
+        }
+        protected java.lang.String errorMessage(org.apache.logging.log4j.core.net.TcpSocketManager.FactoryData a0, java.util.List a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.TcpSocketManager.TcpSocketManagerFactory#errorMessage(Lorg/apache/logging/log4j/core/net/TcpSocketManager$FactoryData;Ljava/util/List;)Ljava/lang/String;");
         }
         protected TcpSocketManagerFactory() {
             super();

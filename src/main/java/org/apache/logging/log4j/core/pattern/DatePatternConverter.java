@@ -22,22 +22,17 @@ public final class DatePatternConverter extends org.apache.logging.log4j.core.pa
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.DatePatternConverter#<init>()V");
     }
     public static final class CachedTime {
+        public long epochSecond;
+        public java.lang.String formatted;
+        public int nanoOfSecond;
         public CachedTime(org.apache.logging.log4j.core.pattern.DatePatternConverter a0, org.apache.logging.log4j.core.time.Instant a1) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.DatePatternConverter.CachedTime#<init>(Lorg/apache/logging/log4j/core/pattern/DatePatternConverter;Lorg/apache/logging/log4j/core/time/Instant;)V");
         }
     }
-    public static final class FixedFormatter extends org.apache.logging.log4j.core.pattern.DatePatternConverter.Formatter {
-    }
     public static abstract class Formatter {
         public java.lang.String toPattern() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.DatePatternConverter.Formatter#toPattern()Ljava/lang/String;");
         }
-    }
-    public static final class PatternFormatter extends org.apache.logging.log4j.core.pattern.DatePatternConverter.Formatter {
-    }
-    public static final class UnixFormatter extends org.apache.logging.log4j.core.pattern.DatePatternConverter.Formatter {
-    }
-    public static final class UnixMillisFormatter extends org.apache.logging.log4j.core.pattern.DatePatternConverter.Formatter {
     }
 }

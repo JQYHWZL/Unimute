@@ -70,4 +70,9 @@ public class AccessorInfo extends org.spongepowered.asm.mixin.struct.SpecialMeth
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.gen.AccessorInfo.AccessorName#of(Ljava/lang/String;)Lorg/spongepowered/asm/mixin/gen/AccessorInfo$AccessorName;");
         }
     }
+    public static enum AccessorType {
+        FIELD_GETTER, FIELD_SETTER, METHOD_PROXY, OBJECT_FACTORY;
+        private AccessorType() {
+        }
+    }
 }

@@ -31,13 +31,13 @@ public abstract class AbstractLayout implements org.apache.logging.log4j.core.La
     protected void markEvent() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractLayout#markEvent()V");
     }
-    public AbstractLayout(byte[] a0, byte[] a1) {
-        super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractLayout#<init>([B[B)V");
-    }
     public AbstractLayout(org.apache.logging.log4j.core.config.Configuration a0, byte[] a1, byte[] a2) {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractLayout#<init>(Lorg/apache/logging/log4j/core/config/Configuration;[B[B)V");
+    }
+    public AbstractLayout(byte[] a0, byte[] a1) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractLayout#<init>([B[B)V");
     }
     public static abstract class Builder {
         public org.apache.logging.log4j.core.layout.AbstractLayout.Builder asBuilder() {

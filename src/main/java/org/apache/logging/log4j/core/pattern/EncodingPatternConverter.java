@@ -21,9 +21,4 @@ public final class EncodingPatternConverter extends org.apache.logging.log4j.cor
         super((java.lang.String) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.EncodingPatternConverter#<init>()V");
     }
-    public static enum EscapeFormat {
-        CRLF, HTML, JSON, XML;
-        private EscapeFormat() {
-        }
-    }
 }

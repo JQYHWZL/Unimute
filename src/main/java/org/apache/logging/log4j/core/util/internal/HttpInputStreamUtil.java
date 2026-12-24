@@ -12,10 +12,4 @@ public final class HttpInputStreamUtil {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.util.internal.HttpInputStreamUtil#<init>()V");
     }
-    public static class Result {
-        public Result() {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.util.internal.HttpInputStreamUtil.Result#<init>()V");
-        }
-    }
 }

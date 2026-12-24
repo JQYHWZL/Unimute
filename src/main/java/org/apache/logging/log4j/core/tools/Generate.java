@@ -24,11 +24,4 @@ public final class Generate {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.Generate.ExtendedLogger#main([Ljava/lang/String;)V");
         }
     }
-    public static class LevelInfo {
-    }
-    public static enum Type {
-        CUSTOM, EXTEND;
-        private Type() {
-        }
-    }
 }

@@ -40,24 +40,4 @@ public class FastDateParser implements org.apache.logging.log4j.core.util.dateti
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.util.datetime.FastDateParser#<init>(Ljava/lang/String;Ljava/util/TimeZone;Ljava/util/Locale;Ljava/util/Date;)V");
     }
-    public static class CaseInsensitiveTextStrategy extends org.apache.logging.log4j.core.util.datetime.FastDateParser.PatternStrategy {
-    }
-    public static class CopyQuotedStrategy extends org.apache.logging.log4j.core.util.datetime.FastDateParser.Strategy {
-    }
-    public static class ISO8601TimeZoneStrategy extends org.apache.logging.log4j.core.util.datetime.FastDateParser.PatternStrategy {
-    }
-    public static class NumberStrategy extends org.apache.logging.log4j.core.util.datetime.FastDateParser.Strategy {
-    }
-    public static abstract class PatternStrategy extends org.apache.logging.log4j.core.util.datetime.FastDateParser.Strategy {
-    }
-    public static abstract class Strategy {
-    }
-    public static class StrategyAndWidth {
-    }
-    public static class StrategyParser {
-    }
-    public static class TimeZoneStrategy extends org.apache.logging.log4j.core.util.datetime.FastDateParser.PatternStrategy {
-        public static class TzInfo {
-        }
-    }
 }

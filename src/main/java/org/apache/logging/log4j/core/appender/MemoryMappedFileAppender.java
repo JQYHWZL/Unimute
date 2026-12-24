@@ -17,6 +17,9 @@ public final class MemoryMappedFileAppender extends org.apache.logging.log4j.cor
     public int getRegionLength() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.MemoryMappedFileAppender#getRegionLength()I");
     }
+    public static org.apache.logging.log4j.core.appender.MemoryMappedFileAppender.Builder newBuilder() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.MemoryMappedFileAppender#newBuilder()Lorg/apache/logging/log4j/core/appender/MemoryMappedFileAppender$Builder;");
+    }
     public boolean stop(long a0, java.util.concurrent.TimeUnit a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.MemoryMappedFileAppender#stop(JLjava/util/concurrent/TimeUnit;)Z");
     }

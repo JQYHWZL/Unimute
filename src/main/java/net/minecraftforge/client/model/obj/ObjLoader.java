@@ -9,6 +9,9 @@ package net.minecraftforge.client.model.obj;
  */
 public class ObjLoader implements net.minecraftforge.client.model.geometry.IGeometryLoader, net.minecraft.class_4013 {
     public static net.minecraftforge.client.model.obj.ObjLoader INSTANCE;
+    public net.minecraftforge.client.model.obj.ObjModel loadModel(net.minecraftforge.client.model.obj.ObjModel.ModelSettings a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.obj.ObjLoader#loadModel(Lnet/minecraftforge/client/model/obj/ObjModel$ModelSettings;)Lnet/minecraftforge/client/model/obj/ObjModel;");
+    }
     public void method_14491(net.minecraft.class_3300 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.obj.ObjLoader#method_14491(Lnet/minecraft/class_3300;)V");
     }

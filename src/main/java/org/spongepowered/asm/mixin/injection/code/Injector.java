@@ -120,6 +120,12 @@ public abstract class Injector {
     protected org.objectweb.asm.tree.AbstractInsnNode invokeHandlerWithArgs(org.objectweb.asm.Type[] a0, org.objectweb.asm.tree.InsnList a1, int[] a2, int a3, int a4) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.code.Injector#invokeHandlerWithArgs([Lorg/objectweb/asm/Type;Lorg/objectweb/asm/tree/InsnList;[III)Lorg/objectweb/asm/tree/AbstractInsnNode;");
     }
+    protected void postInject(org.spongepowered.asm.mixin.injection.struct.Target a0, org.spongepowered.asm.mixin.injection.struct.InjectionNodes.InjectionNode a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.code.Injector#postInject(Lorg/spongepowered/asm/mixin/injection/struct/Target;Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;)V");
+    }
+    protected void preInject(org.spongepowered.asm.mixin.injection.struct.Target a0, org.spongepowered.asm.mixin.injection.struct.InjectionNodes.InjectionNode a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.code.Injector#preInject(Lorg/spongepowered/asm/mixin/injection/struct/Target;Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;)V");
+    }
     protected void pushArgs(org.objectweb.asm.Type[] a0, org.objectweb.asm.tree.InsnList a1, int[] a2, int a3, int a4) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.code.Injector#pushArgs([Lorg/objectweb/asm/Type;Lorg/objectweb/asm/tree/InsnList;[III)V");
     }

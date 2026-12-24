@@ -84,6 +84,12 @@ public class ClassSignature {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.InterfaceElement#<init>()V");
             }
         }
+        public static abstract class SignatureElement extends org.objectweb.asm.signature.SignatureVisitor {
+            public SignatureElement(org.spongepowered.asm.util.ClassSignature.SignatureParser a0) {
+                super(0);
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.SignatureElement#<init>(Lorg/spongepowered/asm/util/ClassSignature$SignatureParser;)V");
+            }
+        }
         public static class SuperClassElement extends org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement {
             public void visitEnd() {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.SuperClassElement#visitEnd()V");
@@ -91,6 +97,37 @@ public class ClassSignature {
             public SuperClassElement() {
                 super((org.spongepowered.asm.util.ClassSignature.SignatureParser) null);
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.SuperClassElement#<init>()V");
+            }
+        }
+        public static abstract class TokenElement extends org.spongepowered.asm.util.ClassSignature.SignatureParser.SignatureElement {
+            protected org.spongepowered.asm.util.ClassSignature.Token token;
+            public org.spongepowered.asm.util.ClassSignature.Token getToken() {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement#getToken()Lorg/spongepowered/asm/util/ClassSignature$Token;");
+            }
+            protected void setArray() {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement#setArray()V");
+            }
+            public org.objectweb.asm.signature.SignatureVisitor visitArrayType() {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement#visitArrayType()Lorg/objectweb/asm/signature/SignatureVisitor;");
+            }
+            public org.objectweb.asm.signature.SignatureVisitor visitClassBound() {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement#visitClassBound()Lorg/objectweb/asm/signature/SignatureVisitor;");
+            }
+            public void visitClassType(java.lang.String a0) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement#visitClassType(Ljava/lang/String;)V");
+            }
+            public void visitInnerClassType(java.lang.String a0) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement#visitInnerClassType(Ljava/lang/String;)V");
+            }
+            public org.objectweb.asm.signature.SignatureVisitor visitInterfaceBound() {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement#visitInterfaceBound()Lorg/objectweb/asm/signature/SignatureVisitor;");
+            }
+            public org.objectweb.asm.signature.SignatureVisitor visitTypeArgument(char a0) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement#visitTypeArgument(C)Lorg/objectweb/asm/signature/SignatureVisitor;");
+            }
+            public TokenElement() {
+                super((org.spongepowered.asm.util.ClassSignature.SignatureParser) null);
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement#<init>()V");
             }
         }
         public static class TypeArgElement extends org.spongepowered.asm.util.ClassSignature.SignatureParser.TokenElement {

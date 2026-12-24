@@ -16,6 +16,4 @@ public abstract class TypeUtils {
         private Equivalency() {
         }
     }
-    public static class EquivalencyResult {
-    }
 }

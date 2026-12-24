@@ -85,10 +85,4 @@ public final class RoutingAppender extends org.apache.logging.log4j.core.appende
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.routing.RoutingAppender.Builder#<init>()V");
         }
     }
-    public static final class CreatedRouteAppenderControl extends org.apache.logging.log4j.core.appender.routing.RoutingAppender.RouteAppenderControl {
-    }
-    public static final class ReferencedRouteAppenderControl extends org.apache.logging.log4j.core.appender.routing.RoutingAppender.RouteAppenderControl {
-    }
-    public static abstract class RouteAppenderControl extends org.apache.logging.log4j.core.config.AppenderControl {
-    }
 }

@@ -8,6 +8,12 @@ package org.spongepowered.tools.obfuscation.mapping.fg3;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class MappingWriterTSrg extends org.spongepowered.tools.obfuscation.mapping.mcp.MappingWriterSrg {
+    protected java.lang.String formatFieldMapping(org.spongepowered.tools.obfuscation.mapping.IMappingConsumer.MappingSet.Pair a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.obfuscation.mapping.fg3.MappingWriterTSrg#formatFieldMapping(Lorg/spongepowered/tools/obfuscation/mapping/IMappingConsumer$MappingSet$Pair;)Ljava/lang/String;");
+    }
+    protected java.lang.String formatMethodMapping(org.spongepowered.tools.obfuscation.mapping.IMappingConsumer.MappingSet.Pair a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.obfuscation.mapping.fg3.MappingWriterTSrg#formatMethodMapping(Lorg/spongepowered/tools/obfuscation/mapping/IMappingConsumer$MappingSet$Pair;)Ljava/lang/String;");
+    }
     protected java.io.PrintWriter openFileWriter(java.lang.String a0, org.spongepowered.tools.obfuscation.ObfuscationType a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.obfuscation.mapping.fg3.MappingWriterTSrg#openFileWriter(Ljava/lang/String;Lorg/spongepowered/tools/obfuscation/ObfuscationType;)Ljava/io/PrintWriter;");
     }

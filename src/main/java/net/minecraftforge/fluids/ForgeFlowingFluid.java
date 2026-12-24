@@ -19,26 +19,23 @@ public abstract class ForgeFlowingFluid extends net.minecraft.class_3609 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid#<init>(Lnet/minecraftforge/fluids/ForgeFlowingFluid$Properties;)V");
     }
     public static class Flowing extends net.minecraftforge.fluids.ForgeFlowingFluid {
-        public net.minecraft.class_3611 method_15750() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15750()Lnet/minecraft/class_3611;");
-        }
-        public net.minecraft.class_3611 method_15751() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15751()Lnet/minecraft/class_3611;");
-        }
-        public boolean method_15737(net.minecraft.class_1937 a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15737(Lnet/minecraft/class_1937;)Z");
-        }
         public void method_15730(net.minecraft.class_1936 a0, net.minecraft.class_2338 a1, net.minecraft.class_2680 a2) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15730(Lnet/minecraft/class_1936;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;)V");
         }
         public int method_15733(net.minecraft.class_4538 a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15733(Lnet/minecraft/class_4538;)I");
         }
+        public boolean method_15737(net.minecraft.class_1937 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15737(Lnet/minecraft/class_1937;)Z");
+        }
         public int method_15739(net.minecraft.class_4538 a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15739(Lnet/minecraft/class_4538;)I");
         }
-        public int method_15779(net.minecraft.class_3610 a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15779(Lnet/minecraft/class_3610;)I");
+        public net.minecraft.class_3611 method_15750() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15750()Lnet/minecraft/class_3611;");
+        }
+        public net.minecraft.class_3611 method_15751() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15751()Lnet/minecraft/class_3611;");
         }
         public net.minecraft.class_1792 method_15774() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15774()Lnet/minecraft/class_1792;");
@@ -46,11 +43,14 @@ public abstract class ForgeFlowingFluid extends net.minecraft.class_3609 {
         public boolean method_15777(net.minecraft.class_3610 a0, net.minecraft.class_1922 a1, net.minecraft.class_2338 a2, net.minecraft.class_3611 a3, net.minecraft.class_2350 a4) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15777(Lnet/minecraft/class_3610;Lnet/minecraft/class_1922;Lnet/minecraft/class_2338;Lnet/minecraft/class_3611;Lnet/minecraft/class_2350;)Z");
         }
-        public int method_15789(net.minecraft.class_4538 a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15789(Lnet/minecraft/class_4538;)I");
+        public int method_15779(net.minecraft.class_3610 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15779(Lnet/minecraft/class_3610;)I");
         }
         public float method_15784() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15784()F");
+        }
+        public int method_15789(net.minecraft.class_4538 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15789(Lnet/minecraft/class_4538;)I");
         }
         public net.minecraft.class_2680 method_15790(net.minecraft.class_3610 a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#method_15790(Lnet/minecraft/class_3610;)Lnet/minecraft/class_2680;");

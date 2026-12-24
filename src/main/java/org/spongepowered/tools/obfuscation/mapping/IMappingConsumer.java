@@ -18,5 +18,13 @@ public interface IMappingConsumer {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.obfuscation.mapping.IMappingConsumer.MappingSet#<init>()V");
         }
+        public static class Pair {
+            public org.spongepowered.asm.obfuscation.mapping.IMapping from;
+            public org.spongepowered.asm.obfuscation.mapping.IMapping to;
+            public Pair(org.spongepowered.asm.obfuscation.mapping.IMapping a0, org.spongepowered.asm.obfuscation.mapping.IMapping a1) {
+                super();
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.obfuscation.mapping.IMappingConsumer.MappingSet.Pair#<init>(Lorg/spongepowered/asm/obfuscation/mapping/IMapping;Lorg/spongepowered/asm/obfuscation/mapping/IMapping;)V");
+            }
+        }
     }
 }

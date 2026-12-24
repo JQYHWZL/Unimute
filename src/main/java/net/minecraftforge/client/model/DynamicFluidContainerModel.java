@@ -23,8 +23,6 @@ public class DynamicFluidContainerModel implements net.minecraftforge.client.mod
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.DynamicFluidContainerModel.Colors#<init>()V");
         }
     }
-    public static final class ContainedFluidOverrideHandler extends net.minecraft.class_806 {
-    }
     public static final class Loader implements net.minecraftforge.client.model.geometry.IGeometryLoader {
         public static final net.minecraftforge.client.model.DynamicFluidContainerModel.Loader INSTANCE;
         public net.minecraftforge.client.model.DynamicFluidContainerModel read(com.google.gson.JsonObject a0, com.google.gson.JsonDeserializationContext a1) {

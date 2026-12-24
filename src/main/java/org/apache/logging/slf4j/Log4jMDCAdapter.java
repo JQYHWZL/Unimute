@@ -42,6 +42,4 @@ public class Log4jMDCAdapter implements org.slf4j.spi.MDCAdapter {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.slf4j.Log4jMDCAdapter#<init>()V");
     }
-    public static class ThreadLocalMapOfStacks {
-    }
 }

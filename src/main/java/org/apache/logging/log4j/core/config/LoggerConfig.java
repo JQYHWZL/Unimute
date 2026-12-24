@@ -131,6 +131,10 @@ public class LoggerConfig extends org.apache.logging.log4j.core.filter.AbstractF
     public void setParent(org.apache.logging.log4j.core.config.LoggerConfig a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.LoggerConfig#setParent(Lorg/apache/logging/log4j/core/config/LoggerConfig;)V");
     }
+    protected LoggerConfig(java.lang.String a0, java.util.List a1, org.apache.logging.log4j.core.Filter a2, org.apache.logging.log4j.Level a3, boolean a4, org.apache.logging.log4j.core.config.Property[] a5, org.apache.logging.log4j.core.config.Configuration a6, boolean a7) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.LoggerConfig#<init>(Ljava/lang/String;Ljava/util/List;Lorg/apache/logging/log4j/core/Filter;Lorg/apache/logging/log4j/Level;Z[Lorg/apache/logging/log4j/core/config/Property;Lorg/apache/logging/log4j/core/config/Configuration;Z)V");
+    }
     public static class Builder implements org.apache.logging.log4j.core.util.Builder {
         public org.apache.logging.log4j.core.config.LoggerConfig.Builder asBuilder() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.LoggerConfig.Builder#asBuilder()Lorg/apache/logging/log4j/core/config/LoggerConfig$Builder;");
@@ -197,11 +201,6 @@ public class LoggerConfig extends org.apache.logging.log4j.core.filter.AbstractF
         protected LevelAndRefs() {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.LoggerConfig.LevelAndRefs#<init>()V");
-        }
-    }
-    public static enum LoggerConfigPredicate {
-        ALL, ASYNCHRONOUS_ONLY, SYNCHRONOUS_ONLY;
-        private LoggerConfigPredicate() {
         }
     }
     public static class RootLogger extends org.apache.logging.log4j.core.config.LoggerConfig {

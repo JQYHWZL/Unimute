@@ -44,6 +44,4 @@ public final class Locals {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.Locals.SyntheticLocalVariableNode#<init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/objectweb/asm/tree/LabelNode;Lorg/objectweb/asm/tree/LabelNode;I)V");
         }
     }
-    public static class ZombieLocalVariableNode extends org.objectweb.asm.tree.LocalVariableNode {
-    }
 }

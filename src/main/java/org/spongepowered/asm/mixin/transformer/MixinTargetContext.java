@@ -107,6 +107,9 @@ public class MixinTargetContext extends ClassContext implements IMixinContext {
     public int getMinRequiredClassVersion() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.MixinTargetContext#getMinRequiredClassVersion()I");
     }
+    public org.spongepowered.asm.mixin.struct.SourceMap.File getStratum() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.MixinTargetContext#getStratum()Lorg/spongepowered/asm/mixin/struct/SourceMap$File;");
+    }
     public org.spongepowered.asm.mixin.transformer.ClassInfo getTargetClassInfo() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.MixinTargetContext#getTargetClassInfo()Lorg/spongepowered/asm/mixin/transformer/ClassInfo;");
     }

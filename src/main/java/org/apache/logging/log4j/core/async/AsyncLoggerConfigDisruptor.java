@@ -37,6 +37,4 @@ public class AsyncLoggerConfigDisruptor extends org.apache.logging.log4j.core.Ab
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.async.AsyncLoggerConfigDisruptor.Log4jEventWrapper#<init>(Lorg/apache/logging/log4j/core/impl/MutableLogEvent;)V");
         }
     }
-    public static class Log4jEventWrapperHandler implements com.lmax.disruptor.SequenceReportingEventHandler {
-    }
 }

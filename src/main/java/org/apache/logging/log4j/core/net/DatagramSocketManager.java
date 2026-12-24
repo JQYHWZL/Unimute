@@ -19,6 +19,9 @@ public class DatagramSocketManager extends org.apache.logging.log4j.core.net.Abs
         public java.lang.Object createManager(java.lang.String a0, java.lang.Object a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.DatagramSocketManager.DatagramSocketManagerFactory#createManager(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;");
         }
+        public org.apache.logging.log4j.core.net.DatagramSocketManager createManager(java.lang.String a0, org.apache.logging.log4j.core.net.DatagramSocketManager.FactoryData a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.DatagramSocketManager.DatagramSocketManagerFactory#createManager(Ljava/lang/String;Lorg/apache/logging/log4j/core/net/DatagramSocketManager$FactoryData;)Lorg/apache/logging/log4j/core/net/DatagramSocketManager;");
+        }
     }
     public static class FactoryData {
         public FactoryData(java.lang.String a0, int a1, org.apache.logging.log4j.core.Layout a2, int a3) {

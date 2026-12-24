@@ -37,6 +37,4 @@ public final class GzCompressAction extends org.apache.logging.log4j.core.append
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.rolling.action.GzCompressAction#<init>(Ljava/io/File;Ljava/io/File;ZI)V");
     }
-    public static final class ConfigurableLevelGZIPOutputStream extends java.util.zip.GZIPOutputStream {
-    }
 }
