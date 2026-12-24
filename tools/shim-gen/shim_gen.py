@@ -494,11 +494,24 @@ def settle_against_written(context, verdicts, plans):
             if any(child.owner == nested for child in current.children):
                 continue
             inner_simple = nested.rsplit("$", 1)[-1]
-            if re.search(r"\b(?:class|interface|enum|record|@interface)\s+%s\b" % re.escape(inner_simple),
-                         outer_text):
-                continue
+            declared_here = re.search(
+                r"\b(?:class|interface|enum|record|@interface)\s+%s\b" % re.escape(inner_simple),
+                outer_text) is not None
             child = make_shell(context, current.mode, nested)
             if child is None:
+                # 造不了壳（例如父类是外部库、构造器不可知）——但**它的嵌套子类型仍要展开**：
+                # `ClassSignature$SignatureParser`（extends asm 的 SignatureVisitor）造不了壳，
+                # 可它的 `TokenElement` 是子类们要 extends 的类型。用一个只用于遍历的占位计划压回去。
+                placeholder = classify.ClassPlan(owner=nested, mode=current.mode,
+                                                 model=context.index.models[nested],
+                                                 source=context.index.sources[nested],
+                                                 jar_label=context.index.jar_of.get(nested, ""))
+                stack.append(placeholder)
+                continue
+            if declared_here:
+                # 正文里已有这个嵌套类型（不重复写），但**它的子类型还要展开**
+                # （`SignatureParser` 在正文里，`TokenElement` 不在 → 不压回 stack 就永远展不开）。
+                stack.append(child)
                 continue
             current.children.append(child)
             stack.append(child)
