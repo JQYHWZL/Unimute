@@ -290,6 +290,7 @@ class Context:
         self.own = own
         self.mc = mc
         self.compile_view = upstreams.compile_view(repo)
+        self.lib_jars = upstreams.LibJars(repo)
         self.mappings = table
         self.repo = repo
         self.generated: set[str] = set()     # 本次会出现在编译面上的类型（含嵌套）
@@ -333,6 +334,9 @@ class Context:
             model = self._mc_model(internal)
             if model is not None:
                 return model
+        lib_model = self.lib_jars.model(internal)
+        if lib_model is not None:
+            return lib_model
         return self.platform.model(internal)
 
     def resolves(self, internal: str, referrer: str) -> bool:
@@ -930,8 +934,9 @@ class Context:
         if member.name == "<init>":
             if self.super_arguments(model) is None:
                 return NEEDS_HUMAN, "super-constructor-absent"
-            if priority == "P0" and body_kind(member.code, member.census) == "real":
-                return NEEDS_HUMAN, "constructor-initialises-state"
+            # G08：构造器不按「P0 有实现体」判人工——异常类那种 `super(msg)` 的构造器被误判成
+            # 「构造器要初始化状态」整类跳过（`UnregisteredPermissionException extends RuntimeException` 一批）。
+            # 构造器本身是拒绝桩，语义由我们的桩承担。
             return GENERABLE_WITH_STUB, "constructor-stub"
         if member.code is None:
             return GENERABLE_SIGNATURE, "upstream-declaration-only"

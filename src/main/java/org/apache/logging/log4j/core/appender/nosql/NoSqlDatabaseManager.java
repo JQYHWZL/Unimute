@@ -37,5 +37,8 @@ public final class NoSqlDatabaseManager extends org.apache.logging.log4j.core.ap
         public java.lang.Object createManager(java.lang.String a0, java.lang.Object a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.nosql.NoSqlDatabaseManager.NoSQLDatabaseManagerFactory#createManager(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;");
         }
+        public org.apache.logging.log4j.core.appender.nosql.NoSqlDatabaseManager createManager(java.lang.String a0, org.apache.logging.log4j.core.appender.nosql.NoSqlDatabaseManager.FactoryData a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.nosql.NoSqlDatabaseManager.NoSQLDatabaseManagerFactory#createManager(Ljava/lang/String;Lorg/apache/logging/log4j/core/appender/nosql/NoSqlDatabaseManager$FactoryData;)Lorg/apache/logging/log4j/core/appender/nosql/NoSqlDatabaseManager;");
+        }
     }
 }

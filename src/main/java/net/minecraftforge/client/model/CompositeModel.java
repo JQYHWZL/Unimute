@@ -85,6 +85,12 @@ public class CompositeModel implements net.minecraftforge.client.model.geometry.
         public net.minecraftforge.client.model.data.ModelData get(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Data#get(Ljava/lang/String;)Lnet/minecraftforge/client/model/data/ModelData;");
         }
+        public static final class Builder {
+            public Builder() {
+                super();
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Data.Builder#<init>()V");
+            }
+        }
     }
     public static final class Loader implements net.minecraftforge.client.model.geometry.IGeometryLoader {
         public static final net.minecraftforge.client.model.CompositeModel.Loader INSTANCE;

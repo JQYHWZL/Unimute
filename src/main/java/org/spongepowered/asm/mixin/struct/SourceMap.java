@@ -8,6 +8,9 @@ package org.spongepowered.asm.mixin.struct;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class SourceMap {
+    public org.spongepowered.asm.mixin.struct.SourceMap.File addFile(org.objectweb.asm.tree.ClassNode a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.struct.SourceMap#addFile(Lorg/objectweb/asm/tree/ClassNode;)Lorg/spongepowered/asm/mixin/struct/SourceMap$File;");
+    }
     public java.lang.String getPseudoGeneratedSourceFile() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.struct.SourceMap#getPseudoGeneratedSourceFile()Ljava/lang/String;");
     }
@@ -19,6 +22,11 @@ public class SourceMap {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.struct.SourceMap#<init>(Ljava/lang/String;)V");
     }
     public static class File {
+        public int id;
+        public int lineOffset;
+        public int size;
+        public java.lang.String sourceFileName;
+        public java.lang.String sourceFilePath;
         public File(int a0, int a1, int a2, java.lang.String a3) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.struct.SourceMap.File#<init>(IIILjava/lang/String;)V");
@@ -29,6 +37,7 @@ public class SourceMap {
         }
     }
     public static class Stratum {
+        public java.lang.String name;
         public Stratum(java.lang.String a0) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.struct.SourceMap.Stratum#<init>(Ljava/lang/String;)V");

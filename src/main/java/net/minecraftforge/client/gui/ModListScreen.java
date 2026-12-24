@@ -40,6 +40,10 @@ public class ModListScreen extends net.minecraft.class_437 {
         public void method_37020(net.minecraft.class_6382 a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.InfoPanel#method_37020(Lnet/minecraft/class_6382;)V");
         }
+        public InfoPanel() {
+            super((net.minecraft.class_310) null, 0, 0, 0, 0);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.InfoPanel#<init>()V");
+        }
     }
     public static enum SortType implements java.util.Comparator {
         A_TO_Z, NORMAL, Z_TO_A;

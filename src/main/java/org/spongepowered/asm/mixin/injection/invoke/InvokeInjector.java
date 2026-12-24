@@ -11,6 +11,7 @@ public abstract class InvokeInjector extends org.spongepowered.asm.mixin.injecti
     protected void checkTarget(org.spongepowered.asm.mixin.injection.struct.Target a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.invoke.InvokeInjector#checkTarget(Lorg/spongepowered/asm/mixin/injection/struct/Target;)V");
     }
+    protected abstract void injectAtInvoke(org.spongepowered.asm.mixin.injection.struct.Target a0, org.spongepowered.asm.mixin.injection.struct.InjectionNodes.InjectionNode a1);
     public InvokeInjector(org.spongepowered.asm.mixin.injection.struct.InjectionInfo a0, java.lang.String a1) {
         super((org.spongepowered.asm.mixin.injection.struct.InjectionInfo) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.invoke.InvokeInjector#<init>(Lorg/spongepowered/asm/mixin/injection/struct/InjectionInfo;Ljava/lang/String;)V");

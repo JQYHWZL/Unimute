@@ -41,9 +41,37 @@ public class SignaturePrinter {
     public org.spongepowered.asm.util.SignaturePrinter setFullyQualified(boolean a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.SignaturePrinter#setFullyQualified(Z)Lorg/spongepowered/asm/util/SignaturePrinter;");
     }
+    public SignaturePrinter(java.lang.String a0, java.lang.String a1) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.SignaturePrinter#<init>(Ljava/lang/String;Ljava/lang/String;)V");
+    }
+    public SignaturePrinter(java.lang.String a0, org.objectweb.asm.Type a1, org.objectweb.asm.Type[] a2) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.SignaturePrinter#<init>(Ljava/lang/String;Lorg/objectweb/asm/Type;[Lorg/objectweb/asm/Type;)V");
+    }
+    public SignaturePrinter(java.lang.String a0, org.objectweb.asm.Type a1, org.objectweb.asm.Type[] a2, java.lang.String[] a3) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.SignaturePrinter#<init>(Ljava/lang/String;Lorg/objectweb/asm/Type;[Lorg/objectweb/asm/Type;[Ljava/lang/String;)V");
+    }
+    public SignaturePrinter(java.lang.String a0, org.objectweb.asm.Type a1, org.objectweb.asm.tree.LocalVariableNode[] a2) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.SignaturePrinter#<init>(Ljava/lang/String;Lorg/objectweb/asm/Type;[Lorg/objectweb/asm/tree/LocalVariableNode;)V");
+    }
     public SignaturePrinter(org.objectweb.asm.Type a0, org.objectweb.asm.Type[] a1) {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.SignaturePrinter#<init>(Lorg/objectweb/asm/Type;[Lorg/objectweb/asm/Type;)V");
+    }
+    public SignaturePrinter(org.objectweb.asm.tree.MethodNode a0) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.SignaturePrinter#<init>(Lorg/objectweb/asm/tree/MethodNode;)V");
+    }
+    public SignaturePrinter(org.objectweb.asm.tree.MethodNode a0, java.lang.String[] a1) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.SignaturePrinter#<init>(Lorg/objectweb/asm/tree/MethodNode;[Ljava/lang/String;)V");
+    }
+    public SignaturePrinter(org.spongepowered.asm.mixin.injection.selectors.ITargetSelectorByName a0) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.SignaturePrinter#<init>(Lorg/spongepowered/asm/mixin/injection/selectors/ITargetSelectorByName;)V");
     }
     public SignaturePrinter(org.objectweb.asm.Type[] a0) {
         super();

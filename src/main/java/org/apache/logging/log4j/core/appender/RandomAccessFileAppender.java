@@ -32,6 +32,9 @@ public final class RandomAccessFileAppender {
     public java.lang.String getFileName() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.RandomAccessFileAppender#getFileName()Ljava/lang/String;");
     }
+    public static org.apache.logging.log4j.core.appender.RandomAccessFileAppender.Builder newBuilder() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.RandomAccessFileAppender#newBuilder()Lorg/apache/logging/log4j/core/appender/RandomAccessFileAppender$Builder;");
+    }
     public boolean stop(long a0, java.util.concurrent.TimeUnit a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.RandomAccessFileAppender#stop(JLjava/util/concurrent/TimeUnit;)Z");
     }

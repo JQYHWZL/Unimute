@@ -82,8 +82,25 @@ class Renderer:
     def translate(self, internal: str) -> str:
         return self.context.translate(internal)
 
+    def name_for(self, internal: str) -> str:
+        """一个内部名在源码里该怎么写。
+
+        树里若存在**顶层文件** `Outer$Inner.java`（别的线/旧工具把嵌套类型写成顶层类），那它只能按
+        `Outer$Inner` 引；否则按 `Outer.Inner`（嵌套声明）。G19 的 D6 那 131 条就是这么来的。
+        """
+        # 口径（主导者 2026-12-24 拍死）：只留**外层文件里的内嵌声明**，引用一律写 `Outer.Inner`。
+        # 顶层 `Outer$Inner.java` 是旧工具造的独立类（名字里带 `$`），与内嵌声明是两个类型。
+        return java_name(self.translate(internal))
+
     def type_of(self, descriptor: str) -> str:
-        return type_of(descriptor, self.translate)
+        dims = ""
+        i = 0
+        while descriptor[i] == "[":
+            dims += "[]"
+            i += 1
+        if descriptor[i] == "L":
+            return self.name_for(descriptor[i + 1:descriptor.index(";", i)]) + dims
+        return PRIMITIVES[descriptor[i]] + dims
 
     def params(self, descriptor: str) -> list[str]:
         return [self.type_of(part) for part in classify.descriptor_params(descriptor)]
@@ -297,7 +314,7 @@ class Renderer:
             elif model.access & classfile.ACC_FINAL:
                 modifiers.append("final")
             head = "%s%sclass %s" % (indent, "".join(item + " " for item in modifiers), name)
-        parents = [java_name(self.translate(parent)) for parent in model.interfaces]
+        parents = [self.name_for(parent) for parent in model.interfaces]
         if model.is_interface:
             if parents:
                 head += " extends " + ", ".join(parents)
@@ -309,7 +326,7 @@ class Renderer:
         else:
             parent = self.translate(model.super_name) if model.super_name else "java/lang/Object"
             if parent != "java/lang/Object":
-                head += " extends " + java_name(parent)
+                head += " extends " + self.name_for(parent)
             if parents:
                 head += " implements " + ", ".join(parents)
         return head + " {\n"

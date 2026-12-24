@@ -224,6 +224,14 @@ public class Log4jLogEvent implements LogEvent {
     protected java.lang.Object writeReplace() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.impl.Log4jLogEvent#writeReplace()Ljava/lang/Object;");
     }
+    public Log4jLogEvent(java.lang.String a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.StackTraceElement a3, org.apache.logging.log4j.Level a4, org.apache.logging.log4j.message.Message a5, java.util.List a6, java.lang.Throwable a7) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.impl.Log4jLogEvent#<init>(Ljava/lang/String;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/StackTraceElement;Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/message/Message;Ljava/util/List;Ljava/lang/Throwable;)V");
+    }
+    public Log4jLogEvent(java.lang.String a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, org.apache.logging.log4j.Level a3, org.apache.logging.log4j.message.Message a4, java.lang.Throwable a5, java.util.Map a6, org.apache.logging.log4j.ThreadContext.ContextStack a7, java.lang.String a8, java.lang.StackTraceElement a9, long a10) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.impl.Log4jLogEvent#<init>(Ljava/lang/String;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/message/Message;Ljava/lang/Throwable;Ljava/util/Map;Lorg/apache/logging/log4j/ThreadContext$ContextStack;Ljava/lang/String;Ljava/lang/StackTraceElement;J)V");
+    }
     public static class Builder implements org.apache.logging.log4j.core.util.Builder {
         public java.lang.Object build() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.impl.Log4jLogEvent.Builder#build()Ljava/lang/Object;");

@@ -171,49 +171,6 @@ public class ClassInfo {
         }
     }
     public static abstract class Member {
-        public int getAccess() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#getAccess()I");
-        }
-        public java.lang.String getDesc() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#getDesc()Ljava/lang/String;");
-        }
-        protected java.lang.String getDisplayFormat() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#getDisplayFormat()Ljava/lang/String;");
-        }
-        public org.spongepowered.asm.mixin.transformer.ClassInfo getImplementor() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#getImplementor()Lorg/spongepowered/asm/mixin/transformer/ClassInfo;");
-        }
-        public java.lang.String getOriginalDesc() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#getOriginalDesc()Ljava/lang/String;");
-        }
-        public java.lang.String getOriginalName() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#getOriginalName()Ljava/lang/String;");
-        }
-        public abstract org.spongepowered.asm.mixin.transformer.ClassInfo getOwner();
-        public boolean isDecoratedFinal() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#isDecoratedFinal()Z");
-        }
-        public boolean isDecoratedMutable() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#isDecoratedMutable()Z");
-        }
-        public boolean isInjected() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#isInjected()Z");
-        }
-        public boolean isUnique() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#isUnique()Z");
-        }
-        public java.lang.String remapTo(java.lang.String a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#remapTo(Ljava/lang/String;)Ljava/lang/String;");
-        }
-        public java.lang.String renameTo(java.lang.String a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#renameTo(Ljava/lang/String;)Ljava/lang/String;");
-        }
-        protected void setDecoratedFinal(boolean a0, boolean a1) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#setDecoratedFinal(ZZ)V");
-        }
-        public void setUnique(boolean a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#setUnique(Z)V");
-        }
         protected Member(org.spongepowered.asm.mixin.transformer.ClassInfo.Member.Type a0, java.lang.String a1, java.lang.String a2, int a3) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member#<init>(Lorg/spongepowered/asm/mixin/transformer/ClassInfo$Member$Type;Ljava/lang/String;Ljava/lang/String;I)V");
@@ -229,6 +186,9 @@ public class ClassInfo {
         public static enum Type {
             FIELD, METHOD;
             private Type() {
+            }
+            public int compareTo(java.lang.Object a0) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member.Type#compareTo(Ljava/lang/Object;)I");
             }
         }
     }

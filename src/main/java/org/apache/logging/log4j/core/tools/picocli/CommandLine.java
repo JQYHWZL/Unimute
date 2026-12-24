@@ -403,20 +403,6 @@ public class CommandLine {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.ColorScheme#<init>(Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Ansi;)V");
             }
         }
-        public static class Column {
-            public int indent;
-            public org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Column.Overflow overflow;
-            public int width;
-            public Column(int a0, int a1, org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Column.Overflow a2) {
-                super();
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Column#<init>(IILorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Column$Overflow;)V");
-            }
-            public static enum Overflow {
-                SPAN, TRUNCATE, WRAP;
-                private Overflow() {
-                }
-            }
-        }
         public static class DefaultOptionRenderer implements org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.IOptionRenderer {
             public java.lang.Object command;
             public java.lang.String requiredMarker;
@@ -505,6 +491,9 @@ public class CommandLine {
             public org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi.Text cellAt(int a0, int a1) {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable#cellAt(II)Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Ansi$Text;");
             }
+            public org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable.Cell putValue(int a0, int a1, org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi.Text a2) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable#putValue(IILorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Ansi$Text;)Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$TextTable$Cell;");
+            }
             public int rowCount() {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable#rowCount()I");
             }
@@ -522,6 +511,14 @@ public class CommandLine {
             public TextTable(org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi a0, org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Column[] a1) {
                 super();
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable#<init>(Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Ansi;[Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Column;)V");
+            }
+            public static class Cell {
+                public int column;
+                public int row;
+                public Cell(int a0, int a1) {
+                    super();
+                    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable.Cell#<init>(II)V");
+                }
             }
         }
     }

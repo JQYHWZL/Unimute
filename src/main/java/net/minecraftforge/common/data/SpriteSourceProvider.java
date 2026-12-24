@@ -19,6 +19,9 @@ public abstract class SpriteSourceProvider extends net.minecraftforge.common.dat
     protected static final net.minecraft.class_2960 SHULKER_BOXES_ATLAS;
     protected static final net.minecraft.class_2960 SIGNS_ATLAS;
     protected abstract void addSources();
+    protected net.minecraftforge.common.data.SpriteSourceProvider.SourceList atlas(net.minecraft.class_2960 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider#atlas(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraftforge/common/data/SpriteSourceProvider$SourceList;");
+    }
     protected void gather(java.util.function.BiConsumer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider#gather(Ljava/util/function/BiConsumer;)V");
     }
