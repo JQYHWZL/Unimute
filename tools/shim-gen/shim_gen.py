@@ -88,6 +88,7 @@ def load_everything(surface: str, family: str | None, from_bytes: bool = False):
             missing = [row for row in missing if row.owner.startswith(family)]
     print("stage=plan rows=%d" % len(missing), flush=True)
     mark = time.time()
+    context.families = {family_of(row.owner) for row in missing}
     verdicts, plans = context.plan(missing)
     print("stage=plan t=%dms plans=%d" % (int((time.time() - mark) * 1000), len(plans)), flush=True)
     mark = time.time()
@@ -1054,7 +1055,13 @@ def generate(plans: dict[str, classify.ClassPlan], renderer: render.Renderer, wr
     return stats, actions
 
 
-def orphans(family: str, plans: dict[str, classify.ClassPlan]) -> list[str]:
+def family_of(internal: str) -> str:
+    parts = internal.split("/")
+    return "/".join(parts[:2]) + "/" if len(parts) > 1 else internal
+
+
+def orphans(family: str, plans: dict[str, classify.ClassPlan],
+            families: set | None = None) -> list[str]:
     """盘上带我们头、但不属于本次计划的生成物。
 
     它们只在一种情况下出现：上一轮能生成、这一轮不能（例如父类型在别的族里、这一族单独跑时解析不到）。
@@ -1073,8 +1080,12 @@ def orphans(family: str, plans: dict[str, classify.ClassPlan]) -> list[str]:
             with open(path, encoding="utf-8", errors="replace") as handle:
                 if not handle.readline().startswith(upstreams.GENERATED_MARK):
                     continue
-            if rel[:-5] not in plans:
-                found.append(rel)
+            if rel[:-5] in plans:
+                continue
+            if families is not None and family_of(rel[:-5]) not in families:
+                # 这一族本轮**没扫到行**（例如 `--from-bytes` 才覆盖的 fabric）：不算孤儿，别删。
+                continue
+            found.append(rel)
     return sorted(found)
 
 
@@ -1424,7 +1435,7 @@ def main(argv: list[str]) -> int:
             print("拒绝落盘：结构自检 %d 条未过" % len(problems))
             return 1
         stats, actions = generate(plans, renderer, args.write)
-        strayed = orphans(args.family or "", full_plans)
+        strayed = orphans(args.family or "", full_plans, getattr(context, "families", None))
         for rel in strayed:
             print("orphan       %s（不在本次计划里）" % rel)
             if args.write and args.prune:
