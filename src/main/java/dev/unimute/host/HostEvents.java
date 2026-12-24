@@ -311,6 +311,13 @@ public final class HostEvents {
         List<HostFailure> failures = new ArrayList<>();
         List<Incomplete> incomplete = new ArrayList<>();
         for (Subscription subscription : ordered) {
+            // 事件已被取消时，上游只继续通知 `@SubscribeEvent(receiveCancelled = true)` 的监听器。
+            // 判据只看事件对象自己（`Event#isCanceled`），不看我们记了什么。
+            if (event instanceof net.minecraftforge.eventbus.api.Event forgeEvent
+                    && forgeEvent.isCanceled()
+                    && !subscription.receiveCancelled()) {
+                continue;
+            }
             LiveListener liveListener = live.get(subscription.key());
             if (liveListener != null) {
                 try {
