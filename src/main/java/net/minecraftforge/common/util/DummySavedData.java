@@ -8,8 +8,8 @@ package net.minecraftforge.common.util;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class DummySavedData extends net.minecraft.class_18 {
-    public net.minecraft.class_2487 m_7176_(net.minecraft.class_2487 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.DummySavedData#m_7176_(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;");
+    public net.minecraft.class_2487 x_m_7176_(net.minecraft.class_2487 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.DummySavedData#x_m_7176_(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;");
     }
     public net.minecraft.class_2487 method_75(net.minecraft.class_2487 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.DummySavedData#method_75(Lnet/minecraft/class_2487;)Lnet/minecraft/class_2487;");
