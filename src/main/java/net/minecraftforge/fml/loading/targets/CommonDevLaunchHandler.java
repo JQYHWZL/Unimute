@@ -17,6 +17,9 @@ public abstract class CommonDevLaunchHandler extends net.minecraftforge.fml.load
     protected java.util.function.BiPredicate getMcFilter(java.nio.file.Path a0, java.util.List a1, java.util.stream.Stream.Builder a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonDevLaunchHandler#getMcFilter(Ljava/nio/file/Path;Ljava/util/List;Ljava/util/stream/Stream$Builder;)Ljava/util/function/BiPredicate;");
     }
+    public net.minecraftforge.fml.loading.targets.CommonLaunchHandler.LocatedPaths getMinecraftPaths() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonDevLaunchHandler#getMinecraftPaths()Lnet/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths;");
+    }
     public java.lang.String getNaming() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonDevLaunchHandler#getNaming()Ljava/lang/String;");
     }

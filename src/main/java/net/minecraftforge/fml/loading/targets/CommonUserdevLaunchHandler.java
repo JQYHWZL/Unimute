@@ -8,6 +8,9 @@ package net.minecraftforge.fml.loading.targets;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class CommonUserdevLaunchHandler extends net.minecraftforge.fml.loading.targets.CommonDevLaunchHandler {
+    public net.minecraftforge.fml.loading.targets.CommonLaunchHandler.LocatedPaths getMinecraftPaths() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonUserdevLaunchHandler#getMinecraftPaths()Lnet/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths;");
+    }
     protected abstract void processStreams(java.lang.String[] a0, net.minecraftforge.fml.loading.VersionInfo a1, java.util.stream.Stream.Builder a2, java.util.stream.Stream.Builder a3);
     public CommonUserdevLaunchHandler() {
         super();

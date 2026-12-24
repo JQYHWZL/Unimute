@@ -20,4 +20,8 @@ public class ModLoadingException extends java.lang.RuntimeException {
     public net.minecraftforge.forgespi.language.IModInfo getModInfo() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.ModLoadingException#getModInfo()Lnet/minecraftforge/forgespi/language/IModInfo;");
     }
+    public ModLoadingException(net.minecraftforge.forgespi.language.IModInfo a0, net.minecraftforge.fml.ModLoadingStage a1, java.lang.String a2, java.lang.Throwable a3, java.lang.Object[] a4) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.ModLoadingException#<init>(Lnet/minecraftforge/forgespi/language/IModInfo;Lnet/minecraftforge/fml/ModLoadingStage;Ljava/lang/String;Ljava/lang/Throwable;[Ljava/lang/Object;)V");
+    }
 }

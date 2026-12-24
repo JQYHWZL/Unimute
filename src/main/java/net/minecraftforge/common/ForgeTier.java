@@ -11,24 +11,6 @@ public final class ForgeTier implements net.minecraft.class_1832 {
     public net.minecraft.class_6862 getTag() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#getTag()Lnet/minecraft/tags/TagKey;");
     }
-    public net.minecraft.class_1856 x_m_6282_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#x_m_6282_()Lnet/minecraft/world/item/crafting/Ingredient;");
-    }
-    public int x_m_6601_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#x_m_6601_()I");
-    }
-    public int x_m_6604_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#x_m_6604_()I");
-    }
-    public int x_m_6609_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#x_m_6609_()I");
-    }
-    public float x_m_6624_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#x_m_6624_()F");
-    }
-    public float x_m_6631_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#x_m_6631_()F");
-    }
     public net.minecraft.class_1856 method_8023() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#method_8023()Lnet/minecraft/class_1856;");
     }

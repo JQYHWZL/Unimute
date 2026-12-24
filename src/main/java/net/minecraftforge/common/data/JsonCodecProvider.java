@@ -20,12 +20,6 @@ public class JsonCodecProvider implements net.minecraft.class_2405 {
     protected void gather(java.util.function.BiConsumer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#gather(Ljava/util/function/BiConsumer;)V");
     }
-    public java.util.concurrent.CompletableFuture x_m_213708_(net.minecraft.class_7403 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#x_m_213708_(Lnet/minecraft/data/CachedOutput;)Ljava/util/concurrent/CompletableFuture;");
-    }
-    public java.lang.String x_m_6055_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#x_m_6055_()Ljava/lang/String;");
-    }
     public java.util.concurrent.CompletableFuture method_10319(net.minecraft.class_7403 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#method_10319(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;");
     }
@@ -34,18 +28,6 @@ public class JsonCodecProvider implements net.minecraft.class_2405 {
     }
     public net.minecraftforge.common.data.JsonCodecProvider setConditions(java.util.Map a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#setConditions(Ljava/util/Map;)Lnet/minecraftforge/common/data/JsonCodecProvider;");
-    }
-    public JsonCodecProvider() {
-        super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#<init>()V");
-    }
-    public JsonCodecProvider(net.minecraft.class_7784 a0, net.minecraftforge.common.data.ExistingFileHelper a1) {
-        super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#<init>(Lnet/minecraft/data/PackOutput;Lnet/minecraftforge/common/data/ExistingFileHelper;)V");
-    }
-    public JsonCodecProvider(net.minecraft.class_7784 a0, net.minecraftforge.common.data.ExistingFileHelper a1, java.lang.String a2) {
-        super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#<init>(Lnet/minecraft/data/PackOutput;Lnet/minecraftforge/common/data/ExistingFileHelper;Ljava/lang/String;)V");
     }
     public JsonCodecProvider(net.minecraft.class_7784 a0, net.minecraftforge.common.data.ExistingFileHelper a1, java.lang.String a2, com.mojang.serialization.DynamicOps a3, net.minecraft.class_3264 a4, java.lang.String a5, com.mojang.serialization.Codec a6, java.util.Map a7) {
         super();

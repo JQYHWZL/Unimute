@@ -8,6 +8,10 @@ package net.minecraftforge.fml.loading;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class LogMarkers {
+    public static final org.slf4j.Marker CORE;
+    public static final org.slf4j.Marker LOADING;
+    public static final org.slf4j.Marker SCAN;
+    public static final org.slf4j.Marker SPLASH;
     public LogMarkers() {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.LogMarkers#<init>()V");

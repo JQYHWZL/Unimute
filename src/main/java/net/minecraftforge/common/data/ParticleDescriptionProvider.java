@@ -11,12 +11,6 @@ public abstract class ParticleDescriptionProvider implements net.minecraft.class
     protected java.util.Map descriptions;
     protected net.minecraftforge.common.data.ExistingFileHelper fileHelper;
     protected abstract void addDescriptions();
-    public java.util.concurrent.CompletableFuture x_m_213708_(net.minecraft.class_7403 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ParticleDescriptionProvider#x_m_213708_(Lnet/minecraft/data/CachedOutput;)Ljava/util/concurrent/CompletableFuture;");
-    }
-    public java.lang.String x_m_6055_() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ParticleDescriptionProvider#x_m_6055_()Ljava/lang/String;");
-    }
     protected void sprite(net.minecraft.class_2396 a0, net.minecraft.class_2960 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ParticleDescriptionProvider#sprite(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/resources/ResourceLocation;)V");
     }
