@@ -83,7 +83,8 @@ public final class EventBinder {
                 for (EventSubscription subscription : scan.subscriptions()) {
                     EventKind kind = EventKind.byKey().get(subscription.eventType());
                     HostEvents.Result result = events.subscribe(
-                            modId, kind, subscription.callbackClass(), subscription.callbackMethod());
+                            modId, kind, subscription.callbackClass(), subscription.callbackMethod(),
+                            subscription.priority(), subscription.receiveCancelled());
                     if (result instanceof HostEvents.Result.Subscribed done) {
                         subscribed.add(done.subscription());
                         continue;
