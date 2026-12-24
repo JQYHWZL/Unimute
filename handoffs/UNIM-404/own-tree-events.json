@@ -1,0 +1,212 @@
+{
+  "fixed": 158,
+  "by": {
+    "B3": 44,
+    "A1": 3,
+    "D2": 1,
+    "C2": 109,
+    "A6": 1
+  },
+  "events": [
+    [
+      "B3",
+      "top-level net/minecraftforge/client/model/IModelBuilder"
+    ],
+    [
+      "B3",
+      "top-level net/minecraftforge/client/model/renderable/CompositeRenderable"
+    ],
+    [
+      "B3",
+      "top-level net/minecraftforge/common/loot/LootModifierManager"
+    ],
+    [
+      "A1",
+      "top-level net/minecraftforge/fml/ModLoadingPhase"
+    ],
+    [
+      "A1",
+      "top-level net/minecraftforge/fml/ThreadSelector"
+    ],
+    [
+      "B3",
+      "top-level net/minecraftforge/fml/loading/moddiscovery/ModDiscoverer"
+    ],
+    [
+      "B3",
+      "top-level net/minecraftforge/registries/IdMappingEvent"
+    ],
+    [
+      "B3",
+      "top-level net/minecraftforge/registries/NamespacedWrapper"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/appender/RandomAccessFileManager"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/async/AsyncLoggerConfigDelegate"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/async/AsyncWaitStrategyFactory"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/config/AppenderRef"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/config/ConfigurationScheduler"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/config/Node"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/impl/LogEventFactory"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/impl/ThrowableProxy"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/lookup/StrLookup"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/lookup/StrMatcher"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/pattern/FormattingInfo"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/pattern/HighlightConverter"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/pattern/PatternParser"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/script/ScriptManager"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/util/WatchManager"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/util/PropertiesUtil"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/util/ReadOnlyStringMap"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/util/StringMap"
+    ],
+    [
+      "B3",
+      "top-level org/spongepowered/asm/mixin/transformer/MethodMapper"
+    ],
+    [
+      "B3",
+      "top-level org/spongepowered/asm/mixin/transformer/MixinInfo"
+    ],
+    [
+      "B3",
+      "top-level net/minecraftforge/fml/loading/moddiscovery/ModValidator"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/async/AsyncLoggerConfig"
+    ],
+    [
+      "A1",
+      "top-level org/apache/logging/log4j/core/async/EventRoute"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/config/CronScheduledFuture"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/config/plugins/util/PluginType"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/impl/ExtendedStackTraceElement"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/jmx/RingBufferAdmin"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/util/CronExpression"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/util/Watcher"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/util/PropertySource"
+    ],
+    [
+      "B3",
+      "top-level org/spongepowered/asm/mixin/transformer/MixinConfig"
+    ],
+    [
+      "B3",
+      "top-level org/spongepowered/asm/mixin/transformer/PluginHandle"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/appender/AsyncAppender"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/async/AsyncLogger"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/impl/ExtendedClassInfo"
+    ],
+    [
+      "B3",
+      "top-level org/spongepowered/asm/mixin/transformer/Config"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/async/AsyncLoggerDisruptor"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/async/RingBufferLogEvent"
+    ],
+    [
+      "B3",
+      "top-level org/apache/logging/log4j/core/async/RingBufferLogEventTranslator"
+    ],
+    [
+      "D2",
+      "removed bridge form cpw/mods/modlauncher/BootstrapLaunchConsumer#accept in src/main/java/cpw/mods/modlauncher/BootstrapLaunchConsumer.java:11"
+    ],
+    [
+      "C2",
+      "renamed 109 SRG tokens in 23 files"
+    ],
+    [
+      "A6",
+      "marked abstract net/minecraftforge/common/capabilities/CapabilityProvider"
+    ]
+  ]
+}

@@ -55,6 +55,29 @@ class Stats:
         return sum(self.by.values())
 
 
+VENDORED_PREFIXES = []
+
+
+def load_vendored_prefixes(root):
+    global VENDORED_PREFIXES
+    path = os.path.join(root, "src", "main", "java", "dev", "unimute", "boot", "PinnedLibraries.java")
+    prefixes = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+        for match in re.finditer(r"new\s+Pinned\((.*?)\)\s*[,;]", text, re.S):
+            strings = re.findall(r'"([^"]*)"', match.group(1))
+            if strings:
+                prefixes.append(strings[-1].replace(".", "/"))
+    except OSError:
+        pass
+    VENDORED_PREFIXES = sorted(set(prefixes))
+
+
+def is_vendored(internal):
+    return any(internal == prefix or internal.startswith(prefix + "/") for prefix in VENDORED_PREFIXES)
+
+
 def internal_of_dotted(dotted):
     return dotted.replace(".", "/")
 
@@ -206,6 +229,8 @@ def make_shell_info(internal, index):
 
 def ensure_missing_type(tree, index, table, internal, stats, apply, top_label="B3", allow_plain=False):
     if tree.decl(internal) is not None:
+        return 0
+    if is_vendored(internal):
         return 0
     info = index.upstream.get(internal)
     if info is None and allow_plain and "$" not in internal:
@@ -359,7 +384,7 @@ def pass_types(root, tree, index, table, plan_path, stats, apply):
                 internal = resolve_dotted(tree, index, raw)
                 if not internal:
                     continue
-                if internal in tree.decls or provided(index, internal):
+                if internal in tree.decls or provided(index, internal) or is_vendored(internal):
                     continue
                 info = index.upstream.get(internal)
                 if info is None:
@@ -367,9 +392,9 @@ def pass_types(root, tree, index, table, plan_path, stats, apply):
                 if not family_ok(internal):
                     continue
                 wanted.add(internal)
-        plan_wanted = plan_pairs(tree, plan_path)
+        plan_wanted = {w for w in plan_pairs(tree, plan_path) if not is_vendored(w)}
         wanted.update(plan_wanted)
-        wanted = {w for w in wanted if tree.decl(w) is None}
+        wanted = {w for w in wanted if tree.decl(w) is None and not is_vendored(w)}
         if not wanted:
             break
         changed = 0
@@ -455,6 +480,14 @@ def pass_duplicates(root, tree, stats, apply):
     return removed
 
 
+def strip_java_param_type(param):
+    text = re.sub(r"@[\w$.]+(?:\([^)]*\))?", " ", param)
+    text = re.sub(r"\bfinal\b", " ", text)
+    text = text.strip().replace("...", "[]")
+    text = re.sub(r"\s+[A-Za-z_$][\w$]*\s*$", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def pass_bridges(root, tree, index, stats, apply):
     removed = 0
     added = 0
@@ -476,10 +509,51 @@ def pass_bridges(root, tree, index, stats, apply):
                         continue
                     params = [jf.erase_type(p) for p in jtree.split_top_level(m.params_raw or "")]
                     if params and all(p == "java/lang/Object" for p in params):
+                        sibling = None
+                        for other in decl.members:
+                            if other is m or other.kind != "method" or other.name != m.name:
+                                continue
+                            if other.arity != m.arity:
+                                continue
+                            oparams = [jf.erase_type(p) for p in jtree.split_top_level(other.params_raw or "")]
+                            if not (oparams and all(p == "java/lang/Object" for p in oparams)):
+                                sibling = other
+                                break
+                        header_line = jf.raw_lines[decl.line - 1] if decl.line - 1 < len(jf.raw_lines) else ""
+                        new_header = header_line
+                        if sibling is not None:
+                            concrete_types = [strip_java_param_type(p) for p in
+                                              jtree.split_top_level(sibling.params_raw or "")]
+                            m_hdr = re.search(r"\bimplements\s+([\w$.<>, ?]+?)(?:\bpermits\b|\{)", header_line)
+                            if m_hdr:
+                                items = jtree.split_top_level(m_hdr.group(1))
+                                new_items = []
+                                changed_any = False
+                                for item in items:
+                                    text = item.strip()
+                                    if "<" not in text and text and not changed_any:
+                                        simple = text.rsplit(".", 1)[-1]
+                                        if simple in ("Comparator", "Comparable"):
+                                            args = [concrete_types[0]] if concrete_types else ["java.lang.Object"]
+                                        elif simple == "BiFunction" and len(concrete_types) >= 2:
+                                            args = concrete_types[:2]
+                                        else:
+                                            args = concrete_types
+                                        if args:
+                                            text = text + "<" + ", ".join(args) + ">"
+                                            changed_any = True
+                                    new_items.append((item[:len(item) - len(item.lstrip())]) + text)
+                                if changed_any:
+                                    new_header = (header_line[:m_hdr.start(1)]
+                                                  + ", ".join(new_items)
+                                                  + header_line[m_hdr.end(1):])
                         edits.append((m.line, m.end_line, []))
+                        if new_header != header_line:
+                            edits.append((decl.line, decl.line, [new_header]))
                         removed += 1
-                        stats.events.append(("D2", "removed bridge form %s#%s in %s:%d" % (
-                            decl.fqn, m.name, jf.rel, m.line)))
+                        stats.events.append(("D2", "removed bridge form %s#%s in %s:%d%s" % (
+                            decl.fqn, m.name, jf.rel, m.line,
+                            "" if new_header != header_line else " (no raw supertype rewritten)")))
         if edits:
             new_text = apply_line_edits(jf.path, jf.text, edits)
             if apply:
@@ -559,11 +633,21 @@ def pass_srg(root, tree, index, stats, apply):
 
     changed_files = 0
     for jf in tree.files:
-        new_text = SRG_RE.sub(repl, jf.text)
-        if new_text != jf.text:
+        if jf.generated_from is None and not jf.regions:
+            continue
+        lines = jf.text.split("\n")
+        changed = False
+        for idx, line in enumerate(lines, start=1):
+            if jf.line_generated_from(idx) is None:
+                continue
+            new_line = SRG_RE.sub(repl, line)
+            if new_line != line:
+                lines[idx - 1] = new_line
+                changed = True
+        if changed:
             changed_files += 1
             if apply:
-                write_text(jf.path, new_text)
+                write_text(jf.path, "\n".join(lines))
     if changed_files:
         stats.add("C2", len(tokens), "renamed %d SRG tokens in %d files" % (len(tokens), changed_files))
     return changed_files
@@ -817,6 +901,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     root = os.path.abspath(args.root)
+    load_vendored_prefixes(root)
     manifest = args.manifest or os.path.join(root, "tools", "shim-surface", "upstream-src.manifest")
     extra = args.extra_manifest or os.path.join(root, "tools", "shim-gen", "upstream-extras.manifest")
     jars = args.jars.split(",") if args.jars else [

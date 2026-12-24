@@ -381,6 +381,8 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                         if outer != current.owner and outer != owner:
                             continue
                         nested_model = context.index.models[ref]
+                        if classify.anonymous_or_synthetic(nested_model):
+                            continue
                         if nested_model.is_enum and not context.enum_constants(nested_model):
                             continue
                         if context.super_arguments(nested_model) is None:
@@ -396,6 +398,83 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                         added_this_round.add(ref)
                         changed = True
                 stack.extend([child for child in current.children if child.owner not in added_this_round])
+        # **嵌套类型整族补壳**：只补「被我们生成的成员引用到」的那些不够——
+        # 手写文件里也会引用 `ClassInfo.SearchType` 这类嵌套类型（它没被我们生成的成员引到），
+        # 缺了它 javac 就是「找不到符号」（实测 ClassInfo.java:68 / ClassSignature.java 一批）。
+        # 所以：对我们真正要写的每个类，把它在索引里的**全部嵌套类型**都补成声明壳。
+        written_now = written_classes(plans)
+        for owner in list(plans):
+            plan = plans[owner]
+            existing_children = {child.owner for child in plan.children}
+            outer_simple = render.simple_name(owner)
+            outer_path = target_path(owner)
+            outer_text = read_text(outer_path) if os.path.exists(outer_path) else ""
+            for nested in context.by_outer.get(owner, []):
+                if nested == owner or nested in written_now:
+                    continue
+                inner_simple = nested.rsplit("$", 1)[-1]
+                if re.search(r"(?:class|interface|enum|record|@interface)\s+%s" % re.escape(inner_simple),
+                             outer_text):
+                    continue       # 外层文件里已经声明了这个嵌套类型
+                if nested in existing_children:
+                    continue
+                nested_model = context.index.models[nested]
+                if classify.anonymous_or_synthetic(nested_model):
+                    continue
+                if (nested_model.super_name
+                        and context.translate(nested_model.super_name) == "java/lang/Record"):
+                    continue
+                if nested_model.is_enum and not context.enum_constants(nested_model):
+                    continue
+                if context.super_arguments(nested_model) is None:
+                    continue
+                child = classify.ClassPlan(owner=nested, mode=plan.mode, model=nested_model,
+                                           source=context.index.sources[nested],
+                                           jar_label=context.index.jar_of.get(nested, ""))
+                if nested_model.is_enum:
+                    child.fields = context.enum_constants(nested_model)
+                elif not nested_model.is_interface and not nested_model.is_abstract:
+                    # 壳也要把父类型要求的 abstract 面补齐：`TypeVar implements Comparable` 缺
+                    # `compareTo(Object)` 就是「不是抽象的，并且未覆盖…」（实测 ClassSignature$TypeVar）。
+                    for name, descriptor in context._required_abstract(nested_model):
+                        child.members.append(classify.Emission(name, descriptor, 1, False, "inherited"))
+                plan.children.append(child)
+                changed = True
+        # 嵌套再嵌套（`ClassSignature$SignatureParser$TokenElement`）：对每个已经加进去的壳再展开一层。
+        queue = [child for plan in plans.values() for child in plan.children]
+        while queue:
+            current = queue.pop()
+            outer_text = read_text(target_path(current.owner)) if os.path.exists(target_path(current.owner)) else ""
+            for nested in context.by_outer.get(current.owner, []):
+                if nested == current.owner:
+                    continue
+                if any(existing.owner == nested for existing in current.children):
+                    continue
+                inner_simple = nested.rsplit("$", 1)[-1]
+                if re.search(r"(?:class|interface|enum|record|@interface)\s+%s" % re.escape(inner_simple),
+                             outer_text):
+                    continue
+                nested_model = context.index.models[nested]
+                if classify.anonymous_or_synthetic(nested_model):
+                    continue
+                if (nested_model.super_name
+                        and context.translate(nested_model.super_name) == "java/lang/Record"):
+                    continue
+                if nested_model.is_enum and not context.enum_constants(nested_model):
+                    continue
+                if context.super_arguments(nested_model) is None:
+                    continue
+                child = classify.ClassPlan(owner=nested, mode=current.mode, model=nested_model,
+                                           source=context.index.sources[nested],
+                                           jar_label=context.index.jar_of.get(nested, ""))
+                if nested_model.is_enum:
+                    child.fields = context.enum_constants(nested_model)
+                elif not nested_model.is_interface and not nested_model.is_abstract:
+                    for name, descriptor in context._required_abstract(nested_model):
+                        child.members.append(classify.Emission(name, descriptor, 1, False, "inherited"))
+                current.children.append(child)
+                queue.append(child)
+                changed = True
         # 剔完成员还要再查一次「父类型要求的 abstract 面」：凑不齐就整类退出（否则半个类编不过）。
         for owner, plan in list(plans.items()):
             if plan.mode != "new" or plan.model.is_interface or plan.model.is_abstract:
@@ -651,7 +730,7 @@ def erase_type(text: str) -> str:
             depth -= 1
     value = value[:cut].strip()
     if value in ERASED:
-        return value
+        return value + dims
     words = re.findall(r"[A-Za-z_$][\w$]*", value)
     simple = words[-1] if words else value
     if len(simple) == 1 and simple.isupper():
@@ -672,8 +751,54 @@ def erase_param(text: str) -> str:
     return erase_type(value) + ("[]" if variadic else "")
 
 
-def split_erased(params: str) -> tuple:
-    return tuple(erase_param(item) for item in split_params(params))
+def split_erased(params: str, bounds: dict | None = None) -> tuple:
+    """形参表 → 擦除后的类型名元组。`bounds` 是方法类型变量到其绑定擦除名的映射
+    （`<T extends Event>` ⇒ `{'T': 'Event'}`；无界 ⇒ `Object`）。泛型方法的擦除用**绑定**而不是 Object，
+    不然后面 `fire(Event)` 与 `<T extends Event> T fire(T)` 判不出「相同疑符」。"""
+    out = []
+    for item in split_params(params):
+        if bounds:
+            raw = re.sub(r"@\w+(\([^)]*\))?", " ", item)
+            raw = re.sub(r"final", " ", raw).strip()
+            words = re.findall(r"[A-Za-z_$][\w$]*", raw)
+            if words and len(words) >= 2 and words[-1][0].islower() and words[-1] not in ERASED:
+                words = words[:-1]
+            head = words[0] if words else ""
+            if head in bounds:
+                out.append(bounds[head])
+                continue
+        out.append(erase_param(item))
+    return tuple(out)
+
+
+def type_var_bounds(segment: str) -> dict:
+    """从方法声明**开头**那段 `<...>` 取出类型变量 → 绑定擦除名。
+
+    只认开头的（修饰符之后）：`List<String> reload(String …)` 里的 `<String>` 是返回类型的泛型实参，
+    不是类型变量声明；把它当类型变量会把 `String` 映射成 `Object`（实测 `reload(String,ClassNode)`
+    被判成 `reload(Object,ClassNode)` → 与生成的 `reload(String,ClassNode)` 判成两条）。
+    """
+    head = segment.strip()
+    for modifier in ("public", "protected", "private", "static", "final", "abstract", "default",
+                     "synchronized", "native", "strictfp"):
+        while head.startswith(modifier + " "):
+            head = head[len(modifier) + 1:].strip()
+    if not head.startswith("<"):
+        return {}
+    end = head.find(">")
+    if end < 0:
+        return {}
+    segment = head[:end + 1]
+    start = 0
+    out: dict = {}
+    for part in split_params(segment[start + 1:end]):
+        words = part.replace("extends", " ").replace("super", " ").split()
+        if not words:
+            continue
+        name_ = words[0]
+        bound = erase_type(" ".join(words[1:])) if len(words) > 1 else "Object"
+        out[name_] = bound
+    return out
 
 
 @functools.lru_cache(maxsize=512)
@@ -722,7 +847,7 @@ def java_signatures(text: str, simple: str) -> dict:
         if not tail.startswith(("{", ";")):
             continue
         try:
-            signature = split_erased(params)
+            signature = split_erased(params, type_var_bounds(segment + " " + tail))
         except Exception:
             continue
         name = match.group(1)

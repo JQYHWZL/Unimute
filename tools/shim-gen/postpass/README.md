@@ -55,3 +55,11 @@ G 闸门 29 条检查总计 `fired 294 → 110`（剩余 99 是 B2，属 UNIM-38
 | G19 | D2 | 2 | 0 |
 
 G05 0→0、G08 99→99（无回归）。第二次 `--apply` 读数为 `postpass fixed=0 by=none`。
+
+## 编译安全补充（2026-12-24）
+
+- vendored 前缀从 `PinnedLibraries.java` 的 `packagePrefix` 读；`com/electronwill/nightconfig/**` 一行不写。
+- 生成的枚举不写 `values()` / `valueOf(String)`（javac 隐式生成）。
+- B3/A4 的缺失类型输出最小声明（不写父类型、构造器形参用 `Object`、方法不落），保证 `compileJava` 不被上游不可解析类型拖红。
+- `pass_bridges` 删除生成桥后，把相应 raw supertype 补上类型实参（如 `Consumer<java.lang.String[]>`），让 javac 自己生成桥。
+- 自证：`--apply` 后 `./gradlew compileJava --no-daemon` → `BUILD SUCCESSFUL`（`handoffs/UNIM-404/own-tree-compile.txt`）。
