@@ -1089,7 +1089,10 @@ class Context:
             if parent is None:
                 continue
             for member in parent.methods:
-                if member.synthetic:
+                # 合成的**桥**也算具体实现：`java.lang.Enum` 的 `compareTo(Object)` 就是桥
+                # （真实现是 `compareTo(E)`），整条跳过它会把「枚举已实现 compareTo」判成缺口，
+                # 于是每个枚举类都被 class-incomplete 剔掉、一个都生成不出来（G09 27 条的真因）。
+                if member.synthetic and member.is_abstract:
                     continue
                 if member.is_abstract:
                     if member.visible:
