@@ -187,9 +187,6 @@ public class ClassInfo {
             FIELD, METHOD;
             private Type() {
             }
-            public int compareTo(java.lang.Object a0) {
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ClassInfo.Member.Type#compareTo(Ljava/lang/Object;)I");
-            }
         }
     }
     public static class Method extends org.spongepowered.asm.mixin.transformer.ClassInfo.Member {
