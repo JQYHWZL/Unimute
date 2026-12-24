@@ -17,4 +17,13 @@ public class BackgroundScanHandler {
     public void setLoadingModList(net.minecraftforge.fml.loading.LoadingModList a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.BackgroundScanHandler#setLoadingModList(Lnet/minecraftforge/fml/loading/LoadingModList;)V");
     }
+    public BackgroundScanHandler(java.util.List a0) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.BackgroundScanHandler#<init>(Ljava/util/List;)V");
+    }
+    public static enum ScanStatus {
+        COMPLETE, ERRORED, INTERRUPTED, NOT_STARTED, RUNNING, TIMED_OUT;
+        private ScanStatus() {
+        }
+    }
 }

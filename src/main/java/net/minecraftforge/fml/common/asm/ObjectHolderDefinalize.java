@@ -18,8 +18,4 @@ public class ObjectHolderDefinalize implements cpw.mods.modlauncher.serviceapi.I
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.common.asm.ObjectHolderDefinalize#<init>()V");
     }
-
-    /** 上游包内 record {@code ObjectHolderDefinalize.VanillaObjectHolderData}：原版对象持有者的一格三元组。纯数据。 */
-    record VanillaObjectHolderData(String holderClass, String registryName, String registryType) {
-    }
 }

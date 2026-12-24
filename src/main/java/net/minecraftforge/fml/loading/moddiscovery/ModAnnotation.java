@@ -20,12 +20,24 @@ public class ModAnnotation {
     public java.util.Map getValues() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModAnnotation#getValues()Ljava/util/Map;");
     }
+    public ModAnnotation(java.lang.annotation.ElementType a0, org.objectweb.asm.Type a1, java.lang.String a2) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModAnnotation#<init>(Ljava/lang/annotation/ElementType;Lorg/objectweb/asm/Type;Ljava/lang/String;)V");
+    }
+    public ModAnnotation(org.objectweb.asm.Type a0, net.minecraftforge.fml.loading.moddiscovery.ModAnnotation a1) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModAnnotation#<init>(Lorg/objectweb/asm/Type;Lnet/minecraftforge/fml/loading/moddiscovery/ModAnnotation;)V");
+    }
     public static class EnumHolder {
         public java.lang.String getDesc() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModAnnotation.EnumHolder#getDesc()Ljava/lang/String;");
         }
         public java.lang.String getValue() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModAnnotation.EnumHolder#getValue()Ljava/lang/String;");
+        }
+        public EnumHolder(java.lang.String a0, java.lang.String a1) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModAnnotation.EnumHolder#<init>(Ljava/lang/String;Ljava/lang/String;)V");
         }
     }
 }

@@ -17,4 +17,8 @@ public class ServiceNameHandler implements net.minecraftforge.accesstransformer.
     public java.lang.String translateMethodName(java.lang.String a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.service.ServiceNameHandler#translateMethodName(Ljava/lang/String;)Ljava/lang/String;");
     }
+    public ServiceNameHandler(java.lang.String a0, java.lang.String a1) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.service.ServiceNameHandler#<init>(Ljava/lang/String;Ljava/lang/String;)V");
+    }
 }

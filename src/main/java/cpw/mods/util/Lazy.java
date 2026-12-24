@@ -20,9 +20,6 @@ public class Lazy {
     public static cpw.mods.util.Lazy of() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.util.Lazy#of()Lcpw/mods/util/Lazy;");
     }
-    public static cpw.mods.util.Lazy of(java.lang.Object a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.util.Lazy#of(Ljava/lang/Object;)Lcpw/mods/util/Lazy;");
-    }
     public static cpw.mods.util.Lazy of(java.util.function.Supplier a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.util.Lazy#of(Ljava/util/function/Supplier;)Lcpw/mods/util/Lazy;");
     }
