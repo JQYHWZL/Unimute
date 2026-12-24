@@ -307,19 +307,62 @@ def written_classes(plans: dict[str, classify.ClassPlan]) -> set[str]:
     return out
 
 
-def settle_against_written(context: classify.Context, verdicts: list[classify.Verdict],
-                           plans: dict[str, classify.ClassPlan]):
-    """以**写盘清单**为准再剔一遍：签名引用了「最终不会写出来」的类型的成员，跟着剔掉。
+def make_shell(context, mode: str, nested: str):
+    """嵌套类型壳的**唯一**构造入口（三处调用都走它，别再各写一份）。
 
-    主导者 2026-12-23 的判据：计划里的「会写」不算数，**写完之后按实际清单回读**才算数。
+    壳 = 只有声明、没有语义的嵌套类。它要做四件事，漏任何一件都会在编译期炸：
+      ① 过滤：匿名/合成、record、空枚举、父类构造器不可知 → 不造壳；
+      ② 枚举常量带进 `fields`（壳不跑 `_finish`）；
+      ③ 具体类补齐父类型要求的 abstract 面（`TypeVar implements Comparable` 缺 `compareTo`）；
+      ④ 补上游构造器（`Profiler$Section` 这类带参构造器，子类的 `super(...)` 才落得下去）。
     """
+    nested_model = context.index.models.get(nested)
+    if nested_model is None:
+        return None
+    if classify.anonymous_or_synthetic(nested_model):
+        return None
+    if (nested_model.super_name
+            and context.translate(nested_model.super_name) == "java/lang/Record"):
+        return None
+    if nested_model.is_enum and not context.enum_constants(nested_model):
+        return None
+    if context.super_arguments(nested_model) is None:
+        return None
+    child = classify.ClassPlan(owner=nested, mode=mode, model=nested_model,
+                               source=context.index.sources[nested],
+                               jar_label=context.index.jar_of.get(nested, ""))
+    if nested_model.is_enum:
+        child.fields = context.enum_constants(nested_model)
+    if not nested_model.is_interface and not nested_model.is_annotation:
+        have = set()
+        for item in nested_model.methods:
+            if item.name != "<init>" or item.synthetic or not item.visible:
+                continue
+            if item.descriptor in have:
+                continue
+            child.members.append(classify.Emission(item.name, item.descriptor, item.access, False,
+                                                   "upstream-ctor"))
+            have.add(item.descriptor)
+    if not nested_model.is_interface and not nested_model.is_abstract:
+        emitted = {(item.name, tuple(classify.descriptor_params(item.descriptor)))
+                   for item in child.members}
+        for name, descriptor in context._required_abstract(nested_model):
+            if (name, tuple(classify.descriptor_params(descriptor))) in emitted:
+                continue
+            child.members.append(classify.Emission(name, descriptor, 1, False, "inherited"))
+    return child
+
+
+def settle_against_written(context, verdicts, plans):
+    """以**写盘清单**为准再剔一遍：签名引用了「最终不会写出来」的类型的成员，跟着剔掉；
+    再给「被引用但没写」的嵌套类型补壳（一律经 `make_shell`）。"""
     index_by_row = {(verdict.row.owner, verdict.row.name, verdict.row.descriptor): verdict
                     for verdict in verdicts}
     for _ in range(6):
         written = written_classes(plans)
         context.generated = written
         changed = False
-        dropping: dict[str, str] = {}
+        dropping = {}
         for owner in list(plans):
             stack = [plans[owner]]
             while stack:
@@ -353,155 +396,43 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                     verdict.bucket = classify.NEEDS_HUMAN
                     verdict.reason = reason
             plans.pop(owner, None)
-        # **A2：被引用、但我们没写的嵌套类型，补一个「只声明」的壳。**
-        # 不补的话，引用它的成员只能被剔掉（`Outer$SomeEnum` / `Filter$Result` 这一批全是这个形态）；
-        # 补一个空壳就能让引用成立，而壳里没有任何语义（成员各是一条拒绝桩，没有就什么都没有）。
-        written_now = written_classes(plans)      # 每轮算一次（`written_classes` 会读盘，不能放进类循环里）
-        added_this_round: set[str] = set()
-        for owner in list(plans):
-            plan = plans[owner]
-            # 只看**这一轮开始时**已存在的子计划：新加进来的壳要等下一轮再看，
-            # 否则「壳引用壳」会在这个 while 里自我增殖（实测把 3 秒的 plan 拖到 4 分钟以上）。
-            stack = [plan]
-            while stack:
-                current = stack.pop()
-                for emission in list(current.members):
-                    member = next((item for item in current.model.methods
-                                   if item.name == emission.name and item.descriptor == emission.descriptor), None)
-                    if member is None:
-                        continue
-                    for ref in {context.translate(item) for item in context.member_refs(member)}:
-                        if ref in written_now or ref in context.own or ref not in context.index.models:
-                            continue
-                        if ref in added_this_round:
-                            continue
-                        if any(child.owner == ref for child in current.children):
-                            continue
-                        outer = classify.outer_of(ref)
-                        if outer != current.owner and outer != owner:
-                            continue
-                        nested_model = context.index.models[ref]
-                        if classify.anonymous_or_synthetic(nested_model):
-                            continue
-                        if nested_model.is_enum and not context.enum_constants(nested_model):
-                            continue
-                        if context.super_arguments(nested_model) is None:
-                            continue
-                        child = classify.ClassPlan(owner=ref, mode=current.mode, model=nested_model,
-                                                   source=context.index.sources[ref],
-                                                   jar_label=context.index.jar_of.get(ref, ""))
-                        if nested_model.is_enum:
-                            # 补壳走的是「只声明」路径，不会再跑 `_finish`——枚举常量要在这里直接带上，
-                            # 否则写出来是 `enum X { ; }`（G 报的 NodeType 空枚举就是这条）。
-                            child.fields = context.enum_constants(nested_model)
-                        current.children.append(child)
-                        added_this_round.add(ref)
-                        changed = True
-                stack.extend([child for child in current.children if child.owner not in added_this_round])
-        # **嵌套类型整族补壳**：只补「被我们生成的成员引用到」的那些不够——
-        # 手写文件里也会引用 `ClassInfo.SearchType` 这类嵌套类型（它没被我们生成的成员引到），
-        # 缺了它 javac 就是「找不到符号」（实测 ClassInfo.java:68 / ClassSignature.java 一批）。
-        # 所以：对我们真正要写的每个类，把它在索引里的**全部嵌套类型**都补成声明壳。
+
         written_now = written_classes(plans)
-        for owner in list(plans):
-            plan = plans[owner]
-            existing_children = {child.owner for child in plan.children}
-            outer_simple = render.simple_name(owner)
-            outer_path = target_path(owner)
-            outer_text = read_text(outer_path) if os.path.exists(outer_path) else ""
-            for nested in context.children_of.get(owner, []):
-                if nested == owner or nested in written_now:
-                    continue
-                inner_simple = nested.rsplit("$", 1)[-1]
-                if re.search(r"(?:class|interface|enum|record|@interface)\s+%s" % re.escape(inner_simple),
-                             outer_text):
-                    continue       # 外层文件里已经声明了这个嵌套类型
-                if nested in existing_children:
-                    continue
-                nested_model = context.index.models[nested]
-                if classify.anonymous_or_synthetic(nested_model):
-                    continue
-                if (nested_model.super_name
-                        and context.translate(nested_model.super_name) == "java/lang/Record"):
-                    continue
-                if nested_model.is_enum and not context.enum_constants(nested_model):
-                    continue
-                if context.super_arguments(nested_model) is None:
-                    continue
-                child = classify.ClassPlan(owner=nested, mode=plan.mode, model=nested_model,
-                                           source=context.index.sources[nested],
-                                           jar_label=context.index.jar_of.get(nested, ""))
-                if nested_model.is_enum:
-                    child.fields = context.enum_constants(nested_model)
-                elif not nested_model.is_interface and not nested_model.is_abstract:
-                    # 壳也要把父类型要求的 abstract 面补齐：`TypeVar implements Comparable` 缺
-                    # `compareTo(Object)` 就是「不是抽象的，并且未覆盖…」（实测 ClassSignature$TypeVar）。
-                    for name, descriptor in context._required_abstract(nested_model):
-                        child.members.append(classify.Emission(name, descriptor, 1, False, "inherited"))
-                if not nested_model.is_interface and not nested_model.is_annotation:
-                    have = {item.descriptor for item in child.members if item.name == "<init>"}
-                    for item in nested_model.methods:
-                        if item.name != "<init>" or item.synthetic or not item.visible:
-                            continue
-                        if item.descriptor in have:
-                            continue
-                        child.members.append(classify.Emission(item.name, item.descriptor, item.access,
-                                                               False, "upstream-ctor"))
-                        have.add(item.descriptor)
-                plan.children.append(child)
-                changed = True
-        # 嵌套再嵌套（`ClassSignature$SignatureParser$TokenElement`）：对每个已经加进去的壳再展开一层。
-        queue = [child for plan in plans.values() for child in plan.children]
+        queue = list(plans.values())
         while queue:
             current = queue.pop()
-            outer_text = read_text(target_path(current.owner)) if os.path.exists(target_path(current.owner)) else ""
-            for nested in context.children_of.get(current.owner, []):
-                if nested == current.owner:
+            wanted = []
+            for emission in current.members:
+                member = next((item for item in current.model.methods
+                               if item.name == emission.name and item.descriptor == emission.descriptor), None)
+                if member is None:
+                    continue
+                for ref in {context.translate(item) for item in context.member_refs(member)}:
+                    if ref in written_now or ref not in context.index.models:
+                        continue
+                    if (classify.outer_of(ref) == current.owner
+                            or classify.outer_of(ref) == classify.outer_of(current.owner)):
+                        wanted.append(ref)
+            wanted.extend(context.children_of.get(current.owner, []))
+            outer_path = target_path(current.owner)
+            outer_text = read_text(outer_path) if os.path.exists(outer_path) else ""
+            for nested in wanted:
+                if nested == current.owner or nested in written_now:
                     continue
                 if any(existing.owner == nested for existing in current.children):
                     continue
                 inner_simple = nested.rsplit("$", 1)[-1]
-                if re.search(r"(?:class|interface|enum|record|@interface)\s+%s" % re.escape(inner_simple),
+                if re.search(r"\b(?:class|interface|enum|record|@interface)\s+%s\b" % re.escape(inner_simple),
                              outer_text):
                     continue
-                nested_model = context.index.models[nested]
-                if classify.anonymous_or_synthetic(nested_model):
+                child = make_shell(context, current.mode, nested)
+                if child is None:
                     continue
-                if (nested_model.super_name
-                        and context.translate(nested_model.super_name) == "java/lang/Record"):
-                    continue
-                if nested_model.is_enum and not context.enum_constants(nested_model):
-                    continue
-                if context.super_arguments(nested_model) is None:
-                    continue
-                child = classify.ClassPlan(owner=nested, mode=current.mode, model=nested_model,
-                                           source=context.index.sources[nested],
-                                           jar_label=context.index.jar_of.get(nested, ""))
-                if nested_model.is_enum:
-                    child.fields = context.enum_constants(nested_model)
-                elif not nested_model.is_interface and not nested_model.is_abstract:
-                    for name, descriptor in context._required_abstract(nested_model):
-                        child.members.append(classify.Emission(name, descriptor, 1, False, "inherited"))
                 current.children.append(child)
                 queue.append(child)
+                written_now.add(nested)
                 changed = True
-        # 剔完成员还要再查一次「父类型要求的 abstract 面」：凑不齐就整类退出（否则半个类编不过）。
-        for owner, plan in list(plans.items()):
-            if plan.mode != "new" or plan.model.is_interface or plan.model.is_abstract:
-                continue
-            emitted = {(item.name, tuple(classify.descriptor_params(item.descriptor)))
-                       for item in plan.members}
-            for name, descriptor in context._required_abstract(plan.model):
-                if (name, tuple(classify.descriptor_params(descriptor))) not in emitted:
-                    for verdict in verdicts:
-                        if verdict.row.owner == owner and verdict.bucket in (
-                                classify.GENERABLE_SIGNATURE, classify.GENERABLE_WITH_STUB):
-                            verdict.bucket = classify.NEEDS_HUMAN
-                            verdict.reason = "class-incomplete:%s%s" % (name, descriptor)
-                    plans.pop(owner, None)
-                    changed = True
-                    break
-        # record（含嵌套 record）：不按普通类写（`extends java.lang.Record` 编不过，我们也没实现它）。
+
         def is_record(plan) -> bool:
             return bool(plan.model.super_name
                         and context.translate(plan.model.super_name) == "java/lang/Record")
@@ -518,10 +449,23 @@ def settle_against_written(context: classify.Context, verdicts: list[classify.Ve
                     continue
                 kept.append(child)
             plan.children = [child for child in kept if child.members or child.fields or child.children]
+        for owner, plan in list(plans.items()):
+            if plan.mode != "new" or plan.model.is_interface or plan.model.is_abstract:
+                continue
+            emitted = {(item.name, tuple(classify.descriptor_params(item.descriptor)))
+                       for item in plan.members}
+            for name, descriptor in context._required_abstract(plan.model):
+                if (name, tuple(classify.descriptor_params(descriptor))) not in emitted:
+                    for verdict in verdicts:
+                        if verdict.row.owner == owner and verdict.bucket in (
+                                classify.GENERABLE_SIGNATURE, classify.GENERABLE_WITH_STUB):
+                            verdict.bucket = classify.NEEDS_HUMAN
+                            verdict.reason = "class-incomplete:%s%s" % (name, descriptor)
+                    plans.pop(owner, None)
+                    changed = True
+                    break
         plans = {owner: plan for owner, plan in plans.items()
                  if plan.members or plan.fields or plan.children}
-        if changed and not dropping:
-            pass
         if not changed:
             break
     context.generated = written_classes(plans)
