@@ -138,6 +138,16 @@ public class PacketDistributor<T> {
         }
 
         /**
+         * 这个目标是不是模组自建的（带自己的发包函数）。
+         *
+         * <p>自带发包函数的目标走不了本地投递：{@code SimpleChannel#send} 要先把消息组成打过 Forge 补丁的
+         * 原版包再交给它，而那个包工厂未承载。SimpleChannel 据此带码拒绝，不静默丢掉模组的发包函数。
+         */
+        public boolean hasCustomSender() {
+            return packetConsumer != null;
+        }
+
+        /**
          * 上游：把已经编好的包交给连接。
          *
          * <p>有 {@code packetConsumer} 时照上游调它；没有时（我们的静态目标）抛
