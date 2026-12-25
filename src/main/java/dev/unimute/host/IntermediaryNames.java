@@ -141,7 +141,17 @@ public final class IntermediaryNames {
                 }
                 return remappedGameClasses;
             }
-            remappedGameClasses = GameClassRemap.apply(mappingsPath, vanillaJarPath, List.copyOf(libraries));
+            java.util.List<Path> cacheInputs = new java.util.ArrayList<>();
+            cacheInputs.add(mappingsPath);
+            cacheInputs.add(vanillaJarPath);
+            cacheInputs.addAll(libraries);
+            java.util.List<String> cacheTokens = java.util.List.of(
+                    "game-class-remap/1",
+                    dev.unimute.boot.BuildStamp.version(),
+                    dev.unimute.cache.StageFingerprintCache.classFingerprint(GameClassRemap.class));
+            remappedGameClasses = dev.unimute.cache.StageFingerprintCache.mapOrCompute(
+                    "classload", "remap", cacheInputs, cacheTokens,
+                    () -> GameClassRemap.apply(mappingsPath, vanillaJarPath, List.copyOf(libraries)));
             remappedLibraries = signature;
             return remappedGameClasses;
         }

@@ -46,6 +46,41 @@ public final class PhaseTimings {
     /** 系统属性名；值为 {@code 1} 时启用。 */
     public static final String PROPERTY = "unimute.timings";
 
+    /** 九段基线：扫描（读制品字节与条目）。 */
+    public static final String STAGE_SCAN = "scan";
+
+    /** 九段基线：描述符（判来源格式、读模组描述符）。 */
+    public static final String STAGE_DESCRIPTOR = "descriptor";
+
+    /** 九段基线：转换（UMIR 转换与嵌套展开）。 */
+    public static final String STAGE_CONVERT = "convert";
+
+    /** 九段基线：预检（宿主索引 + 依赖/注入点预检）。 */
+    public static final String STAGE_PREFLIGHT = "preflight";
+
+    /** 九段基线：补丁（AT / access 位 / 补成员 / 接口注入）。 */
+    public static final String STAGE_PATCH = "patch";
+
+    /** 九段基线：注入（五类注解字节码变换）。 */
+    public static final String STAGE_INJECT = "inject";
+
+    /** 九段基线：类加载（宿主字节装载 + 宿主类加载器定义）。 */
+    public static final String STAGE_CLASSLOAD = "classload";
+
+    /** 九段基线：注册事件（入口点、注册表、事件与钩子）。 */
+    public static final String STAGE_REGISTER_EVENTS = "register-events";
+
+    /** 九段基线：装配完成（终态判决与摘要输出）。 */
+    public static final String STAGE_ASSEMBLE_COMPLETE = "assemble-complete";
+
+    /** 九段的固定输出顺序；缺哪一段也照样印 0，读者不需要猜「是没有还是没量」。 */
+    public static final List<String> STAGE_ORDER = List.of(
+            STAGE_SCAN, STAGE_DESCRIPTOR, STAGE_CONVERT, STAGE_PREFLIGHT, STAGE_PATCH,
+            STAGE_INJECT, STAGE_CLASSLOAD, STAGE_REGISTER_EVENTS, STAGE_ASSEMBLE_COMPLETE);
+
+    private static final Map<String, Accumulator> STAGES = new ConcurrentHashMap<>();
+    private static final Map<String, Open> STAGE_OPEN = new ConcurrentHashMap<>();
+
     private static final AtomicLong IO_FILES = new AtomicLong();
     private static final AtomicLong IO_BYTES = new AtomicLong();
     private static final AtomicLong CLASSES = new AtomicLong();
@@ -151,6 +186,30 @@ public final class PhaseTimings {
         });
     }
 
+    /**
+     * 九段基线的一段开始：与 {@link #begin(String)} 分开存，因为九段是**互斥汇总口径**的对外读数，
+     * 而细粒度阶段允许嵌套、允许重复开。
+     */
+    public static void beginStage(String stage) {
+        if (!enabled) {
+            return;
+        }
+        endStage(stage);
+        STAGE_OPEN.put(stage, new Open(System.nanoTime(), IO_FILES.get(), IO_BYTES.get(), CLASSES.get()));
+    }
+
+    /** 九段基线的一段结束：同一段开多次则累加（例如逐件扫描 / 逐件转换 / 类加载的两段）。 */
+    public static void endStage(String stage) {
+        if (!enabled) {
+            return;
+        }
+        java.util.Optional.ofNullable(STAGE_OPEN.remove(stage)).ifPresent(open -> {
+            Accumulator accumulator = STAGES.computeIfAbsent(stage, ignored -> new Accumulator());
+            accumulator.add(System.nanoTime() - open.startNanos,
+                    IO_FILES.get() - open.ioFiles, IO_BYTES.get() - open.ioBytes, CLASSES.get() - open.classes);
+        });
+    }
+
     /** 把覆盖高水位推到 {@code nanos}（只前进，不回退）。 */
     private static void advanceCovered(long nanos) {
         long current = coveredUntilNanos.get();
@@ -220,6 +279,15 @@ public final class PhaseTimings {
         }
         for (String line : lines) {
             out.println(line);
+        }
+        for (String stage : new ArrayList<>(STAGE_OPEN.keySet())) {
+            endStage(stage);
+        }
+        for (String stage : STAGE_ORDER) {
+            Accumulator value = STAGES.get(stage);
+            out.println("timings stage=" + stage
+                    + " ms=" + (value == null ? "0.0" : millis(value.nanos))
+                    + " runs=" + (value == null ? 0 : value.runs));
         }
         long now = System.nanoTime();
         long origin = origin();
