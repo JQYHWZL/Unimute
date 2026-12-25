@@ -95,8 +95,17 @@ public final class PatchLedger {
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
         List<Entry> parsed = new ArrayList<>();
         List<String> header = null;
+        String discoveredVersion = version;
         for (int index = 0; index < lines.size(); index++) {
             String line = lines.get(index);
+            if (header == null && line.startsWith("# columns:")) {
+                // UNIM-416 形态：列名写在注释行里（# columns: a\tb\tc），不是第一行数据
+                header = new ArrayList<>();
+                for (String cell : line.substring("# columns:".length()).trim().split("\t", -1)) {
+                    header.add(cell.trim().toLowerCase(Locale.ROOT));
+                }
+                continue;
+            }
             if (line.isBlank() || line.startsWith("#")) {
                 continue;
             }
@@ -117,16 +126,19 @@ public final class PatchLedger {
                     row.put(header.get(column), cells[column]);
                 }
             }
+            if (discoveredVersion.isEmpty()) {
+                discoveredVersion = value(row, "mc_version");
+            }
             Entry entry = parseRow(row, file, index + 1);
             if (entry.canonicalPatchId().isEmpty()) {
-                String derived = canonicalIds.get(canonicalKey(version, entry));
+                String derived = canonicalIds.get(canonicalKey(discoveredVersion, entry));
                 if (derived != null) {
                     entry = new Entry(entry.kind(), entry.owner(), entry.name(), entry.descriptor(), derived);
                 }
             }
             parsed.add(entry);
         }
-        return new PatchLedger(file, version, sha, parsed);
+        return new PatchLedger(file, discoveredVersion, sha, parsed);
     }
 
     /** 规范补丁表里的列名与四元组键；只吸 {@code function_id}，其余列不参与判定。 */
@@ -201,16 +213,28 @@ public final class PatchLedger {
         String rawKind = value(row, "kind", "type");
         String subject = value(row, "subject", "member", "symbol");
         String canonical = value(row, "canonical_patch_id", "canonical_id", "patch_id", "cp_id");
+        if ("-".equals(canonical)) {
+            canonical = "";
+        }
+        if (subject.isEmpty()) {
+            // UNIM-416 的 patched-members 形态：owner/name/descriptor 三列；优先 mojmap 名（与版本表同命名空间）
+            String owner = value(row, "owner_mojmap", "owner");
+            String name = value(row, "name");
+            String desc = value(row, "descriptor_mojmap", "descriptor");
+            if (!owner.isEmpty() && !name.isEmpty()) {
+                subject = owner + "#" + name + desc;
+            }
+        }
         if (rawKind.isEmpty() || subject.isEmpty()) {
             throw new TierInputs.Rejected(PatchTierCodes.LEDGER_REJECTED,
-                    file + " 第 " + line + " 行缺 kind/subject");
+                    file + " 第 " + line + " 行缺 kind/subject（或 owner/name/descriptor）");
         }
         String kind = rawKind.trim().toUpperCase(Locale.ROOT);
         if (kind.equals("PATCHED_ONLY_CLASS") || kind.equals("CLASS")) {
             return new Entry(ArtifactScan.KIND_CLASS, subject.trim(), "", "", canonical);
         }
         if (!kind.equals("PATCHED_ONLY_MEMBER") && !kind.equals("MEMBER") && !kind.equals("METHOD")
-                && !kind.equals("FIELD")) {
+                && !kind.equals("FIELD") && !kind.equals("CONSTRUCTOR")) {
             throw new TierInputs.Rejected(PatchTierCodes.LEDGER_REJECTED,
                     file + " 第 " + line + " 行的 kind 不认识：「" + rawKind + "」");
         }

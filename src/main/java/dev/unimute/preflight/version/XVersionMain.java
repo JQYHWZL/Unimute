@@ -195,7 +195,7 @@ public final class XVersionMain {
      * 而这条路径的产物就是那行判决。名字与形态一致，才不用到处加弃权。
      */
     private static int failWith(String code, String detail) {
-        System.out.println("xver-abort " + code + " " + XVersionCodes.label(code) + " detail=" + detail);
+        System.out.println("xver-abort " + code + " " + abortLabel(code) + " detail=" + detail);
         return EXIT_ABORTED;
     }
 
@@ -207,6 +207,17 @@ public final class XVersionMain {
         System.out.println("xver-usage " + detail);
         System.out.println(usage());
         return EXIT_USAGE;
+    }
+
+    /** 中止行用的码标签：判定码、档位码、补丁档码各有自己的表，三张都要认。 */
+    private static String abortLabel(String code) {
+        if (PatchTierCodes.all().contains(code)) {
+            return PatchTierCodes.label(code);
+        }
+        if (TierCodes.all().contains(code)) {
+            return TierCodes.label(code);
+        }
+        return XVersionCodes.label(code);
     }
 
     private static Map<String, String> parse(String[] args) {
