@@ -30,6 +30,17 @@ class StandaloneForgeRegistryHolderTest {
         return StandaloneForgeRegistry.of("forge:holder-test-registry");
     }
 
+    /**
+     * 上游 {@code ResourceKey.create(registryKey, location)}：登记项的 key 必须挂在注册表 key 下。
+     *
+     * <p>{@code class_5321.method_29180(location)} 造的是<b>注册表自身的 key</b>（{@code ResourceKey<Registry<T>>}），
+     * 不是表里某一项的 key，喂给 {@code getHolder(ResourceKey<T>)} 类型上就不是同一件东西。
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static class_5321<String> entryKey(StandaloneForgeRegistry<String> registry, String id) {
+        return class_5321.method_29179((class_5321) registry.getRegistryKey(), new class_2960(id));
+    }
+
     @Test
     void absentKeyAnswersEmptyBecauseTheKeyReallyIsAbsent() {
         StandaloneForgeRegistry<String> registry = registry();
@@ -37,7 +48,7 @@ class StandaloneForgeRegistryHolderTest {
         assertEquals(java.util.Optional.empty(), registry.getHolder(new class_2960("holder_test:absent")),
                 "键真的不在表里时，空就是上游的答案");
         assertEquals(java.util.Optional.empty(),
-                registry.getHolder(class_5321.method_29180(new class_2960("holder_test:absent"))),
+                registry.getHolder(entryKey(registry, "holder_test:absent")),
                 "ResourceKey 重载与 ResourceLocation 重载必须同一答案");
         assertEquals(java.util.Optional.empty(), registry.getHolder("not-registered"),
                 "按值问也一样：没登记过就是没有");
@@ -55,7 +66,7 @@ class StandaloneForgeRegistryHolderTest {
         assertTrue(byLocation.getMessage().contains("SHIM_MEMBER_UNIMPLEMENTED"), byLocation.getMessage());
 
         assertThrows(UnsupportedOperationException.class,
-                () -> registry.getHolder(class_5321.method_29180(key)),
+                () -> registry.getHolder(entryKey(registry, "holder_test:present")),
                 "ResourceKey 重载必须同样拒绝");
         assertThrows(UnsupportedOperationException.class,
                 () -> registry.getHolder("value"),

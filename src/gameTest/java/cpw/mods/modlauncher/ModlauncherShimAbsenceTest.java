@@ -3,6 +3,7 @@ package cpw.mods.modlauncher;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cpw.mods.modlauncher.api.TypesafeMap;
 import dev.unimute.host.RegistryBridge;
 import org.junit.jupiter.api.Test;
 
