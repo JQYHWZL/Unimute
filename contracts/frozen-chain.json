@@ -4962,5 +4962,41 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json", "docs/refusal-codes.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 2 项、移除 0 项：contracts/test-ratchet.json 并入 dev/unimute/merge 包（88 包 / 1167 文件 / 4606 用例），docs/refusal-codes.json 随新增拒绝码 REGISTRY_LATE_REGISTRATION 重出（由 freezeCodegen 写出，非手改），依据 CLS-006（晚注册属我方缺口）与 CLS-016（登记面与产物一致）"
+  }, {
+    "seq" : 445,
+    "version" : "1.2.472",
+    "manifestSha256" : "da2bc6883a1b2bcbfd852883b238445840270264f27a7fc595592850d7613b79",
+    "anchorSha256" : "1ed9646df80fa8033fad6ee18b8c5f1d5efe828431be15ff6cf75bc3ed44405c",
+    "previousEntrySha256" : "597d3db3ae04fd5195ea04a3255a5ee888fe10cceb30e8f8f28cadc737b60ee6",
+    "commit" : "110045524c9ec27f37b0529668bb4c805f01f4eb",
+    "parentCommit" : "3c39e0f0c69177f76c04fbc47df09975dcdc14cf",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 2 项、移除 0 项：contracts/test-ratchet.json 并入新包（89 包 / 1184 文件 / 4648 用例，含 dev/unimute/coexist 与本轮新增用例），build.gradle 测试编译面补 netty-buffer（io.netty 三个模块的 testImplementation）与 antlr4-runtime compileOnly；依据 CLS-016（码表/棘轮登记面与产物一致）"
+  }, {
+    "seq" : 446,
+    "version" : "1.2.473",
+    "manifestSha256" : "0655305a051a315c43ac47d3312ebdadd2025579f6367d1727b1e06d3fdbe2ad",
+    "anchorSha256" : "9cc8b30863697d41064975b4aeb9f4acfbb94ffb597df82f0ffe5a6f7367a89a",
+    "previousEntrySha256" : "6291f4f368cc98548cac2d264d551af93fd16bb02de1700a4add1c75f4a48e14",
+    "commit" : "9c5b9f09971dd7eeaf616613a16fad767dbefd05",
+    "parentCommit" : "58abc6257d3d1ecfb059415fc606c1a0447222a0",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "docs/refusal-codes.json", "src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 3 项、移除 0 项：capability gap 表新增 boot/UI/host 码后的登记与产物对齐（docs/refusal-codes.json、contracts/compat.json 由 freezeCodegen 重出），src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 的 EXPECTED 同步新登记码；依据 CLS-016（码表登记面与产物一致）与 CLS-006"
+  }, {
+    "seq" : 447,
+    "version" : "1.2.474",
+    "manifestSha256" : "cbfffc33e186928f3b581d8dbf7461b42888e5fd488eaf3771b99e26561fb77d",
+    "anchorSha256" : "14c0d1de9192e544e6dd2d91d1290d4b19891cd92c8b20ee38c145b0190f67f9",
+    "previousEntrySha256" : "ffb6c666fe5efbb570946ecdca820fe084be706f9f559fc4effaace58a2c527a",
+    "commit" : "0437a22414f2bc593028a3f98a4ae7ab15da5c8e",
+    "parentCommit" : "ccef4938ceb9ca89b4f0c53f06ef5d25a767987b",
+    "added" : [ ],
+    "changed" : [ "docs/refusal-codes.json", "src/test/java/dev/unimute/failure/AttributionTableTest.java", "src/test/resources/host/intermediary-literal-baseline.tsv" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 3 项、移除 0 项：docs/refusal-codes.json 由 freezeCodegen 重出（CodeLabels 文案与登记码变更后的产物），src/test/java/dev/unimute/failure/AttributionTableTest.java 的 declared 判据改为也认 CodeLabels.all()，src/test/resources/host/intermediary-literal-baseline.tsv 更新 RegistryBridge 22→27 与新增 ClientItemExtensionDispatch/Hook 的字面量基准；依据 CLS-016 与 CLS-006"
   } ]
 }

@@ -91,6 +91,10 @@ public final class PatternLayout {
         public java.lang.String toSerializable(org.apache.logging.log4j.core.LogEvent a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.PatternLayout.NoFormatPatternSerializer#toSerializable(Lorg/apache/logging/log4j/core/LogEvent;)Ljava/lang/String;");
         }
+    // UNIM-MISSING-OVERRIDE toSerializable
+    public java.lang.StringBuilder toSerializable(org.apache.logging.log4j.core.LogEvent a0, java.lang.StringBuilder a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.layout.PatternLayout member=toSerializable capability=missing_override");
+    }
     }
     public static final class PatternFormatterPatternSerializer implements org.apache.logging.log4j.core.layout.PatternLayout.PatternSerializer {
         public boolean requiresLocation() {
@@ -99,6 +103,10 @@ public final class PatternLayout {
         public java.lang.String toSerializable(org.apache.logging.log4j.core.LogEvent a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.PatternLayout.PatternFormatterPatternSerializer#toSerializable(Lorg/apache/logging/log4j/core/LogEvent;)Ljava/lang/String;");
         }
+    // UNIM-MISSING-OVERRIDE toSerializable
+    public java.lang.StringBuilder toSerializable(org.apache.logging.log4j.core.LogEvent a0, java.lang.StringBuilder a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.layout.PatternLayout member=toSerializable capability=missing_override");
+    }
     }
     public static final class PatternSelectorSerializer implements org.apache.logging.log4j.core.layout.AbstractStringLayout.Serializer, org.apache.logging.log4j.core.impl.LocationAware {
         public boolean requiresLocation() {

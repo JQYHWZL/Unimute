@@ -68,36 +68,44 @@ public final class RangeSet {
             return Optional.of(any());
         }
         List<List<Bound>> disjuncts = new ArrayList<>();
+        boolean valid = true;
         for (String disjunct : trimmed.split("\\|\\|")) {
-            List<Bound> bounds = new ArrayList<>();
             String body = disjunct.trim();
             if (body.isEmpty()) {
                 continue;
             }
-            if (body.charAt(0) == '[' || body.charAt(0) == '(') {
-                Optional<Bound> maven = maven(body);
-                if (maven.isEmpty()) {
-                    return Optional.empty();
-                }
-                bounds.add(maven.get());
+            Optional<List<Bound>> bounds = bounds(body);
+            if (bounds.isPresent()) {
+                disjuncts.add(bounds.get());
             } else {
-                for (String token : body.split("\\s+")) {
-                    if (token.isEmpty()) {
-                        continue;
-                    }
-                    Optional<Bound> predicated = predicate(token);
-                    if (predicated.isEmpty()) {
-                        return Optional.empty();
-                    }
-                    bounds.add(predicated.get());
-                }
+                valid = false;
             }
-            disjuncts.add(bounds);
         }
-        if (disjuncts.isEmpty()) {
+        if (!valid || disjuncts.isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(new RangeSet(disjuncts));
+    }
+
+    /** 一个合取项：Maven 区间（{@code [1.20,1.21)}）或空格并列的谓词。读不懂返回空。 */
+    private static Optional<List<Bound>> bounds(String body) {
+        if (body.charAt(0) == '[' || body.charAt(0) == '(') {
+            return maven(body).map(List::of);
+        }
+        List<Bound> boundList = new ArrayList<>();
+        boolean valid = true;
+        for (String token : body.split("\\s+")) {
+            if (token.isEmpty()) {
+                continue;
+            }
+            Optional<Bound> predicated = predicate(token);
+            if (predicated.isPresent()) {
+                boundList.add(predicated.get());
+            } else {
+                valid = false;
+            }
+        }
+        return valid ? Optional.of(boundList) : Optional.empty();
     }
 
     private static Optional<Bound> maven(String body) {
@@ -165,7 +173,8 @@ public final class RangeSet {
             case "<=" -> Optional.of(new Bound(null, false, version, true, null));
             case "<" -> Optional.of(new Bound(null, false, version, false, null));
             case "~", "^" -> Optional.of(hull(operator, version));
-            default -> Optional.of(new Bound(version, true, version, true, null));
+            case "=" -> Optional.of(new Bound(version, true, version, true, null));
+            default -> throw new IllegalArgumentException("未知的版本谓词运算符：" + operator);
         };
     }
 

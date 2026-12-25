@@ -9,7 +9,7 @@ package org.apache.logging.log4j.core.layout;
  */
 public abstract class AbstractStringLayout extends org.apache.logging.log4j.core.layout.AbstractLayout implements org.apache.logging.log4j.core.StringLayout, org.apache.logging.log4j.core.impl.LocationAware {
     protected static final int DEFAULT_STRING_BUILDER_SIZE = 1024;
-    protected static final int MAX_STRING_BUILDER_SIZE;
+    protected static final int MAX_STRING_BUILDER_SIZE = 0;
     protected byte[] getBytes(java.lang.String a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractStringLayout#getBytes(Ljava/lang/String;)[B");
     }

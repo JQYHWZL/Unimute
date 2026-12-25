@@ -18,4 +18,11 @@ public class Log4jLoggerFactory extends org.apache.logging.log4j.spi.AbstractLog
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.slf4j.Log4jLoggerFactory#<init>(Lorg/apache/logging/slf4j/Log4jMarkerFactory;)V");
     }
+    // UNIM-MISSING-OVERRIDE getLogger
+    public org.slf4j.Logger getLogger(java.lang.String a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.slf4j.Log4jLoggerFactory member=getLogger capability=missing_override");
+    }
+    public void contextStopped(org.apache.logging.log4j.spi.LoggerContext a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
 }

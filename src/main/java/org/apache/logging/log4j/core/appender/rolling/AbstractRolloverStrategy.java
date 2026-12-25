@@ -8,8 +8,8 @@ package org.apache.logging.log4j.core.appender.rolling;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class AbstractRolloverStrategy implements org.apache.logging.log4j.core.appender.rolling.RolloverStrategy {
-    protected static final org.apache.logging.log4j.Logger LOGGER;
-    public static final java.util.regex.Pattern PATTERN_COUNTER;
+    protected static final org.apache.logging.log4j.Logger LOGGER = null;
+    public static final java.util.regex.Pattern PATTERN_COUNTER = null;
     protected org.apache.logging.log4j.core.lookup.StrSubstitutor strSubstitutor;
     protected java.util.SortedMap getEligibleFiles(java.lang.String a0, java.lang.String a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.rolling.AbstractRolloverStrategy#getEligibleFiles(Ljava/lang/String;Ljava/lang/String;)Ljava/util/SortedMap;");

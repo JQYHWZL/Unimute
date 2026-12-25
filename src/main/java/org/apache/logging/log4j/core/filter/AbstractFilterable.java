@@ -102,4 +102,7 @@ public abstract class AbstractFilterable extends AbstractLifeCycle implements Fi
     public Property[] getPropertyArray() {
         return this.propertyArray == null ? null : this.propertyArray.clone();
     }
+    /** 上游 {@code AbstractFilterable.Builder} 壳：只声明类型，无成员实现。 */
+    public static class Builder {
+    }
 }

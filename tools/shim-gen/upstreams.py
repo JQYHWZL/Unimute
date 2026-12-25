@@ -144,6 +144,45 @@ def load(roots=DEFAULT_ROOTS, absent: list[str] | None = None, verify: bool = Tr
     return index
 
 
+class LibJars:
+    """`libs/*.jar` 里能读到的类：名 → (jar 路径, 条目)，按需解析模型（给父类构造器/抽象面用）。"""
+
+    def __init__(self, repo: str = REPO) -> None:
+        self.entries: dict[str, tuple[str, str]] = {}
+        self.cache: dict[str, object] = {}
+        libs = os.path.join(repo, "libs")
+        if os.path.isdir(libs):
+            for entry in sorted(os.listdir(libs)):
+                if not entry.endswith(".jar"):
+                    continue
+                path = os.path.join(libs, entry)
+                try:
+                    with zipfile.ZipFile(path) as handle:
+                        for info in handle.infolist():
+                            if info.filename.endswith(".class"):
+                                self.entries.setdefault(info.filename[:-6], (path, info.filename))
+                except zipfile.BadZipFile:
+                    continue
+
+    def names(self) -> set[str]:
+        return set(self.entries)
+
+    def model(self, internal: str):
+        if internal in self.cache:
+            return self.cache[internal]
+        found = self.entries.get(internal)
+        model = None
+        if found is not None:
+            import classfile
+            try:
+                with zipfile.ZipFile(found[0]) as handle:
+                    model = classfile.parse(handle.read(found[1]))
+            except Exception:
+                model = None
+        self.cache[internal] = model
+        return model
+
+
 def compile_view(repo: str = REPO) -> set[str]:
     """`libs/*.jar` 里能读到的类型（只顶层目录：`libs/corpus/` 是语料，不进编译面）。
 

@@ -1,63 +1,66 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.util.asm;
 
 import org.objectweb.asm.tree.MethodNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.util.asm.MethodNodeEx}：带「属主 mixin」的方法节点。
- *
- * <h2>语料证据</h2>
- *
- * <p>语料里读的是 {@code MethodNodeEx.name} 这个字段（{@code Fieldref} 命中 1 处）。它能成立正是因为
- * 本类**继承 ASM 的 {@code MethodNode}**——{@code name} 是父类的公开字段。父类换掉，那条字段引用就断。
- *
- * <h2>对齐情况（{@code javap} 原文，0.8.5，我们声明的那一段）</h2>
- *
- * <pre>
- * public class MethodNodeEx extends org.objectweb.asm.tree.MethodNode {
- *   public MethodNodeEx(int, String, String, String, String[], IMixinInfo);
- *   public String toString(); public String getQualifiedName(); public String getOriginalName();
- *   public IMixinInfo getOwner();
- *   public static String getName(MethodNode);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：上表全部。{@link #getName(MethodNode)} 按上游语义：{@code MethodNodeEx} 返回带属主前缀的
- * 限定名，普通 {@code MethodNode} 返回它自己的名字。
- *
- * <p><b>没实现</b>：无。
+ * MethodNode with some extra convenience functionality
  */
 public class MethodNodeEx extends MethodNode {
-
+    
     private final IMixinInfo owner;
 
-    public MethodNodeEx(int access, String name, String descriptor, String signature, String[] exceptions,
-            IMixinInfo owner) {
-        super(access, name, descriptor, signature, exceptions);
+    private final String originalName;
+    
+    public MethodNodeEx(int access, String name, String descriptor, String signature, String[] exceptions, IMixinInfo owner) {
+        super(ASM.API_VERSION, access, name, descriptor, signature, exceptions);
+        this.originalName = name;
         this.owner = owner;
     }
-
-    public IMixinInfo getOwner() {
-        return owner;
-    }
-
-    /** 上游：{@code 属主类名/方法名}；没有属主时退回普通名字。 */
-    public String getQualifiedName() {
-        return owner == null ? name : owner.getClassName() + "/" + name;
-    }
-
-    /** 上游：未改名之前的方法名（我们不改名，所以与 {@code name} 同值）。 */
-    public String getOriginalName() {
-        return name;
-    }
-
+    
     @Override
     public String toString() {
-        return getQualifiedName() + desc;
+        return String.format("%s%s", this.originalName, this.desc);
+    }
+    
+    public String getQualifiedName() {
+        return String.format("%s::%s", this.owner.getName(), this.originalName);
+    }
+    
+    public String getOriginalName() {
+        return this.originalName;
+    }
+    
+    public IMixinInfo getOwner() {
+        return this.owner;
     }
 
-    /** 上游的静态入口：{@code MethodNodeEx} 给限定名，普通 {@code MethodNode} 给原名。 */
     public static String getName(MethodNode method) {
-        return method instanceof MethodNodeEx extended ? extended.getQualifiedName() : method.name;
+        return method instanceof MethodNodeEx ? ((MethodNodeEx)method).getOriginalName() : method.name;
     }
+
 }

@@ -1,21 +1,41 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.util;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.util.ITokenProvider}：
- * 「把 {@code <token>} 这样的占位符换成值」的提供方（{@code MixinEnvironment} 就是它的实现）。
- *
- * <p>上游 {@code javap} 原文：{@code public abstract java.lang.Integer getToken(java.lang.String)}。
- * 返回值 {@code Integer} 而不是 {@code int}，因为「这个 token 我不认识」是一条真实答案（{@code null}）。
- *
- * <p>没有未实现成员：本接口只有一个方法。实现方是 {@code MixinEnvironment#getToken}。
+ * Agent which can supply token values to a
+ * {@link org.spongepowered.asm.util.ConstraintParser.Constraint}.
  */
 public interface ITokenProvider {
 
     /**
-     * 上游原样：{@code tokenSource} 的取值，不认识时 {@code null}。
-     *
-     * @param tokenSource token 名（不含尖括号）
-     * @return 值，或 {@code null} 表示「没有这个 token」
+     * Get a token value from this provider
+     * 
+     * @param token Token to fetch
+     * @return token value or null if the token is not provided by this provider
      */
-    Integer getToken(String tokenSource);
+    public abstract Integer getToken(String token);
+
 }

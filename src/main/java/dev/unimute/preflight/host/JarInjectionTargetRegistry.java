@@ -655,6 +655,13 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
     @Override
     public HostClassBoundary.Origin targetOrigin(String className) {
         Objects.requireNonNull(className, "目标类名不得为空");
+        if (projection.isEmpty()
+                && LoadedHostClasses.isMinecraftName(className)
+                && !LoadedHostClasses.isIntermediaryClassName(className)) {
+            // 官方名 + 没有 mojmap↔intermediary 投影：这个名字根本没投到索引的拼写里去过，
+            // 「查不到」只是没查过，答 UNKNOWN 而不是 ABSENT。
+            return HostClassBoundary.Origin.UNKNOWN;
+        }
         return HostClassBoundary.originOf(index, artifactIndex, className);
     }
 
@@ -1274,7 +1281,9 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         if (sources.isEmpty()) {
             throw new IllegalArgumentException("索引源不得为空");
         }
-        HostClassIndex index = HostClassIndex.ofSources(sources).inNamespace(naming);
+        HostClassIndex index = HostClassIndex.ofSources(sources)
+                .inNamespace(naming)
+                .withPatchedMembers(PatchedMemberTable.bundledRows());
         // **运行期这条路也要装别名**：此前只有 `fromHostJar`（索引 jar 自带三张表）装，
         // 而运行期与 judge 走的正是这条——于是 yarn 名的目标在这条路上永远解析不到，
         // 且症状是「同一个 yarn 名有时解析得到、有时解析不到」（取决于走哪条构造）。

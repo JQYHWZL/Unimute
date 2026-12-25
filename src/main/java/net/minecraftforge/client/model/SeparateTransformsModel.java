@@ -58,7 +58,7 @@ public class SeparateTransformsModel implements net.minecraftforge.client.model.
         }
     }
     public static final class Loader implements net.minecraftforge.client.model.geometry.IGeometryLoader {
-        public static final net.minecraftforge.client.model.SeparateTransformsModel.Loader INSTANCE;
+        public static final net.minecraftforge.client.model.SeparateTransformsModel.Loader INSTANCE = null;
         public net.minecraftforge.client.model.SeparateTransformsModel read(com.google.gson.JsonObject a0, com.google.gson.JsonDeserializationContext a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Loader#read(Lcom/google/gson/JsonObject;Lcom/google/gson/JsonDeserializationContext;)Lnet/minecraftforge/client/model/SeparateTransformsModel;");
         }

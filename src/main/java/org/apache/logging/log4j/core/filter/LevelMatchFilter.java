@@ -24,4 +24,8 @@ public final class LevelMatchFilter extends org.apache.logging.log4j.core.filter
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.filter.LevelMatchFilter.Builder#<init>()V");
         }
     }
+    // UNIM-MISSING-OVERRIDE filter
+    public org.apache.logging.log4j.core.Filter.Result filter(org.apache.logging.log4j.core.LogEvent a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.filter.LevelMatchFilter member=filter capability=missing_override");
+    }
 }

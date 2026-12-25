@@ -104,6 +104,9 @@ public class ForgeSpawnEggItem extends class_1826 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeSpawnEggItem#createDispenseBehavior()Lnet/minecraft/core/dispenser/DispenseItemBehavior;");
     }
     public static class ColorRegisterHandler {
+        public static void registerSpawnEggColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeSpawnEggItem.ColorRegisterHandler#registerSpawnEggColors(Lnet/minecraftforge/client/event/RegisterColorHandlersEvent$Item;)V");
+        }
     }
     public static class CommonHandler {
         public static void onCommonSetup(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent a0) {

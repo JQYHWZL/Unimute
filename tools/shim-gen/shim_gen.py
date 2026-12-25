@@ -494,14 +494,45 @@ def settle_against_written(context, verdicts, plans):
             if any(child.owner == nested for child in current.children):
                 continue
             inner_simple = nested.rsplit("$", 1)[-1]
-            if re.search(r"\b(?:class|interface|enum|record|@interface)\s+%s\b" % re.escape(inner_simple),
-                         outer_text):
-                continue
+            declared_here = re.search(
+                r"\b(?:class|interface|enum|record|@interface)\s+%s\b" % re.escape(inner_simple),
+                outer_text) is not None
             child = make_shell(context, current.mode, nested)
             if child is None:
+                # 造不了壳（例如父类是外部库、构造器不可知）——但**它的嵌套子类型仍要展开**：
+                # `ClassSignature$SignatureParser`（extends asm 的 SignatureVisitor）造不了壳，
+                # 可它的 `TokenElement` 是子类们要 extends 的类型。用一个只用于遍历的占位计划压回去。
+                placeholder = classify.ClassPlan(owner=nested, mode=current.mode,
+                                                 model=context.index.models[nested],
+                                                 source=context.index.sources[nested],
+                                                 jar_label=context.index.jar_of.get(nested, ""))
+                stack.append(placeholder)
+                continue
+            if declared_here:
+                # 正文里已有这个嵌套类型（不重复写），但**它的子类型还要展开**
+                # （`SignatureParser` 在正文里，`TokenElement` 不在 → 不压回 stack 就永远展不开）。
+                stack.append(child)
                 continue
             current.children.append(child)
             stack.append(child)
+    # 给所有壳补上游构造器（abstract 也要：`Profiler$Section` 有 `(String)`，
+    # `DisabledSection` 的 `super((String) null)` 才落得下去）。
+    stack2 = list(plans.values())
+    while stack2:
+        cur = stack2.pop()
+        stack2.extend(cur.children)
+        m = cur.model
+        if m.is_interface or m.is_annotation:
+            continue
+        have = {item.descriptor for item in cur.members if item.name == '<init>'}
+        for item in m.methods:
+            if item.name != '<init>' or item.synthetic or not item.visible:
+                continue
+            if item.descriptor in have:
+                continue
+            cur.members.append(classify.Emission(item.name, item.descriptor, item.access, False,
+                                                  'upstream-ctor'))
+            have.add(item.descriptor)
     context.generated = written_classes(plans)
     return verdicts, plans
 
@@ -818,6 +849,12 @@ def java_signatures(text: str, simple: str) -> dict:
     """
     blanked = re.sub(r"/\*.*?\*/", lambda item: " " * len(item.group(0)), text, flags=re.S)
     blanked = re.sub(r"//.*", lambda item: " " * len(item.group(0)), blanked)
+    # 类级类型参数（`interface INBTSerializable<T extends Tag>`）的绑定：`T` 擦除后是 `Tag`
+    # 而不是 Object；不然 `deserializeNBT(T)` 与生成的 `deserializeNBT(Tag)` 判不出「相同疑符」。
+    class_bounds: dict = {}
+    header = re.search(r"(?:class|interface|record|enum)\s+%s\s*<" % re.escape(simple), blanked)
+    if header:
+        class_bounds = type_var_bounds("<" + blanked[header.end():blanked.find("{", header.end())] + ">")
     methods: set[tuple] = set()
     ctors: set[tuple] = set()
     fields: set[str] = set()
@@ -853,10 +890,16 @@ def java_signatures(text: str, simple: str) -> dict:
         if not tail.startswith(("{", ";")):
             continue
         try:
-            signature = split_erased(params, type_var_bounds(segment + " " + tail))
+            bounds = dict(class_bounds)
+            bounds.update(type_var_bounds(segment + " " + tail))
+            signature = split_erased(params, bounds)
         except Exception:
             continue
         name = match.group(1)
+        if signature == (simple,):
+            # `compareTo(自己)` 手写时，生成器抄来的 `compareTo(Object)` 擦除后与它疑符相同
+            # （`implements Comparable<自己>` 时上游签名就是 `compareTo(Object)`），会被判重而不再生成。
+            methods.add((name, ("Object",)))
         if name == simple:
             ctors.add(signature)
         else:
@@ -1543,16 +1586,33 @@ def erased_of_descriptor(descriptor: str, translate) -> tuple:
 
 def scan_calls(body: str, package: str, imported: set[str],
                arities: dict[str, set[int]], owners_of: dict[str, list[str]],
-               varargs_min: dict[str, int] | None = None) -> list[tuple[str, int, set[int]]]:
+               varargs_min: dict[str, int] | None = None,
+               fqn_arities: dict[str, set[int]] | None = None) -> list[tuple[str, int, set[int]]]:
     """在一个源码文本里找 `new X(...)`，返回 (类名, 实参个数, 生成侧可用个数) 的对不上项。
 
     单独抽出来是为了**能被单测**：这条闸门如果没有用例，就会出现「定义了、没人消费」那种形态
     （UNIM-380 实测过一次——函数只有 `def`、没有调用点）。
+
+    `fqn_arities`：按全限定名归组的构造器面。同简单名不同包（`ext.Extensions` 与同名的另一个）
+    靠 import 解析到 FQN 再查，避免按简单名误配（UnimuteMixinTransformer 的 `new Extensions()`）。
     """
     problems: list[tuple[str, int, set[int]]] = []
     for call in re.finditer(r"new\s+([A-Za-z_$][\w$]*)\s*\(", body):
         simple = call.group(1)
-        if simple not in arities or simple in ("String", "Object"):
+        if simple in ("String", "Object"):
+            continue
+        if fqn_arities is not None:
+            resolved = next((name for name in imported if name.endswith("." + simple)), None)
+            if resolved is None:
+                resolved = (package.replace("/", ".") + "." + simple) if package else simple
+            if resolved in fqn_arities:
+                arities = dict(arities)
+                arities[simple] = fqn_arities[resolved]
+                owners_of = dict(owners_of)
+                owners_of[simple] = [resolved.replace(".", "/")]
+            elif simple not in arities:
+                continue
+        if simple not in arities:
             continue
         owners = owners_of[simple]
         same_package = any(classify.outer_of(owner).rsplit("/", 1)[0] == package for owner in owners)
@@ -1588,6 +1648,7 @@ def caller_arity_problems(context: classify.Context, plans: dict[str, classify.C
     真实事故：`ClassInfo.Method`、`ClassSignature.SignatureVisitor`。这条判据不需要 javac。
     """
     arities: dict[str, set[int]] = {}
+    fqn_arities: dict[str, set[int]] = {}
     varargs_min: dict[str, int] = {}
     owners_of: dict[str, list[str]] = {}
     stack: list[classify.ClassPlan] = []
@@ -1626,6 +1687,7 @@ def caller_arity_problems(context: classify.Context, plans: dict[str, classify.C
                     count = len(classify.descriptor_params(item.descriptor))
                     varargs_min[simple] = min(varargs_min.get(simple, count), count - 1)
         arities.setdefault(simple, set()).update(ctors)
+        fqn_arities.setdefault(plan.owner.replace("/", "."), set()).update(ctors)
         owners_of.setdefault(simple, []).append(plan.owner)
 
     # 树里**已经存在**的构造器也算「可用」：分族跑时本批只规划了这一族，
@@ -1640,11 +1702,18 @@ def caller_arity_problems(context: classify.Context, plans: dict[str, classify.C
             if simple not in arities:
                 continue
             body = REGION.sub("", read_text(path))
-            for count, variadic in declared_constructors_with_varargs(body, simple):
-                if variadic:
-                    varargs_min[simple] = min(varargs_min.get(simple, count), count - 1)
-                else:
-                    arities[simple].add(count)
+            # 文件里声明的**嵌套类型**也算：嵌套类的构造器写在它外层文件里，没有独立的
+            # `Nested.java`（`UnimuteMixinTransformer.java` 里的 `Extensions()` 就是这么漏的）。
+            names = {simple}
+            names.update(re.findall(r"(?:class|interface|enum|record)\s+(\w+)", body))
+            for owner_simple in names:
+                if owner_simple not in arities:
+                    continue
+                for count, variadic in declared_constructors_with_varargs(body, owner_simple):
+                    if variadic:
+                        varargs_min[owner_simple] = min(varargs_min.get(owner_simple, count), count - 1)
+                    else:
+                        arities[owner_simple].add(count)
 
     problems: list[str] = []
     for base, _dirs, files in os.walk(base_root):
@@ -1661,7 +1730,7 @@ def caller_arity_problems(context: classify.Context, plans: dict[str, classify.C
                 package = match.group(1).replace(".", "/")
             imported = set(re.findall(r"(?m)^import\s+([\w.]+);", body))
             for simple, arity, available in scan_calls(body, package, imported, arities, owners_of,
-                                                       varargs_min):
+                                                       varargs_min, fqn_arities):
                 problems.append("%s: new %s(%d 个实参) 与本批构造器 %s 对不上"
                                 % (os.path.relpath(path, base_root).replace(os.sep, "/"),
                                    simple, arity, sorted(available)))

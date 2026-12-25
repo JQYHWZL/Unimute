@@ -3,7 +3,6 @@ package dev.unimute.inject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.FieldVisitor;
@@ -27,8 +26,17 @@ import org.objectweb.asm.Opcodes;
  */
 public final class MemberNameSyntax {
 
-    /** JVM 非限定名里不许出现的字符；{@code <init>}/{@code <clinit>} 由 {@link #legalMethodName} 另判。 */
-    private static final Pattern ILLEGAL = Pattern.compile("[()\\[;/.<>\\s]");
+    /** 方法名的禁止字符（JVMS 4.2.2）：非限定名不许出现 . ; [ /，方法名再加 < >（<init>/<clinit> 另判）。 */
+    private static final String FORBIDDEN_IN_METHOD = ".;[</>()";
+
+    /**
+     * 字段名的禁止字符（JVMS 4.2.2）：非限定名只禁 {@code . ; [ /}。
+     *
+     * <p><b>不能复用方法名那条</b>：{@code ( ) < >} 是方法名的限制，空白也不在禁止表里。复用之后我们比
+     * JVM 严，被拒的是一份 HotSpot 照常定义的合法字节（对抗输入：字段名 {@code a(b)}），而这条校验对
+     * 每个模组类都跑——拒绝会落在模组头上，错的是我们的判据。
+     */
+    private static final String FORBIDDEN_IN_FIELD = ".;[/";
 
     private MemberNameSyntax() {}
 
@@ -227,17 +235,29 @@ public final class MemberNameSyntax {
         if ("<init>".equals(name) || "<clinit>".equals(name)) {
             return true;
         }
-        return name != null && !name.isBlank() && !ILLEGAL.matcher(name).find();
+        return name != null && !name.isEmpty() && noneOf(name, FORBIDDEN_IN_METHOD);
     }
 
-    /** 字段名合法？（字段没有 {@code <init>}/{@code <clinit>} 这种例外。） */
+    /** 字段名合法？（字段没有 {@code <init>}/{@code <clinit>} 这种例外；禁止字符只有 {@code . ; [ /}。） */
     public static boolean legalFieldName(String name) {
-        return name != null && !name.isBlank() && !ILLEGAL.matcher(name).find();
+        return name != null && !name.isEmpty() && noneOf(name, FORBIDDEN_IN_FIELD);
+    }
+
+    /** 名字里有没有这一组禁止字符（逐字符查，不走正则——正则字符类里的 {@code [} 要转义，转义错一次就静默放宽）。 */
+    private static boolean noneOf(String name, String forbidden) {
+        for (int index = 0; index < name.length(); index++) {
+            if (forbidden.indexOf(name.charAt(index)) >= 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String evidence(String className, String member, String what) {
+        String forbidden = "方法名".equals(what)
+                ? "非限定名不许出现 . ; [ /，方法名再加 < >（<init>/<clinit> 除外）"
+                : "非限定名不许出现 . ; [ /";
         return className + "#" + member + " —— 写出的" + what + "不是合法 JVM 名"
-                + "（不许出现 ( ) ; [ / . < > 与空白，<init>/<clinit> 除外）："
-                + "这份字节一进 defineClass 就是 ClassFormatError";
+                + "（" + forbidden + "）：这份字节一进 defineClass 就是 ClassFormatError";
     }
 }

@@ -75,9 +75,13 @@ public abstract class ConfigurationFactory {
     public static org.apache.logging.log4j.core.util.AuthorizationProvider authorizationProvider(
             org.apache.logging.log4j.util.PropertiesUtil properties) {
         String providerClass = properties.getStringProperty(AUTHORIZATION_PROVIDER);
-        if (providerClass == null || providerClass.isBlank()) {
-            return null;
-        }
+        return providerClass == null || providerClass.isBlank()
+                ? null
+                : instantiateAuthorizationProvider(providerClass);
+    }
+
+    private static org.apache.logging.log4j.core.util.AuthorizationProvider instantiateAuthorizationProvider(
+            String providerClass) {
         try {
             return (org.apache.logging.log4j.core.util.AuthorizationProvider) Class.forName(providerClass)
                     .getDeclaredConstructor().newInstance();

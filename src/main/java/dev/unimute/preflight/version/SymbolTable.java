@@ -335,6 +335,13 @@ public final class SymbolTable {
         Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(descriptor, "descriptor");
+        // 覆盖声明是「这张表看过什么」的凭据：owner 的前缀不在声明里，或该前缀只收了类名（members=false），
+        // 那么「查不到」只是没看过，不是不存在。
+        java.util.Optional<Prefix> ownerCoverage = coverageOf(owner);
+        if (ownerCoverage.isEmpty() || !ownerCoverage.get().members()) {
+            return new MemberStatus.Unchecked(owner,
+                    ownerCoverage.isEmpty() ? "owner 前缀不在覆盖声明里" : "该前缀只收了类名，没有成员表");
+        }
         Deque<String> queue = new ArrayDeque<>();
         Set<String> visited = new HashSet<>();
         List<String> unchecked = new ArrayList<>();

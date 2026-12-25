@@ -383,8 +383,10 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                 collectNestedViews(opened.jar(), 1, views);
             }
         } catch (java.io.IOException unreadable) {
-            HostJournal.out().println("mod-resources nested-unreadable jar=" + jar.getFileName()
-                    + " reason=" + unreadable.getMessage() + "（外层资源仍可用，嵌套层这一份没进解析路径）");
+            HostBridge.recordGap(
+                    dev.unimute.failure.CapabilityGapCodes.Code.NESTED_JAR_UNSUPPORTED.code(),
+                    "mod-resources:nested:" + jar.getFileName(),
+                    "嵌套 jar 读不开：" + unreadable.getMessage() + "（外层资源仍可用，嵌套层这一份没进解析路径）");
         }
         return java.util.List.copyOf(views);
     }
@@ -851,6 +853,14 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     @Override
     protected Class<?> findClass(String name) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
+        // 另一个模组也带着同名类：按宿主那一套规则决定由谁定义，不让两只加载器各 define 一份
+        // （两个 Class 对象 = 跨模组 instanceof 与强转静默失败，而上游单一定义者只有一个 Class）。
+        if (getParent() instanceof HostClassLoader host) {
+            Class<?> shared = host.sharedModClass(name, this);
+            if (shared != null) {
+                return shared;
+            }
+        }
         // 只认「这个房间的类集合里有它」的那一份：加载器被直接问到一个不归它的类时，
         // 拿别人的注入产物去定义会造出第二个同名类（两个 Class 对象，强转就是 ClassCastException）。
         Member member = memberDefining(internal).orElseThrow(

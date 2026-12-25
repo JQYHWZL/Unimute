@@ -1,25 +1,39 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher;
 
+import cpw.mods.modlauncher.api.*;
+
 /**
- * 上游 {@code cpw.mods:modlauncher:10.0.9}（sha256=a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81）里的包内可见 record。
- *
- * <p>upstream: cpw.mods.modlauncher.LaunchServiceHandlerDecorator（modlauncher 10.0.9）——包一个
- * {@code ILaunchHandlerService}，把 {@code launch} 与 {@code configureTransformationClassLoaderBuilder} 转给它。
- *
- * <p>本类<b>手写</b>：record 型（生成器不还原 record 分量）且两个成员都要真委派。
- *
- * <p>已实现：record 分量与访问器 {@code service()}；{@code launch}/{@code configureTransformationClassLoaderBuilder}
- * 是对上游两个同名调用的直接委派（上游字节码就是取 {@code service} 再 invokeinterface）。
- * 未实现：无。
+ * Decorates {@link ILaunchHandlerService} for use by the system
  */
-record LaunchServiceHandlerDecorator(cpw.mods.modlauncher.api.ILaunchHandlerService service) {
+record LaunchServiceHandlerDecorator(ILaunchHandlerService service) {
 
     public void launch(String[] arguments, ModuleLayer gameLayer) {
-        service.launchService(arguments, gameLayer);
+        try {
+            this.service.launchService(arguments, gameLayer).run();
+        } catch (Throwable e) {
+            throw new RuntimeException(e);
+        }
     }
 
-    public void configureTransformationClassLoaderBuilder(
-            cpw.mods.modlauncher.api.ITransformingClassLoaderBuilder builder) {
-        service.configureTransformationClassLoader(builder);
+    public void configureTransformationClassLoaderBuilder(ITransformingClassLoaderBuilder builder) {
+        this.service.configureTransformationClassLoader(builder);
     }
 }

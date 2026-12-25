@@ -1,667 +1,1624 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import org.spongepowered.asm.logging.Level;
+import org.spongepowered.asm.logging.ILogger;
+import org.spongepowered.asm.launch.GlobalProperties;
+import org.spongepowered.asm.launch.GlobalProperties.Keys;
+import org.spongepowered.asm.launch.MixinBootstrap;
+import org.objectweb.asm.Opcodes;
+import org.spongepowered.asm.mixin.extensibility.IEnvironmentTokenProvider;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.throwables.MixinException;
+import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
+import org.spongepowered.asm.obfuscation.RemapperChain;
+import org.spongepowered.asm.service.IMixinService;
+import org.spongepowered.asm.service.ITransformer;
+import org.spongepowered.asm.service.ITransformerProvider;
+import org.spongepowered.asm.service.MixinService;
+import org.spongepowered.asm.service.MixinServiceAbstract;
+import org.spongepowered.asm.util.Constants;
+import org.spongepowered.asm.util.IConsumer;
+import org.spongepowered.asm.util.ITokenProvider;
+import org.spongepowered.asm.util.JavaVersion;
+import org.spongepowered.asm.util.LanguageFeatures;
+import org.spongepowered.asm.util.PrettyPrinter;
+import org.spongepowered.asm.util.asm.ASM;
+import org.spongepowered.asm.util.perf.Profiler;
+
+import com.google.common.collect.ImmutableList;
+
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.MixinEnvironment} 中**模组会问的那一面**
- * （语料 32 个制品、214 处引用）。
- *
- * <p>模组问它的目的只有一个：确认「我现在跑在哪个侧、哪一版、什么兼容级」。这三件事我们的宿主答得出，
- * 所以它们是**真实现**：
- * <ul>
- *   <li>{@code getSide()} → {@link Side#CLIENT}：1.20.1 客户端宿主；</li>
- *   <li>{@code getVersion()} → {@code "0.8.5"}：我们对标的 Mixin 版本（本目录所有垫片的语义来源）；</li>
- *   <li>{@code getCompatibilityLevel()} → {@link CompatibilityLevel#JAVA_17}：1.20.1 运行在 Java 17+。</li>
- *   <li>{@code setSide(Side)} / {@code getSide()}：真实现，语义照上游字节——<b>只在当前侧是
- *       {@code UNKNOWN}、且新值不是 {@code UNKNOWN} 时才落</b>；我们的宿主起手就是 {@code CLIENT}（本宿主只有客户端路径），
- *       所以模组调 {@code setSide(SERVER)} 不会改写答案，与上游「侧已定死」那一态一致。</li>
- *   <li>{@code get/setObfuscationContext()}、{@code getRefmapObfuscationContext()}：真实现，一个字段。
- *       上游的 {@code getRefmapObfuscationContext()} 先问 {@code Option.OBFUSCATION_TYPE} 的字符串值，没有才回落这个字段；
- *       我们没有 {@code Option} 注册表（见下），所以直接答字段——这正是上游「选项没设」那一支。</li>
- *   <li>{@code addTransformerExclusion(String)}：记录进本类的排除项集合。**已知边界**：我们的注入引擎按自己的目标选择工作，
- *       不消费这份名单，所以「排除」目前只是被记下来、没有生效——这条登记在
- *       {@code docs/known-gaps.md}，不是静默忽略。</li>
- * </ul>
- *
- * <p><b>{@code getActiveTransformer()} 返回什么（2026-12-20 改）</b>：上游这一项返回「当前注册的
- * {@code IMixinTransformer}」，没有注册时是 {@code null}。原垫片这里恒答 {@code null}，理由是「我们的注入引擎不是
- * 上游那个 transformer」——但 {@code null} 在上游的语义是**注入没有在跑**，而我们的注入确实在跑（装配期成批注入），
- * 于是模组拿它判「mixin 可用吗」会得到相反的答案。现在改为返回我们自己的
- * {@link org.spongepowered.asm.mixin.transformer.UnimuteMixinTransformer}：它的 {@code getExtensions()} 是真表，
- * 逐类变换那几条在管线没接上时**带码抛**（不是静默返回原字节）。注册也从「等上游来注册」内部化成
- * 「本类初始化时就把它填上」——我们的宿主没有别人来注册这一步。
- *
- * <p><b>开关面（{@code Option} / {@code getOption} / {@code setOption} / {@code getOptionValue}）</b>：
- * 照上游整族移植（{@code MixinEnvironment.java:202-562} 的 30 个常量、四种继承档、属性名规则与枚举取值），
- * 见 {@link Option} 的类注释。开关在环境建立那一刻缓存进 {@code options[]}，之后不再现查系统属性——
- * 与上游同一时序。
- *
- * <p><b>仍未声明</b>：{@code registerConfiguration}、{@code getProfiler}、{@code addConfiguration} 等
- * ——它们要 mixin 自己的配置阶段机与服务发现，我们不复刻。
- * （{@code getPhase}/{@code setSide}/{@code addTransformerExclusion}/{@code getOption} 已实现，见上。）
+ * The mixin environment manages global state information for the mixin
+ * subsystem.
  */
-public final class MixinEnvironment implements org.spongepowered.asm.util.ITokenProvider {
-
-    private static final MixinEnvironment DEFAULT = new MixinEnvironment();
-
-    /** 上游 {@code side} 字段：起手 {@code UNKNOWN}，由「谁来跑」定；我们的宿主只有客户端那条路径，所以起手 {@code CLIENT}。 */
-    private Side side = Side.CLIENT;
-
-    /** 上游 {@code obfuscationContext} 字段：混淆上下文的名字，{@code null} 表示没设。 */
-    private String obfuscationContext;
-
-    /** 上游把排除项交给 transformer provider；我们没有那个服务，记录在本类里（见 {@link #addTransformerExclusion}）。 */
-    private static final java.util.Set<String> TRANSFORMER_EXCLUSIONS =
-            java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
-
+public final class MixinEnvironment implements ITokenProvider {
+    
     /**
-     * 上游 {@code options} 字段：每个开关在**环境建立那一刻**的取值，之后就按这份缓存回答。
-     *
-     * <p>为什么是缓存而不是每次现查属性：上游就是这么做的（{@code MixinEnvironment.java:860} 的
-     * {@code boolean[] options}，构造时逐项 {@code option.getBooleanValue()}），而这个差别是可观察的——
-     * 启动之后改系统属性，上游不会改口，我们也不该改口。
+     * Environment phase, deliberately not implemented as an enum
      */
-    private final boolean[] options;
-
-    private MixinEnvironment() {
-        this.options = new boolean[Option.values().length];
-        for (Option option : Option.values()) {
-            this.options[option.ordinal()] = option.getBooleanValue();
-        }
-    }
-
-    /** 上游: 当前环境（我们只有一个宿主环境）。 */
-    public static MixinEnvironment getCurrentEnvironment() {
-        return DEFAULT;
-    }
-
-    /** 上游: 默认环境（与 {@link #getCurrentEnvironment()} 同一个）。 */
-    public static MixinEnvironment getDefaultEnvironment() {
-        return DEFAULT;
-    }
-
-    /** 上游 {@code transformer} 字段：当前注册的变换器。上游起手 {@code null}、由 mixin 自己注册；我们在类初始化时就填上自己的（见类注释）。 */
-    private static volatile org.spongepowered.asm.mixin.transformer.IMixinTransformer activeTransformer =
-            org.spongepowered.asm.mixin.transformer.UnimuteMixinTransformer.get();
-
-    /** 上游: 已注册的 mixin transformer（本运行时恒非 {@code null}，见类注释）。 */
-    public Object getActiveTransformer() {
-        return activeTransformer;
-    }
-
-    /**
-     * 上游 {@code setActiveTransformer(IMixinTransformer)}：直接替换字段，返回 {@code void}。
-     *
-     * <p>上游的调用方是 mixin 自己的启动链；我们额外允许装配器在建立注入管线之后把它换成自己的实现
-     * （内部化：上游的「谁来注册」在我们这里变成「装配器注册」）。
-     */
-    public void setActiveTransformer(org.spongepowered.asm.mixin.transformer.IMixinTransformer transformer) {
-        activeTransformer = transformer;
-    }
-
-    /**
-     * 上游: {@code ITokenProvider#getToken} —— 把 {@code <token>} 占位符换成值。
-     *
-     * <p>上游先问登记过的 {@code ITokenProvider} 列表，再回落 {@code internalTokens} 那张表；本宿主两者都没有
-     * （我们不复刻 mixin 的 token 机制，也没有别人来登记 provider），所以答案是 {@code null}——
-     * 那正是上游对「不认识这个 token」的取值，不是我们编的默认值。
-     */
-    @Override
-    public Integer getToken(String tokenSource) {
-        return null;
-    }
-
-    /** 上游: mixin 版本（我们答对标的 0.8.5）。 */
-    public String getVersion() {
-        return "0.8.5";
-    }
-
-    /** 上游: 兼容级（1.20.1 是 Java 17 起）。 */
-    public static CompatibilityLevel getCompatibilityLevel() {
-        return CompatibilityLevel.JAVA_17;
-    }
-
-    /** 上游: 当前侧（字段，见 {@link #setSide}）。 */
-    public Side getSide() {
-        return this.side;
-    }
-
-    /**
-     * 上游 {@code setSide(Side)}：**只在当前侧是 {@code UNKNOWN}、且新值不是 {@code UNKNOWN} 时才落**，
-     * 然后返回 {@code this}（链式）。上游字节：
-     *
-     * <pre>
-     *   if (side != null &amp;&amp; getSide() == Side.UNKNOWN &amp;&amp; side != Side.UNKNOWN) this.side = side;
-     *   return this;
-     * </pre>
-     *
-     * <p>我们的侧起手就是 {@code CLIENT}（宿主只有客户端路径），所以这一问在本宿主上等价于「记下但不改写」——
-     * 与上游「侧已经定死」那一态一致，不是偷懒。
-     */
-    public MixinEnvironment setSide(Side side) {
-        if (side != null && this.side == Side.UNKNOWN && side != Side.UNKNOWN) {
-            this.side = side;
-        }
-        return this;
-    }
-
-    /** 上游: 当前混淆上下文的名字；没设过是 {@code null}。 */
-    public String getObfuscationContext() {
-        return this.obfuscationContext;
-    }
-
-    /** 上游: 直接写字段，无校验、无返回。 */
-    public void setObfuscationContext(String context) {
-        this.obfuscationContext = context;
-    }
-
-    /**
-     * 上游: 先取 {@code Option.OBFUSCATION_TYPE} 的字符串值，没有才回落 {@link #getObfuscationContext()}。
-     *
-     * <p>我们没有 {@code Option} 注册表（那一族要新建两个嵌套枚举，见类注释的「未声明」），
-     * 所以这里答的正是上游「选项没设」那一支——同一个返回值，不是编的。
-     */
-    public String getRefmapObfuscationContext() {
-        return getObfuscationContext();
-    }
-
-    /**
-     * 上游 {@code addTransformerExclusion(String)}：先打一条「已废弃」的警告，再把名字交给 transformer provider。
-     *
-     * <p>我们没有上游那个 provider（注入引擎不是 {@code IMixinTransformer}），所以这里只**记录**排除项，
-     * 记在 {@code TRANSFORMER_EXCLUSIONS} 里。**已知边界**：这份名单目前没有消费者——「排除」没有真的生效。
-     * 这一条写在类注释与台账里，避免读的人以为它管用。
-     */
-    public void addTransformerExclusion(String exclusion) {
-        if (exclusion != null) {
-            TRANSFORMER_EXCLUSIONS.add(exclusion);
-        }
-    }
-
-    /** 上游: 跑一遍环境自检。我们这套环境没有需要自检的注册表，所以这是**真的空操作**而不是未实现。 */
-    public void audit() {
-        // 上游此处校验 transformer 注册与配置阶段一致性；我们没有这套注册表，无项可查。
-    }
-
-    @Override
-    public String toString() {
-        return "MixinEnvironment{sidename=" + getSide() + ", version=" + getVersion() + "}";
-    }
-
-    /** 上游 {@code MixinEnvironment.CompatibilityLevel}：兼容级，序号即「谁比谁新」。 */
-    public enum CompatibilityLevel {
-
-        JAVA_6(6),
-
-        JAVA_7(7),
-
-        JAVA_8(8),
-
-        JAVA_9(9),
-
-        JAVA_10(10),
-
-        JAVA_11(11),
-
-        JAVA_12(12),
-
-        JAVA_13(13),
-
-        JAVA_14(14),
-
-        JAVA_15(15),
-
-        JAVA_16(16),
-
-        JAVA_17(17),
-
+    public static final class Phase {
+        
         /**
-         * 上游这一段枚举常量带常量体（用 {@code @EnumValue} 匿名体持有最大版本），所以整个枚举类
-         * 没有 {@code ACC_FINAL}（上游 access=16417 = PUBLIC|SUPER|ENUM）。这里保留一个空常量体，
-         * 让字节形态与上游一致——枚举本来就不可继承，差异只体现在类头那一个 bit 上，
-         * 而形状闸门判的正是那一个 bit。
+         * Not initialised phase 
          */
-        JAVA_18(18) {
-        },
-
-        JAVA_19(19),
-
-        JAVA_20(20),
-
-        JAVA_21(21);
-
+        static final Phase NOT_INITIALISED = new Phase(-1, "NOT_INITIALISED");
+        
         /**
-         * 上游 {@code DEFAULT = JAVA_6}（字节码 {@code static {}} 里那一条 putstatic）。
-         *
-         * <p>上游这两个字段**不是 {@code final}**（基线 access=9）。我们此前加了 {@code final}——
-         * 「比上游更严」同样是形态不一致（闸门判 {@code missing}），2026-12-21 去掉。本仓没有任何写入点。
+         * "Pre initialisation" phase, everything before the tweak system begins
+         * to load the game
          */
-        public static CompatibilityLevel DEFAULT = JAVA_6;
-
-        /** 上游 {@code MAX_SUPPORTED = JAVA_13}（同上；上游非 {@code final}）。 */
-        public static CompatibilityLevel MAX_SUPPORTED = JAVA_13;
-
-        private final int major;
-
-        CompatibilityLevel(int major) {
-            this.major = major;
+        public static final Phase PREINIT = new Phase(0, "PREINIT");
+        
+        /**
+         * "Initialisation" phase, after FML's deobf transformer has loaded
+         */
+        public static final Phase INIT = new Phase(1, "INIT");
+        
+        /**
+         * "Default" phase, during runtime
+         */
+        public static final Phase DEFAULT = new Phase(2, "DEFAULT");
+        
+        /**
+         * All phases
+         */
+        static final List<Phase> phases = ImmutableList.of(
+            Phase.PREINIT,
+            Phase.INIT,
+            Phase.DEFAULT
+        );
+        
+        /**
+         * Phase ordinal
+         */
+        final int ordinal;
+        
+        /**
+         * Phase name
+         */
+        final String name;
+        
+        /**
+         * Environment for this phase 
+         */
+        private MixinEnvironment environment;
+        
+        private Phase(int ordinal, String name) {
+            this.ordinal = ordinal;
+            this.name = name;
         }
-
-        /** 上游: 这个兼容级对应的 Java 主版本。 */
-        public int getMajor() {
-            return this.major;
+        
+        @Override
+        public String toString() {
+            return this.name;
         }
 
         /**
-         * 上游: class 文件版本（{@code (主版本 + 44) | (语言特性 << 16)}）。
-         *
-         * <p>语言特性位按上游枚举常量的构造参数逐级对齐：{@code JAVA_6/7=0}、{@code JAVA_8=3}、{@code JAVA_9/10=7}、
-         * {@code JAVA_11/12/13=31}、{@code JAVA_14=63}、{@code JAVA_15+ =127}（上游 0.8.5 只到 {@code JAVA_18}，
-         * 之后沿用 127）。这些数是从上游 {@code static {}} 的 {@code bipush} 参数抄下来的，不是推的。
+         * Get a phase by name, returns <tt>null</tt> if no phases exist with
+         * the specified name
+         * 
+         * @param name phase name to lookup
+         * @return phase object or <tt>null</tt> if non existent
          */
-        public int getClassVersion() {
-            return (this.major + 44) | (languageFeatures() << 16);
-        }
-
-        /** 上游: class 版本的低 16 位（主版本号 + 44）。 */
-        public int getClassMajorVersion() {
-            return getClassVersion() & 0xFFFF;
-        }
-
-        /** 上游: 语言特性位。 */
-        public int getLanguageFeatures() {
-            return languageFeatures();
-        }
-
-        /** 上游: 这个级别是否支持接口里的方法（{@code languageFeatures} 的最低位）。 */
-        public boolean supportsMethodsInInterfaces() {
-            return (languageFeatures() & 1) != 0;
-        }
-
-        private int languageFeatures() {
-            if (this.major <= 7) {
-                return 0;
+        public static Phase forName(String name) {
+            for (Phase phase : Phase.phases) {
+                if (phase.name.equals(name)) {
+                    return phase;
+                }
             }
-            if (this.major == 8) {
-                return 3;
-            }
-            if (this.major <= 10) {
-                return 7;
-            }
-            if (this.major <= 13) {
-                return 31;
-            }
-            if (this.major == 14) {
-                return 63;
-            }
-            return 127;
+            return null;
         }
 
-        /** 上游: 本兼容级是否不低于 {@code other}。 */
-        public boolean isAtLeast(CompatibilityLevel other) {
-            return other == null || other.major <= this.major;
+        MixinEnvironment getEnvironment() {
+            if (this.ordinal < 0) {
+                throw new IllegalArgumentException("Cannot access the NOT_INITIALISED environment");
+            }
+            
+            if (this.environment == null) {
+                this.environment = new MixinEnvironment(this);
+            }
+
+            return this.environment;
         }
-
-        /** 上游: 本兼容级是否低于 {@code other}。 */
-        public boolean isLessThan(CompatibilityLevel other) {
-            return other != null && this.major < other.major;
-        }
     }
-
+    
     /**
-     * 上游 Mixin 0.8.5 的 {@code MixinEnvironment$Phase}：注入发生在启动的哪个阶段
-     * （{@code PREINIT} 早于 {@code INIT} 早于 {@code DEFAULT}）。
-     *
-     * <p>语料里 {@code Phase.DEFAULT} 被真实读（{@code Fieldref}）。本宿主只有**一个**阶段：
-     * 装配一次、注入一次都发生在这个类被加载之后的同一轮里，所以 {@link #getPhase()} 恒答
-     * {@link Phase#DEFAULT}——这是事实，不是缺省值。上游的 {@code NOT_INITIALISED} 是包内可见的内部态，
-     * 不进公开面，这里也不声明。
+     * Represents a "side", client or dedicated server
      */
-    public enum Phase {
-
-        /** 最早的一轮：Mixin 配置刚读进来。 */
-        PREINIT,
-
-        /** 主初始化：模组构造与注册之前。 */
-        INIT,
-
-        /** 默认阶段：真正应用注入与入口点执行的那一轮。 */
-        DEFAULT
-    }
-
-    /**
-     * 上游 {@code getPhase()}：当前所处阶段。本宿主只有一个阶段，恒答 {@link Phase#DEFAULT}。
-     *
-     * <p>上游这个成员是**实例方法**（基线 access=1，不是 {@code static}）：模组写的是
-     * {@code MixinEnvironment.getCurrentEnvironment().getPhase()}。我们此前写成静态，形态与上游不一致
-     * （闸门判 {@code excess}），2026-12-21 改回实例方法。
-     */
-    public Phase getPhase() {
-        return Phase.DEFAULT;
-    }
-
-    /**
-     * 上游 {@code getOption(Option)}：读**环境建立时缓存**的那一格里值（不是现查系统属性）。
-     *
-     * <p>模组问它来判断「严格校验开没开 / 要不要重映射 refmap / 兼容级是哪一档」。此前本类没有这个成员，
-     * 模组链接它会 {@code NoSuchMethodError}；而 {@code Option} 类型本身也不存在，连入参都造不出来。
-     */
-    public boolean getOption(Option option) {
-        return this.options[option.ordinal()];
-    }
-
-    /**
-     * 上游 {@code setOption(Option, boolean)}：写这一格缓存，之后的 {@link #getOption} 立即改口。
-     *
-     * <p>上游的调用方是 mixin 自己的启动链（按命令行与属性把开关落进数组）；我们内部没有那条链，
-     * 但装配器与用例需要它——写的是同一格，语义一致：**只改缓存，不改系统属性**。
-     */
-    public void setOption(Option option, boolean value) {
-        this.options[option.ordinal()] = value;
-    }
-
-    /** 上游 {@code getOptionValue(Option)}：字符串型开关取值，默认值见 {@link Option} 各常量的登记。 */
-    public String getOptionValue(Option option) {
-        return option.getStringValue();
-    }
-
-    /**
-     * 上游 {@code getOption(Option, E)}：按枚举名取选项值，名字不认识时返回默认值。
-     *
-     * <p>上游原文 {@code MixinEnvironment.java:1381-1383}：{@code return option.getEnumValue(defaultValue);}。
-     */
-    public <E extends Enum<E>> E getOption(Option option, E defaultValue) {
-        return option.getEnumValue(defaultValue);
-    }
-
-    /**
-     * 上游 {@code MixinEnvironment.Side}：客户端/服务端。
-     *
-     * <p>上游的每个常量带常量体，各自实现受保护的 {@code detect()}（判断当前进程是哪一侧）。
-     * 那三个常量体也是「整个枚举类没有 {@code ACC_FINAL}」的原因（上游 access=17441 = PUBLIC|ABSTRACT|SUPER|ENUM）。
-     * 这里照同一形态写：{@code detect()} 决定身份，{@code isServer}/{@code isClient} 由它派生——
-     * 一份判据，两个视图，不会出现「isServer 说不是、detect 说是」。
-     */
-    public enum Side {
-
+    public static enum Side {
+        
+        /**
+         * The environment was unable to determine current side
+         */
         UNKNOWN {
             @Override
             protected boolean detect() {
                 return false;
             }
         },
-
+        
+        /**
+         * Client-side environment 
+         */
         CLIENT {
             @Override
             protected boolean detect() {
-                return true;
+                String sideName = MixinService.getService().getSideName();
+                return Constants.SIDE_CLIENT.equals(sideName);
             }
         },
-
+        
+        /**
+         * (Dedicated) Server-side environment 
+         */
         SERVER {
             @Override
             protected boolean detect() {
-                return true;
+                String sideName = MixinService.getService().getSideName();
+                return Constants.SIDE_SERVER.equals(sideName) || Constants.SIDE_DEDICATEDSERVER.equals(sideName);
             }
         };
-
-        /** 上游: 这个常量在**当前这一侧**是否成立（每个常量体各自作答）。 */
+        
         protected abstract boolean detect();
-
-        /** 上游: 这个侧是不是服务端。 */
-        public boolean isServer() {
-            return this == SERVER;
-        }
-
-        /** 上游: 这个侧是不是客户端。 */
-        public boolean isClient() {
-            return this == CLIENT;
-        }
     }
-
+    
     /**
-     * 上游 {@code MixinEnvironment.Option}（Mixin 0.8.5，{@code MixinEnvironment.java:202-562}）：
-     * 一张「运行期开关」表，每个常量带一个**系统属性名**、可选的父开关与继承关系。
-     *
-     * <p>为什么必须有这个类型：{@code getOption} 的入参就是它。没有它，模组连问「严格校验开没开」都造不出
-     * 入参（链接期 {@code NoClassDefFoundError}）；{@code libs/shim-surface/shim-surface-gaps.tsv} 里
-     * {@code MixinEnvironment$Option} 与 {@code MixinEnvironment$Option$Inherit} 那两条 {@code absent-class}
-     * 说的就是这件事。
-     *
-     * <p>语义逐条照上游搬，四个继承档各是各的：
-     * <ul>
-     *   <li>{@code ALWAYS_FALSE}：恒假，连属性都不看；</li>
-     *   <li>{@code INDEPENDENT}：只看自己那条属性，父只用于分组与命名；</li>
-     *   <li>{@code INHERIT}：自己为真或**任一父**为真；</li>
-     *   <li>{@code ALLOW_OVERRIDE}：父为真时仍允许自己显式写 {@code false} 关掉。</li>
-     * </ul>
-     *
-     * <p>属性名是「父名前缀 + {@code .} + 自己那一段」，根前缀 {@code mixin}——
-     * 所以 {@code DEBUG_EXPORT} 的键是 {@code mixin.debug.export}，不是 {@code mixin.export}。
-     *
-     * <p><b>可见性照上游</b>：{@code getBooleanValue}/{@code getStringValue}/{@code getProperty} 都是包私有，
-     * {@code toString()} 是 public。差别只有一处、且有理由：放宽可见性会在垫片面差异里凭空多出几条
-     * {@code EXTRA}（上游没有的公开成员），而这条闸门正是用来拦「我们比上游多」的。
-     * 用例因此只走 public 面：{@code toString()}（上游就是 {@code isFlag ? 布尔 : 字符串}）、
-     * {@code getOptionValue}、{@code getOption}/{@code setOption}。
+     * Mixin options
      */
-    public enum Option {
-
+    public static enum Option {
+        
+        /**
+         * Enable all debugging options
+         */
         DEBUG_ALL("debug"),
+        
+        /**
+         * Enable post-mixin class export. This causes all classes to be written
+         * to the .mixin.out directory within the runtime directory
+         * <em>after</em> mixins are applied, for debugging purposes. 
+         */
         DEBUG_EXPORT(Option.DEBUG_ALL, "export"),
+        
+        /**
+         * Export filter, if omitted allows all transformed classes to be
+         * exported. If specified, acts as a filter for class names to export
+         * and only matching classes will be exported. This is useful when using
+         * Fernflower as exporting can be otherwise very slow. The following
+         * wildcards are allowed:
+         * 
+         * <dl>
+         *   <dt>*</dt><dd>Matches one or more characters except dot (.)</dd>
+         *   <dt>**</dt><dd>Matches any number of characters</dd>
+         *   <dt>?</dt><dd>Matches exactly one character</dd>
+         * </dl>
+         */
         DEBUG_EXPORT_FILTER(Option.DEBUG_EXPORT, "filter", false),
+        
+        /**
+         * Allow fernflower to be disabled even if it is found on the classpath
+         */
         DEBUG_EXPORT_DECOMPILE(Option.DEBUG_EXPORT, Inherit.ALLOW_OVERRIDE, "decompile"),
+        
+        /**
+         * Run fernflower in a separate thread. In general this will allow
+         * export to impact startup time much less (decompiling normally adds
+         * about 20% to load times) with the trade-off that crashes may lead to
+         * undecompiled exports.
+         */
         DEBUG_EXPORT_DECOMPILE_THREADED(Option.DEBUG_EXPORT_DECOMPILE, Inherit.ALLOW_OVERRIDE, "async"),
-        DEBUG_EXPORT_DECOMPILE_MERGESIGNATURES(
-                Option.DEBUG_EXPORT_DECOMPILE, Inherit.ALLOW_OVERRIDE, "mergeGenericSignatures"),
+        
+        /**
+         * By default, if the runtime export decompiler is active, mixin generic
+         * signatures are merged into target classes. However this can cause
+         * problems with some runtime subsystems which attempt to reify generics
+         * using the signature data. Set this option to <tt>false</tt> to
+         * disable generic signature merging. 
+         */
+        DEBUG_EXPORT_DECOMPILE_MERGESIGNATURES(Option.DEBUG_EXPORT_DECOMPILE, Inherit.ALLOW_OVERRIDE, "mergeGenericSignatures"),
+        
+        /**
+         * Run the CheckClassAdapter on all classes after mixins are applied,
+         * also enables stricter checks on mixins for use at dev-time, promotes
+         * some warning-level messages to exceptions 
+         */
         DEBUG_VERIFY(Option.DEBUG_ALL, "verify"),
+        
+        /**
+         * Enable verbose mixin logging (elevates all DEBUG level messages to
+         * INFO level) 
+         */
         DEBUG_VERBOSE(Option.DEBUG_ALL, "verbose"),
+        
+        /**
+         * Elevates failed injections to an error condition, see
+         * {@link Inject#expect} for details
+         */
         DEBUG_INJECTORS(Option.DEBUG_ALL, "countInjections"),
+        
+        /**
+         * Enable strict checks
+         */
         DEBUG_STRICT(Option.DEBUG_ALL, Inherit.INDEPENDENT, "strict"),
+        
+        /**
+         * If false (default), {@link Unique} public methods merely raise a
+         * warning when encountered and are not merged into the target. If true,
+         * an exception is thrown instead
+         */
         DEBUG_UNIQUE(Option.DEBUG_STRICT, "unique"),
+        
+        /**
+         * Enable strict checking for mixin targets
+         */
         DEBUG_TARGETS(Option.DEBUG_STRICT, "targets"),
+        
+        /**
+         * Enable the performance profiler for all mixin operations (normally it
+         * is only enabled during mixin prepare operations)
+         */
         DEBUG_PROFILER(Option.DEBUG_ALL, Inherit.ALLOW_OVERRIDE, "profiler"),
-        DUMP_TARGET_ON_FAILURE("dumpTargetOnFailure"),
-        CHECK_ALL("checks"),
-        CHECK_IMPLEMENTS(Option.CHECK_ALL, "interfaces"),
-        CHECK_IMPLEMENTS_STRICT(Option.CHECK_IMPLEMENTS, Inherit.ALLOW_OVERRIDE, "strict"),
-        IGNORE_CONSTRAINTS("ignoreConstraints"),
-        HOT_SWAP("hotSwap"),
-        ENVIRONMENT(Inherit.ALWAYS_FALSE, "env"),
-        OBFUSCATION_TYPE(Option.ENVIRONMENT, Inherit.ALWAYS_FALSE, "obf"),
-        DISABLE_REFMAP(Option.ENVIRONMENT, Inherit.INDEPENDENT, "disableRefMap"),
-        REFMAP_REMAP(Option.ENVIRONMENT, Inherit.INDEPENDENT, "remapRefMap"),
-        REFMAP_REMAP_RESOURCE(Option.ENVIRONMENT, Inherit.INDEPENDENT, "refMapRemappingFile", ""),
-        REFMAP_REMAP_SOURCE_ENV(Option.ENVIRONMENT, Inherit.INDEPENDENT, "refMapRemappingEnv", "searge"),
-        REFMAP_REMAP_ALLOW_PERMISSIVE(
-                Option.ENVIRONMENT, Inherit.INDEPENDENT, "allowPermissiveMatch", true, "true"),
-        IGNORE_REQUIRED(Option.ENVIRONMENT, Inherit.INDEPENDENT, "ignoreRequired"),
-        DEFAULT_COMPATIBILITY_LEVEL(Option.ENVIRONMENT, Inherit.INDEPENDENT, "compatLevel"),
-        SHIFT_BY_VIOLATION_BEHAVIOUR(Option.ENVIRONMENT, Inherit.INDEPENDENT, "shiftByViolation", "warn"),
-        INITIALISER_INJECTION_MODE("initialiserInjectionMode", "default");
 
-        /** 上游: 子开关对父开关的继承关系（四个档各自一种语义，见类注释）。 */
+        /**
+         * Dumps the bytecode for the target class to disk when mixin
+         * application fails
+         */
+        DUMP_TARGET_ON_FAILURE("dumpTargetOnFailure"),
+        
+        /**
+         * Enable all checks 
+         */
+        CHECK_ALL("checks"),
+        
+        /**
+         * Checks that all declared interface methods are implemented on a class
+         * after mixin application.
+         */
+        CHECK_IMPLEMENTS(Option.CHECK_ALL, "interfaces"),
+        
+        /**
+         * If interface check is enabled, "strict mode" (default) applies the
+         * implementation check even to abstract target classes. Setting this
+         * option to <tt>false</tt> causes abstract targets to be skipped when
+         * generating the implementation report.
+         */
+        CHECK_IMPLEMENTS_STRICT(Option.CHECK_IMPLEMENTS, Inherit.ALLOW_OVERRIDE, "strict"),
+        
+        /**
+         * Ignore all constraints on mixin annotations, output warnings instead
+         */
+        IGNORE_CONSTRAINTS("ignoreConstraints"),
+
+        /**
+         * Enables the hot-swap agent
+         */
+        HOT_SWAP("hotSwap"),
+        
+        /**
+         * Parent for environment settings
+         */
+        ENVIRONMENT(Inherit.ALWAYS_FALSE, "env"),
+        
+        /**
+         * Force refmap obf type when required 
+         */
+        OBFUSCATION_TYPE(Option.ENVIRONMENT, Inherit.ALWAYS_FALSE, "obf"),
+        
+        /**
+         * Disable refmap when required 
+         */
+        DISABLE_REFMAP(Option.ENVIRONMENT, Inherit.INDEPENDENT, "disableRefMap"),
+        
+        /**
+         * Rather than disabling the refMap, you may wish to remap existing
+         * refMaps at runtime. This can be achieved by setting this property and
+         * supplying values for <tt>mixin.env.refMapRemappingFile</tt> and
+         * <tt>mixin.env.refMapRemappingEnv</tt>. Though those properties can be
+         * ignored if starting via <tt>GradleStart</tt> (this property is also
+         * automatically enabled if loading via GradleStart). 
+         */
+        REFMAP_REMAP(Option.ENVIRONMENT, Inherit.INDEPENDENT, "remapRefMap"),
+        
+        /**
+         * If <tt>mixin.env.remapRefMap</tt> is enabled, this setting can be
+         * used to override the name of the SRG file to read mappings from. The
+         * mappings must have a source type of <tt>searge</tt> and a target type
+         * matching the current development environment. If the source type is
+         * not <tt>searge</tt> then the <tt>mixin.env.refMapRemappingEnv</tt>
+         * should be set to the correct source environment type.
+         */
+        REFMAP_REMAP_RESOURCE(Option.ENVIRONMENT, Inherit.INDEPENDENT, "refMapRemappingFile", ""),
+        
+        /**
+         * When using <tt>mixin.env.refMapRemappingFile</tt>, this setting
+         * overrides the default source environment (searge). However note that
+         * the specified environment type must exist in the orignal refmap.
+         */
+        REFMAP_REMAP_SOURCE_ENV(Option.ENVIRONMENT, Inherit.INDEPENDENT, "refMapRemappingEnv", "searge"),
+        
+        /**
+         * When <tt>mixin.env.remapRefMap</tt> is enabled and a refmap is
+         * available for a mixin config, certain injection points are allowed to
+         * fail over to a "permissive" match which ignores the member descriptor
+         * in the refmap. To disable this behaviour, set this property to
+         * <tt>false</tt>.
+         */
+        REFMAP_REMAP_ALLOW_PERMISSIVE(Option.ENVIRONMENT, Inherit.INDEPENDENT, "allowPermissiveMatch", true, "true"),
+        
+        /**
+         * Globally ignore the "required" attribute of all configurations
+         */
+        IGNORE_REQUIRED(Option.ENVIRONMENT, Inherit.INDEPENDENT, "ignoreRequired"),
+
+        /**
+         * Default compatibility level to operate at
+         */
+        DEFAULT_COMPATIBILITY_LEVEL(Option.ENVIRONMENT, Inherit.INDEPENDENT, "compatLevel"),
+        
+        /**
+         * Behaviour when the maximum defined {@link At#by} value is exceeded in
+         * a mixin. Currently the behaviour is to <tt>warn</tt>. In later
+         * versions of Mixin this may be promoted to <tt>error</tt>.
+         * 
+         * <p>Available values for this option are:</p>
+         * 
+         * <dl>
+         *   <dt>ignore</dt>
+         *   <dd>Pre-0.7 behaviour, no action is taken when a violation is
+         *     encountered</dd>
+         *   <dt>warn</dt>
+         *   <dd>Current behaviour, a <tt>WARN</tt>-level message is raised for
+         *     violations</dd>
+         *   <dt>error</dt>
+         *   <dd>Violations throw an exception</dd>
+         * </dl>
+         */
+        SHIFT_BY_VIOLATION_BEHAVIOUR(Option.ENVIRONMENT, Inherit.INDEPENDENT, "shiftByViolation", "warn"),
+        
+        /**
+         * Behaviour for initialiser injections, current supported options are
+         * "default" and "safe"
+         */
+        INITIALISER_INJECTION_MODE("initialiserInjectionMode", "default");
+        
+        /**
+         * Type of inheritance for options
+         */
         private enum Inherit {
+            
+            /**
+             * If the parent is set, this option will be set too.
+             */
             INHERIT,
+            
+            /**
+             * If the parent is set, this option will be set too. However
+             * setting the option explicitly to <tt>false</tt> will override the
+             * parent value. 
+             */
             ALLOW_OVERRIDE,
+            
+            /**
+             * This option ignores the value of the parent option, parent is
+             * only used for grouping. 
+             */
             INDEPENDENT,
+            
+            /**
+             * This option is always <tt>false</tt>.
+             */
             ALWAYS_FALSE
+            
         }
 
-        /** 上游: 所有选项属性的根前缀。 */
+        /**
+         * Prefix for mixin options
+         */
         private static final String PREFIX = "mixin";
-
-        /** 上游: 父开关；{@code null} 表示它是根开关。 */
+        
+        /**
+         * Parent option to this option, if non-null then this option is enabled
+         * if 
+         */
         final Option parent;
-
-        /** 上游: 继承关系。 */
+        
+        /**
+         * Inheritance behaviour for this option 
+         */
         final Inherit inheritance;
 
-        /** 上游: 完整属性名（父名前缀 + 自己那一段）。 */
+        /**
+         * Java property name
+         */
         final String property;
-
-        /** 上游: 字符串型开关的默认值。 */
+        
+        /**
+         * Default value for string properties
+         */
         final String defaultValue;
-
-        /** 上游: 这个开关是布尔型（用属性名当开关）还是字符串型。 */
+        
+        /**
+         * Whether this property is boolean or not
+         */
         final boolean isFlag;
-
-        /** 上游: 到根的层数，用于分组。 */
+        
+        /**
+         * Number of parents 
+         */
         final int depth;
 
-        Option(String property) {
+        private Option(String property) {
             this(null, property, true);
         }
-
-        Option(Inherit inheritance, String property) {
+        
+        private Option(Inherit inheritance, String property) {
             this(null, inheritance, property, true);
         }
-
-        Option(String property, boolean flag) {
+        
+        private Option(String property, boolean flag) {
             this(null, property, flag);
         }
 
-        Option(String property, String defaultStringValue) {
+        private Option(String property, String defaultStringValue) {
             this(null, Inherit.INDEPENDENT, property, false, defaultStringValue);
         }
-
-        Option(Option parent, String property) {
+        
+        private Option(Option parent, String property) {
             this(parent, Inherit.INHERIT, property, true);
         }
-
-        Option(Option parent, Inherit inheritance, String property) {
+        
+        private Option(Option parent, Inherit inheritance, String property) {
             this(parent, inheritance, property, true);
         }
-
-        Option(Option parent, String property, boolean isFlag) {
+        
+        private Option(Option parent, String property, boolean isFlag) {
             this(parent, Inherit.INHERIT, property, isFlag, null);
         }
-
-        Option(Option parent, Inherit inheritance, String property, boolean isFlag) {
+        
+        private Option(Option parent, Inherit inheritance, String property, boolean isFlag) {
             this(parent, inheritance, property, isFlag, null);
         }
-
-        Option(Option parent, String property, String defaultStringValue) {
+        
+        private Option(Option parent, String property, String defaultStringValue) {
             this(parent, Inherit.INHERIT, property, false, defaultStringValue);
         }
-
-        Option(Option parent, Inherit inheritance, String property, String defaultStringValue) {
+        
+        private Option(Option parent, Inherit inheritance, String property, String defaultStringValue) {
             this(parent, inheritance, property, false, defaultStringValue);
         }
-
-        Option(Option parent, Inherit inheritance, String property, boolean isFlag, String defaultStringValue) {
+        
+        private Option(Option parent, Inherit inheritance, String property, boolean isFlag, String defaultStringValue) {
             this.parent = parent;
             this.inheritance = inheritance;
             this.property = (parent != null ? parent.property : Option.PREFIX) + "." + property;
             this.defaultValue = defaultStringValue;
             this.isFlag = isFlag;
-            int levels = 0;
-            for (Option walk = parent; walk != null; walk = walk.parent) {
-                levels++;
+            int depth = 0;
+            for (; parent != null; depth++) {
+                parent = parent.parent;
             }
-            this.depth = levels;
+            this.depth = depth;
         }
-
+        
         Option getParent() {
             return this.parent;
         }
-
-        /** 上游: 完整属性名（{@code mixin.…}）。 */
+        
         String getProperty() {
             return this.property;
         }
-
+        
         @Override
         public String toString() {
             return this.isFlag ? String.valueOf(this.getBooleanValue()) : this.getStringValue();
         }
-
+        
         private boolean getLocalBooleanValue(boolean defaultValue) {
             return Boolean.parseBoolean(System.getProperty(this.property, Boolean.toString(defaultValue)));
         }
-
+        
         private boolean getInheritedBooleanValue() {
             return this.parent != null && this.parent.getBooleanValue();
         }
-
-        /**
-         * 上游 {@code getBooleanValue()}：这个开关这一刻是否打开。
-         *
-         * <p>四档的实现与上游逐句一致——{@code INDEPENDENT} 在算出 local 之后立刻返回，
-         * {@code ALLOW_OVERRIDE} 最后一步再读一次 local（于是「父开、自己显式写 false」能关掉）。
-         */
+        
         final boolean getBooleanValue() {
             if (this.inheritance == Inherit.ALWAYS_FALSE) {
                 return false;
             }
+            
             boolean local = this.getLocalBooleanValue(false);
             if (this.inheritance == Inherit.INDEPENDENT) {
                 return local;
             }
+
             boolean inherited = local || this.getInheritedBooleanValue();
             return this.inheritance == Inherit.INHERIT ? inherited : this.getLocalBooleanValue(inherited);
         }
 
-        /** 上游 {@code getStringValue()}：字符串型开关的取值（父未开时取默认值）。 */
         final String getStringValue() {
             return (this.inheritance == Inherit.INDEPENDENT || this.parent == null || this.parent.getBooleanValue())
                     ? System.getProperty(this.property, this.defaultValue) : this.defaultValue;
         }
 
-        /**
-         * 上游 {@code getEnumValue(E)}：属性值是枚举名（忽略大小写），认不出就返回默认值。
-         *
-         * <p>上游用 {@code Enum.valueOf} 加一个 {@code catch (IllegalArgumentException)} 吞掉错名字。
-         * 这里改成**逐项比对**：语义一模一样（错名字 → 默认值），但没有那个 catch ——
-         * 「属性写错一个枚举名不该让启动失败」这条意图写在循环里，不需要靠吞异常表达。
-         */
+        @SuppressWarnings("unchecked")
         <E extends Enum<E>> E getEnumValue(E defaultValue) {
-            String value = System.getProperty(this.property, defaultValue.name())
-                    .toUpperCase(java.util.Locale.ROOT);
-            for (E candidate : defaultValue.getDeclaringClass().getEnumConstants()) {
-                if (candidate.name().equals(value)) {
-                    return candidate;
+            String value = System.getProperty(this.property, defaultValue.name());
+            try {
+                return (E)Enum.valueOf(defaultValue.getClass(), value.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                return defaultValue;
+            }
+        }
+    }
+    
+    /**
+     * Operational compatibility level for the mixin subsystem
+     */
+    public static enum CompatibilityLevel {
+        
+        /**
+         * Java 6 (1.6) or above is required
+         */
+        JAVA_6(6, Opcodes.V1_6, 0),
+        
+        /**
+         * Java 7 (1.7) or above is required
+         */
+        JAVA_7(7, Opcodes.V1_7, 0) {
+
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_7;
+            }
+            
+        },
+        
+        /**
+         * Java 8 (1.8) or above is required
+         */
+        JAVA_8(8, Opcodes.V1_8, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES) {
+
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_8;
+            }
+            
+        },
+        
+        /**
+         * Java 9 or above is required
+         */
+        JAVA_9(9, Opcodes.V9, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_9 && ASM.isAtLeastVersion(6);
+            }
+            
+        },
+        
+        /**
+         * Java 10 or above is required
+         */
+        JAVA_10(10, Opcodes.V10, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_10 && ASM.isAtLeastVersion(6, 1);
+            }
+            
+        },
+        
+        /**
+         * Java 11 or above is required
+         */
+        JAVA_11(11, Opcodes.V11, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES | LanguageFeatures.NESTING | LanguageFeatures.DYNAMIC_CONSTANTS) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_11 && ASM.isAtLeastVersion(7);
+            }
+            
+        },
+        
+        /**
+         * Java 12 or above is required
+         */
+        JAVA_12(12, Opcodes.V12, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES | LanguageFeatures.NESTING | LanguageFeatures.DYNAMIC_CONSTANTS) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_12 && ASM.isAtLeastVersion(7);
+            }
+            
+        },
+        
+        /**
+         * Java 13 or above is required
+         */
+        JAVA_13(13, Opcodes.V13, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES | LanguageFeatures.NESTING | LanguageFeatures.DYNAMIC_CONSTANTS) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_13 && ASM.isAtLeastVersion(7);
+            }
+            
+        },
+        
+        /**
+         * Java 14 or above is required. Records are a preview feature in this
+         * release.
+         */
+        JAVA_14(14, Opcodes.V14, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES | LanguageFeatures.NESTING | LanguageFeatures.DYNAMIC_CONSTANTS
+                | LanguageFeatures.RECORDS) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_14 && ASM.isAtLeastVersion(8);
+            }
+            
+        },
+        
+        /**
+         * Java 15 or above is required. Records and sealed classes are preview
+         * features in this release.
+         */
+        JAVA_15(15, Opcodes.V15, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES | LanguageFeatures.NESTING | LanguageFeatures.DYNAMIC_CONSTANTS
+                | LanguageFeatures.RECORDS | LanguageFeatures.SEALED_CLASSES) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_15 && ASM.isAtLeastVersion(9);
+            }
+            
+        },
+        
+        /**
+         * Java 16 or above is required
+         */
+        JAVA_16(16, Opcodes.V16, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES | LanguageFeatures.NESTING | LanguageFeatures.DYNAMIC_CONSTANTS
+                | LanguageFeatures.RECORDS | LanguageFeatures.SEALED_CLASSES) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_16 && ASM.isAtLeastVersion(9);
+            }
+            
+        },
+        
+        /**
+         * Java 17 or above is required
+         */
+        JAVA_17(17, Opcodes.V17, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES | LanguageFeatures.NESTING | LanguageFeatures.DYNAMIC_CONSTANTS
+                | LanguageFeatures.RECORDS | LanguageFeatures.SEALED_CLASSES) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_17 && ASM.isAtLeastVersion(9, 1);
+            }
+            
+        },
+        
+        /**
+         * Java 18 or above is required
+         */
+        JAVA_18(18, Opcodes.V18, LanguageFeatures.METHODS_IN_INTERFACES | LanguageFeatures.PRIVATE_SYNTHETIC_METHODS_IN_INTERFACES
+                | LanguageFeatures.PRIVATE_METHODS_IN_INTERFACES | LanguageFeatures.NESTING | LanguageFeatures.DYNAMIC_CONSTANTS
+                | LanguageFeatures.RECORDS | LanguageFeatures.SEALED_CLASSES) {
+            
+            @Override
+            boolean isSupported() {
+                return JavaVersion.current() >= JavaVersion.JAVA_18 && ASM.isAtLeastVersion(9, 2);
+            }
+            
+        };
+        
+        /**
+         * Default compatibility level to use if not specified by the service 
+         */
+        public static CompatibilityLevel DEFAULT = CompatibilityLevel.JAVA_6;
+        
+        /**
+         * Maximum compatibility level actually supported. Other compatibility
+         * levels might exist but we don't actually have any internal code in
+         * place which supports those features. This is mainly used to indicate
+         * that mixin classes compiled with newer JDKs might have bytecode-level
+         * class features that this version of mixin doesn't understand, even
+         * when the current ASM or JRE do.
+         * 
+         * <p>This is particularly important for the case where a config
+         * declares a higher version (eg. JAVA_14) which has been added to the 
+         * enum but no code actually exists within Mixin as a library to handle
+         * language features from that version. In other words adding values to
+         * this enum doesn't magically add support for language features, and
+         * this field should point to the highest <em>known <b>supported</b>
+         * </em> version regardless of other <em>known</em> versions.</p>
+         * 
+         * <p>This comment mainly added to avoid stuff in the future like
+         * PR #500 which demonstrates that the nature of compatibility levels
+         * in mixin are not understood that well.</p>
+         */
+        public static CompatibilityLevel MAX_SUPPORTED = CompatibilityLevel.JAVA_13;
+        
+        private final int ver;
+        
+        private final int classVersion;
+        
+        private final int languageFeatures;
+        
+        private CompatibilityLevel maxCompatibleLevel;
+        
+        private CompatibilityLevel(int ver, int classVersion, int languageFeatures) {
+            this.ver = ver;
+            this.classVersion = classVersion;
+            this.languageFeatures = languageFeatures;
+        }
+        
+        /**
+         * Get whether this compatibility level is supported in the current
+         * environment
+         */
+        boolean isSupported() {
+            return true;
+        }
+        
+        /**
+         * Class version expected at this compatibility level
+         * 
+         * @deprecated Use getClassVersion
+         */
+        @Deprecated
+        public int classVersion() {
+            return this.classVersion;
+        }
+        
+        /**
+         * Class version expected at this compatibility level
+         */
+        public int getClassVersion() {
+            return this.classVersion;
+        }
+        
+        /**
+         * Get the major class version expected at this compatibility level
+         */
+        public int getClassMajorVersion() {
+            return this.classVersion & 0xFFFF;
+        }
+        
+        /**
+         * Get all supported language features
+         */
+        public int getLanguageFeatures() {
+            return this.languageFeatures;
+        }
+
+        /**
+         * Get whether this environment supports non-abstract methods in
+         * interfaces, true in Java 1.8 and above
+         * 
+         * @deprecated Use {@link #supports(int)} instead
+         */
+        @Deprecated
+        public boolean supportsMethodsInInterfaces() {
+            return (this.languageFeatures & LanguageFeatures.METHODS_IN_INTERFACES) != 0;
+        }
+        
+        /**
+         * Get whether the specified {@link LanguageFeatures} is supported by
+         * this runtime.
+         * 
+         * @param languageFeatures language feature (or features) to check
+         * @return true if all specified language features are supported
+         */
+        public boolean supports(int languageFeatures) {
+            return (this.languageFeatures & languageFeatures) == languageFeatures;
+        }
+        
+        /**
+         * Get whether this level is the same or greater than the specified
+         * level
+         * 
+         * @param level level to compare to
+         * @return true if this level is equal or higher the supplied level
+         */
+        public boolean isAtLeast(CompatibilityLevel level) {
+            return level == null || this.ver >= level.ver; 
+        }
+        
+        /**
+         * Get whether this level is less than the specified level
+         * 
+         * @param level level to compare to
+         * @return true if this level is less than the supplied level
+         */
+        public boolean isLessThan(CompatibilityLevel level) {
+            return level == null || this.ver < level.ver; 
+        }
+        
+        /**
+         * Get whether this level can be elevated to the specified level
+         * 
+         * @param level desired level
+         * @return true if this level supports elevation
+         */
+        public boolean canElevateTo(CompatibilityLevel level) {
+            if (level == null || this.maxCompatibleLevel == null) {
+                return true;
+            }
+            return level.ver <= this.maxCompatibleLevel.ver;
+        }
+        
+        /**
+         * True if this level can support the specified level
+         * 
+         * @param level desired level
+         * @return true if the other level can be elevated to this level
+         */
+        public boolean canSupport(CompatibilityLevel level) {
+            if (level == null) {
+                return true;
+            }
+            
+            return level.canElevateTo(this);
+        }
+        
+        /**
+         * Return the minimum language level required to support the specified
+         * language feature(s). Returns <tt>null</tt> if no compatibility level
+         * available can support the requested language features.
+         * 
+         * @param languageFeatures Language feature(s) to check for
+         * @return Lowest compatibility level which supports the requested
+         *      language feature, or null if no levels support the requested
+         *      feature 
+         */
+        public static CompatibilityLevel requiredFor(int languageFeatures) {
+            for (CompatibilityLevel level : CompatibilityLevel.values()) {
+                if (level.supports(languageFeatures)) {
+                    return level;
                 }
             }
-            return defaultValue;
+            return null;
+        }
+
+        static String getSupportedVersions() {
+            StringBuilder sb = new StringBuilder();
+            boolean comma = false;
+            int rangeStart = 0, rangeEnd = 0;
+            for (CompatibilityLevel level : CompatibilityLevel.values()) {
+                if (level.isSupported()) {
+                    if (level.ver == rangeEnd + 1) {
+                        rangeEnd = level.ver;
+                    } else {
+                        if (rangeStart > 0) {
+                            sb.append(comma ? "," : "").append(rangeStart);
+                            if (rangeEnd > rangeStart) {
+                                sb.append(rangeEnd > rangeStart + 1 ? '-' : ',').append(rangeEnd);
+                            }
+                            comma = true;
+                            rangeStart = rangeEnd = level.ver;
+                        }
+                        rangeStart = rangeEnd = level.ver;
+                    }
+                }
+            }
+            if (rangeStart > 0) {
+                sb.append(comma ? "," : "").append(rangeStart);
+                if (rangeEnd > rangeStart) {
+                    sb.append(rangeEnd > rangeStart + 1 ? '-' : ',').append(rangeEnd);
+                }
+            }
+            return sb.toString();
+        }
+        
+    }
+    
+    /**
+     * Wrapper for providing a natural sorting order for providers
+     */
+    static class TokenProviderWrapper implements Comparable<TokenProviderWrapper> {
+        
+        private static int nextOrder = 0;
+        
+        private final int priority, order;
+        
+        private final IEnvironmentTokenProvider provider;
+
+        private final MixinEnvironment environment;
+        
+        public TokenProviderWrapper(IEnvironmentTokenProvider provider, MixinEnvironment environment) {
+            this.provider = provider;
+            this.environment = environment;
+            this.order = TokenProviderWrapper.nextOrder++;
+            this.priority = provider.getPriority();
+        }
+
+        @Override
+        public int compareTo(TokenProviderWrapper other) {
+            if (other == null) {
+                return 0;
+            }
+            if (other.priority == this.priority) {
+                return other.order - this.order;
+            }
+            return (other.priority - this.priority);
+        }
+        
+        public IEnvironmentTokenProvider getProvider() {
+            return this.provider;
+        }
+        
+        Integer getToken(String token) {
+            return this.provider.getToken(token, this.environment);
+        }
+
+    }
+
+    /**
+     * Phase setter callback delegate
+     */
+    static class PhaseConsumer implements IConsumer<Phase> {
+
+        @Override
+        public void accept(Phase phase) {
+            MixinEnvironment.gotoPhase(phase);
+        }
+        
+    }
+    
+    /**
+     * Currently active environment
+     */
+    private static MixinEnvironment currentEnvironment;
+
+    /**
+     * Current (active) environment phase, set to NOT_INITIALISED until the
+     * phases have been populated
+     */
+    private static Phase currentPhase = Phase.NOT_INITIALISED;
+    
+    /**
+     * Current compatibility level
+     */
+    private static CompatibilityLevel compatibility;
+    
+    /**
+     * Show debug header info on first environment construction
+     */
+    private static boolean showHeader = true;
+    
+    /**
+     * Logger 
+     */
+    private static final ILogger logger = MixinService.getService().getLogger("mixin");
+
+    /**
+     * Active transformer
+     */
+    private static IMixinTransformer transformer;
+    
+    /**
+     * Service 
+     */
+    private final IMixinService service;
+
+    /**
+     * The phase for this environment
+     */
+    private final Phase phase;
+    
+    /**
+     * The blackboard key for this environment's configs
+     */
+    private final Keys configsKey;
+    
+    /**
+     * This environment's options
+     */
+    private final boolean[] options;
+    
+    /**
+     * List of token provider classes
+     */
+    private final Set<String> tokenProviderClasses = new HashSet<String>();
+    
+    /**
+     * List of token providers in this environment 
+     */
+    private final List<TokenProviderWrapper> tokenProviders = new ArrayList<TokenProviderWrapper>();
+    
+    /**
+     * Internal tokens defined by this environment
+     */
+    private final Map<String, Integer> internalTokens = new HashMap<String, Integer>();
+    
+    /**
+     * Remappers for this environment 
+     */
+    private final RemapperChain remappers = new RemapperChain();
+
+    /**
+     * Detected side 
+     */
+    private Side side;
+    
+    /**
+     * Obfuscation context (refmap key to use in this environment) 
+     */
+    private String obfuscationContext = null;
+    
+    MixinEnvironment(Phase phase) {
+        this.service = MixinService.getService();
+        this.phase = phase;
+        this.configsKey = Keys.of(GlobalProperties.Keys.CONFIGS + "." + this.phase.name.toLowerCase(Locale.ROOT));
+        
+        // Sanity check
+        Object version = this.getVersion();
+        if (version == null || !MixinBootstrap.VERSION.equals(version)) {
+            throw new MixinException("Environment conflict, mismatched versions or you didn't call MixinBootstrap.init()");
+        }
+        
+        // More sanity check
+        this.service.checkEnv(this);
+        
+        this.options = new boolean[Option.values().length];
+        for (Option option : Option.values()) {
+            this.options[option.ordinal()] = option.getBooleanValue();
+        }
+        
+        if (MixinEnvironment.showHeader) {
+            MixinEnvironment.showHeader = false;
+            this.printHeader(version);
         }
     }
-    // region generated by tools/shim-gen from org.spongepowered:mixin:0.8.5 sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d；不要手改，改请改生成器
-    public org.spongepowered.asm.mixin.MixinEnvironment addConfiguration(java.lang.String a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment#addConfiguration(Ljava/lang/String;)Lorg/spongepowered/asm/mixin/MixinEnvironment;");
-    }
-    public java.util.Set getErrorHandlerClasses() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment#getErrorHandlerClasses()Ljava/util/Set;");
-    }
-    public java.util.List getMixinConfigs() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment#getMixinConfigs()Ljava/util/List;");
-    }
-    public static org.spongepowered.asm.util.perf.Profiler getProfiler() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment#getProfiler()Lorg/spongepowered/asm/util/perf/Profiler;");
-    }
-    public org.spongepowered.asm.obfuscation.RemapperChain getRemappers() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment#getRemappers()Lorg/spongepowered/asm/obfuscation/RemapperChain;");
-    }
-    public java.util.List getTransformers() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment#getTransformers()Ljava/util/List;");
-    }
-    public org.spongepowered.asm.mixin.MixinEnvironment registerTokenProvider(org.spongepowered.asm.mixin.extensibility.IEnvironmentTokenProvider a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment#registerTokenProvider(Lorg/spongepowered/asm/mixin/extensibility/IEnvironmentTokenProvider;)Lorg/spongepowered/asm/mixin/MixinEnvironment;");
-    }
-    public static class PhaseConsumer implements org.spongepowered.asm.util.IConsumer {
-        public void accept(java.lang.Object a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment.PhaseConsumer#accept(Ljava/lang/Object;)V");
+
+    private void printHeader(Object version) {
+        String codeSource = this.getCodeSource();
+        String serviceName = this.service.getName();
+        Side side = this.getSide();
+        MixinEnvironment.logger.info("SpongePowered MIXIN Subsystem Version={} Source={} Service={} Env={}", version, codeSource, serviceName, side);
+        
+        boolean verbose = this.getOption(Option.DEBUG_VERBOSE);
+        if (verbose || this.getOption(Option.DEBUG_EXPORT) || this.getOption(Option.DEBUG_PROFILER)) {
+            PrettyPrinter printer = new PrettyPrinter(32);
+            printer.add("SpongePowered MIXIN%s", verbose ? " (Verbose debugging enabled)" : "").centre().hr();
+            printer.kv("Code source", codeSource);
+            printer.kv("Internal Version", version);
+            printer.kv("Java Version", "%s (supports compatibility %s)", JavaVersion.current(), CompatibilityLevel.getSupportedVersions());
+            printer.kv("Default Compatibility Level", MixinEnvironment.getCompatibilityLevel());
+            printer.kv("Detected ASM Version", ASM.getVersionString());
+            printer.kv("Detected ASM Supports Java", ASM.getClassVersionString()).hr();
+            printer.kv("Service Name", serviceName);
+            printer.kv("Mixin Service Class", this.service.getClass().getName());
+            printer.kv("Global Property Service Class", MixinService.getGlobalPropertyService().getClass().getName());
+            printer.kv("Logger Adapter Type", MixinService.getService().getLogger("mixin").getType()).hr();
+            for (Option option : Option.values()) {
+                StringBuilder indent = new StringBuilder();
+                for (int i = 0; i < option.depth; i++) {
+                    indent.append("- ");
+                }
+                printer.kv(option.property, "%s<%s>", indent, option);
+            }
+            printer.hr().kv("Detected Side", side);
+            printer.print(System.err);
         }
     }
-    public static class TokenProviderWrapper implements java.lang.Comparable {
-        public int compareTo(org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper#compareTo(Lorg/spongepowered/asm/mixin/MixinEnvironment$TokenProviderWrapper;)I");
-        }
-        public org.spongepowered.asm.mixin.extensibility.IEnvironmentTokenProvider getProvider() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper#getProvider()Lorg/spongepowered/asm/mixin/extensibility/IEnvironmentTokenProvider;");
-        }
-        public TokenProviderWrapper(org.spongepowered.asm.mixin.extensibility.IEnvironmentTokenProvider a0, org.spongepowered.asm.mixin.MixinEnvironment a1) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.MixinEnvironment.TokenProviderWrapper#<init>(Lorg/spongepowered/asm/mixin/extensibility/IEnvironmentTokenProvider;Lorg/spongepowered/asm/mixin/MixinEnvironment;)V");
+
+    private String getCodeSource() {
+        try {
+            return this.getClass().getProtectionDomain().getCodeSource().getLocation().toString();
+        } catch (Throwable th) {
+            return "Unknown";
         }
     }
-    // endregion generated by tools/shim-gen
+
+    /**
+     * Get logging level info/debug based on verbose setting
+     */
+    private Level getVerboseLoggingLevel() {
+        return this.getOption(Option.DEBUG_VERBOSE) ? Level.INFO : Level.DEBUG;
+    }
+
+    /**
+     * Get the phase for this environment
+     * 
+     * @return the phase
+     */
+    public Phase getPhase() {
+        return this.phase;
+    }
+    
+    /**
+     * Get mixin configurations from the blackboard
+     * 
+     * @return list of registered mixin configs
+     * @deprecated no replacement
+     */
+    @Deprecated
+    public List<String> getMixinConfigs() {
+        List<String> mixinConfigs = GlobalProperties.<List<String>>get(this.configsKey);
+        if (mixinConfigs == null) {
+            mixinConfigs = new ArrayList<String>();
+            GlobalProperties.put(this.configsKey, mixinConfigs);
+        }
+        return mixinConfigs;
+    }
+    
+    /**
+     * Add a mixin configuration to the blackboard
+     * 
+     * @param config Name of configuration resource to add
+     * @return fluent interface
+     * @deprecated use Mixins::addConfiguration instead
+     */
+    @Deprecated
+    public MixinEnvironment addConfiguration(String config) {
+        MixinEnvironment.logger.warn("MixinEnvironment::addConfiguration is deprecated and will be removed. Use Mixins::addConfiguration instead!");
+        Mixins.addConfiguration(config, this);
+        return this;
+    }
+
+    void registerConfig(String config) {
+        List<String> configs = this.getMixinConfigs();
+        if (!configs.contains(config)) {
+            configs.add(config);
+        }
+    }
+
+    /**
+     * Add a new token provider class to this environment
+     * 
+     * @param providerName Class name of the token provider to add
+     * @return fluent interface
+     */
+    public MixinEnvironment registerTokenProviderClass(String providerName) {
+        if (!this.tokenProviderClasses.contains(providerName)) {
+            try {
+                @SuppressWarnings("unchecked")
+                Class<? extends IEnvironmentTokenProvider> providerClass =
+                        (Class<? extends IEnvironmentTokenProvider>)this.service.getClassProvider().findClass(providerName, true);
+                IEnvironmentTokenProvider provider = providerClass.getDeclaredConstructor().newInstance();
+                this.registerTokenProvider(provider);
+            } catch (Throwable th) {
+                MixinEnvironment.logger.error("Error instantiating " + providerName, th);
+            }
+        }
+        return this;
+    }
+
+    /**
+     * Add a new token provider to this environment
+     * 
+     * @param provider Token provider to add
+     * @return fluent interface
+     */
+    public MixinEnvironment registerTokenProvider(IEnvironmentTokenProvider provider) {
+        if (provider != null && !this.tokenProviderClasses.contains(provider.getClass().getName())) {
+            String providerName = provider.getClass().getName();
+            TokenProviderWrapper wrapper = new TokenProviderWrapper(provider, this);
+            MixinEnvironment.logger.log(this.getVerboseLoggingLevel(), "Adding new token provider {} to {}", providerName, this);
+            this.tokenProviders.add(wrapper);
+            this.tokenProviderClasses.add(providerName);
+            Collections.sort(this.tokenProviders);
+        }
+        
+        return this;
+    }
+    
+    /**
+     * Get a token value from this environment
+     * 
+     * @param token Token to fetch
+     * @return token value or null if the token is not present in the
+     *      environment
+     */
+    @Override
+    public Integer getToken(String token) {
+        token = token.toUpperCase(Locale.ROOT);
+        
+        for (TokenProviderWrapper provider : this.tokenProviders) {
+            Integer value = provider.getToken(token);
+            if (value != null) {
+                return value;
+            }
+        }
+        
+        return this.internalTokens.get(token);
+    }
+    
+    /**
+     * Get all registered error handlers for this environment
+     * 
+     * @return set of error handler class names
+     * @deprecated use Mixins::getErrorHandlerClasses
+     */
+    @Deprecated
+    public Set<String> getErrorHandlerClasses() {
+        return Mixins.getErrorHandlerClasses();
+    }
+
+    /**
+     * Get the active mixin transformer instance (if any)
+     * 
+     * @return active mixin transformer instance
+     */
+    public Object getActiveTransformer() {
+        return MixinEnvironment.transformer;
+    }
+
+    /**
+     * Set the mixin transformer instance
+     * 
+     * @param transformer Mixin Transformer
+     */
+    public void setActiveTransformer(IMixinTransformer transformer) {
+        if (transformer != null) {
+            MixinEnvironment.transformer = transformer;        
+        }
+    }
+    
+    /**
+     * Allows a third party to set the side if the side is currently UNKNOWN
+     * 
+     * @param side Side to set to
+     * @return fluent interface
+     */
+    public MixinEnvironment setSide(Side side) {
+        if (side != null && this.getSide() == Side.UNKNOWN && side != Side.UNKNOWN) {
+            this.side = side;
+        }
+        return this;
+    }
+    
+    /**
+     * Get (and detect if necessary) the current side  
+     * 
+     * @return current side (or UNKNOWN if could not be determined)
+     */
+    public Side getSide() {
+        if (this.side == null) {
+            for (Side side : Side.values()) {
+                if (side.detect()) {
+                    this.side = side;
+                    break;
+                }
+            }
+        }
+        
+        return this.side != null ? this.side : Side.UNKNOWN;
+    }
+    
+    /**
+     * Get the current mixin subsystem version
+     * 
+     * @return current version
+     */
+    public String getVersion() {
+        return GlobalProperties.<String>get(GlobalProperties.Keys.INIT);
+    }
+
+    /**
+     * Get the specified option from the current environment
+     * 
+     * @param option Option to get
+     * @return Option value
+     */
+    public boolean getOption(Option option) {
+        return this.options[option.ordinal()];
+    }
+    
+    /**
+     * Set the specified option for this environment
+     * 
+     * @param option Option to set
+     * @param value New option value
+     */
+    public void setOption(Option option, boolean value) {
+        this.options[option.ordinal()] = value;
+    }
+
+    /**
+     * Get the specified option from the current environment
+     * 
+     * @param option Option to get
+     * @return Option value
+     */
+    public String getOptionValue(Option option) {
+        return option.getStringValue();
+    }
+    
+    /**
+     * Get the specified option from the current environment
+     * 
+     * @param option Option to get
+     * @param defaultValue value to use if the user-defined value is invalid
+     * @param <E> enum type
+     * @return Option value
+     */
+    public <E extends Enum<E>> E getOption(Option option, E defaultValue) {
+        return option.getEnumValue(defaultValue);
+    }
+    
+    /**
+     * Set the obfuscation context
+     * 
+     * @param context new context
+     */
+    public void setObfuscationContext(String context) {
+        this.obfuscationContext = context;
+    }
+    
+    /**
+     * Get the current obfuscation context
+     */
+    public String getObfuscationContext() {
+        return this.obfuscationContext;
+    }
+    
+    /**
+     * Get the current obfuscation context
+     */
+    public String getRefmapObfuscationContext() {
+        String overrideObfuscationType = Option.OBFUSCATION_TYPE.getStringValue();
+        if (overrideObfuscationType != null) {
+            return overrideObfuscationType;
+        }
+        return this.obfuscationContext;
+    }
+    
+    /**
+     * Get the remapper chain for this environment
+     */
+    public RemapperChain getRemappers() {
+        return this.remappers;
+    }
+    
+    /**
+     * Invoke a mixin environment audit process
+     */
+    public void audit() {
+        Object activeTransformer = this.getActiveTransformer();
+        if (activeTransformer instanceof IMixinTransformer) {
+            ((IMixinTransformer)activeTransformer).audit(this);
+        }
+    }
+
+    /**
+     * Returns (and generates if necessary) the transformer delegation list for
+     * this environment.
+     * 
+     * @return current transformer delegation list (read-only)
+     * @deprecated Do not use this method
+     */
+    @Deprecated
+    public List<ITransformer> getTransformers() {
+        MixinEnvironment.logger.warn("MixinEnvironment::getTransformers is deprecated!");
+        ITransformerProvider transformers = this.service.getTransformerProvider();
+        return transformers != null ? (List<ITransformer>)transformers.getTransformers() : Collections.<ITransformer>emptyList();
+    }
+
+    /**
+     * Adds a transformer to the transformer exclusions list
+     * 
+     * @param name Class transformer exclusion to add
+     * @deprecated Do not use this method
+     */
+    @Deprecated
+    public void addTransformerExclusion(String name) {
+        MixinEnvironment.logger.warn("MixinEnvironment::addTransformerExclusion is deprecated!");
+        ITransformerProvider transformers = this.service.getTransformerProvider();
+        if (transformers != null) {
+            transformers.addTransformerExclusion(name);
+        }
+    }
+
+    /* (non-Javadoc)
+     * @see java.lang.Object#toString()
+     */
+    @Override
+    public String toString() {
+        return String.format("%s[%s]", this.getClass().getSimpleName(), this.phase);
+    }
+    
+    /**
+     * Get the current phase, triggers initialisation if necessary
+     */
+    private static Phase getCurrentPhase() {
+        if (MixinEnvironment.currentPhase == Phase.NOT_INITIALISED) {
+            MixinEnvironment.init(Phase.PREINIT);
+        }
+        
+        return MixinEnvironment.currentPhase;
+    }
+    
+    /**
+     * Initialise the mixin environment in the specified phase
+     * 
+     * @param phase initial phase
+     */
+    @SuppressWarnings("deprecation")
+    public static void init(Phase phase) {
+        if (MixinEnvironment.currentPhase == Phase.NOT_INITIALISED) {
+            MixinEnvironment.currentPhase = phase;
+            MixinEnvironment env = MixinEnvironment.getEnvironment(phase);
+            Profiler.setActive(env.getOption(Option.DEBUG_PROFILER));
+            
+            // AMS - Temp wiring to avoid merging multiphase
+            IMixinService service = MixinService.getService();
+            if (service instanceof MixinServiceAbstract) {
+                ((MixinServiceAbstract)service).wire(phase, new PhaseConsumer());
+            }
+        }
+    }
+    
+    /**
+     * Get the mixin environment for the specified phase
+     * 
+     * @param phase phase to fetch environment for
+     * @return the environment
+     */
+    public static MixinEnvironment getEnvironment(Phase phase) {
+        if (phase == null) {
+            return Phase.DEFAULT.getEnvironment();
+        }
+        return phase.getEnvironment();
+    }
+
+    /**
+     * Gets the default environment
+     * 
+     * @return the {@link Phase#DEFAULT DEFAULT} environment
+     */
+    public static MixinEnvironment getDefaultEnvironment() {
+        return MixinEnvironment.getEnvironment(Phase.DEFAULT);
+    }
+
+    /**
+     * Gets the current environment
+     * 
+     * @return the currently active environment
+     */
+    public static MixinEnvironment getCurrentEnvironment() {
+        if (MixinEnvironment.currentEnvironment == null) {
+            MixinEnvironment.currentEnvironment = MixinEnvironment.getEnvironment(MixinEnvironment.getCurrentPhase());
+        }
+        
+        return MixinEnvironment.currentEnvironment;
+    }
+
+    /**
+     * Get the current compatibility level
+     */
+    public static CompatibilityLevel getCompatibilityLevel() {
+        if (MixinEnvironment.compatibility == null) {
+            CompatibilityLevel minLevel = MixinEnvironment.getMinCompatibilityLevel();
+            CompatibilityLevel optionLevel = Option.DEFAULT_COMPATIBILITY_LEVEL.<CompatibilityLevel>getEnumValue(minLevel);
+            MixinEnvironment.compatibility = optionLevel.isAtLeast(minLevel) ? optionLevel : minLevel;
+        }
+        return MixinEnvironment.compatibility;
+    }
+    
+    /**
+     * Get the minimum (default) compatibility level supported by the current
+     * service
+     */
+    public static CompatibilityLevel getMinCompatibilityLevel() {
+        CompatibilityLevel minLevel = MixinService.getService().getMinCompatibilityLevel();
+        return minLevel == null ? CompatibilityLevel.DEFAULT : minLevel;
+    }
+    
+    /**
+     * Set desired compatibility level for the entire environment
+     * 
+     * @param level Level to set, ignored if less than the current level
+     * @throws IllegalArgumentException if the specified level is not supported
+     * @deprecated set compatibility level in configuration
+     */
+    @Deprecated
+    public static void setCompatibilityLevel(CompatibilityLevel level) throws IllegalArgumentException {
+        StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
+        if (!"org.spongepowered.asm.mixin.transformer.MixinConfig".equals(stackTrace[2].getClassName())) {
+            MixinEnvironment.logger.warn("MixinEnvironment::setCompatibilityLevel is deprecated and will be removed. Set level via config instead!");
+        }
+        
+        CompatibilityLevel currentLevel = MixinEnvironment.getCompatibilityLevel();
+        if (level != currentLevel && level.isAtLeast(currentLevel)) {
+            if (!level.isSupported()) {
+                throw new IllegalArgumentException(String.format(
+                    "The requested compatibility level %s could not be set. Level is not supported by the active JRE or ASM version (Java %s, %s)",
+                    level, JavaVersion.current(), ASM.getVersionString()
+                ));
+            }
+
+            IMixinService service = MixinService.getService();
+            CompatibilityLevel maxLevel = service.getMaxCompatibilityLevel();
+            if (maxLevel != null && maxLevel.isLessThan(level)) {
+                MixinEnvironment.logger.warn("The requested compatibility level {} is higher than the level supported by the active subsystem '{}'"
+                        + " which supports {}. This is not a supported configuration and instability may occur.", level, service.getName(), maxLevel);
+            }
+            
+            MixinEnvironment.compatibility = level;
+            MixinEnvironment.logger.info("Compatibility level set to {}", level);
+        }
+    }
+    
+    /**
+     * Get the performance profiler
+     * 
+     * @return profiler
+     * @deprecated use Profiler.getProfiler("mixin")
+     */
+    @Deprecated
+    public static Profiler getProfiler() {
+        return Profiler.getProfiler("mixin");
+    }
+    
+    /**
+     * Internal callback
+     * 
+     * @param phase phase to go to 
+     */
+    @SuppressWarnings("deprecation")
+    static void gotoPhase(Phase phase) {
+        if (phase == null || phase.ordinal < 0) {
+            throw new IllegalArgumentException("Cannot go to the specified phase, phase is null or invalid");
+        }
+        
+        IMixinService service = MixinService.getService();
+        if (phase.ordinal > MixinEnvironment.getCurrentPhase().ordinal) {
+            service.beginPhase();
+        }
+        
+        MixinEnvironment.currentPhase = phase;
+        MixinEnvironment.currentEnvironment = MixinEnvironment.getEnvironment(MixinEnvironment.getCurrentPhase());
+
+        // AMS - Temp wiring to avoid merging multiphase
+        if (service instanceof MixinServiceAbstract && phase == Phase.DEFAULT) {
+            ((MixinServiceAbstract)service).unwire();
+        }
+        
+    }
 }

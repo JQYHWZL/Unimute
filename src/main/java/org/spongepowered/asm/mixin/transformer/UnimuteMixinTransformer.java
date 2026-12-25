@@ -44,8 +44,13 @@ public final class UnimuteMixinTransformer implements IMixinTransformer {
     /** 本次运行时唯一的实例（{@code MixinEnvironment#getActiveTransformer()} 返回它）。 */
     private static final UnimuteMixinTransformer INSTANCE = new UnimuteMixinTransformer();
 
-    /** 扩展登记表：本类持有唯一一份，模组挂进来的扩展都落在这张表上。 */
-    private final Extensions extensions = new Extensions();
+    /**
+     * 扩展登记表：本类持有唯一一份，模组挂进来的扩展都落在这张表上。
+     *
+     * <p>上游构造器是 {@code Extensions(ISyntheticClassRegistry)}；我们的垫片不需要合成类注册表，
+     * 那个参数在拒绝桩里未被使用，传 {@code null}。
+     */
+    private final Extensions extensions = new Extensions(null);
 
     private volatile ClassTransform classTransform;
 

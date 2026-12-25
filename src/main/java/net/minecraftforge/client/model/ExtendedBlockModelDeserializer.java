@@ -8,7 +8,7 @@ package net.minecraftforge.client.model;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ExtendedBlockModelDeserializer extends net.minecraft.class_793.class_795 {
-    public static final com.google.gson.Gson INSTANCE;
+    public static final com.google.gson.Gson INSTANCE = null;
     public net.minecraft.class_793 deserialize(com.google.gson.JsonElement a0, java.lang.reflect.Type a1, com.google.gson.JsonDeserializationContext a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.ExtendedBlockModelDeserializer#deserialize(Lcom/google/gson/JsonElement;Ljava/lang/reflect/Type;Lcom/google/gson/JsonDeserializationContext;)Lnet/minecraft/client/renderer/block/model/BlockModel;");
     }
@@ -17,6 +17,5 @@ public class ExtendedBlockModelDeserializer extends net.minecraft.class_793.clas
     }
     public ExtendedBlockModelDeserializer() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.ExtendedBlockModelDeserializer#<init>()V");
     }
 }

@@ -15,7 +15,7 @@ public class NamespacedWrapper {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#unfreeze()V");
     }
     public static class Factory implements net.minecraftforge.registries.IForgeRegistry.CreateCallback, net.minecraftforge.registries.IForgeRegistry.AddCallback {
-        public static final net.minecraft.class_2960 ID;
+        public static final net.minecraft.class_2960 ID = null;
         public void onAdd(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1, int a2, net.minecraft.class_5321 a3, java.lang.Object a4, java.lang.Object a5) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper.Factory#onAdd(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;ILnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Ljava/lang/Object;)V");
         }

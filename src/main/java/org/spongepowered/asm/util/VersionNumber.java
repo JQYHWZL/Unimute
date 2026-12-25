@@ -1,162 +1,247 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.util;
 
 import java.io.Serializable;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.util.VersionNumber}：语义化版本号
- * （语料 25 个制品，用来判 {@code @Mixin(remap=)}／配置里的版本约束与 {@code MixinEnvironment} 兼容级）。
- *
- * <p><b>已实现</b>：{@code parse}、{@code compareTo}，以及 {@code getMajor/Minor/Patch/Revision/Build/Tag}、
- * {@code toString}、{@code equals}/{@code hashCode}。解析规则按上游：{@code A.B.C.D} 四段数字，
- * {@code -tag} 结尾是预发布标记，{@code +build} 是构建号。
- *
- * <p><b>与上游的差别</b>：上游把每段都当 {@code int} 且溢出时抛；这里同样抛 {@link IllegalArgumentException}，
- * 消息里带上原串。缺省的段按 0 处理，与上游 {@code VersionNumber.parse("1.2")} 等价。
+ * Represents a software version number in <code>major.minor.revision.build
+ * </code> format as a sequence of four shorts packed into a long. This is to
+ * facilitate meaningful comparison between version numbers.
  */
 public final class VersionNumber implements Comparable<VersionNumber>, Serializable {
-
+    
     private static final long serialVersionUID = 1L;
 
-    private final int major;
-
-    private final int minor;
-
-    private final int patch;
-
-    private final int revision;
-
-    private final int build;
-
-    private final String tag;
-
-    private VersionNumber(int[] segments, String tag, int build) {
-        this.major = segments[0];
-        this.minor = segments[1];
-        this.patch = segments[2];
-        this.revision = segments[3];
-        this.build = build;
-        this.tag = tag;
+    /**
+     * Represents no version number or a version number which could not be
+     * parsed
+     */
+    public static final VersionNumber NONE = new VersionNumber();
+    
+    /**
+     * Regex for matching a version number specified as a string
+     */
+    private static final Pattern PATTERN =
+            Pattern.compile("^(\\d{1,5})(?:\\.(\\d{1,5})(?:\\.(\\d{1,5})(?:\\.(\\d{1,5}))?)?)?(-[a-zA-Z0-9_\\-]+)?$");
+    
+    /**
+     * The version number, packed as four shorts into a long
+     */
+    private final long value;
+    
+    /**
+     * suffix such as -BETA or -SNAPSHOT, must be prefixed with "-" to be
+     * matched
+     */
+    private final String suffix;
+    
+    private VersionNumber() {
+        this.value = 0;
+        this.suffix = "";
+    }
+    
+    private VersionNumber(short[] parts) {
+        this(parts, null);
+    }
+    
+    private VersionNumber(short[] parts, String suffix) {
+        this.value = VersionNumber.pack(parts);
+        this.suffix = suffix != null ? suffix : "";
+    }
+    
+    private VersionNumber(short major, short minor, short revision, short build) {
+        this(major, minor, revision, build, null);
+    }
+    
+    private VersionNumber(short major, short minor, short revision, short build, String suffix) {
+        this.value = VersionNumber.pack(major, minor, revision, build);
+        this.suffix = suffix != null ? suffix : "";
+    }
+    
+    /**
+     * Get the major version from this version number
+     */
+    public short getMajor() {
+        return (short)(this.value >> 48);
+    }
+    
+    /**
+     * Get the minor version from this version number
+     */
+    public short getMinor() {
+        return (short)(this.value >> 32 & Short.MAX_VALUE);
+    }
+    
+    /**
+     * Get the patch from this version number
+     */
+    public short getPatch() {
+        return (short)(this.value >> 16 & Short.MAX_VALUE);
+    }
+    
+    /**
+     * Get the revision from this version number
+     */
+    public short getRevision() {
+        return (short)(this.value & Short.MAX_VALUE); 
+    }
+    
+    /**
+     * Get the suffix from this version
+     */
+    public String getSuffix() {
+        return this.suffix;
+    }
+    
+    /* (non-Javadoc)
+     * @see java.lang.Object#toString()
+     */
+    @Override
+    public String toString() {
+        short[] parts = VersionNumber.unpack(this.value);
+        
+        return String.format("%d.%d%3$s%4$s%5$s",
+                parts[0],
+                parts[1],
+                (this.value & Integer.MAX_VALUE) > 0 ? String.format(".%d", parts[2]) : "",
+                (this.value & Short.MAX_VALUE) > 0 ? String.format(".%d", parts[3]) : "",
+                this.suffix);
     }
 
-    /** 上游: 解析版本串。 */
-    public static VersionNumber parse(String string) {
-        if (string == null) {
-            throw new IllegalArgumentException("版本串不能为 null");
-        }
-        String tag = null;
-        int build = 0;
-        String work = string.trim();
-        int plus = work.indexOf('+');
-        if (plus >= 0) {
-            String buildPart = work.substring(plus + 1);
-            work = work.substring(0, plus);
-            try {
-                build = Integer.parseInt(buildPart);
-            } catch (NumberFormatException broken) {
-                throw new IllegalArgumentException("版本串的构建号不是整数: " + string, broken);
-            }
-        }
-        int dash = work.indexOf('-');
-        if (dash >= 0) {
-            tag = work.substring(dash + 1);
-            work = work.substring(0, dash);
-        }
-        String[] parts = work.split("\\.");
-        int[] segments = new int[4];
-        for (int index = 0; index < Math.min(parts.length, 4); index++) {
-            try {
-                segments[index] = Integer.parseInt(parts[index]);
-            } catch (NumberFormatException broken) {
-                throw new IllegalArgumentException("版本串的数字段不合法: " + string, broken);
-            }
-        }
-        return new VersionNumber(segments, tag, build);
-    }
-
-    public int getMajor() {
-        return this.major;
-    }
-
-    public int getMinor() {
-        return this.minor;
-    }
-
-    public int getPatch() {
-        return this.patch;
-    }
-
-    public int getRevision() {
-        return this.revision;
-    }
-
-    public int getBuild() {
-        return this.build;
-    }
-
-    public String getTag() {
-        return this.tag;
-    }
-
+    /* (non-Javadoc)
+     * @see java.lang.Comparable#compareTo(java.lang.Object)
+     */
     @Override
     public int compareTo(VersionNumber other) {
         if (other == null) {
-            throw new IllegalArgumentException("不能与 null 比较版本");
+            return 1;
         }
-        int result = Integer.compare(this.major, other.major);
-        if (result == 0) {
-            result = Integer.compare(this.minor, other.minor);
-        }
-        if (result == 0) {
-            result = Integer.compare(this.patch, other.patch);
-        }
-        if (result == 0) {
-            result = Integer.compare(this.revision, other.revision);
-        }
-        if (result == 0) {
-            // 上游: 有 tag 的是预发布，排在同号正式版之前。
-            if (this.tag == null && other.tag != null) {
-                result = 1;
-            } else if (this.tag != null && other.tag == null) {
-                result = -1;
-            } else if (this.tag != null) {
-                result = this.tag.compareTo(other.tag);
-            }
-        }
-        if (result == 0) {
-            result = Integer.compare(this.build, other.build);
-        }
-        return result;
+        long delta = this.value - other.value;
+        return delta > 0 ? 1 : delta < 0 ? -1 : 0;  
     }
-
+    
+    /* (non-Javadoc)
+     * @see java.lang.Object#equals(java.lang.Object)
+     */
     @Override
     public boolean equals(Object other) {
-        return other instanceof VersionNumber number && compareTo(number) == 0;
+        if (!(other instanceof VersionNumber)) {
+            return false;
+        }
+        
+        return ((VersionNumber)other).value == this.value;
     }
-
+    
+    /* (non-Javadoc)
+     * @see java.lang.Object#hashCode()
+     */
     @Override
     public int hashCode() {
-        return (this.major * 31 + this.minor) * 31 + this.patch;
+        return (int)(this.value >> 32) ^ (int)(this.value & 0xFFFFFFFFL); 
     }
 
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(this.major).append('.').append(this.minor).append('.').append(this.patch);
-        if (this.revision > 0) {
-            sb.append('.').append(this.revision);
-        }
-        if (this.tag != null) {
-            sb.append('-').append(this.tag);
-        }
-        if (this.build > 0) {
-            sb.append('+').append(this.build);
-        }
-        return sb.toString();
+    /**
+     * Packs the supplied array of shorts into a long
+     * 
+     * @param shorts short values to pack
+     * @return supplied shorts packed into a long
+     */
+    private static long pack(short... shorts) {
+        return (long)shorts[0] << 48 | (long)shorts[1] << 32 | shorts[2] << 16 | shorts[3];
     }
-    // region generated by tools/shim-gen from org.spongepowered:mixin:0.8.5 sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d；不要手改，改请改生成器
-    public static final org.spongepowered.asm.util.VersionNumber NONE;
-    public java.lang.String getSuffix() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.VersionNumber#getSuffix()Ljava/lang/String;");
+    
+    /**
+     * Unpacks a long into an array of four shorts
+     * 
+     * @param along Long to unpack
+     * @return Unpacked array of four shorts
+     */
+    private static short[] unpack(long along) {
+        return new short[] {
+            (short)(along >> 48),
+            (short)(along >> 32 & Short.MAX_VALUE),
+            (short)(along >> 16 & Short.MAX_VALUE),
+            (short)(along & Short.MAX_VALUE) 
+        };
     }
-    // endregion generated by tools/shim-gen
+    
+    /**
+     * Parse a version number specified as a string
+     * 
+     * @param version Version number to parse
+     * @return Version number
+     */
+    public static VersionNumber parse(String version) {
+        return VersionNumber.parse(version, VersionNumber.NONE);
+    }
+
+    /**
+     * Parse a version number specified as a string and return default if
+     * parsing fails
+     * 
+     * @param version Version number to parse
+     * @param defaultVersion Version number to return if parse fails 
+     * @return Version number
+     */
+    public static VersionNumber parse(String version, String defaultVersion) {
+        return VersionNumber.parse(version, VersionNumber.parse(defaultVersion));
+    }
+    
+    /**
+     * Parse a version number specified as a string and return default if
+     * parsing fails
+     * 
+     * @param version Version number to parse
+     * @param defaultVersion Version number to return if parse fails 
+     * @return Version number
+     */
+    private static VersionNumber parse(String version, VersionNumber defaultVersion) {
+        if (version == null) {
+            return defaultVersion;
+        }
+        
+        Matcher versionNumberPatternMatcher = VersionNumber.PATTERN.matcher(version);
+        if (!versionNumberPatternMatcher.matches()) {
+            return defaultVersion;
+        }
+        
+        short[] parts = new short[4];
+        for (int pos = 0; pos < 4; pos++) {
+            String part = versionNumberPatternMatcher.group(pos + 1);
+            if (part != null) {
+                int value = Integer.parseInt(part);
+                if (value > Short.MAX_VALUE) {
+                    throw new IllegalArgumentException("Version parts cannot exceed " + Short.MAX_VALUE + ", found " + value);
+                }
+                parts[pos] = (short)value;
+            }
+        }
+        
+        return new VersionNumber(parts, versionNumberPatternMatcher.group(5));
+    }
 }

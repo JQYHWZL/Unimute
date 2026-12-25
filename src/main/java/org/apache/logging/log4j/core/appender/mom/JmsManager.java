@@ -65,5 +65,11 @@ public class JmsManager extends org.apache.logging.log4j.core.appender.AbstractM
         }
     }
     public static class Reconnector extends org.apache.logging.log4j.core.util.Log4jThread {
+        public void run() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.JmsManager.Reconnector#run()V");
+        }
+        public void shutdown() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.JmsManager.Reconnector#shutdown()V");
+        }
     }
 }

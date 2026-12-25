@@ -108,4 +108,16 @@ public abstract class ModelEvent extends Event {
             return modelBakery;
         }
     }
+    public static class RegisterGeometryLoaders extends net.minecraftforge.client.event.ModelEvent implements net.minecraftforge.fml.event.IModBusEvent {
+
+        public RegisterGeometryLoaders() {
+            throw new UnsupportedOperationException(
+                    "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.ModelEvent$RegisterGeometryLoaders member=<init>()V capability=stub");
+        }
+
+        /** 上游成员 {@code register(Ljava/lang/String;Lnet/minecraftforge/client/model/geometry/IGeometryLoader;)V}；未实现，调用即抛。 */
+        public void register(java.lang.String a0, net.minecraftforge.client.model.geometry.IGeometryLoader a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.ModelEvent$RegisterGeometryLoaders member=register capability=stub");
+        }
+    }
 }

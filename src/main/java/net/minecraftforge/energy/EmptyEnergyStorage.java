@@ -8,27 +8,26 @@ package net.minecraftforge.energy;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class EmptyEnergyStorage implements net.minecraftforge.energy.IEnergyStorage {
-    public static final net.minecraftforge.energy.EmptyEnergyStorage INSTANCE;
+    public static final net.minecraftforge.energy.EmptyEnergyStorage INSTANCE = null;
     public boolean canExtract() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.energy.EmptyEnergyStorage#canExtract()Z");
+    return false;
     }
     public boolean canReceive() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.energy.EmptyEnergyStorage#canReceive()Z");
+    return false;
     }
     public int extractEnergy(int a0, boolean a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.energy.EmptyEnergyStorage#extractEnergy(IZ)I");
+    return 0;
     }
     public int getEnergyStored() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.energy.EmptyEnergyStorage#getEnergyStored()I");
+    return 0;
     }
     public int getMaxEnergyStored() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.energy.EmptyEnergyStorage#getMaxEnergyStored()I");
+    return 0;
     }
     public int receiveEnergy(int a0, boolean a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.energy.EmptyEnergyStorage#receiveEnergy(IZ)I");
+    return 0;
     }
     protected EmptyEnergyStorage() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.energy.EmptyEnergyStorage#<init>()V");
     }
 }

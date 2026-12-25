@@ -8,9 +8,9 @@ package org.apache.logging.log4j.util;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class ProviderUtil {
-    protected static final java.util.Collection PROVIDERS;
+    protected static final java.util.Collection PROVIDERS = null;
     protected static final java.lang.String PROVIDER_RESOURCE = "META-INF/log4j-provider.properties";
-    protected static final java.util.concurrent.locks.Lock STARTUP_LOCK;
+    protected static final java.util.concurrent.locks.Lock STARTUP_LOCK = null;
     public static java.lang.ClassLoader findClassLoader() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.util.ProviderUtil#findClassLoader()Ljava/lang/ClassLoader;");
     }

@@ -422,7 +422,7 @@
     {"code": "REGISTRY_DUPLICATE", "kind": "refusal", "category": "MOD_CONFLICT", "clause": "CLS-022", "zh_hint": "这个模组把同一个注册项声明了两遍，两处互相顶掉，这次装载停在这里。"},
     {"code": "REGISTRY_IDENTIFIER_INVALID", "kind": "crash", "zh_hint": "注册标识不合法", "detail": "能力缺口（加载器侧债）"},
     {"code": "REGISTRY_IDENTIFIER_REDECLARED", "kind": "refusal", "category": "MOD_DEFECT", "clause": "CLS-001", "zh_hint": "这个模组把同一个注册项写了两遍，属于模组自身的问题；这件模组这次没有加载，需要作者修。"},
-    {"code": "REGISTRY_LATE_REGISTRATION", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "这个模组在注册表冻结之后（或不在主线程上）还想注册东西；我们没做到晚注册与安全排队，这个注册项不会出现。"},
+    {"code": "REGISTRY_LATE_REGISTRATION", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "这个模组在注册表冻结之后（或不在主线程上）还想注册东西；加载器还没做到晚注册与安全排队，这个注册项不会出现。"},
     {"code": "REGISTRY_NAMESPACE_RESERVED", "kind": "refusal", "category": "MOD_CONFLICT", "clause": "CLS-001", "zh_hint": "这个模组往原版保留的命名空间里注册内容，那一片 id 属于原版，游戏没有启动。"},
     {"code": "REGISTRY_NOT_BOOTSTRAPPED", "kind": "refusal", "category": "LOADER_DEFECT", "clause": "CLS-022", "zh_hint": "入口方法在游戏还没准备好之前就要用注册表，这件模组这次没有加载；原因在加载器的启动顺序。"},
     {"code": "REGISTRY_SLOT_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "这个模组往一个加载器还不认识的注册表里注册东西；游戏可以继续，那个注册项不会出现。"},

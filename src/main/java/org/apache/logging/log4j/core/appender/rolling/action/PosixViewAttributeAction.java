@@ -63,4 +63,8 @@ public class PosixViewAttributeAction extends org.apache.logging.log4j.core.appe
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.rolling.action.PosixViewAttributeAction.Builder#<init>()V");
         }
     }
+    // UNIM-MISSING-OVERRIDE execute
+    public boolean execute() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.appender.rolling.action.PosixViewAttributeAction member=execute capability=missing_override");
+    }
 }

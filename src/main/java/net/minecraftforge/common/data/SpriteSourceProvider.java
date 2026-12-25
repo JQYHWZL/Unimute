@@ -8,17 +8,20 @@ package net.minecraftforge.common.data;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class SpriteSourceProvider extends net.minecraftforge.common.data.JsonCodecProvider {
-    protected static final net.minecraft.class_2960 BANNER_PATTERNS_ATLAS;
-    protected static final net.minecraft.class_2960 BEDS_ATLAS;
-    protected static final net.minecraft.class_2960 BLOCKS_ATLAS;
-    protected static final net.minecraft.class_2960 CHESTS_ATLAS;
-    protected static final net.minecraft.class_2960 MOB_EFFECTS_ATLAS;
-    protected static final net.minecraft.class_2960 PAINTINGS_ATLAS;
-    protected static final net.minecraft.class_2960 PARTICLES_ATLAS;
-    protected static final net.minecraft.class_2960 SHIELD_PATTERNS_ATLAS;
-    protected static final net.minecraft.class_2960 SHULKER_BOXES_ATLAS;
-    protected static final net.minecraft.class_2960 SIGNS_ATLAS;
+    protected static final net.minecraft.class_2960 BANNER_PATTERNS_ATLAS = null;
+    protected static final net.minecraft.class_2960 BEDS_ATLAS = null;
+    protected static final net.minecraft.class_2960 BLOCKS_ATLAS = null;
+    protected static final net.minecraft.class_2960 CHESTS_ATLAS = null;
+    protected static final net.minecraft.class_2960 MOB_EFFECTS_ATLAS = null;
+    protected static final net.minecraft.class_2960 PAINTINGS_ATLAS = null;
+    protected static final net.minecraft.class_2960 PARTICLES_ATLAS = null;
+    protected static final net.minecraft.class_2960 SHIELD_PATTERNS_ATLAS = null;
+    protected static final net.minecraft.class_2960 SHULKER_BOXES_ATLAS = null;
+    protected static final net.minecraft.class_2960 SIGNS_ATLAS = null;
     protected abstract void addSources();
+    protected net.minecraftforge.common.data.SpriteSourceProvider.SourceList atlas(net.minecraft.class_2960 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider#atlas(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraftforge/common/data/SpriteSourceProvider$SourceList;");
+    }
     protected void gather(java.util.function.BiConsumer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider#gather(Ljava/util/function/BiConsumer;)V");
     }

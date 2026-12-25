@@ -216,7 +216,7 @@ public class CommandLine {
             }
         }
     }
-    public static  @interface Command extends java.lang.annotation.Annotation {
+    public static  @interface Command {
     }
     public static class DefaultExceptionHandler implements org.apache.logging.log4j.core.tools.picocli.CommandLine.IExceptionHandler {
         public java.util.List handleException(org.apache.logging.log4j.core.tools.picocli.CommandLine.ParameterException a0, java.io.PrintStream a1, org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi a2, java.lang.String[] a3) {
@@ -356,6 +356,13 @@ public class CommandLine {
                 public static org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi.IStyle fg(java.lang.String a0) {
                     throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi.Style#fg(Ljava/lang/String;)Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Ansi$IStyle;");
                 }
+    // UNIM-MISSING-OVERRIDE on
+    public java.lang.String on() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.tools.picocli.CommandLine member=on capability=missing_override");
+    }
+            public java.lang.String off() {
+                throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+            }
             }
             public static class Text implements java.lang.Cloneable {
                 public org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi.Text substring(int a0) {
@@ -401,20 +408,6 @@ public class CommandLine {
             public ColorScheme(org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi a0) {
                 super();
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.ColorScheme#<init>(Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Ansi;)V");
-            }
-        }
-        public static class Column {
-            public int indent;
-            public org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Column.Overflow overflow;
-            public int width;
-            public Column(int a0, int a1, org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Column.Overflow a2) {
-                super();
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Column#<init>(IILorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Column$Overflow;)V");
-            }
-            public static enum Overflow {
-                SPAN, TRUNCATE, WRAP;
-                private Overflow() {
-                }
             }
         }
         public static class DefaultOptionRenderer implements org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.IOptionRenderer {
@@ -494,6 +487,9 @@ public class CommandLine {
             public int compare(java.lang.String a0, java.lang.String a1) {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.ShortestFirst#compare(Ljava/lang/String;Ljava/lang/String;)I");
             }
+        public int compare(java.lang.Object a0, java.lang.Object a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+        }
         }
         public static class TextTable {
             protected java.util.List columnValues;
@@ -504,6 +500,9 @@ public class CommandLine {
             }
             public org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi.Text cellAt(int a0, int a1) {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable#cellAt(II)Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Ansi$Text;");
+            }
+            public org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable.Cell putValue(int a0, int a1, org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.Ansi.Text a2) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable#putValue(IILorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Ansi$Text;)Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$TextTable$Cell;");
             }
             public int rowCount() {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable#rowCount()I");
@@ -523,6 +522,17 @@ public class CommandLine {
                 super();
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable#<init>(Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Ansi;[Lorg/apache/logging/log4j/core/tools/picocli/CommandLine$Help$Column;)V");
             }
+            public static class Cell {
+                public int column;
+                public int row;
+                public Cell(int a0, int a1) {
+                    super();
+                    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.Help.TextTable.Cell#<init>(II)V");
+                }
+            }
+        }
+        /** 上游 {@code CommandLine.Help.Column} 壳：只声明类型，无成员实现。 */
+        public static class Column {
         }
     }
     public static interface IExceptionHandler {
@@ -564,7 +574,7 @@ public class CommandLine {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.MissingTypeConverterException#<init>(Lorg/apache/logging/log4j/core/tools/picocli/CommandLine;Ljava/lang/String;)V");
         }
     }
-    public static  @interface Option extends java.lang.annotation.Annotation {
+    public static  @interface Option {
     }
     public static class OverwrittenOptionException extends org.apache.logging.log4j.core.tools.picocli.CommandLine.ParameterException {
         public OverwrittenOptionException(org.apache.logging.log4j.core.tools.picocli.CommandLine a0, java.lang.String a1) {
@@ -591,7 +601,7 @@ public class CommandLine {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.ParameterIndexGapException#<init>(Ljava/lang/String;)V");
         }
     }
-    public static  @interface Parameters extends java.lang.annotation.Annotation {
+    public static  @interface Parameters {
     }
     public static class PicocliException extends java.lang.RuntimeException {
         public PicocliException(java.lang.String a0) {
@@ -606,6 +616,9 @@ public class CommandLine {
     public static class PositionalParametersSorter implements java.util.Comparator {
         public int compare(java.lang.reflect.Field a0, java.lang.reflect.Field a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.tools.picocli.CommandLine.PositionalParametersSorter#compare(Ljava/lang/reflect/Field;Ljava/lang/reflect/Field;)I");
+        }
+        public int compare(java.lang.Object a0, java.lang.Object a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
         }
     }
     public static class Range implements java.lang.Comparable {

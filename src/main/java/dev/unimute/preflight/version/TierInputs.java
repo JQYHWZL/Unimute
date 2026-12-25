@@ -32,6 +32,8 @@ public final class TierInputs {
         VANILLA_CHANGE_LEDGER(true),
         /** 人工签字过的映射行：它是**决定**不是证据，且它指的目标必须重新在上游表里核过。 */
         SIGNED_ROW(true),
+        /** 补丁台账：某版本里原版表没有、由 Forge/NeoForge 补丁补上去的成员（第二类垫片）。 */
+        PATCH_LEDGER(true),
         /** 语料里「有没有模组这样引用」——不许当证据。 */
         CORPUS_REFERENCES(false),
         /** 语料通过率——不许当证据。 */
@@ -115,12 +117,17 @@ public final class TierInputs {
     private final SymbolTable source;
     private final SymbolTable target;
     private final VanillaChangeLedger ledger;
+    private final PatchLedger sourcePatches;
+    private final PatchLedger targetPatches;
 
-    private TierInputs(List<Input> inputs, SymbolTable source, SymbolTable target, VanillaChangeLedger ledger) {
+    private TierInputs(List<Input> inputs, SymbolTable source, SymbolTable target, VanillaChangeLedger ledger,
+            PatchLedger sourcePatches, PatchLedger targetPatches) {
         this.inputs = List.copyOf(inputs);
         this.source = source;
         this.target = target;
         this.ledger = ledger;
+        this.sourcePatches = sourcePatches;
+        this.targetPatches = targetPatches;
     }
 
     /**
@@ -129,6 +136,15 @@ public final class TierInputs {
      * <p>指纹取自表自己的自述（{@code SymbolTable.Identity#sha256}），不另算——表在装载时已经按字节核过一次。
      */
     public static TierInputs of(SymbolTable source, SymbolTable target, VanillaChangeLedger ledger) {
+        return of(source, target, ledger, null, null);
+    }
+
+    /**
+     * 带补丁台账的入口（第二类垫片）：两侧台账都可缺——缺哪侧就由判据回答 PATCH_*_UNCOVERED，
+     * 不因为缺台账就把补丁成员判成模组缺陷。
+     */
+    public static TierInputs of(SymbolTable source, SymbolTable target, VanillaChangeLedger ledger,
+            PatchLedger sourcePatches, PatchLedger targetPatches) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(target, "target");
         VanillaChangeLedger effective = ledger == null ? VanillaChangeLedger.empty() : ledger;
@@ -136,7 +152,13 @@ public final class TierInputs {
         declared.add(table("source symbol table", source));
         declared.add(table("target symbol table", target));
         declared.add(effective.input());
-        return from(declared, source, target, effective);
+        if (sourcePatches != null) {
+            declared.add(patchLedger("source patch ledger", sourcePatches));
+        }
+        if (targetPatches != null) {
+            declared.add(patchLedger("target patch ledger", targetPatches));
+        }
+        return from(declared, source, target, effective, sourcePatches, targetPatches);
     }
 
     /**
@@ -147,12 +169,17 @@ public final class TierInputs {
      */
     public static TierInputs from(List<Input> declared, SymbolTable source, SymbolTable target,
             VanillaChangeLedger ledger) {
+        return from(declared, source, target, ledger, null, null);
+    }
+
+    public static TierInputs from(List<Input> declared, SymbolTable source, SymbolTable target,
+            VanillaChangeLedger ledger, PatchLedger sourcePatches, PatchLedger targetPatches) {
         Objects.requireNonNull(declared, "declared");
         for (Input input : declared) {
             if (!input.source().permitted()) {
                 throw new Rejected(TierCodes.INPUT_NOT_WHITELISTED,
                         "四档判据收到白名单外的输入：" + input.describe()
-                                + "——语料引用面 / 通过率 / 从语料反推的阈值 / 我们自己的常量都不许当证据；"
+                                + "——语料引用面 / 通过率 / 从语料反推的阈值 / 加载器自己的常量都不许当证据；"
                                 + "本次声明的输入共 " + declared.size() + " 条：" + inventory(declared));
             }
         }
@@ -170,7 +197,7 @@ public final class TierInputs {
             throw new Rejected(TierCodes.INPUT_INCOMPLETE,
                     "源表与目标表是同一张（" + sourceKey + "）：同版本之间没有跨版本可言，四档不该产出任何结论");
         }
-        return new TierInputs(all, source, target, effective);
+        return new TierInputs(all, source, target, effective, sourcePatches, targetPatches);
     }
 
     /** 输入清单，一行一条：报表带着它走，读的人能复核「这次判据到底看了什么」。 */
@@ -199,6 +226,26 @@ public final class TierInputs {
         return ledger;
     }
 
+    /** 源版本补丁台账；没给就是空（{@link Optional#empty()}），不是「没有补丁成员」。 */
+    public java.util.Optional<PatchLedger> sourcePatches() {
+        return java.util.Optional.ofNullable(sourcePatches);
+    }
+
+    /** 目标版本补丁台账；没给就是空。 */
+    public java.util.Optional<PatchLedger> targetPatches() {
+        return java.util.Optional.ofNullable(targetPatches);
+    }
+
+    /**
+     * 本次调用**有没有要求做补丁判定**（任一侧给了台账）。
+     *
+     * <p>没有给会保留旧判据的逐字节行为（冻结用例里没有补丁台账，来自 {@code of} 的三参旧签名）；
+     * 给了却缺源侧，就答 PATCH_SOURCE_UNCOVERED 而不是 MOD_DEFECT。
+     */
+    public boolean patchLedgerRequested() {
+        return sourcePatches != null || targetPatches != null;
+    }
+
     /**
      * 被拒时把**每一条声明过的输入**都印出来（带「允许 / 拒绝」）。
      *
@@ -220,5 +267,9 @@ public final class TierInputs {
         SymbolTable.Identity identity = table.identity();
         return new Input(what, Source.SYMBOL_TABLE,
                 identity.version() + "/" + identity.namespace(), identity.sha256());
+    }
+
+    private static Input patchLedger(String what, PatchLedger ledger) {
+        return new Input(what, Source.PATCH_LEDGER, ledger.describe(), ledger.sha256());
     }
 }

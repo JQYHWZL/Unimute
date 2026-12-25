@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.appender.rolling.action;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public interface PathCondition {
-    static final org.apache.logging.log4j.core.appender.rolling.action.PathCondition[] EMPTY_ARRAY;
+    static final org.apache.logging.log4j.core.appender.rolling.action.PathCondition[] EMPTY_ARRAY = null;
     boolean accept(java.nio.file.Path a0, java.nio.file.Path a1, java.nio.file.attribute.BasicFileAttributes a2);
     void beforeFileTreeWalk();
 }

@@ -1,22 +1,40 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.util;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.util.IMessageSink}：
- * 「能接一条诊断消息」的东西（注入点、选择器上下文都实现它）。
- *
- * <p>上游 {@code javap} 原文：{@code public abstract void addMessage(java.lang.String, java.lang.Object...)}。
- * 消息格式串与参数分离，因为调用方要按 {@code String.format} 的语义偶合参数——拼好再传会把
- * 「参数里本来就有 {@code %s}」变成格式错。
- *
- * <p>没有未实现成员：本接口只有一个方法。
+ * Interface for generic message consumers
  */
 public interface IMessageSink {
 
     /**
-     * 上游原样：收下一条消息。
-     *
-     * @param format 格式串（{@code String.format} 语义）
-     * @param args 参数
+     * Add a new message
+     * 
+     * @param format Message format
+     * @param args Message args
      */
-    void addMessage(String format, Object... args);
+    public abstract void addMessage(String format, Object... args);
+
 }

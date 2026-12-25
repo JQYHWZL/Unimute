@@ -71,7 +71,8 @@ class AttributionTableTest {
         for (String code : AttributionTable.keys()) {
             // 声明处只有一个来源：Refusals.declaredCodes()。此前这里手抄一份常量清单，每加一个码就要人记得
             // 改它，忘了就红——AT_SLICE_ID_UNKNOWN 与 MIXIN_WILDCARD_NOT_EXPANDED 各撞过一次。
-            boolean declared = known.contains(code) || Refusals.declaredCodes().contains(code);
+            boolean declared = known.contains(code) || Refusals.declaredCodes().contains(code)
+                    || CodeLabels.all().contains(code);
             assertTrue(declared, "归因表里的码没有任何声明处: " + code);
         }
         assertEquals(

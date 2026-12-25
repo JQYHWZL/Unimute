@@ -18,11 +18,11 @@ public class Environment {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.Environment#getModFileFactory()Lnet/minecraftforge/forgespi/locating/ModFileFactory;");
     }
     public static final class Keys {
-        public static final java.util.function.Supplier DIST;
-        public static final java.util.function.Supplier MODDIRECTORYFACTORY;
-        public static final java.util.function.Supplier MODFILEFACTORY;
-        public static final java.util.function.Supplier MODFOLDERFACTORY;
-        public static final java.util.function.Supplier PROGRESSMESSAGE;
+        public static final java.util.function.Supplier DIST = null;
+        public static final java.util.function.Supplier MODDIRECTORYFACTORY = null;
+        public static final java.util.function.Supplier MODFILEFACTORY = null;
+        public static final java.util.function.Supplier MODFOLDERFACTORY = null;
+        public static final java.util.function.Supplier PROGRESSMESSAGE = null;
         public Keys() {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.Environment.Keys#<init>()V");

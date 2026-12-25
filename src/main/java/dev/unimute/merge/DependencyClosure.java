@@ -90,7 +90,7 @@ public final class DependencyClosure {
                     detail,
                     new Attribution.LoaderInternal(
                             "merge-layer/dependency-range",
-                            "每个版本区间都必须能被本加载器求值；求不了就必须显式拒绝并说明是我们没实现",
+                            "每个版本区间都必须能被本加载器求值；求不了就必须显式拒绝并说明是加载器没实现",
                             true)));
         }
     }
@@ -131,7 +131,7 @@ public final class DependencyClosure {
                         requirement.range(),
                         requirement.artifact() + " 对 " + requirement.dependency() + " 写了版本区间 \""
                                 + requirement.range() + "\"，本加载器无法解析该范围。"
-                                + "这是我们的解析缺口（码 DEPENDENCY_UNRESOLVABLE），"
+                                + "这是加载器的解析缺口（码 DEPENDENCY_UNRESOLVABLE），"
                                 + "不是把「读不懂」当成满足——按既定口径显式拒绝，并把原文贴出来"));
                 continue;
             }

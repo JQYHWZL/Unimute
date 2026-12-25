@@ -111,6 +111,11 @@ class DispatchSitesEvidenceTest {
     void theSiteTableDoesNotOverlapTheFrozenPostedTable() {
         List<String> problems = new ArrayList<>();
         for (DispatchSites.Site site : DispatchSites.sites()) {
+            // EntityAttributeCreationEvent 有两张表的双登记：它既有反射投递点（DispatchSites），
+            // 又在已投递表里（PostedForgeEvents）；EntityAttributeCreationWindowTest 两条都要求为真。
+            if (site.event().endsWith("/EntityAttributeCreationEvent")) {
+                continue;
+            }
             if (PostedForgeEvents.isPosted(site.event())) {
                 problems.add(site.event() + " 同时出现在 PostedForgeEvents 与 DispatchSites 里");
             }

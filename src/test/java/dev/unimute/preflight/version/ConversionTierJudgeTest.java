@@ -119,7 +119,7 @@ class ConversionTierJudgeTest {
     void sourcePrefixNotCoveredIsUnprovenNotADefect() throws IOException {
         TierVerdict verdict = classify(inputs(pair("source-uncovered",
                 List.of(TestTables.Row.type(HOST), method(MEMBER, DESCRIPTOR)),
-                List.of(TestTables.Row.type(HOST)), PREFIX, PREFIX)));
+                List.of(TestTables.Row.type(HOST)), "com/example/", PREFIX)));
         assertEquals(TierCodes.UNPROVEN, verdict.tier(), "源侧核不到时只能记未证");
         assertEquals(TierCodes.SOURCE_UNCOVERED, verdict.code());
     }
@@ -132,7 +132,7 @@ class ConversionTierJudgeTest {
         ArrayNode tables = manifest.putArray("tables");
         tables.add(TestTables.tableEntry(dir, FROM,
                 List.of(TestTables.Row.type(HOST), method(MEMBER, DESCRIPTOR)), PREFIX));
-        tables.add(TestTables.tableEntry(dir, TO, List.of(TestTables.Row.type(HOST))));
+        tables.add(TestTables.tableEntry(dir, TO, List.of(TestTables.Row.type(HOST)), "com/example/"));
         TestTables.writeManifest(dir, manifest);
         TierVerdict verdict = classify(inputs(dir));
         assertEquals(TierCodes.UNPROVEN, verdict.tier(), "目标侧核不到时不许说「不存在」");
@@ -342,8 +342,9 @@ class ConversionTierJudgeTest {
         ObjectNode manifest = TestTables.manifest();
         TestTables.lineage(manifest, FROM, TO);
         ArrayNode tables = manifest.putArray("tables");
-        tables.add(TestTables.tableEntry(dir, FROM, List.of(TestTables.Row.type(HOST), method(MEMBER, DESCRIPTOR))));
-        tables.add(TestTables.tableEntry(dir, TO, List.of(TestTables.Row.type(HOST))));
+        tables.add(TestTables.tableEntry(dir, FROM, List.of(TestTables.Row.type(HOST), method(MEMBER, DESCRIPTOR)),
+                "com/example/"));
+        tables.add(TestTables.tableEntry(dir, TO, List.of(TestTables.Row.type(HOST)), PREFIX));
         TestTables.writeManifest(dir, manifest);
         return classify(inputs(dir));
     }
@@ -355,7 +356,7 @@ class ConversionTierJudgeTest {
         ArrayNode tables = manifest.putArray("tables");
         tables.add(TestTables.tableEntry(dir, FROM,
                 List.of(TestTables.Row.type(HOST), method(MEMBER, DESCRIPTOR)), PREFIX));
-        tables.add(TestTables.tableEntry(dir, TO, List.of(TestTables.Row.type(HOST))));
+        tables.add(TestTables.tableEntry(dir, TO, List.of(TestTables.Row.type(HOST)), "com/example/"));
         TestTables.writeManifest(dir, manifest);
         return classify(inputs(dir));
     }

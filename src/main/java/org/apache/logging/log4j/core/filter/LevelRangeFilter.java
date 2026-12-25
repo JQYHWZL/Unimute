@@ -14,4 +14,8 @@ public final class LevelRangeFilter extends org.apache.logging.log4j.core.filter
     public org.apache.logging.log4j.Level getMinLevel() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.filter.LevelRangeFilter#getMinLevel()Lorg/apache/logging/log4j/Level;");
     }
+    // UNIM-MISSING-OVERRIDE filter
+    public org.apache.logging.log4j.core.Filter.Result filter(org.apache.logging.log4j.core.LogEvent a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.filter.LevelRangeFilter member=filter capability=missing_override");
+    }
 }

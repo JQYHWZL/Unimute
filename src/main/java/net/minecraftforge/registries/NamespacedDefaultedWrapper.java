@@ -19,7 +19,7 @@ public class NamespacedDefaultedWrapper extends net.minecraftforge.registries.Na
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedDefaultedWrapper#<init>()V");
     }
     public static class Factory implements net.minecraftforge.registries.IForgeRegistry.CreateCallback, net.minecraftforge.registries.IForgeRegistry.AddCallback {
-        public static final net.minecraft.class_2960 ID;
+        public static final net.minecraft.class_2960 ID = null;
         public void onAdd(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1, int a2, net.minecraft.class_5321 a3, java.lang.Object a4, java.lang.Object a5) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedDefaultedWrapper.Factory#onAdd(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;ILnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Ljava/lang/Object;)V");
         }
@@ -30,5 +30,122 @@ public class NamespacedDefaultedWrapper extends net.minecraftforge.registries.Na
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedDefaultedWrapper.Factory#<init>()V");
         }
+    }
+    public java.lang.Object method_10200(int a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public java.lang.Object method_10223(net.minecraft.class_2960 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public net.minecraft.class_2960 method_10221(java.lang.Object a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    // UNIM-IFACE-FILL method_30517
+    public net.minecraft.class_5321 method_30517() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_29113
+    public java.util.Optional method_29113(java.lang.Object a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_10206
+    public int method_10206(java.lang.Object a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_29107
+    public java.lang.Object method_29107(net.minecraft.class_5321 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_31139
+    public com.mojang.serialization.Lifecycle method_31139(java.lang.Object a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_31138
+    public com.mojang.serialization.Lifecycle method_31138() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_10235
+    public java.util.Set method_10235() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_29722
+    public java.util.Set method_29722() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_42021
+    public java.util.Set method_42021() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_10240
+    public java.util.Optional method_10240(net.minecraft.class_5819 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_10250
+    public boolean method_10250(net.minecraft.class_2960 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_35842
+    public boolean method_35842(net.minecraft.class_5321 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40276
+    public net.minecraft.class_2378 method_40276() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40269
+    public net.minecraft.class_6880.class_6883 method_40269(java.lang.Object a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40265
+    public java.util.Optional method_40265(int a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40264
+    public java.util.Optional method_40264(net.minecraft.class_5321 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_47983
+    public net.minecraft.class_6880 method_47983(java.lang.Object a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40270
+    public java.util.stream.Stream method_40270() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40266
+    public java.util.Optional method_40266(net.minecraft.class_6862 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40260
+    public net.minecraft.class_6885.class_6888 method_40260(net.minecraft.class_6862 a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40272
+    public java.util.stream.Stream method_40272() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40273
+    public java.util.stream.Stream method_40273() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40278
+    public void method_40278() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_40257
+    public void method_40257(java.util.Map a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_46770
+    public net.minecraft.class_7876 method_46770() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_46771
+    public net.minecraft.class_7225.class_7226 method_46771() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL method_10204
+    public int method_10204() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
     }
 }

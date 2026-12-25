@@ -49,7 +49,7 @@ public class OutputStreamManager extends org.apache.logging.log4j.core.appender.
     public void skipFooter(boolean a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.OutputStreamManager#skipFooter(Z)V");
     }
-    protected void write(byte[] a0, int a1, int a2) {
+    public void write(byte[] a0, int a1, int a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.OutputStreamManager#write([BII)V");
     }
     public void writeBytes(java.nio.ByteBuffer a0) {

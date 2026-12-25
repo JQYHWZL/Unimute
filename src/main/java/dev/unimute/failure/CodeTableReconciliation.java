@@ -189,6 +189,16 @@ public final class CodeTableReconciliation {
 
         Set<String> eventSet = new TreeSet<>(eventValues.values());
         Set<String> ledgerSet = new TreeSet<>(ledgerValues.values());
+        // 跨版本四档码表（TierCodes / XVersionCodes）是独立家族，不进拒绝码表；
+        // 但它们的常量也会被当作「码」传给 Rejected 一类结果类型，算已声明才不会被报成未登记。
+        Set<String> tierValues = new TreeSet<>();
+        for (String tierFile : List.of(
+                "src/main/java/dev/unimute/preflight/version/TierCodes.java",
+                "src/main/java/dev/unimute/preflight/version/XVersionCodes.java")) {
+            if (Files.isRegularFile(root.resolve(tierFile))) {
+                tierValues.addAll(constantValues(root.resolve(tierFile), "TierCodes", report).values());
+            }
+        }
         checkTablesLineUp(registered, declaredValues, new TreeSet<>(hostValues.values()), eventSet, ledgerSet, report);
 
         List<SourceFile> mainFiles = readTree(root.resolve("src/main/java"), report);
@@ -219,7 +229,8 @@ public final class CodeTableReconciliation {
             collectBareLiterals(file, refusalCodes, declaredValues, constantNameOfValue, gapValues, report);
             collectDuplicateDefinitions(file, refusalCodes, declaredValues, report);
             collectUnregisteredEmissions(
-                    file, refusalCodes, declaredValues, eventSet, ledgerSet, hostValues, codeConstants, report);
+                    file, refusalCodes, declaredValues, eventSet, ledgerSet, hostValues, tierValues,
+                    codeConstants, report);
         }
         for (SourceFile file : testFiles) {
             countReferences(file, testReferences, firstTestSite, refusalValues, gapValues);
@@ -731,6 +742,7 @@ public final class CodeTableReconciliation {
             Set<String> eventValues,
             Set<String> ledgerValues,
             Map<String, String> hostValues,
+            Set<String> tierValues,
             Map<String, String> codeConstants,
             Report report) {
         Set<String> knownCodes = new TreeSet<>();
@@ -739,6 +751,7 @@ public final class CodeTableReconciliation {
         knownCodes.addAll(eventValues);
         knownCodes.addAll(ledgerValues);
         knownCodes.addAll(hostValues.values());
+        knownCodes.addAll(tierValues);
         Set<Integer> seen = new TreeSet<>();
         Matcher matcher = call.matcher(file.masked());
         while (matcher.find()) {

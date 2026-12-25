@@ -81,13 +81,19 @@ public class CompositeModel implements net.minecraftforge.client.model.geometry.
         }
     }
     public static class Data {
-        public static final net.minecraftforge.client.model.data.ModelProperty PROPERTY;
+        public static final net.minecraftforge.client.model.data.ModelProperty PROPERTY = null;
         public net.minecraftforge.client.model.data.ModelData get(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Data#get(Ljava/lang/String;)Lnet/minecraftforge/client/model/data/ModelData;");
         }
+        public static final class Builder {
+            public Builder() {
+                super();
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Data.Builder#<init>()V");
+            }
+        }
     }
     public static final class Loader implements net.minecraftforge.client.model.geometry.IGeometryLoader {
-        public static final net.minecraftforge.client.model.CompositeModel.Loader INSTANCE;
+        public static final net.minecraftforge.client.model.CompositeModel.Loader INSTANCE = null;
         public net.minecraftforge.client.model.CompositeModel read(com.google.gson.JsonObject a0, com.google.gson.JsonDeserializationContext a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Loader#read(Lcom/google/gson/JsonObject;Lcom/google/gson/JsonDeserializationContext;)Lnet/minecraftforge/client/model/CompositeModel;");
         }

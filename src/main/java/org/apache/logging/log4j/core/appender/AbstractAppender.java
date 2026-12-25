@@ -156,4 +156,7 @@ public abstract class AbstractAppender extends AbstractFilterable implements App
     public String toString() {
         return name;
     }
+    /** 上游 {@code AbstractAppender.Builder} 壳：只声明类型，无成员实现。 */
+    public static class Builder {
+    }
 }

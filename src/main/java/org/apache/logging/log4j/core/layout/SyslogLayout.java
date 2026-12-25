@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.layout;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class SyslogLayout extends org.apache.logging.log4j.core.layout.AbstractStringLayout {
-    public static final java.util.regex.Pattern NEWLINE_PATTERN;
+    public static final java.util.regex.Pattern NEWLINE_PATTERN = null;
     public static org.apache.logging.log4j.core.layout.SyslogLayout createLayout(org.apache.logging.log4j.core.net.Facility a0, boolean a1, java.lang.String a2, java.nio.charset.Charset a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.SyslogLayout#createLayout(Lorg/apache/logging/log4j/core/net/Facility;ZLjava/lang/String;Ljava/nio/charset/Charset;)Lorg/apache/logging/log4j/core/layout/SyslogLayout;");
     }

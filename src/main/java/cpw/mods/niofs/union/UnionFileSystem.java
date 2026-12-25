@@ -1,138 +1,411 @@
-// 本文件由 tools/shim-gen 从上游字节生成后**手写补入**了本类剩余成员（生成器打不动的形态：
-// record/嵌套记录、父类构造器要实参、嵌套枚举隐式成员、上游签名缺类型）。补入的成员各自在 javadoc 里
-// 写明 upstream: 与「已实现 / 未实现」。重新生成会覆盖本文件——改动请同时改 tools/shim-gen 的输入。
 package cpw.mods.niofs.union;
 
-/**
- * <p>upstream: 上游坐标见下一行；本文件在生成后被手写补入成员，逐条见各成员 javadoc。
- * 上游 cpw.mods:securejarhandler:2.1.10（sha256=7ec9207f47bc8847a16566b9a3b4ced8d073c49592897eb30ce2aaf643fdfcab）里的类型，按上游字节生成。
- *
- * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
- * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
- */
-public class UnionFileSystem extends java.nio.file.FileSystem {
+import java.io.*;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Method;
+import java.nio.channels.ClosedByInterruptException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.InterruptibleChannel;
+import java.nio.channels.SeekableByteChannel;
+import java.nio.file.AccessMode;
+import java.nio.file.DirectoryStream;
+import java.nio.file.FileStore;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.PathMatcher;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.WatchService;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.UserPrincipalLookupService;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.Spliterator;
+import java.util.Spliterators;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
+
+public class UnionFileSystem extends FileSystem {
+    private static final MethodHandle ZIPFS_EXISTS;
+    private static final MethodHandle ZIPFS_CH;
+    private static final MethodHandle FCI_UNINTERUPTIBLE;
+    static final String SEP_STRING = "/";
+
+
+
+    static {
+        try {
+            var hackfield = MethodHandles.Lookup.class.getDeclaredField("IMPL_LOOKUP");
+            hackfield.setAccessible(true);
+            MethodHandles.Lookup hack = (MethodHandles.Lookup) hackfield.get(null);
+
+            var clz = Class.forName("jdk.nio.zipfs.ZipPath");
+            ZIPFS_EXISTS = hack.findSpecial(clz, "exists", MethodType.methodType(boolean.class), clz);
+
+            clz = Class.forName("jdk.nio.zipfs.ZipFileSystem");
+            ZIPFS_CH = hack.findGetter(clz, "ch", SeekableByteChannel.class);
+
+            clz = Class.forName("sun.nio.ch.FileChannelImpl");
+            FCI_UNINTERUPTIBLE = hack.findSpecial(clz, "setUninterruptible", MethodType.methodType(void.class), clz);
+        } catch (NoSuchFieldException | IllegalAccessException | ClassNotFoundException | NoSuchMethodException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public InputStream buildInputStream(final UnionPath path) {
+        try {
+            var bytes = Files.readAllBytes(path);
+            return new ByteArrayInputStream(bytes);
+        } catch (IOException ioe)
+        {
+            throw new UncheckedIOException(ioe);
+        }
+    }
+
+    private static class NoSuchFileException extends java.nio.file.NoSuchFileException {
+        public NoSuchFileException(final String file) {
+            super(file);
+        }
+        @Override
+        public synchronized Throwable fillInStackTrace() {
+            return this;
+        }
+    }
+
+    private static class UncheckedIOException extends java.io.UncheckedIOException {
+        public UncheckedIOException(final IOException cause) {
+            super(cause);
+        }
+
+        @Override
+        public synchronized Throwable fillInStackTrace() {
+            return this;
+        }
+    }
+    private final UnionPath root = new UnionPath(this, "/");
+    private final UnionPath notExistingPath = new UnionPath(this, "/SNOWMAN");
+    private final UnionFileSystemProvider provider;
+    private final String key;
+    private final List<Path> basepaths;
+    private final BiPredicate<String, String> pathFilter;
+    private final Map<Path,EmbeddedFileSystemMetadata> embeddedFileSystems;
+
+    public Path getPrimaryPath() {
+        return basepaths.get(basepaths.size()-1);
+    }
+
+    public BiPredicate<String, String> getFilesystemFilter() {
+        return pathFilter;
+    }
+
+    String getKey()  {
+        return this.key;
+    }
+
+    private record EmbeddedFileSystemMetadata(Path path, FileSystem fs, SeekableByteChannel fsCh) {}
+
+    public UnionFileSystem(final UnionFileSystemProvider provider, final BiPredicate<String, String> pathFilter, final String key, final Path... basepaths) {
+        this.pathFilter = pathFilter;
+        this.provider = provider;
+        this.key = key;
+        this.basepaths = IntStream.range(0, basepaths.length)
+                .mapToObj(i->basepaths[basepaths.length - i - 1])
+                .filter(Files::exists)
+                .toList(); // we flip the list so later elements are first in search order.
+        this.embeddedFileSystems = this.basepaths.stream().filter(path -> !Files.isDirectory(path))
+                .map(UnionFileSystem::openFileSystem)
+                .flatMap(Optional::stream)
+                .collect(Collectors.toMap(EmbeddedFileSystemMetadata::path, Function.identity()));
+    }
+
+    private static Optional<EmbeddedFileSystemMetadata> openFileSystem(final Path path) {
+        try {
+            var zfs = FileSystems.newFileSystem(path);
+            SeekableByteChannel fci = (SeekableByteChannel) ZIPFS_CH.invoke(zfs);
+            if (fci instanceof FileChannel) { // we only make file channels uninterruptible because byte channels (JIJ) already are
+                FCI_UNINTERUPTIBLE.invoke(fci);
+            }
+            return Optional.of(new EmbeddedFileSystemMetadata(path, zfs, fci));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    @Override
+    public UnionFileSystemProvider provider() {
+        return provider;
+    }
+
+    @Override
     public void close() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#close()V");
+        provider().removeFileSystem(this);
     }
-    public java.lang.Iterable getFileStores() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#getFileStores()Ljava/lang/Iterable;");
-    }
-    public java.util.function.BiPredicate getFilesystemFilter() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#getFilesystemFilter()Ljava/util/function/BiPredicate;");
-    }
-    public java.nio.file.Path getPath(java.lang.String a0, java.lang.String[] a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#getPath(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;");
-    }
-    public java.nio.file.PathMatcher getPathMatcher(java.lang.String a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#getPathMatcher(Ljava/lang/String;)Ljava/nio/file/PathMatcher;");
-    }
-    public java.nio.file.Path getRoot() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#getRoot()Ljava/nio/file/Path;");
-    }
-    public java.lang.Iterable getRootDirectories() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#getRootDirectories()Ljava/lang/Iterable;");
-    }
-    public java.lang.String getSeparator() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#getSeparator()Ljava/lang/String;");
-    }
-    public java.nio.file.attribute.UserPrincipalLookupService getUserPrincipalLookupService() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#getUserPrincipalLookupService()Ljava/nio/file/attribute/UserPrincipalLookupService;");
-    }
+
+    @Override
     public boolean isOpen() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#isOpen()Z");
+        return true;
     }
+
+    @Override
     public boolean isReadOnly() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#isReadOnly()Z");
+        return true;
     }
-    public java.nio.file.WatchService newWatchService() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#newWatchService()Ljava/nio/file/WatchService;");
+
+    @Override
+    public String getSeparator() {
+        return SEP_STRING;
     }
-    public cpw.mods.niofs.union.UnionFileSystemProvider provider() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#provider()Lcpw/mods/niofs/union/UnionFileSystemProvider;");
+
+    @Override
+    public Iterable<Path> getRootDirectories() {
+        return Collections.singletonList(root);
     }
-    public java.util.Set supportedFileAttributeViews() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#supportedFileAttributeViews()Ljava/util/Set;");
+
+    public Path getRoot() {
+        return root;
     }
-    public static class NoSuchFileException extends java.nio.file.NoSuchFileException {
-        public java.lang.Throwable fillInStackTrace() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem.NoSuchFileException#fillInStackTrace()Ljava/lang/Throwable;");
+
+    @Override
+    public Iterable<FileStore> getFileStores() {
+        return Collections::emptyIterator;
+    }
+
+    @Override
+    public Set<String> supportedFileAttributeViews() {
+        return Set.of("basic");
+    }
+
+    @Override
+    public Path getPath(final String first, final String... more) {
+        if (more.length > 0) {
+            var args = new String[more.length + 1];
+            args[0] = first;
+            System.arraycopy(more, 0, args, 1, more.length);
+            return new UnionPath(this, args);
         }
-        public NoSuchFileException(java.lang.String a0) {
-            super((java.lang.String) null);
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem.NoSuchFileException#<init>(Ljava/lang/String;)V");
-        }
+        return new UnionPath(this, first);
     }
-    public static class UncheckedIOException extends java.io.UncheckedIOException {
-        public java.lang.Throwable fillInStackTrace() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem.UncheckedIOException#fillInStackTrace()Ljava/lang/Throwable;");
-        }
-        public UncheckedIOException(java.io.IOException a0) {
-            super((java.io.IOException) null);
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem.UncheckedIOException#<init>(Ljava/io/IOException;)V");
+
+    private Path fastPath(final String... parts) {
+        return new UnionPath(this, false, parts);
+    }
+
+    @Override
+    public PathMatcher getPathMatcher(final String syntaxAndPattern) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public UserPrincipalLookupService getUserPrincipalLookupService() {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public WatchService newWatchService() {
+        throw new UnsupportedOperationException();
+    }
+
+    List<Path> getBasePaths() {
+        return this.basepaths;
+    }
+
+    private Optional<BasicFileAttributes> getFileAttributes(final Path path) {
+        try {
+            if (path.getFileSystem() == FileSystems.getDefault() && !path.toFile().exists()) {
+                return Optional.empty();
+            } else if (path.getFileSystem().provider().getScheme().equals("jar") && !zipFsExists(this, path)) {
+                return Optional.empty();
+            } else {
+                return Optional.of(path.getFileSystem().provider().readAttributes(path, BasicFileAttributes.class));
+            }
+        } catch (IOException e) {
+            return Optional.empty();
         }
     }
 
-    /**
-     * 上游公开成员：按 {@code UnionPath} 打开一个输入流。
-     *
-     * <p>upstream: cpw.mods.niofs.union.UnionFileSystem#buildInputStream(Lcpw/mods/niofs/union/UnionPath;)Ljava/io/InputStream;
-     *
-     * <p>未实现：抛（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
+    private Optional<Path> findFirstPathAt(final UnionPath path) {
+        return this.basepaths.stream()
+                .map(p->toRealPath(p , path))
+                .filter(p->p!=notExistingPath)
+                .filter(Files::exists)
+                .findFirst();
+    }
+
+    private static boolean zipFsExists(UnionFileSystem ufs, Path path) {
+        try {
+            if (Optional.ofNullable(ufs.embeddedFileSystems.get(path.getFileSystem())).filter(efs->!efs.fsCh.isOpen()).isPresent()) throw new IllegalStateException("The zip file has closed!");
+            return (boolean) ZIPFS_EXISTS.invoke(path);
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+    private Optional<Path> findFirstFiltered(final UnionPath path) {
+        for (Path p : this.basepaths) {
+            Path realPath = toRealPath(p, path);
+            if (realPath != notExistingPath && testFilter(realPath, p)) {
+                if (realPath.getFileSystem() == FileSystems.getDefault()) {
+                    if (realPath.toFile().exists()) {
+                        return Optional.of(realPath);
+                    }
+                } else if (realPath.getFileSystem().provider().getScheme().equals("jar")) {
+                    if (zipFsExists(this, realPath)) {
+                        return Optional.of(realPath);
+                    }
+                } else if (Files.exists(realPath)) {
+                    return Optional.of(realPath);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private <T> Stream<T> streamPathList(final Function<Path,Optional<T>> function) {
+        return this.basepaths.stream()
+                .map(function)
+                .flatMap(Optional::stream);
+    }
+
+    @SuppressWarnings("unchecked")
+    public <A extends BasicFileAttributes> A readAttributes(final UnionPath path, final Class<A> type, final LinkOption... options) throws IOException {
+        if (type == BasicFileAttributes.class) {
+            // We need to run the test on the actual path,
+            for (Path base : this.basepaths) {
+                // We need to know the full path for the filter
+                Path realPath = toRealPath(base, path);
+                if (realPath != notExistingPath) {
+                    Optional<BasicFileAttributes> fileAttributes = this.getFileAttributes(realPath);
+                        if (fileAttributes.isPresent() && testFilter(realPath, base)) {
+                        return (A) fileAttributes.get();
+                    }
+                }
+            }
+            throw new NoSuchFileException(path.toString());
+        } else {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    public void checkAccess(final UnionPath p, final AccessMode... modes) throws IOException {
+        try {
+            findFirstFiltered(p).ifPresentOrElse(path-> {
+                try {
+                    if (modes.length == 0 && path.getFileSystem() == FileSystems.getDefault()) {
+                        if (!path.toFile().exists()) {
+                            throw new UncheckedIOException(new NoSuchFileException(p.toString()));
+                        }
+                    } else {
+                        path.getFileSystem().provider().checkAccess(path, modes);
+                    }
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }, ()->{
+                throw new UncheckedIOException(new NoSuchFileException(p.toString()));
+            });
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
+        }
+    }
+
+    private Path toRealPath(final Path basePath, final UnionPath path) {
+        var embeddedpath = path.isAbsolute() ? this.root.relativize(path) : path;
+        var resolvepath = embeddedpath.normalize().toString();
+        var efsm = embeddedFileSystems.get(basePath);
+        if (efsm != null) {
+            return efsm.fs().getPath(resolvepath);
+        } else {
+            return basePath.resolve(resolvepath);
+        }
+    }
+
+    public SeekableByteChannel newReadByteChannel(final UnionPath path) throws IOException {
+        try {
+            return findFirstFiltered(path)
+                    .map(this::byteChannel)
+                    .orElseThrow(FileNotFoundException::new);
+        } catch (UncheckedIOException ioe) {
+            throw ioe.getCause();
+        }
+    }
+
+    private SeekableByteChannel byteChannel(final Path path) {
+        try {
+            return Files.newByteChannel(path, StandardOpenOption.READ);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    public DirectoryStream<Path> newDirStream(final UnionPath path, final DirectoryStream.Filter<? super Path> filter) throws IOException {
+        final var allpaths = new LinkedHashSet<Path>();
+        for (final var bp : basepaths) {
+            final var dir = toRealPath(bp, path);
+            if (dir == notExistingPath) {
+                continue;
+            } else if (dir.getFileSystem() == FileSystems.getDefault() && !dir.toFile().exists()) {
+                continue;
+            } else if (dir.getFileSystem().provider().getScheme() == "jar" && !zipFsExists(this, dir)) {
+                continue;
+            } else if (Files.notExists(dir)) {
+                continue;
+            }
+            final var isSimple = embeddedFileSystems.containsKey(bp);
+            try (final var ds = Files.newDirectoryStream(dir, filter)) {
+                StreamSupport.stream(ds.spliterator(), false)
+                        .filter(p->testFilter(p, bp))
+                        .map(other -> StreamSupport.stream(Spliterators.spliteratorUnknownSize((isSimple ? other : bp.relativize(other)).iterator(), Spliterator.ORDERED), false)
+                                .map(Path::getFileName).map(Path::toString).toArray(String[]::new))
+                        .map(this::fastPath)
+                        .forEachOrdered(allpaths::add);
+            }
+        }
+        return new DirectoryStream<>() {
+            @Override
+            public Iterator<Path> iterator() {
+                return allpaths.iterator();
+            }
+
+            @Override
+            public void close() throws IOException {
+                // noop
+            }
+        };
+    }
+
+    /*
+     * Standardize paths:
+     * Path separators converted to /
+     * Directories end with /
+     * Remove leading / for absolute paths
      */
-    public java.io.InputStream buildInputStream(UnionPath path) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.niofs.union.UnionFileSystem#buildInputStream(Lcpw/mods/niofs/union/UnionPath;)Ljava/io/InputStream;");
-    }
+    private boolean testFilter(final Path path, final Path basePath) {
+        if (pathFilter == null) return true;
 
-    /**
-     * 上游公开成员：第一个挂载点的路径。
-     *
-     * <p>upstream: cpw.mods.niofs.union.UnionFileSystem#getPrimaryPath()Ljava/nio/file/Path;
-     */
-    public java.nio.file.Path getPrimaryPath() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.niofs.union.UnionFileSystem#getPrimaryPath()Ljava/nio/file/Path;");
-    }
-
-    /**
-     * 上游构造器：{@code (provider, 路径过滤器, 名字, 路径...)}。
-     *
-     * <p>upstream: cpw.mods.niofs.union.UnionFileSystem#&lt;init&gt;(Lcpw/mods/niofs/union/UnionFileSystemProvider;Ljava/util/function/BiPredicate;Ljava/lang/String;[Ljava/nio/file/Path;)V
-     */
-    UnionFileSystem(UnionFileSystemProvider provider, java.util.function.BiPredicate filter, java.lang.String name,
-            java.nio.file.Path... paths) {
-        super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.niofs.union.UnionFileSystem#<init>(Lcpw/mods/niofs/union/UnionFileSystemProvider;Ljava/util/function/BiPredicate;Ljava/lang/String;[Ljava/nio/file/Path;)V");
-    }
-
-    /** 上游公开成员：读基本属性。 */
-    public java.nio.file.attribute.BasicFileAttributes readAttributes(UnionPath path, java.lang.Class type,
-            java.nio.file.LinkOption... options) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.niofs.union.UnionFileSystem#readAttributes(Lcpw/mods/niofs/union/UnionPath;Ljava/lang/Class;[Ljava/nio/file/LinkOption;)Ljava/nio/file/attribute/BasicFileAttributes;");
-    }
-
-    /** 上游公开成员：检查访问权限。 */
-    public void checkAccess(UnionPath path, java.nio.file.AccessMode... modes) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.niofs.union.UnionFileSystem#checkAccess(Lcpw/mods/niofs/union/UnionPath;[Ljava/nio/file/AccessMode;)V");
-    }
-
-    /** 上游公开成员：开一个可寻址的读通道。 */
-    public java.nio.channels.SeekableByteChannel newReadByteChannel(UnionPath path) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.niofs.union.UnionFileSystem#newReadByteChannel(Lcpw/mods/niofs/union/UnionPath;)Ljava/nio/channels/SeekableByteChannel;");
-    }
-
-    /** 上游公开成员：列目录。 */
-    public java.nio.file.DirectoryStream newDirStream(UnionPath path, java.nio.file.DirectoryStream.Filter filter) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.niofs.union.UnionFileSystem#newDirStream(Lcpw/mods/niofs/union/UnionPath;Ljava/nio/file/DirectoryStream$Filter;)Ljava/nio/file/DirectoryStream;");
-    }
-
-    /** 上游 {@code UnionFileSystem$EmbeddedFileSystemMetadata}：挂载进来的一个文件系统及其通道。 */
-    record EmbeddedFileSystemMetadata(java.nio.file.Path path, java.nio.file.FileSystem fs,
-            java.nio.channels.SeekableByteChannel fsCh) {
+        var sPath = path.toString();
+        if (path.getFileSystem() == basePath.getFileSystem()) // Directories, zips will be different file systems.
+            sPath = basePath.relativize(path).toString().replace('\\', '/');
+        if (Files.isDirectory(path))
+            sPath += '/';
+        if (sPath.length() > 1 && sPath.startsWith("/"))
+            sPath = sPath.substring(1);
+        String sBasePath = basePath.toString().replace('\\', '/');
+        if (sBasePath.length() > 1 && sBasePath.startsWith("/"))
+            sBasePath = sBasePath.substring(1);
+        return pathFilter.test(sPath, sBasePath);
     }
 }

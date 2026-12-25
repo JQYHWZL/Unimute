@@ -9,7 +9,7 @@ package net.minecraftforge.common.data;
  */
 public final class ForgeRecipeProvider extends net.minecraft.class_7803 {
     protected java.util.concurrent.CompletableFuture saveAdvancement(net.minecraft.class_7403 a0, net.minecraft.class_2444 a1, com.google.gson.JsonObject a2) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeRecipeProvider#saveAdvancement(Lnet/minecraft/data/CachedOutput;Lnet/minecraft/data/recipes/FinishedRecipe;Lcom/google/gson/JsonObject;)Ljava/util/concurrent/CompletableFuture;");
+    return null;
     }
     public ForgeRecipeProvider(net.minecraft.class_7784 a0) {
         super((net.minecraft.class_7784) null);

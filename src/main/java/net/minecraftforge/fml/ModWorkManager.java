@@ -150,7 +150,7 @@ public class ModWorkManager {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.ModWorkManager#<init>()V");
     }
-    public static class SyncExecutor implements net.minecraftforge.fml.ModWorkManager.DrivenExecutor {
+    public static class SyncExecutor extends net.minecraftforge.fml.ModWorkManager.DrivenExecutor {
         public boolean driveOne() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.ModWorkManager.SyncExecutor#driveOne()Z");
         }
@@ -161,7 +161,7 @@ public class ModWorkManager {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.ModWorkManager.SyncExecutor#execute(Ljava/lang/Runnable;)V");
         }
     }
-    public static class WrappingExecutor implements net.minecraftforge.fml.ModWorkManager.DrivenExecutor {
+    public static class WrappingExecutor extends net.minecraftforge.fml.ModWorkManager.DrivenExecutor {
         public boolean driveOne() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.ModWorkManager.WrappingExecutor#driveOne()Z");
         }

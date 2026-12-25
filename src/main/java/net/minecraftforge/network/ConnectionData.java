@@ -17,4 +17,7 @@ public class ConnectionData {
     public com.google.common.collect.ImmutableList getModList() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.ConnectionData#getModList()Lcom/google/common/collect/ImmutableList;");
     }
+    /** 上游 {@code ConnectionData.ModMismatchData} 壳：只声明类型，无成员实现。 */
+    public static class ModMismatchData {
+    }
 }

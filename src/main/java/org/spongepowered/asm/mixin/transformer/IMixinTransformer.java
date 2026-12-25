@@ -1,48 +1,127 @@
 /*
- * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/mixin/transformer/IMixinTransformer.java
+ * This file is part of Mixin, licensed under the MIT License (MIT).
  *
- * 本文件原样抄入后内部化。改动：**按上游补齐到 9 条成员**（原垫片只有 {@code getExtensions}）。
- * 模组实现的 mixin 插件会按上游调用 {@code transformClassBytes}/{@code audit} 一族；缺一条就是 NoSuchMethodError。
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
  *
- * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
- * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package org.spongepowered.asm.mixin.transformer;
 
 import java.util.List;
+
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry;
+import org.spongepowered.asm.service.ILegacyClassTransformer;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.transformer.IMixinTransformer}：字节变换入口。
- *
- * <h2>语料证据</h2>
- *
- * <p>7 个制品经 {@code MixinEnvironment#getActiveTransformer()} 取到它，然后调 {@code getExtensions()}
- * （真实用途：把 {@code IExtension} 挂进注入管线）。
- *
- * <p>本运行时的实现见 {@link UnimuteMixinTransformer}：注入在装配期由
- * {@code dev.unimute.inject.InjectionEngine} 成批完成，所以「逐类变换」那几条在这里是**明确的能力缺口**
- * （带码抛），而扩展登记表是真的。
+ * Transformation engine
  */
 public interface IMixinTransformer {
 
-    void audit(MixinEnvironment environment);
+    /**
+     * Force-load all classes targetted by mixins but not yet applied
+     * 
+     * @param environment current environment
+     */
+    public abstract void audit(MixinEnvironment environment);
 
-    List<String> reload(String mixinClass, ClassNode classNode);
+    /**
+     * Update a mixin class with new bytecode.
+     *
+     * @param mixinClass Name of the mixin
+     * @param classNode New bytecode
+     * @return List of classes that need to be updated
+     */
+    public abstract List<String> reload(String mixinClass, ClassNode classNode);
 
-    boolean computeFramesForClass(MixinEnvironment environment, String name, ClassNode classNode);
+    /**
+     * Called when the transformation reason is computing_frames. The only
+     * operation we care about here is adding interfaces to target classes but
+     * at the moment we don't have sufficient scaffolding to determine that
+     * without triggering re-entrance. Currently just a no-op in order to not
+     * cause a re-entrance crash under ModLauncher 7.0+.
+     * 
+     * @param environment Current environment
+     * @param name Class transformed name
+     * @param classNode Class tree
+     * @return true if the class was transformed
+     */
+    public abstract boolean computeFramesForClass(MixinEnvironment environment, String name, ClassNode classNode);
 
-    byte[] transformClassBytes(String name, String transformedName, byte[] bytes);
+    /**
+     * Callback from the hotswap agent and LaunchWrapper Proxy, transform class
+     * bytecode. This method delegates to class generation or class
+     * transformation based on whether the supplied byte array is <tt>null</tt>
+     * and is therefore suitable for hosts which follow the LaunchWrapper
+     * contract.
+     * 
+     * @param name Class name
+     * @param transformedName Transformed class name
+     * @param basicClass class bytecode
+     * @return transformed class bytecode
+     * 
+     * @see ILegacyClassTransformer#transformClassBytes(String, String, byte[])
+     */
+    public abstract byte[] transformClassBytes(String name, String transformedName, byte[] basicClass);
+    
+    /**
+     * Apply mixins and postprocessors to the supplied class
+     * 
+     * @param environment Current environment
+     * @param name Class transformed name
+     * @param classBytes Class bytecode
+     * @return Transformed bytecode
+     */
+    public abstract byte[] transformClass(MixinEnvironment environment, String name, byte[] classBytes);
 
-    byte[] transformClass(MixinEnvironment environment, String name, byte[] bytes);
+    /**
+     * Apply mixins and postprocessors to the supplied class
+     * 
+     * @param environment Current environment
+     * @param name Class transformed name
+     * @param classNode Class tree
+     * @return true if the class was transformed
+     */
+    public abstract boolean transformClass(MixinEnvironment environment, String name, ClassNode classNode);
+    
+    /**
+     * Generate the specified mixin-synthetic class
+     * 
+     * @param environment Current environment
+     * @param name Class name to generate
+     * @return Generated bytecode or <tt>null</tt> if no class was generated
+     */
+    public abstract byte[] generateClass(MixinEnvironment environment, String name);
+    
+    /**
+     * @param environment Current environment
+     * @param name Class transformed name
+     * @param classNode Empty classnode to populate
+     * @return True if the class was generated successfully
+     */
+    public abstract boolean generateClass(MixinEnvironment environment, String name, ClassNode classNode);
 
-    boolean transformClass(MixinEnvironment environment, String name, ClassNode classNode);
+    /**
+     * Get the transformer extensions
+     */
+    public abstract IExtensionRegistry getExtensions();
 
-    byte[] generateClass(MixinEnvironment environment, String name);
-
-    boolean generateClass(MixinEnvironment environment, String name, ClassNode classNode);
-
-    IExtensionRegistry getExtensions();
 }

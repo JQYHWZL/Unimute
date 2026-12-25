@@ -9,10 +9,10 @@ package net.minecraftforge.client.gui;
  */
 public class ModListScreen extends net.minecraft.class_437 {
     public net.minecraft.class_327 getFontRenderer() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#getFontRenderer()Lnet/minecraft/client/gui/Font;");
+    return this.field_22793;
     }
     public net.minecraft.class_310 getMinecraftInstance() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#getMinecraftInstance()Lnet/minecraft/client/Minecraft;");
+    return this.field_22787;
     }
     public ModListScreen(net.minecraft.class_437 a0) {
         super((net.minecraft.class_2561) null);
@@ -40,6 +40,10 @@ public class ModListScreen extends net.minecraft.class_437 {
         public void method_37020(net.minecraft.class_6382 a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.InfoPanel#method_37020(Lnet/minecraft/class_6382;)V");
         }
+        public InfoPanel() {
+            super((net.minecraft.class_310) null, 0, 0, 0, 0);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.InfoPanel#<init>()V");
+        }
     }
     public static enum SortType implements java.util.Comparator {
         A_TO_Z, NORMAL, Z_TO_A;
@@ -47,6 +51,9 @@ public class ModListScreen extends net.minecraft.class_437 {
         }
         protected int compare(java.lang.String a0, java.lang.String a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.SortType#compare(Ljava/lang/String;Ljava/lang/String;)I");
+        }
+        public int compare(java.lang.Object a0, java.lang.Object a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
         }
     }
 }

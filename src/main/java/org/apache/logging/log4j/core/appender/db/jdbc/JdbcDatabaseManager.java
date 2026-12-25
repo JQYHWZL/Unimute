@@ -52,8 +52,17 @@ public final class JdbcDatabaseManager extends org.apache.logging.log4j.core.app
         public java.lang.Object createManager(java.lang.String a0, java.lang.Object a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.db.jdbc.JdbcDatabaseManager.JdbcDatabaseManagerFactory#createManager(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;");
         }
+        public org.apache.logging.log4j.core.appender.db.jdbc.JdbcDatabaseManager createManager(java.lang.String a0, org.apache.logging.log4j.core.appender.db.jdbc.JdbcDatabaseManager.FactoryData a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.db.jdbc.JdbcDatabaseManager.JdbcDatabaseManagerFactory#createManager(Ljava/lang/String;Lorg/apache/logging/log4j/core/appender/db/jdbc/JdbcDatabaseManager$FactoryData;)Lorg/apache/logging/log4j/core/appender/db/jdbc/JdbcDatabaseManager;");
+        }
     }
     public static final class Reconnector extends org.apache.logging.log4j.core.util.Log4jThread {
+        public void run() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.db.jdbc.JdbcDatabaseManager.Reconnector#run()V");
+        }
+        public void shutdown() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.db.jdbc.JdbcDatabaseManager.Reconnector#shutdown()V");
+        }
     }
     public static final class ResultSetColumnMetaData {
         public java.lang.String getCatalogName() {

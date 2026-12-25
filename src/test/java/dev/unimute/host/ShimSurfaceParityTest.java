@@ -89,8 +89,10 @@ class ShimSurfaceParityTest {
                 elementsOf(Overwrite.class), "@Overwrite 的元素面必须与上游 0.8.5 一致");
         assertEquals(expected(
                         "value", "Class[]",
-                        "targets", "String[]"),
-                elementsOf(Mixin.class), "@Mixin 的元素面必须与上游 0.8.5 一致");
+                        "targets", "String[]",
+                        "priority", "int",
+                        "remap", "boolean"),
+                elementsOf(Mixin.class), "@Mixin 的元素面必须与上游 0.8.5 一致（value/targets/priority/remap 四个）");
         assertTrue(Arrays.stream(Inject.class.getDeclaredMethods()).anyMatch(m -> "at".equals(m.getName())),
                 "@Inject 的 at 元素缺了，夹具就没法表达「注入点零匹配」这类形态");
     }

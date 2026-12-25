@@ -109,7 +109,7 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
             String shapes = String.join(", ", candidates.stream().map(ModListenerResolver::shapeOf).toList());
             String reason = "回调 " + callbackClass + "#" + callbackMethod + " 没有形参能接受 "
                     + event.getClass().getName() + " 的那一条（候选 " + shapes + "）：按名字挑方法会把事件交给错误的形状，"
-                    + "这条订阅本派不出去（是我们解析的债，不是模组写错）";
+                    + "这条订阅本派不出去（是加载器解析的债，不是模组写错）";
             HostJournal.out().println("event-listener-unresolved code="
                     + dev.unimute.failure.CapabilityGapCodes.Code.EVENT_LISTENER_UNRESOLVED.code()
                     + " listener=" + callbackClass + "#" + callbackMethod

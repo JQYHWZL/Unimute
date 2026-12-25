@@ -480,7 +480,7 @@ public final class GameAnchors {
     private static Answer notCovered(String version, String subject, Table loaded) {
         return new Answer.Uncovered(version, subject, VERSION_NOT_IN_TABLE,
                 "锚点表里没有版本 " + version + "（表内版本=" + loaded.versions()
-                        + "）：这是「我们没这一版的数据、没查」，不是「这一版没有这个事件」，更不是模组的问题");
+                        + "）：这是「加载器没这一版的数据、没查」，不是「这一版没有这个事件」，更不是模组的问题");
     }
 
     private static String unresolvedLine(String name, String version, String code, String detail) {

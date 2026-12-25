@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.layout.internal;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public interface ListChecker {
-    static final org.apache.logging.log4j.core.layout.internal.ListChecker.NoopChecker NOOP_CHECKER;
+    static final org.apache.logging.log4j.core.layout.internal.ListChecker.NoopChecker NOOP_CHECKER = null;
     boolean check(java.lang.String a0);
     public static class NoopChecker implements org.apache.logging.log4j.core.layout.internal.ListChecker {
         public boolean check(java.lang.String a0) {

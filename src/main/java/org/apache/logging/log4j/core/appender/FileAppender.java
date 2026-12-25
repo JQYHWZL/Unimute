@@ -70,4 +70,8 @@ public final class FileAppender extends org.apache.logging.log4j.core.appender.A
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.FileAppender.Builder#<init>()V");
         }
     }
+    // UNIM-MISSING-OVERRIDE append
+    public void append(org.apache.logging.log4j.core.LogEvent a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.appender.FileAppender member=append capability=missing_override");
+    }
 }

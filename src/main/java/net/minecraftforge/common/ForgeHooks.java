@@ -471,6 +471,9 @@ public class ForgeHooks {
     public static net.minecraft.class_4095 onLivingMakeBrain(net.minecraft.class_1309 a0, net.minecraft.class_4095 a1, com.mojang.serialization.Dynamic a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onLivingMakeBrain(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/ai/Brain;Lcom/mojang/serialization/Dynamic;)Lnet/minecraft/world/entity/ai/Brain;");
     }
+    public static net.minecraftforge.event.entity.living.LivingSwapItemsEvent.Hands onLivingSwapHandItems(net.minecraft.class_1309 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onLivingSwapHandItems(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraftforge/event/entity/living/LivingSwapItemsEvent$Hands;");
+    }
     public static int onNoteChange(net.minecraft.class_1937 a0, net.minecraft.class_2338 a1, net.minecraft.class_2680 a2, int a3, int a4) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onNoteChange(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)I");
     }
@@ -524,7 +527,6 @@ public class ForgeHooks {
     }
     public ForgeHooks() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#<init>()V");
     }
     public static interface BiomeCallbackFunction {
         net.minecraft.class_1959 apply(net.minecraft.class_1959.class_5482 a0, net.minecraft.class_4763 a1, net.minecraft.class_5485 a2, net.minecraft.class_5483 a3);

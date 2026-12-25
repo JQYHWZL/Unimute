@@ -100,11 +100,27 @@ public class NetworkEvent extends net.minecraftforge.eventbus.api.Event {
 
         private final class_2535 networkManager;
 
+        /** 本地即时投递的上下文：同进程里没有主线程队列可排，{@link #enqueueWork} 就地跑并立刻完成。 */
+        private final boolean inlineWork;
+
         private boolean packetHandled;
 
         Context(NetworkDirection direction, class_2535 networkManager) {
+            this(direction, networkManager, false);
+        }
+
+        Context(NetworkDirection direction, class_2535 networkManager, boolean inlineWork) {
             this.direction = direction;
             this.networkManager = networkManager;
+            this.inlineWork = inlineWork;
+        }
+
+        /**
+         * 同进程本地投递构造的上下文：方向是真的，连接与发送者没有（{@code getSender} /
+         * {@code getNetworkManager} 仍按 {@code NETWORK_CONTEXT_UNSUPPORTED} 带码拒绝）。
+         */
+        public static Context localDelivery(NetworkDirection direction) {
+            return new Context(java.util.Objects.requireNonNull(direction, "方向"), null, true);
         }
 
         public NetworkDirection getDirection() {
@@ -122,11 +138,15 @@ public class NetworkEvent extends net.minecraftforge.eventbus.api.Event {
         /**
          * 把工作排到主线程执行。上游返回 {@code CompletableFuture<Void>}，模组会 {@code .join()} 或忽略它。
          *
-         * <p>我们这里排到公共池：入站包处理还没有主线程约束（没有入站通道），而「就地同步跑」
-         * 会让处理器体在错误的线程里做事——那比排队更难查。
+         * <p>本地即时投递的上下文里已经在「对端该跑的那一侧」：直接跑完并返回已完成的 future
+         * （上游在已在主线程时同样就地执行）。其余情形排到公共池。
          */
         public CompletableFuture<Void> enqueueWork(Runnable work) {
             java.util.Objects.requireNonNull(work, "enqueueWork 的 Runnable");
+            if (inlineWork) {
+                work.run();
+                return CompletableFuture.completedFuture(null);
+            }
             return CompletableFuture.runAsync(work);
         }
 
@@ -139,6 +159,40 @@ public class NetworkEvent extends net.minecraftforge.eventbus.api.Event {
         public class_2535 getNetworkManager() {
             throw new UnsupportedOperationException(
                     HostCodes.NETWORK_CONTEXT_UNSUPPORTED + ": 我们还没有入站包处理，Context 里没有连接");
+        }
+    }
+    public static class GatherLoginPayloadsEvent extends net.minecraftforge.eventbus.api.Event {
+
+        public GatherLoginPayloadsEvent() {
+            throw new UnsupportedOperationException(
+                    "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$GatherLoginPayloadsEvent member=<init>()V capability=stub");
+        }
+
+        /** 上游成员 {@code add(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)V}；未实现，调用即抛。 */
+        public void add(net.minecraft.class_2540 a0, net.minecraft.class_2960 a1, java.lang.String a2) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$GatherLoginPayloadsEvent member=add capability=stub");
+        }
+
+        /** 上游成员 {@code add(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Z)V}；未实现，调用即抛。 */
+        public void add(net.minecraft.class_2540 a0, net.minecraft.class_2960 a1, java.lang.String a2, boolean a3) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$GatherLoginPayloadsEvent member=add capability=stub");
+        }
+
+        /** 上游成员 {@code isLocal()Z}；未实现，调用即抛。 */
+        public boolean isLocal() {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$GatherLoginPayloadsEvent member=isLocal capability=stub");
+        }
+    }
+    public static class PacketDispatcher {
+
+        public PacketDispatcher() {
+            throw new UnsupportedOperationException(
+                    "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$PacketDispatcher member=<init>()V capability=stub");
+        }
+
+        /** 上游成员 {@code sendPacket(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)V}；未实现，调用即抛。 */
+        public void sendPacket(net.minecraft.class_2960 a0, net.minecraft.class_2540 a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$PacketDispatcher member=sendPacket capability=stub");
         }
     }
 }

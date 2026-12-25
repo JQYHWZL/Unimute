@@ -1,13 +1,13 @@
 # ratchet baseline for the shim surface gate (libs/shim-surface/shim-surface-gaps.tsv)
-# generated from tree unknown (main unknown): a conclusion without these two shas cannot be re-evaluated
+# generated from tree a1e3a891f (main 0437a2241): a conclusion without these two shas cannot be re-evaluated
 # the gate only blocks growth: above these numbers is a new gap, below them is a stale baseline the gate names out loud
 # update this file in the same commit that changes the table
-missing.total=926
-missing.open=433
-extra.total=132
-extra.open=48
+missing.total=746
+missing.open=134
+extra.total=254
+extra.open=159
 
 # per-owner missing counts: aggregate numbers say a gap closed, these say which owner closed it
 # owner.missing.total.<thread> counts every missing row of that owner, open only the fill ones
-owner.missing.total.unassigned=926
-owner.missing.open.unassigned=433
+owner.missing.total.unassigned=746
+owner.missing.open.unassigned=134

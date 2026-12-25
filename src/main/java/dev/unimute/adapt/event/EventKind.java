@@ -32,7 +32,12 @@ public enum EventKind {
     // fabric-entity-events-v1-0.92.12.jar 里存在但**零 public 成员**，所以那两条白名单项
     // 永远匹配不到任何真实注册点 —— 属于「表里写了、世上没有」的形态。
     PLAYER_JOIN("player:join", "ServerPlayConnectionEvents.JOIN", "onPlayReady"),
-    PLAYER_LEAVE("player:leave", "ServerPlayConnectionEvents.DISCONNECT", "onPlayDisconnect");
+    PLAYER_LEAVE("player:leave", "ServerPlayConnectionEvents.DISCONNECT", "onPlayDisconnect"),
+    /**
+     * Forge 的实体属性注册窗口（{@code EntityAttributeCreationEvent}）：模组在这里往
+     * {@code Map<EntityType, AttributeSupplier>} 里注册自己的实体属性。
+     */
+    ENTITY_ATTRIBUTE_CREATION("entity:attribute_creation", "EntityAttributeCreationEvent", "onEntityAttributeCreation");
 
     private static final Map<String, EventKind> WHITELIST = buildWhitelist();
 

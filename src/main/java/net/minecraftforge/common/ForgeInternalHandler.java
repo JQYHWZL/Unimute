@@ -29,6 +29,9 @@ public class ForgeInternalHandler {
     public void onResourceReload(net.minecraftforge.event.AddReloadListenerEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onResourceReload(Lnet/minecraftforge/event/AddReloadListenerEvent;)V");
     }
+    public void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onServerTick(Lnet/minecraftforge/event/TickEvent$ServerTickEvent;)V");
+    }
     public void playerLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#playerLogin(Lnet/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent;)V");
     }
@@ -40,6 +43,5 @@ public class ForgeInternalHandler {
     }
     public ForgeInternalHandler() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#<init>()V");
     }
 }

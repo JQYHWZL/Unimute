@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -90,6 +91,7 @@ public final class HostIndexJarBuilder {
     public static final String TYPE_ALIAS_ENTRY = HostIndexFormat.TYPE_ALIAS_ENTRY;
     public static final String YARN_ALIAS_ENTRY = HostIndexFormat.YARN_ALIAS_ENTRY;
     public static final String NAME_INDEX_ENTRY = HostIndexFormat.NAME_INDEX_ENTRY;
+    public static final String PATCHED_MEMBERS_ENTRY = HostIndexFormat.PATCHED_MEMBERS_ENTRY;
     public static final String MAPPING_NAMESPACE = HostIndexFormat.MAPPING_NAMESPACE;
     public static final String MAPPING_TABLE = HostIndexFormat.MAPPING_TABLE;
     public static final String MAPPING_TABLE_SHA256 = HostIndexFormat.MAPPING_TABLE_SHA256;
@@ -493,6 +495,9 @@ public final class HostIndexJarBuilder {
                 dataPackageClasses++;
             }
         }
+        // 补丁面上的一次性合并：把 Forge/NeoForge 加在原版类上的成员并进类表（运行期只查表）。
+        // 返回实际追加了几条（原版已有的成员不重复加）。
+        int patchedMembersApplied = applyPatchedMembers(entries);
         MemberCoverage members = memberCoverage(sources, naming);
         // 先数清产物里到底有几个方法带 Code，再把结论写进 provenance：这份 jar 骨架还是全量，
         // 必须是**数出来的**，不是生成器自己声明「我只写签名」。数的是即将落盘的同一批字节。
@@ -1307,6 +1312,85 @@ public final class HostIndexJarBuilder {
             }
         }
         return true;
+    }
+
+    /**
+     * 把补丁成员并进产物的类表：只改已经存在的原版类条目，原版已有的名字不重复加。
+     *
+     * <p>为什么在这里做而不是运行期：补丁成员表按 (mc_version, loader, loader_version) 分开存，
+     * 索引期一次性并把来源台账写进产物，运行期只查表；否则每件模组都要自己算「这个成员是不是补丁加的」。
+     *
+     * @return 实际追加的成员数（重复的、原版已有的不算）
+     */
+    private static int applyPatchedMembers(Map<String, byte[]> entries) {
+        List<PatchedMemberTable.Row> rows = PatchedMemberTable.bundledRows();
+        Map<String, List<PatchedMemberTable.Row>> byEntry = new TreeMap<>();
+        for (PatchedMemberTable.Row row : rows) {
+            String intermediaryEntry = row.owner() + CLASS_SUFFIX;
+            String mojmapEntry = row.ownerMojmap() + CLASS_SUFFIX;
+            if (entries.containsKey(intermediaryEntry)) {
+                byEntry.computeIfAbsent(intermediaryEntry, key -> new ArrayList<>()).add(row);
+            } else if (entries.containsKey(mojmapEntry)) {
+                byEntry.computeIfAbsent(mojmapEntry, key -> new ArrayList<>()).add(row);
+            }
+        }
+        int[] applied = new int[1];
+        List<PatchedMemberTable.Row> ledger = new ArrayList<>();
+        for (Map.Entry<String, List<PatchedMemberTable.Row>> entry : byEntry.entrySet()) {
+            String className = entry.getKey();
+            List<PatchedMemberTable.Row> wanted = entry.getValue();
+            boolean mojmapOwner = className.equals(wanted.get(0).ownerMojmap() + CLASS_SUFFIX);
+            ClassReader reader = new ClassReader(entries.get(className));
+            ClassWriter writer = new ClassWriter(0);
+            Set<String> existingMethods = new HashSet<>();
+            Set<String> existingFields = new HashSet<>();
+            ClassVisitor visitor = new ClassVisitor(Opcodes.ASM9, writer) {
+                @Override
+                public MethodVisitor visitMethod(
+                        int access, String name, String descriptor, String signature, String[] exceptions) {
+                    existingMethods.add(name + descriptor);
+                    return super.visitMethod(access, name, descriptor, signature, exceptions);
+                }
+
+                @Override
+                public FieldVisitor visitField(
+                        int access, String name, String descriptor, String signature, Object value) {
+                    existingFields.add(name + ":" + descriptor);
+                    return super.visitField(access, name, descriptor, signature, value);
+                }
+
+                @Override
+                public void visitEnd() {
+                    for (PatchedMemberTable.Row row : wanted) {
+                        if (row.isMethod()) {
+                            String key = mojmapOwner ? row.mojmapMethodKey() : row.methodKey();
+                            if (existingMethods.add(key)) {
+                                String descriptor = mojmapOwner ? row.descriptorMojmap() : row.descriptor();
+                                super.visitMethod(row.access(), row.name(), descriptor, null, null).visitEnd();
+                                applied[0]++;
+                                ledger.add(row);
+                            }
+                        } else {
+                            String key = mojmapOwner ? row.mojmapFieldKey() : row.fieldKey();
+                            if (existingFields.add(key)) {
+                                String descriptor = mojmapOwner ? row.descriptorMojmap() : row.descriptor();
+                                super.visitField(row.access(), row.name(), descriptor, null, null).visitEnd();
+                                applied[0]++;
+                                ledger.add(row);
+                            }
+                        }
+                    }
+                    super.visitEnd();
+                }
+            };
+            reader.accept(visitor, 0);
+            entries.put(className, writer.toByteArray());
+        }
+        if (!ledger.isEmpty()) {
+            entries.put(PATCHED_MEMBERS_ENTRY, PatchedMemberTable.originLedger(ledger));
+        }
+        System.out.println("patched.members.applied=" + applied[0]);
+        return applied[0];
     }
 
     private static byte[] emit(HostNameMappings naming, SourceClass sourceClass, String mappedName) {

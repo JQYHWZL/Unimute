@@ -31,7 +31,7 @@ public class CompositeRenderable {
         }
     }
     public static class Transforms {
-        public static final net.minecraftforge.client.model.renderable.CompositeRenderable.Transforms EMPTY;
+        public static final net.minecraftforge.client.model.renderable.CompositeRenderable.Transforms EMPTY = null;
         public org.joml.Matrix4f getTransform(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.renderable.CompositeRenderable.Transforms#getTransform(Ljava/lang/String;)Lorg/joml/Matrix4f;");
         }

@@ -133,7 +133,7 @@ public class ImmediateWindowHandler {
             try {
                 return (String) NV_VERSION.invoke(null);
             } catch (Throwable error) {
-                return "3.2";
+                throw new IllegalStateException("无法读到 GL 版本（NV_VERSION 反射失败）", error);
             }
         }
 

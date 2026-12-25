@@ -10,7 +10,6 @@ package net.minecraftforge.network;
 public class HandshakeMessages {
     public HandshakeMessages() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.HandshakeMessages#<init>()V");
     }
     public static class C2SAcknowledge extends net.minecraftforge.network.HandshakeMessages.LoginIndexedMessage {
         public void encode(net.minecraft.class_2540 a0) {
@@ -93,8 +92,15 @@ public class HandshakeMessages {
         public net.minecraft.class_2960 getRegistryName() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.HandshakeMessages.S2CRegistry#getRegistryName()Lnet/minecraft/resources/ResourceLocation;");
         }
+        public net.minecraftforge.registries.ForgeRegistry.Snapshot getSnapshot() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.HandshakeMessages.S2CRegistry#getSnapshot()Lnet/minecraftforge/registries/ForgeRegistry$Snapshot;");
+        }
         public boolean hasSnapshot() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.HandshakeMessages.S2CRegistry#hasSnapshot()Z");
+        }
+        public S2CRegistry(net.minecraft.class_2960 a0, net.minecraftforge.registries.ForgeRegistry.Snapshot a1) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.HandshakeMessages.S2CRegistry#<init>(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraftforge/registries/ForgeRegistry$Snapshot;)V");
         }
     }
 }

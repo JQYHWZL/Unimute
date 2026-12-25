@@ -80,6 +80,17 @@ public final class ConversionTierJudge {
         SymbolTable.ClassStatus inSource =
                 inputs.source().classStatus(inputs.source().canonicalClass(demand.owner()));
         if (inSource instanceof SymbolTable.ClassStatus.Absent) {
+            if (inputs.sourcePatches().isPresent()) {
+                java.util.Optional<PatchLedger.Entry> patched =
+                        inputs.sourcePatches().get().classEntry(demand.owner());
+                if (patched.isPresent()) {
+                    return classifyPatchClass(demand, patched.get());
+                }
+            } else if (inputs.patchLedgerRequested()) {
+                return new TierVerdict(PatchTierCodes.PATCH_SOURCE_UNCOVERED, PatchTierCodes.PATCH_SOURCE_UNCOVERED,
+                        "类 " + demand.owner() + " 在源版本 " + sourceName() + " 的类表里查不到，而本次没给源版本补丁台账："
+                                + "补丁成员要查台账才知道在不在，不直接判模组缺陷", "", "");
+            }
             return new TierVerdict(TierCodes.MOD_DEFECT, XVersionCodes.CALL_CLASS_ABSENT,
                     "类 " + demand.owner() + " 在源版本 " + sourceName() + " 的类表里也查不到："
                             + "模组在它自己声明的版本里就写了个不存在的类", "", "");
@@ -131,6 +142,17 @@ public final class ConversionTierJudge {
         SymbolTable.MemberStatus inSource =
                 inputs.source().memberStatus(demand.kind(), sourceOwner, demand.name(), demand.descriptor());
         if (inSource instanceof SymbolTable.MemberStatus.Absent) {
+            if (inputs.sourcePatches().isPresent()) {
+                java.util.Optional<PatchLedger.Entry> patched = inputs.sourcePatches().get()
+                        .member(demand.kind(), sourceOwner, demand.name(), demand.descriptor());
+                if (patched.isPresent()) {
+                    return classifyPatchMember(demand, patched.get());
+                }
+            } else if (inputs.patchLedgerRequested()) {
+                return new TierVerdict(PatchTierCodes.PATCH_SOURCE_UNCOVERED, PatchTierCodes.PATCH_SOURCE_UNCOVERED,
+                        nameOf(demand, sourceOwner) + " 在源版本 " + sourceName() + " 的原版表里查不到，"
+                                + "而本次没给源版本补丁台账：补丁成员要查台账才知道在不在，不直接判模组缺陷", "", "");
+            }
             return new TierVerdict(TierCodes.MOD_DEFECT, XVersionCodes.CALL_MEMBER_ABSENT,
                     nameOf(demand, sourceOwner) + " 在源版本 " + sourceName() + " 里沿 super/interfaces 也查不到："
                             + "模组在它自己声明的版本里就写错了", "", "");
@@ -187,6 +209,10 @@ public final class ConversionTierJudge {
                 sameNameOtherDescriptor.add(member.descriptor());
             }
         }
+        java.util.Optional<TierVerdict> fromLedger = ledgerVerdict(demand);
+        if (fromLedger.isPresent()) {
+            return fromLedger.get();
+        }
         if (sameSignature.size() == 1) {
             String to = sameSignature.first();
             return new TierVerdict(TierCodes.INCREMENT, TierCodes.INCREMENT,
@@ -202,10 +228,6 @@ public final class ConversionTierJudge {
         }
         // 账本先于「同名换描述符」这一档：账本的行是**权威证据**，而「名字还在、描述符变了」只是形态观察。
         // 把启发式放在权威证据前面，会让有账可查的改动永远落不到 T3（真数据上第一行就被挡住了）。
-        java.util.Optional<TierVerdict> fromLedger = ledgerVerdict(demand);
-        if (fromLedger.isPresent()) {
-            return fromLedger.get();
-        }
         if (!sameNameOtherDescriptor.isEmpty()) {
             return new TierVerdict(TierCodes.UNMAPPABLE, TierCodes.UNSIGNED,
                     nameOf(demand, targetOwner) + " 名字还在但描述符变了（目标侧：" + String.join(" | ", sameNameOtherDescriptor)
@@ -216,17 +238,148 @@ public final class ConversionTierJudge {
                 demand.symbol() + " 在目标版本 " + targetName() + " 里查不到，原版更改账里也没有这一条", "", "");
     }
 
+    // ---------------------------------------------------------------- 补丁成员（第二类垫片）
+
+    private TierVerdict classifyPatchClass(Demand demand, PatchLedger.Entry sourceEntry) {
+        String owner = inputs.target().canonicalClass(demand.owner());
+        SymbolTable.ClassStatus inTarget = inputs.target().classStatus(owner);
+        if (inTarget instanceof SymbolTable.ClassStatus.Present) {
+            return new TierVerdict(PatchTierCodes.PATCH_NOW_VANILLA, PatchTierCodes.PATCH_NOW_VANILLA,
+                    "补丁类 " + owner + " 已被原版吸收：" + targetName() + " 原版表里就有它"
+                            + canonical(sourceEntry, null), owner, "");
+        }
+        if (!(inTarget instanceof SymbolTable.ClassStatus.Absent)) {
+            return new TierVerdict(PatchTierCodes.PATCH_TARGET_UNCOVERED, PatchTierCodes.PATCH_TARGET_UNCOVERED,
+                    "补丁类 " + owner + " 在目标版本这一格核不到", "", "");
+        }
+        if (inputs.targetPatches().isEmpty()) {
+            return new TierVerdict(PatchTierCodes.PATCH_TARGET_UNCOVERED, PatchTierCodes.PATCH_TARGET_UNCOVERED,
+                    "补丁类 " + owner + " 在目标原版表里查不到，而本次没给目标版本补丁台账", "", "");
+        }
+        PatchLedger targetLedger = inputs.targetPatches().get();
+        java.util.Optional<PatchLedger.Entry> exact = targetLedger.classEntry(owner);
+        if (exact.isPresent()) {
+            return new TierVerdict(PatchTierCodes.PATCH_CARRY, PatchTierCodes.PATCH_CARRY,
+                    "补丁类 " + owner + " 在目标版本补丁台账里还是它：" + targetLedger.describe()
+                            + canonical(sourceEntry, exact.get()), owner, "");
+        }
+        java.util.Optional<TierVerdict> fromLedger = ledgerVerdict(demand);
+        if (fromLedger.isPresent()) {
+            TierVerdict verdict = fromLedger.get();
+            return new TierVerdict(PatchTierCodes.PATCH_VANILLA_CHANGE, PatchTierCodes.PATCH_VANILLA_CHANGE,
+                    verdict.evidence() + canonical(sourceEntry, null), verdict.target(), verdict.mappingSource());
+        }
+        return new TierVerdict(PatchTierCodes.PATCH_UNMAPPABLE, TierCodes.NO_VANILLA_ROW,
+                "补丁类 " + owner + " 在目标版本的原版表、补丁台账与原版更改账里都没有对应"
+                        + canonical(sourceEntry, null), "", "");
+    }
+
+    private TierVerdict classifyPatchMember(Demand demand, PatchLedger.Entry sourceEntry) {
+        String targetOwner = inputs.target().canonicalClass(demand.owner());
+        SymbolTable.MemberStatus inTarget =
+                inputs.target().memberStatus(demand.kind(), targetOwner, demand.name(), demand.descriptor());
+        if (inTarget instanceof SymbolTable.MemberStatus.Present) {
+            return new TierVerdict(PatchTierCodes.PATCH_NOW_VANILLA, PatchTierCodes.PATCH_NOW_VANILLA,
+                    "补丁成员 " + nameOf(demand, targetOwner) + " 已被原版吸收：" + targetName() + " 原版表里就有它"
+                            + canonical(sourceEntry, null),
+                    targetOwner + "#" + demand.name() + demand.descriptor(), "");
+        }
+        if (!(inTarget instanceof SymbolTable.MemberStatus.Absent)) {
+            return new TierVerdict(PatchTierCodes.PATCH_TARGET_UNCOVERED, PatchTierCodes.PATCH_TARGET_UNCOVERED,
+                    "补丁成员 " + nameOf(demand, targetOwner) + " 在目标版本这一格核不到", "", "");
+        }
+        if (inputs.targetPatches().isEmpty()) {
+            return new TierVerdict(PatchTierCodes.PATCH_TARGET_UNCOVERED, PatchTierCodes.PATCH_TARGET_UNCOVERED,
+                    nameOf(demand, targetOwner) + " 在目标原版表里查不到，而本次没给目标版本补丁台账："
+                            + "补丁成员要查台账才知道在不在，不判无解", "", "");
+        }
+        PatchLedger targetLedger = inputs.targetPatches().get();
+        java.util.Optional<PatchLedger.Entry> exact =
+                targetLedger.member(demand.kind(), targetOwner, demand.name(), demand.descriptor());
+        if (exact.isPresent()) {
+            return new TierVerdict(PatchTierCodes.PATCH_CARRY, PatchTierCodes.PATCH_CARRY,
+                    "补丁成员 " + nameOf(demand, targetOwner) + " 在目标版本补丁台账里同名同形："
+                            + targetLedger.describe() + canonical(sourceEntry, exact.get()),
+                    targetOwner + "#" + demand.name() + demand.descriptor(), "");
+        }
+        TreeSet<String> sameSignature = new TreeSet<>();
+        TreeSet<String> sameNameOtherDescriptor = new TreeSet<>();
+        for (PatchLedger.Entry entry : targetLedger.membersOf(demand.kind(), targetOwner)) {
+            if (entry.descriptor().isEmpty()) {
+                continue;
+            }
+            if (entry.descriptor().equals(demand.descriptor())) {
+                if (!entry.name().equals(demand.name())) {
+                    sameSignature.add(entry.name());
+                }
+            } else if (entry.name().equals(demand.name())) {
+                sameNameOtherDescriptor.add(entry.descriptor());
+            }
+        }
+        for (SymbolTable.MemberFacts member : inputs.target().memberFactsOf(targetOwner)) {
+            if (!member.kind().equals(demand.kind())) {
+                continue;
+            }
+            if (member.descriptor().equals(demand.descriptor())) {
+                if (!member.name().equals(demand.name())) {
+                    sameSignature.add(member.name());
+                }
+            } else if (member.name().equals(demand.name())) {
+                sameNameOtherDescriptor.add(member.descriptor());
+            }
+        }
+        if (sameSignature.size() == 1) {
+            String to = sameSignature.first();
+            return new TierVerdict(PatchTierCodes.PATCH_INCREMENT, PatchTierCodes.PATCH_INCREMENT,
+                    nameOf(demand, targetOwner) + " 在目标补丁台账/原版表里有同 (kind, descriptor) 的唯一改名候选 "
+                            + to + demand.descriptor() + canonical(sourceEntry, null),
+                    targetOwner + "#" + to + demand.descriptor(), "");
+        }
+        if (sameSignature.size() > 1) {
+            return new TierVerdict(PatchTierCodes.PATCH_UNMAPPABLE, TierCodes.NOT_UNIQUE,
+                    "补丁成员 " + nameOf(demand, targetOwner) + " 在目标版本里有 " + sameSignature.size()
+                            + " 个同签名候选：" + String.join(" | ", sameSignature) + "——不挑", "", "");
+        }
+        java.util.Optional<TierVerdict> fromLedger = ledgerVerdict(demand);
+        if (fromLedger.isPresent()) {
+            TierVerdict verdict = fromLedger.get();
+            return new TierVerdict(PatchTierCodes.PATCH_VANILLA_CHANGE, PatchTierCodes.PATCH_VANILLA_CHANGE,
+                    verdict.evidence() + canonical(sourceEntry, null), verdict.target(), verdict.mappingSource());
+        }
+        if (!sameNameOtherDescriptor.isEmpty()) {
+            return new TierVerdict(PatchTierCodes.PATCH_UNMAPPABLE, TierCodes.UNSIGNED,
+                    "补丁成员 " + nameOf(demand, targetOwner) + " 名字还在但描述符变了（目标侧："
+                            + String.join(" | ", sameNameOtherDescriptor)
+                            + "）：新参数填什么必须有人签字，不许自动补默认值", "", "");
+        }
+        return new TierVerdict(PatchTierCodes.PATCH_UNMAPPABLE, TierCodes.NO_VANILLA_ROW,
+                "补丁成员 " + demand.symbol() + " 在目标版本 " + targetName()
+                        + " 的原版表与补丁台账里都没有对应，原版更改账里也没有这一条"
+                        + canonical(sourceEntry, null), "", "");
+    }
+
+    private static String canonical(PatchLedger.Entry source, PatchLedger.Entry target) {
+        StringBuilder text = new StringBuilder();
+        if (source != null && !source.canonicalPatchId().isEmpty()) {
+            text.append(" canonical_patch_id=").append(source.canonicalPatchId());
+        }
+        if (target != null && !target.canonicalPatchId().isEmpty()
+                && (source == null || !source.canonicalPatchId().equals(target.canonicalPatchId()))) {
+            text.append(" target_canonical_patch_id=").append(target.canonicalPatchId());
+        }
+        return text.toString();
+    }
+
     // ---------------------------------------------------------------- 原版更改账
 
     /** T3 的唯一入口：账本里有一行，且那一行的目标**重新在目标表里核过存在**。 */
     private Optional<TierVerdict> ledgerVerdict(Demand demand) {
         VanillaChangeLedger ledger = inputs.ledger();
-        Optional<VanillaChangeLedger.Row> found =
-                ledger.lookup(demand.kind(), demand.owner(), demand.name(), demand.descriptor());
-        if (found.isEmpty()) {
-            return Optional.empty();
-        }
-        VanillaChangeLedger.Row row = found.get();
+        return ledger.lookup(demand.kind(), demand.owner(), demand.name(), demand.descriptor())
+                .flatMap(row -> ledgerVerdictFor(demand, row));
+    }
+
+    private Optional<TierVerdict> ledgerVerdictFor(Demand demand, VanillaChangeLedger.Row row) {
         String toOwner = inputs.target().canonicalClass(row.toOwner());
         SymbolTable.MemberStatus landed = ArtifactScan.KIND_CLASS.equals(row.toKind())
                 ? classOutcome(toOwner)
@@ -234,7 +387,7 @@ public final class ConversionTierJudge {
         if (!(landed instanceof SymbolTable.MemberStatus.Present)) {
             throw new TierInputs.Rejected(TierCodes.LEDGER_STALE,
                     "原版更改账这条指向的目标在目标版本里不存在：" + row.describe()
-                            + "（账本与表对不上：是我们自己的账坏了，不是模组的问题）");
+                            + "（账本与表对不上：是加载器自己的账坏了，不是模组的问题）");
         }
         String target = ArtifactScan.KIND_CLASS.equals(row.toKind())
                 ? toOwner

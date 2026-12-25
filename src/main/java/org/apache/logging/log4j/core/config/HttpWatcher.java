@@ -24,4 +24,8 @@ public class HttpWatcher extends org.apache.logging.log4j.core.util.AbstractWatc
         super((org.apache.logging.log4j.core.config.Configuration) null, (org.apache.logging.log4j.core.config.Reconfigurable) null, (java.util.List) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.HttpWatcher#<init>(Lorg/apache/logging/log4j/core/config/Configuration;Lorg/apache/logging/log4j/core/config/Reconfigurable;Ljava/util/List;J)V");
     }
+    // UNIM-MISSING-OVERRIDE modified
+    public void modified() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.config.HttpWatcher member=modified capability=missing_override");
+    }
 }
