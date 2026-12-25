@@ -108,7 +108,8 @@ public final class StageFingerprintCache {
         try {
             fingerprint = fingerprint(files, tokens);
         } catch (IOException unreadable) {
-            record(stage, part, "miss", "-", 0, 0, "reason=input-unreadable detail=" + unreadable);
+            reportDefect(CacheCodes.CACHE_ENTRY_UNREADABLE,
+                    "stage=" + stage + " part=" + part + " reason=input-unreadable detail=" + unreadable);
             return compute.get();
         }
         Optional<Map<String, byte[]>> loaded = loadMap(stage, part, fingerprint);
@@ -163,6 +164,8 @@ public final class StageFingerprintCache {
                     digest.update(buffer, 0, read);
                 }
             } catch (IOException unreadable) {
+                reportDefect(CacheCodes.CACHE_ENTRY_UNREADABLE,
+                        "stage=classload part=class-fingerprint reason=class-unreadable detail=" + unreadable);
                 digest.update(("unreadable:" + type.getName() + ":" + unreadable)
                         .getBytes(StandardCharsets.UTF_8));
             }
@@ -209,6 +212,8 @@ public final class StageFingerprintCache {
             }
             return Optional.of(parsed);
         } catch (IOException | RuntimeException corrupt) {
+            reportDefect(CacheCodes.CACHE_ENTRY_CORRUPT,
+                    "stage=" + stage + " part=" + part + " reason=unreadable detail=" + corrupt);
             discard(directory, "unreadable=" + corrupt.getClass().getSimpleName());
             return Optional.empty();
         }
@@ -221,6 +226,8 @@ public final class StageFingerprintCache {
             }
             return input.readUTF();
         } catch (IOException malformed) {
+            reportDefect(CacheCodes.CACHE_ENTRY_CORRUPT,
+                    "stage=classload part=parsed-fingerprint reason=unreadable detail=" + malformed);
             return "";
         }
     }
@@ -277,20 +284,20 @@ public final class StageFingerprintCache {
                         StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException atomic) {
                 Files.move(temporary, payload, StandardCopyOption.REPLACE_EXISTING);
-                record(stage, part, "notice", fingerprint, map.size(), bytes.length,
-                        "code=" + CacheCodes.CACHE_MOVE_FALLBACK + " detail=" + atomic.getMessage());
+                reportDefect(CacheCodes.CACHE_MOVE_FALLBACK,
+                        "stage=" + stage + " part=" + part + " detail=" + atomic.getMessage());
             }
             temporary = null;
         } catch (IOException failed) {
-            record(stage, part, "notice", fingerprint, map.size(), 0,
-                    "code=" + CacheCodes.CACHE_WRITE_FAILED + " detail=" + failed);
+            reportDefect(CacheCodes.CACHE_WRITE_FAILED,
+                    "stage=" + stage + " part=" + part + " detail=" + failed);
         } finally {
             if (temporary != null) {
                 try {
                     Files.deleteIfExists(temporary);
                 } catch (IOException cleanup) {
-                    record(stage, part, "notice", fingerprint, 0, 0,
-                            "code=" + CacheCodes.CACHE_DELETE_FAILED + " detail=" + cleanup);
+                    reportDefect(CacheCodes.CACHE_DELETE_FAILED,
+                            "stage=" + stage + " part=" + part + " detail=" + cleanup);
                 }
             }
         }
@@ -301,8 +308,8 @@ public final class StageFingerprintCache {
             Files.deleteIfExists(directory.resolve("payload.bin"));
             Files.deleteIfExists(directory.resolve("manifest.txt"));
         } catch (IOException deleteFailed) {
-            record("cache", "discard", "notice", "-", 0, 0,
-                    "code=" + CacheCodes.CACHE_DELETE_FAILED + " reason=" + reason + " detail=" + deleteFailed);
+            reportDefect(CacheCodes.CACHE_DELETE_FAILED,
+                    "stage=cache part=discard reason=" + reason + " detail=" + deleteFailed);
             return;
         }
         record("cache", "discard", "corrupt", "-", 0, 0, "code=" + CacheCodes.CACHE_ENTRY_CORRUPT + " reason=" + reason);
@@ -314,6 +321,11 @@ public final class StageFingerprintCache {
             total += value.length;
         }
         return total;
+    }
+
+    /** 缓存降级 / 读坏 / 写失败的公开出口：catch 里的处置必须从这里出声，不许静默。 */
+    public static void reportDefect(String code, String detail) {
+        HostJournal.out().println("cache degraded code=" + code + " " + detail);
     }
 
     private static void record(String stage, String part, String status, String fingerprint,
