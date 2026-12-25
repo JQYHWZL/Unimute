@@ -26,7 +26,7 @@ public record CanonicalPatch(
     /** 表里表示「该加载器没有这一列」的占位符。 */
     public static final String ABSENT = "-";
 
-    private static final Pattern FUNCTION_ID = Pattern.compile("[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+");
+    private static final Pattern FUNCTION_ID = Pattern.compile("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+");
     private static final Pattern MC_VERSION = Pattern.compile("\\d+\\.\\d+(\\.\\d+)?");
     private static final Pattern CLASS_NAME = Pattern.compile("[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)+");
     private static final Pattern POSITION = Pattern.compile("[A-Z][A-Z0-9_]*");

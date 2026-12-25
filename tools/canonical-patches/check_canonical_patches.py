@@ -6,7 +6,8 @@
    同一 (MC 版本, 原版坐标) 只属于一个功能 id（`CANONICAL_PATCH_CONFLICT`）。
 2. **证据可复算**：每一条别名引用的 `patches/...:行号` 在对应上游树里真实存在，那一行是新增行（`+`），
    且包含该别名的方法名或本行 `hook_signature` 里的标识符。
-3. **读数**：输出行数、功能数、证据核过数；任何一条不过退出码 1。
+3. **与补丁成员表对齐**：`rules/canonical-patch-members.tsv` 里的每个 canonical id 必须是本表的 function id；
+   `src/main/resources/patched-members/` 的表里非 `member.*` 的 canonical_patch_id 必须都能在本表查到。
 
 用法（路径按本机现状给默认值）：
 
@@ -30,7 +31,7 @@ COLUMNS = [
     "neoforge_alias", "neoforge_mod_param", "neoforge_evidence", "summary",
 ]
 ABSENT = "-"
-FUNCTION_ID = re.compile(r"^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$")
+FUNCTION_ID = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 MC_VERSION = re.compile(r"^\d+\.\d+(\.\d+)?$")
 CLASS_NAME = re.compile(r"^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+$")
 POSITION = re.compile(r"^[A-Z][A-Z0-9_]*$")
@@ -66,10 +67,58 @@ def alias_tokens(hook: str, hook_signature: str):
     return tokens
 
 
+def check_alignment(args, function_ids, problems):
+    mapped_members = 0
+    if os.path.isfile(args.members_map):
+        with open(args.members_map, "r", encoding="utf-8") as handle:
+            for line_no, raw in enumerate(handle, start=1):
+                line = raw.rstrip("\n")
+                if not line.strip() or line.startswith("#") or line.startswith("canonical_patch_id\t"):
+                    continue
+                cells = line.split("\t")
+                if len(cells) < 4:
+                    problems.append(f"{args.members_map}:{line_no}: 应有 4 列")
+                    continue
+                if cells[0] not in function_ids:
+                    problems.append(f"{args.members_map}:{line_no}: canonical id 不在规范补丁表里：{cells[0]}")
+    manifest = os.path.join(args.patched_members_dir, "manifest.properties")
+    if os.path.isfile(manifest):
+        props = {}
+        with open(manifest, "r", encoding="utf-8") as handle:
+            for raw in handle:
+                if "=" in raw and not raw.startswith("#"):
+                    k, v = raw.rstrip("\n").split("=", 1)
+                    props[k] = v
+        for key, value in props.items():
+            if not key.startswith("table.") or not key.endswith(".file"):
+                continue
+            table = os.path.join(args.patched_members_dir, value)
+            if not os.path.isfile(table):
+                problems.append(f"manifest 指向不存在的表：{value}")
+                continue
+            with open(table, "r", encoding="utf-8") as handle:
+                for line_no, raw in enumerate(handle, start=1):
+                    line = raw.rstrip("\n")
+                    if not line.strip() or line.startswith("#"):
+                        continue
+                    cells = line.split("\t")
+                    if len(cells) < 17:
+                        continue
+                    cid = cells[16]
+                    if cid.startswith("member."):
+                        continue
+                    mapped_members += 1
+                    if cid not in function_ids:
+                        problems.append(f"{value}:{line_no}: canonical_patch_id 不在规范补丁表里：{cid}")
+    return mapped_members
+
+
 def main() -> int:
     home = os.path.expanduser("~")
     parser = argparse.ArgumentParser()
     parser.add_argument("--tsv", default=os.path.join("rules", "canonical-patches.tsv"))
+    parser.add_argument("--members-map", default=os.path.join("rules", "canonical-patch-members.tsv"))
+    parser.add_argument("--patched-members-dir", default=os.path.join("src", "main", "resources", "patched-members"))
     parser.add_argument("--forge-1201", default=os.path.join(home, ".capy/work/src-read/MinecraftForge-1.20.x"))
     parser.add_argument("--neoforge-1201", default=os.path.join(home, ".capy/work/neoforge-src/NeoForge-1.20.1"))
     parser.add_argument("--neoforge-1211", default=os.path.join(home, ".capy/work/neoforge-src/NeoForge-1.21.1"))
@@ -149,12 +198,15 @@ def main() -> int:
                 continue
             evidence_checked += 1
 
+    mapped_members = check_alignment(args, functions, problems)
+
     if problems:
         for problem in problems:
             print("FAIL", problem)
         print(f"FAILED rows={len(rows)} functions={len(functions)} evidence_checked={evidence_checked} problems={len(problems)}")
         return 1
-    print(f"OK rows={len(rows)} functions={len(functions)} conflicts=0 evidence={evidence_checked}/{evidence_checked}")
+    print(f"OK rows={len(rows)} functions={len(functions)} conflicts=0 evidence={evidence_checked}/{evidence_checked} "
+          f"patched_members_aligned={mapped_members}")
     return 0
 
 

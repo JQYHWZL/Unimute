@@ -255,6 +255,41 @@ def visibility(acc):
     return "package"
 
 
+def load_canonical_members(patch_table, members_table):
+    ids = set()
+    if patch_table:
+        with open(patch_table, "r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("#") or line.startswith("function_id\t"):
+                    continue
+                cells = line.rstrip("\n").split("\t")
+                if cells and cells[0]:
+                    ids.add(cells[0])
+    rules = []
+    if members_table:
+        with open(members_table, "r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("#") or line.startswith("canonical_patch_id\t"):
+                    continue
+                cells = line.rstrip("\n").split("\t")
+                if len(cells) < 4:
+                    continue
+                cid, ver, prefix, name = cells[0], cells[1], cells[2], cells[3]
+                if ids and cid not in ids:
+                    raise SystemExit(f"canonical id {cid} not in {patch_table}")
+                rules.append((ver, name, prefix, cid))
+    return rules
+
+
+def canonical_id_for(rules, mc_version, owner_mojmap, name_mojmap):
+    best = None
+    for ver, name, prefix, cid in rules:
+        if ver == mc_version and name == name_mojmap and owner_mojmap.startswith(prefix):
+            if best is None or len(prefix) > len(best[0]):
+                best = (prefix, cid)
+    return best[1] if best else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--patched-client", required=True)
@@ -274,7 +309,13 @@ def main():
                     help="patched jar names vanilla members in SRG (m_/f_); patch-added members use plain names")
     ap.add_argument("--upstream-catalog", default=None,
                     help="optional rules/upstream-patches.tsv for the upstream_patch_id column")
+    ap.add_argument("--canonical-patches", default=None,
+                    help="optional rules/canonical-patches.tsv: every mapped canonical id must exist there")
+    ap.add_argument("--canonical-members", default=None,
+                    help="optional rules/canonical-patch-members.tsv: canonical id mapping rules")
     args = ap.parse_args()
+
+    canonical_rules = load_canonical_members(args.canonical_patches, args.canonical_members)
 
     catalog_by_evidence = {}
     catalog_by_coord = {}
@@ -429,9 +470,9 @@ def main():
                     "source_patched_sha256": patched_sha,
                     "patches_rev": args.patches_rev,
                     "upstream_patch_id": upstream_id,
-                    # provisional functional key until UNIM-418's canonical patch schema lands;
-                    # it is deliberately loader- and version-independent (same member -> same id).
-                    "canonical_patch_id": "member." + name_int,
+                    "canonical_patch_id": canonical_id_for(
+                        canonical_rules, args.mc_version, cls_moj.replace("/", "."), name_moj
+                    ) or ("member." + name_int),
                 })
 
     # Stable, deterministic order; deduplicate the exact same coordinate in this table.

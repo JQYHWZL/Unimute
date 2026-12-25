@@ -2,6 +2,7 @@ package com.example.mixin;
 
 import net.minecraft.client.MinecraftClient;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 
 /**
@@ -10,6 +11,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
  */
 @Mixin(MinecraftClient.class)
 public class IntermediarySelectorShapeMixin {
-    @Inject(method = "method_1234")
+    @Inject(method = "method_1234", at = @At("HEAD"))
     public void onCall() {}
 }

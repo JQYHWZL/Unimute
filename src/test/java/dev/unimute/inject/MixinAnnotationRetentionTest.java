@@ -47,7 +47,7 @@ class MixinAnnotationRetentionTest {
     /** 被探针标注的方法（注解挂在方法上，与真实用法同形）。 */
     static final class Probe {
 
-        @Inject(method = {"a", "b"})
+        @Inject(method = {"a", "b"}, at = @At("HEAD"))
         @ClassRetainedProbe
         @RuntimeRetainedProbe
         void target() {
