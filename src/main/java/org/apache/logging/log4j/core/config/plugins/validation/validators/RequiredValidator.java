@@ -34,9 +34,6 @@ public class RequiredValidator implements ConstraintValidator {
     }
 
     private static boolean isNonEmpty(final Object value) {
-        if (value == null) {
-            return false;
-        }
         if (value instanceof Collection) {
             return !((Collection<?>) value).isEmpty();
         }
@@ -46,7 +43,7 @@ public class RequiredValidator implements ConstraintValidator {
         if (value instanceof CharSequence) {
             return ((CharSequence) value).length() > 0;
         }
-        return true;
+        return value != null;
     }
 
     private boolean err(final String name) {

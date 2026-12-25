@@ -167,10 +167,10 @@ public final class NetworkBridge {
     public static boolean deliver(LocalPacket packet) {
         Objects.requireNonNull(packet, "packet");
         LocalReceiver receiver = RECEIVERS.get(packet.channelName());
-        if (receiver == null) {
-            return false;
+        if (receiver != null) {
+            receiver.receive(packet);
+            return true;
         }
-        receiver.receive(packet);
-        return true;
+        return false;
     }
 }

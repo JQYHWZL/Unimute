@@ -383,8 +383,10 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                 collectNestedViews(opened.jar(), 1, views);
             }
         } catch (java.io.IOException unreadable) {
-            HostJournal.out().println("mod-resources nested-unreadable jar=" + jar.getFileName()
-                    + " reason=" + unreadable.getMessage() + "（外层资源仍可用，嵌套层这一份没进解析路径）");
+            HostBridge.recordGap(
+                    dev.unimute.failure.CapabilityGapCodes.Code.NESTED_JAR_UNSUPPORTED.code(),
+                    "mod-resources:nested:" + jar.getFileName(),
+                    "嵌套 jar 读不开：" + unreadable.getMessage() + "（外层资源仍可用，嵌套层这一份没进解析路径）");
         }
         return java.util.List.copyOf(views);
     }

@@ -11,6 +11,8 @@ import org.apache.logging.log4j.status.StatusLogger;
  * {@code @ValidHost} 的校验器（对标 log4j-core 2.19.0 的
  * {@code org.apache.logging.log4j.core.config.plugins.validation.validators.ValidHostValidator}）。
  *
+ * upstream: org.apache.logging.log4j:log4j-core:2.19.0
+ *
  * <p>语义与上游一致：{@code null} 判错；{@code InetAddress} 直接通过；其余按 {@code InetAddress.getByName} 解析，
  * 解析失败记错误日志并返回 {@code false}。
  *

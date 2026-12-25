@@ -9,6 +9,8 @@ import org.apache.logging.log4j.status.StatusLogger;
  * {@code @ValidPort} 的校验器（对标 log4j-core 2.19.0 的
  * {@code org.apache.logging.log4j.core.config.plugins.validation.validators.ValidPortValidator}）。
  *
+ * upstream: org.apache.logging.log4j:log4j-core:2.19.0
+ *
  * <p>语义与上游一致：字符串先尝试转整数（解析失败记错），非整数类型记错；值须在 {@code 0..65535} 内。
  *
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；

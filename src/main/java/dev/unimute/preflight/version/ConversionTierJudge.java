@@ -221,12 +221,11 @@ public final class ConversionTierJudge {
     /** T3 的唯一入口：账本里有一行，且那一行的目标**重新在目标表里核过存在**。 */
     private Optional<TierVerdict> ledgerVerdict(Demand demand) {
         VanillaChangeLedger ledger = inputs.ledger();
-        Optional<VanillaChangeLedger.Row> found =
-                ledger.lookup(demand.kind(), demand.owner(), demand.name(), demand.descriptor());
-        if (found.isEmpty()) {
-            return Optional.empty();
-        }
-        VanillaChangeLedger.Row row = found.get();
+        return ledger.lookup(demand.kind(), demand.owner(), demand.name(), demand.descriptor())
+                .flatMap(row -> ledgerVerdictFor(demand, row));
+    }
+
+    private Optional<TierVerdict> ledgerVerdictFor(Demand demand, VanillaChangeLedger.Row row) {
         String toOwner = inputs.target().canonicalClass(row.toOwner());
         SymbolTable.MemberStatus landed = ArtifactScan.KIND_CLASS.equals(row.toKind())
                 ? classOutcome(toOwner)
