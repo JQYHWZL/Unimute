@@ -2449,9 +2449,14 @@ public final class LoaderMain {
         // 重写视图必须在库表算完之后建，并且用**这一份** libraries：不带库的重写会在 netty/brigadier
         // 这些库边界上断链，产出少一大截（真机：7436 输入只重写出 4562），下游表现为
         // TARGET_METHOD_ABSENT 与 NoSuchMethodException——两个报错都不指向真正的因。
+        dev.unimute.host.timings.PhaseTimings.begin("classload.host-read");
+        Map<String, byte[]> officialHost = HostClassLoader.readClasses(hostJar);
+        dev.unimute.host.timings.PhaseTimings.end("classload.host-read");
+        dev.unimute.host.timings.PhaseTimings.begin("classload.remap");
         RemappedGameClasses game = names == null
                 ? null
-                : RemappedGameClasses.prepare(HostClassLoader.readClasses(hostJar), names, libraries);
+                : RemappedGameClasses.prepare(officialHost, names, libraries);
+        dev.unimute.host.timings.PhaseTimings.end("classload.remap");
         if (versionJson == null) {
             // 库清单只解析一次、只写一次：L3 的索引构建读同一个文件，两处不各解析一遍版本 json。
             // 形态按 L3 的约定：UTF-8，一行一个 jar 的绝对路径，空行与 # 开头的行忽略。
@@ -2469,16 +2474,18 @@ public final class LoaderMain {
         // 宿主类一律备齐：即使一个模组都没声明 mixin 也要，因为宿主自有的注入源（标题界面身份与 Mods 按钮）
         // 每次启动都存在。曾经这里在没有模组 mixin 时直接给空表——那会让自建注入源永远 TARGET_CLASS_ABSENT，
         // 表现为「注入链没接上」，实际是我们自己把宿主类集合清空了。
-        Map<String, byte[]> hostClasses = game == null ? HostClassLoader.readClasses(hostJar) : game.allBytes();
+        Map<String, byte[]> hostClasses = game == null ? officialHost : game.allBytes();
         // 注入用的类表 = 宿主字节 + libraries 的字节：帧计算要解析父链，而 netty、brigadier、
         // com.mojang.serialization 这些父类只在 libraries 里，不在客户端 jar 里。少了它们，
         // 注入会以 FRAME_HIERARCHY_UNRESOLVED 收场——那是我们的类表不全，不是模组的错。
+        dev.unimute.host.timings.PhaseTimings.begin("classload.libs");
         Map<String, byte[]> classTable = new LinkedHashMap<>(hostClasses);
         for (Path library : libraries) {
             for (Map.Entry<String, byte[]> entry : HostClassLoader.readClasses(library).entrySet()) {
                 classTable.putIfAbsent(entry.getKey(), entry.getValue());
             }
         }
+        dev.unimute.host.timings.PhaseTimings.end("classload.libs");
         HostClassLoader.reportNamespaceOwnership(out::println);
         out.println("injection-class-table " + classTable.size() + " (host=" + hostClasses.size()
                 + " libraries=" + libraries.size() + ")");
@@ -2585,11 +2592,17 @@ public final class LoaderMain {
         dev.unimute.host.timings.PhaseTimings.begin("hostdefine");
         dev.unimute.host.timings.PhaseTimings.beginStage(
                 dev.unimute.host.timings.PhaseTimings.STAGE_CLASSLOAD);
-        try (HostClassLoader hostLoader = names == null
+        dev.unimute.host.timings.PhaseTimings.begin("classload.open");
+        HostClassLoader hostLoader = names == null
                 ? HostClassLoader.open(hostJar, hostClassProducts)
-                : HostClassLoader.openRemapped(hostJar, hostClassProducts, names, libraries)) {
+                : HostClassLoader.openRemapped(hostJar, hostClassProducts, names, libraries);
+        dev.unimute.host.timings.PhaseTimings.end("classload.open");
+        try (hostLoader) {
             // 放宽（AW + AT 的同一份计划）先落到宿主类视图上：类一旦定义字节就定死，这是最后的机会。
-            out.println("host view prepared classes=" + hostLoader.prepareHostView()
+            dev.unimute.host.timings.PhaseTimings.begin("classload.view");
+            int preparedHostClasses = hostLoader.prepareHostView();
+            dev.unimute.host.timings.PhaseTimings.end("classload.view");
+            out.println("host view prepared classes=" + preparedHostClasses
                     + "（装配期已把放宽与接口注入落到宿主自己的类视图上；运行期定义的也是这一份）");
             // 界面注入要用同一个加载器解析游戏类：登记在这里，注入处理器在游戏运行时会读它。
             HostLoaderHandle.set(hostLoader);
