@@ -743,6 +743,9 @@ dependencies {
     // night-config 在 main 里是 compileOnly（不打进产物），但生成器的闭包里有人引用它，得单独给一份。
     atgenImplementation 'com.electronwill.night-config:core:3.6.4'
     atgenImplementation 'com.electronwill.night-config:toml:3.6.4'
+    // 上游 Mixin 源码（`org/spongepowered/asm/**`）引用 Guava / Gson；atgen 闭包会经 sourcepath 拉到那些源文件，
+    // 而 atgen 不继承 main 的 compileOnly 文件依赖。两份都在 1.20.1 version json 的 libraries 里。
+    atgenImplementation files('libs/guava-31.1-jre.jar', 'libs/gson-2.10.1.jar')
 }
 
 tasks.named('compileTestJava', JavaCompile) {
