@@ -16,7 +16,7 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 | source_id | path | sha256 |
 | --- | --- | --- |
 | forge-patch-surface-1.20.1 | `libs/forge-47.4.28-surface-42b42b9a.tsv` | `42b42b9aace3fc147fceb1055b0177694a16745bdd3bfb1f6eefdda220b0140f` |
-| forge-patched-members-1.20.1 | `src/main/resources/patched-members/forge-1.20.1-c23138f8.tsv` | `c23138f8537f67824559859a4a218c4e1e182c47406b106e38683190da307b87` |
+| forge-patched-members-1.20.1 | `src/main/resources/patched-members/forge-1.20.1-682dbcd6.tsv` | `682dbcd6e6b0f6ada32a42f0637d50e44274dfbd590d569b2cd4c6244bb762b9` |
 | forge-patched-members-1.21.1 | `src/main/resources/patched-members/forge-1.21.1-eefd4286.tsv` | `eefd428692f8a7f5865b4dbb9e6215a1215bdc5f6007702318f1319a529f1e51` |
 | inject-forge-1.20.1 | `libs/injection-point-surface/forge/1.20.1.tsv` | `372e2081447767f86820cad5f64621abc88a9e857bb02d6ad4a1f721b99048b0` |
 | inject-neoforge-1.20.1 | `libs/injection-point-surface/neoforge/1.20.1.tsv` | `2e44dc9018a232a30cd85add6a2b26c0a8fb7b47b93b86ec746c824164f91e3a` |
@@ -30,12 +30,12 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 
 ## 结论摘要
 
-- **补丁面（Forge 1.20.1）**：上游差集 7671 行（`MEMBER_ADDED` 95 / `MEMBER_ACCESS_CHANGED` 552 / `CLASS_ACCESS_CHANGED` 21 / `MEMBER_UNRESOLVED` 7003），我们的 `patched-members` 索引 1643 行；`MEMBER_ADDED` 命中 86/95，缺 **9** 条（`patch-missing-members.tsv`）。
+- **补丁面（Forge 1.20.1）**：上游差集 7671 行（`MEMBER_ADDED` 95 / `MEMBER_ACCESS_CHANGED` 552 / `CLASS_ACCESS_CHANGED` 21 / `MEMBER_UNRESOLVED` 7003），我们的 `patched-members` 索引 1632 行；`MEMBER_ADDED` 命中 95/95，缺 **0** 条（`patch-missing-members.tsv` 只剩表头）。
 - **补丁面（NeoForge 1.20.1 / 1.21.1）**：没有 patched client jar，也没有 patched-members 表；按补丁树文件数计，1.20.1 有 661 个 patch 文件、1.21.1 有 747 个，索引 **0**，全量缺口。
 - **补丁面（Forge 1.21.1）**：没有上游差集表；随包索引表 1585 行（按表自身为上游）。
 - **注入点面**：四张表的 target class#method 全部 100% 在宿主索引里（`missing_target=0`）；缺口在补丁插入的钩子 owner 类：Forge 1.20.1 缺 9 行、NeoForge 1.20.1 缺 8 行、Forge 1.21.1 缺 47 行、NeoForge 1.21.1 缺 495/495 行（`net/neoforged/**` 全部没有 shim）。
-- **事件面（Forge 1.20.1）**：上游 379 个事件类，`src/main/java` 有 186 个，缺 **8** 个（`client/event` 4、`network` 4）；事件锚点 12 个 Forge 事件类（24 行）中 4 个有 shim。
-- **注册面（Forge 1.20.1）**：上游 `net/minecraftforge/registries/**` 69 个类，已有 59 个，缺 **10** 个；`ForgeRegistries` + `ForgeRegistries$Keys` 的 76 个 public static 字段 **76/76** 全部在。
+- **事件面（Forge 1.20.1）**：上游 379 个事件类，`src/main/java` 有 194 个，缺 **0** 个；事件锚点 12 个 Forge 事件类（24 行）中 4 个有 shim。
+- **注册面（Forge 1.20.1）**：上游 `net/minecraftforge/registries/**` 69 个类，已有 69 个，缺 **0** 个；`ForgeRegistries` + `ForgeRegistries$Keys` 的 76 个 public static 字段 **76/76** 全部在。
 
 ## 一、补丁面（patched-member surface）
 
@@ -50,10 +50,10 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 
 | mc_version | loader | 族 | 上游 | 我们索引 | 缺 |
 | --- | --- | --- | ---: | ---: | ---: |
-| 1.20.1 | forge | `com/mojang/blaze3d` | 68 | 26 | 2 |
-| 1.20.1 | forge | `net/minecraft/client` | 1502 | 393 | 1 |
-| 1.20.1 | forge | `net/minecraft/network` | 288 | 49 | 1 |
-| 1.20.1 | forge | `net/minecraft/world` | 4428 | 818 | 5 |
+| 1.20.1 | forge | `com/mojang/blaze3d` | 68 | 28 | 0 |
+| 1.20.1 | forge | `net/minecraft/client` | 1502 | 394 | 0 |
+| 1.20.1 | forge | `net/minecraft/network` | 288 | 33 | 0 |
+| 1.20.1 | forge | `net/minecraft/world` | 4428 | 820 | 0 |
 | 1.20.1 | neoforge | `com/mojang/blaze3d` | 9 | 0 | 9 |
 | 1.20.1 | neoforge | `com/mojang/math` | 1 | 0 | 1 |
 | 1.20.1 | neoforge | `com/mojang/realmsclient` | 2 | 0 | 2 |
@@ -102,7 +102,7 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 | 1.21.1 | neoforge | `net/minecraft/util` | 7 | 0 | 7 |
 | 1.21.1 | neoforge | `net/minecraft/world` | 369 | 0 | 369 |
 
-补丁面缺失成员逐条见 `patch-missing-members.tsv`（9 条，均为 1.20.1 Forge）。
+补丁面缺失成员逐条见 `patch-missing-members.tsv`（本次已清零：仅剩表头）。
 
 ## 二、NeoForge 1.20.1 补丁面为什么还没取到
 
@@ -158,7 +158,7 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 
 | 族 | 上游事件类 | 我们已有 shim | 缺 | 有锚点的上游事件类 |
 | --- | ---: | ---: | ---: | ---: |
-| `net/minecraftforge/client/event` | 130 | 126 | 4 | 2 |
+| `net/minecraftforge/client/event` | 130 | 130 | 0 | 2 |
 | `net/minecraftforge/common/capabilities` | 1 | 1 | 0 | 0 |
 | `net/minecraftforge/data/event` | 1 | 1 | 0 | 0 |
 | `net/minecraftforge/event` | 30 | 30 | 0 | 0 |
@@ -170,11 +170,11 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 | `net/minecraftforge/event/server` | 6 | 6 | 0 | 0 |
 | `net/minecraftforge/event/village` | 3 | 3 | 0 | 0 |
 | `net/minecraftforge/fml/event` | 13 | 13 | 0 | 0 |
-| `net/minecraftforge/network` | 8 | 4 | 4 | 0 |
+| `net/minecraftforge/network` | 8 | 8 | 0 | 0 |
 | `net/minecraftforge/registries` | 6 | 6 | 0 | 0 |
 | `net/minecraftforge/server/permission` | 3 | 3 | 0 | 0 |
 
-缺的 8 个逐条见 `event-missing-classes.tsv`：`client/event` 4 个（`ClientChatReceivedEvent$Player/$System`、`RenderLevelStageEvent$RegisterStageEvent`、`ViewportEvent$ComputeFov`）和 `network` 4 个（`NetworkEvent$ChannelRegistrationChangeEvent`、`ClientCustomPayloadLoginEvent`、`LoginPayloadEvent`、`ServerCustomPayloadLoginEvent`）。
+缺的 8 个已逐条补齐（`ClientChatReceivedEvent$Player/$System`、`RenderLevelStageEvent$RegisterStageEvent`、`ViewportEvent$ComputeFov`、`NetworkEvent$ChannelRegistrationChangeEvent`、`ClientCustomPayloadLoginEvent`、`LoginPayloadEvent`、`ServerCustomPayloadLoginEvent`），`event-missing-classes.tsv` 仅剩表头。
 
 **已接的事件类**：`our-event-classes.tsv` 列出 196 个 `net/minecraftforge` 事件/shim 类（186 个命中上游清单）。**事件锚点**：`src/main/resources/event-anchors/event-anchors.tsv` 的 54 行里，Forge 侧 24 行覆盖 12 个事件类，其中只有 4 个有 shim 类（`RenderGuiOverlayEvent`、`EntityJoinLevelEvent`、`LivingAttackEvent`、`ItemTooltipEvent`），另 8 个锚点事件类缺 shim：`InputEvent$Key`、`PlayerEvent$Clone`、`PlayerEvent$PlayerLoggedInEvent`、`PlayerEvent$StartTracking`、`PlayerEvent$StopTracking`、`LevelEvent$Unload`、`LevelEvent$Unload#clear`、`ExplosionEvent$Start`。
 
@@ -182,11 +182,11 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 
 | 族 | 上游类 | 我们已有 shim | 缺 |
 | --- | ---: | ---: | ---: |
-| `net/minecraftforge/registries` | 59 | 50 | 9 |
-| `net/minecraftforge/registries/holdersets` | 7 | 6 | 1 |
+| `net/minecraftforge/registries` | 59 | 59 | 0 |
+| `net/minecraftforge/registries/holdersets` | 7 | 7 | 0 |
 | `net/minecraftforge/registries/tags` | 3 | 3 | 0 |
 
-缺的 10 个逐条见 `registry-missing-classes.tsv`。`ForgeRegistries` / `ForgeRegistries$Keys` 的 public static 字段 76/76 在（`forge-registries-fields.tsv`）。**已接的注册表入口**：34 个 `net/minecraftforge/registries/**` shim 类 + 11 个 `dev/unimute/host` 注册入口类，逐条见 `our-registry-entrypoints.tsv`。
+缺的 10 个已逐条补齐（`DeferredRegister$EventDispatcher/$RegistryHolder`、`ForgeRegistry$1/$RegistryCodec`、`GameData$1/$BlockCallbacks$1`、`NamespacedWrapper$1`、`ObjectHolder`、`ObjectHolderRef`、`AnyHolderSet`），`registry-missing-classes.tsv` 仅剩表头。`ForgeRegistries` / `ForgeRegistries$Keys` 的 public static 字段 76/76 在（`forge-registries-fields.tsv`）。**已接的注册表入口**：34 个 `net/minecraftforge/registries/**` shim 类 + 11 个 `dev/unimute/host` 注册入口类，逐条见 `our-registry-entrypoints.tsv`。
 
 ## 五、产物文件
 

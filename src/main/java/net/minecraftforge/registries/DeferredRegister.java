@@ -58,11 +58,15 @@ public class DeferredRegister<T> {
     private final String namespace;
     private final boolean optionalRegistry;
     private final List<RegistryObject<T>> entries = new ArrayList<>();
+    private final Map<RegistryObject<T>, Supplier<? extends T>> entrySuppliers = new LinkedHashMap<>();
     private final Map<class_6862<T>, Set<? extends Supplier<T>>> optionalTagDefaults = new LinkedHashMap<>();
 
     private DeferredRegister(IForgeRegistry<T> registry, String namespace) {
         this.registry = registry;
-        this.registryKey = null;
+        @SuppressWarnings("unchecked")
+        class_5321<? extends class_2378<T>> derivedKey = registry == null ? null
+                : (class_5321<? extends class_2378<T>>) registry.getRegistryKey();
+        this.registryKey = derivedKey;
         this.registryName = null;
         this.namespace = Objects.requireNonNull(namespace, "namespace");
         this.optionalRegistry = false;
@@ -156,6 +160,7 @@ public class DeferredRegister<T> {
         RegistryObject<I> object = new RegistryObject<>(
                 namespace, path, RegistryBridge.deferred(namespace, path, registry, supplier), registryId());
         entries.add(castEntry(object));
+        entrySuppliers.put(castEntry(object), supplier);
         return object;
     }
 
@@ -205,6 +210,53 @@ public class DeferredRegister<T> {
             count += defaults.size();
         }
         return count;
+    }
+
+    /**
+     * 上游的 {@code addEntries(RegisterEvent)}：本注册器目标表的注册事件到来时，把全部延迟项注册进事件
+     * 带来的那张表；别的表的注册事件不碰。
+     */
+    private void addEntries(RegisterEvent event) {
+        Objects.requireNonNull(event, "event");
+        if (!Objects.equals(event.getRegistryKey(), getRegistryKey())) {
+            return;
+        }
+        for (Map.Entry<RegistryObject<T>, Supplier<? extends T>> entry : entrySuppliers.entrySet()) {
+            event.register(event.getRegistryKey(), entry.getKey().getId(), () -> entry.getValue().get());
+        }
+    }
+
+    /** 上游 {@code DeferredRegister$EventDispatcher}：挂在注册事件上的回调，转发给 {@link #addEntries}。 */
+    public static class EventDispatcher {
+
+        private final DeferredRegister<?> register;
+
+        public EventDispatcher(DeferredRegister<?> register) {
+            this.register = Objects.requireNonNull(register, "register");
+        }
+
+        public void handleEvent(RegisterEvent event) {
+            register.addEntries(event);
+        }
+    }
+
+    /** 上游 {@code DeferredRegister$RegistryHolder}：延迟取「注册表键 → 表实例」的供应商。 */
+    static class RegistryHolder<V> implements Supplier<IForgeRegistry<V>> {
+
+        private final class_5321<? extends class_2378<V>> registryKey;
+        private IForgeRegistry<V> registry;
+
+        private RegistryHolder(class_5321<? extends class_2378<V>> registryKey) {
+            this.registryKey = registryKey;
+        }
+
+        @Override
+        public IForgeRegistry<V> get() {
+            if (registry == null) {
+                registry = RegistryManager.ACTIVE.getRegistry(registryKey);
+            }
+            return registry;
+        }
     }
 
     /**

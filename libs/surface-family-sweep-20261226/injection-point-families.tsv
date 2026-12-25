@@ -40,7 +40,7 @@ mc_version	loader	family	upstream_rows	target_in_index	missing_target	hook_owner
 1.21.1	forge	net/minecraft/CrashReportCategory	1	1	0	1	0	1	0	
 1.21.1	forge	net/minecraft/Util	8	8	0	6	2	6	2	net/minecraft/Util$4(1);net/minecraft/Util$3(1)
 1.21.1	forge	net/minecraft/advancements	3	3	0	3	0	3	0	
-1.21.1	forge	net/minecraft/client	1134	1134	0	1098	36	1098	36	net/minecraftforge/client/event/ForgeEventFactoryClient(29);net/minecraftforge/client/ForgeRenderTypes(6);net/minecraftforge/client/event/ViewportEvent$ComputeFov(1)
+1.21.1	forge	net/minecraft/client	1134	1134	0	1099	35	1099	35	net/minecraftforge/client/event/ForgeEventFactoryClient(29);net/minecraftforge/client/ForgeRenderTypes(6)
 1.21.1	forge	net/minecraft/commands	39	39	0	38	1	38	1	net/minecraftforge/server/command/CommandHelper(1)
 1.21.1	forge	net/minecraft/core	28	28	0	28	0	28	0	
 1.21.1	forge	net/minecraft/data	34	34	0	34	0	34	0	

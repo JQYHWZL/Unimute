@@ -1,5 +1,5 @@
 mc_version	loader	family	upstream_measure	upstream_rows	upstream_added_members	upstream_access_changed_members	upstream_class_access_changed	upstream_unresolved	indexed_rows	covered_rows	missing_rows	note
-1.20.1	forge	com/mojang/blaze3d	member-diff	68	2	1	0	65	26	0	2	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	com/mojang/blaze3d	member-diff	68	2	1	0	65	28	2	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	com/mojang/math	member-diff	5	0	0	0	5	3	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	com/mojang/realmsclient	member-diff	20	2	2	0	16	3	2	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/CrashReportCategory	member-diff	1	0	0	0	1	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
@@ -15,20 +15,20 @@ mc_version	loader	family	upstream_measure	upstream_rows	upstream_added_members	u
 1.20.1	forge	net/minecraft/Util$OS$1	member-diff	2	0	1	0	1	0	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/Util$OS$2	member-diff	2	0	1	0	1	0	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/advancements	member-diff	11	0	1	0	10	5	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
-1.20.1	forge	net/minecraft/client	member-diff	1502	22	167	4	1309	393	21	1	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/client	member-diff	1502	22	167	4	1309	394	22	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/commands	member-diff	56	0	3	0	53	11	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/core	member-diff	255	0	44	2	209	30	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/data	member-diff	199	22	50	2	125	98	22	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/gametest	member-diff	26	0	3	0	23	6	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/locale	member-diff	7	0	0	0	7	3	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/nbt	member-diff	34	0	0	0	34	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
-1.20.1	forge	net/minecraft/network	member-diff	288	3	2	0	283	49	2	1	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/network	member-diff	288	3	2	0	283	33	3	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/resources	member-diff	65	0	8	0	57	35	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/server	member-diff	614	7	33	1	573	126	7	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/stats	member-diff	6	0	0	0	6	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/tags	member-diff	45	2	2	0	41	25	2	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.20.1	forge	net/minecraft/util	member-diff	9	0	2	1	6	0	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
-1.20.1	forge	net/minecraft/world	member-diff	4428	35	231	11	4151	818	30	5	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/world	member-diff	4428	35	231	11	4151	820	35	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
 1.21.1	forge	com/mojang/blaze3d	patched-members-table	16	16				16	16	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
 1.21.1	forge	com/mojang/math	patched-members-table	3	3				3	3	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
 1.21.1	forge	com/mojang/realmsclient	patched-members-table	1	1				1	1	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows

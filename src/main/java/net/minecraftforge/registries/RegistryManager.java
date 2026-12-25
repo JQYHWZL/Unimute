@@ -145,6 +145,12 @@ public class RegistryManager {
         this.registries.clear();
     }
 
+    /** 当前登记的全部表名（包内诊断用：{@code GameData$1} 的堆栈说明要列出这一集）。 */
+    java.util.Set<class_2960> registryNames() {
+        ensureIssuedHandlesRegistered();
+        return Set.copyOf(this.registries.keySet());
+    }
+
     /** 宿主已经发出去的句柄补齐进来：只补已有实例（见类文档）。 */
     private static void ensureIssuedHandlesRegistered() {
         for (ForgeRegistryHandle handle : ForgeRegistryHandle.issued()) {

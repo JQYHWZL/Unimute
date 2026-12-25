@@ -400,7 +400,7 @@ def main():
     skipped_new_class = 0
     checked = 0
     for cls_moj, facts in read_jar_classes(args.patched_client).items():
-        cls_int = class_map.get(cls_moj)
+        cls_int = class_map.get(cls_moj, cls_moj)
         if cls_int is None:
             skipped_no_class += 1
             continue
@@ -420,8 +420,6 @@ def main():
         ):
             for acc, name, desc in member_list:
                 checked += 1
-                if name == "<clinit>":
-                    continue
                 # Public/protected additions are the mod-facing surface; private additions are kept
                 # as well because @Accessor/@Invoker mixins legitimately target them (e.g.
                 # Item#renderProperties, FenceGateBlock#openSound).  The access column tells them apart.
@@ -435,14 +433,22 @@ def main():
                 else:
                     name_moj = name
                 name_int = member_map.get((cls_moj, desc, name_moj))
-                if name_int is None:
-                    name_int = int_names.get(name_moj, name_moj)
                 desc_int = remap_descriptor(desc, class_map)
                 if vanilla_mojmap:
                     moj_key = (name + desc) if kind == "method" else (name + ":" + desc)
                     if moj_key in v_set:
                         continue
                 else:
+                    if name_int is None:
+                        fallback = int_names.get(name_moj)
+                        fallback_key = (
+                            (fallback + desc_int) if kind == "method" else (fallback + ":" + desc_int)
+                        ) if fallback is not None else None
+                        # The global fallback name is for overrides whose mapping row lives on a
+                        # supertype.  A patch-added overload with the same name as a vanilla member
+                        # keeps its own (unmapped) name, so only accept the fallback when it points
+                        # at a vanilla member with this exact descriptor.
+                        name_int = fallback if fallback_key in v_set else name_moj
                     key = (name_int + desc_int) if kind == "method" else (name_int + ":" + desc_int)
                     if key in v_set:
                         continue

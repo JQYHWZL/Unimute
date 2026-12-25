@@ -53,8 +53,41 @@ public class ClientChatReceivedEvent extends Event {
         return sender;
     }
 
-    /** 上游的 {@code isSystem()}：没有发送者就是系统消息。 */
+    /** 上游的 {@code isSystem()}：发送者是 {@code Util.NIL_UUID} 就是系统消息。 */
     public boolean isSystem() {
-        return sender == null;
+        return java.util.Objects.equals(sender, net.minecraft.class_156.field_25140);
+    }
+
+    /** 上游：客户端收到一条<b>玩家</b>聊天消息时发布的事件。 */
+    public static class Player extends ClientChatReceivedEvent {
+
+        private final net.minecraft.class_7471 playerChatMessage;
+
+        public Player(class_7602 boundChatType, class_2561 message,
+                net.minecraft.class_7471 playerChatMessage, UUID sender) {
+            super(boundChatType, message, sender);
+            this.playerChatMessage = playerChatMessage;
+        }
+
+        /** 完整的玩家聊天消息（发送者 UUID、签名数据与可选正文）。 */
+        public net.minecraft.class_7471 getPlayerChatMessage() {
+            return playerChatMessage;
+        }
+    }
+
+    /** 上游：客户端收到<b>系统</b>聊天消息时发布的事件（发送者固定为 {@code Util.NIL_UUID}）。 */
+    public static class System extends ClientChatReceivedEvent {
+
+        private final boolean overlay;
+
+        public System(class_7602 boundChatType, class_2561 message, boolean overlay) {
+            super(boundChatType, message, net.minecraft.class_156.field_25140);
+            this.overlay = overlay;
+        }
+
+        /** 这条系统消息是否显示在快捷栏上方（overlay）。 */
+        public boolean isOverlay() {
+            return overlay;
+        }
     }
 }
