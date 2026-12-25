@@ -56,7 +56,10 @@ class CodeTableUniquenessTest {
             // 报表按码聚合时既不读总线名也不读来源格式名，改一处的名字也不会让另一处变成「未登记码」。
             Map.entry("FORGE", Set.of("EventDispatch.java", "ForgeModsToml.java")),
             Map.entry("INJECT_PLAN_UNRESOLVED_AT_ARBITRATION",
-                    Set.of("LedgerCodes.java", "UnresolvedDescriptorException.java")));
+                    Set.of("LedgerCodes.java", "UnresolvedDescriptorException.java")),
+            // 不是码表分叉：org.spongepowered.asm.util.Constants（上游 Mixin 真实现）的 UNKNOWN 是通用词，
+            // LoadReport.Outcome.UNKNOWN 才是我们的判决档位名。
+            Map.entry("UNKNOWN", Set.of("Constants.java", "LoadReport.java")));
 
     @Test
     void aCodeIsDefinedInExactlyOnePlace() throws IOException {

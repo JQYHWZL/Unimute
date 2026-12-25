@@ -194,7 +194,10 @@ public final class CodeTableReconciliation {
         Set<String> tierValues = new TreeSet<>();
         for (String tierFile : List.of(
                 "src/main/java/dev/unimute/preflight/version/TierCodes.java",
-                "src/main/java/dev/unimute/preflight/version/XVersionCodes.java")) {
+                "src/main/java/dev/unimute/preflight/version/XVersionCodes.java",
+                "src/main/java/dev/unimute/inject/surface/InjectionPointSurface.java",
+                "src/main/java/dev/unimute/inject/surface/InjectionPointLanding.java",
+                "src/main/java/dev/unimute/inject/surface/InjectionPointCrossVersion.java")) {
             if (Files.isRegularFile(root.resolve(tierFile))) {
                 tierValues.addAll(constantValues(root.resolve(tierFile), "TierCodes", report).values());
             }
