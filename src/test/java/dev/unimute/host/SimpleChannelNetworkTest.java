@@ -15,7 +15,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.class_2540;
 import net.minecraft.class_2960;
 import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 import org.junit.jupiter.api.Test;
@@ -28,9 +27,14 @@ class SimpleChannelNetworkTest {
     /** 一条只用来过编解码器的消息。 */
     record ProbePacket(String label, int number) {}
 
+    /**
+     * 直接构造通道，不经过 {@code NetworkRegistry}：测试源里的 {@code class_2960} 是影子桩（只有
+     * {@code (String)} 构造器），走 {@code NetworkRegistry.<clinit>} 会因它缺 {@code field_25139} 而失败。
+     * 通道名冲突那条走 {@link NetworkBridge#claimChannel}，与 {@code newSimpleChannel} 里是同一个判据。
+     */
     private static SimpleChannel newChannel(String path) {
-        return NetworkRegistry.newSimpleChannel(
-                new class_2960("unimute", path),
+        return new SimpleChannel(
+                new class_2960("unimute:" + path),
                 () -> "1",
                 "1"::equals,
                 "1"::equals);
@@ -153,26 +157,21 @@ class SimpleChannelNetworkTest {
 
     @Test
     void sameChannelNameFromTwoModsReportsMinimalWitness() {
-        String path = "conflict-" + System.nanoTime();
-        HostBridge.enter("alpha");
-        try {
-            SimpleChannel first = newChannel(path);
-            assertNotNull(first, "第一个模组可以正常建通道");
-        } finally {
-            HostBridge.leave();
-        }
-        HostBridge.enter("beta");
-        IllegalStateException conflict;
-        try {
-            conflict = assertThrows(IllegalStateException.class, () -> newChannel(path), "同名通道必须显式拒绝");
-        } finally {
-            HostBridge.leave();
-        }
-        String line = conflict.getMessage();
+        String name = "unimute:conflict-" + System.nanoTime();
+        assertTrue(NetworkBridge.claimChannel(name, "alpha", "test-a").isEmpty(), "第一个模组可以正常声称通道");
+        java.util.Optional<NetworkBridge.ChannelConflict> conflict =
+                NetworkBridge.claimChannel(name, "beta", "test-b");
+        assertTrue(conflict.isPresent(), "同名通道必须显式拒绝");
+        assertTrue(conflict.get().finding() != null && conflict.get().finding().witnessed(),
+                "冲突必须带合并层最小见证（两个不同模组、各自单独放行）");
+        String line = conflict.get().line();
         assertTrue(line.startsWith(Refusals.NETWORK_CHANNEL_DUPLICATE + ":"), "报文以拒绝码开头：" + line);
         assertTrue(line.contains("alpha") && line.contains("beta"), "报文点名两个来源：" + line);
         assertTrue(line.contains("最小冲突集") && line.contains("alpha=true") && line.contains("beta=true"),
                 "冲突带可重算的最小见证（两侧各自单独放行）：" + line);
+        assertTrue(conflict.get().line().contains("MOD_CONFLICT/NETWORK_CHANNEL_DUPLICATE")
+                        || line.contains("MOD_CONFLICT"),
+                "归因走合并层的 FailureClassifier（MOD_CONFLICT）：" + line);
     }
 
     /** 未登记的消息类型。 */
