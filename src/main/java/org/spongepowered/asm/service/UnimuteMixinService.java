@@ -243,8 +243,7 @@ public final class UnimuteMixinService implements IMixinService {
     public ILogger getLogger(String name) {
         String effective = name == null ? "mixin" : name;
         synchronized (this.loggers) {
-            return this.loggers.computeIfAbsent(effective, key -> new LoggerAdapterDefault(
-                    org.apache.logging.log4j.LogManager.getLogger("unimute.mixin." + key)));
+            return this.loggers.computeIfAbsent(effective, key -> new LoggerAdapterDefault("unimute.mixin." + key));
         }
     }
 

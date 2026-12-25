@@ -1,55 +1,153 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.util.asm;
 
 import java.util.List;
+
+import javax.lang.model.type.TypeMirror;
+
 import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AnnotationNode;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.util.asm.IAnnotationHandle}：
- * 一个注解的「可读句柄」（可能不存在）。
- *
- * <h2>语料证据</h2>
- *
- * <p>{@code getValue()} 在语料里被真实调用。
- *
- * <h2>对齐情况（{@code javap} 原文，0.8.5，我们声明的那一段）</h2>
- *
- * <pre>
- * public interface org.spongepowered.asm.util.asm.IAnnotationHandle {
- *   boolean exists();
- *   java.lang.String getDesc();
- *   java.lang.Object getValue();
- *   org.objectweb.asm.Type getTypeValue(java.lang.String);
- *   IAnnotationHandle getAnnotation(java.lang.String);
- *   java.util.List&lt;IAnnotationHandle&gt; getAnnotationList(java.lang.String);
- *   java.util.List&lt;org.objectweb.asm.Type&gt; getTypeList(java.lang.String);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：上表七条（接口，无默认体）。
- * <b>没实现</b>：{@code getValue(String)} 与 {@code getBoolean/getInt/…} 一族带名字的取值——
- * 它们服务于 Mixin 自己的注解读取器，语料零引用。
+ * Interface for annotation handle since some classes may need to read info from
+ * both ASM {@link AnnotationNode}s at runtime and mirror annotations in the AP
+ * at compile time.
  */
 public interface IAnnotationHandle {
+    
+    /**
+     * Get whether the annotation inside the handle actually exists, if the
+     * contained element is null, returns false.
+     * 
+     * @return true if the annotation exists
+     */
+    public abstract boolean exists();
 
-    /** 上游语义：句柄**总存在**，注解不存在由这里答 {@code false}（不是返回 null）。 */
-    boolean exists();
+    /**
+     * Get the annotation descriptor
+     */
+    public abstract String getDesc();
+    
+    /**
+     * Retrieve an annotation key as a list of annotation handles
+     * 
+     * @param key key to fetch
+     * @return list of annotations
+     */
+    public abstract List<IAnnotationHandle> getAnnotationList(String key);
+    
+    /**
+     * Get an annotation value as an ASM {@link Type}. This is special-cased
+     * because the different APIs return class literals in different ways. Under
+     * ASM we will receieve {@link Type} instances, but at compile time we will
+     * get {@link TypeMirror}s instead. This overload is provided so that
+     * subclasses have to marshal everything into {@link Type} for consistency.
+     * 
+     * @param key key to fetch
+     * @return value
+     */
+    public abstract Type getTypeValue(String key);
 
-    String getDesc();
+    /**
+     * Retrieve an annotation key as a list of Types. This is special-cased
+     * because the different APIs return class literals in different ways. Under
+     * ASM we will receieve {@link Type} instances, but at compile time we will
+     * get {@link TypeMirror}s instead. This overload is provided so that
+     * subclasses have to marshal everything into {@link Type} for consistency.
+     * 
+     * @param key key to fetch
+     * @return list of types
+     */
+    public abstract List<Type> getTypeList(String key);
+    
+    /**
+     * Get an annotation value as an annotation handle
+     * 
+     * @param key key to search for in the value map
+     * @return value or <tt>null</tt> if not set
+     */
+    public abstract IAnnotationHandle getAnnotation(String key);
+    
+    /**
+     * Get a value with the specified key from this annotation, return the
+     * specified default value if the key is not set or is not present
+     * 
+     * @param key key
+     * @param defaultValue value to return if the key is not set or not present
+     * @param <T> duck type
+     * @return value or default if not set
+     */
+    public abstract <T> T getValue(String key, T defaultValue);
 
-    Object getValue();
+    /**
+     * Get the annotation value or return null if not present or not set
+     * 
+     * @param <T> duck type
+     * @return value or null if not present or not set
+     */
+    public abstract <T> T getValue();
+    
+    /**
+     * Get the annotation value with the specified key or return null if not
+     * present or not set
+     * 
+     * @param key key to fetch
+     * @param <T> duck type
+     * @return value or null if not present or not set
+     */
+    public abstract <T> T getValue(String key);
 
-    Type getTypeValue(String key);
+    /**
+     * Get the primitive boolean value with the specified key or return null if
+     * not present or not set
+     * 
+     * @param key key to fetch
+     * @param defaultValue default value to return if value is not present
+     * @return value or default if not present or not set
+     */
+    public abstract boolean getBoolean(String key, boolean defaultValue);
 
-    IAnnotationHandle getAnnotation(String key);
+    /**
+     * Retrieve the annotation value as a list with values of the specified
+     * type. Returns an empty list if the value is not present or not set.
+     * 
+     * @param <T> list element duck type
+     * @return list of values
+     */
+    public abstract <T> List<T> getList();
 
-    List<IAnnotationHandle> getAnnotationList(String key);
+    /**
+     * Retrieve the annotation value with the specified key as a list with
+     * values of the specified type. Returns an empty list if the value is not
+     * present or not set.
+     * 
+     * @param key key to fetch
+     * @param <T> list element duck type
+     * @return list of values
+     */
+    public abstract <T> List<T> getList(String key);
 
-    List<Type> getTypeList(String key);
-    // region generated by tools/shim-gen from org.spongepowered:mixin:0.8.5 sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d；不要手改，改请改生成器
-    boolean getBoolean(java.lang.String a0, boolean a1);
-    java.util.List getList();
-    java.util.List getList(java.lang.String a0);
-    java.lang.Object getValue(java.lang.String a0);
-    java.lang.Object getValue(java.lang.String a0, java.lang.Object a1);
-    // endregion generated by tools/shim-gen
 }

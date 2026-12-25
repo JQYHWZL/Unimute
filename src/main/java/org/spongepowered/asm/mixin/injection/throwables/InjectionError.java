@@ -1,23 +1,39 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.throwables;
 
 import org.spongepowered.asm.mixin.throwables.MixinError;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.injection.throwables.InjectionError}：
- * 注入流程里的**不可恢复**错误（{@link Error} 一侧），上游在「写入点已不可信」时抛它。
- *
- * <p>父类是 {@link MixinError}，与上游一致（{@code javap}: {@code extends
- * org.spongepowered.asm.mixin.throwables.MixinError}）。模组写 {@code catch (MixinError)}
- * 与 {@code catch (MixinException)} 里只有前者能抓到它——这正是上游的形态，我们照抄。
- *
- * <p>四个构造器与上游一致。语义即消息 + cause，没有未实现成员。
+ * Error to throw for critical injection problems
  */
 public class InjectionError extends MixinError {
 
     private static final long serialVersionUID = 1L;
 
     public InjectionError() {
-        super();
     }
 
     public InjectionError(String message) {
@@ -31,4 +47,5 @@ public class InjectionError extends MixinError {
     public InjectionError(String message, Throwable cause) {
         super(message, cause);
     }
+
 }

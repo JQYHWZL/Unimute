@@ -1,3 +1,27 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection;
 
 import java.lang.annotation.ElementType;
@@ -6,34 +30,36 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.injection.Group}：把几个注入点绑成一组，
- * 要求这一组的命中数落在 {@code [min, max]} 里。
- *
- * <h2>对齐情况（{@code javap} 原文，0.8.5）</h2>
- *
- * <pre>
- * public interface org.spongepowered.asm.mixin.injection.Group extends java.lang.annotation.Annotation {
- *   java.lang.String name();
- *   int min();
- *   int max();
- * }
- * </pre>
- *
- * <p><b>实现了</b>：三个元素 + {@code @Retention(RUNTIME)} + {@code @Target(METHOD)}。
- * 保留策略必须是运行期：注入期要读得到；写成 CLASS 会让它在运行期消失。
- *
- * <p><b>没实现</b>：无。注解类型本身没有行为。
- *
- * <p>本仓的 {@code InjectionPlanParser} 早已按描述符认得 {@code @Group}（只给一组注入加计数要求、
- * 不声明注入），这里是**补齐类型**，让模组字节码链接得到它。
+ * This annotation can be used on any injector callback to define a value for
+ * total required injections across multiple callbacks. Much like
+ * {@link Inject#require()} it can be used to treat an injection failure as a
+ * critical error, however the <tt>require</tt> value specified applies to all
+ * injectors in the group. This can be used, for example, for 'surrogate'
+ * injectors where multiple injectors exist but only one is expected to succeed.
  */
-@Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
+@Retention(RetentionPolicy.CLASS)
 public @interface Group {
 
-    String name() default "";
-
-    int min() default -1;
-
-    int max() default -1;
+    /**
+     * The name of the injector group, any string
+     * 
+     * @return group name
+     */
+    public String name() default "";
+    
+    /**
+     * Minimum required injections for this injector group
+     * 
+     * @return required min value 
+     */
+    public int min() default -1;
+    
+    /**
+     * Maximum allowed injections for this injector group
+     * 
+     * @return allowed max value 
+     */
+    public int max() default -1;
+    
 }

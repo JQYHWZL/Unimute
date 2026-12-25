@@ -114,20 +114,52 @@ public final class AnnotationHandle implements IAnnotationHandle {
     private List<Object> values() {
         return this.annotation == null || this.annotation.values == null ? List.of() : this.annotation.values;
     }
-    // UNIM-MISSING-OVERRIDE getValue
-    public java.lang.Object getValue(java.lang.String a0, java.lang.Object a1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.asm.AnnotationHandle member=getValue capability=missing_override");
+    /** 键对应的原始值（含数组形态）；不存在时 {@code null}。 */
+    private Object lookup(String key) {
+        List<Object> values = values();
+        for (int index = 0; index + 1 < values.size(); index += 2) {
+            if (key.equals(values.get(index))) {
+                return values.get(index + 1);
+            }
+        }
+        return null;
     }
-    public java.lang.Object getValue(java.lang.String a0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T getValue(String key, T defaultValue) {
+        Object value = lookup(key);
+        return value != null ? (T) value : defaultValue;
     }
-    public java.util.List getList(java.lang.String a0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T getValue(String key) {
+        return (T) lookup(key);
     }
-    public java.util.List getList() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> List<T> getList(String key) {
+        Object value = lookup(key);
+        if (value instanceof List<?> list) {
+            return (List<T>) list;
+        }
+        List<T> single = new ArrayList<>();
+        if (value != null) {
+            single.add((T) value);
+        }
+        return single;
     }
-    public boolean getBoolean(java.lang.String a0, boolean a1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+
+    @Override
+    public <T> List<T> getList() {
+        return getList("value");
+    }
+
+    @Override
+    public boolean getBoolean(String key, boolean defaultValue) {
+        Object value = lookup(key);
+        return value instanceof Boolean flag ? flag : defaultValue;
     }
 }

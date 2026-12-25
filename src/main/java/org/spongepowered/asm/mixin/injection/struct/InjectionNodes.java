@@ -1,36 +1,237 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.struct;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.spongepowered.asm.util.Bytecode;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.injection.struct.InjectionNodes}：
- * 「写入点」的有序集合，以及它承载的 {@link InjectionNode}。
- *
- * <p>注入器作者（写 {@code InjectionInfo} 子类的模组）几乎必然用它：先在 {@link Target} 上
- * {@code addInjectionNode} 挑出写入点，再往节点上挂自己的装饰（装饰是按字符串键的弱类型袋）。
- * 这一档语义**是真的**（列表语义 + 装饰袋 + 替换/移除标记），不是抛异常的空壳：它不依赖 mixin 的
- * 变换管线，只依赖 ASM 的指令节点身份，所以能忠实实现。
- *
- * <p>与上游的差别只有一处：上游 {@code add} 在重复节点上抛 {@code InvalidInjectionException}
- * （mixin 自己的异常类型，我们没有），这里抛 {@link IllegalArgumentException} 并把节点一起写进消息。
- * 类型不同会让「按异常类型分支」的模组走岔，但那条路本身就在 mixin 引擎内部，模组不该依赖它。
+ * Used to keep track of instruction nodes in a {@link Target} method which are
+ * targetted by various types of injector. This collection is populated during
+ * the first injector pass and allows injectors to keep track of their targets
+ * even when the target method is being manipulated by other injectors.
  */
 public class InjectionNodes extends ArrayList<InjectionNodes.InjectionNode> {
+    
+    /**
+     * Never gonna give you up 
+     */
+    private static final long serialVersionUID = 1L;
 
-    /** 登记一个写入点（上游:219）。重复登记同一个指令节点是调用方的错，上游也这么判。 */
+    /**
+     * A node targetted by one or more injectors. Using this wrapper allows
+     * injectors to be aware of when their target node is removed or replace by
+     * another injector. It also allows injectors to decorate certain nodes with
+     * custom metadata to allow arbitration between injectors to take place.
+     */
+    public static class InjectionNode implements Comparable<InjectionNode> {
+        
+        /**
+         * Next unique id 
+         */
+        private static int nextId = 0;
+        
+        /**
+         * Injection node unique id
+         */
+        private final int id;
+        
+        /**
+         * The original node targetted
+         */
+        private final AbstractInsnNode originalTarget;
+        
+        /**
+         * Initially set to the {@link #originalTarget}, if an injector removes
+         * or replaces this node then points to the current target. Can be null
+         * if the node is removed.
+         */
+        private AbstractInsnNode currentTarget;
+        
+        /**
+         * Injector decorations on this node
+         */
+        private Map<String, Object> decorations;
+        
+        /**
+         * Create a new node wrapper for the specified target node
+         * 
+         * @param node target node
+         */
+        public InjectionNode(AbstractInsnNode node) {
+            this.currentTarget = this.originalTarget = node;
+            this.id = InjectionNode.nextId++;
+        }
+        
+        /**
+         * Get the unique id for this injector
+         */
+        public int getId() {
+            return this.id;
+        }
+        
+        /**
+         * Get the original target of this node
+         */
+        public AbstractInsnNode getOriginalTarget() {
+            return this.originalTarget;
+        }
+        
+        /**
+         * Get the current target of this node, can be null if the node was
+         * replaced
+         */
+        public AbstractInsnNode getCurrentTarget() {
+            return this.currentTarget;
+        }
+        
+        /**
+         * Replace this node with the specified target
+         * 
+         * @param target new node
+         */
+        public InjectionNode replace(AbstractInsnNode target) {
+            this.currentTarget = target;
+            return this;
+        }
+        
+        /**
+         * Remove the node
+         */
+        public InjectionNode remove() {
+            this.currentTarget = null;
+            return this;
+        }
+        
+        /**
+         * Checks whether the original or current target of this node match the
+         * specified node
+         * 
+         * @param node node to check
+         * @return true if the supplied node matches either of this node's
+         *      internal identities
+         */
+        public boolean matches(AbstractInsnNode node) {
+            return this.originalTarget == node || this.currentTarget == node;
+        }
+        
+        /**
+         * Get whether this node has been replaced
+         */
+        public boolean isReplaced() {
+            return this.originalTarget != this.currentTarget;
+        }
+
+        /**
+         * Get whether this node has been removed
+         */
+        public boolean isRemoved() {
+            return this.currentTarget == null;
+        }
+        
+        /**
+         * Decorate this node with arbitrary metadata for injector arbitration
+         * 
+         * @param key meta key
+         * @param value meta value
+         * @param <V> value type
+         */
+        public <V> InjectionNode decorate(String key, V value) {
+            if (this.decorations == null) {
+                this.decorations = new HashMap<String, Object>();
+            }
+            this.decorations.put(key, value);
+            return this;
+        }
+        
+        /**
+         * Get whether this node is decorated with the specified key
+         * 
+         * @param key meta key
+         * @return true if the specified decoration exists
+         */
+        public boolean hasDecoration(String key) {
+            return this.decorations != null && this.decorations.get(key) != null;
+        }
+        
+        /**
+         * Get the specified decoration
+         * 
+         * @param key meta key
+         * @param <V> value type
+         * @return decoration value or null if absent
+         */
+        @SuppressWarnings("unchecked")
+        public <V> V getDecoration(String key) {
+            return (V) (this.decorations == null ? null : this.decorations.get(key));
+        }
+
+        /* (non-Javadoc)
+         * @see java.lang.Comparable#compareTo(java.lang.Object)
+         */
+        @Override
+        public int compareTo(InjectionNode other) {
+            return other == null ? Integer.MAX_VALUE : this.hashCode() - other.hashCode();
+        }
+        
+        /* (non-Javadoc)
+         * @see java.lang.Object#toString()
+         */
+        @Override
+        public String toString() {
+            return String.format("InjectionNode[%s]", Bytecode.describeNode(this.currentTarget, false));
+        }
+        
+    }
+
+    /**
+     * Add a tracked node to this collection if it does not already exist
+     * 
+     * @param node Instruction node to add
+     * @return wrapper for the specified node
+     */
     public InjectionNode add(AbstractInsnNode node) {
-        InjectionNode injectionNode = get(node);
+        InjectionNode injectionNode = this.get(node);
         if (injectionNode == null) {
             injectionNode = new InjectionNode(node);
-            add(injectionNode);
+            this.add(injectionNode);
         }
         return injectionNode;
     }
-
-    /** 按指令节点身份取登记项（上游:235）。 */
+    
+    /**
+     * Get a tracked node from this collection if it already exists, returns
+     * null if the node is not tracked
+     * 
+     * @param node instruction node
+     * @return wrapper node or null if not tracked
+     */
     public InjectionNode get(AbstractInsnNode node) {
         for (InjectionNode injectionNode : this) {
             if (injectionNode.matches(node)) {
@@ -39,116 +240,42 @@ public class InjectionNodes extends ArrayList<InjectionNodes.InjectionNode> {
         }
         return null;
     }
-
-    /** 这个指令节点登记过没有（上游:250）。 */
+    
+    /**
+     * Get whether this collection contains a mapping for the specified insn
+     * 
+     * @param node instruction node to check
+     * @return true if a wrapper exists for the node
+     */
     public boolean contains(AbstractInsnNode node) {
-        return get(node) != null;
-    }
-
-    /** 把登记项指向的指令换掉（上游:261）。没登记过的节点是调用方的错。 */
-    public void replace(AbstractInsnNode oldNode, AbstractInsnNode newNode) {
-        InjectionNode injectionNode = get(oldNode);
-        if (injectionNode == null) {
-            throw new IllegalArgumentException("Attempted to replace an unknown insn: " + oldNode);
-        }
-        injectionNode.replace(newNode);
-    }
-
-    /** 把登记项标成已移除（上游:274）。 */
-    public void remove(AbstractInsnNode node) {
-        InjectionNode injectionNode = get(node);
-        if (injectionNode == null) {
-            throw new IllegalArgumentException("Attempted to remove an unknown insn: " + node);
-        }
-        injectionNode.remove();
+        return this.get(node) != null;
     }
 
     /**
-     * 一个写入点（上游:53）：原始指令、当前指令、装饰袋、替换/移除标记。
-     *
-     * <p>为什么 id 要保留：上游拿它做稳定排序键（{@code compareTo}），报表与日志按 id 对得上，
-     * 换成对象身份就再也对不上了。
+     * Replace the specified node with the new node, does not update the wrapper
+     * if no wrapper exists for <tt>oldNode</tt>
+     * 
+     * @param oldNode node being replaced
+     * @param newNode node to replace with
      */
-    public static class InjectionNode implements Comparable<InjectionNode> {
-
-        private static int nextId = 1;
-
-        private final int id;
-
-        private final AbstractInsnNode originalTarget;
-
-        private AbstractInsnNode currentTarget;
-
-        private final Map<String, Object> decorations = new HashMap<>();
-
-        public InjectionNode(AbstractInsnNode node) {
-            this.id = nextId++;
-            this.originalTarget = node;
-            this.currentTarget = node;
-        }
-
-        public int getId() {
-            return this.id;
-        }
-
-        public AbstractInsnNode getOriginalTarget() {
-            return this.originalTarget;
-        }
-
-        public AbstractInsnNode getCurrentTarget() {
-            return this.currentTarget;
-        }
-
-        public InjectionNode replace(AbstractInsnNode target) {
-            this.currentTarget = target;
-            return this;
-        }
-
-        public InjectionNode remove() {
-            this.currentTarget = null;
-            return this;
-        }
-
-        public boolean matches(AbstractInsnNode node) {
-            return this.originalTarget == node || this.currentTarget == node;
-        }
-
-        public boolean isReplaced() {
-            return this.currentTarget != this.originalTarget;
-        }
-
-        public boolean isRemoved() {
-            return this.currentTarget == null;
-        }
-
-        public <V> InjectionNode decorate(String key, V value) {
-            this.decorations.put(key, value);
-            return this;
-        }
-
-        public boolean hasDecoration(String key) {
-            return this.decorations.containsKey(key);
-        }
-
-        @SuppressWarnings("unchecked")
-        public <V> V getDecoration(String key) {
-            return (V) this.decorations.get(key);
-        }
-
-        @Override
-        public int compareTo(InjectionNode other) {
-            return Integer.compare(this.id, other.id);
-        }
-
-        @Override
-        public String toString() {
-            return String.format("InjectionNode[%d:0x%x]", this.id, System.identityHashCode(this.originalTarget));
-        }
+    public void replace(AbstractInsnNode oldNode, AbstractInsnNode newNode) {
+        InjectionNode injectionNode = this.get(oldNode);
+        if (injectionNode != null) {
+            injectionNode.replace(newNode);
+        }        
     }
-    // region generated by tools/shim-gen from org.spongepowered:mixin:0.8.5 sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d；不要手改，改请改生成器
-    public InjectionNodes() {
-        super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.struct.InjectionNodes#<init>()V");
+    
+    /**
+     * Mark the specified node as removed, does not update the wrapper if no
+     * wrapper exists
+     * 
+     * @param node node being removed
+     */
+    public void remove(AbstractInsnNode node) {
+        InjectionNode injectionNode = this.get(node);
+        if (injectionNode != null) {
+            injectionNode.remove();
+        }        
     }
-    // endregion generated by tools/shim-gen
+    
 }

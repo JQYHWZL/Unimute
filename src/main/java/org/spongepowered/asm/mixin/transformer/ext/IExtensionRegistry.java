@@ -1,37 +1,60 @@
 /*
- * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/mixin/transformer/ext/IExtensionRegistry.java
+ * This file is part of Mixin, licensed under the MIT License (MIT).
  *
- * 本文件原样抄入后内部化。改动：**成员集换回上游的 4 条**（{@code getExtensions}、{@code getActiveExtensions}、
- * {@code getExtension(Class)}、{@code getSyntheticClassRegistry()}）。
- * 原垫片在这个接口上声明的是 {@code isActive/preApply/postApply/export}——那是 {@link IExtension} 的面，
- * 于是模组写 {@code getActiveTransformer().getExtensions().getExtensions()} 时第一跳就 NoSuchMethodError。
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
  *
- * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
- * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package org.spongepowered.asm.mixin.transformer.ext;
 
 import java.util.List;
+
 import org.spongepowered.asm.service.ISyntheticClassRegistry;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry}：
- * 扩展点的登记与查询面。
- *
- * <h2>语料证据（45 件 1.20.1 制品）</h2>
- *
- * <p>8 个制品经 {@code IMixinTransformer#getExtensions()} 拿到这个类型，其中真实调用的是
- * {@code getExtensions()} 与 {@code getActiveExtensions()}（模组挂一个 {@code IExtension} 之后确认自己进去了）。
- *
- * <p>实现见 {@link Extensions}——一张有序表加一张「按类查」的索引，不是空壳。
+ * Interface for the mixin Extensions registry
  */
 public interface IExtensionRegistry {
 
-    List<IExtension> getExtensions();
+    /**
+     * Get all extensions
+     */
+    public abstract List<IExtension> getExtensions();
 
-    List<IExtension> getActiveExtensions();
+    /**
+     * Get all active extensions
+     */
+    public abstract List<IExtension> getActiveExtensions();
 
-    <T extends IExtension> T getExtension(Class<? extends IExtension> extensionClass);
+    /**
+     * Get a specific extension
+     * 
+     * @param extensionClass extension class to look up
+     * @param <T> extension type
+     * @return extension instance or null
+     */
+    public abstract <T extends IExtension> T getExtension(Class<? extends IExtension> extensionClass);
 
-    ISyntheticClassRegistry getSyntheticClassRegistry();
+    /**
+     * Get the synthetic class registry
+     */
+    public abstract ISyntheticClassRegistry getSyntheticClassRegistry();
+
 }

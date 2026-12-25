@@ -1,42 +1,125 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.extensibility;
 
 import java.util.List;
 import java.util.Set;
+
 import org.objectweb.asm.tree.ClassNode;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin}：
- * mixin 配置插件（**由模组实现**，语料 54 个制品——是这一族里制品数最多的一个）。
- *
- * <p>为什么必须完整：插件不是我们实现的接口，而是**模组的类实现它**，然后由 mixin 引擎回调。
- * 成员少一个，模组的插件类在我们这里就链接不上（{@code NoSuchMethodError} 指向模组，实际是我们的面不全）。
- * 所以七个成员按上游逐字声明：{@code onLoad}、{@code getRefMapperConfig}、{@code shouldApplyMixin}、
- * {@code acceptTargets}、{@code getMixins}、{@code preApply}、{@code postApply}。
- *
- * <p><b>接线现状（能力缺口）</b>：我们的注入引擎不回调这套插件——插件类能加载、能实现、能被配置点名，
- * 但 {@code shouldApplyMixin} 之类的判定不会被调用。这条与 {@code Extensions} 同源，属「扩展点未接线」，
- * 登记在我方债里；不是链接问题，也不能算成模组的问题。
+ * <p>A companion plugin for a mixin configuration object. Objects implementing
+ * this interface get some limited power of veto over the mixin load process as
+ * well as an opportunity to apply their own transformations to the target class
+ * pre- and post-transform. Since all methods in this class are called
+ * indirectly from the transformer, the same precautions as for writing class
+ * transformers should be taken. Implementors should take care to not reference
+ * any game classes, and avoid referencing other classes in their own mod except
+ * those specificially designed to be available at early startup, such as
+ * coremod classes or other standalone bootstrap objects.</p>
+ * 
+ * <p>Instances of plugins are created by specifying the "plugin" key in the
+ * mixin config JSON as the fully-qualified class name of a class implementing
+ * this interface.</p>
  */
 public interface IMixinConfigPlugin {
 
-    /** 上游: 配置加载时一次性回调。 */
-    void onLoad(String mixinPackage);
+    /**
+     * Called after the plugin is instantiated, do any setup here.
+     * 
+     * @param mixinPackage The mixin root package from the config
+     */
+    public abstract void onLoad(String mixinPackage);
 
-    /** 上游: 自定义 refmap 配置路径（{@code null} 表示用默认）。 */
-    String getRefMapperConfig();
+    /**
+     * Called only if the "referenceMap" key in the config is <b>not</b> set.
+     * This allows the refmap file name to be supplied by the plugin
+     * programatically if desired. Returning <code>null</code> will revert to
+     * the default behaviour of using the default refmap json file.
+     * 
+     * @return Path to the refmap resource or null to revert to the default
+     */
+    public abstract String getRefMapperConfig();
+    
+    /**
+     * Called during mixin intialisation, allows this plugin to control whether
+     * a specific will be applied to the specified target. Returning false will
+     * remove the target from the mixin's target set, and if all targets are
+     * removed then the mixin will not be applied at all.
+     * 
+     * @param targetClassName Fully qualified class name of the target class
+     * @param mixinClassName Fully qualified class name of the mixin
+     * @return True to allow the mixin to be applied, or false to remove it from
+     *      target's mixin set
+     */
+    public abstract boolean shouldApplyMixin(String targetClassName, String mixinClassName);
 
-    /** 上游: 这条 mixin 要不要应用到目标类。 */
-    boolean shouldApplyMixin(String targetClassName, String mixinClassName);
+    /**
+     * Called after all configurations are initialised, this allows this plugin
+     * to observe classes targetted by other mixin configs and optionally remove
+     * targets from its own set. The set myTargets is a direct view of the
+     * targets collection in this companion config and keys may be removed from
+     * this set to suppress mixins in this config which target the specified
+     * class. Adding keys to the set will have no effect.
+     * 
+     * @param myTargets Target class set from the companion config
+     * @param otherTargets Target class set incorporating targets from all other
+     *      configs, read-only
+     */
+    public abstract void acceptTargets(Set<String> myTargets, Set<String> otherTargets);
+    
+    /**
+     * After mixins specified in the configuration have been processed, this
+     * method is called to allow the plugin to add any additional mixins to
+     * load. It should return a list of mixin class names or return null if the
+     * plugin does not wish to append any mixins of its own.
+     * 
+     * @return additional mixins to apply
+     */
+    public abstract List<String> getMixins();
 
-    /** 上游: 收下这一次的目标集合。 */
-    void acceptTargets(Set<String> myTargets, Set<String> otherTargets);
+    /**
+     * Called immediately <b>before</b> a mixin is applied to a target class,
+     * allows any pre-application transformations to be applied.
+     * 
+     * @param targetClassName Transformed name of the target class
+     * @param targetClass Target class tree
+     * @param mixinClassName Name of the mixin class
+     * @param mixinInfo Information about this mixin
+     */
+    public abstract void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo);
 
-    /** 上游: 动态追加的 mixin 类名（{@code null} 表示没有）。 */
-    List<String> getMixins();
+    /**
+     * Called immediately <b>after</b> a mixin is applied to a target class,
+     * allows any post-application transformations to be applied.
+     * 
+     * @param targetClassName Transformed name of the target class
+     * @param targetClass Target class tree
+     * @param mixinClassName Name of the mixin class
+     * @param mixinInfo Information about this mixin
+     */
+    public abstract void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo);
 
-    /** 上游: mixin 应用前的回调。 */
-    void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo);
-
-    /** 上游: mixin 应用后的回调。 */
-    void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo);
 }

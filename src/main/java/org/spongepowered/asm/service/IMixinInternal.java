@@ -1,18 +1,32 @@
 /*
- * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/service/IMixinInternal.java
+ * This file is part of Mixin, licensed under the MIT License (MIT).
  *
- * 本文件原样抄入后内部化：上游是空标记接口，逐字一致；无改动（本文件只是声明面，按上游把类型补上）。
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
  *
- * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
- * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package org.spongepowered.asm.service;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.service.IMixinInternal}：服务初始化期由宿主交给注入引擎的
- * 「内部对象」标记（{@code IMixinService#offer} 的形参类型）。
- *
- * <p>上游 {@code javap -p} 原文是一行空接口；这里同样是空的。
+ * A mixin internal part, offered to services.
  */
 public interface IMixinInternal {
+
 }

@@ -1,20 +1,46 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.transformer.ext;
 
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.transformer.ClassInfo;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext}
- * 声明面：扩展点在变换阶段拿到的「目标类上下文」。
- *
- * <p><b>已声明</b>：{@code getClassNode}（28 制品）、{@code getClassInfo}（1 制品）。
- * 上游另有 {@code getMixins}/{@code getTargetClassRef}——要 mixin 的类集合，我们不复刻那套上下文。
+ * Interface for target classes passed into transformer modules via
+ * {@link IExtension}
  */
 public interface ITargetClassContext {
 
-    /** 上游: 目标类的结构索引。 */
-    ClassNode getClassNode();
+    /**
+     * Get the target class metadata
+     */
+    public abstract ClassInfo getClassInfo();
 
-    /** 上游: 目标类的结构信息（继承链/成员表）。 */
-    ClassInfo getClassInfo();
+    /**
+     * Get the class tree
+     */
+    public abstract ClassNode getClassNode();
+
 }

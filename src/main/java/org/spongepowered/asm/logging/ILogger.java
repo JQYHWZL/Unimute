@@ -1,66 +1,188 @@
 /*
- * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/logging/ILogger.java
+ * This file is part of Mixin, licensed under the MIT License (MIT).
  *
- * 本文件原样抄入后内部化。改动：**按上游补齐 8 条成员**——原垫片只有 11 条，缺 {@code catching(Level, Throwable)}、
- * {@code fatal(...)} 两条、{@code log(Level, ...)} 两条、{@code throwing(T)}、{@code trace(...)} 两条。
- * 这些不是没人用的边角：模组经 {@code MixinService.getService().getLogger("x")} 拿到这个接口后按上游调，
- * 缺一条就是 {@code NoSuchMethodError}。19 条与上游 {@code javap -p} 逐条同描述符。
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
  *
- * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
- * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package org.spongepowered.asm.logging;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.logging.ILogger}：注入引擎的日志面。
- *
- * <h2>语料证据</h2>
- *
- * <p>2 个制品经 {@code IMixinService#getLogger(String)} 拿到它并调 {@code info}/{@code warn} 一族；
- * 另有模组实现自己的 {@code IMixinService} 时必须实现这 19 条。
- *
- * <h2>约定</h2>
- *
- * <p>{@code message} 里的 {@code {}} 占位符由实现自己格式化（上游 {@code LoggerAdapterDefault} 直接交给
- * log4j）。{@code throwing(T)} 返回原异常并打一条 ERROR，是上游 {@code throw logger.throwing(ex);} 这句写法的另一半。
+ * Interface extracted from Log4j2's Logger (<tt>org.apache.logging.log4j.Logger
+ * </tt>) with only the main methods used by Mixin included. This is to
+ * facilitate the delegation of logging to mixin services, and to sever the
+ * dependency on log4j2 from Mixin's core.
  */
 public interface ILogger {
 
-    String getId();
+    /**
+     * Get the id of this logger
+     */
+    public abstract String getId();
 
-    String getType();
+    /**
+     * Get a short human-readable name of this logger type
+     */
+    public abstract String getType();
 
-    void catching(Level level, Throwable throwable);
+    /**
+     * Logs an exception or error that has been caught.
+     * 
+     * @param level The logging Level.
+     * @param t The Throwable.
+     */
+    public abstract void catching(Level level, Throwable t);
 
-    void catching(Throwable throwable);
+    /**
+     * Logs an exception or error that has been caught.
+     * @param t The Throwable.
+     */
+    public abstract void catching(Throwable t);
 
-    void debug(String message, Object... params);
+    /**
+     * Logs a message with parameters at the {@link Level#DEBUG DEBUG} level.
+     * 
+     * @param message the message to log
+     * @param params parameters to the message
+     */
+    public abstract void debug(String message, Object... params);
 
-    void debug(String message, Throwable throwable);
+    /**
+     * Logs a message at the {@link Level#DEBUG DEBUG} level including the
+     * stack trace of the {@link Throwable} <code>t</code> passed as parameter.
+     *
+     * @param message the message to log
+     * @param t the exception to log, including its stack trace
+     */
+    public abstract void debug(String message, Throwable t);
 
-    void error(String message, Object... params);
+     /**
+     * Logs a message with parameters at the {@link Level#ERROR ERROR} level
+     *
+     * @param message the message to log
+     * @param params parameters to the message
+     */
+    public abstract void error(String message, Object... params);
 
-    void error(String message, Throwable throwable);
+    /**
+     * Logs a message at the {@link Level#ERROR ERROR} level including the
+     * stack trace of the {@link Throwable} <code>t</code> passed as parameter.
+     *
+     * @param message the message object to log
+     * @param t the exception to log, including its stack trace
+     */
+    public abstract void error(String message, Throwable t);
 
+    /**
+     * Logs a message with parameters at the {@link Level#FATAL FATAL} level.
+     *
+     * @param message the message to log
+     * @param params parameters to the message
+     */
     void fatal(String message, Object... params);
 
-    void fatal(String message, Throwable throwable);
+    /**
+     * Logs a message at the {@link Level#FATAL FATAL} level including the
+     * stack trace of the {@link Throwable} <code>t</code> passed as parameter.
+     *
+     * @param message the message object to log
+     * @param t the exception to log, including its stack trace
+     */
+    void fatal(String message, Throwable t);
 
-    void info(String message, Object... params);
+    /**
+     * Logs a message with parameters at the {@link Level#INFO INFO} level.
+     *
+     * @param message the message to log
+     * @param params parameters to the message
+     */
+    public abstract void info(String message, Object... params);
 
-    void info(String message, Throwable throwable);
+    /**
+     * Logs a message at the {@link Level#INFO INFO} level including the
+     * stack trace of the {@link Throwable} <code>t</code> passed as parameter.
+     *
+     * @param message the message object to log
+     * @param t the exception to log, including its stack trace
+     */
+    public abstract void info(String message, Throwable t);
 
-    void log(Level level, String message, Object... params);
+    /**
+     * Logs a message with parameters at the given level.
+     *
+     * @param level the logging level
+     * @param message the message to log
+     * @param params parameters to the message
+     */
+    public abstract void log(Level level, String message, Object... params);
 
-    void log(Level level, String message, Throwable throwable);
+    /**
+     * Logs a message at the given level including the
+     * stack trace of the {@link Throwable} <code>t</code> passed as parameter.
+     *
+     * @param level the logging level
+     * @param message the message to log
+     * @param t the exception to log, including its stack trace
+     */
+    public abstract void log(Level level, String message, Throwable t);
 
-    <T extends Throwable> T throwing(T throwable);
+    /**
+     * Logs an exception or error to be thrown.
+     *
+     * @param <T> the Throwable type
+     * @param t The Throwable
+     * @return the Throwable
+     */
+    public <T extends Throwable> T throwing(T t);
 
-    void trace(String message, Object... params);
+    /**
+     * Logs a message with parameters at the {@link Level#TRACE TRACE} level.
+     * @param message the message to log
+     * @param params parameters to the message
+     */
+    public abstract void trace(String message, Object... params);
 
-    void trace(String message, Throwable throwable);
+    /**
+     * Logs a message at the {@link Level#TRACE TRACE} level including the
+     * stack trace of the {@link Throwable} <code>t</code> passed as parameter.
+     *
+     * @param message the message object to log
+     * @param t the exception to log, including its stack trace
+     */
+    public abstract void trace(String message, Throwable t);
 
-    void warn(String message, Object... params);
+    /**
+     * Logs a message with parameters at the {@link Level#WARN WARN} level.
+     * 
+     * @param message the message to log
+     * @param params parameters to the message
+     */
+    public abstract void warn(String message, Object... params);
 
-    void warn(String message, Throwable throwable);
+    /**
+     * Logs a message at the {@link Level#WARN WARN} level including the
+     * stack trace of the {@link Throwable} <code>t</code> passed as parameter.
+     *
+     * @param message the message object to log
+     * @param t the exception to log, including its stack trace
+     */
+    public abstract void warn(String message, Throwable t);
+
 }
