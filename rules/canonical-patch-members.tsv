@@ -1,0 +1,16 @@
+# 规范补丁 id → 补丁成员表（src/main/resources/patched-members/**）的归并键。
+# 行匹配：mc_version 相同、member_name 相同、owner_mojmap 以 owner_prefix 开头；多条命中取最长前缀。
+# 未命中的行在补丁成员表里保留 `member.<name>` 兜底 id（不是规范补丁，不改写）。
+canonical_patch_id	mc_version	owner_prefix	member_name
+entity.capability.attach	1.20.1	net.minecraft.world.entity.	getCapability
+entity.capability.attach	1.20.1	net.minecraft.world.entity.	invalidateCaps
+entity.capability.attach	1.20.1	net.minecraft.world.entity.	reviveCaps
+blockentity.capability.attach	1.20.1	net.minecraft.world.level.block.entity.	getCapability
+blockentity.capability.attach	1.20.1	net.minecraft.world.level.block.entity.	invalidateCaps
+blockentity.capability.attach	1.20.1	net.minecraft.world.level.block.entity.	reviveCaps
+itemstack.capability.attach	1.20.1	net.minecraft.world.item.ItemStack	getCapability
+itemstack.capability.attach	1.20.1	net.minecraft.world.item.ItemStack	invalidateCaps
+itemstack.capability.attach	1.20.1	net.minecraft.world.item.ItemStack	reviveCaps
+levelchunk.capability.attach	1.20.1	net.minecraft.world.level.chunk.LevelChunk	getCapability
+levelchunk.capability.attach	1.20.1	net.minecraft.world.level.chunk.LevelChunk	invalidateCaps
+levelchunk.capability.attach	1.20.1	net.minecraft.world.level.chunk.LevelChunk	reviveCaps
