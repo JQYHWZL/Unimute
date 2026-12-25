@@ -127,6 +127,31 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             SHIM_IMPL_PACKAGE);
 
     /**
+     * 1.21.1 线才有的垫片前缀：{@code net/neoforged/**}（NeoForge 自 1.21.1 起换到这个命名空间）。
+     *
+     * <p>1.20.1 线的 NeoForge 制品仍是 {@code net.minecraftforge/**} 包名（见
+     * {@code tools/classgate/shims/neoforged/README.md}），所以这条前缀绝不能进 1.20.1 的类加载路径。
+     */
+    static final String NEOFORGED_PREFIX = "net/neoforged/";
+
+    /** 启用 {@code net/neoforged/**} 垫片的目标 MC 版本线。 */
+    static final java.util.Set<String> NEOFORGED_SHIM_LINES = java.util.Set.of("1.21.1");
+
+    /**
+     * 目标 MC 版本 → 垫片前缀表：1.20.1 线只有基准表；1.21.1 线加上 {@code net/neoforged/**}。
+     *
+     * <p>按目标版本取，而不是把 {@code net/neoforged/} 直接塞进 {@link #SHIM_PREFIXES}：那张基准表是
+     * 1.20.1 的类加载路径——{@code net/neoforged/} 进去之后，1.20.1 目标解析这个命名空间会拿到我们的
+     * 1.21.1 垫片，把「这条线根本没有 NeoForge 命名空间」伪装成「装上了」。
+     */
+    static List<String> shimPrefixesFor(String targetMcVersion) {
+        if (NEOFORGED_SHIM_LINES.contains(targetMcVersion)) {
+            return concat(SHIM_PREFIXES, List.of(NEOFORGED_PREFIX));
+        }
+        return SHIM_PREFIXES;
+    }
+
+    /**
      * 身份族：**垫片独占**的包前缀（内部名形态）。这一族回答「谁在加载你」——模组入口接口
      * （{@code net/fabricmc/api/}）、加载器自称（{@code net/fabricmc/loader/}）、事件总线与 FML 生命周期
      * （{@code net/minecraftforge/eventbus/}、{@code net/minecraftforge/fml/}）、版本身份
@@ -278,6 +303,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 上游 Knot 覆写资源查询后以重映射字节作答，我们不覆写的话模组的类扫描会得出「类不存在」。
      */
     private final IntermediaryNames names;
+    /** 本次加载目标版本决定的垫片前缀表（1.21.1 线才含 {@code net/neoforged/**}，见 {@link #shimPrefixesFor}）。 */
+    private final List<String> shimPrefixes;
     /** 原版 jar 的运行期途径：{@code null} 表示这次加载的宿主 jar 本身就是 intermediary 命名的。 */
     private final RemappedGameClasses game;
     /** 独占包里那些只存在于库 jar 的类的字节（{@code com.mojang.brigadier} 这类），由我们自己读、自己定义。 */
@@ -318,11 +345,13 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             RemappedGameClasses game,
             Map<String, byte[]> libraryClasses,
             ClassLoader parent,
-            IntermediaryNames names)
+            IntermediaryNames names,
+            String targetMcVersion)
             throws IOException {
         super("host:" + hostJar.getFileName(), new java.net.URL[] {hostJar.toUri().toURL()}, parent);
         this.game = game;
         this.names = names;
+        this.shimPrefixes = shimPrefixesFor(targetMcVersion);
         Map<String, byte[]> copy = new TreeMap<>();
         for (Map.Entry<String, byte[]> entry : transformed.entrySet()) {
             copy.put(entry.getKey().replace('.', '/'), entry.getValue().clone());
@@ -408,7 +437,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 + " third-party-libs=unresolvable"
                 + "（netty/gson/slf4j 这类库在 app 加载器上，本路父是平台加载器，故一条都解析不到；"
                 + "需要第三方库时走 openRemapped）");
-        return new HostClassLoader(hostJar, transformed, null, Map.of(), platform, null);
+        return new HostClassLoader(hostJar, transformed, null, Map.of(), platform, null,
+                dev.unimute.versions.Versions.minecraft());
     }
 
     /**
@@ -441,7 +471,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 + " third-party-libs=resolvable"
                 + "（父是本类所属的 app 加载器；这也是类头第三域「第三方库唯一主人」所指的那条）");
         return new HostClassLoader(
-                vanillaJar, transformed, game, readExclusiveLibraryClasses(jars), parent, names);
+                vanillaJar, transformed, game, readExclusiveLibraryClasses(jars), parent, names,
+                dev.unimute.versions.Versions.minecraft());
     }
 
     /**
@@ -454,14 +485,29 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     static HostClassLoader openWithParent(
             Path hostJar, Map<String, byte[]> transformed, Map<String, byte[]> libraryClasses, ClassLoader parent)
             throws IOException {
+        return openWithParent(hostJar, transformed, libraryClasses, parent, dev.unimute.versions.Versions.minecraft());
+    }
+
+    /**
+     * 夹具入口：显式指定目标 MC 版本线（{@link #shimPrefixesFor} 用它选垫片前缀表）。
+     *
+     * <p>生产路径没有第二个版本可给（{@code Versions.minecraft()} 是唯一来源），所以带版本的入口只给夹具：
+     * 「1.20.1 目标解析不到 {@code net/neoforged/**}、1.21.1 目标能解析到」这条判据要能不起游戏就验。
+     */
+    static HostClassLoader openWithParent(
+            Path hostJar, Map<String, byte[]> transformed, Map<String, byte[]> libraryClasses, ClassLoader parent,
+            String targetMcVersion)
+            throws IOException {
         Objects.requireNonNull(hostJar, "hostJar");
         Objects.requireNonNull(transformed, "transformed");
         Objects.requireNonNull(parent, "parent");
+        Objects.requireNonNull(targetMcVersion, "targetMcVersion");
         if (!Files.isRegularFile(hostJar)) {
             throw new IOException("宿主 jar 不存在或不是普通文件: " + hostJar.getFileName());
         }
         return new HostClassLoader(
-                hostJar, transformed, null, libraryClasses == null ? Map.of() : libraryClasses, parent, null);
+                hostJar, transformed, null, libraryClasses == null ? Map.of() : libraryClasses, parent, null,
+                targetMcVersion);
     }
 
     /**
@@ -1026,7 +1072,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         Class<?> fromMod = modClass(name);
         if (fromMod == null) {
             HostJournal.out().println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=shim"
-                    + " shim.bytes=" + (shimBytes(internal).isPresent() ? "present" : "absent")
+                    + " shim.bytes=" + (hasShimBytesFor(internal) ? "present" : "absent")
                     + " mods=" + String.join(",", exposedModIds())
                     + " rule=模组里没有这个类，走垫片兜底");
             return defineExclusive(name, resolve);
@@ -1035,7 +1081,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         // 在那里解析出来的原因才点得回模组（与 findClass 里那条既有兜底同一口径）。
         HostJournal.out().println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=mod"
                 + " definedBy=" + fromMod.getClassLoader().getName()
-                + " shim.bytes=" + (shimBytes(internal).isPresent() ? "present(被模组顶掉)" : "absent")
+                + " shim.bytes=" + (hasShimBytesFor(internal) ? "present(被模组顶掉)" : "absent")
                 + " rule=模组自带即用模组，垫片只作兜底");
         return fromMod;
     }
@@ -1586,7 +1632,16 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 去查构建而不是查缺哪个类。
      */
     private Optional<byte[]> builtinBytes(String internal) {
-        return shimBytes(internal);
+        if (!startsWith(internal, shimPrefixes)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(OUR_CLASSES.getResource(internal + ".class"))
+                .map(HostClassLoader::readShimBytes);
+    }
+
+    /** 本加载器目标版本下的垫片字节判定（诊断行用）：与 {@link #builtinBytes} 同一张前缀表。 */
+    private boolean hasShimBytesFor(String internal) {
+        return builtinBytes(internal).isPresent();
     }
 
     /**
