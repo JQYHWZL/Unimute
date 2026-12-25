@@ -9,10 +9,10 @@ package net.minecraftforge.client.gui;
  */
 public class ModListScreen extends net.minecraft.class_437 {
     public net.minecraft.class_327 getFontRenderer() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#getFontRenderer()Lnet/minecraft/client/gui/Font;");
+    return this.field_22793;
     }
     public net.minecraft.class_310 getMinecraftInstance() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#getMinecraftInstance()Lnet/minecraft/client/Minecraft;");
+    return this.field_22787;
     }
     public ModListScreen(net.minecraft.class_437 a0) {
         super((net.minecraft.class_2561) null);

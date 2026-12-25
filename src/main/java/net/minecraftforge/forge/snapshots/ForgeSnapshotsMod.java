@@ -11,13 +11,10 @@ public class ForgeSnapshotsMod {
     public static final java.lang.String BRANDING_ID = "forge";
     public static final java.lang.String BRANDING_NAME = "Forge";
     public static void addCrashReportHeader(java.lang.StringBuilder a0, net.minecraft.class_128 a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forge.snapshots.ForgeSnapshotsMod#addCrashReportHeader(Ljava/lang/StringBuilder;Lnet/minecraft/CrashReport;)V");
     }
     public static void logStartupWarning() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forge.snapshots.ForgeSnapshotsMod#logStartupWarning()V");
     }
     public static void processOptions(net.minecraft.class_315.class_5823 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forge.snapshots.ForgeSnapshotsMod#processOptions(Lnet/minecraft/client/Options$FieldAccess;)V");
     }
     public ForgeSnapshotsMod() {
         super();
