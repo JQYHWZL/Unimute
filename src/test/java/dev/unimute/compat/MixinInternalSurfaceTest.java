@@ -236,8 +236,7 @@ class MixinInternalSurfaceTest {
         }
 
         @Override
-        public boolean export(MixinEnvironment environment, String name, boolean force, ClassNode classNode) {
-            return false;
+        public void export(MixinEnvironment environment, String name, boolean force, ClassNode classNode) {
         }
     }
 
@@ -261,8 +260,7 @@ class MixinInternalSurfaceTest {
         }
 
         @Override
-        public boolean export(MixinEnvironment environment, String name, boolean force, ClassNode classNode) {
-            return false;
+        public void export(MixinEnvironment environment, String name, boolean force, ClassNode classNode) {
         }
     }
 

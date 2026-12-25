@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -1337,7 +1340,9 @@ public final class MixinEnvironment implements ITokenProvider {
      * @return current version
      */
     public String getVersion() {
-        return GlobalProperties.<String>get(GlobalProperties.Keys.INIT);
+        String version = GlobalProperties.<String>get(GlobalProperties.Keys.INIT);
+        // 本宿主只有这一份 Mixin 垫片（0.8.5）；MixinBootstrap.init() 没被调用不是「环境冲突」。
+        return version != null ? version : MixinBootstrap.VERSION;
     }
 
     /**

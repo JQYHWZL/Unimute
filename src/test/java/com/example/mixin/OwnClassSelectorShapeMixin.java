@@ -2,6 +2,7 @@ package com.example.mixin;
 
 import com.example.mod.ExampleMod;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 
 /**
@@ -9,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
  */
 @Mixin(ExampleMod.class)
 public class OwnClassSelectorShapeMixin {
-    @Inject(method = "onInitialize")
+    @Inject(method = "onInitialize", at = @At("HEAD"))
     public void hook() {}
 }

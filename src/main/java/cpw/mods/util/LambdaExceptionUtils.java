@@ -1,3 +1,6 @@
+/**
+ * upstream: cpw.mods:securejarhandler:2.1.10（sha256=7ec9207f47bc8847a16566b9a3b4ced8d073c49592897eb30ce2aaf643fdfcab）
+ */
 package cpw.mods.util;
 
 import java.util.function.BiConsumer;

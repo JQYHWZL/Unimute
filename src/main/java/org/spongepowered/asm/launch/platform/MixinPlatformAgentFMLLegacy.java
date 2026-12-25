@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -277,8 +280,8 @@ public class MixinPlatformAgentFMLLegacy extends MixinPlatformAgentAbstract impl
                 }
             }
         } catch (Exception ex) {
-//            ex.printStackTrace();
-        }
+            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at MixinPlatformAgentFMLLegacy.java:282", ex);
+            }
 
         return false;
     }

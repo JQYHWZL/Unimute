@@ -12,6 +12,10 @@
 | `neoforge/1.20.1.tsv` | NeoForge 1.20.1（branch `1.20.1` @ `a3317fc07a2b`）注入点面，源码补丁生成 |
 | `neoforge/1.20.1.unresolved.tsv` | 读到但没能归因的调用（原因：缺方法上下文 / 描述符有多重候选），不猜 |
 | `neoforge/1.20.1.properties` | 行数、未归因计数、生成器指纹 |
+| `forge/1.21.1.tsv` | Forge 52.1.20（MC 1.21.1）注入点面，字节码差异生成 |
+| `neoforge/1.21.1.tsv` | NeoForge 1.21.1（branch `1.21.1` @ `2ffbdab6d4ef`）注入点面，源码补丁生成 |
+| `crossversion/forge-1.20.1-to-1.21.1.tsv` | Forge 跨版本映射（1.20.1 → 1.21.1，逐行带 loader） |
+| `crossversion/neoforge-1.20.1-to-1.21.1.tsv` | NeoForge 跨版本映射（1.20.1 → 1.21.1，逐行带 loader） |
 
 ## 行怎么读
 
@@ -42,10 +46,30 @@ Fabric 不补丁原版类，注入点由模组自己的 Mixin 带来，不存在
 - NeoForge 1.21.1 的补丁树里 `net.neoforged` 出现 **1714** 次，`net.minecraftforge` **0** 次；
 - 因此本表 `neoforge/1.20.1` 的插入调用 owner 也是 `net/minecraftforge/**`；分家证据记在这里供复核。
 
+## 跨版本映射
+
+`crossversion/<loader>-1.20.1-to-1.21.1.tsv` 的列是：
+`mapping_id, loader, from_version, to_version, from_row_id, to_row_id, status, code, evidence`。
+
+匹配规则：先按 `(target_class, target_method, target_descriptor, inserted_owner_canonical,
+inserted_name_canonical, inserted_descriptor_canonical)` 精确匹配目标行；若源行与目标行都有 UNIM-418
+的 `canonical_patch` 且目标坐标相同，则允许按功能 id 匹配（Forge 别名与 NeoForge 别名不同时靠这一档）。
+两条都不成立就是 `UNMAPPED` + `INJECTION_POINT_CROSSVERSION_UNMAPPED`，不猜同名调用。
+
+当前读数：Forge 1.20.1→1.21.1 10522 行中 1217 行 `MAPPED`、9305 行 `UNMAPPED`；
+NeoForge 1.20.1→1.21.1 556 行中 2 行 `MAPPED`（`block.break.hook`、`living.damage.hook`，按规范补丁功能 id 对上）、
+554 行 `UNMAPPED`。
+
 ## 生成
 
 ```bash
 python tools/injection-point-surface/extract.py --only both
+python tools/injection-point-surface/extract.py --only 1211
+python tools/injection-point-surface/crossversion.py \
+  --from-tsv libs/injection-point-surface/forge/1.20.1.tsv \
+  --to-tsv libs/injection-point-surface/forge/1.21.1.tsv \
+  --from-version 1.20.1 --to-version 1.21.1 \
+  --out libs/injection-point-surface/crossversion/forge-1.20.1-to-1.21.1.tsv
 ```
 
 输入：`libs/minecraft-1.20.1-intermediary.jar`、`libs/maps/{mojmap-srg-780bea7c,srg-intermediary-a11f5271,mojmap-intermediary-a577a487}.tiny`、

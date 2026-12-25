@@ -255,10 +255,47 @@ def visibility(acc):
     return "package"
 
 
+def load_canonical_members(patch_table, members_table):
+    ids = set()
+    if patch_table:
+        with open(patch_table, "r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("#") or line.startswith("function_id\t"):
+                    continue
+                cells = line.rstrip("\n").split("\t")
+                if cells and cells[0]:
+                    ids.add(cells[0])
+    rules = []
+    if members_table:
+        with open(members_table, "r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("#") or line.startswith("canonical_patch_id\t"):
+                    continue
+                cells = line.rstrip("\n").split("\t")
+                if len(cells) < 4:
+                    continue
+                cid, ver, prefix, name = cells[0], cells[1], cells[2], cells[3]
+                if ids and cid not in ids:
+                    raise SystemExit(f"canonical id {cid} not in {patch_table}")
+                rules.append((ver, name, prefix, cid))
+    return rules
+
+
+def canonical_id_for(rules, mc_version, owner_mojmap, name_mojmap):
+    best = None
+    for ver, name, prefix, cid in rules:
+        if ver == mc_version and name == name_mojmap and owner_mojmap.startswith(prefix):
+            if best is None or len(prefix) > len(best[0]):
+                best = (prefix, cid)
+    return best[1] if best else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--patched-client", required=True)
-    ap.add_argument("--vanilla-intermediary", required=True)
+    ap.add_argument("--vanilla-intermediary", default=None)
+    ap.add_argument("--vanilla-mojmap", default=None,
+                    help="optional vanilla client jar in mojmap namespace; when given the diff is exact in mojmap space")
     ap.add_argument("--mapping", required=True, help="tiny v2 mapping table containing mojmap + intermediary")
     ap.add_argument("--mojmap-srg", default=None, help="optional mojmap->srg tiny table (for SRG-named patched jars)")
     ap.add_argument("--patches", default=None, help="upstream patches/ directory")
@@ -272,7 +309,13 @@ def main():
                     help="patched jar names vanilla members in SRG (m_/f_); patch-added members use plain names")
     ap.add_argument("--upstream-catalog", default=None,
                     help="optional rules/upstream-patches.tsv for the upstream_patch_id column")
+    ap.add_argument("--canonical-patches", default=None,
+                    help="optional rules/canonical-patches.tsv: every mapped canonical id must exist there")
+    ap.add_argument("--canonical-members", default=None,
+                    help="optional rules/canonical-patch-members.tsv: canonical id mapping rules")
     args = ap.parse_args()
+
+    canonical_rules = load_canonical_members(args.canonical_patches, args.canonical_members)
 
     catalog_by_evidence = {}
     catalog_by_coord = {}
@@ -321,20 +364,35 @@ def main():
         for name in srg_ambiguous:
             srg_name_to_mojmap.pop(name, None)
 
-    vanilla = read_jar_classes(args.vanilla_intermediary)
     vanilla_members = {}
-    for cls, facts in vanilla.items():
-        methods = set()
-        fields = set()
-        for acc, name, desc in facts["methods"]:
-            methods.add(name + desc)
-        for acc, name, desc in facts["fields"]:
-            fields.add(name + ":" + desc)
-        vanilla_members[cls] = (methods, fields)
+    if args.vanilla_intermediary:
+        for cls, facts in read_jar_classes(args.vanilla_intermediary).items():
+            methods = set()
+            fields = set()
+            for acc, name, desc in facts["methods"]:
+                methods.add(name + desc)
+            for acc, name, desc in facts["fields"]:
+                fields.add(name + ":" + desc)
+            vanilla_members[cls] = (methods, fields)
+    vanilla_mojmap = {}
+    if args.vanilla_mojmap:
+        for cls, facts in read_jar_classes(args.vanilla_mojmap).items():
+            methods = set()
+            fields = set()
+            for acc, name, desc in facts["methods"]:
+                methods.add(name + desc)
+            for acc, name, desc in facts["fields"]:
+                fields.add(name + ":" + desc)
+            vanilla_mojmap[cls] = (methods, fields)
+    if not vanilla_members and not vanilla_mojmap:
+        raise SystemExit("need --vanilla-intermediary or --vanilla-mojmap")
 
     patch_index = scan_patches(args.patches) if args.patches else {}
     patched_sha = hashlib.sha256(open(args.patched_client, "rb").read()).hexdigest()
-    vanilla_sha = hashlib.sha256(open(args.vanilla_intermediary, "rb").read()).hexdigest()
+    vanilla_sha = (hashlib.sha256(open(args.vanilla_intermediary, "rb").read()).hexdigest()
+                   if args.vanilla_intermediary else None)
+    vanilla_mojmap_sha = (hashlib.sha256(open(args.vanilla_mojmap, "rb").read()).hexdigest()
+                          if args.vanilla_mojmap else None)
     map_sha = hashlib.sha256(open(args.mapping, "rb").read()).hexdigest()
 
     rows = []
@@ -346,10 +404,16 @@ def main():
         if cls_int is None:
             skipped_no_class += 1
             continue
-        if cls_int not in vanilla_members:
-            skipped_new_class += 1
-            continue
-        v_methods, v_fields = vanilla_members[cls_int]
+        if vanilla_mojmap:
+            if cls_moj not in vanilla_mojmap:
+                skipped_new_class += 1
+                continue
+            v_methods, v_fields = vanilla_mojmap[cls_moj]
+        else:
+            if cls_int not in vanilla_members:
+                skipped_new_class += 1
+                continue
+            v_methods, v_fields = vanilla_members[cls_int]
         for kind, member_list, v_set in (
             ("method", facts["methods"], v_methods),
             ("field", facts["fields"], v_fields),
@@ -374,9 +438,14 @@ def main():
                 if name_int is None:
                     name_int = int_names.get(name_moj, name_moj)
                 desc_int = remap_descriptor(desc, class_map)
-                key = (name_int + desc_int) if kind == "method" else (name_int + ":" + desc_int)
-                if key in v_set:
-                    continue
+                if vanilla_mojmap:
+                    moj_key = (name + desc) if kind == "method" else (name + ":" + desc)
+                    if moj_key in v_set:
+                        continue
+                else:
+                    key = (name_int + desc_int) if kind == "method" else (name_int + ":" + desc_int)
+                    if key in v_set:
+                        continue
                 patch_file, patch_line = find_patch_line(patch_index, cls_moj, name_moj, kind)
                 dotted_owner = cls_moj.replace("/", ".")
                 upstream_id = "-"
@@ -401,9 +470,9 @@ def main():
                     "source_patched_sha256": patched_sha,
                     "patches_rev": args.patches_rev,
                     "upstream_patch_id": upstream_id,
-                    # provisional functional key until UNIM-418's canonical patch schema lands;
-                    # it is deliberately loader- and version-independent (same member -> same id).
-                    "canonical_patch_id": "member." + name_int,
+                    "canonical_patch_id": canonical_id_for(
+                        canonical_rules, args.mc_version, cls_moj.replace("/", "."), name_moj
+                    ) or ("member." + name_int),
                 })
 
     # Stable, deterministic order; deduplicate the exact same coordinate in this table.

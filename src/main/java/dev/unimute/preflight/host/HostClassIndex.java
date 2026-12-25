@@ -1003,15 +1003,12 @@ public final class HostClassIndex {
         Map<String, ClassFacts> updated = new TreeMap<>(classes);
         Map<String, List<PatchedMemberTable.Row>> byOwner = new TreeMap<>();
         for (PatchedMemberTable.Row row : rows) {
-            String owner = ownerKeyFor(row, updated);
-            if (owner == null) {
-                continue;
-            }
-            SourceKind kind = kinds.get(owner);
-            if (kind != SourceKind.HOST && kind != SourceKind.LIBRARY) {
-                continue;
-            }
-            byOwner.computeIfAbsent(owner, key -> new ArrayList<>()).add(row);
+            ownerKeyFor(row, updated).ifPresent(owner -> {
+                SourceKind kind = kinds.get(owner);
+                if (kind == SourceKind.HOST || kind == SourceKind.LIBRARY) {
+                    byOwner.computeIfAbsent(owner, key -> new ArrayList<>()).add(row);
+                }
+            });
         }
         for (Map.Entry<String, List<PatchedMemberTable.Row>> entry : byOwner.entrySet()) {
             String owner = entry.getKey();
@@ -1040,16 +1037,16 @@ public final class HostClassIndex {
         return new HostClassIndex(updated, origins, kinds, interfaces, shadowed, aliases, aliasTables);
     }
 
-    private String ownerKeyFor(PatchedMemberTable.Row row, Map<String, ClassFacts> current) {
+    private java.util.Optional<String> ownerKeyFor(PatchedMemberTable.Row row, Map<String, ClassFacts> current) {
         String intermediary = canonicalOf(normalizeClassName(row.owner()));
         if (current.containsKey(intermediary)) {
-            return intermediary;
+            return java.util.Optional.of(intermediary);
         }
         String mojmap = canonicalOf(normalizeClassName(row.ownerMojmap()));
         if (current.containsKey(mojmap)) {
-            return mojmap;
+            return java.util.Optional.of(mojmap);
         }
-        return null;
+        return java.util.Optional.empty();
     }
 
     /**

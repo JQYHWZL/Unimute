@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.logging.ILogger;
@@ -75,7 +76,8 @@ public final class UnimuteMixinService implements IMixinService {
 
     private final IClassTracker classTracker = new HostClassTracker();
 
-    private UnimuteMixinService() {
+    /** ServiceLoader 需要公开的无参构造器；{@link #get()} 仍返回同一个宿主单例。 */
+    public UnimuteMixinService() {
     }
 
     public static UnimuteMixinService get() {
@@ -221,10 +223,16 @@ public final class UnimuteMixinService implements IMixinService {
         return hostLoader().getResourceAsStream(name);
     }
 
-    /** 上游: 侧别名。上游问平台代理；我们问我们的环境（侧由宿主定，见 {@code MixinEnvironment}）。 */
+    /** 上游: 侧别名。宿主显式给（{@code -Dunimute.side=client/server}）就答那个，否则按客户端主类在不在判。 */
     @Override
     public String getSideName() {
-        return MixinEnvironment.getCurrentEnvironment().getSide().name();
+        String configured = System.getProperty("unimute.side");
+        if (configured != null && !configured.isBlank()) {
+            return configured.trim().toUpperCase(Locale.ROOT);
+        }
+        ClassLoader loader = hostLoader();
+        boolean clientPresent = loader.getResource("net/minecraft/client/main/Main.class") != null;
+        return clientPresent ? "CLIENT" : "SERVER";
     }
 
     /** 上游 ModLauncher 服务同样不额外限制（{@code MixinServiceAbstract} 返回 {@code null}）。 */

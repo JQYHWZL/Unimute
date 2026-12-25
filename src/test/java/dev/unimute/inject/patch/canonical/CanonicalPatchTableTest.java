@@ -113,6 +113,52 @@ class CanonicalPatchTableTest {
         assertTrue(error.getMessage().contains("b.two"));
     }
 
+    /** 铺开后的表：常用事件钩子在 1.20.1 上 Forge 与 NeoForge 两家都能解析。 */
+    @Test
+    void expandedTableResolvesCommonHooksForBothLoaders() {
+        assertTrue(TABLE.patches().size() >= 28);
+        for (String fn : List.of("living.knockback", "living.death", "player.logged_in", "explosion.start",
+                "creative_tab.build_contents", "item.tooltip")) {
+            assertEquals(1, TABLE.resolve(fn, "1.20.1", CanonicalPatch.Loader.FORGE).size(), fn);
+            assertEquals(1, TABLE.resolve(fn, "1.20.1", CanonicalPatch.Loader.NEOFORGE).size(), fn);
+        }
+    }
+
+    /** 与 416 的补丁成员表对得上：非 member.* 的 canonical_patch_id 必须是本表的 function id。 */
+    @Test
+    void patchedMemberTableCanonicalIdsMatchCanonicalFunctions() throws java.io.IOException {
+        Path dir = Path.of("src", "main", "resources", "patched-members");
+        java.util.Properties manifest = new java.util.Properties();
+        try (java.io.Reader reader = java.nio.file.Files.newBufferedReader(dir.resolve("manifest.properties"))) {
+            manifest.load(reader);
+        }
+        String file = manifest.getProperty("table.forge-1.20.1-47.4.28.file");
+        List<String> lines = java.nio.file.Files.readAllLines(dir.resolve(file));
+        Set<String> functions = new HashSet<>();
+        for (CanonicalPatch patch : TABLE.patches()) {
+            functions.add(patch.functionId());
+        }
+        int mapped = 0;
+        boolean entityCapability = false;
+        boolean blockEntityCapability = false;
+        for (String line : lines) {
+            if (line.startsWith("#") || line.isBlank()) {
+                continue;
+            }
+            String id = line.split("\t", -1)[16];
+            if (id.startsWith("member.")) {
+                continue;
+            }
+            mapped++;
+            assertTrue(functions.contains(id), "补丁成员表的 canonical_patch_id 不在规范补丁表里：" + id);
+            entityCapability |= id.equals("entity.capability.attach");
+            blockEntityCapability |= id.equals("blockentity.capability.attach");
+        }
+        assertTrue(mapped >= 29, "已对齐的成员行数：" + mapped);
+        assertTrue(entityCapability);
+        assertTrue(blockEntityCapability);
+    }
+
     private static String row(String functionId) {
         return String.join("\t",
                 functionId, "1.20.1", "net.minecraft.world.level.Level", "tick", "()V", "HEAD",

@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -255,8 +258,8 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
         try {
             value = Integer.valueOf(Integer.parseInt(option));
         } catch (Exception ex) {
-            // npe or number format exception
-        }
+            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at AnnotatedMixins.java:260", ex);
+            }
 
         this.tokenCache.put(token, value);
         return value;
@@ -313,8 +316,8 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
                     inputStream.close();
                 }
             } catch (Exception ex) {
-                // ignore
-            }
+                java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at AnnotatedMixins.java:318", ex);
+                }
         }
 
         return this.properties;
@@ -693,8 +696,8 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
             try {
                 return new TypeHandle(element);
             } catch (NullPointerException ex) {
-                // probably bad package
-            }
+                java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated NullPointerException at AnnotatedMixins.java:698", ex);
+                }
         }
 
         int lastDotPos = name.lastIndexOf('.');

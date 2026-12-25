@@ -1,0 +1,425 @@
+patch_evidence	inserted_owner	inserted_name	status
+com/mojang/blaze3d/platform/Window.java.patch:8	net/neoforged/fml/loading/ImmediateWindowHandler	setupMinecraftWindow	unknown-enclosing-method None
+com/mojang/blaze3d/platform/Window.java.patch:9	net/neoforged/fml/loading/ImmediateWindowHandler	positionWindow	unknown-enclosing-method None
+com/mojang/blaze3d/platform/Window.java.patch:37	net/neoforged/fml/loading/ImmediateWindowHandler	updateFBSize	missing
+com/mojang/blaze3d/vertex/VertexFormatElement.java.patch:34	net/neoforged/fml/common/asm/enumextension/ExtensionInfo	nonExtended	missing
+net/minecraft/CrashReport.java.patch:16	net/neoforged/neoforge/logging/CrashReportExtender	generateEnhancedStackTrace	missing
+net/minecraft/CrashReport.java.patch:44	net/neoforged/neoforge/logging/CrashReportExtender	generateEnhancedStackTrace	missing
+net/minecraft/CrashReportCategory.java.patch:25	net/neoforged/neoforge/logging/CrashReportExtender	generateEnhancedStackTrace	missing
+net/minecraft/ReportType.java.patch:7	net/neoforged/fml/CrashReportCallables	getHeaders	missing
+net/minecraft/client/Camera.java.patch:16	net/neoforged/neoforge/client/event/ViewportEvent/ComputeCameraAngles	<init>	missing
+net/minecraft/client/Camera.java.patch:16	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/Camera.java.patch:16	net/neoforged/neoforge/client/event/ViewportEvent	ComputeCameraAngles	missing
+net/minecraft/client/ClientBrandRetriever.java.patch:8	net/neoforged/neoforge/internal/BrandingControl	getClientBranding	unknown-enclosing-method getClientModName
+net/minecraft/client/Minecraft.java.patch:41	net/neoforged/neoforge/client/event/RenderLevelStageEvent/RegisterStageEvent	<init>	missing
+net/minecraft/client/Minecraft.java.patch:41	net/neoforged/fml/ModLoader	postEvent	missing
+net/minecraft/client/Minecraft.java.patch:41	net/neoforged/neoforge/client/event/RenderLevelStageEvent	RegisterStageEvent	missing
+net/minecraft/client/Minecraft.java.patch:87	net/neoforged/neoforge/client/loading/ClientModLoader	completeModLoading	missing
+net/minecraft/client/Minecraft.java.patch:145	net/neoforged/neoforge/client/event/ScreenEvent/Opening	<init>	missing
+net/minecraft/client/Minecraft.java.patch:145	net/neoforged/neoforge/client/event/ScreenEvent	Opening	missing
+net/minecraft/client/Minecraft.java.patch:146	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/Minecraft.java.patch:151	net/neoforged/neoforge/client/event/ScreenEvent/Closing	<init>	missing
+net/minecraft/client/Minecraft.java.patch:151	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/Minecraft.java.patch:151	net/neoforged/neoforge/client/event/ScreenEvent	Closing	missing
+net/minecraft/client/Minecraft.java.patch:202	net/neoforged/neoforge/event/GameShuttingDownEvent	<init>	missing
+net/minecraft/client/Minecraft.java.patch:202	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/Minecraft.java.patch:325	net/neoforged/neoforge/event/level/LevelEvent/Unload	<init>	missing
+net/minecraft/client/Minecraft.java.patch:325	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/Minecraft.java.patch:325	net/neoforged/neoforge/event/level/LevelEvent	Unload	missing
+net/minecraft/client/Minecraft.java.patch:326	net/neoforged/neoforge/client/DimensionTransitionScreenManager	getScreenFromLevel	missing
+net/minecraft/client/Minecraft.java.patch:343	net/neoforged/neoforge/event/level/LevelEvent/Unload	<init>	missing
+net/minecraft/client/Minecraft.java.patch:343	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/Minecraft.java.patch:343	net/neoforged/neoforge/event/level/LevelEvent	Unload	missing
+net/minecraft/client/Minecraft.java.patch:359	net/neoforged/neoforge/event/level/LevelEvent/Unload	<init>	missing
+net/minecraft/client/Minecraft.java.patch:359	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/Minecraft.java.patch:359	net/neoforged/neoforge/event/level/LevelEvent	Unload	missing
+net/minecraft/client/gui/Gui.java.patch:49	net/neoforged/neoforge/client/gui/GuiLayerManager	<init>	missing
+net/minecraft/client/gui/Gui.java.patch:53	net/neoforged/neoforge/client/gui/GuiLayerManager	<init>	missing
+net/minecraft/client/gui/Gui.java.patch:68	net/neoforged/neoforge/client/gui/GuiLayerManager	<init>	missing
+net/minecraft/client/gui/Gui.java.patch:109	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/gui/Gui.java.patch:133	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/gui/Gui.java.patch:134	net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent/Chat	<init>	missing
+net/minecraft/client/gui/Gui.java.patch:134	net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent	Chat	missing
+net/minecraft/client/gui/Gui.java.patch:151	net/neoforged/neoforge/client/extensions/common/IClientMobEffectExtensions	of	arity-mismatch
+net/minecraft/client/gui/Gui.java.patch:259	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/gui/Gui.java.patch:398	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/gui/Gui.java.patch:440	net/neoforged/fml/common/asm/enumextension/ExtensionInfo	nonExtended	missing
+net/minecraft/client/gui/GuiGraphics.java.patch:55	net/neoforged/neoforge/client/ClientHooks	gatherTooltipComponents	arity-mismatch
+net/minecraft/client/gui/GuiGraphics.java.patch:64	net/neoforged/neoforge/client/ClientHooks	gatherTooltipComponents	arity-mismatch
+net/minecraft/client/gui/components/DebugScreenOverlay.java.patch:12	net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent/DebugText	<init>	missing
+net/minecraft/client/gui/components/DebugScreenOverlay.java.patch:12	net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent	DebugText	missing
+net/minecraft/client/gui/components/DebugScreenOverlay.java.patch:13	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/gui/screens/PauseScreen.java.patch:7	net/neoforged/neoforge/client/gui/ModListScreen	<init>	missing
+net/minecraft/client/gui/screens/Screen.java.patch:33	net/neoforged/neoforge/client/event/ScreenEvent/Init/Pre	<init>	missing
+net/minecraft/client/gui/screens/Screen.java.patch:33	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/gui/screens/Screen.java.patch:33	net/neoforged/neoforge/client/event/ScreenEvent/Init	Pre	missing
+net/minecraft/client/gui/screens/Screen.java.patch:37	net/neoforged/neoforge/client/event/ScreenEvent/Init/Post	<init>	missing
+net/minecraft/client/gui/screens/Screen.java.patch:37	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/gui/screens/Screen.java.patch:37	net/neoforged/neoforge/client/event/ScreenEvent/Init	Post	missing
+net/minecraft/client/gui/screens/Screen.java.patch:45	net/neoforged/neoforge/client/event/ScreenEvent/Init/Pre	<init>	missing
+net/minecraft/client/gui/screens/Screen.java.patch:45	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/gui/screens/Screen.java.patch:45	net/neoforged/neoforge/client/event/ScreenEvent/Init	Pre	missing
+net/minecraft/client/gui/screens/Screen.java.patch:49	net/neoforged/neoforge/client/event/ScreenEvent/Init/Post	<init>	missing
+net/minecraft/client/gui/screens/Screen.java.patch:49	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/gui/screens/Screen.java.patch:49	net/neoforged/neoforge/client/event/ScreenEvent/Init	Post	missing
+net/minecraft/client/gui/screens/Screen.java.patch:57	net/neoforged/neoforge/client/event/ScreenEvent/BackgroundRendered	<init>	missing
+net/minecraft/client/gui/screens/Screen.java.patch:57	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/gui/screens/Screen.java.patch:57	net/neoforged/neoforge/client/event/ScreenEvent	BackgroundRendered	missing
+net/minecraft/client/gui/screens/TitleScreen.java.patch:13	net/neoforged/neoforge/client/gui/widget/ModsButton	<init>	missing
+net/minecraft/client/gui/screens/TitleScreen.java.patch:13	net/neoforged/neoforge/client/gui/ModListScreen	<init>	missing
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java.patch:10	net/neoforged/neoforge/client/event/ContainerScreenEvent/Render/Background	<init>	unknown-enclosing-method render
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java.patch:10	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	unknown-enclosing-method render
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java.patch:10	net/neoforged/neoforge/client/event/ContainerScreenEvent/Render	Background	unknown-enclosing-method render
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java.patch:31	net/neoforged/neoforge/client/event/ContainerScreenEvent/Render/Foreground	<init>	unknown-enclosing-method render
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java.patch:31	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	unknown-enclosing-method render
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java.patch:31	net/neoforged/neoforge/client/event/ContainerScreenEvent/Render	Foreground	unknown-enclosing-method render
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java.patch:68	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen.java.patch:47	net/neoforged/neoforge/client/gui/CreativeTabsScreenPage	<init>	missing
+net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen.java.patch:53	net/neoforged/neoforge/client/gui/CreativeTabsScreenPage	<init>	missing
+net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen.java.patch:56	net/neoforged/neoforge/client/gui/CreativeTabsScreenPage	<init>	missing
+net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen.java.patch:35	net/neoforged/neoforge/client/extensions/common/IClientMobEffectExtensions	of	arity-mismatch
+net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen.java.patch:47	net/neoforged/neoforge/client/extensions/common/IClientMobEffectExtensions	of	arity-mismatch
+net/minecraft/client/gui/screens/worldselection/ExperimentsScreen.java.patch:8	net/neoforged/neoforge/client/gui/ScrollableExperimentsScreen	<init>	missing
+net/minecraft/client/main/Main.java.patch:8	net/neoforged/fml/loading/BackgroundWaiter	runAndTick	unknown-enclosing-method None
+net/minecraft/client/model/HumanoidModel.java.patch:49	net/neoforged/fml/common/asm/enumextension/ExtensionInfo	nonExtended	missing
+net/minecraft/client/multiplayer/AccountProfileKeyPairManager.java.patch:8	net/neoforged/fml/loading/FMLLoader	isProduction	missing
+net/minecraft/client/multiplayer/ClientChunkCache.java.patch:7	net/neoforged/neoforge/event/level/ChunkEvent/Unload	<init>	missing
+net/minecraft/client/multiplayer/ClientChunkCache.java.patch:7	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/multiplayer/ClientChunkCache.java.patch:7	net/neoforged/neoforge/event/level/ChunkEvent	Unload	missing
+net/minecraft/client/multiplayer/ClientChunkCache.java.patch:15	net/neoforged/neoforge/event/level/ChunkEvent/Load	<init>	missing
+net/minecraft/client/multiplayer/ClientChunkCache.java.patch:15	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/multiplayer/ClientChunkCache.java.patch:15	net/neoforged/neoforge/event/level/ChunkEvent	Load	missing
+net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl.java.patch:50	net/neoforged/neoforge/network/registration/NetworkRegistry	handleModdedPayload	arity-mismatch
+net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl.java.patch:62	net/neoforged/neoforge/network/registration/NetworkRegistry	checkPacket	arity-mismatch
+net/minecraft/client/multiplayer/ClientConfigurationPacketListenerImpl.java.patch:20	net/neoforged/neoforge/network/registration/NetworkRegistry	initializeOtherConnection	arity-mismatch
+net/minecraft/client/multiplayer/ClientConfigurationPacketListenerImpl.java.patch:47	net/neoforged/neoforge/network/registration/NetworkRegistry	initializeOtherConnection	arity-mismatch
+net/minecraft/client/multiplayer/ClientLevel.java.patch:26	net/neoforged/neoforge/common/util/BlockSnapshot	create	arity-mismatch
+net/minecraft/client/multiplayer/ClientLevel.java.patch:40	net/neoforged/neoforge/event/level/LevelEvent/Load	<init>	missing
+net/minecraft/client/multiplayer/ClientLevel.java.patch:40	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/multiplayer/ClientLevel.java.patch:40	net/neoforged/neoforge/event/level/LevelEvent	Load	missing
+net/minecraft/client/multiplayer/ClientLevel.java.patch:70	net/neoforged/neoforge/event/entity/EntityJoinLevelEvent	<init>	missing
+net/minecraft/client/multiplayer/ClientLevel.java.patch:70	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/multiplayer/ClientLevel.java.patch:128	net/neoforged/neoforge/event/entity/EntityLeaveLevelEvent	<init>	missing
+net/minecraft/client/multiplayer/ClientLevel.java.patch:128	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/multiplayer/ClientPacketListener.java.patch:128	net/neoforged/neoforge/client/ClientHooks	onClientSendMessage	missing
+net/minecraft/client/multiplayer/ClientPacketListener.java.patch:137	net/neoforged/neoforge/client/ClientCommandHandler	runCommand	missing
+net/minecraft/client/multiplayer/ClientPacketListener.java.patch:146	net/neoforged/neoforge/client/ClientCommandHandler	runCommand	missing
+net/minecraft/client/multiplayer/MultiPlayerGameMode.java.patch:151	net/neoforged/neoforge/common/CommonHooks	onInteractEntityAt	arity-mismatch
+net/minecraft/client/multiplayer/TagCollector.java.patch:7	net/neoforged/neoforge/event/TagsUpdatedEvent	<init>	missing
+net/minecraft/client/multiplayer/TagCollector.java.patch:7	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/particle/FireworkParticles.java.patch:7	net/neoforged/neoforge/client/FireworkShapeFactoryRegistry	get	unknown-enclosing-method None
+net/minecraft/client/particle/ParticleEngine.java.patch:91	net/neoforged/neoforge/client/extensions/common/IClientBlockExtensions	of	arity-mismatch
+net/minecraft/client/particle/TerrainParticle.java.patch:8	net/neoforged/neoforge/client/extensions/common/IClientBlockExtensions	of	unknown-enclosing-method None
+net/minecraft/client/player/LocalPlayer.java.patch:87	net/neoforged/neoforge/common/NeoForgeMod/WATER_TYPE	value	missing
+net/minecraft/client/renderer/GameRenderer.java.patch:16	net/neoforged/neoforge/client/event/RegisterShadersEvent	<init>	missing
+net/minecraft/client/renderer/GameRenderer.java.patch:16	net/neoforged/fml/ModLoader	postEvent	missing
+net/minecraft/client/renderer/GameRenderer.java.patch:81	net/neoforged/neoforge/client/ClientHooks	dispatchRenderStage	arity-mismatch
+net/minecraft/client/renderer/ItemBlockRenderTypes.java.patch:68	net/neoforged/neoforge/client/ChunkRenderTypeSet	of	arity-mismatch
+net/minecraft/client/renderer/ItemInHandRenderer.java.patch:47	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/renderer/LevelRenderer.java.patch:40	net/neoforged/neoforge/client/ClientHooks	dispatchRenderStage	arity-mismatch
+net/minecraft/client/renderer/LevelRenderer.java.patch:77	net/neoforged/neoforge/client/ClientHooks	dispatchRenderStage	arity-mismatch
+net/minecraft/client/renderer/LevelRenderer.java.patch:126	net/neoforged/neoforge/client/ClientHooks	dispatchRenderStage	arity-mismatch
+net/minecraft/client/renderer/LevelRenderer.java.patch:162	net/neoforged/neoforge/client/ClientHooks	dispatchRenderStage	arity-mismatch
+net/minecraft/client/renderer/LevelRenderer.java.patch:177	net/neoforged/neoforge/client/ClientHooks	dispatchRenderStage	arity-mismatch
+net/minecraft/client/renderer/LevelRenderer.java.patch:185	net/neoforged/neoforge/client/ClientHooks	dispatchRenderStage	arity-mismatch
+net/minecraft/client/renderer/LevelRenderer.java.patch:193	net/neoforged/neoforge/client/ClientHooks	dispatchRenderStage	arity-mismatch
+net/minecraft/client/renderer/LevelRenderer.java.patch:201	net/neoforged/neoforge/client/ClientHooks	dispatchRenderStage	arity-mismatch
+net/minecraft/client/renderer/LevelRenderer.java.patch:261	net/neoforged/neoforge/client/extensions/common/IClientBlockExtensions	of	arity-mismatch
+net/minecraft/client/renderer/RenderBuffers.java.patch:7	net/neoforged/neoforge/client/event/RegisterRenderBuffersEvent	<init>	missing
+net/minecraft/client/renderer/RenderBuffers.java.patch:7	net/neoforged/fml/ModLoader	postEvent	missing
+net/minecraft/client/renderer/ScreenEffectRenderer.java.patch:22	net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions	of	arity-mismatch
+net/minecraft/client/renderer/ShaderInstance.java.patch:40	net/neoforged/neoforge/client/ClientHooks	getShaderImportLocation	unknown-enclosing-method ShaderInstance
+net/minecraft/client/renderer/block/BlockRenderDispatcher.java.patch:8	net/neoforged/neoforge/client/model/lighting/LightPipelineAwareModelBlockRenderer	<init>	unknown-enclosing-method None
+net/minecraft/client/renderer/block/BlockRenderDispatcher.java.patch:70	net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions	of	arity-mismatch
+net/minecraft/client/renderer/block/BlockRenderDispatcher.java.patch:112	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/renderer/block/LiquidBlockRenderer.java.patch:45	net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions	of	arity-mismatch
+net/minecraft/client/renderer/block/model/FaceBakery.java.patch:16	net/neoforged/neoforge/client/model/ExtraFaceData/DEFAULT	equals	missing
+net/minecraft/client/renderer/block/model/FaceBakery.java.patch:17	net/neoforged/neoforge/client/model/QuadTransformers	applyingLightmap	arity-mismatch
+net/minecraft/client/renderer/block/model/FaceBakery.java.patch:18	net/neoforged/neoforge/client/model/QuadTransformers	applyingColor	arity-mismatch
+net/minecraft/client/renderer/block/model/ItemTransform.java.patch:25	net/neoforged/neoforge/common/util/TransformationHelper	quatFromXYZ	arity-mismatch
+net/minecraft/client/renderer/blockentity/SkullBlockRenderer.java.patch:7	net/neoforged/neoforge/client/event/EntityRenderersEvent/CreateSkullModels	<init>	missing
+net/minecraft/client/renderer/blockentity/SkullBlockRenderer.java.patch:7	net/neoforged/fml/ModLoader	postEvent	missing
+net/minecraft/client/renderer/blockentity/SkullBlockRenderer.java.patch:7	net/neoforged/neoforge/client/event/EntityRenderersEvent	CreateSkullModels	missing
+net/minecraft/client/renderer/entity/EntityRenderDispatcher.java.patch:33	net/neoforged/neoforge/client/event/EntityRenderersEvent/AddLayers	<init>	missing
+net/minecraft/client/renderer/entity/EntityRenderDispatcher.java.patch:33	net/neoforged/fml/ModLoader	postEvent	missing
+net/minecraft/client/renderer/entity/EntityRenderDispatcher.java.patch:33	net/neoforged/neoforge/client/event/EntityRenderersEvent	AddLayers	missing
+net/minecraft/client/renderer/entity/EntityRenderer.java.patch:10	net/neoforged/neoforge/client/event/RenderNameTagEvent	<init>	missing
+net/minecraft/client/renderer/entity/EntityRenderer.java.patch:11	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/renderer/entity/ItemEntityRenderer.java.patch:8	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/renderer/entity/ItemEntityRenderer.java.patch:17	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/renderer/entity/ItemFrameRenderer.java.patch:19	net/neoforged/neoforge/client/event/RenderItemInFrameEvent	<init>	missing
+net/minecraft/client/renderer/entity/ItemFrameRenderer.java.patch:19	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/renderer/entity/ItemRenderer.java.patch:8	net/neoforged/neoforge/client/model/RegistryAwareItemModelShaper	<init>	unknown-enclosing-method ItemRenderer
+net/minecraft/client/renderer/entity/ItemRenderer.java.patch:41	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/renderer/entity/LivingEntityRenderer.java.patch:7	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/renderer/entity/LivingEntityRenderer.java.patch:35	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer.java.patch:37	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/renderer/entity/player/PlayerRenderer.java.patch:7	net/neoforged/neoforge/client/event/RenderPlayerEvent/Pre	<init>	missing
+net/minecraft/client/renderer/entity/player/PlayerRenderer.java.patch:7	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/renderer/entity/player/PlayerRenderer.java.patch:7	net/neoforged/neoforge/client/event/RenderPlayerEvent	Pre	missing
+net/minecraft/client/renderer/entity/player/PlayerRenderer.java.patch:9	net/neoforged/neoforge/client/event/RenderPlayerEvent/Post	<init>	missing
+net/minecraft/client/renderer/entity/player/PlayerRenderer.java.patch:9	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/renderer/entity/player/PlayerRenderer.java.patch:9	net/neoforged/neoforge/client/event/RenderPlayerEvent	Post	missing
+net/minecraft/client/renderer/entity/player/PlayerRenderer.java.patch:21	net/neoforged/neoforge/client/extensions/common/IClientItemExtensions	of	arity-mismatch
+net/minecraft/client/resources/language/ClientLanguage.java.patch:27	net/neoforged/fml/i18n/I18nManager	loadTranslations	missing
+net/minecraft/client/resources/language/I18n.java.patch:7	net/neoforged/fml/i18n/I18nManager	injectTranslations	missing
+net/minecraft/client/resources/model/ModelManager.java.patch:21	net/neoforged/neoforge/client/ClientHooks	gatherMaterialAtlases	unknown-enclosing-method ModelManager
+net/minecraft/client/resources/model/ModelManager.java.patch:29	net/neoforged/neoforge/client/model/geometry/GeometryLoaderManager	init	unknown-enclosing-method ModelManager
+net/minecraft/client/resources/model/MultiPartBakedModel.java.patch:52	net/neoforged/neoforge/client/model/data/MultipartModelData	resolve	unknown-enclosing-method getQuads
+net/minecraft/client/resources/model/MultiPartBakedModel.java.patch:57	net/neoforged/neoforge/common/util/ConcatenatedListView	of	unknown-enclosing-method getQuads
+net/minecraft/client/resources/model/SimpleBakedModel.java.patch:41	net/neoforged/neoforge/client/ChunkRenderTypeSet	of	unknown-enclosing-method None
+net/minecraft/client/server/IntegratedServer.java.patch:7	net/neoforged/neoforge/server/ServerLifecycleHooks	handleServerAboutToStart	unknown-enclosing-method None
+net/minecraft/client/server/IntegratedServer.java.patch:12	net/neoforged/neoforge/server/ServerLifecycleHooks	handleServerStarting	unknown-enclosing-method None
+net/minecraft/client/server/LanServerDetection.java.patch:17	net/neoforged/neoforge/network/DualStackUtils	checkIPv6	unknown-enclosing-method None
+net/minecraft/client/sounds/SoundEngine.java.patch:7	net/neoforged/neoforge/client/event/sound/SoundEngineLoadEvent	<init>	unknown-enclosing-method None
+net/minecraft/client/sounds/SoundEngine.java.patch:7	net/neoforged/fml/ModLoader	postEvent	unknown-enclosing-method None
+net/minecraft/client/sounds/SoundEngine.java.patch:15	net/neoforged/neoforge/client/event/sound/SoundEngineLoadEvent	<init>	missing
+net/minecraft/client/sounds/SoundEngine.java.patch:15	net/neoforged/fml/ModLoader	postEvent	missing
+net/minecraft/client/sounds/SoundEngine.java.patch:40	net/neoforged/neoforge/client/event/sound/PlaySoundSourceEvent	<init>	missing
+net/minecraft/client/sounds/SoundEngine.java.patch:40	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/client/sounds/SoundEngine.java.patch:50	net/neoforged/neoforge/client/event/sound/PlayStreamingSourceEvent	<init>	missing
+net/minecraft/client/sounds/SoundEngine.java.patch:50	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/commands/Commands.java.patch:8	net/neoforged/neoforge/gametest/GameTestHooks	isGametestEnabled	unknown-enclosing-method None
+net/minecraft/commands/Commands.java.patch:16	net/neoforged/neoforge/event/EventHooks	onCommandRegister	unknown-enclosing-method None
+net/minecraft/commands/Commands.java.patch:24	net/neoforged/neoforge/event/CommandEvent	<init>	missing
+net/minecraft/commands/Commands.java.patch:25	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/commands/Commands.java.patch:43	net/neoforged/neoforge/server/command/CommandHelper	mergeCommandNode	missing
+net/minecraft/core/component/DataComponentPatch.java.patch:7	net/neoforged/neoforge/common/CommonHooks	validateComponent	missing
+net/minecraft/core/component/PatchedDataComponentMap.java.patch:7	net/neoforged/neoforge/common/CommonHooks	validateComponent	missing
+net/minecraft/core/dispenser/ShearsDispenseItemBehavior.java.patch:8	net/neoforged/neoforge/common/CommonHooks	tryDispenseShearsHarvestBlock	unknown-enclosing-method None
+net/minecraft/core/registries/Registries.java.patch:8	net/neoforged/neoforge/common/CommonHooks	prefixNamespace	missing
+net/minecraft/core/registries/Registries.java.patch:13	net/neoforged/neoforge/common/CommonHooks	prefixNamespace	missing
+net/minecraft/data/DataGenerator.java.patch:15	net/neoforged/fml/loading/progress/StartupNotificationManager	addModMessage	missing
+net/minecraft/data/Main.java.patch:29	net/neoforged/neoforge/data/loading/DatagenModLoader	begin	unknown-enclosing-method None
+net/minecraft/gametest/framework/GameTestRegistry.java.patch:66	net/neoforged/neoforge/gametest/GameTestHooks	getTemplateNamespace	missing
+net/minecraft/network/CompressionEncoder.java.patch:19	net/neoforged/neoforge/logging/PacketDump	getContentDump	missing
+net/minecraft/network/Connection.java.patch:67	net/neoforged/neoforge/network/DualStackUtils	getAddressString	missing
+net/minecraft/network/codec/ByteBufCodecs.java.patch:37	net/neoforged/neoforge/registries/NeoForgeRegistries/HOLDER_SET_TYPES	byIdOrThrow	missing
+net/minecraft/network/codec/ByteBufCodecs.java.patch:51	net/neoforged/neoforge/registries/NeoForgeRegistries/HOLDER_SET_TYPES	getId	missing
+net/minecraft/network/protocol/BundlePacket.java.patch:8	net/neoforged/neoforge/network/bundle/BundlePacketUtils	flatten	unknown-enclosing-method BundlePacket
+net/minecraft/network/protocol/BundlerInfo.java.patch:11	net/neoforged/neoforge/network/registration/NetworkRegistry	filterGameBundlePackets	missing
+net/minecraft/resources/HolderSetCodec.java.patch:17	net/neoforged/neoforge/registries/NeoForgeRegistries/HOLDER_SET_TYPES	byNameCodec	missing
+net/minecraft/server/Eula.java.patch:8	net/neoforged/neoforge/gametest/GameTestHooks	isGametestServer	unknown-enclosing-method Eula
+net/minecraft/server/Main.java.patch:21	net/neoforged/neoforge/gametest/BlockPosValueConverter	<init>	unknown-enclosing-method main
+net/minecraft/server/Main.java.patch:46	net/neoforged/neoforge/server/loading/ServerModLoader	load	unknown-enclosing-method main
+net/minecraft/server/Main.java.patch:93	net/neoforged/neoforge/gametest/GameTestHooks	registerGametests	unknown-enclosing-method main
+net/minecraft/server/MinecraftServer.java.patch:25	net/neoforged/neoforge/event/level/LevelEvent/Load	<init>	missing
+net/minecraft/server/MinecraftServer.java.patch:25	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/MinecraftServer.java.patch:25	net/neoforged/neoforge/event/level/LevelEvent	Load	missing
+net/minecraft/server/MinecraftServer.java.patch:33	net/neoforged/neoforge/event/level/LevelEvent/Load	<init>	missing
+net/minecraft/server/MinecraftServer.java.patch:33	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/MinecraftServer.java.patch:33	net/neoforged/neoforge/event/level/LevelEvent	Load	missing
+net/minecraft/server/MinecraftServer.java.patch:49	net/neoforged/neoforge/common/world/chunk/ForcedChunkManager	reinstatePersistentChunks	arity-mismatch
+net/minecraft/server/MinecraftServer.java.patch:57	net/neoforged/neoforge/event/level/LevelEvent/Unload	<init>	missing
+net/minecraft/server/MinecraftServer.java.patch:57	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/MinecraftServer.java.patch:57	net/neoforged/neoforge/event/level/LevelEvent	Unload	missing
+net/minecraft/server/MinecraftServer.java.patch:195	net/neoforged/neoforge/network/payload/ClientboundCustomSetTimePayload	<init>	missing
+net/minecraft/server/MinecraftServer.java.patch:213	net/neoforged/neoforge/internal/BrandingControl	getServerBranding	missing
+net/minecraft/server/PlayerAdvancements.java.patch:7	net/neoforged/neoforge/event/EventHooks	onAdvancementProgressedEvent	missing
+net/minecraft/server/PlayerAdvancements.java.patch:22	net/neoforged/neoforge/event/EventHooks	onAdvancementProgressedEvent	missing
+net/minecraft/server/ReloadableServerResources.java.patch:8	net/neoforged/neoforge/common/conditions/ConditionContext	<init>	unknown-enclosing-method None
+net/minecraft/server/ReloadableServerResources.java.patch:70	net/neoforged/neoforge/event/TagsUpdatedEvent	<init>	missing
+net/minecraft/server/ReloadableServerResources.java.patch:70	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/ServerAdvancementManager.java.patch:13	net/neoforged/neoforge/common/conditions/ICondition	getWithWithConditionsCodec	missing
+net/minecraft/server/dedicated/DedicatedServer.java.patch:16	net/neoforged/neoforge/server/console/TerminalHandler	handleCommands	unknown-enclosing-method None
+net/minecraft/server/dedicated/DedicatedServer.java.patch:24	net/neoforged/neoforge/server/ServerLifecycleHooks	handleServerAboutToStart	unknown-enclosing-method None
+net/minecraft/server/dedicated/DedicatedServer.java.patch:43	net/neoforged/neoforge/server/ServerLifecycleHooks	handleServerStarting	unknown-enclosing-method None
+net/minecraft/server/dedicated/DedicatedServer.java.patch:62	net/neoforged/neoforge/event/GameShuttingDownEvent	<init>	missing
+net/minecraft/server/dedicated/DedicatedServer.java.patch:62	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/dedicated/ServerWatchdog.java.patch:16	net/neoforged/neoforge/logging/ThreadInfoUtil	getEntireStacktrace	unknown-enclosing-method None
+net/minecraft/server/dedicated/Settings.java.patch:8	net/neoforged/neoforge/common/util/SortedProperties	store	missing
+net/minecraft/server/level/ChunkMap.java.patch:15	net/neoforged/neoforge/event/level/ChunkEvent/Unload	<init>	missing
+net/minecraft/server/level/ChunkMap.java.patch:15	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/level/ChunkMap.java.patch:15	net/neoforged/neoforge/event/level/ChunkEvent	Unload	missing
+net/minecraft/server/level/ChunkMap.java.patch:33	net/neoforged/neoforge/event/level/ChunkDataEvent/Save	<init>	missing
+net/minecraft/server/level/ChunkMap.java.patch:33	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/level/ChunkMap.java.patch:33	net/neoforged/neoforge/event/level/ChunkDataEvent	Save	missing
+net/minecraft/server/level/ServerLevel.java.patch:128	net/neoforged/neoforge/event/level/LevelEvent/Save	<init>	missing
+net/minecraft/server/level/ServerLevel.java.patch:128	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/level/ServerLevel.java.patch:128	net/neoforged/neoforge/event/level/LevelEvent	Save	missing
+net/minecraft/server/level/ServerLevel.java.patch:139	net/neoforged/neoforge/event/entity/EntityJoinLevelEvent	<init>	missing
+net/minecraft/server/level/ServerLevel.java.patch:139	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/level/ServerLevel.java.patch:252	net/neoforged/neoforge/event/entity/EntityLeaveLevelEvent	<init>	missing
+net/minecraft/server/level/ServerLevel.java.patch:252	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/level/ServerPlayer.java.patch:8	net/neoforged/neoforge/network/payload/AdvancedContainerSetDataPayload	<init>	unknown-enclosing-method None
+net/minecraft/server/level/ServerPlayer.java.patch:158	net/neoforged/neoforge/network/payload/AdvancedOpenScreenPayload	<init>	missing
+net/minecraft/server/level/ServerPlayer.java.patch:171	net/neoforged/neoforge/event/entity/player/PlayerContainerEvent/Open	<init>	missing
+net/minecraft/server/level/ServerPlayer.java.patch:171	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/level/ServerPlayer.java.patch:171	net/neoforged/neoforge/event/entity/player/PlayerContainerEvent	Open	missing
+net/minecraft/server/level/ServerPlayer.java.patch:179	net/neoforged/neoforge/event/entity/player/PlayerContainerEvent/Open	<init>	missing
+net/minecraft/server/level/ServerPlayer.java.patch:179	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/level/ServerPlayer.java.patch:179	net/neoforged/neoforge/event/entity/player/PlayerContainerEvent	Open	missing
+net/minecraft/server/level/ServerPlayer.java.patch:187	net/neoforged/neoforge/event/entity/player/PlayerContainerEvent/Close	<init>	missing
+net/minecraft/server/level/ServerPlayer.java.patch:187	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/level/ServerPlayer.java.patch:187	net/neoforged/neoforge/event/entity/player/PlayerContainerEvent	Close	missing
+net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch:50	net/neoforged/neoforge/network/registration/NetworkRegistry	handleModdedPayload	arity-mismatch
+net/minecraft/server/network/ServerCommonPacketListenerImpl.java.patch:62	net/neoforged/neoforge/network/registration/NetworkRegistry	checkPacket	arity-mismatch
+net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java.patch:8	net/neoforged/neoforge/network/payload/MinecraftUnregisterPayload	<init>	missing
+net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java.patch:9	net/neoforged/neoforge/network/payload/MinecraftRegisterPayload	<init>	missing
+net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java.patch:10	net/neoforged/neoforge/network/payload/ModdedNetworkQueryPayload	<init>	missing
+net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java.patch:33	net/neoforged/neoforge/network/event/RegisterConfigurationTasksEvent	<init>	missing
+net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java.patch:33	net/neoforged/fml/ModLoader	postEventWithReturn	missing
+net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java.patch:71	net/neoforged/neoforge/network/registration/NetworkRegistry	initializeNeoForgeConnection	arity-mismatch
+net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:104	net/neoforged/neoforge/common/CommonHooks	onInteractEntityAt	arity-mismatch
+net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:124	net/neoforged/neoforge/event/entity/player/ClientInformationUpdatedEvent	<init>	missing
+net/minecraft/server/network/ServerGamePacketListenerImpl.java.patch:124	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/players/PlayerList.java.patch:24	net/neoforged/neoforge/event/OnDatapackSyncEvent	<init>	missing
+net/minecraft/server/players/PlayerList.java.patch:24	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/server/players/PlayerList.java.patch:42	net/neoforged/neoforge/event/EventHooks	firePlayerLoadingEvent	missing
+net/minecraft/server/players/PlayerList.java.patch:114	net/neoforged/neoforge/network/payload/ClientboundCustomSetTimePayload	<init>	missing
+net/minecraft/server/players/PlayerList.java.patch:151	net/neoforged/neoforge/common/util/FakePlayer/FakePlayerAdvancements	<init>	missing
+net/minecraft/server/players/PlayerList.java.patch:151	net/neoforged/neoforge/common/util/FakePlayer	FakePlayerAdvancements	missing
+net/minecraft/server/players/PlayerList.java.patch:170	net/neoforged/neoforge/event/OnDatapackSyncEvent	<init>	missing
+net/minecraft/server/players/PlayerList.java.patch:170	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/stats/RecipeBookSettings.java.patch:27	net/neoforged/neoforge/common/CommonHooks	getFilteredRecipeBookTypeValues	unknown-enclosing-method read
+net/minecraft/util/datafix/DataFixers.java.patch:11	net/neoforged/neoforge/common/data/fixes/NeoForgeEntityLegacyAttributesFix	<init>	missing
+net/minecraft/util/datafix/fixes/StructuresBecomeConfiguredFix.java.patch:7	net/neoforged/neoforge/common/CommonHooks	getStructureConversion	missing
+net/minecraft/util/datafix/fixes/StructuresBecomeConfiguredFix.java.patch:10	net/neoforged/neoforge/common/CommonHooks	checkStructureNamespace	missing
+net/minecraft/world/effect/MobEffectInstance.java.patch:102	net/neoforged/neoforge/common/EffectCure/STREAM_CODEC	apply	missing
+net/minecraft/world/effect/MobEffectInstance.java.patch:103	net/neoforged/neoforge/network/codec/NeoForgeStreamCodecs	uncheckedUnit	missing
+net/minecraft/world/entity/Entity.java.patch:35	net/neoforged/neoforge/event/EventHooks	getEntitySizeForge	arity-mismatch
+net/minecraft/world/entity/Entity.java.patch:38	net/neoforged/neoforge/event/entity/EntityEvent/EntityConstructing	<init>	missing
+net/minecraft/world/entity/Entity.java.patch:38	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/Entity.java.patch:38	net/neoforged/neoforge/event/entity/EntityEvent	EntityConstructing	missing
+net/minecraft/world/entity/Entity.java.patch:47	net/neoforged/neoforge/common/NeoForgeMod/LAVA_TYPE	value	missing
+net/minecraft/world/entity/Entity.java.patch:150	net/neoforged/neoforge/common/NeoForgeMod/EMPTY_TYPE	value	missing
+net/minecraft/world/entity/Entity.java.patch:189	net/neoforged/neoforge/common/NeoForgeMod/WATER_TYPE	value	missing
+net/minecraft/world/entity/Entity.java.patch:190	net/neoforged/neoforge/common/NeoForgeMod/LAVA_TYPE	value	missing
+net/minecraft/world/entity/Entity.java.patch:196	net/neoforged/neoforge/common/NeoForgeMod/LAVA_TYPE	value	missing
+net/minecraft/world/entity/Entity.java.patch:327	net/neoforged/neoforge/event/EventHooks	getEntitySizeForge	arity-mismatch
+net/minecraft/world/entity/Entity.java.patch:339	net/neoforged/neoforge/common/NeoForgeMod/WATER_TYPE	value	missing
+net/minecraft/world/entity/Entity.java.patch:340	net/neoforged/neoforge/common/NeoForgeMod/LAVA_TYPE	value	missing
+net/minecraft/world/entity/Entity.java.patch:442	net/neoforged/neoforge/common/NeoForgeMod/WATER_TYPE	value	missing
+net/minecraft/world/entity/Entity.java.patch:443	net/neoforged/neoforge/common/NeoForgeMod/LAVA_TYPE	value	missing
+net/minecraft/world/entity/ExperienceOrb.java.patch:18	net/neoforged/neoforge/entity/XpOrbTargetingEvent	<init>	missing
+net/minecraft/world/entity/ExperienceOrb.java.patch:18	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/ExperienceOrb.java.patch:26	net/neoforged/neoforge/event/entity/player/PlayerXpEvent/PickupXp	<init>	missing
+net/minecraft/world/entity/ExperienceOrb.java.patch:26	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/ExperienceOrb.java.patch:26	net/neoforged/neoforge/event/entity/player/PlayerXpEvent	PickupXp	missing
+net/minecraft/world/entity/LivingEntity.java.patch:71	net/neoforged/neoforge/event/entity/living/MobEffectEvent/Expired	<init>	missing
+net/minecraft/world/entity/LivingEntity.java.patch:71	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/LivingEntity.java.patch:71	net/neoforged/neoforge/event/entity/living/MobEffectEvent	Expired	missing
+net/minecraft/world/entity/LivingEntity.java.patch:81	net/neoforged/neoforge/event/entity/living/EffectParticleModificationEvent	<init>	missing
+net/minecraft/world/entity/LivingEntity.java.patch:81	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/LivingEntity.java.patch:101	net/neoforged/neoforge/event/EventHooks	onEffectRemoved	arity-mismatch
+net/minecraft/world/entity/LivingEntity.java.patch:111	net/neoforged/neoforge/common/CommonHooks	canMobEffectBeApplied	arity-mismatch
+net/minecraft/world/entity/LivingEntity.java.patch:116	net/neoforged/neoforge/event/entity/living/MobEffectEvent/Added	<init>	missing
+net/minecraft/world/entity/LivingEntity.java.patch:116	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/LivingEntity.java.patch:116	net/neoforged/neoforge/event/entity/living/MobEffectEvent	Added	missing
+net/minecraft/world/entity/LivingEntity.java.patch:140	net/neoforged/neoforge/common/CommonHooks	canMobEffectBeApplied	arity-mismatch
+net/minecraft/world/entity/LivingEntity.java.patch:148	net/neoforged/neoforge/event/EventHooks	onEffectRemoved	arity-mismatch
+net/minecraft/world/entity/LivingEntity.java.patch:165	net/neoforged/neoforge/common/damagesource/DamageContainer	<init>	missing
+net/minecraft/world/entity/LivingEntity.java.patch:464	net/neoforged/neoforge/common/NeoForgeMod/WATER_TYPE	value	missing
+net/minecraft/world/entity/LivingEntity.java.patch:479	net/neoforged/neoforge/common/NeoForgeMod/LAVA_TYPE	value	missing
+net/minecraft/world/entity/LivingEntity.java.patch:522	net/neoforged/neoforge/event/entity/living/LivingEquipmentChangeEvent	<init>	missing
+net/minecraft/world/entity/LivingEntity.java.patch:522	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/LivingEntity.java.patch:548	net/neoforged/neoforge/common/NeoForgeMod/LAVA_TYPE	value	missing
+net/minecraft/world/entity/LivingEntity.java.patch:552	net/neoforged/neoforge/common/NeoForgeMod/WATER_TYPE	value	missing
+net/minecraft/world/entity/LivingEntity.java.patch:600	net/neoforged/neoforge/event/EventHooks	onItemUseStart	arity-mismatch
+net/minecraft/world/entity/ai/attributes/Attributes.java.patch:9	net/neoforged/neoforge/common/PercentageAttribute	<init>	missing
+net/minecraft/world/entity/ai/attributes/Attributes.java.patch:19	net/neoforged/neoforge/common/PercentageAttribute	<init>	missing
+net/minecraft/world/entity/ai/goal/EatBlockGoal.java.patch:8	net/neoforged/neoforge/event/EventHooks	canEntityGrief	unknown-enclosing-method None
+net/minecraft/world/entity/ai/goal/RemoveBlockGoal.java.patch:8	net/neoforged/neoforge/event/EventHooks	canEntityGrief	unknown-enclosing-method canUse
+net/minecraft/world/entity/ai/goal/RunAroundLikeCrazyGoal.java.patch:8	net/neoforged/neoforge/event/EventHooks	onAnimalTame	unknown-enclosing-method None
+net/minecraft/world/entity/ai/village/VillageSiege.java.patch:10	net/neoforged/neoforge/event/village/VillageSiegeEvent	<init>	missing
+net/minecraft/world/entity/ai/village/VillageSiege.java.patch:10	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/ai/village/poi/PoiType.java.patch:8	net/neoforged/neoforge/common/world/poi/PoiStateSet	<init>	missing
+net/minecraft/world/entity/animal/Animal.java.patch:7	net/neoforged/neoforge/event/entity/living/BabyEntitySpawnEvent	<init>	missing
+net/minecraft/world/entity/animal/Animal.java.patch:8	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/animal/Fox.java.patch:25	net/neoforged/neoforge/event/entity/living/BabyEntitySpawnEvent	<init>	missing
+net/minecraft/world/entity/animal/Fox.java.patch:26	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/monster/EnderMan.java.patch:54	net/neoforged/neoforge/common/util/BlockSnapshot	create	arity-mismatch
+net/minecraft/world/entity/npc/AbstractVillager.java.patch:7	net/neoforged/neoforge/event/entity/player/TradeWithVillagerEvent	<init>	missing
+net/minecraft/world/entity/npc/AbstractVillager.java.patch:7	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/player/Player.java.patch:392	net/neoforged/neoforge/event/entity/player/PlayerXpEvent/XpChange	<init>	missing
+net/minecraft/world/entity/player/Player.java.patch:392	net/neoforged/neoforge/event/entity/player/PlayerXpEvent	XpChange	missing
+net/minecraft/world/entity/player/Player.java.patch:393	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/player/Player.java.patch:412	net/neoforged/neoforge/event/entity/player/PlayerXpEvent/LevelChange	<init>	missing
+net/minecraft/world/entity/player/Player.java.patch:412	net/neoforged/neoforge/event/entity/player/PlayerXpEvent	LevelChange	missing
+net/minecraft/world/entity/player/Player.java.patch:413	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/projectile/FishingHook.java.patch:40	net/neoforged/neoforge/event/entity/player/ItemFishedEvent	<init>	missing
+net/minecraft/world/entity/projectile/FishingHook.java.patch:41	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/entity/projectile/LargeFireball.java.patch:9	net/neoforged/neoforge/event/EventHooks	canEntityGrief	unknown-enclosing-method onHit
+net/minecraft/world/entity/projectile/LlamaSpit.java.patch:7	net/neoforged/neoforge/event/EventHooks	onProjectileImpact	unknown-enclosing-method None
+net/minecraft/world/entity/projectile/SmallFireball.java.patch:8	net/neoforged/neoforge/event/EventHooks	canEntityGrief	unknown-enclosing-method None
+net/minecraft/world/entity/projectile/ThrowableProjectile.java.patch:8	net/neoforged/neoforge/event/EventHooks	onProjectileImpact	unknown-enclosing-method tick
+net/minecraft/world/entity/projectile/ThrownEnderpearl.java.patch:7	net/neoforged/neoforge/event/EventHooks	onEnderPearlLand	unknown-enclosing-method None
+net/minecraft/world/entity/raid/Raid.java.patch:44	net/neoforged/fml/common/asm/enumextension/ExtensionInfo	nonExtended	missing
+net/minecraft/world/entity/vehicle/Boat.java.patch:179	net/neoforged/fml/common/asm/enumextension/ExtensionInfo	nonExtended	missing
+net/minecraft/world/inventory/AnvilMenu.java.patch:26	net/neoforged/neoforge/common/CommonHooks	onAnvilChange	missing
+net/minecraft/world/inventory/FurnaceResultSlot.java.patch:7	net/neoforged/neoforge/event/EventHooks	firePlayerSmeltedEvent	unknown-enclosing-method None
+net/minecraft/world/inventory/GrindstoneMenu.java.patch:31	net/neoforged/neoforge/common/CommonHooks	onGrindstoneTake	unknown-enclosing-method GrindstoneMenu
+net/minecraft/world/inventory/ResultSlot.java.patch:7	net/neoforged/neoforge/event/EventHooks	firePlayerCraftingEvent	unknown-enclosing-method checkTakeAchievements
+net/minecraft/world/inventory/ResultSlot.java.patch:15	net/neoforged/neoforge/common/CommonHooks	setCraftingPlayer	unknown-enclosing-method checkTakeAchievements
+net/minecraft/world/inventory/ResultSlot.java.patch:17	net/neoforged/neoforge/common/CommonHooks	setCraftingPlayer	unknown-enclosing-method checkTakeAchievements
+net/minecraft/world/item/BowItem.java.patch:7	net/neoforged/neoforge/event/EventHooks	onArrowLoose	unknown-enclosing-method None
+net/minecraft/world/item/ChorusFruitItem.java.patch:8	net/neoforged/neoforge/event/EventHooks	onChorusFruitTeleport	unknown-enclosing-method None
+net/minecraft/world/item/FishingRodItem.java.patch:10	net/neoforged/neoforge/event/EventHooks	onPlayerDestroyItem	unknown-enclosing-method None
+net/minecraft/world/item/Item.java.patch:193	net/neoforged/neoforge/common/CommonHooks	validateComponent	missing
+net/minecraft/world/item/ItemStack.java.patch:27	net/neoforged/neoforge/event/entity/player/UseItemOnBlockEvent	<init>	missing
+net/minecraft/world/item/ItemStack.java.patch:27	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/item/ItemStack.java.patch:57	net/neoforged/neoforge/common/util/DataComponentUtil	wrapEncodingExceptions	missing
+net/minecraft/world/item/ItemStack.java.patch:67	net/neoforged/neoforge/common/util/DataComponentUtil	wrapEncodingExceptions	missing
+net/minecraft/world/item/alchemy/PotionBrewing.java.patch:17	net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	<init>	unknown-enclosing-method None
+net/minecraft/world/item/alchemy/PotionBrewing.java.patch:98	net/neoforged/neoforge/common/brewing/BrewingRecipe	<init>	missing
+net/minecraft/world/item/component/FireworkExplosion.java.patch:20	net/neoforged/fml/common/asm/enumextension/ExtensionInfo	nonExtended	missing
+net/minecraft/world/item/crafting/ShapelessRecipe.java.patch:27	net/neoforged/neoforge/common/util/RecipeMatcher	findMatches	missing
+net/minecraft/world/level/ForcedChunksSavedData.java.patch:9	net/neoforged/neoforge/common/world/chunk/ForcedChunkManager	readModForcedChunks	missing
+net/minecraft/world/level/ForcedChunksSavedData.java.patch:16	net/neoforged/neoforge/common/world/chunk/ForcedChunkManager	writeModForcedChunks	missing
+net/minecraft/world/level/Level.java.patch:32	net/neoforged/neoforge/common/util/BlockSnapshot	create	arity-mismatch
+net/minecraft/world/level/Level.java.patch:121	net/neoforged/neoforge/server/timings/TimeTracker/ENTITY_UPDATE	trackStart	missing
+net/minecraft/world/level/Level.java.patch:133	net/neoforged/neoforge/server/timings/TimeTracker/ENTITY_UPDATE	trackEnd	missing
+net/minecraft/world/level/LevelSettings.java.patch:32	net/neoforged/neoforge/common/CommonHooks	parseLifecycle	missing
+net/minecraft/world/level/biome/Biome.java.patch:30	net/neoforged/neoforge/common/world/ModifiableBiomeInfo	<init>	missing
+net/minecraft/world/level/biome/Biome.java.patch:30	net/neoforged/neoforge/common/world/ModifiableBiomeInfo/BiomeInfo	<init>	missing
+net/minecraft/world/level/biome/Biome.java.patch:30	net/neoforged/neoforge/common/world/ModifiableBiomeInfo	BiomeInfo	missing
+net/minecraft/world/level/biome/BiomeSpecialEffects.java.patch:43	net/neoforged/fml/common/asm/enumextension/ExtensionInfo	nonExtended	missing
+net/minecraft/world/level/block/BambooStalkBlock.java.patch:21	net/neoforged/neoforge/common/CommonHooks	canCropGrow	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/BambooStalkBlock.java.patch:23	net/neoforged/neoforge/common/CommonHooks	fireCropGrowPost	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/CactusBlock.java.patch:15	net/neoforged/neoforge/common/CommonHooks	canCropGrow	unknown-enclosing-method tick
+net/minecraft/world/level/block/CactusBlock.java.patch:23	net/neoforged/neoforge/common/CommonHooks	fireCropGrowPost	unknown-enclosing-method tick
+net/minecraft/world/level/block/CocoaBlock.java.patch:11	net/neoforged/neoforge/common/CommonHooks	canCropGrow	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/CocoaBlock.java.patch:13	net/neoforged/neoforge/common/CommonHooks	fireCropGrowPost	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/DropperBlock.java.patch:8	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	dropperInsertHook	unknown-enclosing-method None
+net/minecraft/world/level/block/FarmBlock.java.patch:11	net/neoforged/neoforge/common/CommonHooks	onFarmlandTrample	unknown-enclosing-method fallOn
+net/minecraft/world/level/block/GrowingPlantHeadBlock.java.patch:8	net/neoforged/neoforge/common/CommonHooks	canCropGrow	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/GrowingPlantHeadBlock.java.patch:12	net/neoforged/neoforge/common/CommonHooks	fireCropGrowPost	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/NetherWartBlock.java.patch:8	net/neoforged/neoforge/common/CommonHooks	canCropGrow	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/NetherWartBlock.java.patch:11	net/neoforged/neoforge/common/CommonHooks	fireCropGrowPost	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/NoteBlock.java.patch:18	net/neoforged/neoforge/event/level/NoteBlockEvent/Play	<init>	missing
+net/minecraft/world/level/block/NoteBlock.java.patch:18	net/neoforged/neoforge/event/level/NoteBlockEvent	Play	missing
+net/minecraft/world/level/block/NoteBlock.java.patch:19	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/level/block/SugarCaneBlock.java.patch:7	net/neoforged/neoforge/common/CommonHooks	canCropGrow	unknown-enclosing-method None
+net/minecraft/world/level/block/SugarCaneBlock.java.patch:10	net/neoforged/neoforge/common/CommonHooks	fireCropGrowPost	unknown-enclosing-method None
+net/minecraft/world/level/block/SweetBerryBushBlock.java.patch:8	net/neoforged/neoforge/common/CommonHooks	canCropGrow	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/SweetBerryBushBlock.java.patch:11	net/neoforged/neoforge/common/CommonHooks	fireCropGrowPost	unknown-enclosing-method randomTick
+net/minecraft/world/level/block/entity/HopperBlockEntity.java.patch:15	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	extractHook	missing
+net/minecraft/world/level/block/state/BlockBehaviour.java.patch:130	net/neoforged/neoforge/event/entity/player/UseItemOnBlockEvent	<init>	missing
+net/minecraft/world/level/block/state/BlockBehaviour.java.patch:130	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/level/chunk/LevelChunk.java.patch:7	net/neoforged/neoforge/attachment/AttachmentInternals	copyChunkAttachmentsOnPromotion	unknown-enclosing-method None
+net/minecraft/world/level/chunk/LevelChunk.java.patch:129	net/neoforged/neoforge/server/timings/TimeTracker/BLOCK_ENTITY_UPDATE	trackStart	missing
+net/minecraft/world/level/chunk/LevelChunk.java.patch:145	net/neoforged/neoforge/server/timings/TimeTracker/BLOCK_ENTITY_UPDATE	trackEnd	missing
+net/minecraft/world/level/chunk/status/ChunkStatusTasks.java.patch:18	net/neoforged/neoforge/event/level/ChunkEvent/Load	<init>	missing
+net/minecraft/world/level/chunk/status/ChunkStatusTasks.java.patch:18	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/level/chunk/status/ChunkStatusTasks.java.patch:18	net/neoforged/neoforge/event/level/ChunkEvent	Load	missing
+net/minecraft/world/level/chunk/storage/ChunkSerializer.java.patch:31	net/neoforged/neoforge/event/level/ChunkDataEvent/Load	<init>	missing
+net/minecraft/world/level/chunk/storage/ChunkSerializer.java.patch:31	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/level/chunk/storage/ChunkSerializer.java.patch:31	net/neoforged/neoforge/event/level/ChunkDataEvent	Load	missing
+net/minecraft/world/level/chunk/storage/ChunkSerializer.java.patch:39	net/neoforged/neoforge/event/level/ChunkDataEvent/Load	<init>	missing
+net/minecraft/world/level/chunk/storage/ChunkSerializer.java.patch:39	net/neoforged/neoforge/common/NeoForge/EVENT_BUS	post	missing
+net/minecraft/world/level/chunk/storage/ChunkSerializer.java.patch:39	net/neoforged/neoforge/event/level/ChunkDataEvent	Load	missing
+net/minecraft/world/level/levelgen/PhantomSpawner.java.patch:8	net/neoforged/neoforge/event/EventHooks	firePlayerSpawnPhantoms	unknown-enclosing-method None
+net/minecraft/world/level/levelgen/structure/Structure.java.patch:21	net/neoforged/neoforge/common/world/ModifiableStructureInfo	<init>	missing
+net/minecraft/world/level/levelgen/structure/Structure.java.patch:21	net/neoforged/neoforge/common/world/ModifiableStructureInfo/StructureInfo	<init>	missing
+net/minecraft/world/level/levelgen/structure/Structure.java.patch:21	net/neoforged/neoforge/common/world/ModifiableStructureInfo	StructureInfo	missing
+net/minecraft/world/level/material/LavaFluid.java.patch:8	net/neoforged/neoforge/event/EventHooks	fireFluidPlaceBlockEvent	unknown-enclosing-method None
+net/minecraft/world/level/material/LavaFluid.java.patch:19	net/neoforged/neoforge/event/EventHooks	fireFluidPlaceBlockEvent	unknown-enclosing-method None
+net/minecraft/world/level/saveddata/SavedData.java.patch:10	net/neoforged/neoforge/common/IOUtilities	withIOWorker	missing
+net/minecraft/world/level/storage/DimensionDataStorage.java.patch:36	net/neoforged/neoforge/common/IOUtilities	withIOWorker	missing
+net/minecraft/world/level/storage/DimensionDataStorage.java.patch:37	net/neoforged/neoforge/common/IOUtilities	tryCleanupTempFiles	missing
+net/minecraft/world/level/storage/PlayerDataStorage.java.patch:7	net/neoforged/neoforge/event/EventHooks	firePlayerSavingEvent	missing
+net/minecraft/world/level/storage/PlayerDataStorage.java.patch:15	net/neoforged/neoforge/event/EventHooks	firePlayerLoadingEvent	missing
+net/minecraft/world/level/storage/PrimaryLevelData.java.patch:37	net/neoforged/neoforge/common/CommonHooks	encodeLifecycle	missing
+net/minecraft/world/level/storage/loot/LootDataType.java.patch:47	net/neoforged/neoforge/event/EventHooks	loadLootTable	arity-mismatch
+net/minecraft/world/level/storage/loot/LootTable.java.patch:64	net/neoforged/neoforge/common/CommonHooks	modifyLoot	arity-mismatch
+net/minecraft/world/level/storage/loot/functions/ApplyBonusCount.java.patch:9	net/neoforged/neoforge/event/EventHooks	getBlockLootEnchantmentLevel	unknown-enclosing-method None
