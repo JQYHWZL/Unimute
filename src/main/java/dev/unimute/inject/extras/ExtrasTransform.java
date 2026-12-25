@@ -527,6 +527,34 @@ final class ExtrasTransform {
         body.visitInsn(Opcodes.RETURN);
         body.visitMaxs(0, 0);
         body.visitEnd();
+        // 上游 Args 是抽象类：set(int,Object) 与 setAll(Object...) 必须由子类实现，否则 AbstractMethodError。
+        org.objectweb.asm.MethodVisitor set = writer.visitMethod(Opcodes.ACC_PUBLIC, "set",
+                "(ILjava/lang/Object;)V", null, null);
+        set.visitCode();
+        set.visitVarInsn(Opcodes.ALOAD, 0);
+        set.visitFieldInsn(Opcodes.GETFIELD, ARGS_CARRIER, "values", "[Ljava/lang/Object;");
+        set.visitVarInsn(Opcodes.ILOAD, 1);
+        set.visitVarInsn(Opcodes.ALOAD, 2);
+        set.visitInsn(Opcodes.AASTORE);
+        set.visitInsn(Opcodes.RETURN);
+        set.visitMaxs(0, 0);
+        set.visitEnd();
+        org.objectweb.asm.MethodVisitor setAll = writer.visitMethod(Opcodes.ACC_PUBLIC, "setAll",
+                "([Ljava/lang/Object;)V", null, null);
+        setAll.visitCode();
+        setAll.visitVarInsn(Opcodes.ALOAD, 1);
+        setAll.visitInsn(Opcodes.ICONST_0);
+        setAll.visitVarInsn(Opcodes.ALOAD, 0);
+        setAll.visitFieldInsn(Opcodes.GETFIELD, ARGS_CARRIER, "values", "[Ljava/lang/Object;");
+        setAll.visitInsn(Opcodes.ICONST_0);
+        setAll.visitVarInsn(Opcodes.ALOAD, 0);
+        setAll.visitFieldInsn(Opcodes.GETFIELD, ARGS_CARRIER, "values", "[Ljava/lang/Object;");
+        setAll.visitInsn(Opcodes.ARRAYLENGTH);
+        setAll.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "arraycopy",
+                "(Ljava/lang/Object;ILjava/lang/Object;II)V", false);
+        setAll.visitInsn(Opcodes.RETURN);
+        setAll.visitMaxs(0, 0);
+        setAll.visitEnd();
         writer.visitEnd();
         return writer.toByteArray();
     }

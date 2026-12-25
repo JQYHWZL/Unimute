@@ -45,9 +45,9 @@ class MixinInternalMemberParityTest {
 
     @Test
     void callInfoClassNameFollowsTheReturnType() {
-        assertEquals(CallbackInfo.class.getName(), CallbackInfo.getCallInfoClassName(Type.VOID_TYPE),
-                "返回 void 的注入点用 CallbackInfo");
-        assertEquals(CallbackInfoReturnable.class.getName(),
+        assertEquals(CallbackInfo.class.getName().replace('.', '/'), CallbackInfo.getCallInfoClassName(Type.VOID_TYPE),
+                "返回 void 的注入点用 CallbackInfo（上游答的是内部名）");
+        assertEquals(CallbackInfoReturnable.class.getName().replace('.', '/'),
                 CallbackInfo.getCallInfoClassName(Type.INT_TYPE),
                 "有返回值的注入点用 CallbackInfoReturnable");
     }

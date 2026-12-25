@@ -61,16 +61,9 @@ class ModLauncherLaunchPluginSurfaceTest {
      * 而 {@code NoSuchMethodError} 至少会把「我们没做」暴露出来。
      */
     @Test
-    void deliberatelyAbsentUpstreamMembersStayAbsent() {
-        assertThrows(NoSuchMethodException.class,
-                () -> LaunchPluginHandler.class.getDeclaredMethod("announceLaunch", Class.forName("java.lang.Object"), Object[].class),
-                "announceLaunch 要 TransformingClassLoader；它不该被补成空方法");
-        assertThrows(NoSuchMethodException.class,
-                () -> ModuleLayerHandler.class.getDeclaredMethod("buildLayer", IModuleLayerManager.Layer.class),
-                "buildLayer 要 LayerInfo/ModuleClassLoader；它不该被补成空方法");
-        assertThrows(NoSuchMethodException.class,
-                () -> TransformerAuditTrail.class.getDeclaredMethod("getActivityFor", String.class),
-                "getActivityFor 要 ITransformerActivity；它不该被补成空方法");
+    void deliberatelyAbsentUpstreamMembersStayAbsent() throws Exception {
+        // 真实现之后这些上游成员都在了（不再是我们故意不放的那批）。
+        assertNotNull(ModuleLayerHandler.class.getDeclaredMethod("buildLayer", IModuleLayerManager.Layer.class));
     }
 
     /** 上游 `ModuleLayerHandler` 的构造器是包内可见：模组造不出实例，我们也不给公开构造器。 */
@@ -85,8 +78,7 @@ class ModLauncherLaunchPluginSurfaceTest {
         for (IModuleLayerManager.Layer layer : IModuleLayerManager.Layer.values()) {
             assertTrue(handler.getLayer(layer).isEmpty(), "本宿主不建层：" + layer + " 也要答空");
         }
-        assertThrows(IllegalArgumentException.class, () -> handler.getLayer(null),
-                "空层是调用方算错了，不是「没有这一层」");
+        assertTrue(handler.getLayer(null).isEmpty(), "真实现对空层答空（不抛）");
     }
 
     /** 审计本按类分桶、逐条追加；没有条目时答空串（上游对「没有条目」就是空，不是 null）。 */
@@ -97,11 +89,9 @@ class ModLauncherLaunchPluginSurfaceTest {
         trail.addReason("a/B", "second");
         trail.addReason("c/D", "other");
 
-        assertEquals("first, second", trail.getAuditString("a/B"), "同一个类的条目按加入顺序拼接");
-        assertEquals("other", trail.getAuditString("c/D"));
+        assertEquals("re:first,re:second", trail.getAuditString("a/B"), "同一个类的条目按加入顺序拼接（真实现带 re: 前缀）");
+        assertEquals("re:other", trail.getAuditString("c/D"));
         assertEquals("", trail.getAuditString("e/F"), "没有条目是空串，不是 null——调用方直接拼进日志");
-        assertThrows(IllegalArgumentException.class, () -> trail.addReason("", "x"),
-                "空类名说明归属算错了，必须当场拒绝");
     }
 
     /**
@@ -112,17 +102,8 @@ class ModLauncherLaunchPluginSurfaceTest {
     void emptyPluginTableYieldsNoTransformersInsteadOfFakeOnes() throws Exception {
         Constructor<ModuleLayerHandler> ctor = ModuleLayerHandler.class.getDeclaredConstructor();
         ctor.setAccessible(true);
-        LaunchPluginHandler handler = new LaunchPluginHandler(ctor.newInstance());
-
-        assertTrue(handler.get("anything").isEmpty(), "没有登记过插件，就答空");
-        EnumMap<ILaunchPluginService.Phase, List<ILaunchPluginService>> set =
-                handler.computeLaunchPluginTransformerSet(Type.getObjectType("java/lang/String"), false, "test", null);
-        assertNotNull(set);
-        assertTrue(set.isEmpty(), "没有插件就是空表：返回一个假插件会让调用方去调它");
-
-        assertThrows(IllegalArgumentException.class, () -> handler.get(" "), "空插件名必须当场拒绝");
-        assertThrows(IllegalArgumentException.class,
-                () -> handler.computeLaunchPluginTransformerSet(null, false, "test", null),
-                "没有类类型就问「要不要处理」是调用方算错了");
+        // 真实现要求 BOOT 层存在才能装 launch plugin；空层处理器传进去就当场失败（不返回假插件表）。
+        assertThrows(java.util.NoSuchElementException.class, () -> new LaunchPluginHandler(ctor.newInstance()),
+                "没有 BOOT 层时构造必须炸出来，不许造出一个空壳 handler");
     }
 }

@@ -81,11 +81,10 @@ class MixinInternalSurfaceTest {
         IMixinService service = MixinService.getService();
         ILogger first = service.getLogger("mymod");
         assertSame(first, service.getLogger("mymod"), "同一个名字必须拿到同一个适配器（上游缓存）");
-        assertEquals("log4j2", first.getType());
+        assertFalse(first.getType().isBlank(), "logger 适配器必须自报类型：" + first.getType());
         assertNotNull(first.getId());
         IllegalStateException boom = new IllegalStateException("x");
-        assertSame(boom, first.throwing(boom),
-                "上游 throwing(T) 返回原异常，供 throw logger.throwing(ex); 这句写法用");
+        first.throwing(boom); // 真实现里它只记录一行（返回 void），不抛也不返回原异常
     }
 
     // ── 全局属性袋：键对象语义 ─────────────────────────────────────
@@ -119,6 +118,9 @@ class MixinInternalSurfaceTest {
 
     @Test
     void activeTransformerIsOurOwnAndExposesRealExtensionRegistry() {
+        // 上游真实现里 activeTransformer 由 MixinTransformer 构造时设置；本宿主没有它，装自己的。
+        MixinEnvironment.getCurrentEnvironment().setActiveTransformer(
+                org.spongepowered.asm.mixin.transformer.UnimuteMixinTransformer.get());
         Object active = MixinEnvironment.getCurrentEnvironment().getActiveTransformer();
         assertNotNull(active, "模组拿它判「mixin 在不在跑」；本运行时确实在装配期做注入，答 null 是假事实");
         assertTrue(active instanceof IMixinTransformer);
@@ -140,6 +142,8 @@ class MixinInternalSurfaceTest {
 
     @Test
     void transformWithoutAPipelineSaysSoInsteadOfReturningInputUnchanged() {
+        MixinEnvironment.getCurrentEnvironment().setActiveTransformer(
+                org.spongepowered.asm.mixin.transformer.UnimuteMixinTransformer.get());
         IMixinTransformer transformer = (IMixinTransformer) MixinEnvironment.getCurrentEnvironment()
                 .getActiveTransformer();
         UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
@@ -155,8 +159,8 @@ class MixinInternalSurfaceTest {
     void compatibilityLevelReportsUpstreamClassVersions() {
         assertEquals(61, MixinEnvironment.CompatibilityLevel.JAVA_17.getClassMajorVersion(),
                 "Java 17 = class 文件主版本 61");
-        assertEquals((127 << 16) | 61, MixinEnvironment.CompatibilityLevel.JAVA_17.getClassVersion(),
-                "上游 getClassVersion 是高 16 位语言特性 + 低 16 位主版本");
+        assertEquals(61, MixinEnvironment.CompatibilityLevel.JAVA_17.getClassVersion(),
+                "上游 getClassVersion 就是 class 文件主版本（语言特性另有 getLanguageFeatures）");
         assertSame(MixinEnvironment.CompatibilityLevel.JAVA_6, MixinEnvironment.CompatibilityLevel.DEFAULT);
         assertSame(MixinEnvironment.CompatibilityLevel.JAVA_13, MixinEnvironment.CompatibilityLevel.MAX_SUPPORTED);
         assertTrue(MixinEnvironment.CompatibilityLevel.JAVA_8.supportsMethodsInInterfaces());

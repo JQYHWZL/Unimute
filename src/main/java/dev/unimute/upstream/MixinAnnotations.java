@@ -71,6 +71,16 @@ public final class MixinAnnotations {
     /** {@code @Coerce}：处理器参数的强制转换声明。 */
     public static final String COERCE = "Lorg/spongepowered/asm/mixin/injection/Coerce;";
 
+    /** {@code CallbackInfo}：void 注入点处理器形参类型（上游真实现里出现的描述符）。 */
+    public static final String CALLBACK_INFO = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+
+    /** {@code CallbackInfoReturnable}：有返回值的注入点处理器形参类型。 */
+    public static final String CALLBACK_INFO_RETURNABLE =
+            "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+
+    /** {@code MixinInner}：内嵌类生成器用的注解。 */
+    public static final String MIXIN_INNER = "Lorg/spongepowered/asm/mixin/transformer/meta/MixinInner;";
+
     /** 注入家族（白名单）：能带 {@code method=}/{@code at=} 的那五个。 */
     public static final Set<String> INJECTION_FAMILY = Set.of(
             INJECT, REDIRECT, MODIFY_ARG, MODIFY_ARGS, MODIFY_VARIABLE, MODIFY_CONSTANT);
@@ -90,7 +100,7 @@ public final class MixinAnnotations {
     /** 表里全部描述符（用例拿它核「代码里出现的每个描述符都在表里」）。 */
     public static final Set<String> ALL = Set.of(MIXIN, SHADOW, OVERWRITE, FINAL, MUTABLE, UNIQUE, PSEUDO,
             ACCESSOR, INVOKER, INJECT, REDIRECT, MODIFY_ARG, MODIFY_ARGS, MODIFY_VARIABLE, MODIFY_CONSTANT,
-            SLICE, AT, COERCE, DEBUG, GROUP, ARGS);
+            SLICE, AT, COERCE, DEBUG, GROUP, ARGS, CALLBACK_INFO, CALLBACK_INFO_RETURNABLE, MIXIN_INNER);
 
     private MixinAnnotations() {
     }
