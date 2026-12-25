@@ -849,6 +849,12 @@ def java_signatures(text: str, simple: str) -> dict:
     """
     blanked = re.sub(r"/\*.*?\*/", lambda item: " " * len(item.group(0)), text, flags=re.S)
     blanked = re.sub(r"//.*", lambda item: " " * len(item.group(0)), blanked)
+    # 类级类型参数（`interface INBTSerializable<T extends Tag>`）的绑定：`T` 擦除后是 `Tag`
+    # 而不是 Object；不然 `deserializeNBT(T)` 与生成的 `deserializeNBT(Tag)` 判不出「相同疑符」。
+    class_bounds: dict = {}
+    header = re.search(r"(?:class|interface|record|enum)\s+%s\s*<" % re.escape(simple), blanked)
+    if header:
+        class_bounds = type_var_bounds("<" + blanked[header.end():blanked.find("{", header.end())] + ">")
     methods: set[tuple] = set()
     ctors: set[tuple] = set()
     fields: set[str] = set()
@@ -884,10 +890,16 @@ def java_signatures(text: str, simple: str) -> dict:
         if not tail.startswith(("{", ";")):
             continue
         try:
-            signature = split_erased(params, type_var_bounds(segment + " " + tail))
+            bounds = dict(class_bounds)
+            bounds.update(type_var_bounds(segment + " " + tail))
+            signature = split_erased(params, bounds)
         except Exception:
             continue
         name = match.group(1)
+        if signature == (simple,):
+            # `compareTo(自己)` 手写时，生成器抄来的 `compareTo(Object)` 擦除后与它疑符相同
+            # （`implements Comparable<自己>` 时上游签名就是 `compareTo(Object)`），会被判重而不再生成。
+            methods.add((name, ("Object",)))
         if name == simple:
             ctors.add(signature)
         else:
