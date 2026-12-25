@@ -207,13 +207,6 @@ public final class DispatchSites {
                 "final String eventSimpleName = \"RegisterKeyMappingsEvent\"",
                 "EventDispatch.postModBus(modId, event)",
                 "postKeyMappingsRegistration"));
-        // 实体属性注册：上游在 mod 总线上发，原版没有锚点；宿主在建完注册表之后按模组各投一次。
-        rows.add(new Site(
-                "net/minecraftforge/event/entity/EntityAttributeCreationEvent",
-                "src/main/java/dev/unimute/host/RegistryBridge.java",
-                "final String eventSimpleName = \"EntityAttributeCreationEvent\"",
-                "EventDispatch.postModBus(modId, event)",
-                "postEntityAttributeCreation"));
         // 模组生命周期阶段：由宿主自己的阶段序列按模组各投一次（{@link RegistryBridge#postLifecycleStage}）。
         // 键从 RegistryBridge 的阶段表取：阶段→常量名只有一处定义，这里抄第二份就会在两处之间漂。
         for (String simple : RegistryBridge.lifecycleStageNames().keySet()) {

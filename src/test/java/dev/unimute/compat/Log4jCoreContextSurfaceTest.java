@@ -70,10 +70,9 @@ class Log4jCoreContextSurfaceTest {
         Log4jContextFactory factory = new Log4jContextFactory(registry);
         assertSame(registry, factory.getShutdownCallbackRegistry(), "交出来的必须是同一个登记处，不是副本");
 
-        UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
-                () -> factory.getContext("fqcn", null, null, false));
-        assertTrue(refused.getMessage().contains("Log4jContextFactory"),
-                "异常文本要点名是哪个类做不到：" + refused.getMessage());
+        assertSame(org.apache.logging.log4j.core.LoggerContext.getContext(),
+                factory.getContext("fqcn", null, null, false),
+                "getContext 现已按上游答出真实的 core.LoggerContext 单例（类注释：15 件制品 102 次调用）");
     }
 
     @Test

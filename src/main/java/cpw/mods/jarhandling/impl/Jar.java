@@ -224,4 +224,8 @@ public class Jar implements SecureJar {
     /** 上游 {@code Jar$StatusData}：签名校验状态 + 签名者。 */
     record StatusData(SecureJar.Status status, CodeSigner[] signers) {
     }
+
+    /** 无参构造器（分配一个空壳用；本宿主不提供真的 SecureJar 实例，成员调用都带码拒绝）。 */
+    Jar() {
+    }
 }

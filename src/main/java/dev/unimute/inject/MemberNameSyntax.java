@@ -27,7 +27,7 @@ import org.objectweb.asm.Opcodes;
 public final class MemberNameSyntax {
 
     /** 方法名的禁止字符（JVMS 4.2.2）：非限定名不许出现 . ; [ /，方法名再加 < >（<init>/<clinit> 另判）。 */
-    private static final String FORBIDDEN_IN_METHOD = ".;[</>";
+    private static final String FORBIDDEN_IN_METHOD = ".;[</>()";
 
     /**
      * 字段名的禁止字符（JVMS 4.2.2）：非限定名只禁 {@code . ; [ /}。
