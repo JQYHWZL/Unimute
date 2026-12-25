@@ -1,3 +1,6 @@
+/**
+ * upstream: cpw.mods:bootstraplauncher:1.1.2（sha256=853b61fd165caf4103b5b969afbc5b2b037abc310ed644518cd967b50d5189a4）
+ */
 /*
  * BootstrapLauncher - for launching Java programs with added modular fun!
  *

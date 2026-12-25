@@ -1,3 +1,6 @@
+/**
+ * upstream: cpw.mods:modlauncher:10.0.9（sha256=a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81）
+ */
 /*
  * ModLauncher - for launching Java programs with in-flight transformation ability.
  *
