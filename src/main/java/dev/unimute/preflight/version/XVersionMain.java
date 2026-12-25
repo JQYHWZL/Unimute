@@ -273,6 +273,8 @@ public final class XVersionMain {
                 "  --detect   <jar>：从制品自己的声明判断该打哪几张表，附证据行（--tables 必需）",
                 "  --tiers    <jar>：四档读数（增量 / 半增量 / 原版变更可映射 / 不可映射），"
                         + "要 --from（源版本）、--target、--namespace、--tables，可选 --vanilla-changes <tsv>",
+                "  --source-patch-ledger <tsv> / --target-patch-ledger <tsv>：补丁成员台账（第二类垫片）；"
+                        + "给了以后源侧原版表查不到的成员先查补丁台账，不直接判 MOD_DEFECT",
                 "  --collisions <jar>[,<jar>...]：转换输出里「会被别人撞的声明」（mixin 配置键 / AT 规则 /",
                 "              命名空间:路径 字符串字面量），两件以上时再印交集——冲突检测层与合并层的输入面",
                 "  --conflict <jar>：这件制品的类级引用有没有任何一个候选版本能同时满足；",
@@ -367,13 +369,20 @@ public final class XVersionMain {
             if (ledgerPath != null && !ledgerPath.isBlank()) {
                 ledger = VanillaChangeLedger.read(Path.of(ledgerPath));
             }
-            inputs = TierInputs.of(sourceTable, targetTable, ledger);
+            java.util.Optional<PatchLedger> sourcePatches = patchLedger(options, "source-patch-ledger");
+            java.util.Optional<PatchLedger> targetPatches = patchLedger(options, "target-patch-ledger");
+            sourcePatches.ifPresent(patch -> System.out.println("tier-input-patch side=source " + patch.describe()
+                    + " rows=" + patch.size() + " kinds=" + patch.countsByKind()));
+            targetPatches.ifPresent(patch -> System.out.println("tier-input-patch side=target " + patch.describe()
+                    + " rows=" + patch.size() + " kinds=" + patch.countsByKind()));
+            inputs = TierInputs.of(sourceTable, targetTable, ledger,
+                    sourcePatches.orElse(null), targetPatches.orElse(null));
         } catch (TableRejected rejected) {
             return failWith(rejected.code(), rejected.detail());
         } catch (TierInputs.Rejected rejected) {
             return failWith(rejected.code(), rejected.detail());
         } catch (IOException error) {
-            return failWith(TierCodes.LEDGER_REJECTED, "读输入失败：" + error);
+            return failWith(PatchTierCodes.LEDGER_REJECTED, "读输入失败：" + error);
         }
         ArtifactScan.Result scan;
         try {
@@ -404,6 +413,13 @@ public final class XVersionMain {
                 + " unmappable=" + tierCount(counts, TierCodes.UNMAPPABLE)
                 + " mod_defect=" + tierCount(counts, TierCodes.MOD_DEFECT)
                 + " unproven=" + tierCount(counts, TierCodes.UNPROVEN)
+                + " patch_carry=" + tierCount(counts, PatchTierCodes.PATCH_CARRY)
+                + " patch_now_vanilla=" + tierCount(counts, PatchTierCodes.PATCH_NOW_VANILLA)
+                + " patch_increment=" + tierCount(counts, PatchTierCodes.PATCH_INCREMENT)
+                + " patch_vanilla_change=" + tierCount(counts, PatchTierCodes.PATCH_VANILLA_CHANGE)
+                + " patch_unmappable=" + tierCount(counts, PatchTierCodes.PATCH_UNMAPPABLE)
+                + " patch_uncovered=" + tierCount(counts, PatchTierCodes.PATCH_SOURCE_UNCOVERED)
+                        + "+" + tierCount(counts, PatchTierCodes.PATCH_TARGET_UNCOVERED)
                 + " skipped=" + skipped);
         for (String tier : TierCodes.tiers()) {
             System.out.println("tier-count tier=" + tier
@@ -411,7 +427,23 @@ public final class XVersionMain {
                     + " owner=" + TierCodes.ownerOf(tier)
                     + " count=" + tierCount(counts, tier));
         }
+        for (String tier : PatchTierCodes.tiers()) {
+            System.out.println("patch-tier-count tier=" + tier
+                    + " label=" + PatchTierCodes.label(tier)
+                    + " owner=" + PatchTierCodes.ownerOf(tier)
+                    + " count=" + tierCount(counts, tier));
+        }
         return EXIT_JUDGED;
+    }
+
+    /** 可选补丁台账：没给就是空（与 {@link TierInputs} 的「没给就是空」对齐）。 */
+    private static java.util.Optional<PatchLedger> patchLedger(Map<String, String> options, String key)
+            throws IOException {
+        java.util.Optional<String> value =
+                java.util.Optional.ofNullable(options.get(key)).filter(text -> !text.isBlank());
+        return value.isPresent()
+                ? java.util.Optional.of(PatchLedger.read(Path.of(value.get())))
+                : java.util.Optional.empty();
     }
 
     private static int tierCount(Map<String, Integer> counts, String tier) {
