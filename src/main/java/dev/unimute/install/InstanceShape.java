@@ -108,7 +108,7 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
                     .sorted(Comparator.naturalOrder())
                     .forEach(ids::add);
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.INSTALL_VERSION_ABSENT,
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE,
                     "versions 目录列不出来: " + unreadable);
         }
         return ids;
@@ -223,7 +223,7 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
                 hmcl = entries.anyMatch(path -> path.getFileName().toString().startsWith("HMCL-")
                         && path.getFileName().toString().endsWith(".jar"));
             } catch (IOException unreadable) {
-                throw new InstallRefusal(InstallCodes.INSTALL_LAUNCHER_UNRECOGNISED,
+                throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE,
                         "根目录列不出来: " + unreadable);
             }
         }
@@ -265,7 +265,7 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
         try (Stream<Path> entries = Files.list(mods)) {
             return (int) entries.filter(path -> path.getFileName().toString().endsWith(".jar")).count();
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE, "mods 目录列不出来: " + unreadable);
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE, "mods 目录列不出来: " + unreadable);
         }
     }
 
