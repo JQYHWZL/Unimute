@@ -138,10 +138,7 @@ public class CompoundIngredient extends AbstractIngredient {
     return Serializer.INSTANCE;
     }
     public boolean test(net.minecraft.class_1799 a0) {
-    if (a0 == null) {
-                return false;
-            }
-            return this.children.stream().anyMatch(c -> c.test(a0));
+        return a0 != null && this.children.stream().anyMatch(c -> c.test(a0));
     }
     public static class Serializer implements net.minecraftforge.common.crafting.IIngredientSerializer {
         public static final net.minecraftforge.common.crafting.CompoundIngredient.Serializer INSTANCE = null;
