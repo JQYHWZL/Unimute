@@ -7,6 +7,7 @@
 | --- | --- | --- |
 | `INSTALL_DIR_ABSENT` | 选中的目录不存在（或 `--dir` 没给 / 指向文件） | 确认选的是启动器的实例（游戏）目录，里面应有 `versions/` |
 | `INSTALL_DIR_NOT_WRITABLE` | 目录不可写（权限 / 只读 / 被占用 / 写失败） | 关掉启动器后重试；或把实例复制到可写位置 |
+| `INSTALL_UNREADABLE` | 目录 / 入口 jar / 备份文件读不出来（权限 / 被占用 / IO 错误） | 关掉占用它们的程序后重试；或把实例复制到可读位置 |
 | `INSTALL_VERSION_ABSENT` | 目录里没有任何 `versions/<id>/<id>.json` | 先用启动器把 1.20.1 启动一次；确认选的是游戏目录 |
 | `INSTALL_VERSION_AMBIGUOUS` | 有多个 1.20.1 系列且没给 `--version-id` | 用 `--version-id=<id>` 指定要继承的版本 |
 | `INSTALL_TARGET_VERSION_NOT_1201` | 有版本但没有 1.20.1 系列 | 本发行只支持 1.20.1，先装 1.20.1 |
