@@ -199,3 +199,50 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 | `event-families.tsv` / `event-missing-classes.tsv` / `our-event-classes.tsv` | 事件面计数、缺失清单、已接类 |
 | `registry-families.tsv` / `registry-missing-classes.tsv` / `forge-registries-fields.tsv` / `our-registry-entrypoints.tsv` | 注册面计数、缺失清单、字段与入口 |
 | `upstream-events-1.20.1-forge.tsv` / `upstream-registries-1.20.1-forge.tsv` | 上游清单快照（便于离线复算） |
+
+## 六、2026-12-26 复算（跨版本注入面补齐后）
+
+复算命令不变：`python tools/surface-family-sweep/sweep.py --date 20261226`。
+
+| mc_version | loader | 注入行 | 全覆 | 缺（本次前 → 本次后） | 备注 |
+| --- | --- | ---: | ---: | --- | --- |
+| 1.20.1 | forge | 10522 | 10522 | 9 → 0 | 缺的那批 owner（`ForgeRenderTypes` / `CommandHelper` 等）随 1.21.1 的类一起落 |
+| 1.20.1 | neoforge | 556 | 555 | 8 → 1 | 剩 `net/minecraftforge/common/crafting/conditions/ConditionContext`（不在本轮范围） |
+| 1.21.1 | forge | 2547 | 2547 | 47 → 0 | 新增 7 个类 + `ViewportEvent.ComputeFov` 嵌套类 |
+| 1.21.1 | neoforge | 495 | 495 | 495 → 0 | 新增 `src/main/java/net/neoforged/**` 90 个类 |
+
+### 1. NeoForge 1.21.1（`net/neoforged/**`）
+
+生成器：`tools/shim-gen/neoforge-1211-surface.py`（输入 `libs/injection-point-surface/neoforge/1.21.1.tsv`
++ 上游 1.21.1 源码树，命名空间 1.21.1 intermediary → mojmap → 1.20.1 intermediary）。
+
+- 类：90 个文件 = 58 个钩子 owner 类 + 32 个「被签名引用到、只建类型壳」的类（含嵌套类型）。
+- 钩子 owner 覆盖：**495/495**（原 0/495）。
+- 成员级：495 行去重后 336 条 (名字+描述符)，落了 **316** 条；20 条跳过，原因两类：
+  签名里引用了 **1.20.1 命名空间不存在的类型**（1.21.1 才有的 `DeltaTracker`、`StreamCodec`、`AdvancementHolder`、
+  `RecipeHolder`、`DimensionTransition`、`CustomPacketPayload`、`ServerConfigurationPacketListener`、
+  `CrafterBlockEntity`、`MapDecorationTextureManager`、`ArmorMaterial.Layer`、`Item.TooltipContext`、
+  `SessionSearchTrees.Key`）18 条；类型在 1.20.1 是 private 内层类（`Player.HeartType`、`Options.…`）2 条。
+- 语义：方法体一律抛 `SHIM_MEMBER_UNIMPLEMENTED`（面在，行为未实现）。
+- 还差多少（NeoForge 1.21.1 全量 956 个 `net/neoforged` 类）：
+  - 事件类 221 个，我们覆盖 **26**；
+  - 注册面（`/registries/`、`/registry/`）57 个，我们覆盖 **3**；
+  - 其余 866 个 `net/neoforged` 类未建面。
+
+### 2. Forge 1.21.1 注入钩子
+
+新增 7 个类：`ForgeEventFactoryClient`（25 方法）、`ForgeRenderTypes`（6）、`ClearableLazy`（1）、
+`ConditionCodec`（1）、`PacketLogger`（1）、`CommandHelper`（1）、`SimpleConfigurationTask`（0 方法——构造器签名
+里的 `ConfigurationTask.Type` 在 1.20.1 命名空间不存在，跳过），以及 `ViewportEvent` 里补的嵌套类
+`ComputeFov`（1）。成员级 36/43，跳过 3（`DeltaTracker` ×2、`ConfigurationTask.Type` ×1）。
+
+### 3. 原版 owner 判据
+
+`sweep.py` 的 hook owner 判据把 `net/minecraft/**` 也当作「非加载器垫片面」（与原版 / JDK / 库同类）。
+原先算进缺口的 4 条（`Util$3`、`Util$4`、`Items$1`、`BiomeSpecialEffects$GrassColorModifier$ColorModifier`）
+是 mojmap 名残留（匿名内部类 canonical 化不到 intermediary 名）；原版类由索引 jar 提供，不是垫片缺类。
+
+### 4. NeoForge 1.20.1 补丁面
+
+仍然没有 patched client jar，字节码口径仍是 0。声明级近似见
+`docs/neoforge-1201-patched-members.md` 与 `libs/patched-members/neoforge-1.20.1-from-patches.tsv`（269 条）。

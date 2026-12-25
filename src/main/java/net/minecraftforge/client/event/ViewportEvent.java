@@ -244,4 +244,39 @@ public abstract class ViewportEvent extends Event {
             return usedConfiguredFov;
         }
     }
+
+    /**
+     * Forge 1.21.1 的上游名：{@code ViewportEvent.ComputeFov}（1.20.1 线里叫 {@link ComputeFog}）。
+     *
+     * <p>upstream: MinecraftForge 1.21.1 {@code net/minecraftforge/client/event/ViewportEvent.java:328}。
+     * 1.21.1 的注入点面打到了 {@code ComputeFov#getFOV()D}（注入钩子 owner 缺这一条）。
+     * 语义与 {@link ComputeFog} 同一套（原始 FOV + 是否来自设置项），这里独立成类而不是别名：
+     * 模组的字节码按这个名字引用，别名在链接期仍是另一个 FQN。
+     */
+    public static class ComputeFov extends ViewportEvent {
+
+        private final boolean usedConfiguredFov;
+
+        private double fov;
+
+        public ComputeFov(class_757 renderer, class_4184 camera, double renderPartialTicks, double fov,
+                boolean usedConfiguredFov) {
+            super(renderer, camera, renderPartialTicks);
+            this.usedConfiguredFov = usedConfiguredFov;
+            this.setFOV(fov);
+        }
+
+        public double getFOV() {
+            return fov;
+        }
+
+        public void setFOV(double fov) {
+            this.fov = fov;
+        }
+
+        /** 这个基础值是从常量来的，还是从设置项里的 FOV 来的。 */
+        public boolean usedConfiguredFov() {
+            return usedConfiguredFov;
+        }
+    }
 }

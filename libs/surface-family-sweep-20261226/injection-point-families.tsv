@@ -5,8 +5,8 @@ mc_version	loader	family	upstream_rows	target_in_index	missing_target	hook_owner
 1.20.1	forge	net/minecraft/CrashReportCategory	4	4	0	4	0	4	0	
 1.20.1	forge	net/minecraft/Util	12	12	0	12	0	12	0	
 1.20.1	forge	net/minecraft/advancements	41	41	0	41	0	41	0	
-1.20.1	forge	net/minecraft/client	2897	2897	0	2891	6	2891	6	net/minecraftforge/client/ForgeRenderTypes(6)
-1.20.1	forge	net/minecraft/commands	72	72	0	71	1	71	1	net/minecraftforge/server/command/CommandHelper(1)
+1.20.1	forge	net/minecraft/client	2897	2897	0	2897	0	2897	0	
+1.20.1	forge	net/minecraft/commands	72	72	0	72	0	72	0	
 1.20.1	forge	net/minecraft/core	74	74	0	74	0	74	0	
 1.20.1	forge	net/minecraft/data	116	116	0	116	0	116	0	
 1.20.1	forge	net/minecraft/gametest	55	55	0	55	0	55	0	
@@ -18,13 +18,13 @@ mc_version	loader	family	upstream_rows	target_in_index	missing_target	hook_owner
 1.20.1	forge	net/minecraft/server	1107	1107	0	1107	0	1107	0	
 1.20.1	forge	net/minecraft/tags	19	19	0	19	0	19	0	
 1.20.1	forge	net/minecraft/util	38	38	0	38	0	38	0	
-1.20.1	forge	net/minecraft/world	5959	5959	0	5957	2	5957	2	net/minecraft/world/item/Items$1(1);net/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier$ColorModifier(1)
+1.20.1	forge	net/minecraft/world	5959	5959	0	5959	0	5959	0	
 1.20.1	neoforge	com/mojang/blaze3d	3	3	0	3	0	3	0	
 1.20.1	neoforge	com/mojang/realmsclient	1	1	0	1	0	1	0	
 1.20.1	neoforge	net/minecraft/CrashReport	2	2	0	2	0	2	0	
 1.20.1	neoforge	net/minecraft/advancements	1	1	0	1	0	1	0	
-1.20.1	neoforge	net/minecraft/client	185	185	0	179	6	179	6	net/minecraftforge/client/ForgeRenderTypes(6)
-1.20.1	neoforge	net/minecraft/commands	9	9	0	8	1	8	1	net/minecraftforge/server/command/CommandHelper(1)
+1.20.1	neoforge	net/minecraft/client	185	185	0	185	0	185	0	
+1.20.1	neoforge	net/minecraft/commands	9	9	0	9	0	9	0	
 1.20.1	neoforge	net/minecraft/core	2	2	0	2	0	2	0	
 1.20.1	neoforge	net/minecraft/data	3	3	0	3	0	3	0	
 1.20.1	neoforge	net/minecraft/gametest	4	4	0	4	0	4	0	
@@ -38,33 +38,33 @@ mc_version	loader	family	upstream_rows	target_in_index	missing_target	hook_owner
 1.21.1	forge	com/mojang/blaze3d	16	16	0	16	0	16	0	
 1.21.1	forge	net/minecraft/CrashReport	4	4	0	4	0	4	0	
 1.21.1	forge	net/minecraft/CrashReportCategory	1	1	0	1	0	1	0	
-1.21.1	forge	net/minecraft/Util	8	8	0	6	2	6	2	net/minecraft/Util$4(1);net/minecraft/Util$3(1)
+1.21.1	forge	net/minecraft/Util	8	8	0	8	0	8	0	
 1.21.1	forge	net/minecraft/advancements	3	3	0	3	0	3	0	
-1.21.1	forge	net/minecraft/client	1134	1134	0	1098	36	1098	36	net/minecraftforge/client/event/ForgeEventFactoryClient(29);net/minecraftforge/client/ForgeRenderTypes(6);net/minecraftforge/client/event/ViewportEvent$ComputeFov(1)
-1.21.1	forge	net/minecraft/commands	39	39	0	38	1	38	1	net/minecraftforge/server/command/CommandHelper(1)
+1.21.1	forge	net/minecraft/client	1134	1134	0	1134	0	1134	0	
+1.21.1	forge	net/minecraft/commands	39	39	0	39	0	39	0	
 1.21.1	forge	net/minecraft/core	28	28	0	28	0	28	0	
 1.21.1	forge	net/minecraft/data	34	34	0	34	0	34	0	
 1.21.1	forge	net/minecraft/gametest	29	29	0	29	0	29	0	
 1.21.1	forge	net/minecraft/locale	2	2	0	2	0	2	0	
-1.21.1	forge	net/minecraft/network	38	38	0	37	1	37	1	net/minecraftforge/common/util/PacketLogger(1)
+1.21.1	forge	net/minecraft/network	38	38	0	38	0	38	0	
 1.21.1	forge	net/minecraft/recipebook	2	2	0	2	0	2	0	
-1.21.1	forge	net/minecraft/resources	33	33	0	31	2	31	2	net/minecraftforge/common/crafting/conditions/ConditionCodec(2)
-1.21.1	forge	net/minecraft/server	248	248	0	247	1	247	1	net/minecraftforge/network/config/SimpleConfigurationTask(1)
+1.21.1	forge	net/minecraft/resources	33	33	0	33	0	33	0	
+1.21.1	forge	net/minecraft/server	248	248	0	248	0	248	0	
 1.21.1	forge	net/minecraft/tags	18	18	0	18	0	18	0	
 1.21.1	forge	net/minecraft/util	8	8	0	8	0	8	0	
-1.21.1	forge	net/minecraft/world	902	902	0	898	4	898	4	net/minecraftforge/common/util/ClearableLazy(2);net/minecraft/world/item/Items$1(1);net/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier$ColorModifier(1)
-1.21.1	neoforge	net/minecraft/CrashReport	1	1	0	0	1	0	1	net/neoforged/neoforge/logging/CrashReportExtender(1)
-1.21.1	neoforge	net/minecraft/FileUtil	2	2	0	0	2	0	2	net/neoforged/neoforge/common/NeoForgeMod(2)
-1.21.1	neoforge	net/minecraft/advancements	1	1	0	0	1	0	1	net/neoforged/neoforge/common/CommonHooks(1)
-1.21.1	neoforge	net/minecraft/client	163	163	0	0	163	0	163	net/neoforged/neoforge/client/ClientHooks(94);net/neoforged/neoforge/event/EventHooks(9);net/neoforged/neoforge/common/CommonHooks(9);net/neoforged/neoforge/client/NeoForgeRenderTypes(6);net/neoforged/neoforge/network/registration/NetworkRegistry(6)
-1.21.1	neoforge	net/minecraft/commands	5	5	0	0	5	0	5	net/neoforged/neoforge/common/CommonHooks(3);net/neoforged/neoforge/common/command/EntitySelectorManager(2)
-1.21.1	neoforge	net/minecraft/core	1	1	0	0	1	0	1	net/neoforged/neoforge/common/CommonHooks(1)
-1.21.1	neoforge	net/minecraft/data	3	3	0	0	3	0	3	net/neoforged/neoforge/registries/DataPackRegistriesHooks(2);net/neoforged/neoforge/common/conditions/ConditionalOps(1)
-1.21.1	neoforge	net/minecraft/gametest	3	3	0	0	3	0	3	net/neoforged/neoforge/server/ServerLifecycleHooks(2);net/neoforged/neoforge/gametest/GameTestHooks(1)
-1.21.1	neoforge	net/minecraft/locale	1	1	0	0	1	0	1	net/neoforged/neoforge/server/LanguageHook(1)
-1.21.1	neoforge	net/minecraft/network	14	14	0	0	14	0	14	net/neoforged/neoforge/common/util/InsertingContents(4);net/neoforged/neoforge/network/connection/ConnectionUtils(2);net/neoforged/neoforge/server/ServerLifecycleHooks(2);net/neoforged/neoforge/common/CommonHooks(2);net/neoforged/neoforge/network/DualStackUtils(1)
-1.21.1	neoforge	net/minecraft/resources	2	2	0	0	2	0	2	net/neoforged/neoforge/common/conditions/ConditionalOps(1);net/neoforged/neoforge/common/util/NeoForgeExtraCodecs(1)
-1.21.1	neoforge	net/minecraft/server	84	84	0	0	84	0	84	net/neoforged/neoforge/event/EventHooks(35);net/neoforged/neoforge/common/CommonHooks(15);net/neoforged/neoforge/network/registration/NetworkRegistry(8);net/neoforged/neoforge/resource/ResourcePackLoader(5);net/neoforged/neoforge/attachment/AttachmentSync(5)
-1.21.1	neoforge	net/minecraft/stats	1	1	0	0	1	0	1	net/neoforged/neoforge/event/EventHooks(1)
-1.21.1	neoforge	net/minecraft/util	2	2	0	0	2	0	2	net/neoforged/neoforge/common/IOUtilities(1);net/neoforged/neoforge/event/EventHooks(1)
-1.21.1	neoforge	net/minecraft/world	212	212	0	0	212	0	212	net/neoforged/neoforge/event/EventHooks(122);net/neoforged/neoforge/common/CommonHooks(67);net/neoforged/neoforge/common/DataMapHooks(5);net/neoforged/neoforge/network/codec/NeoForgeStreamCodecs(2);net/neoforged/neoforge/common/util/NeoForgeExtraCodecs(2)
+1.21.1	forge	net/minecraft/world	902	902	0	902	0	902	0	
+1.21.1	neoforge	net/minecraft/CrashReport	1	1	0	1	0	1	0	
+1.21.1	neoforge	net/minecraft/FileUtil	2	2	0	2	0	2	0	
+1.21.1	neoforge	net/minecraft/advancements	1	1	0	1	0	1	0	
+1.21.1	neoforge	net/minecraft/client	163	163	0	163	0	163	0	
+1.21.1	neoforge	net/minecraft/commands	5	5	0	5	0	5	0	
+1.21.1	neoforge	net/minecraft/core	1	1	0	1	0	1	0	
+1.21.1	neoforge	net/minecraft/data	3	3	0	3	0	3	0	
+1.21.1	neoforge	net/minecraft/gametest	3	3	0	3	0	3	0	
+1.21.1	neoforge	net/minecraft/locale	1	1	0	1	0	1	0	
+1.21.1	neoforge	net/minecraft/network	14	14	0	14	0	14	0	
+1.21.1	neoforge	net/minecraft/resources	2	2	0	2	0	2	0	
+1.21.1	neoforge	net/minecraft/server	84	84	0	84	0	84	0	
+1.21.1	neoforge	net/minecraft/stats	1	1	0	1	0	1	0	
+1.21.1	neoforge	net/minecraft/util	2	2	0	2	0	2	0	
+1.21.1	neoforge	net/minecraft/world	212	212	0	212	0	212	0	
