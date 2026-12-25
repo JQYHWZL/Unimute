@@ -1,113 +1,141 @@
 package cpw.mods.jarhandling.impl;
 
-/**
- * 上游 {@code cpw.mods:securejarhandler:2.1.10}（sha256=7ec9207f47bc8847a16566b9a3b4ced8d073c49592897eb30ce2aaf643fdfcab）里的公开类。
- *
- * <p>upstream: cpw.mods.jarhandling.impl.ModuleJarMetadata（securejarhandler 2.1.10）——用 ASM 读 jar 内的
- * {@code module-info}，把导出/提供/需求折进 {@link java.lang.module.ModuleDescriptor.Builder}。
- *
- * <p>本类<b>手写</b>，因为生成器给两个内部类写的是无参 {@code super()}，而 {@code ModuleVisitor}/{@code ClassVisitor}
- * 都只有带 ASM 版本（上游实参 589824）的构造器。
- *
- * <p>已实现：两个内部类的构造器（{@code super(589824)}，{@code ModFileVisitor} 照上游用
- * {@code ModuleDescriptor.newOpenModule(name)} 起头并按需写版本）。
- * 未实现：{@code ModuleJarMetadata(URI, Set)} 与三个公开访问器，以及两个 visitor 的全部 {@code visit*} ——
- * 抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。不返回假值：
- * 一个"看起来像读到了 module-info 其实没读"的 {@code ModuleDescriptor} 会让模组按错的模块边界分支。
- */
-public class ModuleJarMetadata implements cpw.mods.jarhandling.JarMetadata {
-    private static final int ASM_API = 589824;
+import cpw.mods.jarhandling.JarMetadata;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.ModuleVisitor;
+import org.objectweb.asm.Opcodes;
 
-    private java.lang.module.ModuleDescriptor descriptor;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.lang.module.ModuleDescriptor;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
-    public ModuleJarMetadata(java.net.URI uri, java.util.Set<java.lang.String> packages) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.jarhandling.impl.ModuleJarMetadata#<init>(Ljava/net/URI;Ljava/util/Set;)V");
-    }
 
-    @Override
-    public java.lang.String name() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.jarhandling.impl.ModuleJarMetadata#name()Ljava/lang/String;");
-    }
+public class ModuleJarMetadata implements JarMetadata {
+    private final ModuleDescriptor descriptor;
 
-    @Override
-    public java.lang.String version() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.jarhandling.impl.ModuleJarMetadata#version()Ljava/lang/String;");
-    }
-
-    @Override
-    public java.lang.module.ModuleDescriptor descriptor() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.jarhandling.impl.ModuleJarMetadata#descriptor()Ljava/lang/module/ModuleDescriptor;");
-    }
-
-    public class ModFileVisitor extends org.objectweb.asm.ModuleVisitor {
-        private final java.lang.module.ModuleDescriptor.Builder builder;
-        private final java.util.Set<java.lang.String> packages = new java.util.HashSet<>();
-
-        public ModFileVisitor(java.lang.String a0, int a1, java.lang.String a2) {
-            super(ASM_API);
-            this.builder = java.lang.module.ModuleDescriptor.newOpenModule(a0);
-            if (a2 != null) {
-                this.builder.version(a2);
-            }
-        }
-
-        public java.util.Set packages() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                    + " 本成员语义未实现 cpw.mods.jarhandling.impl.ModuleJarMetadata.ModFileVisitor#packages()Ljava/util/Set;");
-        }
-
-        public void visitExport(java.lang.String a0, int a1, java.lang.String[] a2) {
-            throw unimplemented("ModuleJarMetadata.ModFileVisitor#visitExport(Ljava/lang/String;I[Ljava/lang/String;)V");
-        }
-
-        public void visitMainClass(java.lang.String a0) {
-            throw unimplemented("ModuleJarMetadata.ModFileVisitor#visitMainClass(Ljava/lang/String;)V");
-        }
-
-        public void visitOpen(java.lang.String a0, int a1, java.lang.String[] a2) {
-            throw unimplemented("ModuleJarMetadata.ModFileVisitor#visitOpen(Ljava/lang/String;I[Ljava/lang/String;)V");
-        }
-
-        public void visitPackage(java.lang.String a0) {
-            throw unimplemented("ModuleJarMetadata.ModFileVisitor#visitPackage(Ljava/lang/String;)V");
-        }
-
-        public void visitProvide(java.lang.String a0, java.lang.String[] a1) {
-            throw unimplemented("ModuleJarMetadata.ModFileVisitor#visitProvide(Ljava/lang/String;[Ljava/lang/String;)V");
-        }
-
-        public void visitRequire(java.lang.String a0, int a1, java.lang.String a2) {
-            throw unimplemented("ModuleJarMetadata.ModFileVisitor#visitRequire(Ljava/lang/String;ILjava/lang/String;)V");
-        }
-
-        public void visitUse(java.lang.String a0) {
-            throw unimplemented("ModuleJarMetadata.ModFileVisitor#visitUse(Ljava/lang/String;)V");
+    public ModuleJarMetadata(final URI uri, final Set<String> packages) {
+        try (var is = Files.newInputStream(Path.of(uri))) {
+            ClassReader cr = new ClassReader(is);
+            var mcv = new ModuleClassVisitor();
+            cr.accept(mcv, ClassReader.SKIP_CODE);
+            mcv.mfv().packages().addAll(packages);
+            mcv.mfv().builder().packages(mcv.mfv.packages());
+            descriptor = mcv.mfv().builder().build();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
-    public class ModuleClassVisitor extends org.objectweb.asm.ClassVisitor {
+    private class ModuleClassVisitor extends ClassVisitor {
         private ModFileVisitor mfv;
 
-        public ModuleClassVisitor() {
-            super(ASM_API);
+        ModuleClassVisitor() {
+            super(Opcodes.ASM9);
+        }
+
+        @Override
+        public ModuleVisitor visitModule(final String name, final int access, final String version) {
+            this.mfv = new ModFileVisitor(name, access, version);
+            return this.mfv;
         }
 
         public ModFileVisitor mfv() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                    + " 本成员语义未实现 cpw.mods.jarhandling.impl.ModuleJarMetadata.ModuleClassVisitor#mfv()Lcpw/mods/jarhandling/impl/ModuleJarMetadata$ModFileVisitor;");
-        }
-
-        public org.objectweb.asm.ModuleVisitor visitModule(java.lang.String a0, int a1, java.lang.String a2) {
-            throw unimplemented("ModuleJarMetadata.ModuleClassVisitor#visitModule(Ljava/lang/String;ILjava/lang/String;)Lorg/objectweb/asm/ModuleVisitor;");
+            return mfv;
         }
     }
+    private class ModFileVisitor extends ModuleVisitor {
+        private final ModuleDescriptor.Builder builder;
+        private final Set<String> packages = new HashSet<>();
 
-    private static UnsupportedOperationException unimplemented(String member) {
-        return new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.jarhandling.impl." + member);
+        public ModFileVisitor(final String name, final int access, final String version) {
+            super(Opcodes.ASM9);
+            builder = ModuleDescriptor.newOpenModule(name);
+            if (version != null) builder.version(version);
+        }
+
+        @Override
+        public void visitExport(final String packaze, final int access, final String... modules) {
+            if (modules != null) {
+                builder.exports(packaze.replace('/','.'), Set.of(modules));
+            } else {
+                builder.exports(packaze.replace('/','.'));
+            }
+        }
+
+        @Override
+        public void visitMainClass(final String mainClass) {
+            builder.mainClass(mainClass.replace('/','.'));
+        }
+
+        @Override
+        public void visitOpen(final String packaze, final int access, final String... modules) {
+        }
+
+        @Override
+        public void visitPackage(final String packaze) {
+            packages.add(packaze.replace('/', '.'));
+        }
+
+        @Override
+        public void visitProvide(final String service, final String... providers) {
+            builder.provides(service.replace('/','.'), Arrays.stream(providers).map(s->s.replace('/','.')).toList());
+        }
+
+        @Override
+        public void visitRequire(final String module, final int access, final String version) {
+            Set<ModuleDescriptor.Requires.Modifier> mods;
+            if (access == 0)
+                mods = Set.of();
+            else {
+                mods = new HashSet<>();
+                if ((access & Opcodes.ACC_TRANSITIVE) != 0)
+                    mods.add(ModuleDescriptor.Requires.Modifier.TRANSITIVE);
+                if ((access & Opcodes.ACC_STATIC_PHASE) != 0)
+                    mods.add(ModuleDescriptor.Requires.Modifier.STATIC);
+                if ((access & Opcodes.ACC_SYNTHETIC) != 0)
+                    mods.add(ModuleDescriptor.Requires.Modifier.SYNTHETIC);
+                if ((access & Opcodes.ACC_MANDATED) != 0)
+                    mods.add(ModuleDescriptor.Requires.Modifier.MANDATED);
+            }
+            if (version!=null) {
+                builder.requires(mods, module, ModuleDescriptor.Version.parse(version));
+            } else {
+                builder.requires(mods, module);
+            }
+        }
+
+        @Override
+        public void visitUse(final String service) {
+            builder.uses(service.replace('/','.'));
+        }
+
+        ModuleDescriptor.Builder builder() {
+            return builder;
+        }
+
+        public Set<String> packages() {
+            return packages;
+        }
+    }
+    @Override
+    public String name() {
+        return descriptor.name();
+    }
+
+    @Override
+    public String version() {
+        return descriptor.version().toString();
+    }
+
+    @Override
+    public ModuleDescriptor descriptor() {
+        return descriptor;
     }
 }

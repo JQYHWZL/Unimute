@@ -1,102 +1,152 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher.api;
 
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+import java.util.function.*;
 
 /**
- * 上游 {@code modlauncher} 的 {@code TypesafeMap}（{@code javap -p} 原文：两个构造器 +
- * {@code get(Key)} + {@code computeIfAbsent(Key, Function)}，嵌套 {@code Key<T>}）。
- *
- * <p>这是 {@code Launcher#blackboard()} 与 {@code IEnvironment} 背后的键值表。键是 {@link Key}，
- * 值按声明类型存：**取错类型会当场抛**（上游 {@code Key} 带着 {@code Class<T>}），而不是在下游某个
- * {@code ClassCastException} 里出现。
- *
- * <p>实现是真表（{@link ConcurrentHashMap}），不是空壳：模组放进去的东西拿得回来。
+ * Typed key-value map, similar to the AttributeKey netty stuff. Uses lambda interfaces for get/set.
  */
 public final class TypesafeMap {
-
-    private final Map<Key<?>, Object> values = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, TypesafeMap> maps = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Key<Object>, Object> map = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Key<Object>> keys = new ConcurrentHashMap<>();
 
     public TypesafeMap() {
     }
 
-    /**
-     * 上游的第二个构造器：带一个「归属」标记类。
-     *
-     * <p>上游用它给表一个身份标记；本宿主没有任何一处按标记分辨表（表就是 {@code Launcher} 那一张），
-     * 所以这里只保留构造器形态、不保留字段——多一个上游没有的公开取值器，就是凭空多一条垫片面。
-     */
-    public TypesafeMap(Class<?> marker) {
+    public TypesafeMap(Class<?> owner) {
+        KeyBuilder.keyBuilders.getOrDefault(owner, Collections.emptyList()).forEach(kb -> kb.buildKey(this));
+        maps.put(owner, this);
     }
 
-    /** 取一个键的值；没放过就是空。 */
     public <V> Optional<V> get(Key<V> key) {
-        return Optional.ofNullable(key.type().cast(values.get(key)));
+        return Optional.ofNullable(key.clz.cast(map.get(key)));
     }
 
-    /** 没有就按给定函数算一个放进去（同一把键只算一次）。 */
-    public <V> V computeIfAbsent(Key<V> key, Function<? super Key<V>, ? extends V> supplier) {
-        return key.type().cast(values.computeIfAbsent(key, ignored -> supplier.apply(key)));
+    public <V> V computeIfAbsent(Key<V> key, Function<? super Key<V>, ? extends V> valueFunction) {
+        return computeIfAbsent(this.map, key, valueFunction);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <C1, C2, V> V computeIfAbsent(ConcurrentHashMap<C1, C2> map, Key<V> key, Function<? super Key<V>, ? extends V> valueFunction) {
+        return (V) map.computeIfAbsent((C1) key, (Function<? super C1, ? extends C2>) valueFunction);
+    }
+
+    private ConcurrentHashMap<String, Key<Object>> getKeyIdentifiers() {
+        return keys;
     }
 
     /**
-     * 上游的键：名字 + 值类型，按 (名字, 类型) 相等。
-     *
-     * <p>{@code getOrCreate} 的两个静态重载都在：一个绑定到具体的表，一个绑定到表的供给者。
+     * Unique blackboard key
      */
     public static final class Key<T> implements Comparable<Key<T>> {
-
+        private static final AtomicLong idGenerator = new AtomicLong();
         private final String name;
-        private final Class<T> type;
+        private final long uniqueId;
+        private final Class<T> clz;
 
-        private Key(String name, Class<T> type) {
-            this.name = Objects.requireNonNull(name, "name");
-            this.type = Objects.requireNonNull(type, "type");
-        }
-
-        /** 在该表里没有就建一把新键（上游语义；键的身份就是名字 + 类型，不需要表登记）。 */
-        public static <V> Key<V> getOrCreate(TypesafeMap map, String name, Class<? super V> type) {
-            Objects.requireNonNull(map, "map");
-            return new Key<>(name, castType(type));
-        }
-
-        /** 同上，表由供给者给（上游留给懒绑定的调用方）。 */
-        public static <V> java.util.function.Supplier<Key<V>> getOrCreate(
-                java.util.function.Supplier<TypesafeMap> map, String name, Class<V> type) {
-            Objects.requireNonNull(map, "map");
-            return () -> new Key<>(name, type);
+        private Key(String name, Class<T> clz) {
+            this.clz = clz;
+            this.name = name;
+            this.uniqueId = idGenerator.getAndIncrement();
         }
 
         @SuppressWarnings("unchecked")
-        private static <V> Class<V> castType(Class<? super V> type) {
-            return (Class<V>) Objects.requireNonNull(type, "type");
+        public static <V> Key<V> getOrCreate(TypesafeMap owner, String name, Class<? super V> clazz) {
+            Key<V> result = (Key<V>) owner.getKeyIdentifiers().computeIfAbsent(name, (n) -> new Key<>(n, (Class<Object>) clazz));
+            if (result.clz != clazz) {
+                throw new IllegalArgumentException("Invalid type");
+            }
+            return result;
         }
 
-        public String name() {
+        public static <V> Supplier<Key<V>> getOrCreate(Supplier<TypesafeMap> owner, String name, Class<V> clazz) {
+            return () -> getOrCreate(owner.get(), name, clazz);
+        }
+
+        public final String name() {
             return name;
-        }
-
-        Class<T> type() {
-            return type;
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof Key<?> key && name.equals(key.name) && type.equals(key.type);
         }
 
         @Override
         public int hashCode() {
-            return name.hashCode() * 31 + type.hashCode();
+            return (int) (this.uniqueId ^ (this.uniqueId >>> 32));
         }
 
         @Override
-        public int compareTo(Key<T> other) {
-            int byName = name.compareTo(other.name);
-            return byName != 0 ? byName : type.getName().compareTo(other.type.getName());
+        public boolean equals(Object obj) {
+            try {
+                return this.uniqueId == ((Key) obj).uniqueId;
+            } catch (ClassCastException cc) {
+                return false;
+            }
+        }
+
+        @Override
+        public int compareTo(Key o) {
+            if (this == o) {
+                return 0;
+            }
+
+            if (this.uniqueId < o.uniqueId) {
+                return -1;
+            }
+
+            if (this.uniqueId > o.uniqueId) {
+                return 1;
+            }
+
+            throw new RuntimeException("Huh?");
+        }
+    }
+
+    public static final class KeyBuilder<T> implements Supplier<Key<T>> {
+        private static final Map<Class<?>, List<KeyBuilder<?>>> keyBuilders = new HashMap<>();
+        private final Class<?> owner;
+        private final String name;
+        private final Class<? super T> clazz;
+        private Key<T> key;
+
+        public KeyBuilder(String name, Class<? super T> clazz, Class<?> owner) {
+            this.name = name;
+            this.clazz = clazz;
+            this.owner = owner;
+            keyBuilders.computeIfAbsent(owner, k -> new ArrayList<>()).add(this);
+        }
+
+        final void buildKey(TypesafeMap map) {
+            key = Key.getOrCreate(map, name, clazz);
+        }
+
+        @Override
+        public Key<T> get() {
+            if (key == null && maps.containsKey(owner)) {
+                buildKey(maps.get(owner));
+            }
+            if (key == null) {
+                throw new NullPointerException("Missing map");
+            }
+            return key;
         }
     }
 }

@@ -1,75 +1,148 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher;
 
+import cpw.mods.modlauncher.api.*;
+import org.objectweb.asm.*;
+import org.objectweb.asm.tree.*;
+
+import java.util.*;
+import java.util.function.*;
+import java.util.stream.Collectors;
+
+import static cpw.mods.modlauncher.TransformTargetLabel.LabelType.*;
+
 /**
- * 上游 {@code cpw.mods:modlauncher:10.0.9}（sha256=a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81）里的公开类。
- *
- * <p>upstream: cpw.mods.modlauncher.TransformTargetLabel（modlauncher 10.0.9）——一条"变换目标"的标签：
- * 类名、元素名、元素描述符、标签种类；嵌套枚举 {@code LabelType} 把标签映射到 ASM 节点类型。
- *
- * <p>本类<b>手写</b>：三个公开构造器都要从 {@code (类名, 元素名)} 推出 {@link LabelType}，而那个推断是上游
- * 用 {@code TYPE_LOOKUP} 表按 {@code java.lang.reflect.Type} 做的；生成器不还原构造实参，嵌套枚举的
- * {@code values()/valueOf()} 又被判成隐式成员。
- *
- * <p>已实现：无。
- * 未实现：三个公开构造器、两个取值器与 {@code LabelType} 的 {@code getTypeFor}/{@code getNodeType}/{@code getFromMap}
- * —— 全部抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
- * 为什么连构造器也不写成"存三个字段"：上游的 {@code labelType} 由 {@code elementDescriptor} 的形态推出来，
- * 猜错会让 {@code TransformStore} 把变换器分到错的节点类型上，症状是"注入不生效"而不是异常。
+ * Detailed targetting information
  */
 public final class TransformTargetLabel {
 
-    public TransformTargetLabel(String className, String elementName) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.TransformTargetLabel#<init>(Ljava/lang/String;Ljava/lang/String;)V");
+    private final Type className;
+    private final String elementName;
+    private final Type elementDescriptor;
+    private final LabelType labelType;
+    TransformTargetLabel(ITransformer.Target target) {
+        this(target.getClassName(), target.getElementName(), target.getElementDescriptor(), LabelType.valueOf(target.getTargetType().name()));
+    }
+    private TransformTargetLabel(String className, String elementName, String elementDescriptor, LabelType labelType) {
+        this.className = Type.getObjectType(className.replace('.', '/'));
+        this.elementName = elementName;
+        this.elementDescriptor = elementDescriptor.length() > 0 ? Type.getMethodType(elementDescriptor) : Type.VOID_TYPE;
+        this.labelType = labelType;
+    }
+    public TransformTargetLabel(String className, String fieldName) {
+        this(className, fieldName, "", FIELD);
     }
 
+    TransformTargetLabel(String className, String methodName, String methodDesc) {
+        this(className, methodName, methodDesc, METHOD);
+    }
+
+    @Deprecated
     public TransformTargetLabel(String className) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.TransformTargetLabel#<init>(Ljava/lang/String;)V");
+        this(className, "", "", CLASS);
     }
 
-    public TransformTargetLabel(String className, LabelType labelType) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.TransformTargetLabel#<init>(Ljava/lang/String;Lcpw/mods/modlauncher/TransformTargetLabel$LabelType;)V");
+    public TransformTargetLabel(String className, LabelType type) {
+        this(className, "", "", type);
+        if (type.nodeType != ClassNode.class)
+            throw new IllegalArgumentException("Invalid type " + type + ", must be for class!");
+    }
+
+    final Type getClassName() {
+        return this.className;
     }
 
     public final String getElementName() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.TransformTargetLabel#getElementName()Ljava/lang/String;");
+        return this.elementName;
     }
 
-    public final org.objectweb.asm.Type getElementDescriptor() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.TransformTargetLabel#getElementDescriptor()Lorg/objectweb/asm/Type;");
+    public final Type getElementDescriptor() {
+        return this.elementDescriptor;
     }
 
-    /** 上游 {@code TransformTargetLabel$LabelType}：标签种类到 ASM 节点类型的映射。 */
+    final LabelType getLabelType() {
+        return this.labelType;
+    }
+
+    public int hashCode() {
+        return Objects.hash(this.className, this.elementName, this.elementDescriptor);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        try {
+            TransformTargetLabel tl = (TransformTargetLabel) obj;
+            return Objects.equals(this.className, tl.className)
+                    && Objects.equals(this.elementName, tl.elementName)
+                    && Objects.equals(this.elementDescriptor, tl.elementDescriptor);
+        } catch (ClassCastException cce) {
+            return false;
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "Target : " + Objects.toString(labelType) + " {" + Objects.toString(className) + "} {" + Objects.toString(elementName) + "} {" + Objects.toString(elementDescriptor) + "}";
+    }
+
     public enum LabelType {
-        FIELD,
-        METHOD,
-        CLASS,
-        PRE_CLASS;
+        FIELD(FieldNode.class), METHOD(MethodNode.class), CLASS(ClassNode.class), PRE_CLASS(ClassNode.class);
 
-        public static java.util.List<LabelType> getTypeFor(java.lang.reflect.Type type) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                    + " 本成员语义未实现 cpw.mods.modlauncher.TransformTargetLabel.LabelType#getTypeFor(Ljava/lang/reflect/Type;)Ljava/util/List;");
+        private final Class<?> nodeType;
+
+        LabelType(Class<?> nodeType) {
+            this.nodeType = nodeType;
+        }
+
+        private static final Map<String, List<LabelType>> TYPE_LOOKUP;
+        static {
+            final Map<String, List<LabelType>> tmpTypes = new HashMap<>();
+            for (LabelType type : values()) {
+                tmpTypes.computeIfAbsent(type.nodeType.getName(), s -> new ArrayList<>()).add(type);
+            }
+            final Map<String, List<LabelType>> unmodifiableTypes = tmpTypes.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, pair -> Collections.unmodifiableList(pair.getValue())));
+            TYPE_LOOKUP = Collections.unmodifiableMap(unmodifiableTypes);
+        }
+
+        public static List<LabelType> getTypeFor(java.lang.reflect.Type type) {
+            return TYPE_LOOKUP.getOrDefault(type.getTypeName(), Collections.emptyList());
         }
 
         public Class<?> getNodeType() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                    + " 本成员语义未实现 cpw.mods.modlauncher.TransformTargetLabel.LabelType#getNodeType()Ljava/lang/Class;");
+            return nodeType;
         }
 
-        public <V> TransformList<V> getFromMap(
-                java.util.EnumMap<LabelType, TransformList<?>> map) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                    + " 本成员语义未实现 cpw.mods.modlauncher.TransformTargetLabel.LabelType#getFromMap(Ljava/util/EnumMap;)Lcpw/mods/modlauncher/TransformList;");
+        @SuppressWarnings("unchecked")
+        public <V> TransformList<V> getFromMap(EnumMap<LabelType, TransformList<?>> transformers) {
+            return get(transformers, (Class<V>) this.nodeType);
         }
 
-        public <T> java.util.function.Supplier<TransformList<T>> mapSupplier(
-                java.util.EnumMap<LabelType, TransformList<?>> map) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                    + " 本成员语义未实现 cpw.mods.modlauncher.TransformTargetLabel.LabelType#mapSupplier(Ljava/util/EnumMap;)Ljava/util/function/Supplier;");
+        @SuppressWarnings("unchecked")
+        private <V> TransformList<V> get(EnumMap<LabelType, TransformList<?>> transformers, Class<V> type) {
+            return (TransformList<V>) transformers.get(this);
         }
+
+        @SuppressWarnings("unchecked")
+        public <T> Supplier<TransformList<T>> mapSupplier(EnumMap<LabelType, TransformList<?>> transformers) {
+            return () -> (TransformList<T>) transformers.get(this);
+        }
+
     }
 }

@@ -1,24 +1,35 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher.api;
 
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.file.Path;
 import java.util.Enumeration;
+import java.util.Optional;
 import java.util.function.Function;
+import java.util.jar.Manifest;
 
-/**
- * 上游 {@code modlauncher} 的 {@code ITransformingClassLoaderBuilder}（{@code javap -p} 原文三个成员：
- * {@code addTransformationPath(Path)}、{@code setClassBytesLocator(Function)}、
- * {@code setResourceEnumeratorLocator(Function)}）。
- *
- * <p>它是 {@link ILaunchHandlerService#configureTransformationClassLoader} 的形参类型。本宿主自己装配类加载器
- * （{@code host/**} 的 {@code HostClassLoader}），不经过 modlauncher 的构建器，所以这个类型只作为形态存在：
- * 没有实现类，也没有调用方。声明它不是为了提供能力，而是为了 {@code ILaunchHandlerService} 能按上游形态存在。
- */
 public interface ITransformingClassLoaderBuilder {
-
     void addTransformationPath(Path path);
 
-    void setClassBytesLocator(Function<String, java.util.Optional<URL>> classBytesLocator);
+    void setClassBytesLocator(Function<String, Optional<URL>> additionalClassBytesLocator);
 
     void setResourceEnumeratorLocator(Function<String, Enumeration<URL>> resourceEnumeratorLocator);
 }

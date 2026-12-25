@@ -1,33 +1,59 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher;
 
+import cpw.mods.modlauncher.api.*;
+import cpw.mods.modlauncher.util.ServiceLoaderUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static cpw.mods.modlauncher.LogMarkers.*;
+
 /**
- * 上游 {@code cpw.mods:modlauncher:10.0.9}（sha256=a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81）里的包内可见类。
- *
- * <p>upstream: cpw.mods.modlauncher.NameMappingServiceHandler（modlauncher 10.0.9）——按名字找名称映射服务，
- * 并把"当前生效的映射"绑定到某个名字上；公开面是构造器 + {@code findNameTranslator} + {@code bindNamingServices}。
- *
- * <p>本类<b>手写</b>：构造器要从模块层里 {@code ServiceLoader} 扫 {@code INameMappingService} 建表。
- *
- * <p>已实现：无。
- * 未实现：构造器、{@code findNameTranslator}、{@code bindNamingServices} —— 抛
- * {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
- * 我们的 mojmap↔intermediary 投影由 {@code dev.unimute.preflight.selector} 自己做，不经过这套服务发现。
+ * Allow names to be transformed between naming domains.
  */
 class NameMappingServiceHandler {
+    private static final Logger LOGGER = LogManager.getLogger();
+    private final Map<String, NameMappingServiceDecorator> namingTable;
+    private Map<String, NameMappingServiceDecorator> nameBindings;
 
-    public NameMappingServiceHandler(ModuleLayerHandler moduleLayerHandler) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.NameMappingServiceHandler#<init>(Lcpw/mods/modlauncher/ModuleLayerHandler;)V");
+    public NameMappingServiceHandler(final ModuleLayerHandler layerHandler) {
+        namingTable = ServiceLoaderUtils.streamServiceLoader(()->ServiceLoader.load(layerHandler.getLayer(IModuleLayerManager.Layer.BOOT).orElseThrow(), INameMappingService.class), sce -> LOGGER.fatal("Encountered serious error loading naming service, expect problems", sce))
+                .collect(Collectors.toMap(INameMappingService::mappingName, NameMappingServiceDecorator::new));
+        LOGGER.debug(MODLAUNCHER,"Found naming services : [{}]", () -> String.join(",", namingTable.keySet()));
     }
 
-    public java.util.Optional<java.util.function.BiFunction<cpw.mods.modlauncher.api.INameMappingService.Domain, String, String>>
-            findNameTranslator(String name) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.NameMappingServiceHandler#findNameTranslator(Ljava/lang/String;)Ljava/util/Optional;");
+
+    public Optional<BiFunction<INameMappingService.Domain,String,String>> findNameTranslator(final String targetNaming) {
+        return Optional.ofNullable(nameBindings.get(targetNaming)).map(NameMappingServiceDecorator::function);
     }
 
-    public void bindNamingServices(String name) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.NameMappingServiceHandler#bindNamingServices(Ljava/lang/String;)V");
+    public void bindNamingServices(final String currentNaming) {
+        LOGGER.debug(MODLAUNCHER, "Current naming domain is '{}'", currentNaming);
+        nameBindings = namingTable.values().stream().
+                filter(nameMappingServiceDecorator -> nameMappingServiceDecorator.validTarget(currentNaming)).
+                collect(Collectors.toMap(NameMappingServiceDecorator::understands, Function.identity()));
+        LOGGER.debug(MODLAUNCHER, "Identified name mapping providers {}", nameBindings);
     }
 }

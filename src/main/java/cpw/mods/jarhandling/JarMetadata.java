@@ -1,54 +1,140 @@
-// 本文件由 tools/shim-gen 从上游字节生成后**手写补入**了本类剩余成员（生成器打不动的形态：
-// record/嵌套记录、父类构造器要实参、嵌套枚举隐式成员、上游签名缺类型）。补入的成员各自在 javadoc 里
-// 写明 upstream: 与「已实现 / 未实现」。重新生成会覆盖本文件——改动请同时改 tools/shim-gen 的输入。
 package cpw.mods.jarhandling;
 
-/**
- * <p>upstream: 上游坐标见下一行；本文件在生成后被手写补入成员，逐条见各成员 javadoc。
- * 上游 cpw.mods:securejarhandler:2.1.10（sha256=7ec9207f47bc8847a16566b9a3b4ced8d073c49592897eb30ce2aaf643fdfcab）里的类型，按上游字节生成。
- *
- * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
- * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
- */
+import cpw.mods.jarhandling.impl.ModuleJarMetadata;
+import cpw.mods.jarhandling.impl.SimpleJarMetadata;
+
+import java.lang.module.ModuleDescriptor;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
+
 public interface JarMetadata {
-    java.lang.module.ModuleDescriptor descriptor();
-    java.lang.String name();
-    java.lang.String version();
+    String name();
+    String version();
+    ModuleDescriptor descriptor();
+    // ALL from jdk.internal.module.ModulePath.java
+    Pattern DASH_VERSION = Pattern.compile("-([.\\d]+)");
+    Pattern NON_ALPHANUM = Pattern.compile("[^A-Za-z0-9]");
+    Pattern REPEATING_DOTS = Pattern.compile("(\\.)(\\1)+");
+    Pattern LEADING_DOTS = Pattern.compile("^\\.");
+    Pattern TRAILING_DOTS = Pattern.compile("\\.$");
+    // Extra sanitization
+    Pattern MODULE_VERSION = Pattern.compile("(?<=^|-)([\\d][.\\d]*)");
+    Pattern NUMBERLIKE_PARTS = Pattern.compile("(?<=^|\\.)([0-9]+)"); // matches asdf.1.2b because both are invalid java identifiers
+    List<String> ILLEGAL_KEYWORDS = List.of(
+        "abstract","continue","for","new","switch","assert",
+        "default","goto","package","synchronized","boolean",
+        "do","if","private","this","break","double","implements",
+        "protected","throw","byte","else","import","public","throws",
+        "case","enum","instanceof","return","transient","catch",
+        "extends","int","short","try","char","final","interface",
+        "static","void","class","finally","long","strictfp",
+        "volatile","const","float","native","super","while");
+    Pattern KEYWORD_PARTS = Pattern.compile("(?<=^|\\.)(" + String.join("|", ILLEGAL_KEYWORDS) + ")(?=\\.|$)");
 
-    /**
-     * 上游静态工厂：从 {@code SecureJar} 造元数据。
-     *
-     * <p>upstream: cpw.mods.jarhandling.JarMetadata#from(Lcpw/mods/jarhandling/SecureJar;[Ljava/nio/file/Path;)Lcpw/mods/jarhandling/JarMetadata;
-     *
-     * <p>未实现：抛（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）——要读 jar 里的 {@code module-info} 与清单。
-     */
-    static JarMetadata from(SecureJar jar, java.nio.file.Path... paths) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.jarhandling.JarMetadata#from(Lcpw/mods/jarhandling/SecureJar;[Ljava/nio/file/Path;)Lcpw/mods/jarhandling/JarMetadata;");
+    static JarMetadata from(final SecureJar jar, final Path... path) {
+        if (path.length==0) throw new IllegalArgumentException("Need at least one path");
+        final var pkgs = jar.getPackages();
+        var mi = jar.moduleDataProvider().findFile("module-info.class");
+        if (mi.isPresent()) {
+            return new ModuleJarMetadata(mi.get(), pkgs);
+        } else {
+            var providers = jar.getProviders();
+            var fileCandidate = fromFileName(path[0], pkgs, providers);
+            var aname = jar.moduleDataProvider().getManifest().getMainAttributes().getValue("Automatic-Module-Name");
+            if (aname != null) {
+                return new SimpleJarMetadata(aname, fileCandidate.version(), pkgs, providers);
+            } else {
+                return fileCandidate;
+            }
+        }
+    }
+    static SimpleJarMetadata fromFileName(final Path path, final Set<String> pkgs, final List<SecureJar.Provider> providers) {
+
+        // detect Maven-like paths
+        Path versionMaybe = path.getParent();
+        if (versionMaybe != null)
+        {
+            Path artifactMaybe = versionMaybe.getParent();
+            if (artifactMaybe != null)
+            {
+                Path artifactNameMaybe = artifactMaybe.getFileName();
+                if (artifactNameMaybe != null && path.getFileName().toString().startsWith(artifactNameMaybe + "-" + versionMaybe.getFileName().toString())) {
+                    var name = artifactMaybe.getFileName().toString();
+                    var ver = versionMaybe.getFileName().toString();
+                    var mat = MODULE_VERSION.matcher(ver);
+                    if (mat.find()) {
+                        var potential = ver.substring(mat.start());
+                        ver = safeParseVersion(potential, path.getFileName().toString());
+                        return new SimpleJarMetadata(cleanModuleName(name), ver, pkgs, providers);
+                    } else {
+                        return new SimpleJarMetadata(cleanModuleName(name), null, pkgs, providers);
+                    }
+                }
+            }
+        }
+
+        // fallback parsing
+        var fn = path.getFileName().toString();     
+        var lastDot = fn.lastIndexOf('.');
+        if (lastDot > 0) {
+            fn = fn.substring(0, lastDot); // strip extension if possible
+        }
+       
+        var mat = DASH_VERSION.matcher(fn);
+        if (mat.find()) {
+            var potential = fn.substring(mat.start() + 1);
+            var ver = safeParseVersion(potential, path.getFileName().toString());
+            var name = mat.replaceAll("");
+            return new SimpleJarMetadata(cleanModuleName(name), ver, pkgs, providers);
+        } else {
+            return new SimpleJarMetadata(cleanModuleName(fn), null, pkgs, providers);
+        }
     }
 
-    /**
-     * 上游静态工厂：从文件名与已知包/服务清单造 {@code SimpleJarMetadata}。
-     *
-     * <p>upstream: cpw.mods.jarhandling.JarMetadata#fromFileName(Ljava/nio/file/Path;Ljava/util/Set;Ljava/util/List;)Lcpw/mods/jarhandling/impl/SimpleJarMetadata;
-     *
-     * <p>未实现：抛（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）——上游要按文件名推模块名与版本（一串正则清洗），
-     * 推错的模块名会让 {@code ModuleLayer} 建出名字不对的模块。
-     */
-    static cpw.mods.jarhandling.impl.SimpleJarMetadata fromFileName(java.nio.file.Path path,
-            java.util.Set<String> packages, java.util.List<SecureJar.Provider> providers) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.jarhandling.JarMetadata#fromFileName(Ljava/nio/file/Path;Ljava/util/Set;Ljava/util/List;)Lcpw/mods/jarhandling/impl/SimpleJarMetadata;");
+    private static String safeParseVersion(String ver, String filename) {
+        try {
+            var len = ver.length();
+            if (len == 0)
+                throw new IllegalArgumentException("Error parsing version info from " + filename + ": Empty Version String");
+
+            var last = ver.charAt(len - 1);
+            if (last == '.' || last == '+' || last == '-') { //Attempt to filter out the common wrong file names.
+                if (len == 1)
+                    throw new IllegalArgumentException("Error parsing version info from " + filename + ": Invalid version \"" + ver + "\"");
+                ver = ver.substring(0, len - 1);
+            }
+
+            return ModuleDescriptor.Version.parse(ver).toString();
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Error parsing version info from " + filename + " (" + ver + "): " + e.getMessage(), e);
+        }
     }
-    // region generated by tools/shim-gen from cpw.mods:securejarhandler:2.1.10 sha256=7ec9207f47bc8847a16566b9a3b4ced8d073c49592897eb30ce2aaf643fdfcab；不要手改，改请改生成器
-    static final java.util.regex.Pattern DASH_VERSION = null;
-    static final java.util.List ILLEGAL_KEYWORDS = null;
-    static final java.util.regex.Pattern KEYWORD_PARTS = null;
-    static final java.util.regex.Pattern LEADING_DOTS = null;
-    static final java.util.regex.Pattern MODULE_VERSION = null;
-    static final java.util.regex.Pattern NON_ALPHANUM = null;
-    static final java.util.regex.Pattern NUMBERLIKE_PARTS = null;
-    static final java.util.regex.Pattern REPEATING_DOTS = null;
-    static final java.util.regex.Pattern TRAILING_DOTS = null;
-    // endregion generated by tools/shim-gen
+
+    private static String cleanModuleName(String mn) {
+
+        // replace non-alphanumeric
+        mn = NON_ALPHANUM.matcher(mn).replaceAll(".");
+
+        // collapse repeating dots
+        mn = REPEATING_DOTS.matcher(mn).replaceAll(".");
+
+        // drop leading dots
+        if (!mn.isEmpty() && mn.charAt(0) == '.')
+            mn = LEADING_DOTS.matcher(mn).replaceAll("");
+
+        // drop trailing dots
+        int len = mn.length();
+        if (len > 0 && mn.charAt(len-1) == '.')
+            mn = TRAILING_DOTS.matcher(mn).replaceAll("");
+
+        // fixup digits-only components
+        mn = NUMBERLIKE_PARTS.matcher(mn).replaceAll("_$1");
+
+        // fixup keyword components
+        mn = KEYWORD_PARTS.matcher(mn).replaceAll("_$1");
+
+        return mn;
+    }
 }

@@ -1,71 +1,130 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher;
 
-import cpw.mods.modlauncher.api.IModuleLayerManager;
-import cpw.mods.modlauncher.api.TypesafeMap;
-import java.util.Optional;
+import cpw.mods.jarhandling.SecureJar;
+import cpw.mods.modlauncher.api.*;
+import org.apache.logging.log4j.LogManager;
+import cpw.mods.modlauncher.serviceapi.ILaunchPluginService;
+
+import java.nio.file.Path;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static cpw.mods.modlauncher.LogMarkers.*;
 
 /**
- * 上游 {@code modlauncher} 的 {@code Launcher}。
- *
- * <h2>对齐情况（{@code javap -p} 原文五个公开成员）</h2>
- *
- * <p>{@code INSTANCE}、{@code main(String...)}、{@code blackboard()}、{@code environment()}、
- * {@code findLayerManager()}。这里声明其中四个：{@link #INSTANCE}、{@link #blackboard()}、
- * {@link #environment()}、{@link #findLayerManager()}。
- *
- * <p>{@code main(String...)} **不声明**：它的上游语义是「由 modlauncher 自己拉起整个游戏」，
- * 而本宿主的启动入口不是它（见唯一主导原则：启动入口必须是我们的）。声明一个空体会让调用方
- * 以为启动成功了，声明一个转发会把启动权交给上游——两条都比 {@code NoSuchMethodError} 更糟。
- *
- * <h2>黑板上放什么</h2>
- *
- * <p>{@link #blackboard()} 返回的是**真表**：模组（或我们的适配层）放进去的属性，经
- * {@link #environment()}{@code .getProperty(...)} 拿得回来。它不是空壳，也不预置任何我们编的值。
- *
- * <p>{@link #findLayerManager()} 返回空，因为本宿主没有 modlauncher 的四层模块体系：
- * 「没有这一层」是事实，不是缺省值。
+ * Entry point for the ModLauncher.
  */
 public class Launcher {
-
-    /** 上游的单例。上游该字段非 final，这里保持 final——没有任何调用方会写它，而写它本身就该失败。 */
-    public static Launcher INSTANCE = new Launcher();
-
-    private final TypesafeMap blackboard = new TypesafeMap();
-
-    private final Environment environment = new Environment(blackboard);
+    public static Launcher INSTANCE;
+    private final TypesafeMap blackboard;
+    private final TransformationServicesHandler transformationServicesHandler;
+    private final Environment environment;
+    private final TransformStore transformStore;
+    private final NameMappingServiceHandler nameMappingServiceHandler;
+    private final ArgumentHandler argumentHandler;
+    private final LaunchServiceHandler launchService;
+    private final LaunchPluginHandler launchPlugins;
+    private final ModuleLayerHandler moduleLayerHandler;
+    private TransformingClassLoader classLoader;
 
     private Launcher() {
+        INSTANCE = this;
+        LogManager.getLogger().info(MODLAUNCHER,"ModLauncher {} starting: java version {} by {}; OS {} arch {} version {}", ()->IEnvironment.class.getPackage().getImplementationVersion(),  () -> System.getProperty("java.version"), ()->System.getProperty("java.vendor"), ()->System.getProperty("os.name"), ()->System.getProperty("os.arch"), ()->System.getProperty("os.version"));
+        this.moduleLayerHandler = new ModuleLayerHandler();
+        this.launchService = new LaunchServiceHandler(this.moduleLayerHandler);
+        this.blackboard = new TypesafeMap();
+        this.environment = new Environment(this);
+        environment.computePropertyIfAbsent(IEnvironment.Keys.MLSPEC_VERSION.get(), s->IEnvironment.class.getPackage().getSpecificationVersion());
+        environment.computePropertyIfAbsent(IEnvironment.Keys.MLIMPL_VERSION.get(), s->IEnvironment.class.getPackage().getImplementationVersion());
+        environment.computePropertyIfAbsent(IEnvironment.Keys.MODLIST.get(), s->new ArrayList<>());
+        environment.computePropertyIfAbsent(IEnvironment.Keys.SECURED_JARS_ENABLED.get(), k-> ProtectionDomainHelper.canHandleSecuredJars());
+        this.transformStore = new TransformStore();
+        this.transformationServicesHandler = new TransformationServicesHandler(this.transformStore, this.moduleLayerHandler);
+        this.argumentHandler = new ArgumentHandler();
+        this.nameMappingServiceHandler = new NameMappingServiceHandler(this.moduleLayerHandler);
+        this.launchPlugins = new LaunchPluginHandler(this.moduleLayerHandler);
     }
 
-    /**
-     * 上游 {@code public static void main(String... args)}（modlauncher 10.0.9，access=137）。
-     *
-     * <p>它是 modlauncher 自己的启动入口。**本宿主的启动入口不是它**（唯一主导原则：启动入口必须是我们的），
-     * 所以这里只有一种诚实结局：带上码拒绝。声明一个空体会让调用方以为启动成功了——那比
-     * {@code NoSuchMethodError} 更糟，因为它把「没起」伪装成「起了」。
-     *
-     * @throws UnsupportedOperationException 恒抛：{@code SHIM_MEMBER_UNIMPLEMENTED} + 「启动入口不是上游的」
-     */
     public static void main(String... args) {
-        throw new UnsupportedOperationException(
-                dev.unimute.failure.CapabilityGapCodes.Code.SHIM_MEMBER_UNIMPLEMENTED.code()
-                        + ": modlauncher 的 Launcher.main 不是本宿主的启动入口（唯一主导原则：入口必须是我们的），"
-                        + "这里不转发、也不假装启动成功");
+        if (System.getProperty("java.vm.name").contains("OpenJ9")) {
+            System.err.printf("""
+            You are attempting to run with an unsupported Java Virtual Machine : %s
+            Please visit https://adoptopenjdk.net and install the HotSpot variant.
+            OpenJ9 is incompatible with several of the transformation behaviours that we rely on to work.
+            """, System.getProperty("java.vm.name"));
+            throw new IllegalStateException("Open J9 is not supported");
+        }
+        LogManager.getLogger().info(MODLAUNCHER,"ModLauncher running: args {}", () -> LaunchServiceHandler.hideAccessToken(args));
+        new Launcher().run(args);
     }
 
-    /** 上游声明为 {@code final}：同一实例的同一张表。 */
     public final TypesafeMap blackboard() {
         return blackboard;
     }
 
-    public Environment environment() {
-        return environment;
+    private void run(String... args) {
+        final ArgumentHandler.DiscoveryData discoveryData = this.argumentHandler.setArgs(args);
+        this.transformationServicesHandler.discoverServices(discoveryData);
+        final var scanResults = this.transformationServicesHandler.initializeTransformationServices(this.argumentHandler, this.environment, this.nameMappingServiceHandler)
+                .stream().collect(Collectors.groupingBy(ITransformationService.Resource::target));
+        scanResults.getOrDefault(IModuleLayerManager.Layer.PLUGIN, List.of())
+                .stream()
+                .<SecureJar>mapMulti((resource, action) -> resource.resources().forEach(action))
+                .forEach(np->this.moduleLayerHandler.addToLayer(IModuleLayerManager.Layer.PLUGIN, np));
+        this.moduleLayerHandler.buildLayer(IModuleLayerManager.Layer.PLUGIN);
+        final var gameResults = this.transformationServicesHandler.triggerScanCompletion(this.moduleLayerHandler)
+                .stream().collect(Collectors.groupingBy(ITransformationService.Resource::target));
+        final var gameContents = Stream.of(scanResults, gameResults)
+                .flatMap(m -> m.getOrDefault(IModuleLayerManager.Layer.GAME, List.of()).stream())
+                .<SecureJar>mapMulti((resource, action) -> resource.resources().forEach(action))
+                .toList();
+        gameContents.forEach(j->this.moduleLayerHandler.addToLayer(IModuleLayerManager.Layer.GAME, j));
+        this.transformationServicesHandler.initialiseServiceTransformers();
+        this.launchPlugins.offerScanResultsToPlugins(gameContents);
+        this.launchService.validateLaunchTarget(this.argumentHandler);
+        final TransformingClassLoaderBuilder classLoaderBuilder = this.launchService.identifyTransformationTargets(this.argumentHandler);
+        this.classLoader = this.transformationServicesHandler.buildTransformingClassLoader(this.launchPlugins, classLoaderBuilder, this.environment, this.moduleLayerHandler);
+        Thread.currentThread().setContextClassLoader(this.classLoader);
+        this.launchService.launch(this.argumentHandler, this.moduleLayerHandler.getLayer(IModuleLayerManager.Layer.GAME).orElseThrow(), this.classLoader, this.launchPlugins);
     }
 
-    /** 本宿主没有模块层，因此没有模块层管理器；答空的同时记一行缺口（见 {@link Environment}）。 */
+    public Environment environment() {
+        return this.environment;
+    }
+
+    Optional<ILaunchPluginService> findLaunchPlugin(final String name) {
+        return launchPlugins.get(name);
+    }
+
+    Optional<ILaunchHandlerService> findLaunchHandler(final String name) {
+        return launchService.findLaunchHandler(name);
+    }
+
+    Optional<BiFunction<INameMappingService.Domain, String, String>> findNameMapping(final String targetMapping) {
+        return nameMappingServiceHandler.findNameTranslator(targetMapping);
+    }
+
     public Optional<IModuleLayerManager> findLayerManager() {
-        dev.unimute.host.RegistryBridge.shimCapabilityAbsent("modlauncher",
-                "Launcher#findLayerManager", "modlauncher 的四层模块体系（本宿主没有模块层）");
-        return Optional.empty();
+        return Optional.ofNullable(this.moduleLayerHandler);
     }
 }

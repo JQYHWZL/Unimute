@@ -1,80 +1,126 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher.api;
 
 import cpw.mods.modlauncher.serviceapi.ILaunchPluginService;
-import java.util.Optional;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import java.util.function.Supplier;
+
+import java.nio.file.*;
+import java.util.*;
+import java.util.function.*;
 
 /**
- * 上游 {@code modlauncher} 10.0.9 的 {@code cpw.mods.modlauncher.api.IEnvironment}：
- * launcher 运行环境对外暴露的属性读写与服务发现入口。
- *
- * <h2>为什么必须声明这个接口</h2>
- *
- * <p>{@code cpw.mods.modlauncher.Environment} 上游是 {@code implements IEnvironment}。模组把
- * {@code env} 当 {@code IEnvironment} 判型、强转、或把一个 {@code Environment} 交给要
- * {@code IEnvironment} 参数的方法（例如 {@code FMLPaths.setup(IEnvironment)}）时，判的是这个接口在不在
- * 类的 {@code interfaces} 表里——成员面比不出这一维，缺了会在链接期落空。
- *
- * <h2>成员面（{@code javap -p} 原文，modlauncher 10.0.9，六个抽象 + 一个静态）</h2>
- *
- * <pre>
- * public interface IEnvironment {
- *   &lt;T&gt; Optional&lt;T&gt; getProperty(TypesafeMap.Key&lt;T&gt;);
- *   &lt;T&gt; T computePropertyIfAbsent(TypesafeMap.Key&lt;T&gt;, Function&lt;? super TypesafeMap.Key&lt;T&gt;, ? extends T&gt;);
- *   Optional&lt;ILaunchPluginService&gt; findLaunchPlugin(String);
- *   Optional&lt;ILaunchHandlerService&gt; findLaunchHandler(String);
- *   Optional&lt;IModuleLayerManager&gt; findModuleLayerManager();
- *   Optional&lt;BiFunction&lt;INameMappingService.Domain, String, String&gt;&gt; findNameMapping(String);
- *   static &lt;T&gt; Supplier&lt;TypesafeMap.Key&lt;T&gt;&gt; buildKey(String, Class&lt;? super T&gt;);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：六个抽象成员由 {@link cpw.mods.modlauncher.Environment} 提供。{@code buildKey} 的
- * 工厂实现需要的 {@code TypesafeMap.Key} 构造在本宿主里是受限的，这里带码抛而不是伪造一个键。
+ * System environment. Global properties relevant to the current environment and lookups to find global artifacts
+ * in the environment.
  */
 public interface IEnvironment {
-
-    /** 读一个属性；不存在时返回 {@code Optional.empty()}（上游语义）。 */
+    /**
+     * Get a property from the Environment
+     * @param key to find
+     * @param <T> Type of key
+     * @return the value
+     */
     <T> Optional<T> getProperty(TypesafeMap.Key<T> key);
 
-    /** 属性不存在时用 supplier 算一个再写回；返回值是写回后的那个。 */
-    <T> T computePropertyIfAbsent(TypesafeMap.Key<T> key,
-            Function<? super TypesafeMap.Key<T>, ? extends T> supplier);
-
-    /** 按名字找一个 launch plugin。 */
+    /**
+     * Compute a new value for insertion into the environment, if not already present.
+     *
+     * @param key to insert
+     * @param valueFunction the supplier of a value
+     * @param <T> Type of key
+     * @return The value of the key
+     */
+    <T> T computePropertyIfAbsent(TypesafeMap.Key<T> key, final Function<? super TypesafeMap.Key<T>, ? extends T> valueFunction);
+    /**
+     * Find the named {@link ILaunchPluginService}
+     *
+     * @param name name to lookup
+     * @return the launch plugin
+     */
     Optional<ILaunchPluginService> findLaunchPlugin(String name);
 
-    /** 按名字找一个 launch handler。 */
+    /**
+     * Find the named {@link ILaunchHandlerService}
+     *
+     * @param name name to lookup
+     * @return the launch handler
+     */
     Optional<ILaunchHandlerService> findLaunchHandler(String name);
 
-    /** 找一个模块层管理器。 */
     Optional<IModuleLayerManager> findModuleLayerManager();
 
-    /** 按名字找一套名称映射：{@code (domain, name) -> mapped}。 */
-    Optional<BiFunction<INameMappingService.Domain, String, String>> findNameMapping(String name);
-
     /**
-     * 造一个 {@code TypesafeMap.Key} 的 supplier。
-     *
-     * <p>带码抛：本宿主的 {@link TypesafeMap.Key} 构造是私有的，没有对外的「按名字造键」工厂。
-     * 返回一个造不出来的键，比让调用方拿到 {@code null} 更糟——那会在真正用到键的地方才炸，且看不出归属。
+     * Find the naming translation for the targetMapping.
+     * @param targetMapping the name of the mapping to lookup
+     * @return a function mapping names from the current naming domain to the requested one, if available
      */
-    static <T> Supplier<TypesafeMap.Key<T>> buildKey(String name, Class<? super T> type) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " IEnvironment.buildKey 需要按 (name, type) 造 TypesafeMap.Key，本宿主的 Key 构造受限，暂不提供该工厂");
+    Optional<BiFunction<INameMappingService.Domain, String, String>> findNameMapping(String targetMapping);
+
+    final class Keys {
+        /**
+         * Version passed in through arguments
+         */
+        public static final Supplier<TypesafeMap.Key<String>> VERSION = buildKey("version", String.class);
+        /**
+         * The identified game directory (usually passed as an argument)
+         */
+        public static final Supplier<TypesafeMap.Key<Path>> GAMEDIR = buildKey("gamedir", Path.class);
+        /**
+         * The identified assets directory (usually passed as an argument)
+         */
+        public static final Supplier<TypesafeMap.Key<Path>> ASSETSDIR = buildKey("assetsdir", Path.class);
+        /**
+         * The UUID of the player on the client
+         */
+        public static final Supplier<TypesafeMap.Key<String>> UUID = buildKey("uuid", String.class);
+        /**
+         * The name of the identified launch target (passed as an argument)
+         */
+        public static final Supplier<TypesafeMap.Key<String>> LAUNCHTARGET = buildKey("launchtarget", String.class);
+        /**
+         * The naming scheme in use. Populated at startup. See: {@link INameMappingService}
+         */
+        public static final Supplier<TypesafeMap.Key<String>> NAMING = buildKey("naming", String.class);
+        /**
+         * The audit trail for transformers applied to a class. See {@link ITransformerAuditTrail}
+         */
+        public static final Supplier<TypesafeMap.Key<ITransformerAuditTrail>> AUDITTRAIL = buildKey("audittrail", ITransformerAuditTrail.class);
+        /**
+         * A simple List of Maps for Mod data. Map keys should include a "name" and "description". "file" and "type" are
+         * populated automatically, as is "name".
+         */
+        public static final Supplier<TypesafeMap.Key<List<Map<String,String>>>> MODLIST = buildKey("modlist", List.class);
+        /**
+         * The specification version for ModLauncher.
+         */
+        public static final Supplier<TypesafeMap.Key<String>> MLSPEC_VERSION = buildKey("mlspecVersion", String.class);
+        /**
+         * The implementation version for ModLauncher.
+         */
+        public static final Supplier<TypesafeMap.Key<String>> MLIMPL_VERSION = buildKey("mlimplVersion", String.class);
+        /**
+         * True if we can compute secured JAR state. JVMs < 8.0.61 do not have this feature because reasons
+         */
+        public static final Supplier<TypesafeMap.Key<Boolean>> SECURED_JARS_ENABLED = buildKey("securedJarsEnabled", Boolean.class);
     }
 
-    /**
-     * 上游 {@code IEnvironment$Keys}：环境里那几把标准键的持有类。
-     *
-     * <p>upstream: cpw.mods.modlauncher.api.IEnvironment$Keys（modlauncher 10.0.9）——公开类，公开面只有隐式构造器；
-     * 各键常量是包内可见字段，不进公开面。
-     *
-     * <p>已实现：无（上游公开面为空）。
-     * 未实现：无——本类只是让 {@code Keys} 这个类型名可解析（模组偶尔直接 {@code new Keys()} 拿键）。
-     */
-    final class Keys {
+
+    static <T> Supplier<TypesafeMap.Key<T>> buildKey(String name, Class<? super T> clazz) {
+        return new TypesafeMap.KeyBuilder<>(name, clazz, IEnvironment.class);
     }
 }
