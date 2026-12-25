@@ -233,7 +233,7 @@ public final class ConversionTierJudge {
         if (!(landed instanceof SymbolTable.MemberStatus.Present)) {
             throw new TierInputs.Rejected(TierCodes.LEDGER_STALE,
                     "原版更改账这条指向的目标在目标版本里不存在：" + row.describe()
-                            + "（账本与表对不上：是我们自己的账坏了，不是模组的问题）");
+                            + "（账本与表对不上：是加载器自己的账坏了，不是模组的问题）");
         }
         String target = ArtifactScan.KIND_CLASS.equals(row.toKind())
                 ? toOwner

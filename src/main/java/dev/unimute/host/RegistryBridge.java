@@ -730,7 +730,7 @@ public final class RegistryBridge {
             refuseLanding(gaps, pending,
                     dev.unimute.failure.CapabilityGapCodes.Code.REGISTRY_LATE_REGISTRATION.code(),
                     "注册表已冻结或不在主线程上（" + late.getClass().getSimpleName()
-                            + "）：晚注册与安全排队我们还没做到，这条注册没有落地");
+                            + "）：晚注册与安全排队加载器还没做到，这条注册没有落地");
         }
         // 冲突是第三种结局：这条注册没落地，但**不是**「凭空消失」，也不是我们的缺口——
         // 它必须带着两个来源进报表（否则两个模组抢同一个 id 这件事哪儿都看不见）。
@@ -1282,7 +1282,7 @@ public final class RegistryBridge {
             return "forge-entity-attributes event=" + eventSimpleName + " mods=" + modIds.size()
                     + " posted=" + posted + " canceled=" + canceled + " registered=" + attributes.size()
                     + " merged=" + merged
-                    + " divergence=上游由 Forge 补丁往可变的 SUPPLIERS 里 put；原版那张不可变，我们整表换新写回同一字段";
+                    + " divergence=上游由 Forge 补丁往可变的 SUPPLIERS 里 put；原版那张不可变，加载器整表换新写回同一字段";
         } catch (Absent missing) {
             // 事件投不出去 = 模组注册的实体属性不生效（建实体时属性全空），属我方缺口：记一行、启动继续。
             HostBridge.recordGap(missing.code, "forge-entity-attributes:" + eventSimpleName,

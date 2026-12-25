@@ -265,7 +265,7 @@ public final class XVersionMain {
                 "  --target   不透明的版本键（1.20.1 / 1.21.1 / 26.1 …）；由 manifest 的 lineage 定顺序，本入口不解析它",
                 "  --namespace 制品字节码的命名空间（intermediary / mojmap）；格式判定归转换层，这里不猜",
                 "  --tables   版本符号表目录（含 manifest.json）",
-                "  --from     源版本键：制品自己声明的那个版本。给了就用它把「模组写错」与「我们映射不出」分开"
+                "  --from     源版本键：制品自己声明的那个版本。给了就用它把「模组写错」与「加载器映射不出」分开"
                         + "（前者归模组，后者是跨版本无解）；不给或与 --target 相同则不装源表，行为与既有版本逐字节相同",
                 "  --out      台账 JSON 的落点（可选）",
                 "  --renames  <fromVersion>=<toVersion>：只列两张表之间的类名候选关系（改名 / 挪包 / 不判）",

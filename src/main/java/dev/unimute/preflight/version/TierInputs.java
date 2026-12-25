@@ -152,7 +152,7 @@ public final class TierInputs {
             if (!input.source().permitted()) {
                 throw new Rejected(TierCodes.INPUT_NOT_WHITELISTED,
                         "四档判据收到白名单外的输入：" + input.describe()
-                                + "——语料引用面 / 通过率 / 从语料反推的阈值 / 我们自己的常量都不许当证据；"
+                                + "——语料引用面 / 通过率 / 从语料反推的阈值 / 加载器自己的常量都不许当证据；"
                                 + "本次声明的输入共 " + declared.size() + " 条：" + inventory(declared));
             }
         }

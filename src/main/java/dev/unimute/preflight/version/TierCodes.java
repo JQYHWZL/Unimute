@@ -144,12 +144,12 @@ public final class TierCodes {
         map.put(VANILLA_CHANGE, "这个版本里它没了，但游戏本身的某次改动能对上：指向那次改动");
         map.put(UNMAPPABLE, "它在这个版本里没有对应，这件事没有解决方案");
         map.put(MOD_DEFECT, "它在模组自己声明的版本里就不存在：这是模组的问题");
-        map.put(UNPROVEN, "这一格我们没核到，不能下结论");
+        map.put(UNPROVEN, "这一格加载器没核到，不能下结论");
         map.put(NOT_UNIQUE, "它有不止一个可能的对应，挑一个就是猜");
-        map.put(NO_VANILLA_ROW, "它没了，而我们手上没有对应的原版改动记录");
+        map.put(NO_VANILLA_ROW, "它没了，而加载器手上没有对应的原版改动记录");
         map.put(UNSIGNED, "它的写法变了，需要一条人工签字的映射才许改");
-        map.put(SOURCE_UNCOVERED, "它那个版本的符号表我们没核全");
-        map.put(TARGET_UNCOVERED, "目标版本这一格我们没核全");
+        map.put(SOURCE_UNCOVERED, "它那个版本的符号表加载器没核全");
+        map.put(TARGET_UNCOVERED, "目标版本这一格加载器没核全");
         map.put(INPUT_NOT_WHITELISTED, "判据收到了不该当证据的输入，已拒绝");
         map.put(INPUT_INCOMPLETE, "跨版本判据缺一侧的表，已中止");
         map.put(LEDGER_REJECTED, "原版改动账读不动，已中止");

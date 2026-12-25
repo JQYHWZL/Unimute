@@ -279,7 +279,7 @@ public final class XVersionCodes {
         map.put(UNMAPPABLE_ONLY, "它要的东西在它自己那个版本里有、在这个版本里没有对应，不是它的错");
         map.put(UNMAPPABLE_CLASS_ABSENT, "它引用的类在它自己那个版本里有，这个版本里没有对应");
         map.put(UNMAPPABLE_MEMBER_ABSENT, "它引用的成员在它自己那个版本里有，这个版本里没有对应");
-        map.put(SOURCE_UNCOVERED, "它那个版本的符号表我们没核全，这次不能下不存在的结论");
+        map.put(SOURCE_UNCOVERED, "它那个版本的符号表加载器没核全，这次不能下不存在的结论");
         return Map.copyOf(map);
     }
 }
