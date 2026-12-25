@@ -1,0 +1,101 @@
+mc_version	loader	family	upstream_measure	upstream_rows	upstream_added_members	upstream_access_changed_members	upstream_class_access_changed	upstream_unresolved	indexed_rows	covered_rows	missing_rows	note
+1.20.1	forge	com/mojang/blaze3d	member-diff	68	2	1	0	65	26	0	2	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	com/mojang/math	member-diff	5	0	0	0	5	3	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	com/mojang/realmsclient	member-diff	20	2	2	0	16	3	2	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/CrashReportCategory	member-diff	1	0	0	0	1	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util	member-diff	2	0	0	0	2	2	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$10	member-diff	3	0	0	0	3	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$11	member-diff	3	0	0	0	3	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$5	member-diff	4	0	0	0	4	2	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$6	member-diff	3	0	0	0	3	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$7	member-diff	3	0	0	0	3	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$8	member-diff	3	0	0	0	3	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$IdentityStrategy	member-diff	4	0	0	0	4	0	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$OS	member-diff	3	0	1	0	2	0	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$OS$1	member-diff	2	0	1	0	1	0	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/Util$OS$2	member-diff	2	0	1	0	1	0	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/advancements	member-diff	11	0	1	0	10	5	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/client	member-diff	1502	22	167	4	1309	393	21	1	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/commands	member-diff	56	0	3	0	53	11	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/core	member-diff	255	0	44	2	209	30	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/data	member-diff	199	22	50	2	125	98	22	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/gametest	member-diff	26	0	3	0	23	6	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/locale	member-diff	7	0	0	0	7	3	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/nbt	member-diff	34	0	0	0	34	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/network	member-diff	288	3	2	0	283	49	2	1	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/resources	member-diff	65	0	8	0	57	35	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/server	member-diff	614	7	33	1	573	126	7	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/stats	member-diff	6	0	0	0	6	1	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/tags	member-diff	45	2	2	0	41	25	2	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/util	member-diff	9	0	2	1	6	0	0	0	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.20.1	forge	net/minecraft/world	member-diff	4428	35	231	11	4151	818	30	5	missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)
+1.21.1	forge	com/mojang/blaze3d	patched-members-table	16	16				16	16	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	com/mojang/math	patched-members-table	3	3				3	3	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	com/mojang/realmsclient	patched-members-table	1	1				1	1	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/CrashReportCategory	patched-members-table	1	1				1	1	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/Util$5	patched-members-table	2	2				2	2	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/Util$6	patched-members-table	1	1				1	1	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/Util$7	patched-members-table	2	2				2	2	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/Util$8	patched-members-table	4	4				4	4	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/Util$9	patched-members-table	6	6				6	6	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/advancements	patched-members-table	1	1				1	1	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/client	patched-members-table	380	380				380	380	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/commands	patched-members-table	11	11				11	11	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/core	patched-members-table	39	39				39	39	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/data	patched-members-table	111	111				111	111	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/gametest	patched-members-table	6	6				6	6	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/locale	patched-members-table	3	3				3	3	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/nbt	patched-members-table	11	11				11	11	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/network	patched-members-table	54	54				54	54	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/resources	patched-members-table	45	45				45	45	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/server	patched-members-table	107	107				107	107	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/stats	patched-members-table	1	1				1	1	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/tags	patched-members-table	54	54				54	54	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.21.1	forge	net/minecraft/world	patched-members-table	726	726				726	726	0	no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows
+1.20.1	neoforge	com/mojang/blaze3d	patch-files	9					0	0	9	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	com/mojang/math	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	com/mojang/realmsclient	patch-files	2					0	0	2	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/CrashReport	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/CrashReportCategory	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/SharedConstants	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/Util	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/advancements	patch-files	3					0	0	3	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/client	patch-files	157					0	0	157	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/commands	patch-files	11					0	0	11	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/core	patch-files	12					0	0	12	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/data	patch-files	28					0	0	28	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/gametest	patch-files	4					0	0	4	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/locale	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/nbt	patch-files	4					0	0	4	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/network	patch-files	15					0	0	15	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/recipebook	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/resources	patch-files	5					0	0	5	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/server	patch-files	45					0	0	45	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/stats	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/tags	patch-files	9					0	0	9	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/util	patch-files	3					0	0	3	no patched client jar / no patched-members table; upstream measured by patch files
+1.20.1	neoforge	net/minecraft/world	patch-files	346					0	0	346	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	com/mojang/blaze3d	patch-files	7					0	0	7	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	com/mojang/math	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	com/mojang/realmsclient	patch-files	2					0	0	2	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/CrashReport	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/CrashReportCategory	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/FileUtil	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/ReportType	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/SharedConstants	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/Util	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/advancements	patch-files	4					0	0	4	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/client	patch-files	185					0	0	185	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/commands	patch-files	11					0	0	11	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/core	patch-files	17					0	0	17	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/data	patch-files	34					0	0	34	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/gametest	patch-files	5					0	0	5	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/locale	patch-files	1					0	0	1	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/nbt	patch-files	5					0	0	5	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/network	patch-files	23					0	0	23	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/resources	patch-files	6					0	0	6	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/server	patch-files	55					0	0	55	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/stats	patch-files	2					0	0	2	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/tags	patch-files	7					0	0	7	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/util	patch-files	7					0	0	7	no patched client jar / no patched-members table; upstream measured by patch files
+1.21.1	neoforge	net/minecraft/world	patch-files	369					0	0	369	no patched client jar / no patched-members table; upstream measured by patch files
