@@ -219,3 +219,25 @@
 5. 测试模组集合库按加载器分层是有意的：Forge 模组文件目前没有转换器，属于已声明的还没实现的功能。
    2026-11-29 起这类模组文件按 `SOURCE_LOADER_UNSUPPORTED`（LOADER_DEFECT + 还没实现的功能桶）拒绝，
    不再是误导性的「找不到加载器元数据」；取样时直接记录该码，不要混进 Fabric/NeoForge 的统计里。
+
+## 1.20.1 语料台账 `ledger.tsv` 的复算（2026-12-26）
+
+45 件真实模组的验收用例从 `<语料目录>/ledger.tsv` 取件（`RealCorpus#ledger1201`）。台账表头固定七列：
+
+```
+filename	sha512	sha256	bytes	url	group	local_path
+```
+
+行按 `(group, filename)` 排序；`filename` / `local_path` 是 `Corpus1201ProductionPathTest#readLedger` 读的两列，
+`sha512` / `sha256` / `bytes` 必须与 `scripts/corpus-1201.tsv` 登记的一致。台账在仓库外，不进版本库。
+
+手里只有一目录 jar（平铺或 `<group>/` 子目录均可）、没有台账时，用同一条命令复算——不联网、不下载，
+逐件按 manifest 核 sha512 + sha256 + 字节数，核不上就带 `MC_CORPUS_FAILED kind=…` 退出 3：
+
+```bash
+bash scripts/fetch-mc-corpus.sh --ledger-only --into "$HOME/.capy/work/corpus1201"
+```
+
+末行应为 `MC_CORPUS ok count=45 ledger=… rows=45 fingerprint=…`；随后把 `UNIMUTE_MC_CORPUS_1_20_1`
+指向该目录，验收用例即可读到清单而不是走 `corpus-absent` 跳过。完整下载（含台账）仍走不带 `--ledger-only`
+的 `bash scripts/fetch-mc-corpus.sh --into <目录>`。

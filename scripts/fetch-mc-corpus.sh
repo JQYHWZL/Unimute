@@ -21,10 +21,14 @@
 #
 # 用法：
 #   bash scripts/fetch-mc-corpus.sh --into <目录> [--manifest scripts/corpus-1201.tsv] [--refresh]
+#   bash scripts/fetch-mc-corpus.sh --ledger-only --into <目录> [--manifest scripts/corpus-1201.tsv]
 #   bash scripts/fetch-mc-corpus.sh --fingerprint-only          # 只算缓存键（manifest 内容 sha1），不下载
-# 输出：每件一行 `MC_CORPUS_ARTIFACT filename=… group=… path=… sha512=… actual=… sha256=… actual_sha256=… bytes=… state=downloaded|cached check=ok`，
+# `--ledger-only`：不联网、不下载，只按 manifest 逐件核 `--into` 目录里已有的 jar（平铺或 `<group>/` 子目录都能找到），
+# 核过 sha512 + sha256 + 字节数后重写 `<into>/ledger.tsv`（`local_path` 写实际找到的路径）。
+# 手里只有一目录 jar、没有台账时用它复算：`bash scripts/fetch-mc-corpus.sh --ledger-only --into <目录>`。
+# 输出：每件一行 `MC_CORPUS_ARTIFACT filename=… group=… path=… sha512=… actual=… sha256=… actual_sha256=… bytes=… state=downloaded|cached|present check=ok`，
 #       末行 `MC_CORPUS ok count=… ledger=… rows=… fingerprint=… into=…`；
-#       失败 `MC_CORPUS_FAILED kind=fetch|bytes|sha512|sha256|count|manifest|duplicate|usage …`，退出 3（用法错 2）。
+#       失败 `MC_CORPUS_FAILED kind=fetch|bytes|sha512|sha256|count|manifest|duplicate|missing|usage …`，退出 3（用法错 2）。
 set -uo pipefail
 
 PY=${PYTHON:-python}
@@ -51,6 +55,7 @@ REPO_ROOT = os.environ.get("UNIMUTE_REPO_ROOT") or os.getcwd()
 DEFAULT_MANIFEST = os.path.join(REPO_ROOT, "scripts", "corpus-1201.tsv")
 HEADER = ("group", "filename", "url", "sha512", "sha256", "size_bytes")
 USAGE = ("用法: fetch-mc-corpus.sh --into <目录> [--manifest <tsv>] [--refresh] | "
+         "--ledger-only --into <目录> [--manifest <tsv>] | "
          "--fingerprint-only [--manifest <tsv>]")
 
 
@@ -60,7 +65,8 @@ def fail(kind, detail):
 
 
 def parse(argv):
-    options = {"into": None, "manifest": DEFAULT_MANIFEST, "refresh": False, "fingerprint_only": False}
+    options = {"into": None, "manifest": DEFAULT_MANIFEST, "refresh": False,
+               "fingerprint_only": False, "ledger_only": False}
     position = 0
     while position < len(argv):
         token = argv[position]
@@ -70,6 +76,8 @@ def parse(argv):
             options["manifest"] = argv[position + 1]; position += 2
         elif token == "--refresh":
             options["refresh"] = True; position += 1
+        elif token == "--ledger-only":
+            options["ledger_only"] = True; position += 1
         elif token == "--fingerprint-only":
             options["fingerprint_only"] = True; position += 1
         else:
@@ -137,6 +145,65 @@ def target_of(into, row):
     return into.rstrip("/\\") + "/" + row["group"] + "/" + row["filename"]
 
 
+def locate(into, row):
+    for candidate in (target_of(into, row), into.rstrip("/\\") + "/" + row["filename"]):
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def ledger_from_existing(into, rows, fingerprint):
+    paths = {}
+    for row in rows:
+        local = locate(into, row)
+        if local is None:
+            fail("missing", "filename=%s 在 %s 下找不到（平铺或 <group>/ 子目录都没有）"
+                 % (row["filename"], into))
+        with open(local, "rb") as handle:
+            data = handle.read()
+        if len(data) != int(row["size_bytes"]):
+            fail("bytes", "filename=%s expected=%s actual=%d path=%s"
+                 % (row["filename"], row["size_bytes"], len(data), local))
+        actual_sha512 = digest(data, "sha512")
+        if actual_sha512 != row["sha512"]:
+            fail("sha512", "filename=%s expected=%s actual=%s path=%s"
+                 % (row["filename"], row["sha512"], actual_sha512, local))
+        actual_sha256 = digest(data, "sha256")
+        if actual_sha256 != row["sha256"]:
+            fail("sha256", "filename=%s expected=%s actual=%s path=%s"
+                 % (row["filename"], row["sha256"], actual_sha256, local))
+        print("MC_CORPUS_ARTIFACT filename=%s group=%s path=%s sha512=%s actual=%s sha256=%s actual_sha256=%s bytes=%d state=present check=ok"
+              % (row["filename"], row["group"], local, row["sha512"], actual_sha512,
+                 row["sha256"], actual_sha256, len(data)))
+        paths[(row["group"], row["filename"])] = local
+
+    expected = {os.path.abspath(path) for path in paths.values()}
+    on_disk = set()
+    for base, _dirs, files in os.walk(into):
+        for name in files:
+            if name.endswith(".jar"):
+                on_disk.add(os.path.abspath(os.path.join(base, name)))
+    if expected != on_disk:
+        missing = sorted(expected - on_disk)
+        extra = sorted(on_disk - expected)
+        fail("count", "manifest=%d 磁盘=%d missing=%s extra=%s into=%s"
+             % (len(expected), len(on_disk), missing, extra, into))
+
+    ledger = into.rstrip("/\\") + "/ledger.tsv"
+    with open(ledger, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write("filename\tsha512\tsha256\tbytes\turl\tgroup\tlocal_path\n")
+        for row in sorted(rows, key=lambda item: (item["group"], item["filename"])):
+            handle.write("%s\t%s\t%s\t%s\t%s\t%s\t%s\n"
+                         % (row["filename"], row["sha512"], row["sha256"], row["size_bytes"],
+                            row["url"], row["group"], paths[(row["group"], row["filename"])]))
+    with open(ledger, "rb") as handle:
+        written = len(handle.read().decode("utf-8").splitlines()) - 1
+    if written != len(rows):
+        fail("count", "台账写了 %d 行，manifest 是 %d 行：%s" % (written, len(rows), ledger))
+    print("MC_CORPUS ok count=%d ledger=%s rows=%d fingerprint=%s into=%s"
+          % (len(rows), ledger, written, fingerprint, into))
+
+
 def matches(path, row):
     try:
         with open(path, "rb") as handle:
@@ -161,6 +228,10 @@ def main():
         if "/" not in row["filename"] and "\\" not in row["filename"]:
             continue
         fail("manifest", "filename 里带路径分隔符，落点会跑出 --into：%s" % row["filename"])
+
+    if options["ledger_only"]:
+        ledger_from_existing(into, rows, fingerprint)
+        return
 
     for row in rows:
         target = target_of(into, row)
