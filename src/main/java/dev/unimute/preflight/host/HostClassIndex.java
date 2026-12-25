@@ -990,6 +990,69 @@ public final class HostClassIndex {
     }
 
     /**
+     * 把补丁成员一次性并进原版类表：索引期只做这一遍，运行期只查表。
+     *
+     * <p>补丁成员的坐标在表里存了两套写法（intermediary 与 mojmap）：索引是哪个命名空间就命中哪一套，
+     * 命中到的类必须是宿主/库提供的（垫片面与制品不补——补丁只加在**原版类**上）。
+     * 原版自己已经声明的成员一律不动（真实字节优先），补丁行只追加缺的那些。
+     *
+     * <p>同一条补丁被多处引用也只留一份：按成员键的集合合并，重复行不会变成两份成员的「第二次声明」。
+     */
+    public HostClassIndex withPatchedMembers(List<PatchedMemberTable.Row> rows) {
+        Objects.requireNonNull(rows, "补丁成员表不得为空");
+        Map<String, ClassFacts> updated = new TreeMap<>(classes);
+        Map<String, List<PatchedMemberTable.Row>> byOwner = new TreeMap<>();
+        for (PatchedMemberTable.Row row : rows) {
+            String owner = ownerKeyFor(row, updated);
+            if (owner == null) {
+                continue;
+            }
+            SourceKind kind = kinds.get(owner);
+            if (kind != SourceKind.HOST && kind != SourceKind.LIBRARY) {
+                continue;
+            }
+            byOwner.computeIfAbsent(owner, key -> new ArrayList<>()).add(row);
+        }
+        for (Map.Entry<String, List<PatchedMemberTable.Row>> entry : byOwner.entrySet()) {
+            String owner = entry.getKey();
+            ClassFacts facts = updated.get(owner);
+            Set<String> methods = new TreeSet<>(facts.methods());
+            Set<String> fields = new TreeSet<>(facts.fields());
+            Map<String, Integer> methodAccess = new TreeMap<>(facts.methodAccess());
+            Map<String, Integer> fieldAccess = new TreeMap<>(facts.fieldAccess());
+            for (PatchedMemberTable.Row row : entry.getValue()) {
+                boolean mojmapOwner = owner.equals(canonicalOf(normalizeClassName(row.ownerMojmap())));
+                if (row.isMethod()) {
+                    String key = mojmapOwner ? row.mojmapMethodKey() : row.methodKey();
+                    if (methods.add(key)) {
+                        methodAccess.putIfAbsent(key, row.access());
+                    }
+                } else {
+                    String key = mojmapOwner ? row.mojmapFieldKey() : row.fieldKey();
+                    if (fields.add(key)) {
+                        fieldAccess.putIfAbsent(key, row.access());
+                    }
+                }
+            }
+            updated.put(owner, new ClassFacts(
+                    facts.superClassName(), methods, fields, facts.classAccess(), methodAccess, fieldAccess));
+        }
+        return new HostClassIndex(updated, origins, kinds, interfaces, shadowed, aliases, aliasTables);
+    }
+
+    private String ownerKeyFor(PatchedMemberTable.Row row, Map<String, ClassFacts> current) {
+        String intermediary = canonicalOf(normalizeClassName(row.owner()));
+        if (current.containsKey(intermediary)) {
+            return intermediary;
+        }
+        String mojmap = canonicalOf(normalizeClassName(row.ownerMojmap()));
+        if (current.containsKey(mojmap)) {
+            return mojmap;
+        }
+        return null;
+    }
+
+    /**
      * 把一批垫片类标成**已核对**：它们的成员表按上游 API 面逐成员核过，覆盖可以当 {@link MemberCoverage#COMPLETE}。
      *
      * <p>为什么需要第二档：{@link #withShimClasses} 把整个垫片面按 {@code PARTIAL} 处理是对的——我们手写的

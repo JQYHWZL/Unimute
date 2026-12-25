@@ -132,6 +132,14 @@ final class HostIndexFormat {
     static final String NAME_INDEX_ENTRY = "META-INF/unimute-name-index.tsv";
 
     /**
+     * 本次并进索引的补丁成员台账：{@code owner / name / descriptor / access / 来源补丁 / 规范补丁 id}。
+     *
+     * <p>原版成员带四套命名，补丁成员没有官方映射条目；这份台账给每个补丁成员记下它来自哪一条补丁，
+     * 读的人能回查，不用拿索引反推来源。
+     */
+    static final String PATCHED_MEMBERS_ENTRY = "META-INF/unimute-patched-members.tsv";
+
+    /**
      * 这份产物由<b>哪张表</b>生成的三键：命名空间、表名、表的 sha256。
      *
      * <p>为什么必须是产物里的三行、而不是只在 stdout 印一次：索引产物只有内容、没有版本。少了这三行，

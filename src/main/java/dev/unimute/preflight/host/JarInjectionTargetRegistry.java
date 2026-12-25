@@ -1281,7 +1281,9 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
         if (sources.isEmpty()) {
             throw new IllegalArgumentException("索引源不得为空");
         }
-        HostClassIndex index = HostClassIndex.ofSources(sources).inNamespace(naming);
+        HostClassIndex index = HostClassIndex.ofSources(sources)
+                .inNamespace(naming)
+                .withPatchedMembers(PatchedMemberTable.bundledRows());
         // **运行期这条路也要装别名**：此前只有 `fromHostJar`（索引 jar 自带三张表）装，
         // 而运行期与 judge 走的正是这条——于是 yarn 名的目标在这条路上永远解析不到，
         // 且症状是「同一个 yarn 名有时解析得到、有时解析不到」（取决于走哪条构造）。
