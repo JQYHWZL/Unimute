@@ -1,0 +1,4 @@
+mc_version	loader	family	upstream_classes	shim_classes	missing_classes
+1.20.1	forge	net/minecraftforge/registries	59	50	9
+1.20.1	forge	net/minecraftforge/registries/holdersets	7	6	1
+1.20.1	forge	net/minecraftforge/registries/tags	3	3	0
