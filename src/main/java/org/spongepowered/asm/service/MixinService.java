@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -261,10 +264,10 @@ public final class MixinService {
                 IGlobalPropertyService service = iter.next();
                 return service;
             } catch (ServiceConfigurationError serviceError) {
-//                serviceError.printStackTrace();
-            } catch (Throwable th) {
-//                th.printStackTrace();
-            }
+                java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated ServiceConfigurationError at MixinService.java:266", serviceError);
+                } catch (Throwable th) {
+                java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Throwable at MixinService.java:268", th);
+                }
         }
         throw new ServiceNotAvailableError("No mixin global property service is available");
     }

@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -931,8 +934,8 @@ public final class MemberInfo implements ITargetSelectorRemappable, ITargetSelec
                     quantifier = Quantifier.parse(name.substring(bracePos, name.length()));
                     name = name.substring(0, bracePos);
                 } catch (Exception ex) {
-                    // Handled later in validate since matchCount will be 0
-                }
+                    java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at MemberInfo.java:936", ex);
+                    }
             }
         } else if (name.indexOf("{") >= 0) {
             quantifier = Quantifier.NONE; // Probably incomplete quantifier

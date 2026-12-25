@@ -45,10 +45,16 @@ CANONICAL_ALIASES = [
     #  inserted_owner_canonical, inserted_name_canonical)
     ('block.break.hook', 'net/minecraft/server/level/ServerPlayerGameMode', 'destroyBlock',
      'net/minecraftforge/common/ForgeHooks', 'onBlockBreakEvent'),
+    ('block.break.hook', 'net/minecraft/server/level/ServerPlayerGameMode', 'destroyBlock',
+     'net/neoforged/neoforge/common/CommonHooks', 'fireBlockBreak'),
     ('living.damage.hook', 'net/minecraft/world/entity/LivingEntity', 'actuallyHurt',
      'net/minecraftforge/common/ForgeHooks', 'onLivingHurt'),
+    ('living.damage.hook', 'net/minecraft/world/entity/LivingEntity', 'actuallyHurt',
+     'net/neoforged/neoforge/common/CommonHooks', 'onLivingDamagePre'),
     ('entity.capability.attach', 'net/minecraft/world/entity/Entity', '<init>',
      'net/minecraftforge/common/capabilities/CapabilityProvider', 'gatherCapabilities'),
+    ('entity.capability.attach', 'net/minecraft/world/entity/Entity', 'getCapability',
+     'net/neoforged/neoforge/capabilities/EntityCapability', 'getCapability'),
 ]
 
 
@@ -69,10 +75,13 @@ def row_id(row):
     return 'IP-' + hashlib.sha1(key.encode('utf-8')).hexdigest()[:16]
 
 
-def method_start_index(vanilla_jar, inter_class, mappings):
+def method_start_index(vanilla_jar, inter_class, mappings, vanilla_names='intermediary'):
     """[(start_line, inter_name, inter_desc, mojmap_name)] sorted by start_line."""
+    read_name = inter_class
+    if vanilla_names == 'mojmap':
+        read_name = mappings.class_int_to_moj(inter_class)
     try:
-        data = zipfile.ZipFile(vanilla_jar).read(inter_class + '.class')
+        data = zipfile.ZipFile(vanilla_jar).read(read_name + '.class')
     except KeyError:
         return []
     c = classfile.CF(data)
@@ -81,8 +90,16 @@ def method_start_index(vanilla_jar, inter_class, mappings):
         if not m['lines']:
             continue
         start = min(line for _, line in m['lines'])
-        moj = mappings.int_method_to_mojmap.get((inter_class, m['name'], m['desc']))
-        out.append((start, m['name'], m['desc'], moj[1] if moj else m['name']))
+        if vanilla_names == 'mojmap':
+            hit = mappings.mojmap_method_to_int.get((read_name, m['name'], m['desc']))
+            if hit is None:
+                continue
+            iname, idesc = hit[1], hit[2]
+            moj = mappings.int_method_to_mojmap.get((inter_class, iname, idesc))
+            out.append((start, iname, idesc, moj[1] if moj else m['name']))
+        else:
+            moj = mappings.int_method_to_mojmap.get((inter_class, m['name'], m['desc']))
+            out.append((start, m['name'], m['desc'], moj[1] if moj else m['name']))
     out.sort(key=lambda x: x[0])
     return out
 
@@ -279,39 +296,160 @@ def build_loader_index_from_jar(jar_path, idx=None):
     return idx
 
 
+JAVA_PRIMITIVES = {
+    'void': 'V', 'boolean': 'Z', 'byte': 'B', 'char': 'C', 'short': 'S',
+    'int': 'I', 'long': 'J', 'float': 'F', 'double': 'D',
+}
+
+
+def strip_generics(text):
+    out = []
+    depth = 0
+    for ch in text:
+        if ch == '<':
+            depth += 1
+        elif ch == '>':
+            depth -= 1
+        elif depth == 0:
+            out.append(ch)
+    return ''.join(out)
+
+
+def split_top_level(text, sep=','):
+    parts = []
+    depth = 0
+    cur = []
+    for ch in text:
+        if ch in '(<[{':
+            depth += 1
+        elif ch in ')>]}':
+            depth -= 1
+        if ch == sep and depth == 0:
+            parts.append(''.join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    if ''.join(cur).strip():
+        parts.append(''.join(cur))
+    return parts
+
+
+def source_type_code(raw_type, pkg, imports, known):
+    t = raw_type.strip()
+    t = re.sub(r'@\w+(?:\([^)]*\))?\s*', '', t)
+    t = re.sub(r'\bfinal\b\s*', '', t).strip()
+    t = strip_generics(t).strip()
+    if not t:
+        return None
+    dims = 0
+    while t.endswith('[]'):
+        dims += 1
+        t = t[:-2].strip()
+    if t.endswith('...'):
+        dims += 1
+        t = t[:-3].strip()
+    if t in JAVA_PRIMITIVES:
+        base = JAVA_PRIMITIVES[t]
+    else:
+        if t in imports:
+            fq = imports[t]
+        elif '.' in t:
+            head, _, tail = t.rpartition('.')
+            if head in imports:
+                fq = imports[head] + '$' + tail
+            elif head.replace('.', '/') in known or head in known:
+                fq = head + '$' + tail
+            else:
+                fq = t
+        else:
+            cand = pkg + '.' + t
+            if cand in known or cand.replace('.', '/') in known:
+                fq = cand
+            else:
+                hits = [c for c in known if c.rsplit('.', 1)[-1] == t]
+                if len(hits) == 1:
+                    fq = hits[0]
+                else:
+                    return None
+        base = 'L' + fq.replace('.', '/') + ';'
+    return '[' * dims + base
+
+
+def parse_java_methods(text, pkg, imports, known, owner):
+    decl_re = re.compile(
+        r'(?m)^\s*(?:@\w+(?:\([^)]*\))?\s*)*'
+        r'(?:(?:public|protected|private|static|final|abstract|synchronized|default|native)\s+)*'
+        r'([\w.$<>\[\], ?]+?)\s+([A-Za-z_$][\w$]*)\s*\(([^;{}()]*)\)\s*(?:throws [\w., ]+)?\s*[;{]')
+    methods = []
+    for mm in decl_re.finditer(text):
+        ret_raw, name, params_raw = mm.group(1).strip(), mm.group(2), mm.group(3).strip()
+        if name in ('if', 'for', 'while', 'switch', 'catch', 'return', 'new', 'throw'):
+            continue
+        if '=' in ret_raw or ';' in ret_raw or '(' in ret_raw:
+            continue
+        ret = source_type_code(ret_raw, pkg, imports, known)
+        if ret is None:
+            continue
+        ptypes = []
+        ok = True
+        for p in split_top_level(params_raw) if params_raw else []:
+            p = p.strip()
+            if not p:
+                continue
+            p = re.sub(r'@\w+(?:\([^)]*\))?\s*', '', p).strip()
+            p = re.sub(r'\bfinal\b\s*', '', p).strip()
+            # strip parameter name: last token if it is an identifier not part of type
+            tokens = p.split()
+            if len(tokens) >= 2:
+                p = ' '.join(tokens[:-1]).strip()
+            code = source_type_code(p, pkg, imports, known)
+            if code is None:
+                ok = False
+                break
+            ptypes.append(code)
+        if ok:
+            methods.append((name, '(' + ''.join(ptypes) + ')' + ret))
+    return methods
+
+
 def build_source_index(src_root):
     idx = LoaderIndex()
+    java_files = []
     for root, _, files in os.walk(src_root):
         for f in files:
-            if not f.endswith('.java'):
-                continue
-            path = os.path.join(root, f)
-            text = open(path, encoding='utf-8', errors='replace').read()
-            pm = re.search(r'^\s*package\s+([\w.]+)\s*;', text, re.M)
-            if not pm:
-                continue
-            pkg = pm.group(1)
-            inner = text
-            # gather simple method declarations with a modest regex; descriptors are best effort
-            owner = pkg.replace('.', '/') + '/' + f[:-5]
-            if not owner.startswith(LOADER_PREFIXES):
-                continue
-            methods = []
-            # method decls: lines with name( ... ) { or ; (not statements)
-            for mm in re.finditer(r'(?m)^\s*(?:@\w+(?:\([^)]*\))?\s*)*'
-                                  r'(?:public|protected|private|static|final|abstract|synchronized|default|\s)+'
-                                  r'([\w.$<>\[\], ?]+?)\s+([A-Za-z_$][\w$]*)\s*\(([^;{}()]*)\)\s*(?:throws [\w., ]+)?[;{]',
-                                  inner):
-                ret, name, params = mm.group(1).strip(), mm.group(2), mm.group(3).strip()
-                if name in ('if', 'for', 'while', 'switch', 'catch', 'return', 'new'):
-                    continue
-                methods.append((name, '?'))
-            # also record simple -> owner for resolution even when no source decls parsed
-            idx.simple.setdefault(f[:-5], set()).add(owner)
-            idx.methods.setdefault(owner, {})
-            for name, desc in methods:
-                idx.methods[owner].setdefault(name, set()).add(desc)
+            if f.endswith('.java'):
+                java_files.append(os.path.join(root, f))
+    known = set()
+    meta = {}
+    for path in java_files:
+        text = open(path, encoding='utf-8', errors='replace').read()
+        pm = re.search(r'^\s*package\s+([\w.]+)\s*;', text, re.M)
+        if not pm:
+            continue
+        pkg = pm.group(1)
+        fq = pkg + '.' + os.path.basename(path)[:-5]
+        known.add(fq)
+        meta[path] = (text, pkg, fq)
+    for path, (text, pkg, fq) in meta.items():
+        owner = fq.replace('.', '/')
+        if not owner.startswith(LOADER_PREFIXES):
+            continue
+        imports = {}
+        for im in re.finditer(r'^\s*import\s+(?:static\s+)?([\w.]+)(\.\*)?\s*;', text, re.M):
+            full = im.group(1)
+            if not im.group(2):
+                imports[full.rsplit('.', 1)[-1]] = full
+        methods = parse_java_methods(text, pkg, imports, known, owner)
+        idx.add_class(owner, methods)
+        idx.simple.setdefault(os.path.basename(path)[:-5], set()).add(owner)
     return idx
+
+
+def member_candidates(mappings, class_moj, name):
+    cands = mappings.srg_by_class.get(class_moj, {}).get(name, [])
+    if not cands:
+        cands = mappings.moj_by_class.get(class_moj, {}).get(name, [])
+    return cands
 
 
 def calibrate_offset(patch_path, class_moj, mappings, starts):
@@ -325,7 +463,7 @@ def calibrate_offset(patch_path, class_moj, mappings, starts):
             if not decl or indent > 4:
                 continue
             name = decl.group(1)
-            cands = mappings.srg_by_class.get(class_moj, {}).get(name, [])
+            cands = member_candidates(mappings, class_moj, name)
             if len(cands) != 1:
                 continue
             hit = cands[0]
@@ -339,7 +477,7 @@ def calibrate_offset(patch_path, class_moj, mappings, starts):
 
 
 def source_patch_rows(patches_dir, vanilla_jar, mappings, loader, mc_version, loader_version,
-                      loader_index, prefix_subdir='minecraft'):
+                      loader_index, prefix_subdir='minecraft', vanilla_names='intermediary'):
     rows = []
     unresolved = []
     starts_cache = {}
@@ -356,7 +494,7 @@ def source_patch_rows(patches_dir, vanilla_jar, mappings, loader, mc_version, lo
             class_moj = class_rel
             inter_class = mappings.class_moj_to_int(class_moj)
             if inter_class not in starts_cache:
-                starts_cache[inter_class] = method_start_index(vanilla_jar, inter_class, mappings)
+                starts_cache[inter_class] = method_start_index(vanilla_jar, inter_class, mappings, vanilla_names)
             starts = starts_cache[inter_class]
             offset = calibrate_offset(path, class_moj, mappings, starts) if starts else None
             added = scan_patch_added_calls(path)
@@ -367,7 +505,7 @@ def source_patch_rows(patches_dir, vanilla_jar, mappings, loader, mc_version, lo
                     continue
                 target = None
                 if enclosing is not None:
-                    cands = mappings.srg_by_class.get(class_moj, {}).get(enclosing, [])
+                    cands = member_candidates(mappings, class_moj, enclosing)
                     if len(cands) == 1:
                         target = cands[0]
                 calibrated_line = old_line + offset if offset is not None else old_line
@@ -420,12 +558,13 @@ def source_patch_rows(patches_dir, vanilla_jar, mappings, loader, mc_version, lo
 
 
 def canon_call(owner, name, desc, mapping, side, parents=None):
-    if side == 'patched':
+    if side in ('patched', 'vanilla_mojmap'):
         if owner in mapping.class_m2i:
             cur = owner
             seen = set()
+            tbl = mapping.srg_method_to_int if side == 'patched' else mapping.mojmap_method_to_int
             while cur and cur not in seen:
-                hit = mapping.srg_method_to_int.get((cur, name, desc))
+                hit = tbl.get((cur, name, desc))
                 if hit is None:
                     hit = mapping.mojmap_method_to_int.get((cur, name, desc))
                 if hit is not None:
@@ -453,9 +592,10 @@ def load_jar_classes(jar_path, mapping, side):
 def extract_method_calls(c, mapping, side, parents=None):
     methods = {}
     cname = c.utf(c.this)
-    if side == 'patched' and cname in mapping.class_m2i:
+    if side in ('patched', 'vanilla_mojmap') and cname in mapping.class_m2i:
+        tbl = mapping.srg_method_to_int if side == 'patched' else mapping.mojmap_method_to_int
         for m in c.invokes():
-            hit = mapping.srg_method_to_int.get((cname, m['name'], m['desc']))
+            hit = tbl.get((cname, m['name'], m['desc']))
             if hit is None:
                 hit = mapping.mojmap_method_to_int.get((cname, m['name'], m['desc']))
             if hit is None:
@@ -516,14 +656,21 @@ def diff_calls(van, pat):
 
 
 def forge_bytecode_rows(vanilla_jar, patched_jar, mappings, patches_dir, loader, mc_version,
-                        loader_version, patched_sha):
-    van = load_jar_classes(vanilla_jar, None, 'vanilla_inter')
+                        loader_version, patched_sha, vanilla_names='intermediary'):
+    van = load_jar_classes(vanilla_jar, mappings if vanilla_names == 'mojmap' else None,
+                           'vanilla_mojmap' if vanilla_names == 'mojmap' else 'vanilla_inter')
     pat = load_jar_classes(patched_jar, mappings, 'patched')
     parents = {}
+    van_parents = {}
     for ikey, (praw, pc) in pat.items():
         par = pc.utf(pc.super) if pc.super else None
         if par:
             parents[praw] = par
+    if vanilla_names == 'mojmap':
+        for ikey, (vraw, vc) in van.items():
+            par = vc.utf(vc.super) if vc.super else None
+            if par:
+                van_parents[vraw] = par
     # patch evidence index: class mojmap -> added patch lines with each method name
     patch_index = {}
     if patches_dir and os.path.isdir(patches_dir):
@@ -548,7 +695,10 @@ def forge_bytecode_rows(vanilla_jar, patched_jar, mappings, patches_dir, loader,
         if ikey not in van:
             continue
         vraw, vc = van[ikey]
-        vm = extract_method_calls(vc, None, 'vanilla')
+        if vanilla_names == 'mojmap':
+            vm = extract_method_calls(vc, mappings, 'vanilla_mojmap', van_parents)
+        else:
+            vm = extract_method_calls(vc, None, 'vanilla', None)
         pm = extract_method_calls(pc, mappings, 'patched', parents)
         stats['classes_common'] += 1
         for mkey, pdata in pm.items():
@@ -719,6 +869,73 @@ def main():
         print('neoforge rows', len(rows), 'unresolved', len(unresolved))
         for u in unresolved[:20]:
             print('  UNRESOLVED', u)
+
+    if args.only in ('1211', 'all'):
+        maps1211 = Mappings(
+            os.path.join(repo, 'libs', 'version-tables', '1.21.1', 'maps', 'mojmap-srg-4273cfaa.tiny'),
+            os.path.join(repo, 'libs', 'version-tables', '1.21.1', 'maps', 'srg-intermediary-a4bc5988.tiny'))
+        v1211 = r'C:/Users/Administrator/.capy/work/client-libs-flat/client-1.21.1-official.jar'
+        p1211 = r'C:/Users/Administrator/.capy/work/client-libs-flat/forge-1.21.1-52.1.20-client.jar'
+        pt1211 = r'C:/Users/Administrator/.capy/work/neoforge-src/MinecraftForge-1.21.1/patches'
+        nf1211 = r'C:/Users/Administrator/.capy/work/neoforge-src/NeoForge-1.21.1/patches'
+        nfsrc1211 = r'C:/Users/Administrator/.capy/work/neoforge-src/NeoForge-1.21.1/src/main/java'
+
+        fsha = sha256_file(p1211)
+        rows, stats = forge_bytecode_rows(v1211, p1211, maps1211, pt1211,
+                                          'forge', '1.21.1', '52.1.20', fsha[:8], vanilla_names='mojmap')
+        rows.sort(key=lambda r: (r['target_class'], r['target_method'], r['target_descriptor'],
+                                 int(r['byte_offset']), r['inserted_name'], r['inserted_owner']))
+        out = os.path.join(out_dir, 'forge', '1.21.1.tsv')
+        write_tsv(out, rows)
+        write_props(out[:-4] + '.properties', {
+            'format': 'injection-point-surface v1',
+            'loader': 'forge', 'mc.version': '1.21.1', 'loader.version': '52.1.20',
+            'rows': len(rows),
+            'source.vanilla.path': v1211.replace('\\', '/'),
+            'source.vanilla.sha256': sha256_file(v1211),
+            'source.patched.path': p1211.replace('\\', '/'),
+            'source.patched.sha256': fsha,
+            'source.patches.path': pt1211.replace('\\', '/'),
+            'generator': 'tools/injection-point-surface/extract.py',
+            'generator.sha256': sha256_file(os.path.abspath(__file__)),
+            'columns': ','.join(COLUMNS),
+            'stats.classes.common': stats['classes_common'],
+            'stats.methods.common': stats['methods_common'],
+            'stats.insertions': stats['insertions'],
+            'loader_hook.rows': sum(1 for r in rows if r['hook_family'] == 'loader-hook'),
+            'patch.evidence.rows': sum(1 for r in rows if r['patch_evidence'] != '-'),
+        })
+        print('forge 1.21.1 rows', len(rows), stats)
+
+        idx1211 = build_source_index(nfsrc1211)
+        uni1211 = r'C:/Users/Administrator/.capy/work/client-libs-flat/forge-1.21.1-52.1.20-universal.jar'
+        if os.path.exists(uni1211):
+            build_loader_index_from_jar(uni1211, idx1211)
+        rows, unresolved = source_patch_rows(nf1211, v1211, maps1211,
+                                             'neoforge', '1.21.1', '2ffbdab6d4ef', idx1211,
+                                             vanilla_names='mojmap')
+        rows.sort(key=lambda r: (r['target_class'], r['target_method'], r['target_descriptor'],
+                                 r['patch_evidence'], r['inserted_name']))
+        out = os.path.join(out_dir, 'neoforge', '1.21.1.tsv')
+        write_tsv(out, rows)
+        write_props(out[:-4] + '.properties', {
+            'format': 'injection-point-surface v1',
+            'loader': 'neoforge', 'mc.version': '1.21.1', 'loader.version': '2ffbdab6d4ef',
+            'rows': len(rows),
+            'source.vanilla.path': v1211.replace('\\', '/'),
+            'source.vanilla.sha256': sha256_file(v1211),
+            'source.patches.path': nf1211.replace('\\', '/'),
+            'generator': 'tools/injection-point-surface/extract.py',
+            'generator.sha256': sha256_file(os.path.abspath(__file__)),
+            'columns': ','.join(COLUMNS),
+            'unresolved.calls': len(unresolved),
+            'loader_hook.rows': len(rows),
+        })
+        with open(out[:-4] + '.unresolved.tsv', 'w', encoding='utf-8', newline='\n') as f:
+            f.write('patch_evidence\tinserted_owner\tinserted_name\tstatus\n')
+            for (rel, plno, owner, name, status) in unresolved:
+                f.write(f'{rel}:{plno}\t{owner}\t{name}\t{status}\n')
+        print('neoforge 1.21.1 rows', len(rows), 'unresolved', len(unresolved))
 
 
 if __name__ == '__main__':

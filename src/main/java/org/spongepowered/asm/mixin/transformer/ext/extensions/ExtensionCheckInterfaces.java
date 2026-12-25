@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -114,15 +117,15 @@ public class ExtensionCheckInterfaces implements IExtension {
         try {
             Files.write("Class,Method,Signature,Interface\n", this.csv, Charsets.ISO_8859_1);
         } catch (IOException ex) {
-            // well this sucks
-        }
+            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated IOException at ExtensionCheckInterfaces.java:119", ex);
+            }
 
         try {
             String dateTime = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
             Files.write("Mixin Implementation Report generated on " + dateTime + "\n", this.report, Charsets.ISO_8859_1);
         } catch (IOException ex) {
-            // hmm :(
-        }
+            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated IOException at ExtensionCheckInterfaces.java:126", ex);
+            }
     }
     
     /* (non-Javadoc)
@@ -220,8 +223,8 @@ public class ExtensionCheckInterfaces implements IExtension {
         try {
             Files.append(String.format("%s,%s,%s,%s\n", className, method.getName(), method.getDesc(), iface), this.csv, Charsets.ISO_8859_1);
         } catch (IOException ex) {
-            // Not the end of the world
-        }
+            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated IOException at ExtensionCheckInterfaces.java:225", ex);
+            }
     }
 
     private void appendToTextReport(PrettyPrinter printer) {
@@ -233,8 +236,8 @@ public class ExtensionCheckInterfaces implements IExtension {
             stream.print("\n");
             printer.print(stream);
         } catch (Exception ex) {
-            // never mind
-        } finally {
+            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at ExtensionCheckInterfaces.java:238", ex);
+            } finally {
             if (fos != null) {
                 try {
                     fos.close();

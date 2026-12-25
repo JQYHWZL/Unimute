@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -282,8 +285,8 @@ public class TypeHandleASM extends TypeHandle {
             // This is expected if the resource doesn't exist
             TypeHandleASM.cache.put(fqName, null);
         } catch (Exception ex) {
-            // This isn't expected but there's not a lot we can do about it, so just give up
-        } finally {
+            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at TypeHandleASM.java:287", ex);
+            } finally {
             if (is != null) {
                 try {
                     is.close();

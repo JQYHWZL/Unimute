@@ -46,9 +46,13 @@ def main():
         raise SystemExit('loader must match and not be mixed in one cross-version file')
     by_canon = {}
     by_name = {}
+    by_function = {}
     for r in dst:
         by_canon.setdefault(tuple(r[k] for k in CANON_KEY), []).append(r)
         by_name.setdefault(tuple(r[k] for k in AM_KEY), []).append(r)
+        if r.get('canonical_patch'):
+            by_function.setdefault((r['target_class'], r['target_method'], r['target_descriptor'],
+                                    r['canonical_patch']), []).append(r)
     out_rows = []
     for r in src:
         key = tuple(r[k] for k in CANON_KEY)
@@ -59,9 +63,17 @@ def main():
         elif len(candidates) > 1:
             evidence = f'ambiguous: {len(candidates)} target rows share the same canonical identity'
         else:
-            name_cands = by_name.get(tuple(r[k] for k in AM_KEY), [])
-            if name_cands:
-                evidence = 'same call name/descriptor but different canonical target/method; refused rather than guessed'
+            if r.get('canonical_patch'):
+                fcands = by_function.get((r['target_class'], r['target_method'], r['target_descriptor'],
+                                          r['canonical_patch']), [])
+                if len(fcands) == 1:
+                    status, code, to_row, evidence = 'MAPPED', '', fcands[0]['row_id'], f'canonical_patch {r["canonical_patch"]}'
+                elif len(fcands) > 1:
+                    evidence = f'ambiguous: {len(fcands)} target rows share canonical_patch {r["canonical_patch"]}'
+            if status != 'MAPPED':
+                name_cands = by_name.get(tuple(r[k] for k in AM_KEY), [])
+                if name_cands and not r.get('canonical_patch'):
+                    evidence = 'same call name/descriptor but different canonical target/method; refused rather than guessed'
         mapping_id = 'IPX-' + hashlib.sha1(
             f'{loader}|{args.from_version}|{args.to_version}|{r["row_id"]}'.encode('utf-8')).hexdigest()[:16]
         out_rows.append({
