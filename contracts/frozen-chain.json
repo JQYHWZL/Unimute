@@ -4998,5 +4998,17 @@
     "changed" : [ "docs/refusal-codes.json", "src/test/java/dev/unimute/failure/AttributionTableTest.java", "src/test/resources/host/intermediary-literal-baseline.tsv" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 3 项、移除 0 项：docs/refusal-codes.json 由 freezeCodegen 重出（CodeLabels 文案与登记码变更后的产物），src/test/java/dev/unimute/failure/AttributionTableTest.java 的 declared 判据改为也认 CodeLabels.all()，src/test/resources/host/intermediary-literal-baseline.tsv 更新 RegistryBridge 22→27 与新增 ClientItemExtensionDispatch/Hook 的字面量基准；依据 CLS-016 与 CLS-006"
+  }, {
+    "seq" : 448,
+    "version" : "1.2.475",
+    "manifestSha256" : "48e5fb9620c73ef1134477494ec29ad57bd3473f2a13427b181f23cd6035310d",
+    "anchorSha256" : "134705a93386c0193344243c7b0ec01ff333b42aa29ee85a9753a5195bc14f65",
+    "previousEntrySha256" : "6e518191367677b3430e372f5aa809747198092c57e0e8288d97566d4b490684",
+    "commit" : "187df5a645e32873b0cb221531cf24c308f3e451",
+    "parentCommit" : "273fa07ab1c4c5ac21088de6b95444a1bcc26ea9",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 2 项、移除 0 项：build.gradle 补 asm-util 与测试面依赖（419 的真实现源码与 410 的网络用例需要），contracts/test-ratchet.json 并入新包与新增用例（91 包 / 1190 文件 / 4680 用例）；依据 CLS-016（登记面与产物一致）"
   } ]
 }

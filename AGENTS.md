@@ -3,6 +3,9 @@
 把 Fabric / Forge / NeoForge 三类模组转换到**同一种中间表示**（UMIR），再由我们自己的宿主加载器执行。
 转换器读 jar、读声明、产出静态计划；宿主按插槽执行。插槽与中间表示由我们定义。
 
+**第一次进仓库**：先读 `docs/design-overview.md`（这套东西怎么搭起来的）、`docs/glossary.md`（行话的大白话解释）、
+`docs/architecture-map.md`（图）。术语一律以 `docs/glossary.md` 为准。
+
 ## 不可协商的规则
 
 1. **契约必须可执行**。任何条款都要挂接测试、静态检查规则或 schema 指针，登记在 `contracts/clauses.json`。
