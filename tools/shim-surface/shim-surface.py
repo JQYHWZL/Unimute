@@ -84,6 +84,16 @@ PREFIXES = (
     "com/electronwill/",
     "cpw/mods/",
 )
+# 「我们自己这一侧」的前缀集必须与闸门 `ShimSurfaceBaseline.PREFIXES` 逐条一致：闸门拿它去读我们的类，
+# 两边各写一份就会一边把 `org/apache/logging/**` 当「我们有」、一边当「ABSENT_CLASS」——
+# 2026-12-25 实测 1060 条 log4j 类整批对不上，就是这条分叉造成的。上游面那一侧照旧用 PREFIXES（面更全）。
+OUR_PREFIXES = (
+    "net/minecraftforge/",
+    "net/fabricmc/",
+    "org/spongepowered/",
+    "com/electronwill/",
+    "cpw/mods/",
+)
 PROFILE = "libs/version-json/1.20.1-47.4.28.json"
 MOJMAP_INTERMEDIARY = "libs/maps/mojmap-intermediary-a577a487.tiny"
 SRG_INTERMEDIARY = "libs/maps/srg-intermediary-a11f5271.tiny"
@@ -565,7 +575,7 @@ def main(argv):
     ours, our_shapes = {}, {}
     for path in sorted(classes_dir.rglob("*.class")):
         internal = path.relative_to(classes_dir).as_posix()[:-6]
-        if not internal.startswith(PREFIXES):
+        if not internal.startswith(OUR_PREFIXES):
             continue
         name, access, super_name, interfaces, members = read_class(path.read_bytes())
         ours[name] = members
