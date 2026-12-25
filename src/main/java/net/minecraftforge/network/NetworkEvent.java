@@ -195,4 +195,49 @@ public class NetworkEvent extends net.minecraftforge.eventbus.api.Event {
             throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkEvent$PacketDispatcher member=sendPacket capability=stub");
         }
     }
+
+    /** 上游：自定义频道注册状态变化的原因（枚举顺序与 {@code javap} 一致）。 */
+    public enum RegistrationChangeType {
+        REGISTER,
+        UNREGISTER
+    }
+
+    /** 上游：自定义频道注册表发生增减时发布的事件（登录期没有包体，{@code loginIndex == -1}）。 */
+    public static class ChannelRegistrationChangeEvent extends NetworkEvent {
+
+        private final RegistrationChangeType changeType;
+
+        ChannelRegistrationChangeEvent(Supplier<Context> source, RegistrationChangeType changeType) {
+            super(source);
+            this.changeType = changeType;
+        }
+
+        public RegistrationChangeType getRegistrationChangeType() {
+            return changeType;
+        }
+    }
+
+    /** 上游：登录阶段的原始负载事件；登录序号由发包方给出。 */
+    public static class LoginPayloadEvent extends NetworkEvent {
+
+        LoginPayloadEvent(class_2540 payload, Supplier<Context> source, int loginIndex) {
+            super(payload, source, loginIndex);
+        }
+    }
+
+    /** 上游：登录阶段发往客户端的自定义包事件。 */
+    public static class ClientCustomPayloadLoginEvent extends ClientCustomPayloadEvent {
+
+        ClientCustomPayloadLoginEvent(ICustomPacket<?> packet, Supplier<Context> source) {
+            super(packet, source);
+        }
+    }
+
+    /** 上游：登录阶段发往服务端的自定义包事件。 */
+    public static class ServerCustomPayloadLoginEvent extends ServerCustomPayloadEvent {
+
+        ServerCustomPayloadLoginEvent(ICustomPacket<?> packet, Supplier<Context> source) {
+            super(packet, source);
+        }
+    }
 }

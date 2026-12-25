@@ -475,7 +475,8 @@ notrun   exit=1  verdict=DID_NOT_RUN judgement=none refusal=none crash=none run_
 
 **事实**：`dev/unimute/install/**` 的全部判据都在 `@TempDir` 里造的假实例上（官方 / PCL2 / HMCL 三套目录形态），
 **没有**任何一次「在真实启动器里装一次、在它里面选到 `1.20.1-unimute` 并启动成功」的实测。
-另外「目录只读」那条拒绝的反向用例只在类 Unix 上跑（Windows 上只读目录行为不可靠），**未在 Windows 上验过**。
+另外「目录只读」那条拒绝的反向用例在类 Unix 用权限位、在 Windows 用 ACL 拒绝写（`AclFileAttributeView`）各跑一次，
+判据本身（真写临时文件再删）与上游 Fabric / Forge / NeoForge 安装器同类。
 
 **为什么现在不做**：真实启动器验证需要一台装有官方 / PCL2 / HMCL 的机器与一次真实启动；
 它不影响「安装器的写入判据」（那些都有假实例用例），只影响「启动器端到端」这一格。

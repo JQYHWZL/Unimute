@@ -127,7 +127,7 @@ final class Rollback {
         try (var walk = Files.walk(directory)) {
             return (int) walk.filter(Files::isRegularFile).count();
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.ROLLBACK_BACKUP_INCOMPLETE,
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE,
                     "备份目录数不出来（" + directory + "）：" + unreadable);
         }
     }

@@ -4,10 +4,13 @@ shim	net/minecraftforge/registries/DataPackRegistryEvent	net/minecraftforge/regi
 shim	net/minecraftforge/registries/DeferredRegister	net/minecraftforge/registries
 shim	net/minecraftforge/registries/ForgeDeferredRegistriesSetup	net/minecraftforge/registries
 shim	net/minecraftforge/registries/ForgeRegistries	net/minecraftforge/registries
+shim	net/minecraftforge/registries/ForgeRegistry$1	net/minecraftforge/registries
 shim	net/minecraftforge/registries/ForgeRegistry	net/minecraftforge/registries
 shim	net/minecraftforge/registries/ForgeRegistryCodec	net/minecraftforge/registries
 shim	net/minecraftforge/registries/ForgeRegistryTag	net/minecraftforge/registries
 shim	net/minecraftforge/registries/ForgeRegistryTagManager	net/minecraftforge/registries
+shim	net/minecraftforge/registries/GameData$1	net/minecraftforge/registries
+shim	net/minecraftforge/registries/GameData$BlockCallbacks$1	net/minecraftforge/registries
 shim	net/minecraftforge/registries/GameData	net/minecraftforge/registries
 shim	net/minecraftforge/registries/IdMappingEvent	net/minecraftforge/registries
 shim	net/minecraftforge/registries/IForgeRegistry	net/minecraftforge/registries
@@ -16,8 +19,11 @@ shim	net/minecraftforge/registries/IForgeRegistryModifiable	net/minecraftforge/r
 shim	net/minecraftforge/registries/ILockableRegistry	net/minecraftforge/registries
 shim	net/minecraftforge/registries/MissingMappingsEvent	net/minecraftforge/registries
 shim	net/minecraftforge/registries/NamespacedDefaultedWrapper	net/minecraftforge/registries
+shim	net/minecraftforge/registries/NamespacedWrapper$1	net/minecraftforge/registries
 shim	net/minecraftforge/registries/NamespacedWrapper	net/minecraftforge/registries
 shim	net/minecraftforge/registries/NewRegistryEvent	net/minecraftforge/registries
+shim	net/minecraftforge/registries/ObjectHolder	net/minecraftforge/registries
+shim	net/minecraftforge/registries/ObjectHolderRef	net/minecraftforge/registries
 shim	net/minecraftforge/registries/ObjectHolderRegistry	net/minecraftforge/registries
 shim	net/minecraftforge/registries/RegisterEvent	net/minecraftforge/registries
 shim	net/minecraftforge/registries/RegistryBuilder	net/minecraftforge/registries
@@ -25,6 +31,7 @@ shim	net/minecraftforge/registries/RegistryManager	net/minecraftforge/registries
 shim	net/minecraftforge/registries/RegistryObject	net/minecraftforge/registries
 shim	net/minecraftforge/registries/StandaloneForgeRegistry	net/minecraftforge/registries
 shim	net/minecraftforge/registries/holdersets/AndHolderSet	net/minecraftforge/registries/holdersets
+shim	net/minecraftforge/registries/holdersets/AnyHolderSet	net/minecraftforge/registries/holdersets
 shim	net/minecraftforge/registries/holdersets/CompositeHolderSet	net/minecraftforge/registries/holdersets
 shim	net/minecraftforge/registries/holdersets/HolderSetType	net/minecraftforge/registries/holdersets
 shim	net/minecraftforge/registries/holdersets/ICustomHolderSet	net/minecraftforge/registries/holdersets

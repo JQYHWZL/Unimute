@@ -281,7 +281,7 @@ def main():
             })
 
     add_source("forge-patch-surface-1.20.1", os.path.join(ROOT, "libs", "forge-47.4.28-surface-42b42b9a.tsv"), "upstream patch diff")
-    add_source("forge-patched-members-1.20.1", os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.20.1-c23138f8.tsv"), "our patched-member index")
+    add_source("forge-patched-members-1.20.1", os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.20.1-682dbcd6.tsv"), "our patched-member index")
     add_source("forge-patched-members-1.21.1", os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.21.1-eefd4286.tsv"), "our patched-member index")
     for ver in ["1.20.1", "1.21.1"]:
         for loader in ["forge", "neoforge"]:
@@ -309,7 +309,7 @@ def main():
     surf_path = os.path.join(ROOT, "libs", "forge-47.4.28-surface-42b42b9a.tsv")
     if os.path.exists(surf_path):
         surf = read_tsv_rows(surf_path)
-        ours_path = os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.20.1-c23138f8.tsv")
+        ours_path = os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.20.1-682dbcd6.tsv")
         ours_rows = read_tsv_rows(ours_path)
         ours_keys = set()
         ours_fam = collections.Counter()

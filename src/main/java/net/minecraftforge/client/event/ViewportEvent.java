@@ -217,6 +217,33 @@ public abstract class ViewportEvent extends Event {
         }
     }
 
+    /** 上游 {@code ViewportEvent$ComputeFov}：原始 FOV（设置项已应用、恶心效果之前那一步）。 */
+    public static class ComputeFov extends ViewportEvent {
+
+        private final boolean usedConfiguredFov;
+
+        private double fov;
+
+        public ComputeFov(class_757 renderer, class_4184 camera, double renderPartialTicks, double fov,
+                boolean usedConfiguredFov) {
+            super(renderer, camera, renderPartialTicks);
+            this.usedConfiguredFov = usedConfiguredFov;
+            this.setFOV(fov);
+        }
+
+        public double getFOV() {
+            return fov;
+        }
+
+        public void setFOV(double fov) {
+            this.fov = fov;
+        }
+
+        public boolean usedConfiguredFov() {
+            return usedConfiguredFov;
+        }
+    }
+
     /** 原始 FOV（设置项已应用、恶心效果之前那一步）。 */
     public static class ComputeFog extends ViewportEvent {
 

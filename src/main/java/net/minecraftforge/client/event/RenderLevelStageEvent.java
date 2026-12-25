@@ -1,11 +1,16 @@
 package net.minecraftforge.client.event;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
+import net.minecraft.class_1921;
+import net.minecraft.class_2960;
 import net.minecraft.class_4587;
 import net.minecraft.class_4184;
 import net.minecraft.class_4604;
 import net.minecraft.class_761;
 import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.fml.event.IModBusEvent;
 
 /**
  * 「世界渲染走到哪一段」（对标 Forge 1.20.1 / 47.4.x 的
@@ -87,24 +92,72 @@ public class RenderLevelStageEvent extends Event {
         return frustum;
     }
 
-    /** 渲染阶段（上游十一个常量，顺序即 {@code javap} 输出顺序）。 */
-    public enum Stage {
-        AFTER_SKY,
-        AFTER_SOLID_BLOCKS,
-        AFTER_CUTOUT_MIPPED_BLOCKS_BLOCKS,
-        AFTER_CUTOUT_BLOCKS,
-        AFTER_ENTITIES,
-        AFTER_BLOCK_ENTITIES,
-        AFTER_TRANSLUCENT_BLOCKS,
-        AFTER_TRIPWIRE_BLOCKS,
-        AFTER_PARTICLES,
-        AFTER_WEATHER,
-        /**
-         * 上游这一段枚举常量带常量体（用它区分「画完之后」的两档），整个枚举类因此没有 {@code ACC_FINAL}
-         * （上游 access=33 之外的 {@code ACC_ENUM} 组合）。这里保留一个空常量体，让类头与上游一致；
-         * 枚举本来就不可继承，差异只在那一个 bit 上，而形状闸门判的正是那一个 bit。
-         */
-        AFTER_LEVEL {
+    /**
+     * 上游：模组总线上用来登记自定义渲染阶段的事件。
+     *
+     * <p>{@link #register} 建出的阶段可以带一个 {@link net.minecraft.class_1921}；同一个 RenderType
+     * 只能映射到一个阶段，重复登记按上游抛 {@link IllegalArgumentException}。
+     */
+    public static class RegisterStageEvent extends Event implements IModBusEvent {
+
+        public RegisterStageEvent() {
+        }
+
+        public Stage register(class_2960 name, class_1921 renderType) throws IllegalArgumentException {
+            return Stage.register(name, renderType);
+        }
+    }
+
+    /**
+     * 渲染阶段（上游十一个常量，按 {@code javap} 顺序；{@link #register} 可再建自定义阶段）。
+     *
+     * <p>上游这里是一个普通类而不是枚举：常量由 {@code <clinit>} 调 {@code register} 造出，
+     * {@code toString()} 给阶段名，{@link #fromRenderType} 反查 RenderType 对应的阶段。
+     */
+    public static class Stage {
+
+        private static final Map<class_1921, Stage> RENDER_TYPE_STAGES = new HashMap<>();
+
+        public static final Stage AFTER_SKY = register("after_sky", null);
+        public static final Stage AFTER_SOLID_BLOCKS = register("after_solid_blocks", class_1921.method_23577());
+        public static final Stage AFTER_CUTOUT_MIPPED_BLOCKS_BLOCKS =
+                register("after_cutout_mipped_blocks", class_1921.method_23579());
+        public static final Stage AFTER_CUTOUT_BLOCKS = register("after_cutout_blocks", class_1921.method_23581());
+        public static final Stage AFTER_ENTITIES = register("after_entities", null);
+        public static final Stage AFTER_BLOCK_ENTITIES = register("after_block_entities", null);
+        public static final Stage AFTER_TRANSLUCENT_BLOCKS =
+                register("after_translucent_blocks", class_1921.method_23583());
+        public static final Stage AFTER_TRIPWIRE_BLOCKS =
+                register("after_tripwire_blocks", class_1921.method_29997());
+        public static final Stage AFTER_PARTICLES = register("after_particles", null);
+        public static final Stage AFTER_WEATHER = register("after_weather", null);
+        public static final Stage AFTER_LEVEL = register("after_level", null);
+
+        private final String name;
+
+        private Stage(String name) {
+            this.name = name;
+        }
+
+        private static Stage register(class_2960 name, class_1921 renderType) throws IllegalArgumentException {
+            Stage stage = new Stage(name.toString());
+            if (renderType != null && RENDER_TYPE_STAGES.putIfAbsent(renderType, stage) != null) {
+                throw new IllegalArgumentException("Duplicate stage for render type " + renderType + ": " + stage);
+            }
+            return stage;
+        }
+
+        private static Stage register(String name, class_1921 renderType) throws IllegalArgumentException {
+            return register(new class_2960(name), renderType);
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+
+        public static Stage fromRenderType(class_1921 renderType) {
+            return RENDER_TYPE_STAGES.get(renderType);
         }
     }
 }

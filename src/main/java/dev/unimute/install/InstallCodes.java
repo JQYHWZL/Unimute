@@ -14,6 +14,9 @@ public enum InstallCodes {
     /** 目录不可写（权限 / 只读盘 / 被占用）。 */
     INSTALL_DIR_NOT_WRITABLE("关掉启动器后重试；或把实例复制到可写的位置。"),
 
+    /** 目录 / 入口 jar 读不出来（权限 / 被占用 / IO 错误），不是「不存在」。 */
+    INSTALL_UNREADABLE("确认目录与入口 jar 可读（关掉占用它们的程序，或把实例复制到可读位置）后重试。"),
+
     /** 目录里没有任何 {@code versions/<id>/<id>.json}。 */
     INSTALL_VERSION_ABSENT("先用启动器把 1.20.1 启动一次，或确认选的是游戏目录而不是启动器安装目录。"),
 

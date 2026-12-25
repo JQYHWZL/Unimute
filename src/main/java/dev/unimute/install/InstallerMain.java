@@ -123,7 +123,7 @@ public final class InstallerMain {
                     .orElseThrow(() -> new InstallRefusal(InstallCodes.INSTALL_DIR_ABSENT,
                             "没有 --jar，且当前目录没有 unimute-boot-*.jar（" + here + "）"));
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.INSTALL_DIR_ABSENT,
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE,
                     "当前目录列不出来（" + here + "）：" + unreadable);
         }
     }

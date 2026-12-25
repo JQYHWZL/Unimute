@@ -83,4 +83,5 @@ UNIMUTE_VERSION version=0.1.0-beta1 source=manifest jar=<文件名> property=<�
 > 装完请确认日志里出现 `UNIMUTE_ENTRY passThroughArguments=…` 与 `mod-mappings tables=…` 两行；
 > 失败请把安装输出的 `REFUSED code=…` 行与启动日志一起发给我们。
 
-另：「目录只读」这一条拒绝的反向用例只在类 Unix 上跑过，**未在 Windows 上验过**（Windows 上只读目录的行为不可靠）。
+另：「目录只读」这一条拒绝的反向用例在类 Unix 用权限位、在 Windows 用 ACL 拒绝写（`AclFileAttributeView`）各跑一次，
+不再跳过任一平台。
