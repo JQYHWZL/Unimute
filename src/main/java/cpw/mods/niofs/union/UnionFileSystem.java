@@ -47,7 +47,7 @@ public class UnionFileSystem extends java.nio.file.FileSystem {
     public java.nio.file.WatchService newWatchService() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#newWatchService()Ljava/nio/file/WatchService;");
     }
-    public cpw.mods.niofs.union.UnionFileSystemProvider provider() {
+    public java.nio.file.spi.FileSystemProvider provider() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.niofs.union.UnionFileSystem#provider()Lcpw/mods/niofs/union/UnionFileSystemProvider;");
     }
     public java.util.Set supportedFileAttributeViews() {
@@ -99,7 +99,7 @@ public class UnionFileSystem extends java.nio.file.FileSystem {
      *
      * <p>upstream: cpw.mods.niofs.union.UnionFileSystem#&lt;init&gt;(Lcpw/mods/niofs/union/UnionFileSystemProvider;Ljava/util/function/BiPredicate;Ljava/lang/String;[Ljava/nio/file/Path;)V
      */
-    UnionFileSystem(UnionFileSystemProvider provider, java.util.function.BiPredicate filter, java.lang.String name,
+    UnionFileSystem(java.nio.file.spi.FileSystemProvider provider, java.util.function.BiPredicate filter, java.lang.String name,
             java.nio.file.Path... paths) {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
