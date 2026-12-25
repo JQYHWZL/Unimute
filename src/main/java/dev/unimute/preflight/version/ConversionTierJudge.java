@@ -187,6 +187,10 @@ public final class ConversionTierJudge {
                 sameNameOtherDescriptor.add(member.descriptor());
             }
         }
+        java.util.Optional<TierVerdict> fromLedger = ledgerVerdict(demand);
+        if (fromLedger.isPresent()) {
+            return fromLedger.get();
+        }
         if (sameSignature.size() == 1) {
             String to = sameSignature.first();
             return new TierVerdict(TierCodes.INCREMENT, TierCodes.INCREMENT,
@@ -202,10 +206,6 @@ public final class ConversionTierJudge {
         }
         // 账本先于「同名换描述符」这一档：账本的行是**权威证据**，而「名字还在、描述符变了」只是形态观察。
         // 把启发式放在权威证据前面，会让有账可查的改动永远落不到 T3（真数据上第一行就被挡住了）。
-        java.util.Optional<TierVerdict> fromLedger = ledgerVerdict(demand);
-        if (fromLedger.isPresent()) {
-            return fromLedger.get();
-        }
         if (!sameNameOtherDescriptor.isEmpty()) {
             return new TierVerdict(TierCodes.UNMAPPABLE, TierCodes.UNSIGNED,
                     nameOf(demand, targetOwner) + " 名字还在但描述符变了（目标侧：" + String.join(" | ", sameNameOtherDescriptor)

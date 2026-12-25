@@ -185,9 +185,23 @@ public final class CollisionSurface {
 
     /** 两件制品的交集：冲突检测层要的就是这个，但它**不是**判定——共用同一个键不必然是冲突。 */
     public static List<Declaration> shared(List<Declaration> left, List<Declaration> right) {
-        TreeSet<Declaration> shared = new TreeSet<>(left);
-        shared.retainAll(new TreeSet<>(right));
+        java.util.Map<String, Declaration> byKey = new java.util.TreeMap<>();
+        for (Declaration declaration : left) {
+            byKey.put(identity(declaration), declaration);
+        }
+        TreeSet<Declaration> shared = new TreeSet<>();
+        for (Declaration declaration : right) {
+            Declaration hit = byKey.get(identity(declaration));
+            if (hit != null) {
+                shared.add(hit);
+            }
+        }
         return List.copyOf(shared);
+    }
+
+    /** 撞车的身份是 (kind, key)：where 说的是各自出自哪件制品/哪个类，两边本来就不同。 */
+    private static String identity(Declaration declaration) {
+        return declaration.kind() + " " + declaration.key();
     }
 
     /** 报表用：每件制品一段，逐条一行，末行计数。 */
