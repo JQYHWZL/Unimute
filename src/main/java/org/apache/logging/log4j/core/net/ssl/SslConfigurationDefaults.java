@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.net.ssl;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class SslConfigurationDefaults {
-    public static final java.lang.String KEYSTORE_TYPE;
+    public static final java.lang.String KEYSTORE_TYPE = null;
     public static final java.lang.String PROTOCOL = "TLS";
     public SslConfigurationDefaults() {
         super();

@@ -8,8 +8,8 @@ package org.spongepowered.asm.service.mojang;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class MixinServiceLaunchWrapper extends org.spongepowered.asm.service.MixinServiceAbstract implements org.spongepowered.asm.service.IClassProvider, org.spongepowered.asm.service.IClassBytecodeProvider, org.spongepowered.asm.service.ITransformerProvider {
-    public static final org.spongepowered.asm.launch.GlobalProperties.Keys BLACKBOARD_KEY_TWEAKCLASSES;
-    public static final org.spongepowered.asm.launch.GlobalProperties.Keys BLACKBOARD_KEY_TWEAKS;
+    public static final org.spongepowered.asm.launch.GlobalProperties.Keys BLACKBOARD_KEY_TWEAKCLASSES = null;
+    public static final org.spongepowered.asm.launch.GlobalProperties.Keys BLACKBOARD_KEY_TWEAKS = null;
     public void addTransformerExclusion(java.lang.String a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.service.mojang.MixinServiceLaunchWrapper#addTransformerExclusion(Ljava/lang/String;)V");
     }
@@ -97,5 +97,25 @@ public class MixinServiceLaunchWrapper extends org.spongepowered.asm.service.Mix
     public MixinServiceLaunchWrapper() {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.service.mojang.MixinServiceLaunchWrapper#<init>()V");
+    }
+    // UNIM-MISSING-OVERRIDE getLogger
+    public org.spongepowered.asm.logging.ILogger getLogger(java.lang.String name) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.service.mojang.MixinServiceLaunchWrapper member=getLogger capability=missing_override");
+    }
+    public org.spongepowered.asm.mixin.MixinEnvironment.CompatibilityLevel getMinCompatibilityLevel() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public java.lang.String getSideName() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public org.spongepowered.asm.util.ReEntranceLock getReEntranceLock() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public void offer(org.spongepowered.asm.service.IMixinInternal a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    // UNIM-IFACE-FILL getInitialPhase
+    public org.spongepowered.asm.mixin.MixinEnvironment.Phase getInitialPhase() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
     }
 }

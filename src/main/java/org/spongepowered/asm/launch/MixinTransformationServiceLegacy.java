@@ -8,7 +8,7 @@ package org.spongepowered.asm.launch;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class MixinTransformationServiceLegacy extends org.spongepowered.asm.launch.MixinTransformationServiceAbstract {
-    public void beginScanning(cpw.mods.modlauncher.api.IEnvironment a0) {
+    public java.util.List beginScanning(cpw.mods.modlauncher.api.IEnvironment a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.launch.MixinTransformationServiceLegacy#beginScanning(Lcpw/mods/modlauncher/api/IEnvironment;)V");
     }
     public MixinTransformationServiceLegacy() {

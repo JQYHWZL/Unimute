@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.pattern;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class JAnsiTextRenderer implements org.apache.logging.log4j.core.pattern.TextRenderer {
-    public static final java.util.Map DefaultExceptionStyleMap;
+    public static final java.util.Map DefaultExceptionStyleMap = null;
     public java.util.Map getStyleMap() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.pattern.JAnsiTextRenderer#getStyleMap()Ljava/util/Map;");
     }

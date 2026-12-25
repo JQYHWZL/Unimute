@@ -9,7 +9,7 @@ package org.apache.logging.log4j.core.script;
  */
 public abstract class AbstractScript {
     protected static final java.lang.String DEFAULT_LANGUAGE = "JavaScript";
-    protected static final org.apache.logging.log4j.Logger LOGGER;
+    protected static final org.apache.logging.log4j.Logger LOGGER = null;
     public java.lang.String getLanguage() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.script.AbstractScript#getLanguage()Ljava/lang/String;");
     }

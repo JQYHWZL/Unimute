@@ -8,8 +8,8 @@ package net.minecraftforge.client.model.geometry;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class StandaloneGeometryBakingContext implements net.minecraftforge.client.model.geometry.IGeometryBakingContext {
-    public static final net.minecraftforge.client.model.geometry.StandaloneGeometryBakingContext INSTANCE;
-    public static final net.minecraft.class_2960 LOCATION;
+    public static final net.minecraftforge.client.model.geometry.StandaloneGeometryBakingContext INSTANCE = null;
+    public static final net.minecraft.class_2960 LOCATION = null;
     public static net.minecraftforge.client.model.geometry.StandaloneGeometryBakingContext create(java.util.Map a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.StandaloneGeometryBakingContext#create(Ljava/util/Map;)Lnet/minecraftforge/client/model/geometry/StandaloneGeometryBakingContext;");
     }

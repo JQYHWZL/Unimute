@@ -18,4 +18,6 @@ public class AppenderControl extends org.apache.logging.log4j.core.filter.Abstra
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.AppenderControl#<init>(Lorg/apache/logging/log4j/core/Appender;Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/core/Filter;)V");
     }
+    protected AppenderControl() {
+    }
 }

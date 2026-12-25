@@ -14,19 +14,19 @@ public class FilteredObjectInputStream extends java.io.ObjectInputStream {
     protected java.lang.Class resolveClass(java.io.ObjectStreamClass a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.util.FilteredObjectInputStream#resolveClass(Ljava/io/ObjectStreamClass;)Ljava/lang/Class;");
     }
-    public FilteredObjectInputStream() {
+    public FilteredObjectInputStream() throws java.io.IOException {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.util.FilteredObjectInputStream#<init>()V");
     }
-    public FilteredObjectInputStream(java.io.InputStream a0) {
+    public FilteredObjectInputStream(java.io.InputStream a0) throws java.io.IOException {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.util.FilteredObjectInputStream#<init>(Ljava/io/InputStream;)V");
     }
-    public FilteredObjectInputStream(java.io.InputStream a0, java.util.Collection a1) {
+    public FilteredObjectInputStream(java.io.InputStream a0, java.util.Collection a1) throws java.io.IOException {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.util.FilteredObjectInputStream#<init>(Ljava/io/InputStream;Ljava/util/Collection;)V");
     }
-    public FilteredObjectInputStream(java.util.Collection a0) {
+    public FilteredObjectInputStream(java.util.Collection a0) throws java.io.IOException {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.util.FilteredObjectInputStream#<init>(Ljava/util/Collection;)V");
     }

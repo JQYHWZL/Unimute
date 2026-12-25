@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.layout;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class AbstractLayout implements org.apache.logging.log4j.core.Layout {
-    protected static final org.apache.logging.log4j.Logger LOGGER;
+    protected static final org.apache.logging.log4j.Logger LOGGER = null;
     protected org.apache.logging.log4j.core.config.Configuration configuration;
     protected long eventCount;
     protected byte[] footer;

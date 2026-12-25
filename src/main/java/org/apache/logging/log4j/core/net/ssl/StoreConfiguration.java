@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.net.ssl;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class StoreConfiguration {
-    protected static final org.apache.logging.log4j.status.StatusLogger LOGGER;
+    protected static final org.apache.logging.log4j.status.StatusLogger LOGGER = null;
     public void clearSecrets() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.ssl.StoreConfiguration#clearSecrets()V");
     }

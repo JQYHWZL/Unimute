@@ -8,8 +8,8 @@ package org.spongepowered.asm.mixin.injection.invoke.arg;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class ArgsClassGenerator implements org.spongepowered.asm.mixin.transformer.ext.IClassGenerator {
-    public static final java.lang.String ARGS_NAME;
-    public static final java.lang.String ARGS_REF;
+    public static final java.lang.String ARGS_NAME = null;
+    public static final java.lang.String ARGS_REF = null;
     public static final java.lang.String GETTER_PREFIX = "$";
     public boolean generate(java.lang.String a0, org.objectweb.asm.tree.ClassNode a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.invoke.arg.ArgsClassGenerator#generate(Ljava/lang/String;Lorg/objectweb/asm/tree/ClassNode;)Z");

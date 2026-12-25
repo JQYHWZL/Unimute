@@ -18,4 +18,27 @@ public class ObfuscationEnvironmentFG3 extends org.spongepowered.tools.obfuscati
         super((org.spongepowered.tools.obfuscation.ObfuscationType) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.obfuscation.fg3.ObfuscationEnvironmentFG3#<init>(Lorg/spongepowered/tools/obfuscation/ObfuscationType;)V");
     }
+    public void writeMappings(java.util.Collection a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public org.spongepowered.asm.mixin.injection.selectors.ITargetSelectorRemappable remapDescriptor(org.spongepowered.asm.mixin.injection.selectors.ITargetSelectorRemappable a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public org.spongepowered.asm.obfuscation.mapping.common.MappingMethod getObfMethod(org.spongepowered.asm.obfuscation.mapping.common.MappingMethod a0, boolean a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public org.spongepowered.asm.obfuscation.mapping.common.MappingMethod getObfMethod(org.spongepowered.asm.mixin.injection.selectors.ITargetSelectorRemappable a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public org.spongepowered.asm.obfuscation.mapping.common.MappingField getObfField(org.spongepowered.asm.obfuscation.mapping.common.MappingField a0, boolean a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    // UNIM-IFACE-FILL getObfClass
+    public java.lang.String getObfClass(java.lang.String a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL getObfField
+    public org.spongepowered.asm.obfuscation.mapping.common.MappingField getObfField(org.spongepowered.asm.mixin.injection.selectors.ITargetSelectorRemappable a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
 }

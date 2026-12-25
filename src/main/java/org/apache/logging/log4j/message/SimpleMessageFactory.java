@@ -8,7 +8,7 @@ package org.apache.logging.log4j.message;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class SimpleMessageFactory extends org.apache.logging.log4j.message.AbstractMessageFactory {
-    public static final org.apache.logging.log4j.message.SimpleMessageFactory INSTANCE;
+    public static final org.apache.logging.log4j.message.SimpleMessageFactory INSTANCE = null;
     public org.apache.logging.log4j.message.Message newMessage(java.lang.String a0, java.lang.Object a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.message.SimpleMessageFactory#newMessage(Ljava/lang/String;Ljava/lang/Object;)Lorg/apache/logging/log4j/message/Message;");
     }
@@ -45,5 +45,9 @@ public final class SimpleMessageFactory extends org.apache.logging.log4j.message
     public SimpleMessageFactory() {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.message.SimpleMessageFactory#<init>()V");
+    }
+    // UNIM-MISSING-OVERRIDE newMessage
+    public org.apache.logging.log4j.message.Message newMessage(java.lang.Object a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.message.SimpleMessageFactory member=newMessage capability=missing_override");
     }
 }

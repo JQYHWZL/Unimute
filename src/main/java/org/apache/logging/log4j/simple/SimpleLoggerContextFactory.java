@@ -8,7 +8,7 @@ package org.apache.logging.log4j.simple;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class SimpleLoggerContextFactory implements org.apache.logging.log4j.spi.LoggerContextFactory {
-    public static final org.apache.logging.log4j.simple.SimpleLoggerContextFactory INSTANCE;
+    public static final org.apache.logging.log4j.simple.SimpleLoggerContextFactory INSTANCE = null;
     public org.apache.logging.log4j.spi.LoggerContext getContext(java.lang.String a0, java.lang.ClassLoader a1, java.lang.Object a2, boolean a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.simple.SimpleLoggerContextFactory#getContext(Ljava/lang/String;Ljava/lang/ClassLoader;Ljava/lang/Object;Z)Lorg/apache/logging/log4j/spi/LoggerContext;");
     }

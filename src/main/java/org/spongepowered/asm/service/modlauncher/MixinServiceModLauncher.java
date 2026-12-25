@@ -54,4 +54,40 @@ public class MixinServiceModLauncher extends org.spongepowered.asm.service.Mixin
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.service.modlauncher.MixinServiceModLauncher#<init>()V");
     }
+    // UNIM-MISSING-OVERRIDE getLogger
+    public org.spongepowered.asm.logging.ILogger getLogger(java.lang.String name) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.service.modlauncher.MixinServiceModLauncher member=getLogger capability=missing_override");
+    }
+    public org.spongepowered.asm.mixin.MixinEnvironment.CompatibilityLevel getMaxCompatibilityLevel() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public java.lang.String getSideName() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public java.util.Collection getMixinContainers() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public org.spongepowered.asm.util.ReEntranceLock getReEntranceLock() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    // UNIM-IFACE-FILL prepare
+    public void prepare() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL getInitialPhase
+    public org.spongepowered.asm.mixin.MixinEnvironment.Phase getInitialPhase() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL init
+    public void init() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL beginPhase
+    public void beginPhase() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
+    // UNIM-IFACE-FILL checkEnv
+    public void checkEnv(java.lang.Object bootSource) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
+    }
 }

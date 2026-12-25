@@ -46,4 +46,8 @@ public final class BurstFilter extends org.apache.logging.log4j.core.filter.Abst
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.filter.BurstFilter.LogDelay#setDelay(J)V");
         }
     }
+    // UNIM-MISSING-OVERRIDE filter
+    public org.apache.logging.log4j.core.Filter.Result filter(org.apache.logging.log4j.core.LogEvent a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.filter.BurstFilter member=filter capability=missing_override");
+    }
 }

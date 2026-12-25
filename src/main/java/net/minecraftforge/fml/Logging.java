@@ -8,13 +8,13 @@ package net.minecraftforge.fml;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class Logging {
-    public static final org.apache.logging.log4j.Marker CAPABILITIES;
-    public static final org.apache.logging.log4j.Marker CORE;
-    public static final org.apache.logging.log4j.Marker FORGEMOD;
-    public static final org.apache.logging.log4j.Marker LOADING;
-    public static final org.apache.logging.log4j.Marker MODELLOADING;
-    public static final org.apache.logging.log4j.Marker SCAN;
-    public static final org.apache.logging.log4j.Marker SPLASH;
+    public static final org.apache.logging.log4j.Marker CAPABILITIES = null;
+    public static final org.apache.logging.log4j.Marker CORE = null;
+    public static final org.apache.logging.log4j.Marker FORGEMOD = null;
+    public static final org.apache.logging.log4j.Marker LOADING = null;
+    public static final org.apache.logging.log4j.Marker MODELLOADING = null;
+    public static final org.apache.logging.log4j.Marker SCAN = null;
+    public static final org.apache.logging.log4j.Marker SPLASH = null;
     public Logging() {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.Logging#<init>()V");

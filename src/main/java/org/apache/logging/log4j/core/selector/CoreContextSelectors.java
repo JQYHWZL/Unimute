@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.selector;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class CoreContextSelectors {
-    public static final java.lang.Class[] CLASSES;
+    public static final java.lang.Class[] CLASSES = null;
     public CoreContextSelectors() {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.selector.CoreContextSelectors#<init>()V");

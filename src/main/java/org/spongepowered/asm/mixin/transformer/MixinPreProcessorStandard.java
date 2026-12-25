@@ -72,4 +72,7 @@ public class MixinPreProcessorStandard {
         private SpecialMethod() {
         }
     }
+    public MixinPreProcessorStandard(org.spongepowered.asm.mixin.transformer.MixinInfo a0,
+            org.spongepowered.asm.mixin.transformer.MixinInfo.MixinClassNode a1) {
+    }
 }

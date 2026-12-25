@@ -9,7 +9,7 @@ package org.spongepowered.asm.launch.platform;
  */
 public abstract class MixinPlatformAgentAbstract implements org.spongepowered.asm.launch.platform.IMixinPlatformAgent {
     protected org.spongepowered.asm.launch.platform.container.IContainerHandle handle;
-    protected static final org.spongepowered.asm.logging.ILogger logger;
+    protected static final org.spongepowered.asm.logging.ILogger logger = null;
     protected org.spongepowered.asm.launch.platform.MixinPlatformManager manager;
     public java.lang.String getPhaseProvider() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.launch.platform.MixinPlatformAgentAbstract#getPhaseProvider()Ljava/lang/String;");

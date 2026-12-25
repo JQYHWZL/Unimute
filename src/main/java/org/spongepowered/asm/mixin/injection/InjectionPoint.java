@@ -179,7 +179,7 @@ public abstract class InjectionPoint {
         FIRST, LAST, ONE;
         private Selector() {
         }
-        public static final org.spongepowered.asm.mixin.injection.InjectionPoint.Selector DEFAULT;
+        public static final org.spongepowered.asm.mixin.injection.InjectionPoint.Selector DEFAULT = null;
     }
     public static final class Shift extends org.spongepowered.asm.mixin.injection.InjectionPoint {
         public boolean find(java.lang.String a0, org.objectweb.asm.tree.InsnList a1, java.util.Collection a2) {

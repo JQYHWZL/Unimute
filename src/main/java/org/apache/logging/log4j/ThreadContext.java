@@ -8,8 +8,8 @@ package org.apache.logging.log4j;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class ThreadContext {
-    public static final java.util.Map EMPTY_MAP;
-    public static final org.apache.logging.log4j.spi.ThreadContextStack EMPTY_STACK;
+    public static final java.util.Map EMPTY_MAP = null;
+    public static final org.apache.logging.log4j.spi.ThreadContextStack EMPTY_STACK = null;
     public static void clearAll() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.ThreadContext#clearAll()V");
     }

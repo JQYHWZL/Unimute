@@ -8,8 +8,8 @@ package net.fabricmc.fabric.api.networking.v1;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class S2CPlayChannelEvents {
-    public static final net.fabricmc.fabric.api.event.Event REGISTER;
-    public static final net.fabricmc.fabric.api.event.Event UNREGISTER;
+    public static final net.fabricmc.fabric.api.event.Event REGISTER = null;
+    public static final net.fabricmc.fabric.api.event.Event UNREGISTER = null;
     public static interface Register {
         void onChannelRegister(net.minecraft.class_3244 a0, net.fabricmc.fabric.api.networking.v1.PacketSender a1, net.minecraft.server.MinecraftServer a2, java.util.List a3);
     }

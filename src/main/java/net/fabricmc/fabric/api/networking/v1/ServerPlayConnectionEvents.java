@@ -8,9 +8,9 @@ package net.fabricmc.fabric.api.networking.v1;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class ServerPlayConnectionEvents {
-    public static final net.fabricmc.fabric.api.event.Event DISCONNECT;
-    public static final net.fabricmc.fabric.api.event.Event INIT;
-    public static final net.fabricmc.fabric.api.event.Event JOIN;
+    public static final net.fabricmc.fabric.api.event.Event DISCONNECT = null;
+    public static final net.fabricmc.fabric.api.event.Event INIT = null;
+    public static final net.fabricmc.fabric.api.event.Event JOIN = null;
     public static interface Disconnect {
         void onPlayDisconnect(net.minecraft.class_3244 a0, net.minecraft.server.MinecraftServer a1);
     }

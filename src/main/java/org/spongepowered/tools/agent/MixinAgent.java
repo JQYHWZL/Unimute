@@ -8,7 +8,7 @@ package org.spongepowered.tools.agent;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class MixinAgent implements org.spongepowered.asm.mixin.transformer.ext.IHotSwap {
-    public static final byte[] ERROR_BYTECODE;
+    public static final byte[] ERROR_BYTECODE = null;
     public static void agentmain(java.lang.String a0, java.lang.instrument.Instrumentation a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.agent.MixinAgent#agentmain(Ljava/lang/String;Ljava/lang/instrument/Instrumentation;)V");
     }

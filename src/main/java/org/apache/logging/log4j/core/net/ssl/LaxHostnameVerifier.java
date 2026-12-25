@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.net.ssl;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class LaxHostnameVerifier implements javax.net.ssl.HostnameVerifier {
-    public static final javax.net.ssl.HostnameVerifier INSTANCE;
+    public static final javax.net.ssl.HostnameVerifier INSTANCE = null;
     public boolean verify(java.lang.String a0, javax.net.ssl.SSLSession a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.ssl.LaxHostnameVerifier#verify(Ljava/lang/String;Ljavax/net/ssl/SSLSession;)Z");
     }

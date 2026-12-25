@@ -33,14 +33,14 @@ public class AtParser extends org.antlr.v4.runtime.Parser {
     public static final int RULE_return_value = 12;
     public static final int RULE_wildcard_field = 5;
     public static final int RULE_wildcard_method = 4;
-    public static final org.antlr.v4.runtime.Vocabulary VOCABULARY;
+    public static final org.antlr.v4.runtime.Vocabulary VOCABULARY = null;
     public static final int WS = 3;
-    public static final org.antlr.v4.runtime.atn.ATN _ATN;
-    protected static final org.antlr.v4.runtime.dfa.DFA[] _decisionToDFA;
+    public static final org.antlr.v4.runtime.atn.ATN _ATN = null;
+    protected static final org.antlr.v4.runtime.dfa.DFA[] _decisionToDFA = null;
     public static final java.lang.String _serializedATN = "悋Ꜫ脳맭䅼㯧瞆奤c\t\t\t\t\t\t\t\t\t\t\n\t\n\t\t\r\t\r\t\t\"\n%(\n-\n0\n3\n:\n@\n\t\t\n\nO\nR\r\r\r[\n\r_\n\n`#,4?\nACEGIKVZ^`  \"!\"%#!#$$'%#&('&'(())**+-,+,--/.0/./0021321233455669\t788:979::;@<@\n=@\n>@?;?<?=?>@\tAB\tBCDD\rEFFGHHIJ\nJKLLPMO\rNMORPNPQQSRPSTTUUVW\nWX[Y[ZXZY[\\_]_^\\^]_`a\ra#',/29?PZ^";
-    protected static final org.antlr.v4.runtime.atn.PredictionContextCache _sharedContextCache;
-    public static final java.lang.String[] ruleNames;
-    public static final java.lang.String[] tokenNames;
+    protected static final org.antlr.v4.runtime.atn.PredictionContextCache _sharedContextCache = null;
+    public static final java.lang.String[] ruleNames = null;
+    public static final java.lang.String[] tokenNames = null;
     public net.minecraftforge.accesstransformer.generated.AtParser.ArgumentContext argument() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParser#argument()Lnet/minecraftforge/accesstransformer/generated/AtParser$ArgumentContext;");
     }

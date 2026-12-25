@@ -11,9 +11,9 @@ public final class Rfc5424Layout extends org.apache.logging.log4j.core.layout.Ab
     public static final int DEFAULT_ENTERPRISE_NUMBER = 32473;
     public static final java.lang.String DEFAULT_ID = "Audit";
     public static final java.lang.String DEFAULT_MDCID = "mdc";
-    public static final java.util.regex.Pattern ENTERPRISE_ID_PATTERN;
-    public static final java.util.regex.Pattern NEWLINE_PATTERN;
-    public static final java.util.regex.Pattern PARAM_VALUE_ESCAPE_PATTERN;
+    public static final java.util.regex.Pattern ENTERPRISE_ID_PATTERN = null;
+    public static final java.util.regex.Pattern NEWLINE_PATTERN = null;
+    public static final java.util.regex.Pattern PARAM_VALUE_ESCAPE_PATTERN = null;
     public static org.apache.logging.log4j.core.layout.Rfc5424Layout createLayout(org.apache.logging.log4j.core.net.Facility a0, java.lang.String a1, int a2, boolean a3, java.lang.String a4, java.lang.String a5, java.lang.String a6, boolean a7, java.lang.String a8, java.lang.String a9, java.lang.String a10, java.lang.String a11, java.lang.String a12, java.lang.String a13, java.lang.String a14, boolean a15, org.apache.logging.log4j.core.layout.LoggerFields[] a16, org.apache.logging.log4j.core.config.Configuration a17) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.Rfc5424Layout#createLayout(Lorg/apache/logging/log4j/core/net/Facility;Ljava/lang/String;IZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z[Lorg/apache/logging/log4j/core/layout/LoggerFields;Lorg/apache/logging/log4j/core/config/Configuration;)Lorg/apache/logging/log4j/core/layout/Rfc5424Layout;");
     }

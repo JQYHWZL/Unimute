@@ -141,7 +141,7 @@ public class CompoundIngredient extends AbstractIngredient {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.CompoundIngredient#test(Lnet/minecraft/world/item/ItemStack;)Z");
     }
     public static class Serializer implements net.minecraftforge.common.crafting.IIngredientSerializer {
-        public static final net.minecraftforge.common.crafting.CompoundIngredient.Serializer INSTANCE;
+        public static final net.minecraftforge.common.crafting.CompoundIngredient.Serializer INSTANCE = null;
         public net.minecraftforge.common.crafting.CompoundIngredient parse(com.google.gson.JsonObject a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.CompoundIngredient.Serializer#parse(Lcom/google/gson/JsonObject;)Lnet/minecraftforge/common/crafting/CompoundIngredient;");
         }

@@ -8,8 +8,8 @@ package net.fabricmc.fabric.api.networking.v1;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class EntityTrackingEvents {
-    public static final net.fabricmc.fabric.api.event.Event START_TRACKING;
-    public static final net.fabricmc.fabric.api.event.Event STOP_TRACKING;
+    public static final net.fabricmc.fabric.api.event.Event START_TRACKING = null;
+    public static final net.fabricmc.fabric.api.event.Event STOP_TRACKING = null;
     public static interface StartTracking {
         void onStartTracking(net.minecraft.class_1297 a0, net.minecraft.class_3222 a1);
     }

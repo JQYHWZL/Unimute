@@ -45,5 +45,9 @@ public final class Locals {
         }
     }
     public static class ZombieLocalVariableNode extends org.objectweb.asm.tree.LocalVariableNode {
+        public ZombieLocalVariableNode(java.lang.String a0, java.lang.String a1, java.lang.String a2,
+                org.objectweb.asm.tree.LabelNode a3, org.objectweb.asm.tree.LabelNode a4, int a5) {
+            super(a0, a1, a2, a3, a4, a5);
+        }
     }
 }

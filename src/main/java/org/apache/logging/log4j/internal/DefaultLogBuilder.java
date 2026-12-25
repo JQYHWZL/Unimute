@@ -85,4 +85,8 @@ public class DefaultLogBuilder implements org.apache.logging.log4j.BridgeAware, 
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.internal.DefaultLogBuilder#<init>(Lorg/apache/logging/log4j/Logger;Lorg/apache/logging/log4j/Level;)V");
     }
+    // UNIM-MISSING-OVERRIDE log
+    public void log(java.lang.Object message) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.internal.DefaultLogBuilder member=log capability=missing_override");
+    }
 }

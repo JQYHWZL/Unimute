@@ -11,7 +11,7 @@ public class ExtensionCheckInterfaces implements org.spongepowered.asm.mixin.tra
     public boolean checkActive(org.spongepowered.asm.mixin.MixinEnvironment a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ext.extensions.ExtensionCheckInterfaces#checkActive(Lorg/spongepowered/asm/mixin/MixinEnvironment;)Z");
     }
-    public void export(org.spongepowered.asm.mixin.MixinEnvironment a0, java.lang.String a1, boolean a2, org.objectweb.asm.tree.ClassNode a3) {
+    public boolean export(org.spongepowered.asm.mixin.MixinEnvironment a0, java.lang.String a1, boolean a2, org.objectweb.asm.tree.ClassNode a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.ext.extensions.ExtensionCheckInterfaces#export(Lorg/spongepowered/asm/mixin/MixinEnvironment;Ljava/lang/String;ZLorg/objectweb/asm/tree/ClassNode;)V");
     }
     public void postApply(org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext a0) {

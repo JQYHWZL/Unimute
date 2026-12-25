@@ -45,4 +45,8 @@ public final class XmlLayout extends org.apache.logging.log4j.core.layout.Abstra
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.XmlLayout.Builder#<init>()V");
         }
     }
+    // UNIM-MISSING-OVERRIDE toSerializable
+    public java.lang.String toSerializable(org.apache.logging.log4j.core.LogEvent a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.layout.XmlLayout member=toSerializable capability=missing_override");
+    }
 }

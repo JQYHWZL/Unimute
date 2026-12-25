@@ -8,10 +8,10 @@ package org.spongepowered.asm.util.asm;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class MixinVerifier extends org.objectweb.asm.tree.analysis.SimpleVerifier {
-    public org.objectweb.asm.tree.analysis.Value binaryOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.Value a1, org.objectweb.asm.tree.analysis.Value a2) {
+    public org.objectweb.asm.tree.analysis.BasicValue binaryOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.BasicValue a1, org.objectweb.asm.tree.analysis.BasicValue a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.asm.MixinVerifier#binaryOperation(Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/analysis/Value;Lorg/objectweb/asm/tree/analysis/Value;)Lorg/objectweb/asm/tree/analysis/Value;");
     }
-    public org.objectweb.asm.tree.analysis.Value copyOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.Value a1) {
+    public org.objectweb.asm.tree.analysis.BasicValue copyOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.BasicValue a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.asm.MixinVerifier#copyOperation(Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/analysis/Value;)Lorg/objectweb/asm/tree/analysis/Value;");
     }
     protected org.objectweb.asm.Type getSuperClass(org.objectweb.asm.Type a0) {
@@ -23,16 +23,16 @@ public class MixinVerifier extends org.objectweb.asm.tree.analysis.SimpleVerifie
     protected boolean isInterface(org.objectweb.asm.Type a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.asm.MixinVerifier#isInterface(Lorg/objectweb/asm/Type;)Z");
     }
-    public org.objectweb.asm.tree.analysis.Value merge(org.objectweb.asm.tree.analysis.Value a0, org.objectweb.asm.tree.analysis.Value a1) {
+    public org.objectweb.asm.tree.analysis.BasicValue merge(org.objectweb.asm.tree.analysis.BasicValue a0, org.objectweb.asm.tree.analysis.BasicValue a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.asm.MixinVerifier#merge(Lorg/objectweb/asm/tree/analysis/Value;Lorg/objectweb/asm/tree/analysis/Value;)Lorg/objectweb/asm/tree/analysis/Value;");
     }
-    public void returnOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.Value a1, org.objectweb.asm.tree.analysis.Value a2) {
+    public void returnOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.BasicValue a1, org.objectweb.asm.tree.analysis.BasicValue a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.asm.MixinVerifier#returnOperation(Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/analysis/Value;Lorg/objectweb/asm/tree/analysis/Value;)V");
     }
-    public org.objectweb.asm.tree.analysis.Value ternaryOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.Value a1, org.objectweb.asm.tree.analysis.Value a2, org.objectweb.asm.tree.analysis.Value a3) {
+    public org.objectweb.asm.tree.analysis.BasicValue ternaryOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.BasicValue a1, org.objectweb.asm.tree.analysis.BasicValue a2, org.objectweb.asm.tree.analysis.BasicValue a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.asm.MixinVerifier#ternaryOperation(Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/analysis/Value;Lorg/objectweb/asm/tree/analysis/Value;Lorg/objectweb/asm/tree/analysis/Value;)Lorg/objectweb/asm/tree/analysis/Value;");
     }
-    public org.objectweb.asm.tree.analysis.Value unaryOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.Value a1) {
+    public org.objectweb.asm.tree.analysis.BasicValue unaryOperation(org.objectweb.asm.tree.AbstractInsnNode a0, org.objectweb.asm.tree.analysis.BasicValue a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.asm.MixinVerifier#unaryOperation(Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/analysis/Value;)Lorg/objectweb/asm/tree/analysis/Value;");
     }
     public MixinVerifier(int a0, org.objectweb.asm.Type a1, org.objectweb.asm.Type a2, java.util.List a3, boolean a4) {

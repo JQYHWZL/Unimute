@@ -8,7 +8,7 @@ package org.apache.logging.log4j;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class EventLogger {
-    public static final org.apache.logging.log4j.Marker EVENT_MARKER;
+    public static final org.apache.logging.log4j.Marker EVENT_MARKER = null;
     public static void logEvent(org.apache.logging.log4j.message.StructuredDataMessage a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.EventLogger#logEvent(Lorg/apache/logging/log4j/message/StructuredDataMessage;)V");
     }

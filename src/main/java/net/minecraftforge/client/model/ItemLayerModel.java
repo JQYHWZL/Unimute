@@ -12,7 +12,7 @@ public class ItemLayerModel implements net.minecraftforge.client.model.geometry.
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.ItemLayerModel#bake(Lnet/minecraftforge/client/model/geometry/IGeometryBakingContext;Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/client/renderer/block/model/ItemOverrides;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel;");
     }
     public static final class Loader implements net.minecraftforge.client.model.geometry.IGeometryLoader {
-        public static final net.minecraftforge.client.model.ItemLayerModel.Loader INSTANCE;
+        public static final net.minecraftforge.client.model.ItemLayerModel.Loader INSTANCE = null;
         public net.minecraftforge.client.model.ItemLayerModel read(com.google.gson.JsonObject a0, com.google.gson.JsonDeserializationContext a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.ItemLayerModel.Loader#read(Lcom/google/gson/JsonObject;Lcom/google/gson/JsonDeserializationContext;)Lnet/minecraftforge/client/model/ItemLayerModel;");
         }

@@ -8,7 +8,7 @@ package org.apache.logging.slf4j;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class Log4jLogger implements org.slf4j.spi.LocationAwareLogger, java.io.Serializable {
-    public static final java.lang.String FQCN;
+    public static final java.lang.String FQCN = null;
     public org.slf4j.spi.LoggingEventBuilder atDebug() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.slf4j.Log4jLogger#atDebug()Lorg/slf4j/spi/LoggingEventBuilder;");
     }

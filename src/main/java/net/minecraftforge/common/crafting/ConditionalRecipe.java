@@ -8,7 +8,7 @@ package net.minecraftforge.common.crafting;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ConditionalRecipe {
-    public static final net.minecraft.class_1865 SERIALZIER;
+    public static final net.minecraft.class_1865 SERIALZIER = null;
     public static net.minecraftforge.common.crafting.ConditionalRecipe.Builder builder() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe#builder()Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
     }

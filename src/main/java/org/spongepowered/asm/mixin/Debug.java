@@ -7,7 +7,7 @@ package org.spongepowered.asm.mixin;
  * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
-public  @interface Debug extends java.lang.annotation.Annotation {
+public  @interface Debug {
     boolean export() default false;
     boolean print() default false;
 }

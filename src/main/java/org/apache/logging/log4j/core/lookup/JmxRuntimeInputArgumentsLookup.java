@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.lookup;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class JmxRuntimeInputArgumentsLookup extends org.apache.logging.log4j.core.lookup.MapLookup {
-    public static final org.apache.logging.log4j.core.lookup.JmxRuntimeInputArgumentsLookup JMX_SINGLETON;
+    public static final org.apache.logging.log4j.core.lookup.JmxRuntimeInputArgumentsLookup JMX_SINGLETON = null;
     public java.lang.String lookup(java.lang.String a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.lookup.JmxRuntimeInputArgumentsLookup#lookup(Ljava/lang/String;)Ljava/lang/String;");
     }

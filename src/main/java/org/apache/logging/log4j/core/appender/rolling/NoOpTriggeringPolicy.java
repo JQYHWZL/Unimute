@@ -8,7 +8,7 @@ package org.apache.logging.log4j.core.appender.rolling;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class NoOpTriggeringPolicy extends org.apache.logging.log4j.core.appender.rolling.AbstractTriggeringPolicy {
-    public static final org.apache.logging.log4j.core.appender.rolling.NoOpTriggeringPolicy INSTANCE;
+    public static final org.apache.logging.log4j.core.appender.rolling.NoOpTriggeringPolicy INSTANCE = null;
     public static org.apache.logging.log4j.core.appender.rolling.NoOpTriggeringPolicy createPolicy() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.rolling.NoOpTriggeringPolicy#createPolicy()Lorg/apache/logging/log4j/core/appender/rolling/NoOpTriggeringPolicy;");
     }

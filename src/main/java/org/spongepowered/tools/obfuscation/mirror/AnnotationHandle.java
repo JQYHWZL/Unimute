@@ -8,7 +8,7 @@ package org.spongepowered.tools.obfuscation.mirror;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class AnnotationHandle implements org.spongepowered.asm.util.asm.IAnnotationHandle {
-    public static final org.spongepowered.tools.obfuscation.mirror.AnnotationHandle MISSING;
+    public static final org.spongepowered.tools.obfuscation.mirror.AnnotationHandle MISSING = null;
     public javax.lang.model.element.AnnotationMirror asMirror() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.obfuscation.mirror.AnnotationHandle#asMirror()Ljavax/lang/model/element/AnnotationMirror;");
     }

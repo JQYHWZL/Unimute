@@ -18,4 +18,8 @@ public class DefaultLogEventFactory implements org.apache.logging.log4j.core.imp
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.impl.DefaultLogEventFactory#<init>()V");
     }
+    // UNIM-MISSING-OVERRIDE createEvent
+    public org.apache.logging.log4j.core.LogEvent createEvent(java.lang.String a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.StackTraceElement a3, org.apache.logging.log4j.Level a4, org.apache.logging.log4j.message.Message a5, java.util.List a6, java.lang.Throwable a7) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.impl.DefaultLogEventFactory member=createEvent capability=missing_override");
+    }
 }

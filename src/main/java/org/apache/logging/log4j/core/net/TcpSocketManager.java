@@ -56,7 +56,7 @@ public class TcpSocketManager extends org.apache.logging.log4j.core.net.Abstract
         }
     }
     public static class HostResolver {
-        public static final org.apache.logging.log4j.core.net.TcpSocketManager.HostResolver INSTANCE;
+        public static final org.apache.logging.log4j.core.net.TcpSocketManager.HostResolver INSTANCE = null;
         public HostResolver() {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.net.TcpSocketManager.HostResolver#<init>()V");

@@ -8,10 +8,10 @@ package org.apache.logging.log4j.message;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class StructuredDataId implements java.io.Serializable, org.apache.logging.log4j.util.StringBuilderFormattable {
-    public static final org.apache.logging.log4j.message.StructuredDataId META;
-    public static final org.apache.logging.log4j.message.StructuredDataId ORIGIN;
+    public static final org.apache.logging.log4j.message.StructuredDataId META = null;
+    public static final org.apache.logging.log4j.message.StructuredDataId ORIGIN = null;
     public static final java.lang.String RESERVED = "-1";
-    public static final org.apache.logging.log4j.message.StructuredDataId TIME_QUALITY;
+    public static final org.apache.logging.log4j.message.StructuredDataId TIME_QUALITY = null;
     public void formatTo(java.lang.StringBuilder a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.message.StructuredDataId#formatTo(Ljava/lang/StringBuilder;)V");
     }

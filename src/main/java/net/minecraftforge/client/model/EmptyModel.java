@@ -8,9 +8,9 @@ package net.minecraftforge.client.model;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class EmptyModel extends net.minecraftforge.client.model.geometry.SimpleUnbakedGeometry {
-    public static final net.minecraft.class_1087 BAKED;
-    public static final net.minecraftforge.client.model.EmptyModel INSTANCE;
-    public static final net.minecraftforge.client.model.geometry.IGeometryLoader LOADER;
+    public static final net.minecraft.class_1087 BAKED = null;
+    public static final net.minecraftforge.client.model.EmptyModel INSTANCE = null;
+    public static final net.minecraftforge.client.model.geometry.IGeometryLoader LOADER = null;
     protected void addQuads(net.minecraftforge.client.model.geometry.IGeometryBakingContext a0, net.minecraftforge.client.model.IModelBuilder a1, net.minecraft.class_7775 a2, java.util.function.Function a3, net.minecraft.class_3665 a4, net.minecraft.class_2960 a5) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.EmptyModel#addQuads(Lnet/minecraftforge/client/model/geometry/IGeometryBakingContext;Lnet/minecraftforge/client/model/IModelBuilder;Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)V");
     }

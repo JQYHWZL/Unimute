@@ -29,4 +29,8 @@ public final class RemappingReferenceMapper implements org.spongepowered.asm.mix
     public void setContext(java.lang.String a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.refmap.RemappingReferenceMapper#setContext(Ljava/lang/String;)V");
     }
+    // UNIM-MISSING-OVERRIDE remap
+    public String remap(String reference) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.refmap.RemappingReferenceMapper member=remap capability=missing_override");
+    }
 }

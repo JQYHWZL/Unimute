@@ -95,4 +95,8 @@ public final class ConsoleAppender extends org.apache.logging.log4j.core.appende
         private Target() {
         }
     }
+    // UNIM-MISSING-OVERRIDE append
+    public void append(org.apache.logging.log4j.core.LogEvent a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.appender.ConsoleAppender member=append capability=missing_override");
+    }
 }

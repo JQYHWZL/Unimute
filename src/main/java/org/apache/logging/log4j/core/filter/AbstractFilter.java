@@ -65,4 +65,6 @@ public abstract class AbstractFilter extends org.apache.logging.log4j.core.Abstr
 
     @Override
     public abstract Filter.Result filter(LogEvent event);
+    public static abstract class AbstractFilterBuilder {
+    }
 }

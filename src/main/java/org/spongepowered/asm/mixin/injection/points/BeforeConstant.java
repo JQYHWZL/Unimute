@@ -45,7 +45,7 @@ public class BeforeConstant extends InjectionPoint {
     /**
      * @throws UnsupportedOperationException 恒抛：常量匹配在注入层（见类注释）
      */
-    public boolean find(String desc, InsnList instructions, Collection<AbstractInsnNode> nodes) {
+    public boolean find(String desc, InsnList instructions, Collection nodes) {
         throw new UnsupportedOperationException(
                 "org.spongepowered.asm.mixin.injection.points.BeforeConstant: 常量匹配在本加载器的注入层"
                         + "（dev.unimute.inject 的常量匹配器），find(...) 在此不可用");

@@ -45,4 +45,8 @@ public class MessageFormatMessageFactory extends org.apache.logging.log4j.messag
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.message.MessageFormatMessageFactory#<init>()V");
     }
+    // UNIM-MISSING-OVERRIDE newMessage
+    public org.apache.logging.log4j.message.Message newMessage(java.lang.Object a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.message.MessageFormatMessageFactory member=newMessage capability=missing_override");
+    }
 }

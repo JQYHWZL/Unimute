@@ -8,7 +8,7 @@ package net.minecraftforge.fml.loading.log4j;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ForgeHighlight {
-    protected static final org.apache.logging.log4j.Logger LOGGER;
+    protected static final org.apache.logging.log4j.Logger LOGGER = null;
     public static org.apache.logging.log4j.core.pattern.HighlightConverter newInstance(org.apache.logging.log4j.core.config.Configuration a0, java.lang.String[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.log4j.ForgeHighlight#newInstance(Lorg/apache/logging/log4j/core/config/Configuration;[Ljava/lang/String;)Lorg/apache/logging/log4j/core/pattern/HighlightConverter;");
     }

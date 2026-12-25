@@ -18,4 +18,9 @@ public class MixinPreProcessorInterface extends org.spongepowered.asm.mixin.tran
         super((org.spongepowered.asm.mixin.transformer.MixinInfo) null, (org.spongepowered.asm.mixin.transformer.MixinInfo.MixinClassNode) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.transformer.MixinPreProcessorInterface#<init>()V");
     }
+    public MixinPreProcessorInterface(org.spongepowered.asm.mixin.transformer.MixinInfo a0,
+            org.spongepowered.asm.mixin.transformer.MixinInfo.MixinClassNode a1) {
+        super((org.spongepowered.asm.mixin.transformer.MixinInfo) null,
+                (org.spongepowered.asm.mixin.transformer.MixinInfo.MixinClassNode) null);
+    }
 }

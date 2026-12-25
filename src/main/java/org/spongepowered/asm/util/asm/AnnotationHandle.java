@@ -114,4 +114,20 @@ public final class AnnotationHandle implements IAnnotationHandle {
     private List<Object> values() {
         return this.annotation == null || this.annotation.values == null ? List.of() : this.annotation.values;
     }
+    // UNIM-MISSING-OVERRIDE getValue
+    public java.lang.Object getValue(java.lang.String a0, java.lang.Object a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.util.asm.AnnotationHandle member=getValue capability=missing_override");
+    }
+    public java.lang.Object getValue(java.lang.String a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public java.util.List getList(java.lang.String a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public java.util.List getList() {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
+    public boolean getBoolean(java.lang.String a0, boolean a1) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+    }
 }

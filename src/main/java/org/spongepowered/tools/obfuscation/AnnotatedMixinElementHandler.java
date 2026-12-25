@@ -157,4 +157,7 @@ public abstract class AnnotatedMixinElementHandler {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.tools.obfuscation.AnnotatedMixinElementHandler.ShadowElementName#<init>()V");
         }
     }
+    protected AnnotatedMixinElementHandler(org.spongepowered.tools.obfuscation.interfaces.IMixinAnnotationProcessor a0,
+            org.spongepowered.tools.obfuscation.AnnotatedMixin a1) {
+    }
 }

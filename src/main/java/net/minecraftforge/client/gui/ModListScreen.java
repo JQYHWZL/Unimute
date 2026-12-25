@@ -52,5 +52,8 @@ public class ModListScreen extends net.minecraft.class_437 {
         protected int compare(java.lang.String a0, java.lang.String a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.SortType#compare(Ljava/lang/String;Ljava/lang/String;)I");
         }
+        public int compare(java.lang.Object a0, java.lang.Object a1) {
+            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=missing_override");
+        }
     }
 }

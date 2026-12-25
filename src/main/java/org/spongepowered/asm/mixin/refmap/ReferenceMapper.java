@@ -8,7 +8,7 @@ package org.spongepowered.asm.mixin.refmap;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class ReferenceMapper implements org.spongepowered.asm.mixin.refmap.IReferenceMapper, java.io.Serializable {
-    public static final org.spongepowered.asm.mixin.refmap.ReferenceMapper DEFAULT_MAPPER;
+    public static final org.spongepowered.asm.mixin.refmap.ReferenceMapper DEFAULT_MAPPER = null;
     public static final java.lang.String DEFAULT_RESOURCE = "mixin.refmap.json";
     public java.lang.String getContext() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.refmap.ReferenceMapper#getContext()Ljava/lang/String;");
@@ -34,5 +34,9 @@ public final class ReferenceMapper implements org.spongepowered.asm.mixin.refmap
     public ReferenceMapper() {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.refmap.ReferenceMapper#<init>()V");
+    }
+    // UNIM-MISSING-OVERRIDE remap
+    public String remap(String reference) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.spongepowered.asm.mixin.refmap.ReferenceMapper member=remap capability=missing_override");
     }
 }

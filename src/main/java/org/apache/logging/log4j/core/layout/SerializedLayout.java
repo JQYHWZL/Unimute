@@ -34,7 +34,7 @@ public final class SerializedLayout extends org.apache.logging.log4j.core.layout
         protected void writeStreamHeader() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.SerializedLayout.PrivateObjectOutputStream#writeStreamHeader()V");
         }
-        public PrivateObjectOutputStream(org.apache.logging.log4j.core.layout.SerializedLayout a0, java.io.OutputStream a1) {
+        public PrivateObjectOutputStream(org.apache.logging.log4j.core.layout.SerializedLayout a0, java.io.OutputStream a1) throws java.io.IOException {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.SerializedLayout.PrivateObjectOutputStream#<init>(Lorg/apache/logging/log4j/core/layout/SerializedLayout;Ljava/io/OutputStream;)V");
         }

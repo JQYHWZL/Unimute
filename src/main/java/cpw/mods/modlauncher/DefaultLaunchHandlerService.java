@@ -8,7 +8,7 @@ package cpw.mods.modlauncher;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class DefaultLaunchHandlerService implements cpw.mods.modlauncher.api.ILaunchHandlerService {
-    public static final java.lang.String LAUNCH_PATH_STRING;
+    public static final java.lang.String LAUNCH_PATH_STRING = null;
     public static final java.lang.String LAUNCH_PROPERTY = "minecraft.client.jar";
     public void configureTransformationClassLoader(cpw.mods.modlauncher.api.ITransformingClassLoaderBuilder a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.DefaultLaunchHandlerService#configureTransformationClassLoader(Lcpw/mods/modlauncher/api/ITransformingClassLoaderBuilder;)V");

@@ -8,8 +8,8 @@ package org.spongepowered.asm.mixin.transformer;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class MixinApplicatorStandard {
-    protected static final java.util.List CONSTRAINED_ANNOTATIONS;
-    protected static final int[] INITIALISER_OPCODE_BLACKLIST;
+    protected static final java.util.List CONSTRAINED_ANNOTATIONS = null;
+    protected static final int[] INITIALISER_OPCODE_BLACKLIST = null;
     protected org.spongepowered.asm.mixin.transformer.ActivityStack activities;
     protected org.spongepowered.asm.service.IMixinAuditTrail auditTrail;
     protected org.spongepowered.asm.mixin.transformer.TargetClassContext context;
@@ -115,5 +115,7 @@ public class MixinApplicatorStandard {
         DEFAULT, SAFE;
         private InitialiserInjectionMode() {
         }
+    }
+    public MixinApplicatorStandard(org.spongepowered.asm.mixin.transformer.TargetClassContext a0) {
     }
 }

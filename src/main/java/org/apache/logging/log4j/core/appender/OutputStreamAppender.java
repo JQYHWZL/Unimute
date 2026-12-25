@@ -47,4 +47,8 @@ public final class OutputStreamAppender extends org.apache.logging.log4j.core.ap
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.OutputStreamAppender.OutputStreamManagerFactory#createManager(Ljava/lang/String;Lorg/apache/logging/log4j/core/appender/OutputStreamAppender$FactoryData;)Lorg/apache/logging/log4j/core/appender/OutputStreamManager;");
         }
     }
+    // UNIM-MISSING-OVERRIDE append
+    public void append(org.apache.logging.log4j.core.LogEvent a0) {
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=org.apache.logging.log4j.core.appender.OutputStreamAppender member=append capability=missing_override");
+    }
 }
