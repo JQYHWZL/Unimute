@@ -1,5 +1,11 @@
 package net.minecraftforge.common.extensions;
 
+import java.util.Objects;
+import net.minecraft.class_2378;
+import net.minecraft.class_2694;
+import net.minecraft.class_3468;
+import net.minecraft.class_7924;
+
 import java.util.Map;
 import net.minecraft.class_1269;
 import net.minecraft.class_1282;
@@ -111,7 +117,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧附魔判定与附魔注册表对接；返回 {@code false} 会让模组静默禁用本可附魔的物品。
      */
     default boolean canApplyAtEnchantingTable(class_1887 enchantment) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#canApplyAtEnchantingTable：附魔台适用性依赖物品侧实现与附魔注册表，返回 false 会让模组静默禁用本可附魔的物品");
+        return ((IForgeItem) (Object) this.self().method_7909()).canApplyAtEnchantingTable(this.self(), enchantment);
     }
 
     /**
@@ -119,7 +125,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧飞行判定；返回 {@code false} 会让模组静默剥夺本可飞行的能力。
      */
     default boolean canElytraFly(class_1309 entity) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#canElytraFly：鞘翅飞行判定依赖物品侧实现，返回 false 会让模组静默剥夺本可飞行的能力");
+        return ((IForgeItem) (Object) this.self().method_7909()).canElytraFly(this.self(), entity);
     }
 
     /**
@@ -136,7 +142,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧修复判定；返回 {@code false} 会让模组静默禁止本可修复的物品。
      */
     default boolean canGrindstoneRepair() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#canGrindstoneRepair：砂轮修复判定依赖物品侧实现，返回 false 会让模组静默禁止本可修复的物品");
+        return ((IForgeItem) (Object) this.self().method_7909()).canGrindstoneRepair(this.self());
     }
 
     /**
@@ -153,7 +159,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧行走判定；返回 {@code false} 会让模组静默剥夺本可在粉雪上行走的能力。
      */
     default boolean canWalkOnPowderedSnow(class_1309 entity) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#canWalkOnPowderedSnow：粉雪行走判定依赖物品侧实现，返回 false 会让模组静默剥夺本可在粉雪上行走的能力");
+        return ((IForgeItem) (Object) this.self().method_7909()).canWalkOnPowderedSnow(this.self(), entity);
     }
 
     /**
@@ -161,7 +167,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现方块与物品交互语义；返回 {@code false} 会让模组静默改变潜行交互行为。
      */
     default boolean doesSneakBypassUse(class_4538 world, class_2338 pos, class_1657 player) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#doesSneakBypassUse：潜行绕过使用判定依赖方块与物品交互语义，返回 false 会让模组静默改变潜行交互行为");
+        return this.self().method_7960() || ((IForgeItem) (Object) this.self().method_7909()).doesSneakBypassUse(this.self(), world, pos, player);
     }
 
     /**
@@ -169,7 +175,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧飞行判定与飞行计时状态；返回 {@code false} 会让模组静默中断飞行。
      */
     default boolean elytraFlightTick(class_1309 entity, int flightTicks) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#elytraFlightTick：鞘翅飞行 tick 依赖物品侧实现与飞行计时状态，返回 false 会让模组静默中断飞行");
+        return ((IForgeItem) (Object) this.self().method_7909()).elytraFlightTick(this.self(), entity, flightTicks);
     }
 
     /**
@@ -177,7 +183,10 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现完整的 NBT 比较语义；返回 {@code false} 会让模组静默判定两个物品栈不相等。
      */
     default boolean equals(class_1799 other, boolean compareNBT) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#equals：带 NBT 选项的相等比较依赖完整 NBT 语义，返回 false 会让模组静默判定两栈不等");
+        if (this.self().method_7960()) {
+        return other.method_7960();
+        }
+        return !other.method_7960() && this.self().method_7947() == other.method_7947() && this.self().method_7909() == other.method_7909() && (compareNBT ? ((IForgeItemStack) (Object) this.self()).areShareTagsEqual(other) : Objects.equals(this.self().method_7969(), other.method_7969()));
     }
 
     /**
@@ -186,7 +195,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      */
     @SuppressWarnings("rawtypes")
     default Map getAllEnchantments() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getAllEnchantments：全附魔表依赖附魔存储与注册表，返回空 Map 会让模组静默丢失全部附魔信息");
+        return ((IForgeItem) (Object) this.self().method_7909()).getAllEnchantments(this.self());
     }
 
     /**
@@ -194,7 +203,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧剩余物判定；返回 {@code null} 会让模组静默丢失合成返还物。
      */
     default class_1799 getCraftingRemainingItem() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getCraftingRemainingItem：合成剩余物依赖物品侧实现，返回 null 会让模组静默丢失合成返还物");
+        return ((IForgeItem) (Object) this.self().method_7909()).getCraftingRemainingItem(this.self());
     }
 
     /**
@@ -211,7 +220,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧附魔能力判定；返回 {@code 0} 会让模组静默判定物品不可附魔。
      */
     default int getEnchantmentValue() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getEnchantmentValue：附魔能力值依赖物品侧实现，返回 0 会让模组静默判定物品不可附魔");
+        return ((IForgeItem) (Object) this.self().method_7909()).getEnchantmentValue(this.self());
     }
 
     /**
@@ -219,7 +228,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧寿命判定与实体语义；返回 {@code 0} 会让模组静默让物品实体立即消失。
      */
     default int getEntityLifespan(class_1937 level) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getEntityLifespan：实体存在时间依赖物品侧实现与实体语义，返回 0 会让模组静默让物品实体立即消失");
+        return ((IForgeItem) (Object) this.self().method_7909()).getEntityLifespan(this.self(), level);
     }
 
     /**
@@ -227,7 +236,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧装备槽判定；返回 {@code null} 会让模组静默丢失装备槽信息。
      */
     default class_1304 getEquipmentSlot() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getEquipmentSlot：装备槽依赖物品侧实现，返回 null 会让模组静默丢失装备槽信息");
+        return ((IForgeItem) (Object) this.self().method_7909()).getEquipmentSlot(this.self());
     }
 
     /**
@@ -235,7 +244,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧食物属性与营养系统对接；返回 {@code null} 会让模组静默判定物品不可食用。
      */
     default class_4174 getFoodProperties(class_1309 entity) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getFoodProperties：食物属性依赖物品侧实现与营养系统，返回 null 会让模组静默判定物品不可食用");
+        return ((IForgeItem) (Object) this.self().method_7909()).getFoodProperties(this.self(), entity);
     }
 
     /**
@@ -243,7 +252,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧文本组件判定；直接返回原文本会让模组静默丢失自定义提示。
      */
     default class_2561 getHighlightTip(class_2561 displayName) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getHighlightTip：高亮提示依赖物品侧实现与文本组件，返回原文本会让模组静默丢失自定义提示");
+        return ((IForgeItem) (Object) this.self().method_7909()).getHighlightTip(this.self(), displayName);
     }
 
     /**
@@ -260,7 +269,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧横扫判定与实体语义；返回 {@code null} 会让模组静默丢失横扫范围。
      */
     default class_238 getSweepHitBox(class_1657 player, class_1297 target) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getSweepHitBox：横扫碰撞箱依赖物品侧实现与实体语义，返回 null 会让模组静默丢失横扫范围");
+        return ((IForgeItem) (Object) this.self().method_7909()).getSweepHitBox(this.self(), player, target);
     }
 
     /**
@@ -268,7 +277,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧修复判定；返回 {@code 0} 会让模组静默判定修复不消耗经验。
      */
     default float getXpRepairRatio() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#getXpRepairRatio：经验修复比率依赖物品侧实现，返回 0 会让模组静默判定修复不消耗经验");
+        return ((IForgeItem) (Object) this.self().method_7909()).getXpRepairRatio(this.self());
     }
 
     /**
@@ -276,7 +285,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧剩余物判定；返回 {@code false} 会让模组静默判定没有返还物。
      */
     default boolean hasCraftingRemainingItem() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#hasCraftingRemainingItem：剩余物存在性依赖物品侧实现，返回 false 会让模组静默判定无返还物");
+        return ((IForgeItem) (Object) this.self().method_7909()).hasCraftingRemainingItem(this.self());
     }
 
     /**
@@ -284,7 +293,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现附魔语义；返回 {@code false} 会让模组静默拒绝本可进行的附魔。
      */
     default boolean isBookEnchantable(class_1799 other) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#isBookEnchantable：附魔书可附魔判定依赖附魔语义，返回 false 会让模组静默拒绝本可进行的附魔");
+        return ((IForgeItem) (Object) this.self().method_7909()).isBookEnchantable(this.self(), other);
     }
 
     /**
@@ -301,7 +310,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧选取判定；返回 {@code false} 会让模组静默改变选取行为。
      */
     default boolean isNotReplaceableByPickAction(class_1657 player, int slot) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#isNotReplaceableByPickAction：选取替换判定依赖物品侧实现，返回 false 会让模组静默改变选取行为");
+        return ((IForgeItem) (Object) this.self().method_7909()).isNotReplaceableByPickAction(this.self(), player, slot);
     }
 
     /**
@@ -309,7 +318,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧货币判定；返回 {@code false} 会让模组静默拒绝本可交易的货币。
      */
     default boolean isPiglinCurrency() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#isPiglinCurrency：猪灵货币判定依赖物品侧实现，返回 false 会让模组静默拒绝本可交易的货币");
+        return ((IForgeItem) (Object) this.self().method_7909()).isPiglinCurrency(this.self());
     }
 
     /**
@@ -317,7 +326,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧修复判定；返回 {@code false} 会让模组静默禁止本可修复的物品。
      */
     default boolean isRepairable() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#isRepairable：可修复判定依赖物品侧实现，返回 false 会让模组静默禁止本可修复的物品");
+        return ((IForgeItem) (Object) this.self().method_7909()).isRepairable(this.self());
     }
 
     /**
@@ -325,7 +334,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧中立判定；返回 {@code false} 会让模组静默激怒猪灵。
      */
     default boolean makesPiglinsNeutral(class_1309 entity) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#makesPiglinsNeutral：猪灵中立判定依赖物品侧实现，返回 false 会让模组静默激怒猪灵");
+        return ((IForgeItem) (Object) this.self().method_7909()).makesPiglinsNeutral(this.self(), entity);
     }
 
     /**
@@ -333,7 +342,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现宿主生命周期与物品侧 tick 语义；直接返回会让模组静默丢失持续效果。
      */
     default void onArmorTick(class_1937 level, class_1657 player) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onArmorTick：盔甲 tick 依赖宿主生命周期与物品侧实现，直接返回会让模组静默丢失持续效果");
+        ((IForgeItem) (Object) this.self().method_7909()).onArmorTick(this.self(), level, player);
     }
 
     /**
@@ -341,7 +350,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现方块交互语义；返回 {@code false} 会让模组静默改变破坏流程。
      */
     default boolean onBlockStartBreak(class_2338 pos, class_1657 player) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onBlockStartBreak：方块破坏回调依赖方块交互语义，返回 false 会让模组静默改变破坏流程");
+        return !this.self().method_7960() && ((IForgeItem) (Object) this.self().method_7909()).onBlockStartBreak(this.self(), pos, player);
     }
 
     /**
@@ -349,7 +358,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现实体语义；直接返回会让模组静默丢失销毁时行为。
      */
     default void onDestroyed(class_1542 entityItem, class_1282 damageSource) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onDestroyed：物品实体销毁回调依赖实体语义，直接返回会让模组静默丢失销毁时行为");
+        ((IForgeItem) (Object) this.self().method_7909()).onDestroyed(entityItem, damageSource);
     }
 
     /**
@@ -357,7 +366,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现玩家交互语义；返回 {@code false} 会让模组静默改变丢弃流程。
      */
     default boolean onDroppedByPlayer(class_1657 player) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onDroppedByPlayer：玩家丢弃回调依赖玩家交互语义，返回 false 会让模组静默改变丢弃流程");
+        return ((IForgeItem) (Object) this.self().method_7909()).onDroppedByPlayer(this.self(), player);
     }
 
     /**
@@ -365,7 +374,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现实体语义；返回 {@code false} 会让模组静默丢失每帧更新行为。
      */
     default boolean onEntityItemUpdate(class_1542 entityItem) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onEntityItemUpdate：物品实体更新回调依赖实体语义，返回 false 会让模组静默丢失每帧更新行为");
+        return ((IForgeItem) (Object) this.self().method_7909()).onEntityItemUpdate(this.self(), entityItem);
     }
 
     /**
@@ -373,7 +382,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现实体语义；返回 {@code false} 会让模组静默改变挥动流程。
      */
     default boolean onEntitySwing(class_1309 entity) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onEntitySwing：实体挥动回调依赖实体语义，返回 false 会让模组静默改变挥动流程");
+        return ((IForgeItem) (Object) this.self().method_7909()).onEntitySwing(this.self(), entity);
     }
 
     /**
@@ -381,7 +390,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现宿主生命周期与实体语义；直接返回会让模组静默丢失持续效果。
      */
     default void onHorseArmorTick(class_1937 level, class_1308 horse) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onHorseArmorTick：马甲 tick 依赖宿主生命周期与实体语义，直接返回会让模组静默丢失持续效果");
+        ((IForgeItem) (Object) this.self().method_7909()).onHorseArmorTick(this.self(), level, horse);
     }
 
     /**
@@ -389,7 +398,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现宿主生命周期与槽位状态；直接返回会让模组静默丢失背包内行为。
      */
     default void onInventoryTick(class_1937 level, class_1657 player, int slot, int selectedSlot) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onInventoryTick：背包 tick 依赖宿主生命周期与槽位状态，直接返回会让模组静默丢失背包内行为");
+        ((IForgeItem) (Object) this.self().method_7909()).onInventoryTick(this.self(), level, player, slot, selectedSlot);
     }
 
     /**
@@ -397,7 +406,19 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现方块交互语义；返回 {@code null} 会让模组静默丢失优先处理结果。
      */
     default class_1269 onItemUseFirst(class_1838 context) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onItemUseFirst：优先使用回调依赖方块交互语义，返回 null 会让模组静默丢失优先处理结果");
+        class_1657 entityplayer = context.method_8036();
+        class_2338 blockpos = context.method_8037();
+        class_2694 blockworldstate = new class_2694((class_4538)context.method_8045(), blockpos, false);
+        class_2378 registry = entityplayer.method_37908().method_30349().method_30530(class_7924.field_41254);
+        if (entityplayer != null && !entityplayer.method_31549().field_7476 && !this.self().method_7944(registry, blockworldstate)) {
+        return class_1269.field_5811;
+        }
+        class_1792 item = this.self().method_7909();
+        class_1269 enumactionresult = item.onItemUseFirst(this.self(), context);
+        if (entityplayer != null && enumactionresult == class_1269.field_5812) {
+        entityplayer.method_7259(class_3468.field_15372.method_14956(item));
+        }
+        return enumactionresult;
     }
 
     /**
@@ -405,7 +426,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧实现与使用计时状态；直接返回会让模组静默丢失收尾行为。
      */
     default void onStopUsing(class_1309 entity, int duration) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#onStopUsing：停止使用回调依赖物品侧实现与计时状态，直接返回会让模组静默丢失收尾行为");
+        ((IForgeItem) (Object) this.self().method_7909()).onStopUsing(this.self(), entity, duration);
     }
 
     /**
@@ -413,7 +434,7 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现 NBT 承载；直接返回会让模组静默丢失共享数据。
      */
     default void readShareTag(class_2487 tag) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#readShareTag：共享标签读取依赖 NBT 承载，直接返回会让模组静默丢失共享数据");
+        ((IForgeItem) (Object) this.self().method_7909()).readShareTag(this.self(), tag);
     }
 
     /**
@@ -421,6 +442,6 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
      * 加载器垫片未实现物品侧判定；返回 {@code false} 会让模组静默改变破坏重置行为。
      */
     default boolean shouldCauseBlockBreakReset(class_1799 oldStack) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 IForgeItemStack#shouldCauseBlockBreakReset：破坏重置判定依赖物品侧实现，返回 false 会让模组静默改变破坏重置行为");
+        return ((IForgeItem) (Object) this.self().method_7909()).shouldCauseBlockBreakReset(this.self(), oldStack);
     }
 }
