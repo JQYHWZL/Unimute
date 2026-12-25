@@ -9,103 +9,70 @@ package net.minecraftforge.accesstransformer.generated;
  */
 public class AtParserBaseListener implements net.minecraftforge.accesstransformer.generated.AtParserListener {
     public void enterArgument(net.minecraftforge.accesstransformer.generated.AtParser.ArgumentContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterArgument(Lnet/minecraftforge/accesstransformer/generated/AtParser$ArgumentContext;)V");
     }
     public void enterClass_name(net.minecraftforge.accesstransformer.generated.AtParser.Class_nameContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterClass_name(Lnet/minecraftforge/accesstransformer/generated/AtParser$Class_nameContext;)V");
     }
     public void enterClass_value(net.minecraftforge.accesstransformer.generated.AtParser.Class_valueContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterClass_value(Lnet/minecraftforge/accesstransformer/generated/AtParser$Class_valueContext;)V");
     }
     public void enterEntry(net.minecraftforge.accesstransformer.generated.AtParser.EntryContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterEntry(Lnet/minecraftforge/accesstransformer/generated/AtParser$EntryContext;)V");
     }
     public void enterEveryRule(org.antlr.v4.runtime.ParserRuleContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterEveryRule(Lorg/antlr/v4/runtime/ParserRuleContext;)V");
     }
     public void enterField_name(net.minecraftforge.accesstransformer.generated.AtParser.Field_nameContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterField_name(Lnet/minecraftforge/accesstransformer/generated/AtParser$Field_nameContext;)V");
     }
     public void enterFile(net.minecraftforge.accesstransformer.generated.AtParser.FileContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterFile(Lnet/minecraftforge/accesstransformer/generated/AtParser$FileContext;)V");
     }
     public void enterFunc_name(net.minecraftforge.accesstransformer.generated.AtParser.Func_nameContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterFunc_name(Lnet/minecraftforge/accesstransformer/generated/AtParser$Func_nameContext;)V");
     }
     public void enterFunction(net.minecraftforge.accesstransformer.generated.AtParser.FunctionContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterFunction(Lnet/minecraftforge/accesstransformer/generated/AtParser$FunctionContext;)V");
     }
     public void enterKeyword(net.minecraftforge.accesstransformer.generated.AtParser.KeywordContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterKeyword(Lnet/minecraftforge/accesstransformer/generated/AtParser$KeywordContext;)V");
     }
     public void enterLine(net.minecraftforge.accesstransformer.generated.AtParser.LineContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterLine(Lnet/minecraftforge/accesstransformer/generated/AtParser$LineContext;)V");
     }
     public void enterLine_value(net.minecraftforge.accesstransformer.generated.AtParser.Line_valueContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterLine_value(Lnet/minecraftforge/accesstransformer/generated/AtParser$Line_valueContext;)V");
     }
     public void enterReturn_value(net.minecraftforge.accesstransformer.generated.AtParser.Return_valueContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterReturn_value(Lnet/minecraftforge/accesstransformer/generated/AtParser$Return_valueContext;)V");
     }
     public void enterWildcard_field(net.minecraftforge.accesstransformer.generated.AtParser.Wildcard_fieldContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterWildcard_field(Lnet/minecraftforge/accesstransformer/generated/AtParser$Wildcard_fieldContext;)V");
     }
     public void enterWildcard_method(net.minecraftforge.accesstransformer.generated.AtParser.Wildcard_methodContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#enterWildcard_method(Lnet/minecraftforge/accesstransformer/generated/AtParser$Wildcard_methodContext;)V");
     }
     public void exitArgument(net.minecraftforge.accesstransformer.generated.AtParser.ArgumentContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitArgument(Lnet/minecraftforge/accesstransformer/generated/AtParser$ArgumentContext;)V");
     }
     public void exitClass_name(net.minecraftforge.accesstransformer.generated.AtParser.Class_nameContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitClass_name(Lnet/minecraftforge/accesstransformer/generated/AtParser$Class_nameContext;)V");
     }
     public void exitClass_value(net.minecraftforge.accesstransformer.generated.AtParser.Class_valueContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitClass_value(Lnet/minecraftforge/accesstransformer/generated/AtParser$Class_valueContext;)V");
     }
     public void exitEntry(net.minecraftforge.accesstransformer.generated.AtParser.EntryContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitEntry(Lnet/minecraftforge/accesstransformer/generated/AtParser$EntryContext;)V");
     }
     public void exitEveryRule(org.antlr.v4.runtime.ParserRuleContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitEveryRule(Lorg/antlr/v4/runtime/ParserRuleContext;)V");
     }
     public void exitField_name(net.minecraftforge.accesstransformer.generated.AtParser.Field_nameContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitField_name(Lnet/minecraftforge/accesstransformer/generated/AtParser$Field_nameContext;)V");
     }
     public void exitFile(net.minecraftforge.accesstransformer.generated.AtParser.FileContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitFile(Lnet/minecraftforge/accesstransformer/generated/AtParser$FileContext;)V");
     }
     public void exitFunc_name(net.minecraftforge.accesstransformer.generated.AtParser.Func_nameContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitFunc_name(Lnet/minecraftforge/accesstransformer/generated/AtParser$Func_nameContext;)V");
     }
     public void exitFunction(net.minecraftforge.accesstransformer.generated.AtParser.FunctionContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitFunction(Lnet/minecraftforge/accesstransformer/generated/AtParser$FunctionContext;)V");
     }
     public void exitKeyword(net.minecraftforge.accesstransformer.generated.AtParser.KeywordContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitKeyword(Lnet/minecraftforge/accesstransformer/generated/AtParser$KeywordContext;)V");
     }
     public void exitLine(net.minecraftforge.accesstransformer.generated.AtParser.LineContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitLine(Lnet/minecraftforge/accesstransformer/generated/AtParser$LineContext;)V");
     }
     public void exitLine_value(net.minecraftforge.accesstransformer.generated.AtParser.Line_valueContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitLine_value(Lnet/minecraftforge/accesstransformer/generated/AtParser$Line_valueContext;)V");
     }
     public void exitReturn_value(net.minecraftforge.accesstransformer.generated.AtParser.Return_valueContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitReturn_value(Lnet/minecraftforge/accesstransformer/generated/AtParser$Return_valueContext;)V");
     }
     public void exitWildcard_field(net.minecraftforge.accesstransformer.generated.AtParser.Wildcard_fieldContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitWildcard_field(Lnet/minecraftforge/accesstransformer/generated/AtParser$Wildcard_fieldContext;)V");
     }
     public void exitWildcard_method(net.minecraftforge.accesstransformer.generated.AtParser.Wildcard_methodContext a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#exitWildcard_method(Lnet/minecraftforge/accesstransformer/generated/AtParser$Wildcard_methodContext;)V");
     }
     public void visitErrorNode(org.antlr.v4.runtime.tree.ErrorNode a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#visitErrorNode(Lorg/antlr/v4/runtime/tree/ErrorNode;)V");
     }
     public void visitTerminal(org.antlr.v4.runtime.tree.TerminalNode a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#visitTerminal(Lorg/antlr/v4/runtime/tree/TerminalNode;)V");
     }
     public AtParserBaseListener() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParserBaseListener#<init>()V");
     }
 }

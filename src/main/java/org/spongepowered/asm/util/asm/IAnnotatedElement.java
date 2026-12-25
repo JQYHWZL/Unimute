@@ -1,29 +1,43 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.util.asm;
 
 import java.lang.annotation.Annotation;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.util.asm.IAnnotatedElement}：
- * 「按注解类型取一个注解句柄」。
- *
- * <h2>语料证据</h2>
- *
- * <p>{@code getAnnotation(Class)} 在语料里被真实调用，返回 {@link IAnnotationHandle}。
- *
- * <h2>对齐情况（{@code javap} 原文，0.8.5）</h2>
- *
- * <pre>
- * public interface org.spongepowered.asm.util.asm.IAnnotatedElement {
- *   IAnnotationHandle getAnnotation(java.lang.Class&lt;? extends java.lang.annotation.Annotation&gt;);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：唯一的方法。<b>没实现</b>：无。
- *
- * <p>上游对「没有这个注解」的答案是一个 {@code exists() == false} 的句柄、**不是 null**；
- * 这条语义写在 {@link IAnnotationHandle#exists()} 上，实现方必须照此作答。
+ * Interface for objects which can be annotated since main classes may need to
+ * read info from mirror annotations in the AP
  */
 public interface IAnnotatedElement {
 
-    IAnnotationHandle getAnnotation(Class<? extends Annotation> annotationClass);
+    /**
+     * Get annotation from element
+     * 
+     * @param annotationClass Annotation class to retrieve
+     * @return annotation handle
+     */
+    public abstract IAnnotationHandle getAnnotation(Class<? extends Annotation> annotationClass);
+
 }

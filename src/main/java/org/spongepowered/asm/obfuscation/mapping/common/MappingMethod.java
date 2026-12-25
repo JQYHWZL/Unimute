@@ -1,130 +1,141 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.obfuscation.mapping.common;
 
-import java.util.Objects;
-import java.util.Optional;
 import org.spongepowered.asm.obfuscation.mapping.IMapping;
+import org.spongepowered.asm.util.Constants;
+
+import com.google.common.base.Objects;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.obfuscation.mapping.common.MappingMethod}：
- * 一条方法映射（{@code owner/name/desc} 三元组）。
- *
- * <p>上游 {@code javap} 原文（0.8.5）：
- *
- * <pre>
- * public class MappingMethod implements IMapping&lt;MappingMethod&gt; {
- *   MappingMethod(String owner, String name); MappingMethod(String owner, String name, String desc);
- *   Type getType(); String getName(); String getSimpleName(); String getOwner(); String getDesc();
- *   MappingMethod getSuper(); boolean isConstructor(); MappingMethod move(String); MappingMethod remap(String);
- *   MappingMethod transform(String); MappingMethod copy(); MappingMethod addPrefix(String);
- *   int hashCode(); boolean equals(Object); String serialise(); String toString();
- * }
- * </pre>
- *
- * <p><b>语义逐条照抄上游</b>：{@code getSimpleName()} 是名字的最后一段；{@code move} 换 owner、
- * {code remap} 换名字、{@code transform} 换描述符，三者都返回<b>新对象</b>（本类不可变）；
- * {@code getSuper()} 恒 {@code null}——方法没有「父映射」这个概念，上游就是给 null。
+ * Stores information about a method mapping during AP runs
  */
 public class MappingMethod implements IMapping<MappingMethod> {
 
     private final String owner;
-
     private final String name;
-
     private final String desc;
 
-    public MappingMethod(String owner, String name) {
-        this(owner, name, null);
+    public MappingMethod(String fullyQualifiedName, String desc) {
+        this(MappingMethod.getOwnerFromName(fullyQualifiedName), MappingMethod.getBaseName(fullyQualifiedName), desc);
     }
 
-    public MappingMethod(String owner, String name, String desc) {
+    public MappingMethod(String owner, String simpleName, String desc) {
         this.owner = owner;
-        this.name = name;
+        this.name = simpleName;
         this.desc = desc;
     }
-
+    
     @Override
     public Type getType() {
         return Type.METHOD;
     }
-
-    /** 上游: {@code owner} 有就拼成 {@code owner/name}；名字本身缺席时整条也缺席（上游同一取值）。 */
+    
     @Override
     public String getName() {
-        return Optional.ofNullable(this.name)
-                .map(name -> (this.owner != null ? this.owner + "/" : "") + name)
-                .orElse(null);
+        if (this.name == null) {
+            return null;
+        }
+        return (this.owner != null ? this.owner + "/" : "") + this.name;
     }
-
+    
     @Override
     public String getSimpleName() {
         return this.name;
     }
-
+    
     @Override
     public String getOwner() {
         return this.owner;
     }
-
+    
     @Override
     public String getDesc() {
         return this.desc;
     }
-
+    
     @Override
     public MappingMethod getSuper() {
         return null;
     }
-
-    /** 上游原样：是不是一个构造器（{@code <init>}）。 */
+    
     public boolean isConstructor() {
-        return "<init>".equals(this.name);
+        return Constants.CTOR.equals(this.name);
     }
-
+    
     @Override
     public MappingMethod move(String newOwner) {
-        return new MappingMethod(newOwner, this.name, this.desc);
+        return new MappingMethod(newOwner, this.getSimpleName(), this.getDesc());
     }
-
+    
     @Override
     public MappingMethod remap(String newName) {
-        return new MappingMethod(this.owner, newName, this.desc);
+        return new MappingMethod(this.getOwner(), newName, this.getDesc());
     }
-
+    
     @Override
     public MappingMethod transform(String newDesc) {
-        return new MappingMethod(this.owner, this.name, newDesc);
+        return new MappingMethod(this.getOwner(), this.getSimpleName(), newDesc);
     }
 
     @Override
     public MappingMethod copy() {
-        return new MappingMethod(this.owner, this.name, this.desc);
+        return new MappingMethod(this.getOwner(), this.getSimpleName(), this.getDesc());
     }
-
-    /** 上游原样：名字前加前缀（remap 链上「加个 {@code method_}」那种用法）。 */
+    
+    /**
+     * Return a clone of this mapping with the supplied prefix added. Returns
+     * this object if the prefix matches the existing name.
+     * 
+     * @param prefix prefix to prepend
+     * @return cloned mapping
+     */
     public MappingMethod addPrefix(String prefix) {
         String simpleName = this.getSimpleName();
-        return simpleName.startsWith(prefix) ? this
-                : new MappingMethod(this.owner, prefix + simpleName, this.desc);
+        if (simpleName == null || simpleName.startsWith(prefix)) {
+            return this;
+        }
+        return new MappingMethod(this.getOwner(), prefix + simpleName, this.getDesc());
     }
-
+    
     @Override
     public int hashCode() {
-        return Objects.hash(this.owner, this.name, this.desc);
+        return Objects.hashCode(this.getName(), this.desc);
     }
 
     @Override
-    public boolean equals(Object other) {
-        if (this == other) {
+    public boolean equals(Object obj) {
+        if (this == obj) {
             return true;
         }
-        if (!(other instanceof MappingMethod that)) {
-            return false;
+        if (obj instanceof MappingMethod) {
+            return Objects.equal(this.name, ((MappingMethod)obj).name) && Objects.equal(this.desc, ((MappingMethod)obj).desc);
         }
-        return Objects.equals(this.owner, that.owner) && Objects.equals(this.name, that.name)
-                && Objects.equals(this.desc, that.desc);
+        return false;
     }
-
-    /** 上游原样：{@code owner/name(desc)return} 那种一行形态。 */
+    
     @Override
     public String serialise() {
         return this.toString();
@@ -132,6 +143,24 @@ public class MappingMethod implements IMapping<MappingMethod> {
 
     @Override
     public String toString() {
-        return this.getName() + (this.desc != null ? this.desc : "");
+        String desc = this.desc;
+        return String.format("%s%s%s", this.getName(), desc != null ? " " : "", desc != null ? desc : "");
     }
+    
+    private static String getBaseName(String name) {
+        if (name == null) {
+            return null;
+        }
+        int pos = name.lastIndexOf('/');
+        return pos > -1 ? name.substring(pos + 1) : name;
+    }
+
+    private static String getOwnerFromName(String name) {
+        if (name == null) {
+            return null;
+        }
+        int pos = name.lastIndexOf('/');
+        return pos > -1 ? name.substring(0, pos) : null;
+    }
+
 }

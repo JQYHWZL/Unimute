@@ -12,10 +12,9 @@ public class EmptyModel extends net.minecraftforge.client.model.geometry.SimpleU
     public static final net.minecraftforge.client.model.EmptyModel INSTANCE = null;
     public static final net.minecraftforge.client.model.geometry.IGeometryLoader LOADER = null;
     protected void addQuads(net.minecraftforge.client.model.geometry.IGeometryBakingContext a0, net.minecraftforge.client.model.IModelBuilder a1, net.minecraft.class_7775 a2, java.util.function.Function a3, net.minecraft.class_3665 a4, net.minecraft.class_2960 a5) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.EmptyModel#addQuads(Lnet/minecraftforge/client/model/geometry/IGeometryBakingContext;Lnet/minecraftforge/client/model/IModelBuilder;Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/resources/ResourceLocation;)V");
     }
     public net.minecraft.class_1087 bake(net.minecraftforge.client.model.geometry.IGeometryBakingContext a0, net.minecraft.class_7775 a1, java.util.function.Function a2, net.minecraft.class_3665 a3, net.minecraft.class_806 a4, net.minecraft.class_2960 a5) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.EmptyModel#bake(Lnet/minecraftforge/client/model/geometry/IGeometryBakingContext;Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/client/renderer/block/model/ItemOverrides;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel;");
+    return BAKED;
     }
     public static class Baked extends net.minecraft.class_1093 {
         public Baked() {

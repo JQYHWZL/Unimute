@@ -1,21 +1,55 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.callback;
 
 /**
- * 可以取消的回调句柄：上游 0.8.5 的 {@code injection/callback/Cancellable.java:30-52}，原文
- * {@code public interface Cancellable}，三个方法 {@code isCancellable()}、{@code isCancelled()}、
- * {@code cancel() throws CancellationException}。
- *
- * <p>上游的 {@code CallbackInfo} 实现它，模组侧可以按这个接口类型接收回调句柄，
- * 所以我们照上游一样把它声明在本包里，而不是让 {@code CallbackInfo} 只当一个孤立类。
- *
- * <p><b>已实现</b>：三个方法声明（与上游同名同描述符）。
- * <b>未实现</b>：无——上游这个接口就只有这三个方法，没有默认方法。
+ * Interface for things which can be cancelled
  */
 public interface Cancellable {
-
-    boolean isCancellable();
-
-    boolean isCancelled();
-
-    void cancel() throws CancellationException;
+    
+    /**
+     * Get whether this is actually cancellable
+     * 
+     * @return whether this is actually cancellable
+     */
+    public abstract boolean isCancellable();
+    
+    /**
+     * Get whether this is cancelled
+     * 
+     * @return whether this is cancelled
+     */
+    public abstract boolean isCancelled();
+    
+    /**
+     * If the object is cancellable, cancels the object, implementors may throw
+     * an EventCancellationException if the object is not actually cancellable. 
+     * 
+     * @throws CancellationException (optional) may be thrown if the object is
+     *      not actually cancellable. Contractually, this object may not throw
+     *      the exception if isCancellable() returns true.
+     */
+    public abstract void cancel() throws CancellationException;
 }

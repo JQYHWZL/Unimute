@@ -1,31 +1,36 @@
 /*
- * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/logging/Level.java
+ * This file is part of Mixin, licensed under the MIT License (MIT).
  *
- * 本文件原样抄入后内部化：只保留上游的六个枚举常量与顺序（{@code FATAL,ERROR,WARN,INFO,DEBUG,TRACE}），
- * 没有增加也没有减少——顺序本身是 {@code ILogger} 分流判据的一部分（{@code Level} 的比较依赖声明序）。
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
  *
- * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
- * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package org.spongepowered.asm.logging;
 
-/**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.logging.Level}：日志级别。
- *
- * <p>声明序即严重度序（{@code FATAL} 最重）。{@code javap -p} 原文只有这六个常量加 {@code values()}/{@code valueOf}，
- * 与这里一致。
- */
 public enum Level {
-
+    
     FATAL,
-
     ERROR,
-
     WARN,
-
     INFO,
-
     DEBUG,
-
-    TRACE
+    TRACE;
+    
 }

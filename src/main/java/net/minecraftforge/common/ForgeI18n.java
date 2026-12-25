@@ -16,7 +16,6 @@ public class ForgeI18n {
     }
     public ForgeI18n() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeI18n#<init>()V");
     }
     public static class CustomReadOnlyFormat extends java.text.Format {
         public java.lang.StringBuffer format(java.lang.Object a0, java.lang.StringBuffer a1, java.text.FieldPosition a2) {

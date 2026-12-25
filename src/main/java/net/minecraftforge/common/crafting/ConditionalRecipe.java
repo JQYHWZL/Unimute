@@ -10,11 +10,10 @@ package net.minecraftforge.common.crafting;
 public class ConditionalRecipe {
     public static final net.minecraft.class_1865 SERIALZIER = null;
     public static net.minecraftforge.common.crafting.ConditionalRecipe.Builder builder() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe#builder()Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
+    return new Builder();
     }
     public ConditionalRecipe() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe#<init>()V");
     }
     public static class Builder {
         public net.minecraftforge.common.crafting.ConditionalRecipe.Builder addCondition(net.minecraftforge.common.crafting.conditions.ICondition a0) {

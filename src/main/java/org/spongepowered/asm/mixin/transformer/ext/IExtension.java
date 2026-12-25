@@ -1,30 +1,68 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.transformer.ext;
 
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.transformer.ext.IExtension} 声明面：
- * mixin 变换的扩展点（模组可以挂一个，在类被变换前后插手）。语料 30 个制品引用这个类型。
- *
- * <p>成员与上游逐字一致：{@code checkActive}、{@code preApply}、{@code postApply}、{@code export}
- * （还有 {@code getExtensions} 在 {@link IExtensionRegistry} 上）。
- *
- * <p><b>能力缺口要写清</b>：我们的注入引擎（{@code dev.unimute.inject/**}）不走这套扩展点——
- * 模组实现的扩展**能链接、能被登记，但不会被调用**。这不是链接问题而是功能缺口，登记在
- * {@link Extensions#getActiveExtensions()} 的回读面上（谁被登记、谁没被调用，两边都看得见）。
+ * Mixin Transformer extension interface for pre- and post-processors
  */
 public interface IExtension {
+    
+    /**
+     * Check whether this extension is active for the specified environment
+     * 
+     * @param environment current environment
+     * @return true if the module should be active in the specified environment
+     */
+    public abstract boolean checkActive(MixinEnvironment environment);
 
-    /** 上游: 这一阶段要不要处理这个类。 */
-    boolean checkActive(MixinEnvironment environment);
+    /**
+     * Called before the mixins are applied
+     * 
+     * @param context Target class context
+     */
+    public abstract void preApply(ITargetClassContext context);
 
-    /** 上游: 类变换前的预处理。 */
-    void preApply(ITargetClassContext context);
+    /**
+     * Called after the mixins are applied
+     * 
+     * @param context Target class context
+     */
+    public abstract void postApply(ITargetClassContext context);
 
-    /** 上游: 类变换后的后处理。 */
-    void postApply(ITargetClassContext context);
+    /**
+     * Called when a class needs to be exported
+     * 
+     * @param env Environment
+     * @param name Class name
+     * @param force True to export even if the current environment settings
+     *      would normally disable it
+     * @param classNode Class to export
+     */
+    public abstract void export(MixinEnvironment env, String name, boolean force, ClassNode classNode);
 
-    /** 上游: 要不要把这个类导出到磁盘（调试用）。 */
-    boolean export(MixinEnvironment environment, String name, boolean force, ClassNode classNode);
 }

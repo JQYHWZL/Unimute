@@ -1,37 +1,89 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher;
 
+import cpw.mods.modlauncher.api.*;
+import cpw.mods.modlauncher.util.ServiceLoaderUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.util.*;
+import java.util.stream.*;
+
+import static cpw.mods.modlauncher.LogMarkers.*;
+
 /**
- * 上游 {@code cpw.mods:modlauncher:10.0.9}（sha256=a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81）里的包内可见类。
- *
- * <p>upstream: cpw.mods.modlauncher.LaunchServiceHandler（modlauncher 10.0.9）——按名字找 launch handler，
- * 调它建类加载器、再把参数交给它启动；上游公开面为 {@code LaunchServiceHandler(ModuleLayerHandler)} 与
- * {@code findLaunchHandler(String)} / {@code launch(ArgumentHandler, ModuleLayer, TransformingClassLoader, LaunchPluginHandler)}。
- *
- * <p>本类<b>手写</b>：构造器要从模块层里 {@code ServiceLoader} 扫 {@code ILaunchHandlerService}，
- * 生成器不还原这种"扫服务 + 建表"的构造体。
- *
- * <p>已实现：无（这是一个纯调度器，没有可以单独成立的成员）。
- * 未实现：构造器、{@code findLaunchHandler}、{@code launch} —— 抛 {@code UnsupportedOperationException}
- * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。注意这与"启动处理器一律答空"不同：那是
- * {@code ILaunchHandlerService} 在本宿主里不装载的事实答复，而这里的类根本不会被实例化。
+ * Identifies the launch target and dispatches to it
  */
 class LaunchServiceHandler {
+    private static final Logger LOGGER = LogManager.getLogger();
+    private final Map<String, LaunchServiceHandlerDecorator> launchHandlerLookup;
 
-    private final java.util.Map<String, LaunchServiceHandlerDecorator> launchHandlerLookup = new java.util.LinkedHashMap<>();
-
-    public LaunchServiceHandler(ModuleLayerHandler moduleLayerHandler) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.LaunchServiceHandler#<init>(Lcpw/mods/modlauncher/ModuleLayerHandler;)V");
+    public LaunchServiceHandler(final ModuleLayerHandler layerHandler) {
+        this.launchHandlerLookup = ServiceLoaderUtils.streamServiceLoader(()->ServiceLoader.load(layerHandler.getLayer(IModuleLayerManager.Layer.BOOT).orElseThrow(), ILaunchHandlerService.class), sce -> LOGGER.fatal("Encountered serious error loading transformation service, expect problems", sce))
+                .collect(Collectors.toMap(ILaunchHandlerService::name, LaunchServiceHandlerDecorator::new));
+        LOGGER.debug(MODLAUNCHER,"Found launch services [{}]", () -> String.join(",",launchHandlerLookup.keySet()));
     }
 
-    public java.util.Optional<cpw.mods.modlauncher.api.ILaunchHandlerService> findLaunchHandler(String name) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.LaunchServiceHandler#findLaunchHandler(Ljava/lang/String;)Ljava/util/Optional;");
+    public Optional<ILaunchHandlerService> findLaunchHandler(final String name) {
+        return Optional.ofNullable(launchHandlerLookup.getOrDefault(name, null)).map(LaunchServiceHandlerDecorator::service);
     }
 
-    public void launch(ArgumentHandler argumentHandler, ModuleLayer gameLayer,
-            TransformingClassLoader classLoader, LaunchPluginHandler pluginHandler) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.LaunchServiceHandler#launch(Lcpw/mods/modlauncher/ArgumentHandler;Ljava/lang/ModuleLayer;Lcpw/mods/modlauncher/TransformingClassLoader;Lcpw/mods/modlauncher/LaunchPluginHandler;)V");
+    private void launch(String target, String[] arguments, ModuleLayer gameLayer, TransformingClassLoader classLoader, final LaunchPluginHandler launchPluginHandler) {
+        final LaunchServiceHandlerDecorator launchServiceHandlerDecorator = launchHandlerLookup.get(target);
+        final NamedPath[] paths = launchServiceHandlerDecorator.service().getPaths();
+        launchPluginHandler.announceLaunch(classLoader, paths);
+        LOGGER.info(MODLAUNCHER, "Launching target '{}' with arguments {}", target, hideAccessToken(arguments));
+        launchServiceHandlerDecorator.launch(arguments, gameLayer);
+    }
+
+    static List<String> hideAccessToken(String[] arguments) {
+        final ArrayList<String> output = new ArrayList<>();
+        for (int i = 0; i < arguments.length; i++) {
+            if (i > 0 && Objects.equals(arguments[i-1], "--accessToken")) {
+                output.add("❄❄❄❄❄❄❄❄");
+            } else {
+                output.add(arguments[i]);
+            }
+        }
+        return output;
+    }
+
+    public void launch(ArgumentHandler argumentHandler, ModuleLayer gameLayer, TransformingClassLoader classLoader, final LaunchPluginHandler launchPluginHandler) {
+        String launchTarget = argumentHandler.getLaunchTarget();
+        String[] args = argumentHandler.buildArgumentList();
+        launch(launchTarget, args, gameLayer, classLoader, launchPluginHandler);
+    }
+
+    TransformingClassLoaderBuilder identifyTransformationTargets(final ArgumentHandler argumentHandler) {
+        final String launchTarget = argumentHandler.getLaunchTarget();
+        final TransformingClassLoaderBuilder builder = new TransformingClassLoaderBuilder();
+        Arrays.stream(argumentHandler.getSpecialJars()).forEach(builder::addTransformationPath);
+        launchHandlerLookup.get(launchTarget).configureTransformationClassLoaderBuilder(builder);
+        return builder;
+    }
+
+    void validateLaunchTarget(final ArgumentHandler argumentHandler) {
+        if (!launchHandlerLookup.containsKey(argumentHandler.getLaunchTarget())) {
+            LOGGER.error(MODLAUNCHER, "Cannot find launch target {}, unable to launch",
+                    argumentHandler.getLaunchTarget());
+            throw new RuntimeException("Cannot find launch target");
+        }
     }
 }

@@ -1,27 +1,44 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.code;
 
 import org.spongepowered.asm.mixin.injection.IInjectionPointContext;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.injection.code.ISliceContext}：
- * 「能按 id 报出一条 {@code @Slice}」的上下文（{@code InjectionInfo} 就是它的实现）。
- *
- * <p>上游 {@code javap} 原文（0.8.5）：
- *
- * <pre>
- * public interface ISliceContext extends IInjectionPointContext {
- *   MethodSlice getSlice(String id);
- * }
- * </pre>
- *
- * <p>模组强转 {@code ((ISliceContext) injectionInfo).getSlice("beforeArrow")} 时判的是这个名字；
- * 我们此前没有这个类型，那条判型永远为假、编译都过不了。
+ * Context for a slice declaration
  */
 public interface ISliceContext extends IInjectionPointContext {
 
     /**
-     * 上游原样：按 {@code @Slice(id=…)} 取那一段；没有这个 id 时 {@code null}
-     * （上游读的是一张 {@code Map}，缺 id 就是缺，不是异常）。
+     * Fetch slice with the specified id from this context, the slice id may be
+     * transformed internally by the context according to restrictions on the
+     * injector itself
+     * 
+     * @param id slice id to fetch
+     * @return method slice matching query
      */
-    MethodSlice getSlice(String id);
+    public abstract MethodSlice getSlice(String id);
+
 }

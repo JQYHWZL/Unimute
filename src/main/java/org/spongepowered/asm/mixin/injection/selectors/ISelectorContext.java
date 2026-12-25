@@ -1,35 +1,87 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.selectors;
 
 import org.spongepowered.asm.mixin.refmap.IMixinContext;
+import org.spongepowered.asm.util.asm.IAnnotationHandle;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.injection.selectors.ISelectorContext}
- * 声明面：选择器解析时「我现在处在哪个 mixin、哪个方法」的上下文。
- *
- * <p><b>已声明</b>：{@code getParent}、{@code getMixin}、{@code getMethod}——语料引用过这三个。
- * <b>未声明</b>：{@code getAnnotation}、{@code getSelectorAnnotation}、{@code getSelectorCoordinate}、
- * {@code remap}——要 {@code IAnnotationHandle} 与重映射语义（我们没作答的类型）。
+ * Context passed to a {@link ITargetSelector Target Selector} in order to
+ * support context-sensitive behaviour for the selector. For example obtaining
+ * the name of the source mixin, or the element containing the selector itself.
  */
 public interface ISelectorContext {
 
-    /** 上游: 外层上下文（嵌套选择器链）。 */
-    ISelectorContext getParent();
+    /**
+     * Get the parent (outer/containing) context. Can be null if this is a root
+     * element such as an injector method, in which case the parent is the mixin
+     * instead.
+     */
+    public abstract ISelectorContext getParent();
 
-    /** 上游: 当前 mixin 上下文。 */
-    IMixinContext getMixin();
+    /**
+     * Get the mixin containing this selector.
+     */
+    public abstract IMixinContext getMixin();
+    
+    /**
+     * Get the root method upon which this selector is operating, usually the
+     * injector method 
+     */
+    public abstract Object getMethod();
+    
+    /**
+     * Get the root annotation for the selector, for example the injector or
+     * accessor annotation
+     */
+    public abstract IAnnotationHandle getAnnotation();
 
-    /** 上游: 当前方法节点（上游返回 {@code Object}，实现类是 ASM 的 MethodNode）。 */
-    Object getMethod();
+    /**
+     * Get the annotation for this selector, for example the &#064;At annotation
+     */
+    public abstract IAnnotationHandle getSelectorAnnotation();
+    
+    /**
+     * Get the coordinate for this selector. This is the local coordinate of the
+     * selector without any parent parts. Parent parts are prepended by
+     * consumers during the resolve process. 
+     * 
+     * @param leaf True if getting the coordinate when this element is a leaf,
+     *      false if getting the coordinate when it is a parent
+     */
+    public abstract String getSelectorCoordinate(boolean leaf);
 
-    /** 上游: 当前注解的句柄形态（没有注解时实现方给 {@code null}）。 */
-    org.spongepowered.asm.util.asm.IAnnotationHandle getAnnotation();
+    /**
+     * Remap a reference in the context of this selector, usually via the local
+     * refmap of the mixin configuration but can be overridden as needed, for 
+     * example to provide selector-local remap behaviour.
+     * 
+     * @param reference Reference to remap
+     * @return Remapped reference or original reference if not remapped, must
+     *      not return null!
+     */
+    public abstract String remap(String reference);
 
-    /** 上游: 选择器所在的那条注解（这一层常常没有，实现方给 {@code null}）。 */
-    org.spongepowered.asm.util.asm.IAnnotationHandle getSelectorAnnotation();
-
-    /** 上游: 选择器坐标（{@code leaf} 决定要不要末段）。没有坐标时实现方给 {@code null}。 */
-    String getSelectorCoordinate(boolean leaf);
-
-    /** 上游: 把一条引用按当前 mixin 的 refmap 重映射。 */
-    String remap(String reference);
 }

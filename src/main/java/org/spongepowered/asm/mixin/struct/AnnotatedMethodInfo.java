@@ -1,101 +1,163 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.struct;
+
+import java.util.Locale;
+
+import javax.tools.Diagnostic.Kind;
 
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.spongepowered.asm.mixin.MixinEnvironment.Option;
 import org.spongepowered.asm.mixin.injection.IInjectionPointContext;
 import org.spongepowered.asm.mixin.injection.selectors.ISelectorContext;
 import org.spongepowered.asm.mixin.refmap.IMixinContext;
+import org.spongepowered.asm.mixin.refmap.IReferenceMapper;
+import org.spongepowered.asm.util.Annotations;
 import org.spongepowered.asm.util.asm.IAnnotationHandle;
+import org.spongepowered.asm.util.logging.MessageRouter;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.struct.AnnotatedMethodInfo}：
- * 「一个注在方法上的 mixin 注解」的上下文基类（{@code InjectionInfo} 的祖父）。
- *
- * <p>上游 {@code javap -p} 原文（0.8.5）：{@code public class AnnotatedMethodInfo implements
- * IInjectionPointContext}，成员 11 个（含编译器生成的 {@code Object getMethod()} 桥）。
- *
- * <p><b>已实现</b>：全部声明面。{@code getParent}/{@code getSelectorAnnotation}/
- * {@code getSelectorCoordinate} 上游给的就是 {@code null}（这一层没有外层上下文、没有选择器注解、
- * 没有坐标）；{@code remap} 转调 {@code IMixinContext#getReferenceMapper()}；{@code addMessage} 收进
- * 本对象的 {@code messages} 列表。
- *
- * <p>为什么必须存在：{@code SpecialMethodInfo extends AnnotatedMethodInfo}、{@code InjectionInfo
- * extends SpecialMethodInfo}——模组按 {@code IInjectionPointContext} 判型/取方法时，
- * 这一条链的类头就是判据。
+ * Data bundle for an annotated method in a mixin
  */
 public class AnnotatedMethodInfo implements IInjectionPointContext {
 
+    /**
+     * Mixin context
+     */
     private final IMixinContext context;
-
+    
+    /**
+     * Annotated method
+     */
     protected final MethodNode method;
 
+    /**
+     * Annotation on the method
+     */
     protected final AnnotationNode annotation;
-
-    private final java.util.List<String> messages = new java.util.ArrayList<>();
-
-    public AnnotatedMethodInfo(IMixinContext context, MethodNode method, AnnotationNode annotation) {
-        this.context = context;
+    
+    public AnnotatedMethodInfo(IMixinContext mixin, MethodNode method, AnnotationNode annotation) {
+        this.context = mixin;
         this.method = method;
         this.annotation = annotation;
     }
-
-    /** 上游: 把引用按当前 mixin 的 refmap 重映射。 */
+    
     @Override
     public String remap(String reference) {
-        return this.context.getReferenceMapper().remap(reference);
+        if (this.context != null) {
+            IReferenceMapper referenceMapper = this.context.getReferenceMapper();
+            return referenceMapper != null ? referenceMapper.remap(this.context.getClassRef(), reference) : reference;
+        }
+        return reference;
     }
-
-    /** 上游: 外层选择器上下文。这一层没有，恒 {@code null}。 */
+    
+    /* (non-Javadoc)
+     * @see org.spongepowered.asm.mixin.injection.selectors.ISelectorContext
+     *      #getParent()
+     */
     @Override
     public ISelectorContext getParent() {
         return null;
     }
 
+    /**
+     * Get the mixin target context for this annotated method
+     * 
+     * @return the target context
+     */
     @Override
     public final IMixinContext getMixin() {
         return this.context;
     }
 
+    /**
+     * Get method being called
+     * 
+     * @return injector method
+     */
     @Override
     public final MethodNode getMethod() {
         return this.method;
     }
-
-    /** 上游: 被注解的方法名。 */
+    
+    /**
+     * Get the original name of the method, if available
+     */
     public String getMethodName() {
         return this.method.name;
     }
-
+    
+    /**
+     * Get the primary annotation which makes this method special 
+     */
     @Override
     public AnnotationNode getAnnotationNode() {
         return this.annotation;
     }
 
-    /** 上游: 注解的句柄形态。 */
+    /**
+     * Get the primary annotation which makes this method special
+     *  
+     * @return The primary method annotation
+     */
     @Override
     public final IAnnotationHandle getAnnotation() {
-        return org.spongepowered.asm.util.asm.AnnotationHandle.of(this.annotation);
+        return Annotations.handleOf(this.annotation);
     }
-
-    /** 上游: 选择器注解。这一层没有，恒 {@code null}。 */
+    
+    /**
+     * Get the annotation context for selectors operating in the context of this
+     * method.
+     *  
+     * @return The selector context annotation
+     */
     @Override
     public IAnnotationHandle getSelectorAnnotation() {
-        return null;
+        return Annotations.handleOf(this.annotation);
     }
-
-    /** 上游: 选择器坐标。这一层没有，恒 {@code null}。 */
+    
+    /**
+     * Get the selector coordinate for this method
+     *  
+     * @return The selector context annotation
+     */
     @Override
     public String getSelectorCoordinate(boolean leaf) {
-        return null;
+        return leaf ? "method" : this.getMethodName().toLowerCase(Locale.ROOT);
     }
-
+    
+    /* (non-Javadoc)
+     * @see org.spongepowered.asm.mixin.injection.IInjectionPointContext
+     *      #addMessage(java.lang.String, java.lang.Object[])
+     */
     @Override
     public void addMessage(String format, Object... args) {
-        this.messages.add(String.format(format, args));
+        if (this.context.getOption(Option.DEBUG_VERBOSE)) {
+            MessageRouter.getMessager().printMessage(Kind.WARNING, String.format(format, args));
+        }
     }
 
-    /** 上游: 收下的诊断拼成一段（换行分隔）。 */
-    protected String getMessages() {
-        return String.join(System.lineSeparator(), this.messages);
-    }
 }

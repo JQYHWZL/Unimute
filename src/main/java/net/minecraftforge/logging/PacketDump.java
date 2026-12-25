@@ -9,10 +9,43 @@ package net.minecraftforge.logging;
  */
 public class PacketDump {
     public static java.lang.String getContentDump(io.netty.buffer.ByteBuf a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.logging.PacketDump#getContentDump(Lio/netty/buffer/ByteBuf;)Ljava/lang/String;");
+    int j;
+            int i;
+            int currentLength = a0.readableBytes();
+            StringBuffer returnString = new StringBuffer(currentLength * 3 + currentLength + currentLength / 4 + 30);
+            for (i = 0; i < currentLength; ++i) {
+                if (i != 0 && i % 16 == 0) {
+                    returnString.append('\t');
+                    for (j = i - 16; j < i; ++j) {
+                        if (a0.getByte(j) < 32 || a0.getByte(j) > 127) {
+                            returnString.append('.');
+                            continue;
+                        }
+                        returnString.append((char)a0.getByte(j));
+                    }
+                    returnString.append("\n");
+                }
+                returnString.append(Integer.toString((a0.getByte(i) & 0xF0) >> 4, 16) + Integer.toString((a0.getByte(i) & 0xF) >> 0, 16));
+                returnString.append(' ');
+            }
+            if (i != 0 && i % 16 != 0) {
+                for (j = 0; j < (16 - i % 16) * 3; ++j) {
+                    returnString.append(' ');
+                }
+            }
+            returnString.append('\t');
+            for (j = i > 0 && i % 16 == 0 ? i - 16 : i - i % 16; i >= 0 && j < i; ++j) {
+                if (a0.getByte(j) < 32 || a0.getByte(j) > 127) {
+                    returnString.append('.');
+                    continue;
+                }
+                returnString.append((char)a0.getByte(j));
+            }
+            returnString.append('\n');
+            returnString.append("Length: " + currentLength);
+            return returnString.toString();
     }
     public PacketDump() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.logging.PacketDump#<init>()V");
     }
 }

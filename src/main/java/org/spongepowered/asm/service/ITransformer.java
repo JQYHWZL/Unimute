@@ -1,21 +1,51 @@
 /*
- * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/service/ITransformer.java
+ * This file is part of Mixin, licensed under the MIT License (MIT).
  *
- * 本文件原样抄入后内部化：上游只有两条成员，逐条一致；无改动。
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
  *
- * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
- * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package org.spongepowered.asm.service;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.service.ITransformer}：注入引擎侧一个变换器的身份面。
- *
- * <p>{@code javap -p} 原文两条：{@code getName()}、{@code isDelegationExcluded()}，与这里一致。
+ * Base interface for transformer types
  */
 public interface ITransformer {
+    
+    /**
+     * Get the identifier for this transformer, usually the class name but for
+     * wrapped transformers this is the class name of the wrapped transformer
+     * 
+     * @return transformer's identifying name
+     */
+    public abstract String getName();
+    
+    /**
+     * Get whether this transformer is excluded from delegation. Some
+     * transformers (such as the mixin transformer itself) should not be
+     * included in the delegation list because they are re-entrant or do not
+     * need to run on incoming bytecode.
+     * 
+     * @return true if this transformer should be <em>excluded</em> from the
+     *      transformer delegation list
+     */
+    public abstract boolean isDelegationExcluded();
 
-    String getName();
-
-    boolean isDelegationExcluded();
 }

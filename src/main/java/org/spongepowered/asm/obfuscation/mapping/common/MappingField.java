@@ -1,40 +1,49 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.obfuscation.mapping.common;
 
-import java.util.Objects;
 import org.spongepowered.asm.obfuscation.mapping.IMapping;
 
+import com.google.common.base.Objects;
+import com.google.common.base.Strings;
+
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.obfuscation.mapping.common.MappingField}：
- * 一条字段映射（{@code owner/name/desc} 三元组）。
- *
- * <p>上游 {@code javap} 原文（0.8.5）：
- *
- * <pre>
- * public class MappingField implements IMapping&lt;MappingField&gt; {
- *   MappingField(String owner, String name); MappingField(String owner, String name, String desc);
- *   Type getType(); String getName(); String getSimpleName(); String getOwner(); String getDesc();
- *   MappingField getSuper(); MappingField move(String); MappingField remap(String);
- *   MappingField transform(String); MappingField copy(); int hashCode(); boolean equals(Object);
- *   String serialise(); String toString();
- * }
- * </pre>
- *
- * <p><b>与 {@link MappingMethod} 的差别（上游原样）</b>：字段的 {@code getName()} 就是裸名字
- * （不拼 owner），{@code toString()} 是 {@code Lowner;name:desc} 形态；方法那边才拼 {@code owner/name}。
- * 两处都照抄，指标签不改成一致——模组按这些字符串做键。
+ * Stores information about a field mapping during AP runs
  */
 public class MappingField implements IMapping<MappingField> {
 
     private final String owner;
-
+    
     private final String name;
-
+    
     private final String desc;
 
     public MappingField(String owner, String name) {
         this(owner, name, null);
     }
-
+    
     public MappingField(String owner, String name, String desc) {
         this.owner = owner;
         this.name = name;
@@ -50,64 +59,63 @@ public class MappingField implements IMapping<MappingField> {
     public String getName() {
         return this.name;
     }
-
+    
     @Override
     public final String getSimpleName() {
         return this.name;
     }
-
+    
     @Override
     public final String getOwner() {
         return this.owner;
     }
-
+    
     @Override
     public final String getDesc() {
         return this.desc;
     }
-
+    
     @Override
     public MappingField getSuper() {
         return null;
     }
-
+    
     @Override
     public MappingField move(String newOwner) {
-        return new MappingField(newOwner, this.name, this.desc);
+        return new MappingField(newOwner, this.getName(), this.getDesc());
     }
-
+    
     @Override
     public MappingField remap(String newName) {
-        return new MappingField(this.owner, newName, this.desc);
+        return new MappingField(this.getOwner(), newName, this.getDesc());
     }
-
+    
     @Override
     public MappingField transform(String newDesc) {
-        return new MappingField(this.owner, this.name, newDesc);
+        return new MappingField(this.getOwner(), this.getName(), newDesc);
     }
 
     @Override
     public MappingField copy() {
-        return new MappingField(this.owner, this.name, this.desc);
+        return new MappingField(this.getOwner(), this.getName(), this.getDesc());
     }
-
+    
     @Override
     public int hashCode() {
-        return Objects.hash(this.owner, this.name, this.desc);
+        return Objects.hashCode(this.toString());
     }
-
+    
     @Override
-    public boolean equals(Object other) {
-        if (this == other) {
+    public boolean equals(Object obj) {
+        if (this == obj) {
             return true;
         }
-        if (!(other instanceof MappingField that)) {
-            return false;
+        if (obj instanceof MappingField) {
+            return Objects.equal(this.toString(), ((MappingField)obj).toString());
         }
-        return Objects.equals(this.owner, that.owner) && Objects.equals(this.name, that.name)
-                && Objects.equals(this.desc, that.desc);
+        return false;
     }
-
+    
     @Override
     public String serialise() {
         return this.toString();
@@ -115,6 +123,6 @@ public class MappingField implements IMapping<MappingField> {
 
     @Override
     public String toString() {
-        return "L" + this.owner + ";" + this.name + ":" + (this.desc == null ? "" : this.desc);
+        return String.format("L%s;%s:%s", this.getOwner(), this.getName(), Strings.nullToEmpty(this.getDesc()));
     }
 }

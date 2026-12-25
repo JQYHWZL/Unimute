@@ -1,41 +1,63 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher.api;
 
-import java.util.Map;
-import java.util.function.BiFunction;
+import java.util.*;
+import java.util.function.*;
 
 /**
- * 上游 {@code modlauncher} 的 {@code INameMappingService}（{@code javap -p -s} 原文，4 个成员 + 嵌套枚举）。
+ * Expose known naming domains into the system, to allow for modules to lookup alternative namings.
  *
- * <h2>对齐情况</h2>
- *
- * <p>语料里只引用了嵌套枚举 {@link Domain} 的一个常量（{@code architectury-9.2.14-forge}），外层接口的
- * 四个成员没有制品直接调用。但它们仍按上游声明：这是一个**由命名空间提供者实现**的服务接口，
- * 少一个成员，实现方的类在我们眼里就不是这个接口的实现（{@code AbstractMethodError} 会在宿主调它时出现）。
- *
- * <h2>枚举顺序是判据，不是风格</h2>
- *
- * <p>上游 {@code Domain} 的顺序是 {@code CLASS, METHOD, FIELD}（{@code javap} 里 {@code values()} 的顺序）。
- * 之前这里写成了 {@code CLASS, FIELD, METHOD}——模组若用 {@code ordinal()} 或 {@code values()[1]}，
- * 读到的就是 {@code FIELD} 而不是 {@code METHOD}。顺序已按上游更正。
+ * mojang, srg and mcp will be available in certain environments.
  */
 public interface INameMappingService {
-
-    /** 映射服务名（上游：例如 {@code "srg"}、{@code "mojang"}）。 */
+    /**
+     * The name of this namemapping.
+     *
+     * E.G. srgtomcp
+     *
+     * @return a unique name for this mapping
+     */
     String mappingName();
 
-    /** 映射版本。 */
+    /**
+     * A version number for this namemapping.
+     *
+     * @return a version number for this mapping
+     */
     String mappingVersion();
 
-    /** 「从哪种命名空间映射到哪种」——键是源、值是目标。 */
-    Map.Entry<String, String> understanding();
+    /**
+     * The source and target you support. If your target is not the active naming, you will be ignored.
+     *
+     * @return A key (source naming) value (target naming) pair representing your source to target translation.
+     */
+    Map.Entry<String,String> understanding();
 
-    /** 给定作用域与名字，返回映射后的名字。 */
+    /**
+     * A function mapping a name to another name, for the given domain.
+     *
+     * The input string will be the name in the source naming, you should return the name in the target naming.
+     *
+     * @return A function mapping names
+     */
     BiFunction<Domain, String, String> namingFunction();
 
-    /** 名字映射的作用域。顺序照抄上游（{@code CLASS, METHOD, FIELD}）。 */
-    enum Domain {
-        CLASS,
-        METHOD,
-        FIELD
-    }
+    enum Domain { CLASS, METHOD, FIELD }
 }
