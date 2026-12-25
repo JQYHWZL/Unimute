@@ -1,29 +1,36 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher.api;
 
-import java.lang.ModuleLayer;
+import java.nio.file.Path;
+import java.util.concurrent.*;
 
 /**
- * 上游 {@code modlauncher} 的 {@code ILaunchHandlerService}（{@code javap -p} 原文四个成员：
- * {@code name()}、{@code configureTransformationClassLoader(ITransformingClassLoaderBuilder)}、
- * {@code launchService(String[], ModuleLayer)}、默认方法 {@code getPaths()}）。
- *
- * <p>本宿主不装载启动处理器：启动入口固定是我们的 {@code dev.unimute.boot.UnimuteEntry}，模组没有机会替换它。
- * 所以 {@code Environment#findLaunchHandler} 一律答空，而这条答复是事实——不是缺省值。
- *
- * <p>该类型仍然必须存在：{@code findLaunchHandler} 的返回类型与 {@code modlauncher} 的 SPI 文件
- * （{@code META-INF/services/cpw.mods.modlauncher.api.ILaunchHandlerService}）都按名字提到它，
- * 缺了这个类型，读那些文件的模组会拿到 {@code NoClassDefFoundError}。
+ * A singleton instance of this is loaded by the system to designate the launch target
  */
 public interface ILaunchHandlerService {
-
     String name();
 
-    void configureTransformationClassLoader(ITransformingClassLoaderBuilder builder);
+    @Deprecated(forRemoval = true, since = "10.0")
+    void configureTransformationClassLoader(final ITransformingClassLoaderBuilder builder);
 
     ServiceRunner launchService(String[] arguments, ModuleLayer gameLayer);
 
-    /** 上游默认体给空数组：没有额外路径的处理器不必实现它。 */
-    default NamedPath[] getPaths() {
-        return new NamedPath[0];
-    }
+    default NamedPath[] getPaths() { return new NamedPath[0]; }
 }

@@ -1,69 +1,140 @@
-// 本文件由 tools/shim-gen 从上游字节生成后**手写补入**了本类剩余成员（生成器打不动的形态：
-// record/嵌套记录、父类构造器要实参、嵌套枚举隐式成员、上游签名缺类型）。补入的成员各自在 javadoc 里
-// 写明 upstream: 与「已实现 / 未实现」。重新生成会覆盖本文件——改动请同时改 tools/shim-gen 的输入。
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher.api;
 
+import cpw.mods.jarhandling.SecureJar;
+import joptsimple.*;
+import org.jetbrains.annotations.NotNull;
+
+import java.net.URL;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.function.*;
+
 /**
- * <p>upstream: 上游坐标见下一行；本文件在生成后被手写补入成员，逐条见各成员 javadoc。
- * 上游 cpw.mods:modlauncher:10.0.9（sha256=a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81）里的类型，按上游字节生成。
- *
- * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
- * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
+ * Users who wish to provide a mod service which plugs into this API
+ * should implement this interface, and provide a {@link java.util.ServiceLoader}
+ * configuration file pointing at their implementation.
  */
 public interface ITransformationService {
-    default java.util.Map.Entry additionalClassesLocator() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.api.ITransformationService#additionalClassesLocator()Ljava/util/Map$Entry;");
-    }
-    default java.util.Map.Entry additionalResourcesLocator() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.api.ITransformationService#additionalResourcesLocator()Ljava/util/Map$Entry;");
-    }
-    default void arguments(java.util.function.BiFunction a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.api.ITransformationService#arguments(Ljava/util/function/BiFunction;)V");
-    }
-    default java.util.List beginScanning(cpw.mods.modlauncher.api.IEnvironment a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.api.ITransformationService#beginScanning(Lcpw/mods/modlauncher/api/IEnvironment;)Ljava/util/List;");
-    }
-    default java.util.List completeScan(cpw.mods.modlauncher.api.IModuleLayerManager a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.api.ITransformationService#completeScan(Lcpw/mods/modlauncher/api/IModuleLayerManager;)Ljava/util/List;");
-    }
-    void initialize(cpw.mods.modlauncher.api.IEnvironment a0);
-    java.lang.String name();
-    void onLoad(cpw.mods.modlauncher.api.IEnvironment a0, java.util.Set a1);
-    java.util.List transformers();
+    /**
+     * The name of this mod service. It will be used throughout the system. It should be lower case,
+     * the first character should be alphanumeric and it should only consist of standard alphanumeric
+     * characters
+     *
+     * @return the name of the mod service
+     */
+    @NotNull
+    String name();
 
     /**
-     * 上游抽象成员：把解析好的参数交给服务。
+     * Define command line arguments for your mod service. These will be prefixed by your {@link #name()}
+     * to prevent collisions.
      *
-     * <p>upstream: cpw.mods.modlauncher.api.ITransformationService#argumentValues(L…$OptionResult;)V
+     * @param argumentBuilder a function mapping name, description to a set of JOptSimple properties for that argument
      */
-    void argumentValues(ITransformationService.OptionResult a0);
+    default void arguments(BiFunction<String, String, OptionSpecBuilder> argumentBuilder) {
+    }
 
-    /**
-     * 上游 {@code ITransformationService$Resource}：{@code (目标层, 资源 jar 列表)}。
-     *
-     * <p>upstream: cpw.mods.modlauncher.api.ITransformationService$Resource（record，访问器 {@code target()} / {@code resources()}）
-     *
-     * <p>已实现：全部（record 的分量、构造器与访问器由 javac 生成，与上游形态一致）。
-     */
-    record Resource(cpw.mods.modlauncher.api.IModuleLayerManager.Layer target,
-            java.util.List<cpw.mods.jarhandling.SecureJar> resources) {
+    default void argumentValues(OptionResult option) {
     }
 
     /**
-     * 上游 {@code ITransformationService$OptionResult}。
+     * Initialize your service.
      *
-     * <p>upstream: cpw.mods.modlauncher.api.ITransformationService$OptionResult —— 两个抽象成员
-     * {@code <V> V value(joptsimple.OptionSpec<V>)} 与 {@code <V> List<V> values(joptsimple.OptionSpec<V>)}。
-     *
-     * <p>已实现：两条抽象成员按上游签名原样声明（形参类型是 {@code joptsimple.OptionSpec}，
-     * 该库由主导者 2026-12-23 裁定作为随发真库进面，见 {@code build.gradle} 与
-     * {@code dev.unimute.boot.PinnedLibraries} 的登记）。
-     * 未实现：无（接口成员没有方法体，由模组的实现类提供）。
+     * @param environment environment - query state from here to determine viability
      */
+    void initialize(IEnvironment environment);
+
+    record Resource(IModuleLayerManager.Layer target, List<SecureJar> resources) {}
+    /**
+     * Scan for mods (but don't classload them), identify metadata that might drive
+     * game functionality, return list of elements and target module layer (One of PLUGIN or GAME)
+     *
+     * @param environment environment
+     */
+    default List<Resource> beginScanning(IEnvironment environment) {
+        return List.of();
+    }
+
+    default List<Resource> completeScan(IModuleLayerManager layerManager) {
+        return List.of();
+    }
+
+    /**
+     * Load your service. Called immediately on loading with a list of other services found.
+     * Use to identify and immediately indicate incompatibilities with other services, and environment
+     * configuration. This is to try and immediately abort a guaranteed bad environment.
+     *
+     * @param env           environment - query state from here
+     * @param otherServices other services loaded with the system
+     * @throws IncompatibleEnvironmentException if there is an incompatibility detected. Identify specifics in
+     *                                          the exception message
+     */
+    void onLoad(IEnvironment env, Set<String> otherServices) throws IncompatibleEnvironmentException;
+
+    /**
+     * The {@link ITransformer} is the fundamental operator of the system.
+     *
+     * @return A list of transformers for your ITransformationService. This is called after {@link #onLoad(IEnvironment, Set)}
+     * and {@link #initialize(IEnvironment)}, so you can return an appropriate Transformer set for the environment
+     * you find yourself in.
+     */
+    @NotNull
+    List<ITransformer> transformers();
+
+    /**
+     * Allow transformation services to provide additional classes when asked for.
+     *
+     * Rules:
+     * The Strings in the set must end with a dot. They must have at least one dot. They cannot include "net.minecraft."
+     * "net.minecraftforge.". Conflicts with other ITransformationServices will result in an immediate crash.
+     *
+     * @return a set of strings (tested with "startsWith" for classNames in "internal" format (my.package.Clazz))
+     * with a function that receives the full classname and returns an Optional URL for loading that class. The null
+     * return value means no classlocator will be used for this transformation service.
+     *
+     */
+    default Map.Entry<Set<String>,Supplier<Function<String, Optional<URL>>>> additionalClassesLocator() {
+        return null;
+    }
+
+    /**
+     * Allow transformation services to provide additional resource files when asked for.
+     *
+     * Rules:
+     * The Strings in the set must not end with ".class". Conflicts with other ITransformationServices will result
+     * in an immediate crash.
+     *
+     * @return a set of strings (tested with "equals" for classResources in "internal" format (my/package/Resource))
+     * with a function that receives the full resource being searched and returns an Optional URL for loading that
+     * class. The null return value means no classlocator will be used for this transformation service.
+     *
+     */
+    default Map.Entry<Set<String>,Supplier<Function<String, Optional<URL>>>> additionalResourcesLocator() {
+        return null;
+    }
+
     interface OptionResult {
+        <V> V value(OptionSpec<V> options);
 
-        <V> V value(joptsimple.OptionSpec<V> option);
-
-        <V> java.util.List<V> values(joptsimple.OptionSpec<V> option);
+        @NotNull
+        <V> List<V> values(OptionSpec<V> options);
     }
 }

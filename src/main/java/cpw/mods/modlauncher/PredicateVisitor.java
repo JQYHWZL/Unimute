@@ -1,59 +1,71 @@
+/*
+ * ModLauncher - for launching Java programs with in-flight transformation ability.
+ *
+ *     Copyright (C) 2017-2019 cpw
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU Lesser General Public License as published by
+ *     the Free Software Foundation, version 3 of the License.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU Lesser General Public License for more details.
+ *
+ *     You should have received a copy of the GNU Lesser General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package cpw.mods.modlauncher;
 
-/**
- * 上游 {@code cpw.mods:modlauncher:10.0.9}（sha256=a9b3dcde1434d02702a251ef1d0671dbc90250b349778e1c27151d86c2a4aa81）里的包内可见类。
- *
- * <p>upstream: cpw.mods.modlauncher.PredicateVisitor（modlauncher 10.0.9）——构造器取 {@code ClassVisitor(int)} 的
- * ASM 版本 589824（ASM9），三个 {@code visit*} 命中断言时把 {@code result} 置真。
- *
- * <p>本类<b>手写</b>，因为上游构造器是包内可见、且父类 {@code org.objectweb.asm.ClassVisitor} 的构造器要 ASM 版本实参，
- * 生成器只会写无参 {@code super()}。
- *
- * <p>已实现：三个构造器（按上游分别保存 class/field/method 断言，{@code super(589824)}）。
- * 未实现：{@code visit}、{@code visitField}、{@code visitMethod}、{@code getResult} —— 上游语义是
- * "命中断言就把结果置真并记录"，我们没有上游断言实现的其余部分，因此一律抛
- * {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}），不返回假值。
- */
-public class PredicateVisitor extends org.objectweb.asm.ClassVisitor {
-    private static final int ASM_API = 589824;
+import cpw.mods.modlauncher.api.ITransformerVotingContext;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
-    private cpw.mods.modlauncher.api.ITransformerVotingContext.MethodPredicate methodPredicate;
-    private cpw.mods.modlauncher.api.ITransformerVotingContext.FieldPredicate fieldPredicate;
-    private cpw.mods.modlauncher.api.ITransformerVotingContext.ClassPredicate classPredicate;
+public class PredicateVisitor extends ClassVisitor {
+    private static final int ASM_API = Opcodes.ASM9;
+    
+    private ITransformerVotingContext.MethodPredicate methodPredicate;
+    private ITransformerVotingContext.FieldPredicate fieldPredicate;
+    private ITransformerVotingContext.ClassPredicate classPredicate;
     private boolean result;
 
-    PredicateVisitor(cpw.mods.modlauncher.api.ITransformerVotingContext.FieldPredicate fieldPredicate) {
+    PredicateVisitor(final ITransformerVotingContext.FieldPredicate fieldPredicate) {
         super(ASM_API);
         this.fieldPredicate = fieldPredicate;
     }
 
-    PredicateVisitor(cpw.mods.modlauncher.api.ITransformerVotingContext.MethodPredicate methodPredicate) {
+    PredicateVisitor(final ITransformerVotingContext.MethodPredicate methodPredicate) {
         super(ASM_API);
         this.methodPredicate = methodPredicate;
     }
 
-    PredicateVisitor(cpw.mods.modlauncher.api.ITransformerVotingContext.ClassPredicate classPredicate) {
+    PredicateVisitor(final ITransformerVotingContext.ClassPredicate classPredicate) {
         super(ASM_API);
         this.classPredicate = classPredicate;
     }
 
     boolean getResult() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.PredicateVisitor#getResult()Z");
+        return result;
     }
 
-    public void visit(int a0, int a1, java.lang.String a2, java.lang.String a3, java.lang.String a4, java.lang.String[] a5) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.PredicateVisitor#visit(IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V");
+    @Override
+    public FieldVisitor visitField(final int access, final String name, final String descriptor, final String signature, final Object value) {
+        result = fieldPredicate == null || fieldPredicate.test(access, name, descriptor, signature, value);
+        return null;
     }
 
-    public org.objectweb.asm.FieldVisitor visitField(int a0, java.lang.String a1, java.lang.String a2, java.lang.String a3, java.lang.Object a4) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.PredicateVisitor#visitField(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)Lorg/objectweb/asm/FieldVisitor;");
+    @Override
+    public MethodVisitor visitMethod(final int access, final String name, final String descriptor, final String signature, final String[] exceptions) {
+        result = methodPredicate == null || methodPredicate.test(access, name, descriptor, signature, exceptions);
+        return null;
     }
 
-    public org.objectweb.asm.MethodVisitor visitMethod(int a0, java.lang.String a1, java.lang.String a2, java.lang.String a3, java.lang.String[] a4) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 本成员语义未实现 cpw.mods.modlauncher.PredicateVisitor#visitMethod(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)Lorg/objectweb/asm/MethodVisitor;");
+    @Override
+    public void visit(final int version, final int access, final String name, final String signature, final String superName, final String[] interfaces) {
+        result = classPredicate == null || classPredicate.test(version, access, name, signature, superName, interfaces);
     }
+
 }
