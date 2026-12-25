@@ -5010,5 +5010,17 @@
     "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 2 项、移除 0 项：build.gradle 补 asm-util 与测试面依赖（419 的真实现源码与 410 的网络用例需要），contracts/test-ratchet.json 并入新包与新增用例（91 包 / 1190 文件 / 4680 用例）；依据 CLS-016（登记面与产物一致）"
+  }, {
+    "seq" : 449,
+    "version" : "1.2.476",
+    "manifestSha256" : "9b68dcf5f887c4c8970c6156d369b801ffda1e76487da683258022fc0293a409",
+    "anchorSha256" : "b9e083a9d9ec4ea6b27207a28d2514e7eae7036f25771a24f422574da62dca5d",
+    "previousEntrySha256" : "2a0e83c62db56eb6fa31d7bf5bc0d72cfc81f9ce93c579f1788e565862e11825",
+    "commit" : "d7e3eba0645f4cc7b9705f9c790eb8d268da2b2d",
+    "parentCommit" : "2bda7e74ceb2973506437546429896d83cab7e9f",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json" ],
+    "removed" : [ ],
+    "reason" : "UNIM-415 收口后按新行为重算：变更 contracts/compat.json（freezeCodegen 重出；cpw/mods 与 Mixin 换上游真实现后测试期望对齐），新增 0 项、变更 1 项、移除 0 项，涉及 CLS-016"
   } ]
 }
