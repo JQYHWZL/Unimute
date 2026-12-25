@@ -1,0 +1,13 @@
+source_id	path	sha256	role
+forge-patch-surface-1.20.1	libs/forge-47.4.28-surface-42b42b9a.tsv	42b42b9aace3fc147fceb1055b0177694a16745bdd3bfb1f6eefdda220b0140f	upstream patch diff
+forge-patched-members-1.20.1	src/main/resources/patched-members/forge-1.20.1-c23138f8.tsv	c23138f8537f67824559859a4a218c4e1e182c47406b106e38683190da307b87	our patched-member index
+forge-patched-members-1.21.1	src/main/resources/patched-members/forge-1.21.1-eefd4286.tsv	eefd428692f8a7f5865b4dbb9e6215a1215bdc5f6007702318f1319a529f1e51	our patched-member index
+inject-forge-1.20.1	libs/injection-point-surface/forge/1.20.1.tsv	372e2081447767f86820cad5f64621abc88a9e857bb02d6ad4a1f721b99048b0	upstream injection-point surface
+inject-neoforge-1.20.1	libs/injection-point-surface/neoforge/1.20.1.tsv	2e44dc9018a232a30cd85add6a2b26c0a8fb7b47b93b86ec746c824164f91e3a	upstream injection-point surface
+inject-forge-1.21.1	libs/injection-point-surface/forge/1.21.1.tsv	cd7163d538595355a1c356ab25580dbd02eb9f4b6c832fc8480109802cdb5669	upstream injection-point surface
+inject-neoforge-1.21.1	libs/injection-point-surface/neoforge/1.21.1.tsv	85f4a13ab90e3dda1213e8740823525b3740818ae142cd364438c16a105a0de4	upstream injection-point surface
+symtab-1.20.1	src/main/resources/symtab/1.20.1--31a1386b84da.symtab.gz	9152468496daec9989fcc000f4ecdcbd4bec9c71e763c007d52340b14b39f43c	our host symbol index
+symtab-1.21.1	src/main/resources/symtab/1.21.1--f6b6e5bb0de8.symtab.gz	cd32bc9f0b26a61582f51ea1b3aab111076ddcbb95e6a2c92db026247c9b0883	our host symbol index
+forge-universal-1.20.1	D:/Minecraft/meta/libraries/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-universal.jar	9a6e4341cb5fc92ac6efdea4a9bc7e83cdec75c0f996f9af376c58af7ea7bf97	upstream Forge API jar
+mojmap-intermediary-1.20.1	libs/maps/mojmap-intermediary-a577a487.tiny	a577a487b2e5d317ae4822db658b5a01bff10de43173e803d686ea6dad140fec	class-name projection
+official-mojmap-intermediary-1.21.1	libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny	33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b	class-name projection
