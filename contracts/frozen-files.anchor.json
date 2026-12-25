@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "b295cb4eeb3b706ce36bcbb8ecd42f3e2919b9648e5105d09ac911d57f98da62",
+  "sha256" : "da2bc6883a1b2bcbfd852883b238445840270264f27a7fc595592850d7613b79",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 0 项、变更 2 项、移除 0 项：contracts/test-ratchet.json 并入 dev/unimute/merge 包（88 包 / 1167 文件 / 4606 用例），docs/refusal-codes.json 随新增拒绝码 REGISTRY_LATE_REGISTRATION 重出（由 freezeCodegen 写出，非手改），依据 CLS-006（晚注册属我方缺口）与 CLS-016（登记面与产物一致）",
-  "chainVersion" : "1.2.471"
+  "lastChangeReason" : "新增 0 项、变更 2 项、移除 0 项：contracts/test-ratchet.json 并入新包（89 包 / 1184 文件 / 4648 用例，含 dev/unimute/coexist 与本轮新增用例），build.gradle 测试编译面补 netty-buffer（io.netty 三个模块的 testImplementation）与 antlr4-runtime compileOnly；依据 CLS-016（码表/棘轮登记面与产物一致）",
+  "chainVersion" : "1.2.472"
 }

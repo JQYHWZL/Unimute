@@ -4962,5 +4962,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json", "docs/refusal-codes.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 2 项、移除 0 项：contracts/test-ratchet.json 并入 dev/unimute/merge 包（88 包 / 1167 文件 / 4606 用例），docs/refusal-codes.json 随新增拒绝码 REGISTRY_LATE_REGISTRATION 重出（由 freezeCodegen 写出，非手改），依据 CLS-006（晚注册属我方缺口）与 CLS-016（登记面与产物一致）"
+  }, {
+    "seq" : 445,
+    "version" : "1.2.472",
+    "manifestSha256" : "da2bc6883a1b2bcbfd852883b238445840270264f27a7fc595592850d7613b79",
+    "anchorSha256" : "1ed9646df80fa8033fad6ee18b8c5f1d5efe828431be15ff6cf75bc3ed44405c",
+    "previousEntrySha256" : "597d3db3ae04fd5195ea04a3255a5ee888fe10cceb30e8f8f28cadc737b60ee6",
+    "commit" : "110045524c9ec27f37b0529668bb4c805f01f4eb",
+    "parentCommit" : "3c39e0f0c69177f76c04fbc47df09975dcdc14cf",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/test-ratchet.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 2 项、移除 0 项：contracts/test-ratchet.json 并入新包（89 包 / 1184 文件 / 4648 用例，含 dev/unimute/coexist 与本轮新增用例），build.gradle 测试编译面补 netty-buffer（io.netty 三个模块的 testImplementation）与 antlr4-runtime compileOnly；依据 CLS-016（码表/棘轮登记面与产物一致）"
   } ]
 }
