@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "0655305a051a315c43ac47d3312ebdadd2025579f6367d1727b1e06d3fdbe2ad",
+  "sha256" : "cbfffc33e186928f3b581d8dbf7461b42888e5fd488eaf3771b99e26561fb77d",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 0 项、变更 3 项、移除 0 项：capability gap 表新增 boot/UI/host 码后的登记与产物对齐（docs/refusal-codes.json、contracts/compat.json 由 freezeCodegen 重出），src/test/java/dev/unimute/failure/CapabilityGapCodesTest.java 的 EXPECTED 同步新登记码；依据 CLS-016（码表登记面与产物一致）与 CLS-006",
-  "chainVersion" : "1.2.473"
+  "lastChangeReason" : "新增 0 项、变更 3 项、移除 0 项：docs/refusal-codes.json 由 freezeCodegen 重出（CodeLabels 文案与登记码变更后的产物），src/test/java/dev/unimute/failure/AttributionTableTest.java 的 declared 判据改为也认 CodeLabels.all()，src/test/resources/host/intermediary-literal-baseline.tsv 更新 RegistryBridge 22→27 与新增 ClientItemExtensionDispatch/Hook 的字面量基准；依据 CLS-016 与 CLS-006",
+  "chainVersion" : "1.2.474"
 }

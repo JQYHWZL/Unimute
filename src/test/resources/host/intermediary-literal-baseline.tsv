@@ -5,7 +5,7 @@ src/main/java/dev/unimute/host/ClientHookScanner.java	1
 src/main/java/dev/unimute/host/HostBridge.java	1
 src/main/java/dev/unimute/host/HostClassLoader.java	1
 src/main/java/dev/unimute/host/InterfaceInjection.java	6
-src/main/java/dev/unimute/host/RegistryBridge.java	22
+src/main/java/dev/unimute/host/RegistryBridge.java	27
 src/main/java/dev/unimute/host/RegistryCallRedirect.java	5
 src/main/java/dev/unimute/host/RegistryReadbackWiring.java	1
 src/main/java/dev/unimute/host/RegistrySiteScanner.java	7
@@ -75,3 +75,5 @@ src/main/java/dev/unimute/host/patch/ProgrammaticDonors.java	22
 src/main/java/dev/unimute/host/patch/UpstreamPatchLayer.java	5
 src/main/java/dev/unimute/host/patch/UpstreamPatchTable.java	8
 src/main/java/dev/unimute/host/shims/ForgeTagManager.java	31
+src/main/java/dev/unimute/host/builtin/ClientItemExtensionDispatch.java	16
+src/main/java/dev/unimute/host/builtin/ClientItemExtensionHook.java	18

@@ -135,8 +135,26 @@ class MixinTargetCoverageTiersTest {
         UmIr.Mod mod = IrFixtures.mod(
                 "examplemod",
                 List.of(IrFixtures.target(ABSENT_VANILLA, IrFixtures.TICK, UmIr.InjectionStrategy.OVERWRITE)));
+        // 唯一变量是 classCoverage：把 targetOrigin 固定成 UNKNOWN（「这个类在不在我们答不出」），
+        // 否则 ABSENT 会按「本批没装的模组提供」那一档直接接受并留缺席行（见 MixinRequiredTargetAbsentOriginTest）。
+        InjectionTargetRegistry byCoverage = new InjectionTargetRegistry() {
+            @Override
+            public ClassCoverage classCoverage(String targetClass) {
+                return registry.classCoverage(targetClass);
+            }
+
+            @Override
+            public InjectionTargetRegistry.Resolution resolve(String targetClass, String member) {
+                return registry.resolve(targetClass, member);
+            }
+
+            @Override
+            public dev.unimute.preflight.host.HostClassBoundary.Origin targetOrigin(String targetClass) {
+                return dev.unimute.preflight.host.HostClassBoundary.Origin.UNKNOWN;
+            }
+        };
         MixinPreflight.Result.Refused refused = assertInstanceOf(
-                MixinPreflight.Result.Refused.class, new MixinPreflight().check(List.of(mod), registry));
+                MixinPreflight.Result.Refused.class, new MixinPreflight().check(List.of(mod), byCoverage));
         assertTrue(!refused.refusals().isEmpty(), "一条拒绝都没产生时，这条用例什么也没证明");
         return refused.refusals().get(0);
     }
