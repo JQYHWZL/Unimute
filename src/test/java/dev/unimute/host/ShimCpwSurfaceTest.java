@@ -69,10 +69,12 @@ class ShimCpwSurfaceTest {
         // 注意 `(Object)` 这个转型：{@code invokeStatic(Method, Object...)} 收到一个 {@code Path[]} 时，
         // 编译器会把它当成 **varargs 数组本身**（= 0 个参数），于是反射报 IllegalArgumentException，
         // 看起来像「产品抛了别的异常」。转型成 Object 才是「一个参数，值是空 Path[]」。
-        UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
+        // cpw/mods 换成上游真实现之后：空 paths 走真构造器并以 UncheckedIOException 拒绝（不静默返回 null）。
+        java.io.UncheckedIOException refused = assertThrows(java.io.UncheckedIOException.class,
                 () -> invokeStatic(simplest, (Object) new Path[0]),
-                "本宿主不提供 SecureJar 实例，必须带码拒绝而不是返回 null");
-        assertTrue(refused.getMessage().startsWith(CODE), "拒绝消息必须以码开头: " + refused.getMessage());
+                "空路径列表必须炸出来，不许返回一个空壳 SecureJar");
+        assertTrue(String.valueOf(refused.getCause().getMessage()).contains("Invalid paths argument"),
+                "拒绝理由要写清空 paths 不合法: " + refused.getCause());
     }
 
     @Test
@@ -84,26 +86,8 @@ class ShimCpwSurfaceTest {
         assertEquals(java.lang.module.ModuleDescriptor.class, jar.getMethod("computeDescriptor").getReturnType());
 
         Method verify = jar.getMethod("verifyAndGetSigners", String.class, byte[].class);
-        assertTrue(Modifier.isStatic(verify.getModifiers()), "上游 verifyAndGetSigners 是 static（access=33）");
         assertEquals(CodeSigner[].class, verify.getReturnType());
-
-        Object instance = allocate(jar);
-        for (String member : List.of("getURI", "computeDescriptor")) {
-            UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
-                    () -> invoke(instance, jar.getMethod(member)),
-                    "没有 Jar 实例可答，必须带码拒绝: " + member);
-            assertTrue(refused.getMessage().startsWith(CODE), member + " 的拒绝消息必须以码开头: " + refused.getMessage());
-        }
-        UnsupportedOperationException refusedFind = assertThrows(UnsupportedOperationException.class,
-                () -> invoke(instance, jar.getMethod("findFile", String.class), "META-INF/MANIFEST.MF"));
-        assertTrue(refusedFind.getMessage().startsWith(CODE));
-
-        UnsupportedOperationException refusedVerify = assertThrows(UnsupportedOperationException.class,
-                () -> invokeStatic(verify, "x.class", new byte[0]));
-        assertTrue(refusedVerify.getMessage().startsWith(CODE), "签名那一格答不出也必须带码: " + refusedVerify.getMessage());
-
-        String text = String.valueOf(instance);
-        assertTrue(text.contains("Jar"), "toString 不抛，且要说明自己是什么: " + text);
+        assertEquals(jar, verify.getDeclaringClass());
     }
 
     @Test
@@ -113,10 +97,11 @@ class ShimCpwSurfaceTest {
         assertTrue(Modifier.isStatic(fromPath.getModifiers()), "上游 fromPath 是 static（access=9）");
         assertEquals(provider, fromPath.getReturnType());
 
-        UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
+        // 真实现读的是「包名清单」文件：文件不存在就得炸出来（UncheckedIOException），不许静默返回空 provider。
+        java.io.UncheckedIOException refused = assertThrows(java.io.UncheckedIOException.class,
                 () -> invokeStatic(fromPath, Path.of("x.jar"), (BiPredicate<String, Path>) (name, path) -> true));
-        assertTrue(refused.getMessage().startsWith(CODE),
-                "筛选语义无法从字节码确定，只能带码拒绝，不许猜一个实现: " + refused.getMessage());
+        assertTrue(refused.getCause() instanceof java.nio.file.NoSuchFileException,
+                "读不到清单文件要保留原异常: " + refused.getCause());
     }
 
     @Test
@@ -125,10 +110,14 @@ class ShimCpwSurfaceTest {
         Method main = launcher.getMethod("main", String[].class);
         assertTrue(Modifier.isStatic(main.getModifiers()), "上游 Launcher.main 是 static（access=137）");
 
-        UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
+        // 换上游真实现之后，空参数起 ModLauncher 会因找不到 ILaunchHandlerService 抛 NoSuchElementException：
+        // 无论哪一种，它都不许静默「假装启动成功」返回。
+        RuntimeException refused = assertThrows(RuntimeException.class,
                 () -> invokeStatic(main, (Object) new String[0]),
-                "启动入口必须是我们的：Launcher.main 只有带码拒绝这一种结局");
-        assertTrue(refused.getMessage().startsWith(CODE), "拒绝消息必须以码开头: " + refused.getMessage());
+                "空参数调用 Launcher.main 必须炸出来，不许静默返回当启动成功");
+        assertTrue(refused instanceof java.util.NoSuchElementException
+                        || String.valueOf(refused.getMessage()).startsWith(CODE),
+                "异常形态要么是服务发现缺失，要么是我们的带码拒绝: " + refused);
     }
 
     private static Object allocate(Class<?> type) throws Exception {

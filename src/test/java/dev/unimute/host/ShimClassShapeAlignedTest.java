@@ -86,12 +86,12 @@ class ShimClassShapeAlignedTest {
                 new org.spongepowered.asm.mixin.injection.modify.InvalidImplicitDiscriminatorException("late discriminator"));
         assertInstanceOf(org.spongepowered.asm.mixin.throwables.MixinException.class,
                 new org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException(
-                        (org.spongepowered.asm.mixin.injection.selectors.ISelectorContext) null, "no injection point"));
+                        selectorContext(), "no injection point"));
 
         // 模组写 catch (InvalidMixinException)：注入异常按上游是它的子类，必须进这一支。
         assertInstanceOf(org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException.class,
                 new org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException(
-                        (org.spongepowered.asm.mixin.injection.selectors.ISelectorContext) null, "no injection point"));
+                        selectorContext(), "no injection point"));
 
         // 模组写 catch (MixinError)：不可恢复那一支必须进。
         assertInstanceOf(org.spongepowered.asm.mixin.throwables.MixinError.class,
@@ -300,5 +300,88 @@ class ShimClassShapeAlignedTest {
                 "unassigned", "与上游声明对齐后删掉本行", "我们 final、上游不是", 7, 0);
         assertThrows(IllegalStateException.class, () -> ShimSurfaceGapTable.validateForTest(row),
                 "两侧相等的形状行必须被拒：它是过期行");
+    }
+
+    /**
+     * 最小 {@code ISelectorContext}：上游的 {@code InvalidInjectionException(ISelectorContext, String)}
+     * 会调 {@code selectorContext.getMixin()}，传 null 会 NPE——所以给一个各方法答 null 的壳。
+     */
+    private static org.spongepowered.asm.mixin.injection.selectors.ISelectorContext selectorContext() {
+        return new org.spongepowered.asm.mixin.injection.selectors.ISelectorContext() {
+            @Override
+            public org.spongepowered.asm.mixin.injection.selectors.ISelectorContext getParent() {
+                return null;
+            }
+
+            @Override
+            public org.spongepowered.asm.mixin.refmap.IMixinContext getMixin() {
+                return new org.spongepowered.asm.mixin.refmap.IMixinContext() {
+                    @Override
+                    public org.spongepowered.asm.mixin.extensibility.IMixinInfo getMixin() {
+                        return null;
+                    }
+
+                    @Override
+                    public org.spongepowered.asm.mixin.transformer.ext.Extensions getExtensions() {
+                        return null;
+                    }
+
+                    @Override
+                    public String getClassName() {
+                        return "";
+                    }
+
+                    @Override
+                    public String getClassRef() {
+                        return "";
+                    }
+
+                    @Override
+                    public String getTargetClassRef() {
+                        return "";
+                    }
+
+                    @Override
+                    public org.spongepowered.asm.mixin.refmap.IReferenceMapper getReferenceMapper() {
+                        return null;
+                    }
+
+                    @Override
+                    public boolean getOption(org.spongepowered.asm.mixin.MixinEnvironment.Option option) {
+                        return false;
+                    }
+
+                    @Override
+                    public int getPriority() {
+                        return 0;
+                    }
+                };
+            }
+
+            @Override
+            public Object getMethod() {
+                return null;
+            }
+
+            @Override
+            public org.spongepowered.asm.util.asm.IAnnotationHandle getAnnotation() {
+                return null;
+            }
+
+            @Override
+            public org.spongepowered.asm.util.asm.IAnnotationHandle getSelectorAnnotation() {
+                return null;
+            }
+
+            @Override
+            public String getSelectorCoordinate(boolean leaf) {
+                return "";
+            }
+
+            @Override
+            public String remap(String reference) {
+                return reference;
+            }
+        };
     }
 }

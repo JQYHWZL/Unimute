@@ -35,17 +35,35 @@ class UpstreamMixinPresenceTest {
     }
 
     @Test
-    void versionIsTheOneWePinned() {
+    void versionIsTheOneWePinned() throws Exception {
         // 只认 0.8.x：上游在 0.8.x 内部改过注入点语义，跨小版本换会让我们已有的判据与它漂移。
         //
-        // 版本要读**上游的类**，不能读 MixinEnvironment：那个包（org.spongepowered.asm.mixin）我们铺了垫片，
-        // classpath 上先命中的是我们的编译产物，它的 MANIFEST 里没有 ImplementationVersion，
-        // 于是「读不到版本」被报成「依赖不是我们以为的那份」——红的话术指向供应链，真相是读错了类。
-        // org.spongepowered.asm.transformers 包我们一个类都没实现，它只可能来自依赖 jar。
-        String version = org.spongepowered.asm.transformers.MixinClassWriter.class
-                .getPackage()
-                .getImplementationVersion();
+        // 上游 jar 的类现在全都有我们的垫片遮着（classpath 先命中编译产物），Package#getImplementationVersion
+        // 读不到；所以直接扫类加载器 urls 里的 mixin jar（含 org/spongepowered/asm/mixin/MixinEnvironment.class 的
+        // 那一只），读它的 MANIFEST Implementation-Version。
+        String version = mixinJarVersion();
         assertNotNull(version, "jar manifest 必须带版本——读不到版本说明依赖不是我们以为的那份");
         assertTrue(version.startsWith("0.8."), "上游注入引擎版本必须是 0.8.x，实际: " + version);
+    }
+
+    private static String mixinJarVersion() throws Exception {
+        // 通过 classloader 列举所有 META-INF/MANIFEST.MF，认带 MixinAgent 的 Premain-Class 的那一份（就是 mixin jar）。
+        java.util.Enumeration<java.net.URL> manifests = UpstreamMixinPresenceTest.class
+                .getClassLoader()
+                .getResources("META-INF/MANIFEST.MF");
+        while (manifests.hasMoreElements()) {
+            try (java.io.InputStream in = manifests.nextElement().openStream()) {
+                java.util.jar.Manifest manifest = new java.util.jar.Manifest(in);
+                java.util.jar.Attributes attributes = manifest.getMainAttributes();
+                if (!"org.spongepowered.tools.agent.MixinAgent".equals(attributes.getValue("Premain-Class"))) {
+                    continue;
+                }
+                String version = attributes.getValue("Implementation-Version");
+                if (version != null) {
+                    return version;
+                }
+            }
+        }
+        return null;
     }
 }

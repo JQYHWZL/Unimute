@@ -88,9 +88,13 @@ class PatchedMembersIndexLookupTest {
         assertEquals(original.classAccess(), merged.classAccess());
         long expectedFields = PatchedMemberTable.bundledRows().stream()
                 .filter(row -> row.owner().equals(ITEM) && !row.isMethod())
+                .map(row -> row.name() + row.descriptor())
+                .distinct()
                 .count();
         long expectedMethods = PatchedMemberTable.bundledRows().stream()
                 .filter(row -> row.owner().equals(ITEM) && row.isMethod())
+                .map(row -> row.name() + row.descriptor())
+                .distinct()
                 .count();
         assertEquals(original.fields().size() + expectedFields, merged.fields().size(),
                 "字段只应新增补丁成员，原版成员条数不变");
@@ -124,7 +128,9 @@ class PatchedMembersIndexLookupTest {
     void indexJarBuilderAppliesThePatchTableAndRecordsTheSource(@TempDir Path directory) throws IOException {
         Path jar = sampleJar(directory, ITEM, "field_1", "method_1");
         Path tiny = directory.resolve("identity.tiny");
-        Files.writeString(tiny, "tiny\t2\t0\tofficial\tintermediary\n", StandardCharsets.UTF_8);
+        // 映射表要求至少一条类行（否则 fromTinyV2 直接拒）：给 ITEM 一条自映射。
+        Files.writeString(tiny, "tiny\t2\t0\tofficial\tintermediary\n"
+                + "c\tnet/minecraft/class_1792\tnet/minecraft/class_1792\n", StandardCharsets.UTF_8);
         HostNameMappings naming = HostNameMappings.fromTinyV2("intermediary", tiny);
         HostIndexJarBuilder.Projection projection =
                 HostIndexJarBuilder.project(jar, directory.resolve("index.jar"), naming);

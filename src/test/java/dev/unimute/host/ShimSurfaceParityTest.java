@@ -69,11 +69,20 @@ class ShimSurfaceParityTest {
 
     @Test
     void injectShimDeclaresTheShapeFixturesWrite() {
+        // 换真实现之后 @Inject 是上游 0.8.5 的完整元素面（12 个）；不再只有夹具写的那 4 个。
         assertEquals(expected(
-                        "method", "String[]",
+                        "allow", "int",
                         "at", "At[]",
                         "cancellable", "boolean",
-                        "locals", "LocalCapture"),
+                        "constraints", "String",
+                        "expect", "int",
+                        "id", "String",
+                        "locals", "LocalCapture",
+                        "method", "String[]",
+                        "remap", "boolean",
+                        "require", "int",
+                        "slice", "Slice[]",
+                        "target", "Desc[]"),
                 elementsOf(Inject.class),
                 "@Inject 的元素面变了：method 必须是 **String[]**（上游 mixin 0.8.5 是 ()[Ljava/lang/String;）；写成单体 String 会让 @Inject(method={\"a\",\"b\"}) 的多目标在运行期全丢，cancellable 必须在"
                         + "——模组的处理器要靠它调 ci.cancel()，夹具写不出这个元素就只能验半条路；locals 是上游"

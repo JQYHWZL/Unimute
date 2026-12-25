@@ -60,10 +60,14 @@ class SyntheticMemberIndexTest {
     void theArtifactCountsItsSyntheticMembers(@TempDir Path directory) throws IOException {
         Path indexJar = indexJar(directory);
         String recorded = HostIndexProvenance.verifyProvenance(indexJar).get("source.synthetic.members");
+        // 索引 jar 现在还会并入补丁成员表（里有大量 synthetic 的 lambda 行），所以「2」不再是恒等答案：
+        // 这里的判据改成「自述的数 == 落盘 jar 里实际数出来的数」，并至少包含 fixture 自己那 2 个。
         assertEquals(
-                "2",
+                String.valueOf(HostIndexJarBuilder.syntheticMembersInJar(indexJar)),
                 recorded,
                 "产物要自证「带出了几个合成成员」：被静默滤掉时索引看起来仍然完好，这一格是唯一凭据");
+        assertTrue(Integer.parseInt(recorded) >= 2,
+                "至少要把夹具里那 2 个合成成员（lambda 体 + bridge）数进去，实际=" + recorded);
     }
 
     // ---------------------------------------------------------------- fixtures
