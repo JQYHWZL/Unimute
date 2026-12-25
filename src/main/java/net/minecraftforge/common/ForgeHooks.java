@@ -527,7 +527,6 @@ public class ForgeHooks {
     }
     public ForgeHooks() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#<init>()V");
     }
     public static interface BiomeCallbackFunction {
         net.minecraft.class_1959 apply(net.minecraft.class_1959.class_5482 a0, net.minecraft.class_4763 a1, net.minecraft.class_5485 a2, net.minecraft.class_5483 a3);

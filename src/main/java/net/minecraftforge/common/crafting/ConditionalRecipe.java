@@ -14,7 +14,6 @@ public class ConditionalRecipe {
     }
     public ConditionalRecipe() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe#<init>()V");
     }
     public static class Builder {
         public net.minecraftforge.common.crafting.ConditionalRecipe.Builder addCondition(net.minecraftforge.common.crafting.conditions.ICondition a0) {

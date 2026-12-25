@@ -10,6 +10,5 @@ package net.minecraftforge.forge.snapshots;
 public class ForgeSnapshotsModClient {
     public ForgeSnapshotsModClient() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forge.snapshots.ForgeSnapshotsModClient#<init>()V");
     }
 }

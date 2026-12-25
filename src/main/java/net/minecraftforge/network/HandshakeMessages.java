@@ -10,7 +10,6 @@ package net.minecraftforge.network;
 public class HandshakeMessages {
     public HandshakeMessages() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.HandshakeMessages#<init>()V");
     }
     public static class C2SAcknowledge extends net.minecraftforge.network.HandshakeMessages.LoginIndexedMessage {
         public void encode(net.minecraft.class_2540 a0) {

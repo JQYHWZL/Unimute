@@ -10,7 +10,6 @@ package net.minecraftforge.network.filters;
 public class VanillaPacketSplitter {
     public VanillaPacketSplitter() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.filters.VanillaPacketSplitter#<init>()V");
     }
     public static enum RemoteCompatibility {
         ABSENT, PRESENT;

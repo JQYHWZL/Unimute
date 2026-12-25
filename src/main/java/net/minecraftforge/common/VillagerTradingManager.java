@@ -10,6 +10,5 @@ package net.minecraftforge.common;
 public class VillagerTradingManager {
     public VillagerTradingManager() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.VillagerTradingManager#<init>()V");
     }
 }

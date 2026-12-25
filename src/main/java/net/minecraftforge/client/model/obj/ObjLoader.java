@@ -20,6 +20,5 @@ public class ObjLoader implements net.minecraftforge.client.model.geometry.IGeom
     }
     public ObjLoader() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.obj.ObjLoader#<init>()V");
     }
 }
