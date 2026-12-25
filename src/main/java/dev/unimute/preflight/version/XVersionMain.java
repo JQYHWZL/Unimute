@@ -275,6 +275,8 @@ public final class XVersionMain {
                         + "要 --from（源版本）、--target、--namespace、--tables，可选 --vanilla-changes <tsv>",
                 "  --source-patch-ledger <tsv> / --target-patch-ledger <tsv>：补丁成员台账（第二类垫片）；"
                         + "给了以后源侧原版表查不到的成员先查补丁台账，不直接判 MOD_DEFECT",
+                "  --canonical-patches <tsv>：UNIM-418 的规范补丁表（rules/canonical-patches.tsv）；"
+                        + "按 (mc_version, 类, 成员, 描述符) 给台账行补 function_id，证据里带 canonical_patch_id",
                 "  --collisions <jar>[,<jar>...]：转换输出里「会被别人撞的声明」（mixin 配置键 / AT 规则 /",
                 "              命名空间:路径 字符串字面量），两件以上时再印交集——冲突检测层与合并层的输入面",
                 "  --conflict <jar>：这件制品的类级引用有没有任何一个候选版本能同时满足；",
@@ -369,8 +371,12 @@ public final class XVersionMain {
             if (ledgerPath != null && !ledgerPath.isBlank()) {
                 ledger = VanillaChangeLedger.read(Path.of(ledgerPath));
             }
-            java.util.Optional<PatchLedger> sourcePatches = patchLedger(options, "source-patch-ledger");
-            java.util.Optional<PatchLedger> targetPatches = patchLedger(options, "target-patch-ledger");
+            java.util.Optional<Path> canonical = java.util.Optional.ofNullable(options.get("canonical-patches"))
+                    .filter(text -> !text.isBlank()).map(Path::of);
+            java.util.Optional<PatchLedger> sourcePatches =
+                    patchLedger(options, "source-patch-ledger", canonical);
+            java.util.Optional<PatchLedger> targetPatches =
+                    patchLedger(options, "target-patch-ledger", canonical);
             sourcePatches.ifPresent(patch -> System.out.println("tier-input-patch side=source " + patch.describe()
                     + " rows=" + patch.size() + " kinds=" + patch.countsByKind()));
             targetPatches.ifPresent(patch -> System.out.println("tier-input-patch side=target " + patch.describe()
@@ -437,13 +443,17 @@ public final class XVersionMain {
     }
 
     /** 可选补丁台账：没给就是空（与 {@link TierInputs} 的「没给就是空」对齐）。 */
-    private static java.util.Optional<PatchLedger> patchLedger(Map<String, String> options, String key)
-            throws IOException {
+    private static java.util.Optional<PatchLedger> patchLedger(Map<String, String> options, String key,
+            java.util.Optional<Path> canonicalPatches) throws IOException {
         java.util.Optional<String> value =
                 java.util.Optional.ofNullable(options.get(key)).filter(text -> !text.isBlank());
-        return value.isPresent()
-                ? java.util.Optional.of(PatchLedger.read(Path.of(value.get())))
-                : java.util.Optional.empty();
+        if (value.isPresent()) {
+            Path file = Path.of(value.get());
+            return java.util.Optional.of(canonicalPatches.isPresent()
+                    ? PatchLedger.read(file, canonicalPatches.get())
+                    : PatchLedger.read(file));
+        }
+        return java.util.Optional.empty();
     }
 
     private static int tierCount(Map<String, Integer> counts, String tier) {

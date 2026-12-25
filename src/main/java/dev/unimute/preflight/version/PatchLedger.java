@@ -75,8 +75,23 @@ public final class PatchLedger {
 
     /** 读一份补丁台账。读不动或某行不成形都带码抛，不跳过坏行。 */
     public static PatchLedger read(Path file) throws IOException {
+        return read(file, null);
+    }
+
+    /**
+     * 读补丁台账，并接上 UNIM-418 的规范补丁表（{@code rules/canonical-patches.tsv}）。
+     *
+     * <p>规范补丁表按 {@code (mc_version, target_class, target_member, target_descriptor)} 给一个
+     * {@code function_id}；台账行自己的 {@code canonical_patch_id} 列优先，没有才按四元组补上。
+     * 两处都没有就是空串——不编一个 id 出来。
+     */
+    public static PatchLedger read(Path file, Path canonicalPatches) throws IOException {
         byte[] bytes = Files.readAllBytes(file);
         String sha = VersionTables.sha256(bytes);
+        String version = versionFromPath(file);
+        Map<String, String> canonicalIds = canonicalPatches == null
+                ? Map.of()
+                : readCanonicalIds(canonicalPatches);
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
         List<Entry> parsed = new ArrayList<>();
         List<String> header = null;
@@ -102,9 +117,61 @@ public final class PatchLedger {
                     row.put(header.get(column), cells[column]);
                 }
             }
-            parsed.add(parseRow(row, file, index + 1));
+            Entry entry = parseRow(row, file, index + 1);
+            if (entry.canonicalPatchId().isEmpty()) {
+                String derived = canonicalIds.get(canonicalKey(version, entry));
+                if (derived != null) {
+                    entry = new Entry(entry.kind(), entry.owner(), entry.name(), entry.descriptor(), derived);
+                }
+            }
+            parsed.add(entry);
         }
-        return new PatchLedger(file, versionFromPath(file), sha, parsed);
+        return new PatchLedger(file, version, sha, parsed);
+    }
+
+    /** 规范补丁表里的列名与四元组键；只吸 {@code function_id}，其余列不参与判定。 */
+    private static Map<String, String> readCanonicalIds(Path file) throws IOException {
+        Map<String, String> ids = new java.util.HashMap<>();
+        List<String> header = null;
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            if (line.isBlank() || line.startsWith("#")) {
+                continue;
+            }
+            String[] cells = line.split("\t", -1);
+            if (header == null && containsIgnoreCase(cells, "function_id")) {
+                header = new ArrayList<>();
+                for (String cell : cells) {
+                    header.add(cell.trim().toLowerCase(Locale.ROOT));
+                }
+                continue;
+            }
+            if (header == null) {
+                throw new TierInputs.Rejected(PatchTierCodes.LEDGER_REJECTED,
+                        file + " 缺表头（要有 function_id / mc_version / target_class / target_member / target_descriptor）");
+            }
+            Map<String, String> row = new LinkedHashMap<>();
+            for (int column = 0; column < cells.length && column < header.size(); column++) {
+                row.put(header.get(column), cells[column]);
+            }
+            String id = value(row, "function_id");
+            String version = value(row, "mc_version");
+            String owner = value(row, "target_class").replace('.', '/');
+            String member = value(row, "target_member");
+            String descriptor = value(row, "target_descriptor");
+            if (id.isEmpty() || version.isEmpty() || owner.isEmpty()) {
+                continue;
+            }
+            String name = "-".equals(member) ? "" : member;
+            String desc = "-".equals(descriptor) ? "" : descriptor;
+            ids.put(canonicalKey(version, new Entry(
+                    name.isEmpty() ? ArtifactScan.KIND_CLASS : ArtifactScan.KIND_METHOD,
+                    owner, name, desc, "")), id);
+        }
+        return ids;
+    }
+
+    private static String canonicalKey(String version, Entry entry) {
+        return version + "|" + entry.owner() + "#" + entry.name() + entry.descriptor();
     }
 
     /** 从文件名（如 {@code patched-ledger-1.21.1.tsv}）里猜版本；猜不到就空串——不猜数、不改判。 */

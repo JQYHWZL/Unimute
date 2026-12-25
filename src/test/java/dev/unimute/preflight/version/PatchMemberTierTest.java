@@ -94,6 +94,23 @@ class PatchMemberTierTest {
     }
 
     @Test
+    void canonicalPatchTableFillsFunctionId() throws IOException {
+        Path dir = temp.resolve("canonical");
+        Files.createDirectories(dir);
+        Path ledger = dir.resolve("patched-ledger-1.20.1.tsv");
+        Files.writeString(ledger, "kind\tsubject\nPATCHED_ONLY_MEMBER\t" + HOST + "#" + MEMBER + DESCRIPTOR + "\n",
+                StandardCharsets.UTF_8);
+        Path canonical = dir.resolve("canonical-patches.tsv");
+        Files.writeString(canonical, "function_id\tmc_version\ttarget_class\ttarget_member\ttarget_descriptor\n"
+                + "func.sample\t1.20.1\tnet.minecraft.class_310\t" + MEMBER + "\t" + DESCRIPTOR + "\n",
+                StandardCharsets.UTF_8);
+        PatchLedger.Entry entry = PatchLedger.read(ledger, canonical)
+                .member(ArtifactScan.KIND_METHOD, HOST, MEMBER, DESCRIPTOR).orElseThrow();
+        assertEquals("func.sample", entry.canonicalPatchId(),
+                "UNIM-418 规范补丁表的 function_id 要按四元组补到台账行上");
+    }
+
+    @Test
     void malformedPatchLedgerRowIsRejectedWithCode() throws IOException {
         Path ledger = writeLedger("bad", List.of("PATCHED_ONLY_MEMBER\tonly-class-no-member\tCP-0001"));
         String code;
