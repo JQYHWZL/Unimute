@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.474",
+  "frozenVersion" : "1.2.475",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 3 项、移除 0 项：docs/refusal-codes.json 由 freezeCodegen 重出（CodeLabels 文案与登记码变更后的产物），src/test/java/dev/unimute/failure/AttributionTableTest.java 的 declared 判据改为也认 CodeLabels.all()，src/test/resources/host/intermediary-literal-baseline.tsv 更新 RegistryBridge 22→27 与新增 ClientItemExtensionDispatch/Hook 的字面量基准；依据 CLS-016 与 CLS-006",
+    "reason" : "新增 0 项、变更 2 项、移除 0 项：build.gradle 补 asm-util 与测试面依赖（419 的真实现源码与 410 的网络用例需要），contracts/test-ratchet.json 并入新包与新增用例（91 包 / 1190 文件 / 4680 用例）；依据 CLS-016（登记面与产物一致）",
     "added" : [ ],
-    "changed" : [ "docs/refusal-codes.json（b1b879d59c310ce72fef0c02c49a17c722896a1a7a777d97a78781071013735f → 59d4b6a66ca42dc5f7e9b3e5e1db41f7e97a162109582562f2f29209a9785d19）", "src/test/java/dev/unimute/failure/AttributionTableTest.java（a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7 → a9b0af49a9222e0890ae9db98a164a947c9df25d89fb7c37f49a0ffe51620a26）", "src/test/resources/host/intermediary-literal-baseline.tsv（edd554fe372e148a0040a1badbc134d0dbcbb70f9f3a1cee00a992bcc60bb583 → b9555386ee338a068a17493b9de1dc23ca0ab237c1ba51d7d8c3f196a0de6cec）" ],
+    "changed" : [ "build.gradle（734f41b94b48ebec0dfacef702b0c0844cb476740ccfb3c7984e11c8097ca99f → ea31c52bd9aaf15ba17ee4287a0b96617cadd5c08290c8f7ec3294072ae72113）", "contracts/test-ratchet.json（90dc57fef813b290feb13676665f79e51d7269e3007a17350f2cfb95c8fe6549 → c3b138d7280552684945abd806138a4a2628c4e59b9aa443e16f179025a1c7b1）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2283,6 +2283,11 @@
     "added" : [ ],
     "changed" : [ "docs/refusal-codes.json（b1b879d59c310ce72fef0c02c49a17c722896a1a7a777d97a78781071013735f → 59d4b6a66ca42dc5f7e9b3e5e1db41f7e97a162109582562f2f29209a9785d19）", "src/test/java/dev/unimute/failure/AttributionTableTest.java（a5f744e478b16c0732b2a9136138fe4cdcec74a88e41ed59a0a0a62df2f370c7 → a9b0af49a9222e0890ae9db98a164a947c9df25d89fb7c37f49a0ffe51620a26）", "src/test/resources/host/intermediary-literal-baseline.tsv（edd554fe372e148a0040a1badbc134d0dbcbb70f9f3a1cee00a992bcc60bb583 → b9555386ee338a068a17493b9de1dc23ca0ab237c1ba51d7d8c3f196a0de6cec）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 2 项、移除 0 项：build.gradle 补 asm-util 与测试面依赖（419 的真实现源码与 410 的网络用例需要），contracts/test-ratchet.json 并入新包与新增用例（91 包 / 1190 文件 / 4680 用例）；依据 CLS-016（登记面与产物一致）",
+    "added" : [ ],
+    "changed" : [ "build.gradle（734f41b94b48ebec0dfacef702b0c0844cb476740ccfb3c7984e11c8097ca99f → ea31c52bd9aaf15ba17ee4287a0b96617cadd5c08290c8f7ec3294072ae72113）", "contracts/test-ratchet.json（90dc57fef813b290feb13676665f79e51d7269e3007a17350f2cfb95c8fe6549 → c3b138d7280552684945abd806138a4a2628c4e59b9aa443e16f179025a1c7b1）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2379,6 +2384,7 @@
     "src/test/java/dev/unimute/cache/CacheKeyTest.java" : [ "artifactShaMustBeLowercaseHex64", "directoryNameIsDeterministicAndHex64", "everyComponentChangesTheDirectory", "versionsMustBePresentAndSingleLine" ],
     "src/test/java/dev/unimute/cache/LoadCacheFollowupTest.java" : [ "advance", "get", "rootOverrideMovesEveryWriteAwayFromTheProductionDirectory", "sweep", "sweepLineSeparatesExpiredFromCorrupt" ],
     "src/test/java/dev/unimute/cache/LoadCacheTest.java" : [ "absentWhenNothingStored", "advance", "artifactShaChangedIsAMiss", "concurrentWritesStayValidAndDistinct", "corruptRecordIsDeletedAndReported", "differentEntriesOfTheSameArtifactDoNotOverwriteEachOther", "expiredEntriesAreSweptAndCounted", "fetchDeletesAnExpiredRecord", "get", "payloadHashMismatchIsCorrupt", "repeatedWriteOfTheSameKeyIsIdempotent", "sha", "storeThenFetchHits", "sweepOnMissingDirectoryIsAZeroLine", "sweepRemovesCorruptAndKeepsValid", "ttlComesFromTheConfigFile", "versionsCoexistWithoutOverwriting", "withCapturedOutput" ],
+    "src/test/java/dev/unimute/cache/StageFingerprintCacheTest.java" : [ "disabledSwitchSkipsCacheAndStillComputes", "unchangedInputsReuseCachedPayloadAndChangedInputsRecompute" ],
     "src/test/java/dev/unimute/check/CrossPackageBareNameTest.java" : [ "aPackageWithoutItsOwnSameNamedTypeIsNeverReported", "bareNameWithASameNamedTypeInTheSamePackageIsReported", "importFullyQualifiedNameAndShimPackagesAreNeverReported" ],
     "src/test/java/dev/unimute/check/GapRulesTest.java" : [ "compliantGuardsProduceNoFindings", "count", "existingViolationFixtureGainsNoNewFindings", "gapFindingsAreOrderedByFileLineAndColumn", "gapFindingsPointAtTheGuardCondition", "gapViolationsHitExactlyTheMarkedLines", "newRulesAreBoundToTheSilentDegradationClause", "nonOptionalReceiversAreOutOfScope", "sourceLine" ],
     "src/test/java/dev/unimute/check/HostCodeDuplicateConstantTest.java" : [ "aCopyOfARegisteredCodeOutsideHostCodesIsReported", "anInterfaceConstantIsAConstantEvenWithoutModifiers", "ask", "constantsOfOtherValuesAreNotReported", "describe", "theRegistryItselfMayDeclareItsOwnCodes", "theSameValueOutsideAStaticFinalConstantIsOutOfScope" ],
@@ -3189,6 +3195,7 @@
     "src/test/java/dev/unimute/inject/patch/PatchedFieldReplaceTest.java" : [ "aReplaceRowRewritesTheDeclarationOnTheRealClass", "countFieldsNamed", "replaceIsIdempotent", "replacingAMissingFieldFailsOnOurOwnTableDataInsteadOfAppendingOne", "theLedgerRecordsReplaceWithItsOwnAction" ],
     "src/test/java/dev/unimute/inject/patch/PatchedFieldTierBTest.java" : [ "aFieldRowRefusesMethodMembers", "aTableFieldPatchLandsOnTheRealVanillaClass", "appendedFieldOrderDoesNotDependOnTheTableOrder", "countFieldsNamed", "everyAssembledFieldGetsOneLedgerLine", "theHostPathRefusesWhenTheFieldDonorIsNotBundled", "theLedgerStaysSilentWhenNothingWasAppended", "theSameFieldTwiceIsAnExplicitSkipRatherThanASecondCopy", "theSameNameWithAnotherDescriptorIsAnotherField", "twoRowsClaimingTheSameMemberFailInsteadOfFirstWriterWins", "twoRowsForOneClassBothLandInsteadOfOnlyTheFirstRow" ],
     "src/test/java/dev/unimute/inject/patch/PatchedMemberReaderSideTest.java" : [ "donorWithoutTheMemberIsRefusedWithACode", "patchedVanillaClassExposesTheMemberToTheJvm", "patchingTwiceIsIdempotentNotDuplicating" ],
+    "src/test/java/dev/unimute/inject/patch/canonical/CanonicalPatchTableTest.java" : [ "bothLoaderAliasesCollapseToOneApplication", "canonicalBlockBreakResolvesToForgeHook", "expandedTableResolvesCommonHooksForBothLoaders", "patchedMemberTableCanonicalIdsMatchCanonicalFunctions", "row", "sameCanonicalPatchResolvesToNeoForgeHook", "targetSurvivesAcrossVersionsAndAliasIsParameterized", "twoFunctionsOnSameSiteAreRejected" ],
     "src/test/java/dev/unimute/inject/redirect/RedirectCoercedReturnTest.java" : [ "assignableWidthIsAcceptedAndCastBackToTheTargetType", "knownUnassignableWidthIsAModDefect", "objectReturnNeedsNoHierarchyDataAtAll", "unknownWidthIsOurOwnDebt", "visitFieldInsn", "visitInsn", "visitMethodInsn", "visitTypeInsn", "widerReturnWithoutCoerceIsStillRefusedWithTheDescriptorCode" ],
     "src/test/java/dev/unimute/inject/redirect/RedirectExpectZeroTest.java" : [ "expectZeroWithThreeMatchesIsRefused", "noExpectOnTheSameFixtureIsTransformed" ],
     "src/test/java/dev/unimute/inject/redirect/RedirectFieldPointTest.java" : [ "fieldTargetThatTheMethodNeverTouchesIsRefusedWithTheAbsentCode", "staticFieldReadIsReplacedByTheHandlerCall", "visitFieldInsn", "visitInsn", "visitMethodInsn" ],
@@ -3196,6 +3203,7 @@
     "src/test/java/dev/unimute/inject/redirect/RedirectNonZeroMatchIndexTest.java" : [ "matchIndexCountsMatchesNotInstructions", "redirectAtTheSecondMatchActuallyCallsTheHandler" ],
     "src/test/java/dev/unimute/inject/redirect/RedirectOrdinalBeforeCountTest.java" : [ "expectStillCatchesTheUntouchedSitesWhenOrdinalIsAbsent", "ordinalIsAppliedBeforeExpectSoOneChosenSiteSatisfiesExpectOne" ],
     "src/test/java/dev/unimute/inject/redirect/RedirectTransformTest.java" : [ "absentCallIsRefusedWithCode", "absentHandlerIsRefusedWithCode", "constructorInjectionPointIsRefusedWithCode", "constructorRedirectIsRefusedWithCode", "handlerDescriptorMismatchIsRefusedWithCode", "injectPlanIsRefusedByRedirectTransform", "negativeOrdinalIsRefusedWithCode", "ordinalSelectsOnlyThatCall", "renderSystemGateIsRedirectedAtAllTenSites", "staticTargetKeepsItsDescriptor" ],
+    "src/test/java/dev/unimute/inject/surface/InjectionPointSurfaceTest.java" : [ "fabricHasNoInjectionPointSurfaceByDesign", "malformedRowIsRejectedWithLineNumber", "missingCrossVersionMappingIsRefusedWithCode", "mixinInvokeTargetLandsOnInsertedCall", "sameVersionLookupFindsInsertedCall" ],
     "src/test/java/dev/unimute/inject/upstream/UpstreamMixinPresenceTest.java" : [ "upstreamTransformerTypesAreOnTheClasspath", "versionIsTheOneWePinned" ],
     "src/test/java/dev/unimute/inject/verify/ByteVerifierTest.java" : [ "aMemberNameInAnotherNamespaceIsUnjudged", "aNameOnlyMismatchIsUnjudgedNotRefused", "aSameNameButWrongDescriptorIsStillRefused", "arrayCatchTypeIsReportedAsExceptionTable", "catchTypeOutsideThrowableIsReportedAsExceptionTable", "fixtureReferencesTheMemberItClaimsTo", "javacCompiledFixtureWithBranchesAndCatchPassesAllFourChecks", "memberIndexRejectsWrongDescriptor", "outOfRangeLocalVariableSlotIsReportedAtStepTwo", "ping", "realJavacBytecodePassesAllFourChecks", "refuseInvalidDropsClassAndRewritesAppliedRow", "removedPopIsReportedAtStepOneAsFrames", "reversedExceptionRangeIsReportedAtStepThree", "run", "sameSlotTwoTypesInOverlappingScopesIsReportedAtStepTwo", "tallyWritesDenominatorPerCheck", "unknownMemberIsReportedAtStepFourAsMemberIndex" ],
     "src/test/java/dev/unimute/inject/widen/WideningChainForwardsEveryFactTest.java" : [ "ambiguityReachesTheFrontendListenerThroughTheChain", "ambiguous", "clear", "descriptorDriftReachesTheFrontendListenerThroughTheChain", "descriptorDrifted", "method" ],
@@ -3342,6 +3350,8 @@
     "src/test/java/dev/unimute/preflight/host/PatchProvenanceTest.java" : [ "aContainerThatIsNotEvenAGzipStreamIsRefusedWithTheProvenanceCode", "aMissingBundleLeavesACodedLineAndFallsBackInsteadOfStayingSilent", "aTableWhoseBytesDoNotMatchTheManifestIsRefusedWithTheProvenanceCode", "aVerifiedBundleAnswersBySourceAndSaysWhenNobodyDeclaresTheMember", "assertSource", "attributionFollowsTheTableWhenItCanAnswerAndFallsBackWhenItCannot", "codeOf", "writeYarnAlias" ],
     "src/test/java/dev/unimute/preflight/host/PatchProvenanceUnlabeledTest.java" : [ "memberAbsentFromEverySourceStaysAbsent", "patchSurfaceMemberWithoutSourceIsUnknownNotAbsent", "surfaceWithOnlyDeclaredRows", "surfaceWithUnlabeledRow", "surfaceWithoutThatClass", "unpatchedBytesAloneCannotProveAbsence" ],
     "src/test/java/dev/unimute/preflight/host/PatchSurfaceTableTest.java" : [ "aRowWithTheWrongColumnCountIsRefused", "aTableWithoutItsSidecarIsRefused", "aTamperedBodyIsRefusedWithThePatchProvenanceCode", "anUnknownKindIsRefusedInsteadOfSkipped", "theShippedSurfaceTableProvesItself", "writeSidecar" ],
+    "src/test/java/dev/unimute/preflight/host/PatchedMembersCrossVersionTest.java" : [ "bothLoaderVersionsCarryTheirOwnVersionColumns", "mapsA1201PatchMemberToIts1211Equivalent", "missingOrAmbiguousMappingIsRefusedWithACodeInsteadOfGuessed" ],
+    "src/test/java/dev/unimute/preflight/host/PatchedMembersIndexLookupTest.java" : [ "indexJarBuilderAppliesThePatchTableAndRecordsTheSource", "mojmapOwnerSpellingIsMatchedToo", "patchedMemberIsFoundInTheMergedHostIndex", "tamperedPatchTableIsRefusedWithTheProvenanceCode", "theSamePatchMemberRepeatedStillAppearsOnlyOnce", "vanillaMembersAreUnaffectedByThePatchMerge" ],
     "src/test/java/dev/unimute/preflight/host/ProguardMappingsTest.java" : [ "aMissingFileIsAlsoCoded", "classProjectionMatchesTheParserBothWays", "memberFactsMatchTheParserEntryByEntry", "theOriginLineSaysExternalProguardWithItsFile", "tick", "unreadableTextIsACodedFailureNotAnEmptyMapping" ],
     "src/test/java/dev/unimute/preflight/host/PurposeMapsTest.java" : [ "aByteThatDoesNotMatchTheManifestIsRefusedWithTheFingerprintCode", "aMissingManifestIsAnAbsenceNotAnEmptyLibrary", "aPairTheTableNeverDecidedIsRefusedWithItsReason", "aRegisteredModeWithNoPolicyRowFallsBackToTheDeclaredDefault", "aRowWithTheWrongShapeIsOurDataDefectAndNotAFingerprintMismatch", "aTableWithoutAColumnDeclarationIsRefusedInsteadOfGuessedByPosition", "anUnparseableRangeIsUnprovenNotMissing", "clearOverride", "lookupAnswersSingleAmbiguousUnprovenAndMissingDistinctly", "sha256", "theCantSayWhatItIsBucketDoesNotInheritThePermissiveWildcard", "theShippedRowsOpenAndEveryByteIsVerified", "twoRowsForTheSameKeyAreAmbiguousAndNothingIsPicked", "useDirectory", "writeManifest", "writeTable", "writeTableRaw", "writeTableWithProperties", "writeTableWithoutDeclaration", "writeTaxonomy" ],
     "src/test/java/dev/unimute/preflight/host/ReadoutArtifactTest.java" : [ "environmentLinesStayOutOfTheArtifact", "perturbedInputChangesBothTheNumbersAndTheSha", "printedShaIsTheShaOfTheFileBytes", "sameSemanticLinesAtDifferentPathsCarryTheSameSha" ],
@@ -3379,6 +3389,7 @@
     "src/test/java/dev/unimute/preflight/version/FixtureJars.java" : [ "name" ],
     "src/test/java/dev/unimute/preflight/version/LoaderVersionLineMatchesProfileTest.java" : [ "aLoaderWithoutACodedLineListSaysSoInsteadOfInventingOne", "assertOneOf", "canonical", "everyProfileLineIsAnsweredTheSameByTheLoaderSide", "theHumanReadableLineListComesFromTheSameTable", "theLoaderSideKnowsNoLineTheProfileDoesNot", "thePrintedLineIsPinnedToTheKnownShapesAndNoThirdOne" ],
     "src/test/java/dev/unimute/preflight/version/NeoForgeCorrespondenceProvenanceTest.java" : [ "aRowMayOnlyCiteASourceThatWasActuallyReached", "channelSha", "everyAProfileNeoForgeLineIsAccountedForInTheLedger", "onceAChannelWorksEveryCarriedRowMustBeSourced", "sha256", "theLedgerRecordsWhichChannelsWereProbedAndWhatTheyAnswered", "theShippedLoaderLineTableStaysEmptyWhileTheLedgerIsUnreachable" ],
+    "src/test/java/dev/unimute/preflight/version/PatchMemberTierTest.java" : [ "canonicalPatchTableFillsFunctionId", "everyPatchCodeHasAProducer", "malformedPatchLedgerRowIsRejectedWithCode", "missingSourcePatchLedgerIsUncoveredNotModDefect", "missingTargetPatchLedgerIsTargetUncovered", "note", "sourcePatchMemberAbsorbedByVanillaIsNowVanilla", "sourcePatchMemberMissingInTargetIsUnmappableNotModDefect", "sourcePatchMemberRenamedInTargetIsIncrement", "sourcePatchMemberWithExactTargetPatchIsCarry", "sourceRow", "targetRow" ],
     "src/test/java/dev/unimute/preflight/version/ProfileFormatSkewTest.java" : [ "clearProperty", "missingEnvelopeVersionIsRefused", "newerEnvelopeIsRefusedWithBothVersionsInTheMessage", "newerProfileBodyNamesTheVersionAndTheSkew", "profileBody", "shippedProfileStillLoads", "write", "writeIndex", "writeProfile" ],
     "src/test/java/dev/unimute/preflight/version/ProfileSpecsLoaderLinesTest.java" : [ "aBrokenKnownLineIsRefusedInsteadOfBecomingAnEmptyDefault", "clearOverride", "declaredButEmptyIsNotTheSameAsNotDeclared", "forgeAndNeoForgeLinesComeFromTheProfileNotFromCode", "noVersionLiteralLivesInTheVersionCodePaths", "profilesExposeEveryLoadedVersionKeyedByVersion", "theOnlyPieceOfDebtLeftInMappingProfileIsTheOne176IsRemoving", "theUnionEntryPointIsWhatVersionsShouldRead" ],
     "src/test/java/dev/unimute/preflight/version/ProfileSpecsTest.java" : [ "addingAVersionIsAFileAndAnIndexLineNotACodeChange", "clearOverride", "indexPointingAVersionAtAnotherVersionsSpecIsRejected", "removingTheSpecIsAMissingProfileNotAFallbackToSomeOtherVersion" ],
@@ -3472,7 +3483,7 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "734f41b94b48ebec0dfacef702b0c0844cb476740ccfb3c7984e11c8097ca99f"
+    "sha256" : "ea31c52bd9aaf15ba17ee4287a0b96617cadd5c08290c8f7ec3294072ae72113"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "00baf1a5a79f0f2766916f0431e09c3a8c4bb41c0e549718bcd600ee6fc93689"
@@ -3484,7 +3495,7 @@
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "90dc57fef813b290feb13676665f79e51d7269e3007a17350f2cfb95c8fe6549"
+    "sha256" : "c3b138d7280552684945abd806138a4a2628c4e59b9aa443e16f179025a1c7b1"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
