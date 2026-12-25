@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 @Mixin(MinecraftClient.class)
 public class AtDescMixin {
 
-    @Inject(method = "tick()V")
+    @Inject(method = "tick()V", at = @At("HEAD"))
     public void onReturn() {}
 
     @Inject(
