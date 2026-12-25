@@ -890,6 +890,8 @@ public final class HostLauncher {
         }
         // 宿主字节段：与 LoaderMain 那条路同一个名字，两条入口的读数可以并列比较。
         dev.unimute.host.timings.PhaseTimings.begin("hostload.bytes");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_CLASSLOAD);
         IntermediaryNames names = IntermediaryNames.load(mappings, hostJar);
         Map<String, byte[]> hostClasses;
         try {
@@ -948,12 +950,18 @@ public final class HostLauncher {
                         "host/index");
             }
         }
+        dev.unimute.host.timings.PhaseTimings.endStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_CLASSLOAD);
         dev.unimute.host.timings.PhaseTimings.end("hostload.bytes");
         // 索引段：与 LoaderMain 那条路同名。
         dev.unimute.host.timings.PhaseTimings.begin("preflight.index");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_PREFLIGHT);
         JarInjectionTargetRegistry index = LoaderMain.intermediaryIndex(
                 hostJar, mappings, libraries, java.util.Optional.of(LoaderMain.LibraryManifest.of(libraries)),
                 indexLog, targetProjection);
+        dev.unimute.host.timings.PhaseTimings.endStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_PREFLIGHT);
         dev.unimute.host.timings.PhaseTimings.end("preflight.index");
         // 看门狗：模组扫描（转换 + 预检装配）这一段。classCount 用制品数——这一段的工作量本来就按制品算，
         // 而按类算的预算在这里拿不到（还没读字节）。
@@ -1056,6 +1064,8 @@ public final class HostLauncher {
         // 都看不见，与「AT 根本没被装配」长得一模一样。
         // 补丁层段（AT / access 位 / 补成员 / 接口注入）：与 LoaderMain 那条路同名。
         dev.unimute.host.timings.PhaseTimings.begin("patch");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_PATCH);
         try {
             dev.unimute.inject.at.AccessTransformerEngine.install(mappings,
                     List.copyOf(jarsByFileName.values()), index.hostView().internalNames(),
@@ -1156,9 +1166,13 @@ public final class HostLauncher {
         FabricModIndex.install(planned.mods(), jarsByFileName, gameDirectory);
         // 类型层级那一侧再过一道「取不取得到字节」的闸：索引里有条目 ≠ 运行期能定义。
         // 少了这道闸，{@code @Coerce} 的收窄转换会把对缺席垫片的引用写进原版类（真机 IForgeFluidState）。
+        dev.unimute.host.timings.PhaseTimings.endStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_PATCH);
         dev.unimute.host.timings.PhaseTimings.end("patch");
         // 注入段：与 LoaderMain 那条路同名。
         dev.unimute.host.timings.PhaseTimings.begin("inject");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_INJECT);
         InjectionWiring.Applied injection = InjectionWiring.apply(
                 planned.mods(), jarsByFileName, classTable,
                 HostTypeAssignability.requiringSuppliable(
@@ -1180,6 +1194,8 @@ public final class HostLauncher {
             out.accept(stageLine);
         }
         HostClassLoader.reportNamespaceOwnership(out);
+        dev.unimute.host.timings.PhaseTimings.endStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_INJECT);
         dev.unimute.host.timings.PhaseTimings.end("inject");
         reportInjection(injection, classTable.size(), hostClasses.size(), libraries.size(), out);
         // 缺类扫描自成一段、与上面四段之间留一行空行：那四段的条数被冻结用例钉着，多一行就会让

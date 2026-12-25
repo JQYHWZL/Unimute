@@ -295,6 +295,8 @@ public final class LoaderMain {
         } finally {
             // 分阶段计时（`--timings`）的出口：正常判决、带码拒绝、崩溃三条路都经过这里，
             // 早退时没结掉的段在这里按「到此为止」结掉。关着计时时本行不产生任何输出。
+            dev.unimute.host.timings.PhaseTimings.endStage(
+                    dev.unimute.host.timings.PhaseTimings.STAGE_ASSEMBLE_COMPLETE);
             dev.unimute.host.timings.PhaseTimings.report(out);
         }
     }
@@ -864,6 +866,8 @@ public final class LoaderMain {
         // 索引段：宿主 jar 读类、库清单解析、映射投影、制品类表并入、索引收垫片面。
         // 这一段与「逐件转换」分开计，因为它们的成本随模组数量变化的斜率完全不同（索引基本固定，转换线性）。
         dev.unimute.host.timings.PhaseTimings.begin("preflight.index");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_PREFLIGHT);
         // 映射表能回答「哪几个命名空间两两之间投影得动」——这件事由表自己说，不由我们解析表头去猜。
         // 两种入口共用这一次读：先问它认不认目标空间，再决定要不要建成员投影。
         dev.unimute.preflight.host.HostNameMappings.NamespaceViews namespaceViews = null;
@@ -976,6 +980,8 @@ public final class LoaderMain {
                         + artifacts.failed().size() + " skipped-artifact-table=yes（未读的制品一个类都没进表）");
             }
         }
+        dev.unimute.host.timings.PhaseTimings.endStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_PREFLIGHT);
         dev.unimute.host.timings.PhaseTimings.end("preflight.index");
         LoaderPipeline pipeline = new LoaderPipeline();
         // 插件判据的严格档：--strict 只影响「插件判不了」那一档进不进计划（与注入侧同一个值）。
@@ -1231,6 +1237,8 @@ public final class LoaderMain {
                     // 计划期债务一并交进去：终态结论要读同一份债，不许只读运行期那一半。
                     int hostExit = runHost(planned.mods(), modJars, hostJar, mappings, libraryPaths, versionJson,
                             strict, planned.classSet(), index, pipeline.unmappedDebts().size(), out);
+                    dev.unimute.host.timings.PhaseTimings.beginStage(
+                            dev.unimute.host.timings.PhaseTimings.STAGE_ASSEMBLE_COMPLETE);
                     if (hostExit == 0) {
                         printTerminalVerdict(allClean, converted, out);
                     }
@@ -2425,6 +2433,8 @@ public final class LoaderMain {
         // 宿主类加载段：映射表读入、库清单解析、宿主类字节读出与改写、类表并入库。
         // 它与「建加载器并定义类」分开计：前者是纯读盘与内存装配，后者才碰 ClassLoader。
         dev.unimute.host.timings.PhaseTimings.begin("hostload.bytes");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_CLASSLOAD);
         // 宿主类只由我们的加载器定义（父加载器是平台加载器）：注入层返回的变换后字节由此上场。
         IntermediaryNames names = mappings == null ? null : IntermediaryNames.load(mappings, hostJar);
         // 门面第一行：窗口标题与左下角身份都读这一行，绝不回落到 forge/fabric 字样。
@@ -2472,9 +2482,13 @@ public final class LoaderMain {
         HostClassLoader.reportNamespaceOwnership(out::println);
         out.println("injection-class-table " + classTable.size() + " (host=" + hostClasses.size()
                 + " libraries=" + libraries.size() + ")");
+        dev.unimute.host.timings.PhaseTimings.endStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_CLASSLOAD);
         dev.unimute.host.timings.PhaseTimings.end("hostload.bytes");
         // 补丁层：AT / access 位 / 宿主补成员 / 接口注入，全部要在任何原版类被定义之前落地。
         dev.unimute.host.timings.PhaseTimings.begin("patch");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_PATCH);
         // Access Transformer：模组声明的可见性放宽要在**任何原版类被定义之前**就位，
         // 所以在这里装配（此时制品清单已齐），由 HostClassLoader 在定义原版类时应用。
         // 制品自己的 AT 由 parse 逐件读（含 JiJ 嵌套 jar）；Forge 那 468 条 widening 是**我们自己的数据资产**，
@@ -2509,10 +2523,14 @@ public final class LoaderMain {
         // 玩家开关的**最后一跳**要自己出声：这一行说的就是这个值从哪来、往下传的是什么。
         // 没有它时，「玩家开了严格模式」与「装配层收到了严格模式」在日志上分不开——今天已经在
         // 「defaultRequire 推 strict」「两参 applyPerSource」两处踩过同一形态。
+        dev.unimute.host.timings.PhaseTimings.endStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_PATCH);
         dev.unimute.host.timings.PhaseTimings.end("patch");
         out.println("loader-strict strict=" + strict + " source=" + (strict ? "command-line" : "default"));
         // 注入段：把五类注解解析成计划、算栈帧、变形字节。写字节的往返验证也在这一段里。
         dev.unimute.host.timings.PhaseTimings.begin("inject");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_INJECT);
         // 玩家的 --strict 原样交给注入装配：引擎按这一个布尔决定「缺口记一行继续」还是「带同一个码拒绝」。
         // 不在这里折成 defaultRequire：那是模组的声明，与玩家要不要冒险是两件事。
         InjectionWiring.Applied injection = InjectionWiring.apply(
@@ -2560,9 +2578,13 @@ public final class LoaderMain {
         }
         out.println("injection class-products host=" + hostClassProducts.size()
                 + " mod=" + modClassProducts.size());
+        dev.unimute.host.timings.PhaseTimings.endStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_INJECT);
         dev.unimute.host.timings.PhaseTimings.end("inject");
         // 宿主类定义段：建我们的加载器（含索引 jar 打开）、落放宽视图、装垫片。
         dev.unimute.host.timings.PhaseTimings.begin("hostdefine");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_CLASSLOAD);
         try (HostClassLoader hostLoader = names == null
                 ? HostClassLoader.open(hostJar, hostClassProducts)
                 : HostClassLoader.openRemapped(hostJar, hostClassProducts, names, libraries)) {
@@ -2597,13 +2619,19 @@ public final class LoaderMain {
             out.println("fabric-shims verified=" + FabricCompat.install());
             EntrypointArgumentProvider arguments = ForgeEntrypointArguments.combined(
                     NeoForgeEntrypointArguments.declared(), ForgeEntrypointArguments.on(hostLoader));
+            dev.unimute.host.timings.PhaseTimings.endStage(
+                    dev.unimute.host.timings.PhaseTimings.STAGE_CLASSLOAD);
             dev.unimute.host.timings.PhaseTimings.end("hostdefine");
             // 注册与派发段：跑入口点、落注册表、订阅事件与 tick 钩子。
             dev.unimute.host.timings.PhaseTimings.begin("register+dispatch");
+            dev.unimute.host.timings.PhaseTimings.beginStage(
+                    dev.unimute.host.timings.PhaseTimings.STAGE_REGISTER_EVENTS);
             // 出口传进去：入口点记录表与落地记录表走同一条流，不在这里写死 System.out。
             outcome = HostRunner.run(
                     mods, jarsByFileName, hostLoader, arguments, declarations(mods, jarsByFileName), TRACE_TICKS,
                     classes, modClassProducts, out::println);
+            dev.unimute.host.timings.PhaseTimings.endStage(
+                    dev.unimute.host.timings.PhaseTimings.STAGE_REGISTER_EVENTS);
             dev.unimute.host.timings.PhaseTimings.end("register+dispatch");
         } finally {
             // 加载器随 try-with-resources 关掉，句柄必须跟着清：留着它，同进程的第二次运行会撞

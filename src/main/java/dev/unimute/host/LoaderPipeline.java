@@ -1504,7 +1504,11 @@ public final class LoaderPipeline {
         // 逐件「读 + 解析描述符」单独计：它是唯一随件数线性增长、且完全由玩家磁盘决定的一段，
         // 与后面的转换成本（CPU 与映射表）混在一起就分不清「慢在读盘」还是「慢在算」。
         dev.unimute.host.timings.PhaseTimings.begin("artifact.read");
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_SCAN);
         SourceJar.Outcome read = SourceJar.read(path);
+        dev.unimute.host.timings.PhaseTimings.endStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_SCAN);
         dev.unimute.host.timings.PhaseTimings.end("artifact.read");
         SourceJar jar;
         switch (read) {
@@ -1518,7 +1522,16 @@ public final class LoaderPipeline {
         try {
         // 来源格式按「描述符有没有被 jar 里的代码实质化」判，不按描述符份数判：
         // 数份数会把作者故意放的桩（journeymap 的 fabric.mod.json 只有一个 preLaunch）判成冲突。
-        switch (LoaderClaims.select(jar, HostJournal.out()::println)) {
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_DESCRIPTOR);
+        LoaderClaims.Selection selection;
+        try {
+            selection = LoaderClaims.select(jar, HostJournal.out()::println);
+        } finally {
+            dev.unimute.host.timings.PhaseTimings.endStage(
+                    dev.unimute.host.timings.PhaseTimings.STAGE_DESCRIPTOR);
+        }
+        switch (selection) {
             case LoaderClaims.Ambiguous ambiguous -> {
                 // 前两级判不出来时问一次人：用户的选择优先于前两级，并且记进 formatNotes。
                 // 问不出（命令行 / 无人值守 / 用户取消）才按现状拒——不许阻塞、不许每件都问。
@@ -1531,7 +1544,7 @@ public final class LoaderPipeline {
                 formatNotes.add("来源格式由用户选择: " + answered.get().label() + "（file=" + jar.fileName() + "）");
                 HostJournal.out().println("mod-format chosen-by-user file=" + jar.fileName()
                         + " format=" + answered.get().label() + "（前两级判不出来，由用户选定）");
-                return withNestedModules(path, convertAs(jar, answered.get()));
+                return convertWithNestedStage(path, jar, answered.get());
             }
             case LoaderClaims.NotAMod notAMod -> {
                 // 有正面证据说它不是模组（MANIFEST 声明为库 / 外层无描述符但装着内嵌 jar）：跳过。
@@ -1572,11 +1585,24 @@ public final class LoaderPipeline {
             case LoaderClaims.Chosen chosen -> {
                 formatNotes.addAll(chosen.notes());
                 recordSupersededDescriptors(jar, chosen);
-                return withNestedModules(path, convertAs(jar, chosen.effectiveFormat()));
+                return convertWithNestedStage(path, jar, chosen.effectiveFormat());
             }
         }
         } finally {
             dev.unimute.host.timings.PhaseTimings.end("artifact.convert");
+        }
+    }
+
+    /** 九段基线里的「转换」：描述符判完之后的 UMIR 转换与嵌套展开。 */
+    private Stage convertWithNestedStage(Path path, SourceJar jar, LoaderClaims.Format format)
+            throws IOException {
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_CONVERT);
+        try {
+            return withNestedModules(path, convertAs(jar, format));
+        } finally {
+            dev.unimute.host.timings.PhaseTimings.endStage(
+                    dev.unimute.host.timings.PhaseTimings.STAGE_CONVERT);
         }
     }
 
@@ -2770,6 +2796,9 @@ public final class LoaderPipeline {
         if (!(converted instanceof Stage.Converted convertedMods)) {
             return new Verdict.Refused(List.of(refuseUnknownOutcome("load", converted)), List.of());
         }
+        dev.unimute.host.timings.PhaseTimings.beginStage(
+                dev.unimute.host.timings.PhaseTimings.STAGE_PREFLIGHT);
+        try {
         // 依赖校验在预检之前。宿主作答的身份不扣掉声明，而是按「已提供 id」交给求值器；夹带清单（第 3 档）
         // 与垫片面（第 5 档）一并给全，「找不到」才算模组真的没带。只给装载集合的旧口径会把 create 这类
         // 把 flywheel 打进 jarjar 的正常制品判死——那是误杀，不是缺口。
@@ -2924,6 +2953,10 @@ public final class LoaderPipeline {
         return new Verdict.PartiallyRefused(
                 modIds, accepted.plan(), survivors, convertedMods.reconciliations(),
                 convertedMods.classSet(), preflightRefusals);
+        } finally {
+            dev.unimute.host.timings.PhaseTimings.endStage(
+                    dev.unimute.host.timings.PhaseTimings.STAGE_PREFLIGHT);
+        }
     }
 
     /**
