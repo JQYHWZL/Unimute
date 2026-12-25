@@ -1,8 +1,1 @@
 mc_version	loader	family	class	anchored
-1.20.1	forge	net/minecraftforge/client/event	net/minecraftforge/client/event/ClientChatReceivedEvent$Player	no
-1.20.1	forge	net/minecraftforge/client/event	net/minecraftforge/client/event/ClientChatReceivedEvent$System	no
-1.20.1	forge	net/minecraftforge/client/event	net/minecraftforge/client/event/RenderLevelStageEvent$RegisterStageEvent	no
-1.20.1	forge	net/minecraftforge/network	net/minecraftforge/network/NetworkEvent$ChannelRegistrationChangeEvent	no
-1.20.1	forge	net/minecraftforge/network	net/minecraftforge/network/NetworkEvent$ClientCustomPayloadLoginEvent	no
-1.20.1	forge	net/minecraftforge/network	net/minecraftforge/network/NetworkEvent$LoginPayloadEvent	no
-1.20.1	forge	net/minecraftforge/network	net/minecraftforge/network/NetworkEvent$ServerCustomPayloadLoginEvent	no

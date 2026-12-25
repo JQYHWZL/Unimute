@@ -210,7 +210,7 @@ final class InstallTransaction {
         try {
             return Files.readAllBytes(bootJar);
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.INSTALL_DIR_ABSENT, "入口 jar 读不出来: " + bootJar);
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE, "入口 jar 读不出来: " + bootJar);
         }
     }
 

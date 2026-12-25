@@ -53,7 +53,7 @@ record InstallLedger(
                     created,
                     files);
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.ROLLBACK_BACKUP_INCOMPLETE,
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE,
                     "台账读不出来（" + ledger + "）：" + unreadable);
         }
     }

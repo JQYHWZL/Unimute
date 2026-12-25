@@ -1,6 +1,9 @@
 package net.minecraftforge.registries;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
 import dev.unimute.host.RegistryBridge;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.ArrayList;
@@ -127,7 +130,34 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
      */
     protected ForgeRegistry(String registryName) {
         this.registryName = Objects.requireNonNull(registryName, "registryName");
-        this.codec = new ForgeRegistryCodec<>(this.registryName, this, this::getValue, this::getID);
+        this.codec = new RegistryCodec();
+    }
+
+    /**
+     * 上游 {@code ForgeRegistry$RegistryCodec}：本表的编解码器。
+     *
+     * <p>语义与 {@link ForgeRegistryCodec} 同源（共享同一份编解码判据），这里只是上游内嵌类的形态。
+     */
+    private class RegistryCodec implements Codec<T> {
+
+        private final Codec<T> delegate =
+                new ForgeRegistryCodec<>(registryName, ForgeRegistry.this, ForgeRegistry.this::getValue,
+                        ForgeRegistry.this::getID);
+
+        @Override
+        public <O> DataResult<Pair<T, O>> decode(DynamicOps<O> ops, O input) {
+            return delegate.decode(ops, input);
+        }
+
+        @Override
+        public <O> DataResult<O> encode(T input, DynamicOps<O> ops, O prefix) {
+            return delegate.encode(input, ops, prefix);
+        }
+
+        @Override
+        public String toString() {
+            return delegate.toString();
+        }
     }
 
     /**
@@ -307,7 +337,7 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
     /** 上游继承自 {@code Iterable<V>}（上游:27）：模组 {@code for (var e : ForgeRegistries.ITEMS)} 走这里。 */
     @Override
     public Iterator<T> iterator() {
-        return getValues().iterator();
+        return new ForgeRegistry$1<>(this);
     }
 
     // ---- 编解码与 Holder（上游:55-95） ----

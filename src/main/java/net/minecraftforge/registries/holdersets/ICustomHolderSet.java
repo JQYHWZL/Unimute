@@ -7,6 +7,6 @@ package net.minecraftforge.registries.holdersets;
  * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
-public interface ICustomHolderSet extends net.minecraft.class_6885 {
+public interface ICustomHolderSet<T> extends net.minecraft.class_6885<T> {
     net.minecraftforge.registries.holdersets.HolderSetType type();
 }

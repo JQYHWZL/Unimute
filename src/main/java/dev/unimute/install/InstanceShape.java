@@ -60,25 +60,38 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
     }
 
     /**
-     * 「能写吗」判据 = **真写一个临时文件再删掉**，不看 {@code Files.isWritable}。
+     * 「能写吗」判据 = **真在目标目录里建一个临时文件、写入、再删掉**，不看 {@code Files.isWritable}，
+     * 也不看 Windows 的 DOS 只读属性（那个属性不阻止在目录里建文件）。
      *
-     * <p>为什么要做动作而不是问元数据：Windows 上 {@code Files.isWritable} 对只读目录返回值不可靠
-     * （目录只读属性并不阻止在其中建文件，权限位也不总是被如实反映）。我们实际要做的事就是建文件，
-     * 那么判据也应该是「建得出来吗」；建不出来才拒绝，且拒绝路径本身不留探针文件。
+     * <p>上游同样不做元数据预判：Fabric installer 在目标目录里
+     * {@code Files.createTempFile(directory, ".fabric-installer-", ".tmp")} 建探针再删；
+     * Forge / NeoForge installer 直接尝试写文件，把 {@code IOException}（含
+     * {@code AccessDeniedException}）报成安装失败。我们实际要做的事就是建文件并写内容，
+     * 那么判据也只能是「写得进去吗」；写不进去才带码拒绝，且拒绝路径不留探针文件。
      */
     private static void requireActuallyWritable(Path root) {
-        Path probe = null;
+        Path probe;
         try {
             probe = Files.createTempFile(root, ".unimute-probe-", ".tmp");
         } catch (IOException failed) {
             throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE,
                     "在 " + root + " 里建不了临时文件: " + failed);
         }
+        IOException writeFailure = null;
+        try {
+            Files.write(probe, new byte[] {0});
+        } catch (IOException failed) {
+            writeFailure = failed;
+        }
         try {
             Files.delete(probe);
         } catch (IOException failed) {
             throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE,
                     "探针文件删不掉（" + probe + "）：" + failed);
+        }
+        if (writeFailure != null) {
+            throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE,
+                    "探针文件写不进去（" + probe + "）：" + writeFailure);
         }
     }
 
@@ -95,7 +108,7 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
                     .sorted(Comparator.naturalOrder())
                     .forEach(ids::add);
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.INSTALL_VERSION_ABSENT,
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE,
                     "versions 目录列不出来: " + unreadable);
         }
         return ids;
@@ -210,7 +223,7 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
                 hmcl = entries.anyMatch(path -> path.getFileName().toString().startsWith("HMCL-")
                         && path.getFileName().toString().endsWith(".jar"));
             } catch (IOException unreadable) {
-                throw new InstallRefusal(InstallCodes.INSTALL_LAUNCHER_UNRECOGNISED,
+                throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE,
                         "根目录列不出来: " + unreadable);
             }
         }
@@ -252,7 +265,7 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
         try (Stream<Path> entries = Files.list(mods)) {
             return (int) entries.filter(path -> path.getFileName().toString().endsWith(".jar")).count();
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE, "mods 目录列不出来: " + unreadable);
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE, "mods 目录列不出来: " + unreadable);
         }
     }
 

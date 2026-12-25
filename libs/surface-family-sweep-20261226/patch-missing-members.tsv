@@ -1,10 +1,1 @@
 mc_version	loader	family	class	class_mojmap	member	descriptor	kind
-1.20.1	forge	com/mojang/blaze3d	com/mojang/blaze3d/platform/GlStateManager	com/mojang/blaze3d/platform/GlStateManager	lastBrightnessX	F	MEMBER_ADDED
-1.20.1	forge	com/mojang/blaze3d	com/mojang/blaze3d/platform/GlStateManager	com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	MEMBER_ADDED
-1.20.1	forge	net/minecraft/client	net/minecraft/class_1093	net/minecraft/client/resources/model/SimpleBakedModel	<clinit>	()V	MEMBER_ADDED
-1.20.1	forge	net/minecraft/world	net/minecraft/class_1684	net/minecraft/world/entity/projectile/ThrownEnderpearl	changeDimension	(Lnet/minecraft/class_3218;Lnet/minecraftforge/common/util/ITeleporter;)Lnet/minecraft/class_1297;	MEMBER_ADDED
-1.20.1	forge	net/minecraft/world	net/minecraft/class_1810	net/minecraft/world/item/PickaxeItem	canPerformAction	(Lnet/minecraft/class_1799;Lnet/minecraftforge/common/ToolAction;)Z	MEMBER_ADDED
-1.20.1	forge	net/minecraft/world	net/minecraft/class_1867$class_1868	net/minecraft/world/item/crafting/ShapelessRecipe$Serializer	<clinit>	()V	MEMBER_ADDED
-1.20.1	forge	net/minecraft/world	net/minecraft/class_1869	net/minecraft/world/item/crafting/ShapedRecipe	<clinit>	()V	MEMBER_ADDED
-1.20.1	forge	net/minecraft/world	net/minecraft/class_1869$class_1870	net/minecraft/world/item/crafting/ShapedRecipe$Serializer	<clinit>	()V	MEMBER_ADDED
-1.20.1	forge	net/minecraft/network	net/minecraft/class_2534	net/minecraft/network/CompressionEncoder	<clinit>	()V	MEMBER_ADDED

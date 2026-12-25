@@ -130,7 +130,7 @@ final class Backup {
             manifest.path("created").forEach(node -> created.add(node.asText()));
             return new Done(directory, Map.copyOf(files), List.copyOf(created));
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.ROLLBACK_BACKUP_INCOMPLETE,
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE,
                     "备份清单读不出来（" + directory + "）：" + unreadable);
         }
     }
@@ -145,7 +145,7 @@ final class Backup {
             return entries.filter(Files::isDirectory)
                     .max(java.util.Comparator.comparing(path -> path.getFileName().toString()));
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.ROLLBACK_BACKUP_INCOMPLETE,
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE,
                     "备份目录列不出来（" + base + "）：" + unreadable);
         }
     }
@@ -154,7 +154,7 @@ final class Backup {
         try {
             return sha256(Files.readAllBytes(file));
         } catch (IOException unreadable) {
-            throw new InstallRefusal(InstallCodes.INSTALL_BACKUP_FAILED, "读不出来（" + file + "）：" + unreadable);
+            throw new InstallRefusal(InstallCodes.INSTALL_UNREADABLE, "读不出来（" + file + "）：" + unreadable);
         }
     }
 

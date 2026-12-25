@@ -1,5 +1,5 @@
 mc_version	loader	family	upstream_classes	shim_classes	missing_classes	anchored_upstream_classes
-1.20.1	forge	net/minecraftforge/client/event	130	127	3	2
+1.20.1	forge	net/minecraftforge/client/event	130	130	0	2
 1.20.1	forge	net/minecraftforge/common/capabilities	1	1	0	0
 1.20.1	forge	net/minecraftforge/data/event	1	1	0	0
 1.20.1	forge	net/minecraftforge/event	30	30	0	0
@@ -11,6 +11,6 @@ mc_version	loader	family	upstream_classes	shim_classes	missing_classes	anchored_
 1.20.1	forge	net/minecraftforge/event/server	6	6	0	0
 1.20.1	forge	net/minecraftforge/event/village	3	3	0	0
 1.20.1	forge	net/minecraftforge/fml/event	13	13	0	0
-1.20.1	forge	net/minecraftforge/network	8	4	4	0
+1.20.1	forge	net/minecraftforge/network	8	8	0	0
 1.20.1	forge	net/minecraftforge/registries	6	6	0	0
 1.20.1	forge	net/minecraftforge/server/permission	3	3	0	0
