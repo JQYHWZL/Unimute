@@ -1340,7 +1340,9 @@ public final class MixinEnvironment implements ITokenProvider {
      * @return current version
      */
     public String getVersion() {
-        return GlobalProperties.<String>get(GlobalProperties.Keys.INIT);
+        String version = GlobalProperties.<String>get(GlobalProperties.Keys.INIT);
+        // 本宿主只有这一份 Mixin 垫片（0.8.5）；MixinBootstrap.init() 没被调用不是「环境冲突」。
+        return version != null ? version : MixinBootstrap.VERSION;
     }
 
     /**
