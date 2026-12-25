@@ -1,58 +1,119 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.transformer;
 
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Set;
+
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.spongepowered.asm.mixin.struct.MemberRef;
+import org.spongepowered.asm.mixin.transformer.ClassInfo.Method;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.transformer.ClassContext}：
- * 「一个正在被变换的类」的上下文基类，{@code TargetClassContext} 与 {@code MixinTargetContext} 的父类。
- *
- * <p>上游 {@code javap -p} 原文（0.8.5）：{@code abstract class ClassContext}（包私有、{@code abstract|super}），
- * 三个包私有抽象取值（{@code getClassRef}/{@code getClassNode}/{@code getClassInfo}）与三个包私有的
- * 「方法升级」工具（{@code addUpgradedMethod}/{@code upgradeMethods}/{@code upgradeMethodRef}）。
- *
- * <p><b>已实现</b>：三个抽象取值由子类给；{@code addUpgradedMethod} 记进升级集。
- * <b>未实现、调用即抛</b>：{@code upgradeMethods}/{@code upgradeMethodRef}——那是「把被 mixin 升级过的方法
- * 改写成升级后的字节」这一步，在我们的注入引擎（{@code dev.unimute.inject/**}）里做。
+ * Base for class context objects
  */
 abstract class ClassContext {
-
+    
     /**
-     * 被升级过的方法（上游存 {@code ClassInfo$Method}；我们的索引里没有那个内部类型，
-     * 所以存方法节点本身——同一个集合的用途一致：{@code upgradeMethods} 要逐条重写）。
+     * Methods in the this class which have been upgraded from
+     * <tt>private</tt> to either <tt>protected</tt> or <tt>public</tt> and
+     * therefore require the invocation opcode to be upgraded from INVOKESPECIAL
+     * to INVOKEVIRTUAL.  
      */
-    private final Set<MethodNode> upgradedMethods = new java.util.LinkedHashSet<>();
-
-    ClassContext() {
-    }
-
+    private final Set<Method> upgradedMethods = new HashSet<Method>();
+    
+    /**
+     * Get the internal class name
+     * 
+     * @return class reference
+     */
     abstract String getClassRef();
 
+    /**
+     * Get the class tree for this context
+     * 
+     * @return tree
+     */
     abstract ClassNode getClassNode();
 
+    /**
+     * Get the meta class for this context
+     * 
+     * @return ClassInfo
+     */
     abstract ClassInfo getClassInfo();
-
-    /** 上游: 记下一条被升级过的方法（供 {@code upgradeMethods} 统一改写）。 */
+    
+    /**
+     * Add a method to this context which is private in the Mixin but has higher
+     * visibility in the target class.
+     * 
+     * @param method method to add
+     */
     void addUpgradedMethod(MethodNode method) {
-        this.upgradedMethods.add(method);
+        Method md = this.getClassInfo().findMethod(method);
+        if (md == null) {
+            // wat
+            throw new IllegalStateException("Meta method for " + method.name + " not located in " + this);
+        }
+        this.upgradedMethods.add(md);
     }
-
-    /** 诊断入口：当前记下的升级方法条数。 */
-    int upgradedMethodCount() {
-        return this.upgradedMethods.size();
-    }
-
-    /** 上游: 把升级集里的方法逐条重写。未实现，见类注释。 */
+    
     protected void upgradeMethods() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                + "unimute 垫片未实现 ClassContext#upgradeMethods：方法升级改写属注入引擎（dev.unimute.inject/**）");
+        for (MethodNode method : this.getClassNode().methods) {
+            this.upgradeMethod(method);
+        }
     }
 
-    /** 上游: 重写一条方法引用。未实现，见类注释。 */
-    protected void upgradeMethodRef(MethodNode containingMethod, MemberRef methodRef) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " "
-                + "unimute 垫片未实现 ClassContext#upgradeMethodRef：见类注释");
+    private void upgradeMethod(MethodNode method) {
+        for (Iterator<AbstractInsnNode> iter = method.instructions.iterator(); iter.hasNext();) {
+            AbstractInsnNode insn = iter.next();
+            if (!(insn instanceof MethodInsnNode)) {
+                continue;
+            }
+            
+            MemberRef methodRef = new MemberRef.Method((MethodInsnNode)insn);
+            if (methodRef.getOwner().equals(this.getClassRef())) {
+                Method md = this.getClassInfo().findMethod(methodRef.getName(), methodRef.getDesc(), ClassInfo.INCLUDE_ALL);
+                this.upgradeMethodRef(method, methodRef, md);
+            }
+        }
     }
+
+    protected void upgradeMethodRef(MethodNode containingMethod, MemberRef methodRef, Method method) {
+        if (methodRef.getOpcode() != Opcodes.INVOKESPECIAL) {
+            return;
+        }
+        
+        if (this.upgradedMethods.contains(method)) {
+            methodRef.setOpcode(Opcodes.INVOKEVIRTUAL);
+        }
+    }
+
 }

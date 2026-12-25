@@ -1,48 +1,109 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.extensibility;
 
 import java.util.List;
 
+import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.mixin.MixinEnvironment.Phase;
+
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.extensibility.IMixinInfo} 声明面。
- *
- * <p>模组在 mixin 插件（{@code IMixinConfigPlugin}）里拿到这个类型：为 {@code @Pseudo}、{@code required}
- * 这类判断翻 {@code getTargetClasses()}，为日志翻 {@code getClassName()} / {@code getClassRef()}。
- *
- * <p><b>已声明</b>：{@code getClassName}、{@code getClassRef}、{@code getConfig}、{@code getTargetClasses}
- * ——引用面里出现过的四个成员（语料 464 次）。<b>未声明</b>：{@code getClassNode}、{@code getMethods}、
- * {@code getState}、{@code addInitialiser}、{@code preApply}、{@code postApply} 等——它们要的类型
- * （{@code ClassNode}、{@code IAnnotationHandle}、{@code MixinEnvironment}）我们还没作答，
- * 声明了也只能抛。接口成员没法抛，所以宁可不声明：模组在**链接期**拿到 {@code NoSuchMethodError}。
+ * Interface for MixinInfo, used in extensibility API
  */
 public interface IMixinInfo {
+    
+    /**
+     * Get the config to which this mixin belongs
+     * 
+     * @return the mixin config
+     */
+    public IMixinConfig getConfig();
+    
+    /**
+     * Get the simple name of the mixin
+     * 
+     * @return the simple name (mixin tail minus the package)
+     */
+    public abstract String getName();
 
-    /** 上游: {@code getClassName()} —— mixin 类的二进制名（点分）。 */
-    String getClassName();
+    /**
+     * Get the name of the mixin class
+     * 
+     * @return mixin class name
+     */
+    public abstract String getClassName();
 
-    /** 上游: {@code getClassRef()} —— mixin 类的内部名（斜杠）。 */
-    String getClassRef();
+   /**
+    * Get the ref (internal name) of the mixin class
+    * 
+    * @return mixin class ref (internal name)
+    */
+    public abstract String getClassRef();
 
-    /** 上游: {@code getConfig()} —— 它所属的 mixin 配置。 */
-    IMixinConfig getConfig();
+    /**
+     * Get the class bytecode
+     * 
+     * @return mixin bytecode (raw bytecode after transformers)
+     */
+    public abstract byte[] getClassBytes();
 
-    /** 上游: {@code getTargetClasses()} —— 这个 mixin 声明的目标类（内部名列表）。 */
-    List<String> getTargetClasses();
+    /**
+     * True if the superclass of the mixin is <b>not</b> the direct superclass
+     * of one or more targets.
+     * 
+     * @return true if the mixin has a detached superclass
+     */
+    public abstract boolean isDetachedSuper();
 
-    /** 上游: mixin 的名字（配置里那一份的短名）。 */
-    String getName();
+    /**
+     * Get a new tree for the class bytecode
+     * 
+     * @param flags Flags to pass to the ClassReader
+     * @return get a new ClassNode representing the mixin's bytecode
+     */
+    public abstract ClassNode getClassNode(int flags);
 
-    /** 上游: 混入类自己的字节。 */
-    byte[] getClassBytes();
+    /**
+     * Get the target classes for this mixin
+     * 
+     * @return list of target classes
+     */
+    public abstract List<String> getTargetClasses();
 
-    /** 上游: 这个 mixin 是不是 {@code @Mixin(targets=…)} 那种 detached 形态（不带 {@code value} 类）。 */
-    boolean isDetachedSuper();
+    /**
+     * Get the mixin priority
+     * 
+     * @return the priority
+     */
+    public abstract int getPriority();
 
-    /** 上游: 混入类的 {@code ClassNode}（{@code flags} 是读法位：{@code SKIP_CODE} 一类）。 */
-    org.objectweb.asm.tree.ClassNode getClassNode(int flags);
-
-    /** 上游: 混合优先级（{@code @Mixin(priority=…)}，缺省 1000）。 */
-    int getPriority();
-
-    /** 上游: 这个 mixin 所属的阶段。 */
-    org.spongepowered.asm.mixin.MixinEnvironment.Phase getPhase();
+    /**
+     * Get the mixin phase
+     * 
+     * @return the phase
+     */
+    public abstract Phase getPhase();
+    
 }

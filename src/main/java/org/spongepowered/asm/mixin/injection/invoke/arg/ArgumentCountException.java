@@ -1,32 +1,39 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.invoke.arg;
 
 /**
- * 实参个数不符（对标 Mixin 0.8.5 的同名类：{@code extends IllegalArgumentException}，构造器
- * {@code (IILjava/lang/String;)V}）。
- *
- * <p>三个参数的含义与上游一致：{@code actual} 实到几个、{@code expected} 应有几个、{@code message}
- * 指明是哪一组实参（上游 {@code setAll} 传的是 {@code "the input arguments"}）。
+ * Exception thrown when varargs array passed into {@link Args#setAll}
+ * is of a different length than the args
  */
 public class ArgumentCountException extends IllegalArgumentException {
 
     private static final long serialVersionUID = 1L;
 
-    private final int actual;
-    private final int expected;
-
-    public ArgumentCountException(int actual, int expected, String message) {
-        super("Invalid argument count for " + message + ": expected " + expected + ", got " + actual);
-        this.actual = actual;
-        this.expected = expected;
+    public ArgumentCountException(int received, int expected, String desc) {
+        super("Invalid number of arguments for setAll, received " + received + " but expected " + expected + ": " + desc);
     }
 
-    /** 实到几个。 */
-    public int getActual() {
-        return this.actual;
-    }
-
-    /** 应有几个。 */
-    public int getExpected() {
-        return this.expected;
-    }
 }

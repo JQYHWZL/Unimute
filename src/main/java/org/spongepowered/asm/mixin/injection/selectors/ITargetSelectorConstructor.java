@@ -1,26 +1,43 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.selectors;
 
 /**
- * 机械移植自 Mixin 0.8.5 的
- * {@code org.spongepowered.asm.mixin.injection.selectors.ITargetSelectorConstructor}：
- * 「可以被当作构造器引用」的选择器（{@code <init>} 那一支）。
- *
- * <p>上游 {@code javap} 原文（0.8.5）：
- *
- * <pre>
- * public interface ITargetSelectorConstructor extends ITargetSelectorByName {
- *   String toCtorType(); String toCtorDesc();
- * }
- * </pre>
- *
- * <p>模组（尤其是 {@code @Redirect} 一族）对它做 {@code instanceof}/{@code checkcast}，
- * 判的是这个名字；我们此前没有这个类型，那条判型永远为假。
+ * A target selector which can identify constructor types
  */
 public interface ITargetSelectorConstructor extends ITargetSelectorByName {
 
-    /** 上游原样：构造出来的那个类型（{@code getReturnType()} 优先，其次 owner/desc）。 */
-    String toCtorType();
+    /**
+     * Returns the <em>constructor type</em> represented by this selector
+     */
+    public abstract String toCtorType();
+    
+    /**
+     * Returns the <em>constructor descriptor</em> represented by this
+     * selector, returns null if no descriptor is present.
+     */
+    public abstract String toCtorDesc();
 
-    /** 上游原样：返回类型改成 {@code V} 的描述符（构造器的调用返回 void）。 */
-    String toCtorDesc();
 }

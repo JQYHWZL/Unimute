@@ -1,73 +1,226 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.util.asm;
 
+import java.lang.reflect.Field;
+import java.util.jar.Attributes;
+
 import org.objectweb.asm.Opcodes;
+import org.spongepowered.asm.launch.platform.MainAttributes;
+import org.spongepowered.asm.util.VersionNumber;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.util.asm.ASM} 中模组会读的那一面
- * （语料 28 个制品，主要读 {@link #API_VERSION} 判「这个模组要不要降级生成字节码」）。
- *
- * <p><b>真实现</b>：{@link #API_VERSION} 与四个判据方法与版本串方法——它们就是「我们带的 ASM 是哪一版」
- * 这件事的代号。我们的运行时 ASM 是 {@code org.ow2.asm:asm:9.11.1}（见 {@code build.gradle} 的注释：
- * 必须 ≥ 运行期 JDK 的 class file 版本，本机 run JDK 25 = major 69）。
- *
- * <p>与上游的差别：上游用反射从 {@code Opcodes} 里探测实际版本；我们直接声明
- * {@code (9 << 16) | 11} 并给出同义的方法。这样做的理由是我们**知道**自己带的是哪一版
- * （依赖写死在 build 里），反射探测只会带来「探测失败就静默降级」的第二条路。
+ * Utility methods for determining ASM version and other version-specific
+ * shenanigans
  */
 public final class ASM {
-
-    /** 我们带的 ASM API 版本：major 9 / minor 11（与 {@code org.ow2.asm:asm:9.11.1} 一致）。 */
-    public static final int API_VERSION = (9 << 16) | 11;
+    
+    private static int majorVersion = 5;
+    private static int minorVersion = 0;
+    
+    // Implementation versions, only available from ASM
+    private static int implMinorVersion = 0;
+    private static int patchVersion = 0;
+    
+    private static String maxVersion = "FALLBACK";
+    
+    private static int maxClassVersion = Opcodes.V1_6;
+    private static int maxClassMajorVersion = Opcodes.V1_6 & 0xFFFF;
+    private static int maxClassMinorVersion = (Opcodes.V1_6 >> 16) & 0xFFFF;
+    private static String maxJavaVersion = "V1.6";
+    
+    /**
+     * The detected ASM API Version
+     */
+    public static final int API_VERSION = ASM.detectVersion();
 
     private ASM() {
     }
-
-    /** 上游: ASM 版本是否不低于 {@code majorVersion}。 */
+    
+    /**
+     * Get whether the current ASM API is at least the specified version
+     * 
+     * @param majorVersion version to check for (eg. 6)
+     */
     public static boolean isAtLeastVersion(int majorVersion) {
-        return getApiVersionMajor() >= majorVersion;
+        return ASM.majorVersion >= majorVersion;
     }
-
-    /** 上游: 版本是否不低于 {@code major.minor}。 */
+    
+    /**
+     * Get whether the current ASM API is at least the specified version
+     * (including minor version when it's relevant)
+     * 
+     * @param majorVersion major version to check for (eg. 6)
+     * @param minorVersion minor version to check for
+     */
     public static boolean isAtLeastVersion(int majorVersion, int minorVersion) {
-        return getApiVersionMajor() > majorVersion
-                || (getApiVersionMajor() == majorVersion && getApiVersionMinor() >= minorVersion);
+        return ASM.majorVersion >= majorVersion && (ASM.majorVersion > majorVersion || ASM.implMinorVersion >= minorVersion);
     }
-
-    /** 上游: 版本是否不低于 {@code major.minor.patch}（patch 位我们不跟踪，等价于 major.minor）。 */
+    
+    /**
+     * Get whether the current ASM API is at least the specified version
+     * (including minor version and patch version when it's relevant)
+     * 
+     * @param majorVersion major version to check for (eg. 6)
+     * @param minorVersion minor version to check for
+     * @param patchVersion patch version to check for
+     */
     public static boolean isAtLeastVersion(int majorVersion, int minorVersion, int patchVersion) {
-        return isAtLeastVersion(majorVersion, minorVersion);
+        if (ASM.majorVersion == majorVersion) {
+            return ASM.implMinorVersion >= minorVersion && (ASM.implMinorVersion > minorVersion || ASM.patchVersion >= patchVersion);
+        }
+        return ASM.majorVersion > majorVersion;
     }
-
-    /** 上游: API 主版本。 */
+    
+    /**
+     * Get the major API version
+     */
     public static int getApiVersionMajor() {
-        return API_VERSION >> 16;
+        return ASM.majorVersion;
     }
-
-    /** 上游: API 次版本。 */
+    
+    /**
+     * Get the minor API version
+     */
     public static int getApiVersionMinor() {
-        return API_VERSION & 0xFFFF;
+        return ASM.minorVersion;
     }
-
-    /** 上游: {@code "9.11"} 形态的版本串。 */
+    
+    /**
+     * Get the ASM API version as a string (mostly for debugging)
+     * 
+     * @return ASM API version as string
+     */
     public static String getApiVersionString() {
-        return getApiVersionMajor() + "." + getApiVersionMinor();
+        return String.format("%d.%d", ASM.majorVersion, ASM.minorVersion);
     }
-
-    /** 上游: ASM 实现的版本串（与 API 版本一致，我们只带一套）。 */
+    
+    /**
+     * Get the ASM version as a string (mostly for debugging and the banner)
+     * 
+     * @return ASM library version as string
+     */
     public static String getVersionString() {
-        return getApiVersionString();
+        return String.format("ASM %d.%d%s (%s)",
+                ASM.majorVersion, ASM.implMinorVersion, ASM.patchVersion > 0 ? "." + ASM.patchVersion : "", ASM.maxVersion);
     }
 
-    /** 上游: 这套 ASM 能读写的最高 class file 主版本（9.11.1 支持到 major 69）。 */
+    /**
+     * Get the maximum supported class version (raw)
+     */
     public static int getMaxSupportedClassVersion() {
-        return Opcodes.V25;
+        return ASM.maxClassVersion;
     }
-    // region generated by tools/shim-gen from org.spongepowered:mixin:0.8.5 sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d；不要手改，改请改生成器
+    
+    /**
+     * Get the maximum supported major class versior
+     */
     public static int getMaxSupportedClassVersionMajor() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.asm.ASM#getMaxSupportedClassVersionMajor()I");
+        return ASM.maxClassMajorVersion;
     }
+    
+    /**
+     * Get the maximum supported minor class versior
+     */
     public static int getMaxSupportedClassVersionMinor() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.util.asm.ASM#getMaxSupportedClassVersionMinor()I");
+        return ASM.maxClassMinorVersion;
     }
-    // endregion generated by tools/shim-gen
+    
+    /**
+     * Get the supported java version as a string (mostly for the banner)
+     * 
+     * @return Java class supported version as string
+     */
+    public static String getClassVersionString() {
+        return String.format("Up to Java %s (class file version %d.%d)", ASM.maxJavaVersion, ASM.maxClassMajorVersion, ASM.maxClassMinorVersion);
+    }
+
+    private static int detectVersion() {
+        int apiVersion = Opcodes.ASM4;
+
+        VersionNumber packageVersion = ASM.getPackageVersion(Opcodes.class);
+
+        for (Field field : Opcodes.class.getDeclaredFields()) {
+            if (field.getType() != Integer.TYPE) {
+                continue;
+            }
+            
+            try {
+                String name = field.getName();
+                int version = field.getInt(null);
+                if (name.startsWith("ASM")) {
+                    // int patch = version & 0xFF;
+                    int minor = (version >> 8) & 0xFF;
+                    int major = (version >> 16) & 0xFF;
+                    boolean experimental = ((version >> 24) & 0xFF) != 0;
+                    
+                    if (major >= ASM.majorVersion) {
+                        ASM.maxVersion = name;
+                        if (!experimental) {
+                            apiVersion = version;
+                            ASM.majorVersion = major;
+                            ASM.minorVersion = ASM.implMinorVersion = minor;
+                            
+                            if (packageVersion.getMajor() == major && minor == 0) {
+                                ASM.implMinorVersion = packageVersion.getMinor();
+                                ASM.patchVersion = packageVersion.getPatch();
+                            }
+                        }
+                    }
+                } else if (name.matches("V([0-9_]+)")) {
+                    int minor = (version >> 16) & 0xFFFF;
+                    int major = (version) & 0xFFFF;
+                    if (major > ASM.maxClassMajorVersion || (major == ASM.maxClassMajorVersion && minor > ASM.maxClassMinorVersion)) {
+                        ASM.maxClassMajorVersion = major;
+                        ASM.maxClassMinorVersion = minor;
+                        ASM.maxClassVersion = version;
+                        ASM.maxJavaVersion = name.replace('_', '.').substring(1);
+                    }
+                } else if ("ACC_PUBLIC".equals(name)) {
+                    break;
+                }
+            } catch (ReflectiveOperationException ex) {
+                throw new Error(ex);
+            }
+        }
+        
+        return apiVersion;
+    }
+
+    private static VersionNumber getPackageVersion(Class<?> clazz) {
+        String implVersion = clazz.getPackage().getImplementationVersion();
+        if (implVersion != null) {
+            return VersionNumber.parse(implVersion);
+        }
+        
+        try {
+            MainAttributes manifest = MainAttributes.of(clazz.getProtectionDomain().getCodeSource().getLocation().toURI());
+            return VersionNumber.parse(manifest.get(Attributes.Name.IMPLEMENTATION_VERSION));
+        } catch (Exception ex) {
+            return VersionNumber.NONE;
+        }
+    }
+
 }

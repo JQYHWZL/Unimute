@@ -1,65 +1,106 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.throwables;
 
 import org.spongepowered.asm.mixin.extensibility.IActivityContext;
 import org.spongepowered.asm.mixin.injection.selectors.ISelectorContext;
-import org.spongepowered.asm.mixin.injection.struct.InjectionInfo;
+import org.spongepowered.asm.mixin.refmap.IMixinContext;
 import org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException}：
- * 一条注入声明不合法（写入点找不到、参数形态不对…）。语料 31 个制品，绝大多数是**注入器作者 catch 它**
- * 再换成自己的诊断。
- *
- * <p>父类是 {@code org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException}，与上游一致
- * （{@code javap}: {@code extends ...transformer.throwables.InvalidMixinException}，而那个又 extends
- * {@code MixinException}）。所以模组写 {@code catch (InvalidMixinException)} 或 {@code catch (MixinException)}
- * 都能抓到我们抛的这一条——字节码里的类型检查落在同一条链上。
- *
- * <p><b>已实现</b>：两个上游构造器 {@code (ISelectorContext, String)} 与 {@code (InjectionInfo, String)}，
- * 消息前缀按上游拼（{@code "Invalid injection ..."}），cause 版本也有。
- * 上游还有 {@code getContext()}/{@code getInjectionInfo()} 存取器，我们**未声明**——那两个要
- * 完整的选择器上下文对象，而我们的上下文只作答了类型身份（见 {@code ISelectorContext}）。
+ * Thrown when an injector fails a state check, for example if an injector
+ * handler signature is invalid, an invalid opcode is targetted, etc.
  */
 public class InvalidInjectionException extends InvalidMixinException {
 
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
+    
+    private final ISelectorContext selectorContext;
 
-    public InvalidInjectionException(ISelectorContext context, String message) {
-        this(context, message, (Throwable) null, null);
+    public InvalidInjectionException(IMixinContext context, String message) {
+        super(context, message);
+        this.selectorContext = null;
     }
 
-    public InvalidInjectionException(InjectionInfo info, String message) {
-        this(info, message, (Throwable) null, null);
+    public InvalidInjectionException(IMixinContext context, String message, IActivityContext activityContext) {
+        super(context, message, activityContext);
+        this.selectorContext = null;
     }
 
-    public InvalidInjectionException(ISelectorContext context, String message, IActivityContext activity) {
-        this(context, message, null, activity);
+    public InvalidInjectionException(ISelectorContext selectorContext, String message) {
+        super(selectorContext.getMixin(), message);
+        this.selectorContext = selectorContext;
     }
 
-    public InvalidInjectionException(ISelectorContext context, String message, Throwable cause) {
-        this(context, message, cause, null);
+    public InvalidInjectionException(ISelectorContext selectorContext, String message, IActivityContext activityContext) {
+        super(selectorContext.getMixin(), message, activityContext);
+        this.selectorContext = selectorContext;
     }
 
-    public InvalidInjectionException(
-            ISelectorContext context, String message, Throwable cause, IActivityContext activity) {
-        super(context == null ? null : context.getMixin(), describe(context) + message, cause, activity);
+    public InvalidInjectionException(IMixinContext context, Throwable cause) {
+        super(context, cause);
+        this.selectorContext = null;
     }
 
-    public InvalidInjectionException(InjectionInfo info, String message, Throwable cause) {
-        this(info, message, cause, null);
+    public InvalidInjectionException(IMixinContext context, Throwable cause, IActivityContext activityContext) {
+        super(context, cause, activityContext);
+        this.selectorContext = null;
     }
 
-
-    private static String describe(ISelectorContext context) {
-        return context == null ? "Invalid injection: " : "Invalid injection for " + context + ": ";
+    public InvalidInjectionException(ISelectorContext selectorContext, Throwable cause) {
+        super(selectorContext.getMixin(), cause);
+        this.selectorContext = selectorContext;
     }
 
-    private static String describe(InjectionInfo info) {
-        return info == null ? "Invalid injection: " : "Invalid injection for " + info + ": ";
+    public InvalidInjectionException(ISelectorContext selectorContext, Throwable cause, IActivityContext activityContext) {
+        super(selectorContext.getMixin(), cause, activityContext);
+        this.selectorContext = selectorContext;
     }
-    // region generated by tools/shim-gen from org.spongepowered:mixin:0.8.5 sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d；不要手改，改请改生成器
-    public org.spongepowered.asm.mixin.injection.selectors.ISelectorContext getContext() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException#getContext()Lorg/spongepowered/asm/mixin/injection/selectors/ISelectorContext;");
+
+    public InvalidInjectionException(IMixinContext context, String message, Throwable cause) {
+        super(context, message, cause);
+        this.selectorContext = null;
     }
-    // endregion generated by tools/shim-gen
+
+    public InvalidInjectionException(IMixinContext context, String message, Throwable cause, IActivityContext activityContext) {
+        super(context, message, cause, activityContext);
+        this.selectorContext = null;
+    }
+
+    public InvalidInjectionException(ISelectorContext selectorContext, String message, Throwable cause) {
+        super(selectorContext.getMixin(), message, cause);
+        this.selectorContext = selectorContext;
+    }
+    
+    public InvalidInjectionException(ISelectorContext selectorContext, String message, Throwable cause, IActivityContext activityContext) {
+        super(selectorContext.getMixin(), message, cause, activityContext);
+        this.selectorContext = selectorContext;
+    }
+    
+    public ISelectorContext getContext() {
+        return this.selectorContext;
+    }
+    
 }

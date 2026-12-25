@@ -1,140 +1,233 @@
 /*
- * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/mixin/transformer/ext/Extensions.java
+ * This file is part of Mixin, licensed under the MIT License (MIT).
  *
- * 本文件原样抄入后内部化。改动：
- *   ① 按上游实现 {@code implements IExtensionRegistry}，补 {@code getExtension(Class)}、{@code getSyntheticClassRegistry()}、
- *      {@code preApply}/{@code postApply}（原垫片只在自己身上有 add/getExtensions/select，接口对不上）；
- *   ② 上游的 {@code masterList}/{@code extensionMap} 两张表在本文件里合成「一张有序表 + 一张按类索引」，
- *      与上游语义相同（登记顺序 = 遍历顺序，按类查走索引）；
- *   ③ 上游 {@code syntheticClassRegistry} 来自宿主服务；我们用一张**空登记表**而不是 null，语义是「本次加载没有
- *      由服务提供的合成类」——上游在服务不提供时同样是空表行为。
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
  *
- * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
- * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package org.spongepowered.asm.mixin.transformer.ext;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.MixinEnvironment;
-import org.spongepowered.asm.service.ISyntheticClassInfo;
 import org.spongepowered.asm.service.ISyntheticClassRegistry;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableList.Builder;
+
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.transformer.ext.Extensions}：扩展点的登记表。
- *
- * <p>本类是我们运行期**真的在用**的那一张表（{@code MixinEnvironment#getActiveTransformer().getExtensions()} 返回的就是它）：
- * 模组挂进来的扩展真的进表、{@code select(environment)} 真的按 {@code checkActive} 重算 active 子集、
- * {@code getExtension(Class)} 真的按类查到同一个实例。
- *
- * <p><b>与上游的一处行为差</b>：{@link #export} 上游把类写进调试导出目录；我们不复刻这套导出，调用时带码抛
- * （{@code SHIM_MEMBER_UNIMPLEMENTED}）。这一条不是静默：抛的是明确的能力缺口，属我方债。
+ * Mixin transformer extensions and common modules such as class generators
  */
 public final class Extensions implements IExtensionRegistry {
+    
+    /**
+     * All transformer extensions
+     */
+    private final List<IExtension> extensions = new ArrayList<IExtension>();
+    
+    /**
+     * Map of extension class types to extension instances, used to fetch
+     * generators using {@link #getExtension}
+     */
+    private final Map<Class<? extends IExtension>, IExtension> extensionMap
+            = new HashMap<Class<? extends IExtension>, IExtension>();
 
-    private final Map<Class<? extends IExtension>, IExtension> byType = new LinkedHashMap<>();
-
-    private final List<IExtension> extensions = new ArrayList<>();
-
-    private final Map<Class<? extends IClassGenerator>, IClassGenerator> generatorsByType = new LinkedHashMap<>();
-
-    private final List<IClassGenerator> generators = new ArrayList<>();
-
+    /**
+     * Modules which generate synthetic classes required by mixins 
+     */
+    private final List<IClassGenerator> generators = new ArrayList<IClassGenerator>();
+    
+    /**
+     * Read-only view of available generators
+     */
+    private final List<IClassGenerator> generatorsView = Collections.<IClassGenerator>unmodifiableList(this.generators);
+    
+    /**
+     * Map of generator class types to generator instances, used to fetch
+     * generators using {@link #getGenerator}
+     */
+    private final Map<Class<? extends IClassGenerator>, IClassGenerator> generatorMap
+            = new HashMap<Class<? extends IClassGenerator>, IClassGenerator>();
+    
     private final ISyntheticClassRegistry syntheticClassRegistry;
+    
+    /**
+     * Active transformer extensions
+     */
+    private List<IExtension> activeExtensions = Collections.<IExtension>emptyList();
+    
+    public Extensions(ISyntheticClassRegistry syntheticClassRegistry) {
+        this.syntheticClassRegistry = syntheticClassRegistry;
+    }
 
-    private List<IExtension> activeExtensions = new ArrayList<>();
-
-    /** 上游: 登记一个扩展（登记的同一类只留第一个，与上游 {@code extensionMap.putIfAbsent} 同义）。 */
+    /**
+     * Add a new transformer extension
+     * 
+     * @param extension extension to add
+     */
     public void add(IExtension extension) {
-        java.util.Objects.requireNonNull(extension, "扩展不得为空：上游按扩展的实现类登记，空对象会毁掉整张表");
-        if (this.byType.putIfAbsent(extension.getClass(), extension) == null) {
-            this.extensions.add(extension);
-        }
+        this.extensions.add(extension);
+        this.extensionMap.put(extension.getClass(), extension);
     }
-
-    /** 上游: 登记一个类生成器。 */
-    public void add(IClassGenerator generator) {
-        java.util.Objects.requireNonNull(generator, "生成器不得为空：上游按实现类登记，空对象会毁掉整张表");
-        if (this.generatorsByType.putIfAbsent(generator.getClass(), generator) == null) {
-            this.generators.add(generator);
-        }
-    }
-
+    
+    /* (non-Javadoc)
+     * @see org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry
+     *      #getExtensions()
+     */
     @Override
     public List<IExtension> getExtensions() {
-        return List.copyOf(this.extensions);
+        return Collections.<IExtension>unmodifiableList(this.extensions);
     }
-
+    
+    /* (non-Javadoc)
+     * @see org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry
+     *      #getActiveExtensions()
+     */
     @Override
     public List<IExtension> getActiveExtensions() {
-        return List.copyOf(this.activeExtensions);
+        return this.activeExtensions;
     }
-
-    @Override
+    
+    /* (non-Javadoc)
+     * @see org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry
+     *      #getExtension(java.lang.Class)
+     */
     @SuppressWarnings("unchecked")
+    @Override
     public <T extends IExtension> T getExtension(Class<? extends IExtension> extensionClass) {
-        return extensionClass == null ? null : (T) this.byType.get(extensionClass);
+        return (T)Extensions.<IExtension>lookup(extensionClass, this.extensionMap, this.extensions);
     }
-
+    
+    /* (non-Javadoc)
+     * @see org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry
+     *      #getSyntheticClassRegistry()
+     */
     @Override
     public ISyntheticClassRegistry getSyntheticClassRegistry() {
         return this.syntheticClassRegistry;
     }
 
-    /** 上游: 按环境重算 active 子集（{@code IExtension#checkActive} 真的被调用）。 */
+    /**
+     * Selectively activate extensions based on the current environment
+     * 
+     * @param environment current environment
+     */
     public void select(MixinEnvironment environment) {
-        List<IExtension> selected = new ArrayList<>();
+        Builder<IExtension> activeExtensions = ImmutableList.<IExtension>builder();
+
         for (IExtension extension : this.extensions) {
             if (extension.checkActive(environment)) {
-                selected.add(extension);
+                activeExtensions.add(extension);
             }
         }
-        this.activeExtensions = selected;
+        
+        this.activeExtensions = activeExtensions.build();
     }
 
-    /** 上游: 变换前按 active 顺序派发。 */
+    /**
+     * Process tasks before mixin application
+     * 
+     * @param context Target class context
+     */
     public void preApply(ITargetClassContext context) {
         for (IExtension extension : this.activeExtensions) {
             extension.preApply(context);
         }
     }
 
-    /** 上游: 变换后按 active 顺序派发。 */
+    /**
+     * Process tasks after mixin application
+     * 
+     * @param context Target class context
+     */
     public void postApply(ITargetClassContext context) {
         for (IExtension extension : this.activeExtensions) {
             extension.postApply(context);
         }
     }
 
-    /** 上游: 登记的类生成器。 */
-    public List<IClassGenerator> getGenerators() {
-        return List.copyOf(this.generators);
+    /**
+     * Export class bytecode to disk
+     * 
+     * @param env Environment
+     * @param name Class name
+     * @param force True to export even if the current environment settings
+     *      would normally disable it
+     * @param classNode Class to export
+     */
+    public void export(MixinEnvironment env, String name, boolean force, ClassNode classNode) {
+        for (IExtension extension : this.activeExtensions) {
+            extension.export(env, name, force, classNode);
+        }
     }
 
-    /** 上游: 按类取生成器。 */
+    /**
+     * Add a new generator to the mixin extensions
+     * 
+     * @param generator generator to add
+     */
+    public void add(IClassGenerator generator) {
+        this.generators.add(generator);
+        this.generatorMap.put(generator.getClass(), generator);
+    }
+    
+    /**
+     * Get all active generators
+     */
+    public List<IClassGenerator> getGenerators() {
+        return this.generatorsView;
+    }
+
+    /**
+     * @param generatorClass generator class or interface to look up
+     * @param <T> genenerator class for duck typing
+     * @return generator
+     */
     @SuppressWarnings("unchecked")
     public <T extends IClassGenerator> T getGenerator(Class<? extends IClassGenerator> generatorClass) {
-        return generatorClass == null ? null : (T) this.generatorsByType.get(generatorClass);
-    }
+        return (T)Extensions.<IClassGenerator>lookup(generatorClass, this.generatorMap, this.generators);
+    } 
 
-    /** 上游: 导出到磁盘。未实现——见类注释（这条是能力缺口，带码抛）。 */
-    public void export(MixinEnvironment environment, String name, boolean force, ClassNode classNode) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " unimute 垫片未实现 Extensions#export：上游把类写进 mixin 的调试导出目录，我们不复刻这套导出；"
-                + "这是加载器的能力缺口（我方债），不是模组写错");
-    }
+    private static <T> T lookup(Class<? extends T> extensionClass, Map<Class<? extends T>, T> map, List<T> list) {
+        T extension = map.get(extensionClass);
+        if (extension == null) {
+            for (T classGenerator : list) {
+                if (extensionClass.isAssignableFrom(classGenerator.getClass())) {
+                    extension = classGenerator;
+                    break;
+                }
+            }
+            
+            if (extension == null) {
+                throw new IllegalArgumentException("Extension for <" + extensionClass.getName() + "> could not be found");
+            }
+            
+            map.put(extensionClass, extension);
+        }
+        
+        return extension; 
+    } 
 
-    /** 上游的 {@code SyntheticClassRegistry} 为空时，{@code findSyntheticClass} 恒返回 null；这里同义。 */
-    static ISyntheticClassInfo absentSyntheticClass(String name) {
-        return null;
-    }
-    // region generated by tools/shim-gen from org.spongepowered:mixin:0.8.5 sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d；不要手改，改请改生成器
-    public Extensions(org.spongepowered.asm.service.ISyntheticClassRegistry a0) {
-        super();
-        this.syntheticClassRegistry = a0 == null ? name -> null : a0;
-    }
-    // endregion generated by tools/shim-gen
 }

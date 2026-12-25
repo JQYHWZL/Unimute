@@ -51,6 +51,7 @@ dependencies {
     implementation 'org.ow2.asm:asm-tree:9.11.1'
     implementation 'org.ow2.asm:asm-analysis:9.11.1'
     implementation 'org.ow2.asm:asm-commons:9.11.1'
+    implementation 'org.ow2.asm:asm-util:9.11.1'
 
     // 成员重映射交给上游成熟实现（tiny-remapper），不再自己算「声明者 vs 引用者」——
     // 我们自写那一层在 1.20.1 上产出过 class_2680 的 NoSuchMethodError 与 class_1059 的

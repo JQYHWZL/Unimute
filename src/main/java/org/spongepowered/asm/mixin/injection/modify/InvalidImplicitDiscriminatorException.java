@@ -1,20 +1,37 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.modify;
 
 import org.spongepowered.asm.mixin.throwables.MixinException;
 
 /**
- * 机械移植自 Mixin 0.8.5 的
- * {@code org.spongepowered.asm.mixin.injection.modify.InvalidImplicitDiscriminatorException}：
- * {@code @ModifyVariable} 没法从方法体推断出该改哪个局部变量时抛它（上游要求模组显式写 {@code ordinal}）。
- *
- * <p>父类是 {@link MixinException}，**不是** {@code InvalidInjectionException}——上游这样声明
- * （{@code javap}: {@code extends org.spongepowered.asm.mixin.throwables.MixinException}），
- * 所以模组里 {@code catch (InvalidInjectionException)} 不会抓到它，我们照抄，不擅自收窄成更具体的父类。
- *
- * <p>语义即消息 + cause，没有未实现成员。
+ * Thrown when an <em>implicit</em> discriminator (no args) fails to identify
+ * a unique candidate.
  */
 public class InvalidImplicitDiscriminatorException extends MixinException {
-
+    
     private static final long serialVersionUID = 1L;
 
     public InvalidImplicitDiscriminatorException(String message) {
@@ -24,4 +41,5 @@ public class InvalidImplicitDiscriminatorException extends MixinException {
     public InvalidImplicitDiscriminatorException(String message, Throwable cause) {
         super(message, cause);
     }
+
 }

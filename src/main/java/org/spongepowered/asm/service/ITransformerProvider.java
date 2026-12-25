@@ -1,24 +1,54 @@
 /*
- * Provenance: SpongePowered/Mixin@155314e6e91465dad727e621a569906a410cd6f4 src/main/java/org/spongepowered/asm/service/ITransformerProvider.java
+ * This file is part of Mixin, licensed under the MIT License (MIT).
  *
- * 本文件原样抄入后内部化：三条成员与上游一致；无改动。
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
  *
- * Mixin is licensed under the MIT License (MIT). Copyright (c) SpongePowered, contributors.
- * 完整许可原文见 org/spongepowered/asm/service/IMixinService.java 文件头。
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package org.spongepowered.asm.service;
 
 import java.util.Collection;
 
 /**
- * 上游 Mixin 0.8.5 的 {@code org.spongepowered.asm.service.ITransformerProvider}：宿主登记的变换器清单
- * （{@code IMixinService#getTransformerProvider()} 返回它）。
+ * Interface for interacting with transforming classloaders. This service
+ * component is entirely optional and services can elect to return <tt>null</tt>
+ * if the platform does not support interacting with the transformer chain (or
+ * doesn't <em>have</em> a transformer chain!)
  */
 public interface ITransformerProvider {
 
-    Collection<ITransformer> getTransformers();
+    /**
+     * Get currently available transformers in the environment
+     */
+    public abstract Collection<ITransformer> getTransformers();
 
-    Collection<ITransformer> getDelegatedTransformers();
+    /**
+     * Get currently available transformers in the environment
+     */
+    public abstract Collection<ITransformer> getDelegatedTransformers();
+    
+    /**
+     * Adds a transformer to the transformer exclusions list
+     * 
+     * @param name Class transformer exclusion to add
+     */
+    public abstract void addTransformerExclusion(String name);
 
-    void addTransformerExclusion(String name);
 }

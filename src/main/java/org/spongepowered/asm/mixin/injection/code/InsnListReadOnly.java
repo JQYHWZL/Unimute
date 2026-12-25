@@ -1,138 +1,264 @@
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.code;
 
 import java.util.ListIterator;
+
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.InsnList;
 
 /**
- * 机械移植自 Mixin 0.8.5 的 {@code org.spongepowered.asm.mixin.injection.code.InsnListReadOnly}：
- * 一条**只读**的指令表（{@code MethodSlice#getSlice} 的返回类型）。
- *
- * <p>上游的做法是「继承 {@link InsnList}，读方法转发、写方法抛」——模组拿到的对象
- * 既是 {@code InsnList}（描述符能对上），又改不动注入点那一段指令（改动了上游会静默吞掉，
- * 因为写的是副本）。这里逐条照抄那个形状：读转发，写一律抛 {@code UnsupportedOperationException}。
- *
- * <p>没有未实现成员：转发与拒绝就是它的全部语义。
+ * Read-only wrapper for InsnList, defensively passed to InjectionPoint
+ * instances so that custom InjectionPoint implementations cannot modify the
+ * insn list whilst inspecting it.
  */
 public class InsnListReadOnly extends InsnList {
 
-    private final InsnList delegate;
+    private InsnList insnList;
 
-    public InsnListReadOnly(InsnList delegate) {
-        this.delegate = delegate;
+    public InsnListReadOnly(InsnList insns) {
+        this.insnList = insns;
     }
 
-    /** 上游原样：交还底层表（或丢弃），避免只读视图把底层表一直挂着。 */
-    InsnList dispose() {
-        return this.delegate;
+    void dispose() {
+        this.insnList = null;
     }
 
-    // ---- 写：一律拒绝（上游同形） ----
-
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #set(org.objectweb.asm.tree.AbstractInsnNode,
+     *      org.objectweb.asm.tree.AbstractInsnNode)
+     */
     @Override
     public final void set(AbstractInsnNode location, AbstractInsnNode insn) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #add(org.objectweb.asm.tree.AbstractInsnNode)
+     */
     @Override
     public final void add(AbstractInsnNode insn) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList#add(org.objectweb.asm.tree.InsnList)
+     */
     @Override
     public final void add(InsnList insns) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #insert(org.objectweb.asm.tree.AbstractInsnNode)
+     */
     @Override
     public final void insert(AbstractInsnNode insn) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #insert(org.objectweb.asm.tree.InsnList)
+     */
     @Override
     public final void insert(InsnList insns) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #insert(org.objectweb.asm.tree.AbstractInsnNode,
+     *      org.objectweb.asm.tree.AbstractInsnNode)
+     */
     @Override
     public final void insert(AbstractInsnNode location, AbstractInsnNode insn) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #insert(org.objectweb.asm.tree.AbstractInsnNode,
+     *      org.objectweb.asm.tree.InsnList)
+     */
     @Override
     public final void insert(AbstractInsnNode location, InsnList insns) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #insertBefore(org.objectweb.asm.tree.AbstractInsnNode,
+     *      org.objectweb.asm.tree.AbstractInsnNode)
+     */
     @Override
     public final void insertBefore(AbstractInsnNode location, AbstractInsnNode insn) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #insertBefore(org.objectweb.asm.tree.AbstractInsnNode,
+     *      org.objectweb.asm.tree.InsnList)
+     */
     @Override
     public final void insertBefore(AbstractInsnNode location, InsnList insns) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #remove(org.objectweb.asm.tree.AbstractInsnNode)
+     */
     @Override
     public final void remove(AbstractInsnNode insn) {
-        throw readOnly();
+        throw new UnsupportedOperationException();
     }
 
-    @Override
-    public final void resetLabels() {
-        throw readOnly();
-    }
-
-    private static UnsupportedOperationException readOnly() {
-        return new UnsupportedOperationException(
-                "InsnListReadOnly：注入点那一段指令是只读视图，改动会被静默丢弃，所以这里直接拒绝（上游同形）");
-    }
-
-    // ---- 读：转发 ----
-
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList#toArray()
+     */
     @Override
     public AbstractInsnNode[] toArray() {
-        return this.delegate.toArray();
+        return this.insnList.toArray();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList#size()
+     */
     @Override
     public int size() {
-        return this.delegate.size();
+        return this.insnList.size();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList#getFirst()
+     */
     @Override
     public AbstractInsnNode getFirst() {
-        return this.delegate.getFirst();
+        return this.insnList.getFirst();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList#getLast()
+     */
     @Override
     public AbstractInsnNode getLast() {
-        return this.delegate.getLast();
+        return this.insnList.getLast();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList#get(int)
+     */
     @Override
     public AbstractInsnNode get(int index) {
-        return this.delegate.get(index);
+        return this.insnList.get(index);
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #contains(org.objectweb.asm.tree.AbstractInsnNode)
+     */
     @Override
     public boolean contains(AbstractInsnNode insn) {
-        return this.delegate.contains(insn);
+        return this.insnList.contains(insn);
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList
+     *      #indexOf(org.objectweb.asm.tree.AbstractInsnNode)
+     */
     @Override
     public int indexOf(AbstractInsnNode insn) {
-        return this.delegate.indexOf(insn);
+        return this.insnList.indexOf(insn);
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList#iterator()
+     */
     @Override
     public ListIterator<AbstractInsnNode> iterator() {
-        return this.delegate.iterator();
+        return this.insnList.iterator();
     }
 
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList#iterator(int)
+     */
     @Override
     public ListIterator<AbstractInsnNode> iterator(int index) {
-        return this.delegate.iterator(index);
+        return this.insnList.iterator(index);
+    }
+
+    /*
+     * (non-Javadoc)
+     * 
+     * @see org.objectweb.asm.tree.InsnList#resetLabels()
+     */
+    @Override
+    public final void resetLabels() {
+        this.insnList.resetLabels();
     }
 }
