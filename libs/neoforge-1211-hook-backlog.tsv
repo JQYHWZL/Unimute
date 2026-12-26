@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 136 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 131 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -30,7 +30,6 @@ neoforge/client/ClientHooks	renderPistonMovedBlocks	698	subsystem-state
 neoforge/client/ClientHooks	renderWaterOverlay	913	event-types
 neoforge/client/ClientHooks	resizeGuiLayers	216	subsystem-state
 neoforge/client/ClientHooks	shouldCauseReequipAnimation	545	subsystem-state
-neoforge/client/ClientTooltipFlag	of	15	subsystem-state
 neoforge/client/ColorResolverManager	registerBlockTintCaches	46	subsystem-state
 neoforge/client/DimensionSpecialEffectsManager	getForType	30	subsystem-state
 neoforge/client/ItemDecoratorHandler	of	48	subsystem-state
@@ -49,8 +48,6 @@ neoforge/client/loading/ClientModLoader	isLoading	145	subsystem-state
 neoforge/client/model/ExtraFaceData	read	53	subsystem-state
 neoforge/client/model/geometry/UnbakedGeometryHelper	bake	97	subsystem-state
 neoforge/client/resources/NeoForgeSplashHooks	loadSplashes	18	subsystem-state
-neoforge/client/settings/KeyModifier	getKeyModifier	161	subsystem-state
-neoforge/client/settings/KeyModifier	isKeyCodeModifier	170	subsystem-state
 neoforge/client/textures/FluidSpriteCache	getFluidSprites	33	subsystem-state
 neoforge/client/textures/FluidSpriteCache	reload	54	subsystem-state
 neoforge/common/CommonHooks	canContinueUsing	235	subsystem-state
@@ -113,8 +110,6 @@ neoforge/internal/BrandingControl	forEachAboveCopyrightLine	60	subsystem-state
 neoforge/internal/BrandingControl	forEachLine	55	subsystem-state
 neoforge/items/VanillaInventoryCodeHooks	insertHook	98	subsystem-state
 neoforge/logging/CrashReportExtender	extendSystemReport	31	subsystem-state
-neoforge/network/DualStackUtils	checkIPv6	47	subsystem-state
-neoforge/network/DualStackUtils	logInitialPreferences	138	subsystem-state
 neoforge/network/connection/ConnectionUtils	removeConnection	50	subsystem-state
 neoforge/network/connection/ConnectionUtils	setConnection	40	subsystem-state
 neoforge/network/filters/NetworkFilters	injectIfNecessary	30	subsystem-state
