@@ -18,7 +18,7 @@
 
     python tools/check/name_flavor_check.py --root . --fail-on intermediary-absent,intermediary-version-mismatch,mojmap-fqn
     python tools/check/name_flavor_check.py --root . --fail-on all --out build/name-flavor.tsv
-    python tools/check/name_flavor_check.py --root . --version-map net/neoforged/=1.21.1 --version-map *=1.20.1
+    python tools/check/name_flavor_check.py --root . --version-map 'src/main/java/net/neoforged/=1.21.1' --version-map '*=1.20.1'
     python tools/check/name_flavor_check.py --self-test
 
 末尾固定一行：

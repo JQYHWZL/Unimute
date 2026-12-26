@@ -97,7 +97,7 @@ python tools/name-purpose/gen_name_purpose.py --check    # 只核对生成物是
 python tools/check/name_flavor_check.py --root . --out build/name-flavor.tsv
 python tools/check/name_flavor_check.py --self-test
 # 1.21.1 线单独编译时按路径指定目标版本：
-python tools/check/name_flavor_check.py --root . --version-map net/neoforged/=1.21.1 --version-map *=1.20.1
+python tools/check/name_flavor_check.py --root . --version-map 'src/main/java/net/neoforged/=1.21.1' --version-map '*=1.20.1'
 ```
 
 四类命中（不合并计数）：

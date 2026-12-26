@@ -190,6 +190,7 @@ jobs:
         run: |
           set -uo pipefail
           python3 tools/check/name_flavor_check.py --root . \
+            --version-map '*=1.20.1' --version-map 'src/main/java/net/neoforged/=1.21.1' \
             --fail-on intermediary-absent,intermediary-version-mismatch,mojmap-fqn \
             --out build/name-flavor.tsv
           echo "NAME_FLAVOR_REPORT lines=$(($(wc -l < build/name-flavor.tsv) - 1)) (bare-mojmap is P-08 backlog; not gating yet)"
