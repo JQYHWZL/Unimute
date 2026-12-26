@@ -26,5 +26,20 @@ public interface IForgeMenuType<T> {
         return new class_3917<>(factory, class_7701.field_40182);
     }
 
-    T create(int windowId, class_1661 inventory, class_2540 data);
+    /**
+     * 上游 {@code MenuType#create(int, Inventory, FriendlyByteBuf)}（client jar 反汇编）：
+     * 若这个菜单类型的工厂是 {@link IContainerFactory} 就调它的三参 {@code create}，否则退回原版二参
+     * {@code method_17434}。
+     *
+     * <p>工厂在 {@code class_3917} 的私有字段 {@code field_17344} 里，本宿主不改原版字节，
+     * 所以经反射读它一次（读不到就响亮抛，不静默当成非 IContainerFactory）。
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    default T create(int windowId, class_1661 inventory, class_2540 data) {
+        Object supplier = dev.unimute.host.patch.ForgeInterfaceState.fieldValue(this, "field_17344");
+        if (supplier instanceof IContainerFactory) {
+            return (T) ((IContainerFactory) supplier).create(windowId, inventory, data);
+        }
+        return ((class_3917<T>) this).method_17434(windowId, inventory);
+    }
 }

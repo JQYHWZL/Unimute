@@ -3,6 +3,8 @@ package net.minecraftforge.common.extensions;
 import net.minecraft.class_1297;
 import net.minecraft.class_1688;
 import net.minecraft.class_2338;
+import net.minecraft.class_243;
+import net.minecraft.class_2680;
 import net.minecraft.class_3481;
 import net.minecraft.class_3532;
 
@@ -59,13 +61,50 @@ public interface IForgeAbstractMinecart {
         return pos;
     }
 
-    double getMaxSpeedWithRail();
+    /**
+     * 上游 {@code AbstractMinecart#getMaxSpeedWithRail}（client jar 反汇编逐位照抄）：
+     * 不能用轨时取矿车自己的 {@code getMaxSpeed()}；脚下不是轨道标签也取它；否则取
+     * {@code min(轨道允许的最高速, 当前速度上限)}。
+     */
+    default double getMaxSpeedWithRail() {
+        if (!canUseRail()) {
+            return self().method_7504();
+        }
+        class_2338 pos = getCurrentRailPosition();
+        class_2680 state = self().method_37908().method_8320(pos);
+        if (!state.method_26164(class_3481.field_15463)) {
+            return self().method_7504();
+        }
+        float railMaxSpeed = ((IForgeBaseRailBlock) (Object) state.method_26204())
+                .getRailMaxSpeed(state, self().method_37908(), pos, self());
+        return Math.min(railMaxSpeed, getCurrentCartSpeedCapOnRail());
+    }
 
-    void moveMinecartOnRail(class_2338 pos);
+    /**
+     * 上游 {@code AbstractMinecart#moveMinecartOnRail}（反汇编：{@code d = isVehicle() ? 0.75 : 1.0}，
+     * 把 {@code deltaMovement * d} 的 x/z 与 y=0 各自夹到 {@code [-maxSpeed, maxSpeed]} 后按
+     * {@code MoverType.SELF} 移动）。
+     */
+    default void moveMinecartOnRail(class_2338 pos) {
+        class_1688 self = self();
+        double scale = self.method_5782() ? 0.75d : 1.0d;
+        double maxSpeed = getMaxSpeedWithRail();
+        class_243 movement = self.method_18798();
+        self.method_5784(net.minecraft.class_1313.field_6308, new class_243(
+                class_3532.method_15350(scale * movement.field_1352, -maxSpeed, maxSpeed),
+                class_3532.method_15350(0.0d, -maxSpeed, maxSpeed),
+                class_3532.method_15350(scale * movement.field_1350, -maxSpeed, maxSpeed)));
+    }
 
-    boolean canUseRail();
+    /** 上游 {@code AbstractMinecart#canUseRail}：读补丁加到矿车上的布尔字段（构造器初值 true）。 */
+    default boolean canUseRail() {
+        return dev.unimute.host.patch.ForgeInterfaceState.getBoolean(this, "minecart.canUseRail", true);
+    }
 
-    void setCanUseRail(boolean use);
+    /** 上游 {@code AbstractMinecart#setCanUseRail}：写同一个字段。 */
+    default void setCanUseRail(boolean use) {
+        dev.unimute.host.patch.ForgeInterfaceState.set(this, "minecart.canUseRail", use);
+    }
 
     default boolean shouldDoRailFunctions() {
         return true;
@@ -83,21 +122,49 @@ public interface IForgeAbstractMinecart {
         return 1.2f;
     }
 
-    float getCurrentCartSpeedCapOnRail();
+    /** 上游：当前铁轨速度上限；初值是 {@code getMaxCartSpeedOnRail()}（构造器里就是这么写的）。 */
+    default float getCurrentCartSpeedCapOnRail() {
+        return dev.unimute.host.patch.ForgeInterfaceState.getFloat(
+                this, "minecart.currentSpeedCapOnRail", getMaxCartSpeedOnRail());
+    }
 
-    void setCurrentCartSpeedCapOnRail(float value);
+    /** 上游：{@code currentSpeedCapOnRail = Math.min(value, getMaxCartSpeedOnRail())}。 */
+    default void setCurrentCartSpeedCapOnRail(float value) {
+        dev.unimute.host.patch.ForgeInterfaceState.set(
+                this, "minecart.currentSpeedCapOnRail", Math.min(value, getMaxCartSpeedOnRail()));
+    }
 
-    float getMaxSpeedAirLateral();
+    /**
+     * 上游：补丁字段为 {@code null} 时回落到矿车自己的 {@code getMaxSpeed()}（反汇编 {@code d2f}），
+     * 构造器初值就是 null。
+     */
+    default float getMaxSpeedAirLateral() {
+        Float value = dev.unimute.host.patch.ForgeInterfaceState.get(this, "minecart.maxSpeedAirLateral", (Float) null);
+        return value == null ? (float) self().method_7504() : value;
+    }
 
-    void setMaxSpeedAirLateral(float value);
+    default void setMaxSpeedAirLateral(float value) {
+        dev.unimute.host.patch.ForgeInterfaceState.set(this, "minecart.maxSpeedAirLateral", Float.valueOf(value));
+    }
 
-    float getMaxSpeedAirVertical();
+    /** 上游：构造器初值 {@code -1.0f}。 */
+    default float getMaxSpeedAirVertical() {
+        return dev.unimute.host.patch.ForgeInterfaceState.getFloat(this, "minecart.maxSpeedAirVertical", -1.0f);
+    }
 
-    void setMaxSpeedAirVertical(float value);
+    default void setMaxSpeedAirVertical(float value) {
+        dev.unimute.host.patch.ForgeInterfaceState.set(this, "minecart.maxSpeedAirVertical", Float.valueOf(value));
+    }
 
-    double getDragAir();
+    /** 上游：构造器初值 {@code 0.949999988079071d}（{@code 0.95f} 拓宽成 double 的精确值）。 */
+    default double getDragAir() {
+        return dev.unimute.host.patch.ForgeInterfaceState.getDouble(
+                this, "minecart.dragAir", 0.949999988079071d);
+    }
 
-    void setDragAir(double value);
+    default void setDragAir(double value) {
+        dev.unimute.host.patch.ForgeInterfaceState.set(this, "minecart.dragAir", Double.valueOf(value));
+    }
 
     default double getSlopeAdjustment() {
         return 0.0078125d;

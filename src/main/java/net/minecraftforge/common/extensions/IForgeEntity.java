@@ -150,11 +150,50 @@ public interface IForgeEntity extends ICapabilitySerializable<class_2487> {
     default boolean canStartSwimming() {
     return !this.getEyeInFluidType().isAir() && this.canSwimInFluidType(this.getEyeInFluidType());
     }
-    boolean canTrample(net.minecraft.class_2680 a0, net.minecraft.class_2338 a1, float a2);
-    boolean canUpdate();
-    void canUpdate(boolean a0);
-    java.util.Collection captureDrops();
-    java.util.Collection captureDrops(java.util.Collection a0);
+    /**
+     * 上游 {@code Entity#canTrample}（client jar 反汇编偏移 0–72 逐指令照抄）：
+     * {@code random.nextFloat() < fallDistance - 0.5f} 且是活体、且（是玩家或 mobGriefing 允许）时，
+     * 看 {@code bbWidth * bbWidth * bbHeight > 0.512f}。
+     */
+    default boolean canTrample(net.minecraft.class_2680 state, net.minecraft.class_2338 pos, float fallDistance) {
+        net.minecraft.class_1297 self = self();
+        net.minecraft.class_1937 level = self.method_37908();
+        if (level.field_9229.method_43057() >= fallDistance - 0.5f) {
+            return false;
+        }
+        if (!(self instanceof net.minecraft.class_1309)) {
+            return false;
+        }
+        if (!(self instanceof net.minecraft.class_1657)
+                && !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, self)) {
+            return false;
+        }
+        return self.method_17681() * self.method_17681() * self.method_17682() > 0.512f;
+    }
+
+    /** 上游 {@code Entity#canUpdate}：读补丁加到 Entity 上的字段（构造期初值 true）。 */
+    default boolean canUpdate() {
+        return dev.unimute.host.patch.ForgeInterfaceState.getBoolean(this, "entity.canUpdate", true);
+    }
+
+    /** 上游 {@code Entity#canUpdate(boolean)}：写同一个字段。 */
+    default void canUpdate(boolean value) {
+        dev.unimute.host.patch.ForgeInterfaceState.set(this, "entity.canUpdate", value);
+    }
+
+    /** 上游 {@code Entity#captureDrops()}：读补丁加到 Entity 上的字段（初值 null）。 */
+    default java.util.Collection captureDrops() {
+        return dev.unimute.host.patch.ForgeInterfaceState.<java.util.Collection>get(
+                this, "entity.captureDrops", null);
+    }
+
+    /** 上游 {@code Entity#captureDrops(Collection)}：返回旧值并换上新的那份。 */
+    default java.util.Collection captureDrops(java.util.Collection drops) {
+        java.util.Collection previous = dev.unimute.host.patch.ForgeInterfaceState.<java.util.Collection>get(
+                this, "entity.captureDrops", null);
+        dev.unimute.host.patch.ForgeInterfaceState.set(this, "entity.captureDrops", drops);
+        return previous;
+    }
     default void deserializeNBT(net.minecraft.class_2487 a0) {
     this.self().method_5651(a0);
     }
@@ -164,18 +203,41 @@ public interface IForgeEntity extends ICapabilitySerializable<class_2487> {
     default float getEyeHeightForge(net.minecraft.class_4050 a0, net.minecraft.class_4048 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeEntity#getEyeHeightForge(Lnet/minecraft/world/entity/EntityDimensions;Lnet/minecraft/world/entity/Pose;)F —— 上游转调 Forge 补丁加在原版 Entity 上的 getEyeHeightAccess，该补丁成员不在本仓视图里");
     }
-    net.minecraftforge.fluids.FluidType getEyeInFluidType();
+    /**
+     * 上游 {@code Entity#getEyeInFluidType}：读补丁加到 Entity 上的 {@code forgeFluidTypeOnEyes} 字段
+     * （由每实例流体高度表算出）。本宿主没有那张表，带码拒绝，不返回 null 冒充「眼睛不在流体里」。
+     */
+    default net.minecraftforge.fluids.FluidType getEyeInFluidType() {
+        throw new UnsupportedOperationException(
+                HostCodes.FORGE_PATCH_MEMBER_ABSENT + ": IForgeEntity#getEyeInFluidType —— 上游读补丁加到 Entity 上的"
+                        + " forgeFluidTypeOnEyes 字段（由流体高度表算出），本宿主没有那张表");
+    }
     default float getFluidFallDistanceModifier(net.minecraftforge.fluids.FluidType a0) {
     return a0.getFallDistanceModifier(this.self());
     }
     default double getFluidMotionScale(net.minecraftforge.fluids.FluidType a0) {
     return a0.motionScale(this.self());
     }
-    net.minecraftforge.fluids.FluidType getMaxHeightFluidType();
+    /**
+     * 上游 {@code Entity#getMaxHeightFluidType}：在补丁加到 Entity 上的 {@code forgeFluidTypeHeight} 表里找
+     * 高度最大的流体类型（空表时回落 {@code ForgeMod.EMPTY_TYPE}）。本宿主没有那张表，带码拒绝。
+     */
+    default net.minecraftforge.fluids.FluidType getMaxHeightFluidType() {
+        throw new UnsupportedOperationException(
+                HostCodes.FORGE_PATCH_MEMBER_ABSENT + ": IForgeEntity#getMaxHeightFluidType —— 上游在补丁加到 Entity 上的"
+                        + " forgeFluidTypeHeight 表里取最高者，本宿主没有那张表");
+    }
     default net.minecraftforge.entity.PartEntity[] getParts() {
     return null;
     }
-    net.minecraft.class_2487 getPersistentData();
+    /**
+     * 上游 {@code Entity#getPersistentData}（反汇编：字段为 null 时先 new CompoundTag 再 getfield）：
+     * 每个实体一份、同一实例多次调用返回同一个对象（模组往里写的数据下一次读得到）。
+     */
+    default net.minecraft.class_2487 getPersistentData() {
+        return dev.unimute.host.patch.ForgeInterfaceState.computeIfAbsent(
+                this, "entity.persistentData", net.minecraft.class_2487::new);
+    }
     default net.minecraft.class_1799 getPickedResult(net.minecraft.class_239 a0) {
     class_1799 result = this.self().method_31480();
             if (result == null) {
@@ -190,11 +252,22 @@ public interface IForgeEntity extends ICapabilitySerializable<class_2487> {
     default boolean hasCustomOutlineRendering(net.minecraft.class_1657 a0) {
     return false;
     }
-    boolean isAddedToWorld();
+    /** 上游 {@code Entity#isAddedToWorld}：读补丁加到 Entity 上的布尔字段（构造期初值 false）。 */
+    default boolean isAddedToWorld() {
+        return dev.unimute.host.patch.ForgeInterfaceState.getBoolean(this, "entity.addedToWorld", false);
+    }
     default boolean isEyeInFluidType(net.minecraftforge.fluids.FluidType a0) {
     return a0 == this.getEyeInFluidType();
     }
-    boolean isInFluidType();
+    /**
+     * 上游 {@code Entity#isInFluidType()}：{@code forgeFluidTypeHeight.size() > 0}。
+     * 本宿主没有那张表，带码拒绝（与两参版的 {@link #getFluidTypeHeight(FluidType)} 同口径）。
+     */
+    default boolean isInFluidType() {
+        throw new UnsupportedOperationException(
+                HostCodes.FORGE_PATCH_MEMBER_ABSENT + ": IForgeEntity#isInFluidType() —— "
+                        + "上游读补丁加到 Entity 上的 forgeFluidTypeHeight 表是否非空，本宿主没有那张表");
+    }
     default boolean isInFluidType(net.minecraft.class_3610 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeEntity#isInFluidType(Lnet/minecraft/world/level/material/FluidState;)Z —— 上游读 Forge 补丁成员 FluidState#getFluidType，该补丁成员不在本仓视图里");
     }
@@ -204,9 +277,23 @@ public interface IForgeEntity extends ICapabilitySerializable<class_2487> {
     default boolean isPushedByFluid(net.minecraftforge.fluids.FluidType a0) {
     return this.self().method_5675() && a0.canPushEntity(this.self());
     }
-    void onAddedToWorld();
-    void onRemovedFromWorld();
-    void revive();
+    /** 上游 {@code Entity#onAddedToWorld}：把那个布尔字段置 true。 */
+    default void onAddedToWorld() {
+        dev.unimute.host.patch.ForgeInterfaceState.set(this, "entity.addedToWorld", true);
+    }
+
+    /** 上游 {@code Entity#onRemovedFromWorld}：把那个布尔字段置 false。 */
+    default void onRemovedFromWorld() {
+        dev.unimute.host.patch.ForgeInterfaceState.set(this, "entity.addedToWorld", false);
+    }
+
+    /** 上游 {@code Entity#revive}：先 {@code unsetRemoved()}，再 {@code reviveCaps()}。 */
+    default void revive() {
+        self().method_31482();
+        if (this instanceof net.minecraftforge.common.capabilities.ICapabilityProviderImpl<?> caps) {
+            caps.reviveCaps();
+        }
+    }
     default boolean shouldUpdateFluidWhileBoating(net.minecraft.class_3610 a0, net.minecraft.class_1690 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeEntity#shouldUpdateFluidWhileBoating(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/entity/Entity;)Z —— 上游转调 Forge 补丁加在 Boat 上的 shouldUpdateFluidWhileRiding，该补丁成员不在本仓视图里");
     }

@@ -26,11 +26,21 @@ import net.minecraftforge.entity.PartEntity;
  */
 public interface IForgeLevel extends ICapabilityProvider {
 
-    /** 上游：本维度允许的实体最大半径。 */
-    double getMaxEntityRadius();
+    /**
+     * 上游：本维度允许的实体最大半径。上游实现在补丁后的 {@code Level} 上（字段 {@code maxEntityRadius}，
+     * 构造器初值 {@code 2.0d}）。本宿主没有那个字段，按实例身份记在状态表里，初值取上游构造器那一份。
+     */
+    default double getMaxEntityRadius() {
+        return dev.unimute.host.patch.ForgeInterfaceState.getDouble(this, "level.maxEntityRadius", 2.0d);
+    }
 
-    /** 上游：把最大实体半径至少提到 {@code value}，返回实际生效值。 */
-    double increaseMaxEntityRadius(double value);
+    /** 上游：把最大实体半径至少提到 {@code value}，返回实际生效值（只增不减）。 */
+    default double increaseMaxEntityRadius(double value) {
+        if (value > getMaxEntityRadius()) {
+            dev.unimute.host.patch.ForgeInterfaceState.set(this, "level.maxEntityRadius", value);
+        }
+        return getMaxEntityRadius();
+    }
 
     /** 上游：本维度全部多部件实体。 */
     default Collection<PartEntity<?>> getPartEntities() {

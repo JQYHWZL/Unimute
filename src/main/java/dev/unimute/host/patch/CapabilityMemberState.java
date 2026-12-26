@@ -51,6 +51,14 @@ public final class CapabilityMemberState {
     static final Map<Object, ICapabilityProvider> ITEM_STACKS =
             Collections.synchronizedMap(new MapMaker().weakKeys().makeMap());
 
+    /**
+     * {@code LevelChunk}：**身份键**弱表（与 Entity 同因：区块实例不参与能力表的内容比较）。
+     * 上游把区块的能力挂在 {@code LevelChunk} 的 {@code capProvider} 字段上；本宿主没有那个字段，
+     * 由 {@code ICapabilityProviderImpl} 的 default 方法挂到这里。
+     */
+    static final Map<Object, ICapabilityProvider> LEVEL_CHUNKS =
+            Collections.synchronizedMap(new MapMaker().weakKeys().makeMap());
+
     private CapabilityMemberState() {}
 
     /** 这个方块实体实例的能力提供者（同一实例永远同一份）。 */
@@ -66,6 +74,47 @@ public final class CapabilityMemberState {
     /** 这份物品栈的能力提供者（同一份栈永远同一份；`copy()` 出来的另一份是另一份，边界见字段注释）。 */
     public static ICapabilityProvider forItemStack(Object stack) {
         return attach(ITEM_STACKS, stack, "ItemStack");
+    }
+
+    /** 这个区块实例的能力提供者（同一区块实例永远同一份）。 */
+    public static ICapabilityProvider forLevelChunk(Object chunk) {
+        return attach(LEVEL_CHUNKS, chunk, "LevelChunk");
+    }
+
+    /** 让这个区块实例挂着的全部能力失效（default 方法 {@code invalidateCaps} 的落点）。 */
+    public static void invalidateLevelChunkCaps(Object chunk) {
+        attached(LEVEL_CHUNKS, chunk, "LevelChunk").invalidateCaps();
+    }
+
+    /** 复活这个区块实例挂着的全部能力。 */
+    public static void reviveLevelChunkCaps(Object chunk) {
+        attached(LEVEL_CHUNKS, chunk, "LevelChunk").reviveCaps();
+    }
+
+    /** 区块这边挂着的提供者列表（{@code areCapsCompatible} 比较用；按实例身份）。 */
+    public static List<ICapabilityProvider> levelChunkProviders(Object chunk) {
+        return attached(LEVEL_CHUNKS, chunk, "LevelChunk").providers();
+    }
+
+    /** 区块挂着的提供者与另一份容器挂着的提供者是否逐个同一（空集对空集为真）。 */
+    public static boolean levelChunkCompatible(Object chunk, java.util.Collection<ICapabilityProvider> other) {
+        List<ICapabilityProvider> mine = levelChunkProviders(chunk);
+        if (mine.size() != other.size()) {
+            return false;
+        }
+        for (ICapabilityProvider provider : mine) {
+            boolean found = false;
+            for (ICapabilityProvider candidate : other) {
+                if (provider == candidate) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** 给这份物品栈挂一个能力提供者（同一份栈上按注册顺序转发）。 */
@@ -156,9 +205,32 @@ public final class CapabilityMemberState {
 
         private final String family;
         private final List<ICapabilityProvider> providers = new CopyOnWriteArrayList<>();
+        private volatile boolean valid = true;
 
         private InstanceCapabilities(String family) {
             this.family = family;
+        }
+
+        List<ICapabilityProvider> providers() {
+            return providers;
+        }
+
+        void invalidateCaps() {
+            for (ICapabilityProvider provider : providers) {
+                if (provider instanceof ICapabilityProviderImpl<?> nested) {
+                    nested.invalidateCaps();
+                }
+            }
+            valid = false;
+        }
+
+        void reviveCaps() {
+            for (ICapabilityProvider provider : providers) {
+                if (provider instanceof ICapabilityProviderImpl<?> nested) {
+                    nested.reviveCaps();
+                }
+            }
+            valid = true;
         }
 
         /** 记录表/诊断用：这一份属于哪一族。 */
@@ -187,6 +259,9 @@ public final class CapabilityMemberState {
          */
         @Override
         public <T> LazyOptional<T> getCapability(Capability<T> capability, class_2350 facing) {
+            if (!valid) {
+                return LazyOptional.empty();
+            }
             for (ICapabilityProvider provider : providers) {
                 LazyOptional<T> answer = provider.getCapability(capability, facing);
                 if (answer == null) {
