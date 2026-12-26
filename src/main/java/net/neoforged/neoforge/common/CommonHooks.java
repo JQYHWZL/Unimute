@@ -14,7 +14,10 @@ public final class CommonHooks {
 
     /** 上游成员 {@code canContinueUsing(Lnet/minecraft/class_1799;Lnet/minecraft/class_1799;)Z}；语义未实现，调用即抛。 */
     public static boolean canContinueUsing(net.minecraft.class_1799 p0, net.minecraft.class_1799 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=canContinueUsing(Lnet/minecraft/class_1799;Lnet/minecraft/class_1799;)Z capability=stub");
+        if (!p0.method_7960() && !p1.method_7960()) {
+            return ((net.minecraftforge.common.extensions.IForgeItem) p0.method_7909()).canContinueUsing(p0, p1);
+        }
+        return false;
     }
 
     /** 上游成员 {@code canCropGrow(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;Z)Z}；语义未实现，调用即抛。 */
