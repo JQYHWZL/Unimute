@@ -329,13 +329,11 @@ def build_artifacts(taxonomy: list[dict], view_jars: dict[str, Path]) -> dict:
             "purposeTable": {
                 "file": purpose_name,
                 "sha256": sha256_bytes(raw),
-                "compressedSha256": sha256_bytes(files[purpose_name]),
                 "rows": len(purpose_rows),
             },
             "indexTable": {
                 "file": index_name,
                 "sha256": sha256_bytes(iraw),
-                "compressedSha256": sha256_bytes(files[index_name]),
                 "rows": len(index_rows),
             },
         }
@@ -453,7 +451,18 @@ def main() -> int:
                 path = OUT_DIR / name
                 if not path.is_file():
                     problems.append(f"缺文件: {rel(path)}")
-                elif path.read_bytes() != data:
+                    continue
+                committed = path.read_bytes()
+                # `.gz` 的压缩字节随 zlib 版本变化（本地 Windows vs CI Linux 会不同），
+                # 内容寻址与核对都以**解压后的内容**为准，不拿压缩字节互比。
+                if name.endswith(".gz"):
+                    try:
+                        committed = gzip.decompress(committed)
+                        data = gzip.decompress(data)
+                    except OSError as exc:
+                        problems.append(f"解压失败: {rel(path)} ({exc})")
+                        continue
+                if committed != data:
                     problems.append(f"内容不符: {rel(path)}")
             for name in committed_files:
                 if name not in artifacts["files"] and name != "taxonomy.json":

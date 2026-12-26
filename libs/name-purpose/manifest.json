@@ -21,13 +21,11 @@
       "purposeTable": {
         "file": "1.20.1-purpose-f60697e930b2.tsv.gz",
         "sha256": "f60697e930b27820e874d0935bbd276c8991843f87570162fd7bdaafdf868275",
-        "compressedSha256": "52acd4a4575624ae05d657ad95c86708d69d5ac5217e4c4f93486089d6b90d7c",
         "rows": 326
       },
       "indexTable": {
         "file": "1.20.1-index-452a9b3895ed.tsv.gz",
         "sha256": "452a9b3895ed64584c82fb47fbf1d59b54d5713c97ff8bc3c7bd01b79368e769",
-        "compressedSha256": "150df67452963e84bf25184c43012c5d5c3b13fb5293d7bc9c4a5885985d7361",
         "rows": 7110
       }
     },
@@ -45,13 +43,11 @@
       "purposeTable": {
         "file": "1.21.1-purpose-7a7a6b068915.tsv.gz",
         "sha256": "7a7a6b068915c9a317363dc83666bebd4e2565030939d69d37dc34d796041018",
-        "compressedSha256": "11390f3995a2c9950a8710ce887d7b5a820a0255a8d791b52badb1c24b303145",
         "rows": 326
       },
       "indexTable": {
         "file": "1.21.1-index-d66309d8781e.tsv.gz",
         "sha256": "d66309d8781e8eda85551231e4b9e9011c0e7d2840a7805ce2d59d6abcf5abaf",
-        "compressedSha256": "df8db66a716563fef9b4dddbecd9e31ea6ae665e9c69010007c486af73263ffb",
         "rows": 7912
       }
     }
