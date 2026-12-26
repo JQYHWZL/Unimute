@@ -289,7 +289,7 @@ public interface IForgeEntity extends ICapabilitySerializable<class_2487> {
 
     /** 上游 {@code Entity#revive}：先 {@code unsetRemoved()}，再 {@code reviveCaps()}。 */
     default void revive() {
-        self().method_31482();
+        dev.unimute.host.patch.ForgeInterfaceState.callMethod(self(), "method_31482");
         if (this instanceof net.minecraftforge.common.capabilities.ICapabilityProviderImpl<?> caps) {
             caps.reviveCaps();
         }

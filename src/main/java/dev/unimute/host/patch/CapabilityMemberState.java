@@ -10,6 +10,7 @@ import java.util.WeakHashMap;
 import net.minecraft.class_2350;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import net.minecraftforge.common.capabilities.ICapabilityProviderImpl;
 import net.minecraftforge.common.util.LazyOptional;
 
 /**

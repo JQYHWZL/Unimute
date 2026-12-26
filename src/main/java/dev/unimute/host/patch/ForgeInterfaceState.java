@@ -2,6 +2,8 @@ package dev.unimute.host.patch;
 
 import com.google.common.collect.MapMaker;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,6 +27,8 @@ public final class ForgeInterfaceState {
             Collections.synchronizedMap(new MapMaker().weakKeys().makeMap());
 
     private static final Map<Class<?>, Map<String, Field>> FIELDS = new ConcurrentHashMap<>();
+
+    private static final Map<Class<?>, Map<String, Method>> METHODS = new ConcurrentHashMap<>();
 
     private ForgeInterfaceState() {}
 
@@ -90,14 +94,50 @@ public final class ForgeInterfaceState {
         }
     }
 
-    private static Field findField(Class<?> type, String fieldName) {
+    /**
+     * 调用一个无参方法（上游把某些实现放在 {@code protected} 成员上，本宿主不做访问放宽时用它）。
+     *
+     * <p>找不到方法或调用抛错一律响亮：返回 null 会被调用方当成「返回了 null」。
+     */
+    public static Object callMethod(Object owner, String methodName) {
+        Method method = METHODS
+                .computeIfAbsent(owner.getClass(), ignored -> new ConcurrentHashMap<>())
+                .computeIfAbsent(methodName, name -> findMethod(owner.getClass(), name));
         try {
-            Field field = type.getDeclaredField(fieldName);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException | RuntimeException failed) {
+            return method.invoke(owner);
+        } catch (IllegalAccessException failed) {
             throw new IllegalStateException(
-                    "ForgeInterfaceState: " + type.getName() + " 上没有字段 " + fieldName, failed);
+                    "ForgeInterfaceState: 调不到 " + owner.getClass().getName() + "#" + methodName, failed);
+        } catch (InvocationTargetException failed) {
+            throw new IllegalStateException(
+                    "ForgeInterfaceState: " + owner.getClass().getName() + "#" + methodName + " 抛出",
+                    failed.getCause());
         }
+    }
+
+    private static Method findMethod(Class<?> type, String methodName) {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            for (Method candidate : current.getDeclaredMethods()) {
+                if (candidate.getName().equals(methodName) && candidate.getParameterCount() == 0) {
+                    candidate.setAccessible(true);
+                    return candidate;
+                }
+            }
+        }
+        throw new IllegalStateException(
+                "ForgeInterfaceState: " + type.getName() + " 的类链上没有无参方法 " + methodName);
+    }
+
+    private static Field findField(Class<?> type, String fieldName) {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            for (Field candidate : current.getDeclaredFields()) {
+                if (candidate.getName().equals(fieldName)) {
+                    candidate.setAccessible(true);
+                    return candidate;
+                }
+            }
+        }
+        throw new IllegalStateException(
+                "ForgeInterfaceState: " + type.getName() + " 的类链上没有字段 " + fieldName);
     }
 }

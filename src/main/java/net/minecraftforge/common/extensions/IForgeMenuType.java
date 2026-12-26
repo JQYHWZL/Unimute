@@ -40,6 +40,6 @@ public interface IForgeMenuType<T> {
         if (supplier instanceof IContainerFactory) {
             return (T) ((IContainerFactory) supplier).create(windowId, inventory, data);
         }
-        return ((class_3917<T>) this).method_17434(windowId, inventory);
+        return (T) ((class_3917) this).method_17434(windowId, inventory);
     }
 }

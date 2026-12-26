@@ -68,12 +68,12 @@ public interface IForgeAbstractMinecart {
      */
     default double getMaxSpeedWithRail() {
         if (!canUseRail()) {
-            return self().method_7504();
+            return ((Double) dev.unimute.host.patch.ForgeInterfaceState.callMethod(self(), "method_7504"));
         }
         class_2338 pos = getCurrentRailPosition();
         class_2680 state = self().method_37908().method_8320(pos);
         if (!state.method_26164(class_3481.field_15463)) {
-            return self().method_7504();
+            return ((Double) dev.unimute.host.patch.ForgeInterfaceState.callMethod(self(), "method_7504"));
         }
         float railMaxSpeed = ((IForgeBaseRailBlock) (Object) state.method_26204())
                 .getRailMaxSpeed(state, self().method_37908(), pos, self());
@@ -140,7 +140,7 @@ public interface IForgeAbstractMinecart {
      */
     default float getMaxSpeedAirLateral() {
         Float value = dev.unimute.host.patch.ForgeInterfaceState.get(this, "minecart.maxSpeedAirLateral", (Float) null);
-        return value == null ? (float) self().method_7504() : value;
+        return value == null ? (float) ((Double) dev.unimute.host.patch.ForgeInterfaceState.callMethod(self(), "method_7504")) : value;
     }
 
     default void setMaxSpeedAirLateral(float value) {
