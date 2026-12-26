@@ -14,6 +14,16 @@ public final class NeoForgeSplashHooks {
 
     /** 上游成员 {@code loadSplashes(Lnet/minecraft/class_3300;)Ljava/util/List;}；语义未实现，调用即抛。 */
     public static java.util.List loadSplashes(net.minecraft.class_3300 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.resources.NeoForgeSplashHooks member=loadSplashes(Lnet/minecraft/class_3300;)Ljava/util/List; capability=stub");
+        java.util.List<Object> list = new java.util.ArrayList<>();
+        java.util.Map<net.minecraft.class_2960, net.minecraft.class_3298> found =
+                p0.method_14488("texts", loc -> loc.method_12832().equals("splashes.txt"));
+        for (net.minecraft.class_3298 resource : found.values()) {
+            try (java.io.BufferedReader reader = resource.method_43039()) {
+                reader.lines().map(String::trim).filter(line -> line.hashCode() != 125780783).forEach(list::add);
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException("读取 splash 资源失败：" + resource.method_14480(), failure);
+            }
+        }
+        return list;
     }
 }

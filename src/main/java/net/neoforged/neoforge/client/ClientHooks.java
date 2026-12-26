@@ -8,6 +8,9 @@ package net.neoforged.neoforge.client;
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */
 public final class ClientHooks {
+
+    private static final java.util.List<net.minecraft.class_437> guiLayers = new java.util.ArrayList<>();
+
     private ClientHooks() {
     }
 
@@ -23,12 +26,18 @@ public final class ClientHooks {
 
     /** 上游成员 {@code clearGuiLayers(Lnet/minecraft/class_310;)V}；语义未实现，调用即抛。 */
     public static void clearGuiLayers(net.minecraft.class_310 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=clearGuiLayers(Lnet/minecraft/class_310;)V capability=stub");
+        guiLayers.clear();
     }
 
     /** 上游成员 {@code drawScreen(Lnet/minecraft/class_437;Lnet/minecraft/class_332;IIF)V}；语义未实现，调用即抛。 */
     public static void drawScreen(net.minecraft.class_437 p0, net.minecraft.class_332 p1, int p2, int p3, float p4) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=drawScreen(Lnet/minecraft/class_437;Lnet/minecraft/class_332;IIF)V capability=stub");
+        p1.method_51448().method_22903();
+        guiLayers.forEach(layer -> {
+            layer.method_25394(p1, Integer.MAX_VALUE, Integer.MAX_VALUE, p4);
+            p1.method_51448().method_22904(0, 0, 10000);
+        });
+        p0.method_25394(p1, p2, p3, p4);
+        p1.method_51448().method_22909();
     }
 
     /** 上游成员 {@code fillNormal([ILnet/minecraft/class_2350;)V}；语义未实现，调用即抛。 */
@@ -446,7 +455,7 @@ public final class ClientHooks {
 
     /** 上游成员 {@code resizeGuiLayers(Lnet/minecraft/class_310;II)V}；语义未实现，调用即抛。 */
     public static void resizeGuiLayers(net.minecraft.class_310 p0, int p1, int p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=resizeGuiLayers(Lnet/minecraft/class_310;II)V capability=stub");
+        guiLayers.forEach(screen -> screen.method_25410(p0, p1, p2));
     }
 
     /** 上游成员 {@code selectMusic(Lnet/minecraft/class_5195;Lnet/minecraft/class_1113;)Lnet/minecraft/class_5195;}；语义未实现，调用即抛。 */

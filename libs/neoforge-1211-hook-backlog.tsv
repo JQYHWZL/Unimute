@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 109 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 105 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -7,8 +7,6 @@ neoforge/attachment/LevelAttachmentsSavedData	init	19	subsystem-state
 neoforge/client/ClientCommandHandler	mergeServerCommands	61	event-dispatch
 neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
 neoforge/client/ClientHooks	calculateFaceWithoutAO	523	subsystem-state
-neoforge/client/ClientHooks	clearGuiLayers	220	subsystem-state
-neoforge/client/ClientHooks	drawScreen	416	subsystem-state
 neoforge/client/ClientHooks	fixItemModelSeams	960	subsystem-state
 neoforge/client/ClientHooks	getFogColor	433	event-dispatch
 neoforge/client/ClientHooks	getGuiFarPlane	250	subsystem-state
@@ -26,7 +24,6 @@ neoforge/client/ClientHooks	renderFireOverlay	909	event-types
 neoforge/client/ClientHooks	renderMainMenu	388	subsystem-state
 neoforge/client/ClientHooks	renderPistonMovedBlocks	698	subsystem-state
 neoforge/client/ClientHooks	renderWaterOverlay	913	event-types
-neoforge/client/ClientHooks	resizeGuiLayers	216	subsystem-state
 neoforge/client/ClientHooks	shouldCauseReequipAnimation	545	subsystem-state
 neoforge/client/ColorResolverManager	registerBlockTintCaches	46	subsystem-state
 neoforge/client/DimensionSpecialEffectsManager	getForType	30	subsystem-state
@@ -39,7 +36,6 @@ neoforge/client/NeoForgeRenderTypes	getTextSeeThrough	126	subsystem-state
 neoforge/client/loading/ClientModLoader	begin	51	subsystem-state
 neoforge/client/loading/ClientModLoader	isLoading	145	subsystem-state
 neoforge/client/model/geometry/UnbakedGeometryHelper	bake	97	subsystem-state
-neoforge/client/resources/NeoForgeSplashHooks	loadSplashes	18	subsystem-state
 neoforge/client/textures/FluidSpriteCache	getFluidSprites	33	subsystem-state
 neoforge/client/textures/FluidSpriteCache	reload	54	subsystem-state
 neoforge/common/CommonHooks	canContinueUsing	235	subsystem-state
