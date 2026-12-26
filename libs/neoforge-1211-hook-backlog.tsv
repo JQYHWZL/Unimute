@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 77 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 74 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/client/ClientCommandHandler	mergeServerCommands	61	event-dispatch
 neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
@@ -14,7 +14,6 @@ neoforge/client/ClientHooks	renderFireOverlay	909	event-types
 neoforge/client/ClientHooks	renderMainMenu	388	subsystem-state
 neoforge/client/ClientHooks	renderPistonMovedBlocks	698	subsystem-state
 neoforge/client/ClientHooks	renderWaterOverlay	913	event-types
-neoforge/client/ColorResolverManager	registerBlockTintCaches	46	subsystem-state
 neoforge/client/DimensionSpecialEffectsManager	getForType	30	subsystem-state
 neoforge/client/loading/ClientModLoader	begin	51	subsystem-state
 neoforge/client/loading/ClientModLoader	isLoading	145	subsystem-state
@@ -59,8 +58,6 @@ neoforge/event/EventHooks	getBlockLootEnchantmentLevel	1181	event-dispatch
 neoforge/event/EventHooks	getEntityLootEnchantmentLevel	1201	event-dispatch
 neoforge/event/EventHooks	onCreativeModeTabBuildContents	1117	event-dispatch
 neoforge/fluids/FluidInteractionRegistry	canInteract	56	subsystem-state
-neoforge/gametest/GameTestHooks	isGametestEnabled	32	subsystem-state
-neoforge/gametest/GameTestHooks	prefixGameTestTemplate	101	subsystem-state
 neoforge/internal/BrandingControl	forEachAboveCopyrightLine	60	subsystem-state
 neoforge/internal/BrandingControl	forEachLine	55	subsystem-state
 neoforge/items/VanillaInventoryCodeHooks	insertHook	98	subsystem-state
