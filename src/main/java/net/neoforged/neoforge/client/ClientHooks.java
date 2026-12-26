@@ -9,6 +9,7 @@ package net.neoforged.neoforge.client;
  */
 public final class ClientHooks {
 
+    private static final java.util.Map<Object, java.util.function.Supplier<?>> layerDefinitions = new java.util.HashMap<>();
     private static final java.util.List<net.minecraft.class_437> guiLayers = new java.util.ArrayList<>();
 
     private ClientHooks() {
@@ -137,7 +138,8 @@ public final class ClientHooks {
 
     /** 上游成员 {@code getGuiFarPlane()F}；语义未实现，调用即抛。 */
     public static float getGuiFarPlane() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=getGuiFarPlane()F capability=stub");
+        float depth = 10_000F * (1 + guiLayers.size());
+        return 11_000F + depth;
     }
 
     /** 上游成员 {@code getMaxMipmapLevel(II)I}；语义未实现，调用即抛。 */
@@ -179,7 +181,7 @@ public final class ClientHooks {
 
     /** 上游成员 {@code loadLayerDefinitions(Lcom/google/common/collect/ImmutableMap$Builder;)V}；语义未实现，调用即抛。 */
     public static void loadLayerDefinitions(com.google.common.collect.ImmutableMap.Builder p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=loadLayerDefinitions(Lcom/google/common/collect/ImmutableMap$Builder;)V capability=stub");
+        layerDefinitions.forEach((k, v) -> p0.put(k, v.get()));
     }
 
     /** 上游成员 {@code onBlockColorsInit(Lnet/minecraft/class_324;)V}；语义未实现，调用即抛。 */

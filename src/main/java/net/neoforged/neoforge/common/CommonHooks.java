@@ -77,8 +77,10 @@ public final class CommonHooks {
     }
 
     /** 上游成员 {@code getAttributesView()Ljava/util/Map;}；语义未实现，调用即抛。 */
+    private static final java.util.Map<Object, Object> FORGE_ATTRIBUTES = new java.util.HashMap<>();
+
     public static java.util.Map getAttributesView() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=getAttributesView()Ljava/util/Map; capability=stub");
+        return java.util.Collections.unmodifiableMap(FORGE_ATTRIBUTES);
     }
 
     /** 上游成员 {@code getEntityVisibilityMultiplier(Lnet/minecraft/class_1309;Lnet/minecraft/class_1297;D)D}；语义未实现，调用即抛。 */

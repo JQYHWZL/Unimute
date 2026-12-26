@@ -13,31 +13,31 @@ public enum NeoForgeRenderTypes {
 
     /** 上游成员 {@code getText(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_1921 getText(net.minecraft.class_2960 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.NeoForgeRenderTypes member=getText(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921; capability=stub");
+        return net.minecraft.class_1921.method_23028(p0);
     }
 
     /** 上游成员 {@code getTextIntensity(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_1921 getTextIntensity(net.minecraft.class_2960 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.NeoForgeRenderTypes member=getTextIntensity(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921; capability=stub");
+        return net.minecraft.class_1921.method_36434(p0);
     }
 
     /** 上游成员 {@code getTextIntensityPolygonOffset(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_1921 getTextIntensityPolygonOffset(net.minecraft.class_2960 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.NeoForgeRenderTypes member=getTextIntensityPolygonOffset(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921; capability=stub");
+        return net.minecraft.class_1921.method_37346(p0);
     }
 
     /** 上游成员 {@code getTextIntensitySeeThrough(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_1921 getTextIntensitySeeThrough(net.minecraft.class_2960 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.NeoForgeRenderTypes member=getTextIntensitySeeThrough(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921; capability=stub");
+        return net.minecraft.class_1921.method_36435(p0);
     }
 
     /** 上游成员 {@code getTextPolygonOffset(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_1921 getTextPolygonOffset(net.minecraft.class_2960 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.NeoForgeRenderTypes member=getTextPolygonOffset(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921; capability=stub");
+        return net.minecraft.class_1921.method_37345(p0);
     }
 
     /** 上游成员 {@code getTextSeeThrough(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_1921 getTextSeeThrough(net.minecraft.class_2960 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.NeoForgeRenderTypes member=getTextSeeThrough(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921; capability=stub");
+        return net.minecraft.class_1921.method_23030(p0);
     }
 }

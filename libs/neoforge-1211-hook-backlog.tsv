@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 101 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 92 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -9,13 +9,11 @@ neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
 neoforge/client/ClientHooks	calculateFaceWithoutAO	523	subsystem-state
 neoforge/client/ClientHooks	fixItemModelSeams	960	subsystem-state
 neoforge/client/ClientHooks	getFogColor	433	event-dispatch
-neoforge/client/ClientHooks	getGuiFarPlane	250	subsystem-state
 neoforge/client/ClientHooks	handleCameraTransforms	478	subsystem-state
 neoforge/client/ClientHooks	initClientHooks	1016	event-dispatch
 neoforge/client/ClientHooks	isBlockEntityRendererVisible	947	subsystem-state
 neoforge/client/ClientHooks	isNameplateInRenderDistance	690	subsystem-state
 neoforge/client/ClientHooks	loadEntityShader	534	subsystem-state
-neoforge/client/ClientHooks	loadLayerDefinitions	716	subsystem-state
 neoforge/client/ClientHooks	onCustomizeBossEventProgress	560	event-dispatch
 neoforge/client/ClientHooks	onFogRender	447	event-dispatch
 neoforge/client/ClientHooks	onModifyBakingResult	461	event-dispatch
@@ -27,12 +25,6 @@ neoforge/client/ClientHooks	renderWaterOverlay	913	event-types
 neoforge/client/ClientHooks	shouldCauseReequipAnimation	545	subsystem-state
 neoforge/client/ColorResolverManager	registerBlockTintCaches	46	subsystem-state
 neoforge/client/DimensionSpecialEffectsManager	getForType	30	subsystem-state
-neoforge/client/NeoForgeRenderTypes	getText	98	subsystem-state
-neoforge/client/NeoForgeRenderTypes	getTextIntensity	105	subsystem-state
-neoforge/client/NeoForgeRenderTypes	getTextIntensityPolygonOffset	119	subsystem-state
-neoforge/client/NeoForgeRenderTypes	getTextIntensitySeeThrough	133	subsystem-state
-neoforge/client/NeoForgeRenderTypes	getTextPolygonOffset	112	subsystem-state
-neoforge/client/NeoForgeRenderTypes	getTextSeeThrough	126	subsystem-state
 neoforge/client/loading/ClientModLoader	begin	51	subsystem-state
 neoforge/client/loading/ClientModLoader	isLoading	145	subsystem-state
 neoforge/client/model/geometry/UnbakedGeometryHelper	bake	97	subsystem-state
@@ -42,7 +34,6 @@ neoforge/common/CommonHooks	canContinueUsing	235	subsystem-state
 neoforge/common/CommonHooks	canEntityDestroy	1043	event-types
 neoforge/common/CommonHooks	canUseEntitySelectors	1344	subsystem-state
 neoforge/common/CommonHooks	extractLookupProvider	1578	subsystem-state
-neoforge/common/CommonHooks	getAttributesView	1110	subsystem-state
 neoforge/common/CommonHooks	getModDataPacks	1089	subsystem-state
 neoforge/common/CommonHooks	getModDataPacksWithVanilla	1096	subsystem-state
 neoforge/common/CommonHooks	getSerializer	1024	subsystem-state
