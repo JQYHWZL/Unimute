@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 72 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 70 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/client/ClientCommandHandler	mergeServerCommands	61	event-dispatch
 neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
@@ -21,7 +21,6 @@ neoforge/client/model/geometry/UnbakedGeometryHelper	bake	97	subsystem-state
 neoforge/client/textures/FluidSpriteCache	getFluidSprites	33	subsystem-state
 neoforge/client/textures/FluidSpriteCache	reload	54	subsystem-state
 neoforge/common/CommonHooks	canContinueUsing	235	subsystem-state
-neoforge/common/CommonHooks	canUseEntitySelectors	1344	subsystem-state
 neoforge/common/CommonHooks	extractLookupProvider	1578	subsystem-state
 neoforge/common/CommonHooks	getModDataPacks	1089	subsystem-state
 neoforge/common/CommonHooks	getModDataPacksWithVanilla	1096	subsystem-state
@@ -53,7 +52,6 @@ neoforge/common/util/AttributeUtil	addPotionTooltip	281	subsystem-state
 neoforge/common/util/FriendlyByteBufUtil	writeCustomData	30	subsystem-state
 neoforge/common/util/flag/FeatureFlagLoader	loadModdedFlags	35	subsystem-state
 neoforge/common/world/chunk/ForcedChunkManager	hasForcedChunks	68	subsystem-state
-neoforge/event/EventHooks	checkSpawnPositionSpawner	271	event-dispatch
 neoforge/event/EventHooks	onCreativeModeTabBuildContents	1117	event-dispatch
 neoforge/fluids/FluidInteractionRegistry	canInteract	56	subsystem-state
 neoforge/internal/BrandingControl	forEachAboveCopyrightLine	60	subsystem-state

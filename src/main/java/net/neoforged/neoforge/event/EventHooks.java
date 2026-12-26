@@ -89,7 +89,12 @@ public final class EventHooks {
 
     /** 上游成员 {@code checkSpawnPositionSpawner(Lnet/minecraft/class_1308;Lnet/minecraft/class_5425;Lnet/minecraft/class_3730;Lnet/minecraft/class_1952;Lnet/minecraft/class_1917;)Z}；语义未实现，调用即抛。 */
     public static boolean checkSpawnPositionSpawner(net.minecraft.class_1308 p0, net.minecraft.class_5425 p1, net.minecraft.class_3730 p2, net.minecraft.class_1952 p3, net.minecraft.class_1917 p4) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=checkSpawnPositionSpawner(Lnet/minecraft/class_1308;Lnet/minecraft/class_5425;Lnet/minecraft/class_3730;Lnet/minecraft/class_1952;Lnet/minecraft/class_1917;)Z capability=stub");
+        net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck event = new net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck(p0, p1, p2, p4);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        if (event.getResult() == net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.DEFAULT) {
+            return (p3.method_38097().isPresent() || p0.method_5979(p1, p2)) && p0.method_5957(p1);
+        }
+        return event.getResult() == net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED;
     }
 
     /** 上游成员 {@code doPlayerHarvestCheck(Lnet/minecraft/class_1657;Lnet/minecraft/class_2680;Lnet/minecraft/class_1922;Lnet/minecraft/class_2338;)Z}；语义未实现，调用即抛。 */
