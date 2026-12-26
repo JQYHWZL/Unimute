@@ -37,6 +37,15 @@
     必须在表格紧邻处标注「非真实模组（自己构造的测试 jar）」；用了真实下载模组文件的统计表必须写明模组文件名、校验和与下载来源。
     交付清单模板见 `docs/delivery-template.md`，规则由 `dev.unimute.contract.DeliveryDocLabelTest` 执行。
 
+11. **源码里的 MC 类型名只用对应版本编译视图的命名口径（P-08）**。`src/main/java` 下（含 `net/neoforged/**`
+    与全部垫片源码）**禁止裸写 mojmap 短名或 mojmap 全名**（`LayeredDraw`、`PlayerSkin`、`DeltaTracker`、
+    `net.minecraft.client.gui.LayeredDraw` 这类）——本仓编译视图是 intermediary（`net.minecraft.class_NNNN`），
+    mojmap 名在任何视图下都编不过，编译期「像缺类」其实是映射口径错误。要写就写对应版本的 intermediary 全名
+    （嵌套类用 `Outer.Inner`，如 `net.minecraft.class_9080.class_9081`），或显式 import 该 intermediary 类。
+    **查不到名字时先查 `docs/name-purpose-crosswalk.md` / `tools/name-purpose/name_lookup.py`，不要赌一个名字**；
+    校验用 `python tools/check/name_flavor_check.py --root .`（`intermediary-*` / `mojmap-fqn` 为 0 才算过；
+    `bare-mojmap` 是 P-08 存量清单，加进 `--fail-on` 后为 0 才允许当严格闸）。规则细节见 `docs/name-flavor-rules.md`。
+
 ## 常用命令
 
 ```bash
@@ -44,6 +53,8 @@
 ./gradlew staticCheck  # 只跑静态检查
 ./gradlew test         # 只跑测试
 ./gradlew freezeContract  # 主 AI 修改契约后运行：重算冻结清单与锚文件
+python tools/check/name_flavor_check.py --root .   # 名称口径校验（P-08：intermediary 存在性 + 裸 mojmap 名）
+python tools/name-purpose/gen_name_purpose.py --check   # 按用途查名字的生成物是否最新
 ```
 
 ## 目录
@@ -63,5 +74,8 @@
 | `src/main/java/dev/unimute/depend` | 依赖声明映射（Fabric / NeoForge → 加载器无关声明） |
 | `src/main/java/dev/unimute/preflight/host` | 宿主类结构索引与注入目标解析 |
 | `src/main/java/dev/unimute/host` | 启动阶段装配：转换 → 预检 → 静态计划 |
+| `libs/name-purpose/` | 按用途查名字的派生元数据（版本 × 用途 × 规范名 → 三种命名层/外层链/存在性） |
+| `tools/name-purpose/` | 上面那张表的生成器与查询库（`gen_name_purpose.py` / `name_lookup.py`） |
+| `tools/check/name_flavor_check.py` | 名称口径校验（P-08：源码引用的 intermediary 名要在视图里存在、不许裸写 mojmap 名） |
 | `records/` | 真实的决策记录（按轮次分目录） |
 | `docs/` | 规范、规则说明、每轮交付清单 |
