@@ -3,9 +3,16 @@ package net.minecraftforge.common.capabilities;
 /**
  * 对标 Forge 1.20.1 / 47.4.x 的 {@code net.minecraftforge.common.capabilities.ICapabilityProviderImpl}。
  *
- * <p>上游是包内可见的接口，只给 {@link CapabilityProvider} 用：它把「这是容器自己」与「这是别人给的提供者」
- * 分开——容器之间能比较兼容性，也能成批失效/复活。公开面照上游：不加成员，也不把它做成 public，
- * 否则模组会开始实现一个上游从没让他们实现的接口。
+ * <p>上游公开面经 Forge 1.20.1-47.4.28 universal jar {@code javap -v} 核实为 {@code public interface}
+ * （{@code flags: (0x0601) ACC_PUBLIC, ACC_INTERFACE, ACC_ABSTRACT}），并标注 JetBrains {@code @ApiStatus.Internal}
+ * 提示模组不要主动实现：它把「这是容器自己」与「这是别人给的提供者」分开——容器之间能比较兼容性，也能成批失效/复活。
+ *
+ * <p><b>为什么必须 {@code public}</b>：本接口在 {@code forge-interface-injection.tsv} 中被注入到
+ * {@code net/minecraft/world/level/chunk/LevelChunk}（intermediary {@code net/minecraft/class_2818}）上。
+ * JVMS 规定非 {@code public} 接口的实现类必须与接口属于同一 runtime package（同包名且同一 ClassLoader），
+ * 包名 {@code net.minecraft} 与 {@code net.minecraftforge.common.capabilities} 不同，一旦接口缺 {@code public}，
+ * 类定义阶段必抛 {@code IllegalAccessError: class net.minecraft.class_2818 cannot access its superinterface ...}，
+ * 游戏加载区块即崩溃。因此用 {@code public} 满足 JVM 跨包可见性，不鼓励模组实现这一点与上游一致由约定约束。
  *
  * <p>它的实现方 {@link CapabilityProvider} 有一处与上游不同、必须知道：**收集是首次使用时做的，
  * 不在构造器里**（构造期做会把每次 {@code new ItemStack} 变成一次总线派发，且监听者再 new 就递归）。
@@ -18,7 +25,7 @@ package net.minecraftforge.common.capabilities;
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
-interface ICapabilityProviderImpl<B extends ICapabilityProviderImpl<B>> extends ICapabilityProvider {
+public interface ICapabilityProviderImpl<B extends ICapabilityProviderImpl<B>> extends ICapabilityProvider {
 
     /** 两份容器承载的能力集合是否能互相替代（上游用于区块/实体的能力比对）。 */
     boolean areCapsCompatible(CapabilityProvider<B> other);

@@ -15,6 +15,11 @@ import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.event.IModBusEvent;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import net.neoforged.neoforgespi.language.IModInfo;
+/**
+ * NeoForge 1.21.1 模组版本不一致事件垫片。
+ *
+ * upstream: NeoForge 1.21.1 net.neoforged.neoforge.event.ModMismatchEvent —— MismatchedVersionInfo.wasUpgrade() 中 newVersion == null 表示「缺失版本」分支（同 record 的 isMissing() 即判 newVersion == null），缺失不算升级故返回 false，随后才比较版本大小，与上游原实现一致。
+ */
 public class ModMismatchEvent extends Event implements IModBusEvent {
     
     private final net.minecraft.class_32.class_7411 levelDirectory;

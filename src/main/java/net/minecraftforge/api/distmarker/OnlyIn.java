@@ -26,4 +26,16 @@ public @interface OnlyIn {
 
     /** 这个成员只在哪一侧有效。 */
     Dist value();
+
+    /**
+     * 上游 {@code OnlyIn} 的补充属性，默认 {@code Object.class}（表示不按指定接口类型收窄）。
+     *
+     * <p>字节码依据：Forge 1.20.1 中该注解存在于 {@code mergetool-1.1.5-api.jar}，
+     * {@code javap -v} 显示 {@code public abstract java.lang.Class<?> _interface();} 带
+     * {@code AnnotationDefault: class Ljava/lang/Object;}。补齐它有默认值，存量 {@code @OnlyIn(Dist.X)} 不受影响。
+     *
+     * <p>刻意不扩 {@code @Target}、不加 {@code @Repeatable}：上游完整可重复容器 {@code OnlyIns} 不在本仓承载面内，
+     * 盲目加 {@code @Repeatable} 会让 javac 引用不存在的容器类；当前先闭合接口方法签名缺口。
+     */
+    java.lang.Class<?> _interface() default java.lang.Object.class;
 }

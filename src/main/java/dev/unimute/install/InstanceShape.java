@@ -77,21 +77,23 @@ public record InstanceShape(Path root, Launcher launcher, String versionId, Json
             throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE,
                     "在 " + root + " 里建不了临时文件: " + failed);
         }
-        IOException writeFailure = null;
         try {
             Files.write(probe, new byte[] {0});
         } catch (IOException failed) {
-            writeFailure = failed;
+            try {
+                Files.delete(probe);
+            } catch (IOException deleteFailed) {
+                throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE,
+                        "探针文件删不掉（" + probe + "）：" + deleteFailed);
+            }
+            throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE,
+                    "探针文件写不进去（" + probe + "）：" + failed);
         }
         try {
             Files.delete(probe);
         } catch (IOException failed) {
             throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE,
                     "探针文件删不掉（" + probe + "）：" + failed);
-        }
-        if (writeFailure != null) {
-            throw new InstallRefusal(InstallCodes.INSTALL_DIR_NOT_WRITABLE,
-                    "探针文件写不进去（" + probe + "）：" + writeFailure);
         }
     }
 

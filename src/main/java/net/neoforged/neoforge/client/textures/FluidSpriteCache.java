@@ -44,8 +44,11 @@ public final class FluidSpriteCache {
     public static void reload() {
         atlas = net.minecraft.class_310.method_1551().method_1554().method_24153(class_1059.field_5275);
         if (atlas != null) {
-            class_1058 missing = atlas.method_4608(new class_2960("missingno"));
-            missingSprite = missing == null ? atlas.method_4608(new class_2960("missing")) : missing;
+            // 1.21.1 的 ResourceLocation（class_2960）已没有单参 String 构造器；
+            // method_60654 即 mojmap parse(String)（映射依据：official-mojmap-intermediary-33d365d0.tiny），
+            // 与旧 new ResourceLocation("missingno") 同义（无冒号时默认 minecraft 命名空间）。
+            class_1058 missing = atlas.method_4608(class_2960.method_60654("missingno"));
+            missingSprite = missing == null ? atlas.method_4608(class_2960.method_60654("missing")) : missing;
         }
     }
 }

@@ -12,6 +12,8 @@ import net.minecraft.class_2487;
  * {@code getExistingDataOrNull} / {@code setData} / {@code removeData}。
  * 未实现：上游「只许注册过的附件类型」那条 dev 校验（我们没有 NeoForgeRegistries 的附件注册表），
  * 以及「改附件后立刻同步」的触发（等 1.20.1 的同步链路）。
+ *
+ * upstream: NeoForge 1.21.1 net.neoforged.neoforge.attachment.AttachmentHolder（上游原文同逻辑）：getExistingDataOrNull/removeData 在 attachments 为 null（从未设置任何附件）时返回 null；serializeAttachments 无表返回 null、writeType 在无 serializer（不可序列化附件）或 serializer 写出 null 时返回 false 跳过；deserializeAttachments/readType 对 tag 为 null 或 type.serializer 为 null 跳过。这些返回是上游契约而非降级，抛异常会让未使用附件的实体正常路径报错。
  */
 public abstract class AttachmentHolder implements IAttachmentHolder {
 

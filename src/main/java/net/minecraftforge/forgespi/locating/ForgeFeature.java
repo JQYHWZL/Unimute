@@ -4,12 +4,17 @@ package net.minecraftforge.forgespi.locating;
 /**
  * 上游 net.minecraftforge:forgespi:7.0.1（sha256=2298eaba25d066afd9b329de7f75e7bf78ef47f3045e6ecb0e40428d875e4b84）里的类型，按上游字节生成。
  *
- * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
- * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
+ * <p>本接口已按上游签名补齐声明；生成器覆盖表（render.py 的 {@code EXTRA_INTERFACE_MEMBERS}）登记的成员带真实实现
+ * 或契约签名，其余未实现成员抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
+ * 要改这些成员请改生成器 {@code render.py}，不要直接改本生成文件。
  */
 public class ForgeFeature {
     public static interface IFeatureTest extends java.util.function.Predicate {
         java.lang.Object convertFromString(java.lang.String a0);
         java.lang.String featureValue();
+        net.minecraftforge.forgespi.language.IModInfo.DependencySide applicableSides();
+        default boolean testSideWithString(net.minecraftforge.api.distmarker.Dist a0, java.lang.String a1) {
+            return !this.applicableSides().isContained(a0) || this.test(this.convertFromString(a1));
+        }
     }
 }

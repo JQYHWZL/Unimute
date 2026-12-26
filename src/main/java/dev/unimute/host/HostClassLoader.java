@@ -173,10 +173,13 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 1.21.1 垫片，把「这条线根本没有 NeoForge 命名空间」伪装成「装上了」。
      */
     static List<String> shimPrefixesFor(String targetMcVersion) {
-        if (!SHIM_LINES.containsKey("line." + targetMcVersion)) {
-            return SHIM_PREFIXES;
+        String key = "line." + targetMcVersion;
+        if (SHIM_LINES.containsKey(key)) {
+            return shimPrefixesFrom(key);
         }
-        return shimPrefixesFrom("line." + targetMcVersion);
+        // 未单列的版本线给什么前缀由配置的 fallback 键决定，不在 Java 里写死回退分支（R5 单一来源）。
+        // fallback 键也缺时 shimPrefixesFrom 抛 IllegalStateException 拒绝（不静默按基准表放行）。
+        return shimPrefixesFrom("fallback");
     }
 
     /**

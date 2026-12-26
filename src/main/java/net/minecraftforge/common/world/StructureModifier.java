@@ -4,8 +4,9 @@ package net.minecraftforge.common.world;
 /**
  * 上游 net.minecraftforge:forge:1.20.1-47.4.28:universal（sha256=9a6e4341cb5fc92ac6efdea4a9bc7e83cdec75c0f996f9af376c58af7ea7bf97）里的类型，按上游字节生成。
  *
- * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
- * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
+ * <p>本接口已按上游签名补齐声明；生成器覆盖表（render.py 的 {@code EXTRA_INTERFACE_MEMBERS}）登记的成员带真实实现
+ * 或契约签名，其余未实现成员抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
+ * 要改这些成员请改生成器 {@code render.py}，不要直接改本生成文件。
  */
 public interface StructureModifier {
     static final com.mojang.serialization.Codec DIRECT_CODEC = null;
@@ -17,4 +18,5 @@ public interface StructureModifier {
         private Phase() {
         }
     }
+    void modify(net.minecraft.class_6880 a0, net.minecraftforge.common.world.StructureModifier.Phase a1, net.minecraftforge.common.world.ModifiableStructureInfo.StructureInfo.Builder a2);
 }

@@ -57,7 +57,8 @@ final class ExtrasParser {
      * {@code AtReader} 对同一元素的处置一致。把它当「不认识的元素」拒绝会把一条正常声明判死——
      * 语料里 {@code @At(remap = false)} 是常见写法（11 条）。
      */
-    private static final Set<String> AT_ELEMENTS = union(AtElements.COMMON, Set.of("by", "opcode"));
+    private static final Set<String> AT_ELEMENTS =
+            union(AtElements.COMMON, Set.of("by", "opcode", "desc", "slice"));
 
     /**
      * 共同词表取 {@link AtElements#COMMON}（与注入点族、实参族同一份），本层再加它解释的两项。
@@ -79,6 +80,7 @@ final class ExtrasParser {
      * 「解析说承载、落点层没筛」——落点被放大到同族全部指令上，而台账照样写 {@code APPLIED}。
      */
     private static final Set<AtKind> OPCODE_KINDS = Set.of(AtKind.INVOKE, AtKind.FIELD);
+
 
     private ExtrasParser() {
     }
@@ -194,9 +196,30 @@ final class ExtrasParser {
 
         List<Map<String, Object>> ats = annotationsOf(elements.get("at"));
         List<Map<String, Object>> constantElements = annotationsOf(elements.get("constant"));
-        List<InjectionPoint> points = new ArrayList<>();
+        // 自研 slice 契约（与 inject/SliceReader.java、arg/Slice.java 完全同一口径）：
+        // 1) slice 写成数组（含空数组）一律 SLICE_ARRAY_UNSUPPORTED 拒绝（自研只承载单条 slice）；
+        // 2) 单数 slice = @Slice(from=..., to=...) 解析为自研 Slice 闭区间，from 缺省 HEAD、to 缺省 TAIL，id 只溯源；
+        // 3) @At(slice="id") 只有在显式指认本条 slice 的显式 id 时才允许，否则 AT_SLICE_SELECTION_UNSUPPORTED。
+        Optional<dev.unimute.inject.arg.Slice> sliceSpec = Optional.empty();
+        Object rawSlice = elements.get("slice");
+        if (kind != ExtrasKind.WRAP_METHOD) {
+            if (rawSlice instanceof List<?>) {
+                local.add(new ExtrasRefusal(LedgerCodes.SLICE_ARRAY_UNSUPPORTED, mixinClass, "", subject,
+                        "@" + kind.annotationName() + " 的 slice 写成了数组：上游允许声明多条再按 id 选一条，"
+                                + "加载器只承载单条 slice（自研契约，与 SliceReader 一致）。把第一条算上会封错区间，"
+                                + "请改为单数 slice = @Slice(from = ..., to = ...)"));
+            } else if (rawSlice != null) {
+                if (rawSlice instanceof Map<?, ?>) {
+                    sliceSpec = parseSelfSlice(mixinClass, subject, asMap((Map<?, ?>) rawSlice), local);
+                } else {
+                    local.add(new ExtrasRefusal(LedgerCodes.SLICE_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                            "@" + kind.annotationName() + " 的 slice 不是单数 @Slice 注解形态，加载器不猜区间"));
+                }
+            }
+        }
+        List<ParsedAt> points = new ArrayList<>();
         if (kind == ExtrasKind.WRAP_METHOD) {
-            points.add(null);
+            points.add(new ParsedAt(null, null, Optional.empty()));
         } else if (!constantElements.isEmpty()) {
             // @WrapOperation(constant = @Constant(...))：注入点由常量判别式定，at 必须缺席。
             // 两个都写在上游是硬失败——@WrapOperation 的注入信息构造里原话是
@@ -207,30 +230,39 @@ final class ExtrasParser {
                 local.add(new ExtrasRefusal(LedgerCodes.ELEMENT_UNSUPPORTED, mixinClass, "", subject,
                         kind.annotationName() + " 同时写了 at 与 constant：上游对这一档是硬失败"
                                 + "（must specify exactly one of `at` and `constant`）；加载器不替作者挑一个"));
-            } else if (!listOf(elements.get("slice")).isEmpty()) {
-                local.add(new ExtrasRefusal(LedgerCodes.SLICE_ARRAY_UNSUPPORTED, mixinClass, "", subject,
-                        kind.annotationName() + " 带了 @Slice：加载器还没有把 slice 区间带进 MixinExtras 的落点搜索，"
-                                + "按「不确定就拒绝」处理——按整个方法搜会把落点放大"));
-            } else {
-                // 上游 constant() 是数组，parseInjectionPoints 为每一份 @Constant 各建一个注入点。
-                // 只取第一份会把后面几份静默丢掉——那正是「静默少做」，玩家少功能而台账一条都不留。
-                for (Map<String, Object> constantElement : constantElements) {
-                    parseConstantElement(mixinClass, subject, kind, constantElement, local)
-                            .ifPresent(points::add);
-                }
+            }
+            for (Map<String, Object> constantElement : constantElements) {
+                parseConstantElement(mixinClass, subject, kind, constantElement, local)
+                        .ifPresent(point -> points.add(new ParsedAt(point, null, Optional.empty())));
             }
         } else {
             if (ats.isEmpty()) {
                 local.add(new ExtrasRefusal(LedgerCodes.AT_MISSING, mixinClass, "", subject,
                         kind.annotationName() + " 没有给出 at 注入点"));
             }
-            if (!listOf(elements.get("slice")).isEmpty()) {
-                local.add(new ExtrasRefusal(LedgerCodes.SLICE_ARRAY_UNSUPPORTED, mixinClass, "", subject,
-                        kind.annotationName() + " 带了 @Slice：加载器还没有把 slice 区间带进 MixinExtras 的落点搜索，"
-                                + "按「不确定就拒绝」处理——按整个方法搜会把落点放大"));
-            }
             for (Map<String, Object> at : ats) {
-                parseAt(mixinClass, subject, kind, at, local).ifPresent(points::add);
+                parseAt(mixinClass, subject, kind, at, local, false).ifPresent(points::add);
+            }
+        }
+        if (local.isEmpty()) {
+            // 与 AtReader 第 203–213 行逐字同口径：只有 @At.slice 显式等于本条 slice 显式写的 id 才承载。
+            Optional<String> explicitSliceId = Optional.empty();
+            if (sliceSpec.isPresent() && rawSlice instanceof Map<?, ?> sm) {
+                Object idVal = asMap(sm).get("id");
+                if (idVal instanceof String idStr) {
+                    explicitSliceId = Optional.of(idStr);
+                }
+            }
+            for (ParsedAt pointItem : points) {
+                if (pointItem.sliceName().isPresent()) {
+                    String sliceName = pointItem.sliceName().get();
+                    if (explicitSliceId.isEmpty() || !explicitSliceId.get().equals(sliceName)) {
+                        local.add(new ExtrasRefusal(LedgerCodes.AT_SLICE_SELECTION_UNSUPPORTED, mixinClass, "", subject,
+                                "@At 的 slice=\"" + sliceName + "\" 要在多条 @Slice 里按 id 挑一条，而本条声明在当前自研形态下只有 "
+                                        + (sliceSpec.isEmpty() ? "没有 slice" : (explicitSliceId.isEmpty() ? "一条未显式写 id 的单 slice" : "id 为 \"" + explicitSliceId.get() + "\" 的单 slice"))
+                                        + "：挑不中就只能拒绝（自研单 slice 契约，见 AtReader），不按整方法算"));
+                    }
+                }
             }
         }
         if (!local.isEmpty()) {
@@ -248,9 +280,12 @@ final class ExtrasParser {
             }
             ExtrasPlan.Selector shape = parsed.get();
             for (String target : targets) {
-                for (InjectionPoint point : points) {
+                for (ParsedAt pointEntry : points) {
+                    // descFilter 组件只在 at+desc 组合路径承载筛选器；descPoint 路径把筛选器放在 descPoint.filter() 里，
+                    // 两个字段不同时塞同一份条件（避免 atText() 重复打印、避免两个真源不一致）。
                     plans.add(new ExtrasPlan(mixinClass, kind, subject, target, shape.name(), shape.descriptor(),
-                            selector, Optional.ofNullable(point), require, expect, allow));
+                            selector, Optional.ofNullable(pointEntry.point()), require, expect, allow,
+                            Optional.empty(), sliceSpec, Optional.ofNullable(pointEntry.descPoint())));
                 }
             }
         }
@@ -303,12 +338,18 @@ final class ExtrasParser {
                 Optional.empty(), OptionalInt.empty(), OptionalInt.empty(), parsed.args()));
     }
 
-    private static Optional<InjectionPoint> parseAt(String mixinClass, String subject, ExtrasKind kind,
-            Map<String, Object> at, List<ExtrasRefusal> refusals) {
+    /** 一条解析后的 {@code @At}：普通 {@code point} 与 {@code descPoint} 恰有一个非空（{@code WRAP_METHOD} 时都为 null）。 */
+    private record ParsedAt(InjectionPoint point, ExtrasPlan.DescPoint descPoint, java.util.Optional<String> sliceName) {
+    }
+
+    private static Optional<ParsedAt> parseAt(String mixinClass, String subject, ExtrasKind kind,
+            Map<String, Object> at, List<ExtrasRefusal> refusals, boolean sliceEndpoint) {
         for (String element : at.keySet()) {
-            if (!AT_ELEMENTS.contains(element)) {
+            if (!AT_ELEMENTS.contains(element) || (sliceEndpoint && "slice".equals(element))) {
                 refusals.add(new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
-                        "@At 上的 " + element + " 元素加载器没有解释，按「不确定就拒绝」处理"));
+                        sliceEndpoint && "slice".equals(element)
+                                ? "@Slice 的端点里不能再写 slice 引用（端点用于划定窗口边界，不嵌套 slice）"
+                                : "@At 上的 " + element + " 元素加载器没有解释，按「不确定就拒绝」处理"));
                 return Optional.empty();
             }
         }
@@ -325,26 +366,64 @@ final class ExtrasParser {
             return Optional.empty();
         }
         AtKind atKind = kindOfPoint.get();
-        if (!accepts(kind, atKind)) {
+        if (sliceEndpoint) {
+            if (!SLICE_ENDPOINT_KINDS.contains(atKind)) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNSUPPORTED, mixinClass, "", subject,
+                        "@Slice 端点种类 " + atKind + " 加载器没有承载：支持 "
+                                + SLICE_ENDPOINT_KINDS.stream().sorted().map(Enum::name).toList()));
+                return Optional.empty();
+            }
+        } else if (!accepts(kind, atKind)) {
             refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNSUPPORTED, mixinClass, "", subject,
                     kind.annotationName() + " 的注入点 " + atKind + " 加载器没有承载：这一族承载的注入点是 "
                             + acceptsText(kind)));
             return Optional.empty();
         }
-        Optional<String> shapeProblem = shapeProblem(atKind, at.get("target"));
-        if (shapeProblem.isPresent()) {
-            refusals.add(new ExtrasRefusal(
-                    AtKind.TARGET_BEARING.contains(atKind) ? LedgerCodes.AT_TARGET_MISSING
-                            : LedgerCodes.AT_TARGET_UNEXPECTED,
-                    mixinClass, "", subject, shapeProblem.get()));
+        String target = at.get("target") instanceof String text ? text : "";
+        Optional<String> sliceRef = Optional.empty();
+        if (at.get("slice") instanceof String sliceText) {
+            sliceRef = Optional.of(sliceText);
+        } else if (at.get("slice") != null) {
+            refusals.add(refuseAtElement(mixinClass, subject, "@At.slice 必须是字符串 id"));
             return Optional.empty();
         }
-        String target = at.get("target") instanceof String text ? text : "";
-        if (AtKind.TARGET_BEARING.contains(atKind) && ExtrasTargetRef.parse(target).isEmpty()) {
-            refusals.add(new ExtrasRefusal(LedgerCodes.AT_TARGET_MALFORMED, mixinClass, "", subject,
-                    "@At.target 字面量 " + target + " 不是加载器认识的形态：只接受 Lowner;name(desc) 这类带"
-                            + "命名空间与描述符的写法"));
-            return Optional.empty();
+        ExtrasPlan.DescFilter descFilter = null;
+        if (at.get("desc") != null) {
+            descFilter = parseDescFilter(mixinClass, subject, atKind, at.get("desc"), refusals);
+            if (descFilter == null) {
+                return Optional.empty();
+            }
+            if (sliceEndpoint) {
+                refusals.add(refuseAtElement(mixinClass, subject,
+                        "@Slice 端点请用 target 定位，端点上的 desc 加载器未承载（不静默忽略）"));
+                return Optional.empty();
+            }
+            if (!target.isBlank()) {
+                refusals.add(refuseAtElement(mixinClass, subject,
+                        "@At 同时写了非空 target 与 desc：上游 InjectionPointData.getTarget 此处会以 target 优先"
+                                + "而忽略 desc；本加载器不静默丢弃筛选条件，请只保留其中一种"));
+                return Optional.empty();
+            }
+            if (atKind != AtKind.INVOKE && atKind != AtKind.FIELD) {
+                refusals.add(refuseAtElement(mixinClass, subject,
+                        "@At.desc 是目标成员描述符选择器，只作用于 INVOKE / FIELD，不能用在 " + atKind + " 上"));
+                return Optional.empty();
+            }
+        } else {
+            Optional<String> shapeProblem = shapeProblem(atKind, at.get("target"));
+            if (shapeProblem.isPresent()) {
+                refusals.add(new ExtrasRefusal(
+                        AtKind.TARGET_BEARING.contains(atKind) ? LedgerCodes.AT_TARGET_MISSING
+                                : LedgerCodes.AT_TARGET_UNEXPECTED,
+                        mixinClass, "", subject, shapeProblem.get()));
+                return Optional.empty();
+            }
+            if (AtKind.TARGET_BEARING.contains(atKind) && ExtrasTargetRef.parse(target).isEmpty()) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_TARGET_MALFORMED, mixinClass, "", subject,
+                        "@At.target 字面量 " + target + " 不是加载器认识的形态：只接受 Lowner;name(desc) 这类带"
+                                + "命名空间与描述符的写法"));
+                return Optional.empty();
+            }
         }
         OptionalInt ordinal = integerOf(at.get("ordinal"));
         if (!ordinal.isEmpty() && ordinal.getAsInt() < -1) {
@@ -399,10 +478,305 @@ final class ExtrasParser {
             }
             constant = parsed.args();
         }
-        return Optional.of(new InjectionPoint(atKind,
+        OptionalInt effectiveOrdinal = ordinal.isEmpty() || ordinal.getAsInt() == -1
+                ? OptionalInt.empty() : ordinal;
+        if (descFilter != null) {
+            ExtrasPlan.DescPoint descPoint = new ExtrasPlan.DescPoint(atKind, effectiveOrdinal, shift, by,
+                    opcode, descFilter);
+            return Optional.of(new ParsedAt(null, descPoint, sliceRef));
+        }
+        InjectionPoint point = new InjectionPoint(atKind,
                 AtKind.TARGET_BEARING.contains(atKind) ? Optional.of(target) : Optional.empty(),
-                ordinal.isEmpty() || ordinal.getAsInt() == -1 ? OptionalInt.empty() : ordinal,
-                shift, by, opcode, constant));
+                effectiveOrdinal, shift, by, opcode, constant);
+        return Optional.of(new ParsedAt(point, null, sliceRef));
+    }
+
+    /**
+     * 解析注解的 {@code slice} 元素（{@code @Slice} 或 {@code @Slice[]}）成自研 {@code SliceSpec} 列表。
+     *
+     * <p>自研口径：一切形态问题都落 {@code ExtrasRefusal} 带码进台账，绝不抛未捕获异常中断整批注入。
+     * 自研只承载<b>单数</b> {@code slice}（数组在调用方按 {@code SLICE_ARRAY_UNSUPPORTED} 拒绝），
+     * 端点缺省 {@code from=HEAD}、{@code to=TAIL}；未知元素 / 未知说明符 / 端点 {@code shift} 一律带码拒绝，
+     * 绝不悄悄当全方法。</p>
+     */
+        private static final Set<String> SLICE_ELEMENTS = Set.of("id", "from", "to");
+    private static final Set<String> SLICE_ENDPOINT_AT_ELEMENTS =
+            Set.of("value", "target", "ordinal", "shift", "remap", "args");
+    private static final Set<AtKind> SLICE_ENDPOINT_KINDS = Set.of(
+            AtKind.HEAD, AtKind.RETURN, AtKind.TAIL, AtKind.INVOKE, AtKind.FIELD, AtKind.NEW, AtKind.CONSTANT);
+
+    /**
+     * 按自研 {@code SliceReader} 同一口径解析单数 {@code slice = @Slice(...)} 为 {@code dev.unimute.inject.arg.Slice}。
+     * 缺省 {@code from=HEAD}、{@code to=TAIL}；白名单只有 id/from/to（未知元素报 SLICE_ELEMENT_UNSUPPORTED）。
+     */
+    private static Optional<dev.unimute.inject.arg.Slice> parseSelfSlice(String mixinClass, String subject,
+            Map<String, Object> sliceMap, List<ExtrasRefusal> refusals) {
+        int before = refusals.size();
+        for (String element : sliceMap.keySet()) {
+            if (!SLICE_ELEMENTS.contains(element)) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.SLICE_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                        "@Slice 上的 " + element + " 元素加载器没有解释；slice 只承载 id/from/to，忽略会改变搜索区间"));
+            }
+        }
+        String id = sliceMap.get("id") instanceof String s ? s : "";
+        dev.unimute.inject.arg.ArgAt defaultFrom = new dev.unimute.inject.arg.ArgAt(AtKind.HEAD,
+                Optional.empty(), OptionalInt.empty(), dev.unimute.inject.arg.ArgAt.Shift.NONE,
+                dev.unimute.inject.arg.ArgAt.Specifier.DEFAULT);
+        dev.unimute.inject.arg.ArgAt defaultTo = new dev.unimute.inject.arg.ArgAt(AtKind.TAIL,
+                Optional.empty(), OptionalInt.empty(), dev.unimute.inject.arg.ArgAt.Shift.NONE,
+                dev.unimute.inject.arg.ArgAt.Specifier.DEFAULT);
+        Optional<dev.unimute.inject.arg.ArgAt> from = sliceMap.get("from") == null ? Optional.of(defaultFrom)
+                : parseSliceEndpoint(mixinClass, subject, sliceMap.get("from"), "from", refusals);
+        Optional<dev.unimute.inject.arg.ArgAt> to = sliceMap.get("to") == null ? Optional.of(defaultTo)
+                : parseSliceEndpoint(mixinClass, subject, sliceMap.get("to"), "to", refusals);
+        if (refusals.size() != before || from.isEmpty() || to.isEmpty()) {
+            return Optional.empty();
+        }
+        dev.unimute.inject.arg.Slice built = new dev.unimute.inject.arg.Slice(id, from.get(), to.get());
+        if (built.hasUnrecognized()) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNSUPPORTED, mixinClass, "", subject,
+                    built.describeUnrecognized()));
+            return Optional.empty();
+        }
+        return Optional.of(built);
+    }
+
+    /**
+     * 解析 {@code @Slice} 的 {@code from}/{@code to} 端点，与 {@code SliceReader.endpoint} 逐条对齐：
+     * 端点种类限 HEAD/RETURN/TAIL/INVOKE/FIELD/NEW/CONSTANT；说明符限 FIRST/LAST/ONE；拒绝 shift 平移；
+     * target 与 ordinal、args 规则与自研主注入相同。任何一端解释不了都带码拒绝，绝不退化成全方法。
+     */
+    private static Optional<dev.unimute.inject.arg.ArgAt> parseSliceEndpoint(String mixinClass, String subject,
+            Object raw, String label, List<ExtrasRefusal> refusals) {
+        String origin = "slice." + label;
+        if (!(raw instanceof Map<?, ?>)) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                    origin + " 不是 @At 注解形态，无法确定区间边界"));
+            return Optional.empty();
+        }
+        Map<String, Object> at = asMap((Map<?, ?>) raw);
+        for (String name : at.keySet()) {
+            if (!SLICE_ENDPOINT_AT_ELEMENTS.contains(name)) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                        "slice 端点上的 " + name + " 元素未被解释；slice 端点只读 value/target/ordinal/shift/remap/args，忽略会改变区间端点"));
+                return Optional.empty();
+            }
+        }
+        if (!(at.get("value") instanceof String value)) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNKNOWN, mixinClass, "", subject,
+                    origin + " 缺少 value，无法确定端点种类"));
+            return Optional.empty();
+        }
+        int colon = value.indexOf(':');
+        String kindText = colon < 0 ? value : value.substring(0, colon);
+        Optional<AtKind> kindOpt = AtKind.byName(kindText);
+        if (kindOpt.isEmpty()) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNKNOWN, mixinClass, "", subject,
+                    origin + " 的 value=\"" + value + "\" 不在注入点词表内"));
+            return Optional.empty();
+        }
+        AtKind kind = kindOpt.get();
+        if (!SLICE_ENDPOINT_KINDS.contains(kind)) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNSUPPORTED, mixinClass, "", subject,
+                    origin + " 的端点种类 " + kind + " 不是加载器承载的区间边界种类（承载 " + SLICE_ENDPOINT_KINDS + "）"));
+            return Optional.empty();
+        }
+        dev.unimute.inject.arg.ArgAt.Specifier specifier = dev.unimute.inject.arg.ArgAt.Specifier.DEFAULT;
+        if (colon >= 0) {
+            String spec = value.substring(colon + 1).toUpperCase(java.util.Locale.ROOT);
+            specifier = switch (spec) {
+                case "FIRST" -> dev.unimute.inject.arg.ArgAt.Specifier.FIRST;
+                case "LAST" -> dev.unimute.inject.arg.ArgAt.Specifier.LAST;
+                case "ONE" -> dev.unimute.inject.arg.ArgAt.Specifier.ONE;
+                default -> null;
+            };
+            if (specifier == null) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_KIND_UNKNOWN, mixinClass, "", subject,
+                        origin + " 的说明符 \"" + value + "\" 不在 FIRST/LAST/ONE 词表内（:ALL 端点无法收敛到单条边界，不承载）"));
+                return Optional.empty();
+            }
+        }
+        if (at.get("shift") != null) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                    origin + " 端点带 shift：加载器尚未实现区间边界的 shift 平移语义（加载器能力缺口），"
+                            + "忽略它会静默改变区间边界，所以拒绝"));
+            return Optional.empty();
+        }
+        OptionalInt ordinal = integerOf(at.get("ordinal"));
+        Optional<dev.unimute.inject.arg.MemberRef> targetRef = Optional.empty();
+        String targetText = at.get("target") instanceof String t ? t : "";
+        if (AtKind.TARGET_BEARING.contains(kind)) {
+            if (targetText.isEmpty()) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_TARGET_MISSING, mixinClass, "", subject,
+                        origin + "=" + kind + " 必须给出 target，否则端点无从匹配"));
+                return Optional.empty();
+            }
+            Optional<dev.unimute.inject.arg.MemberRef> parsedTarget = switch (kind) {
+                case INVOKE -> dev.unimute.inject.arg.MemberRef.parseMethod(targetText);
+                case FIELD -> dev.unimute.inject.arg.MemberRef.parseField(targetText);
+                case NEW -> dev.unimute.inject.arg.MemberRef.parseType(targetText);
+                default -> Optional.empty();
+            };
+            if (parsedTarget.isEmpty()) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_TARGET_MALFORMED, mixinClass, "", subject,
+                        origin + " 的 target=\"" + targetText + "\" 不是 " + kind + " 端点接受的字面量形态"));
+                return Optional.empty();
+            }
+            targetRef = parsedTarget;
+        } else if (at.get("target") != null && !targetText.isEmpty()) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_TARGET_UNEXPECTED, mixinClass, "", subject,
+                    origin + "=" + kind + " 不接受 target=\"" + targetText + "\""));
+            return Optional.empty();
+        }
+        List<String> rawArgs = stringsOf(at.get("args"));
+        Optional<ConstantArgs> constant = Optional.empty();
+        if (!rawArgs.isEmpty() && kind != AtKind.CONSTANT) {
+            refusals.add(new ExtrasRefusal(LedgerCodes.AT_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                    origin + " 写了 args=" + rawArgs + "，但只有 CONSTANT 端点解释 args"));
+            return Optional.empty();
+        }
+        if (kind == AtKind.CONSTANT) {
+            if (rawArgs.isEmpty()) {
+                refusals.add(new ExtrasRefusal(LedgerCodes.AT_CONSTANT_DISCRIMINATOR_MISSING, mixinClass, "", subject,
+                        origin + "=CONSTANT 没有 args 判别式：区间边界必须指明落在哪一种常量上"));
+                return Optional.empty();
+            }
+            ConstantArgs.Parse parsed = ConstantArgs.parse(rawArgs);
+            if (parsed.failed()) {
+                refusals.add(new ExtrasRefusal(codeOf(parsed.reason().orElseThrow()), mixinClass, "", subject,
+                        origin + "=CONSTANT 的 args 无法成为判别式：" + parsed.detail()));
+                return Optional.empty();
+            }
+            constant = parsed.args();
+        }
+        return Optional.of(new dev.unimute.inject.arg.ArgAt(kind, targetRef, ordinal,
+                dev.unimute.inject.arg.ArgAt.Shift.NONE, specifier, constant));
+    }
+
+    /**
+     * 解析 {@code @At.desc}（上游类型为嵌套注解 {@code @Desc}）。
+     *
+     * <p>字节码形态：{@code ExtrasScanner.Mapper} 把嵌套注解读成 {@code Map<String, Object>}，
+     * 把 {@code Class} 值（ASM {@code Type}）转成 {@code type.getInternalName()} 字符串
+     * （对象内部名如 {@code bench/ChainHost}；原始类型描述符如 {@code V}/{@code I}；数组描述符如 {@code [I}）。
+     * 本方法把每个写了的字段都变成真筛选条件，写了不支持的字段就带码拒绝、绝不忽略。
+     */
+    private static ExtrasPlan.DescFilter parseDescFilter(String mixinClass, String subject, AtKind atKind,
+            Object rawDesc, List<ExtrasRefusal> refusals) {
+        if (!(rawDesc instanceof Map<?, ?> map)) {
+            refusals.add(refuseAtElement(mixinClass, subject,
+                    "@At.desc 上游类型是嵌套注解 @Desc，实际读到 " + rawDesc.getClass().getSimpleName()));
+            return null;
+        }
+        Map<String, Object> desc = asMap(map);
+        Set<String> allowed = Set.of("id", "owner", "value", "ret", "args", "min", "max");
+        for (String key : desc.keySet()) {
+            if (!allowed.contains(key)) {
+                refusals.add(refuseAtElement(mixinClass, subject,
+                        "@Desc 上出现了不认识的元素 " + key + "，按「不确定就拒绝」处理"));
+                return null;
+            }
+        }
+        if (desc.get("id") != null && !(desc.get("id") instanceof String)) {
+            refusals.add(refuseAtElement(mixinClass, subject, "@Desc.id 必须是字符串"));
+            return null;
+        }
+        String descId = desc.get("id") instanceof String s ? s : "at";
+        if (!descId.equalsIgnoreCase("at")) {
+            refusals.add(refuseAtElement(mixinClass, subject,
+                    "@Desc.id = \"" + descId + "\" 指向命名动态选择器注册表引用（上游 InjectionPointData.getTarget"
+                            + " 只对 id=\"at\" 把 desc 当当前注入点筛选）；加载器不静默忽略，带码拒绝"));
+            return null;
+        }
+        if (desc.containsKey("min") || desc.containsKey("max")) {
+            refusals.add(refuseAtElement(mixinClass, subject,
+                    "@Desc 显式写了 min/max 量词（上游 Quantifier 用于可重复描述符匹配计数），"
+                            + "加载器未承载量词计数，不静默忽略"));
+            return null;
+        }
+        Optional<String> ownerInternal = Optional.empty();
+        if (desc.get("owner") != null) {
+            org.objectweb.asm.Type ownerType = classValueToType(desc.get("owner"));
+            if (ownerType == null) {
+                refusals.add(refuseAtElement(mixinClass, subject, "@Desc.owner 的 Class 值无法解析"));
+                return null;
+            }
+            if (ownerType.getSort() == org.objectweb.asm.Type.OBJECT) {
+                ownerInternal = Optional.of(ownerType.getInternalName());
+            } else if (ownerType.getSort() != org.objectweb.asm.Type.VOID) {
+                refusals.add(refuseAtElement(mixinClass, subject,
+                        "@Desc.owner 只能是类或 void.class（不限属主），不能是数组或原始标量类型"));
+                return null;
+            }
+        }
+        Optional<String> memberName = Optional.empty();
+        if (desc.get("value") != null) {
+            if (!(desc.get("value") instanceof String valueText)) {
+                refusals.add(refuseAtElement(mixinClass, subject, "@Desc.value（成员名）必须是字符串"));
+                return null;
+            }
+            if (!valueText.isBlank()) {
+                memberName = Optional.of(valueText);
+            }
+        }
+        Optional<String> fieldDesc = Optional.empty();
+        Optional<List<String>> methodArgDescs = Optional.empty();
+        Optional<String> methodReturnDesc = Optional.empty();
+        if (desc.get("ret") != null) {
+            org.objectweb.asm.Type retType = classValueToType(desc.get("ret"));
+            if (retType == null) {
+                refusals.add(refuseAtElement(mixinClass, subject, "@Desc.ret 的 Class 值无法解析"));
+                return null;
+            }
+            if (atKind == AtKind.FIELD) {
+                fieldDesc = Optional.of(retType.getDescriptor());
+            } else {
+                methodReturnDesc = Optional.of(retType.getDescriptor());
+            }
+        }
+        if (desc.get("args") != null) {
+            if (!(desc.get("args") instanceof List<?> argList)) {
+                refusals.add(refuseAtElement(mixinClass, subject, "@Desc.args 必须是 Class<?>[] 列表"));
+                return null;
+            }
+            if (atKind != AtKind.INVOKE) {
+                refusals.add(refuseAtElement(mixinClass, subject,
+                        "@Desc.args 描述的是方法参数列表，不能用于字段（FIELD）目标，写了会被忽略所以拒绝"));
+                return null;
+            }
+            List<String> argDescs = new ArrayList<>();
+            for (Object item : argList) {
+                org.objectweb.asm.Type argType = classValueToType(item);
+                if (argType == null || argType.getSort() == org.objectweb.asm.Type.VOID) {
+                    refusals.add(refuseAtElement(mixinClass, subject,
+                            "@Desc.args 里出现了非法参数类型：" + item));
+                    return null;
+                }
+                argDescs.add(argType.getDescriptor());
+            }
+            methodArgDescs = Optional.of(List.copyOf(argDescs));
+        }
+        return new ExtrasPlan.DescFilter(ownerInternal, memberName, fieldDesc, methodArgDescs, methodReturnDesc);
+    }
+
+    /** 把注解里的 Class 值（ASM {@code Type} 或内部名/描述符字符串）还原为 {@code Type}。 */
+    private static org.objectweb.asm.Type classValueToType(Object value) {
+        if (value instanceof org.objectweb.asm.Type type) {
+            return type;
+        }
+        if (!(value instanceof String text) || text.isBlank()) {
+            return null;
+        }
+        if (text.length() == 1 && "VZBCSIJFD".indexOf(text.charAt(0)) >= 0) {
+            return org.objectweb.asm.Type.getType(text);
+        }
+        if (text.startsWith("[")) {
+            return org.objectweb.asm.Type.getType(text);
+        }
+        if (text.startsWith("L") && text.endsWith(";")) {
+            return org.objectweb.asm.Type.getType(text);
+        }
+        return org.objectweb.asm.Type.getObjectType(text.replace('.', '/'));
     }
 
     /** 类字节码读不动：一条类级事实，不带注解名。 */

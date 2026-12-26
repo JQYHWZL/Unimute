@@ -6,6 +6,11 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+/**
+ * NeoForge 1.21.1 按键修饰键枚举垫片。
+ *
+ * upstream: NeoForge 1.21.1 net.neoforged.neoforge.client.settings.KeyModifier —— valueFromString(String) 对 valueOf 抛出的 NullPointerException / IllegalArgumentException 捕获后返回 NONE（模组按键配置里出现空值或未知修饰键名时按「无修饰键」解析，不抛异常中断配置加载），catch 块非空返回 NONE 即上游原写法。
+ */
 public enum KeyModifier {
     CONTROL {
         private static final net.minecraft.class_3675.class_306[] KEYS = new net.minecraft.class_3675.class_306[] {

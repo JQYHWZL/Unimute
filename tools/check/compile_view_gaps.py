@@ -178,8 +178,8 @@ def main() -> int:
     # 一条诊断都没解析出来时（javac 崩了、视图路径写错），`gaps=0` 必须配 `other-errors` 一起看。
     print(f"COMPILE_VIEW_GAPS sources={len(sources)} missing-names={len(gaps)} "
           f"occurrences={sum(len(v) for v in gaps.values())} other-errors={other} "
-          f"type-absent={sum(1 for k, _ in gaps if k[0] == 'type-absent')} "
-          f"member-absent={sum(1 for k, _ in gaps if k[0] == 'member-absent')}", file=sys.stderr)
+          f"type-absent={sum(1 for (kind, _name) in gaps if kind == 'type-absent')} "
+          f"member-absent={sum(1 for (kind, _name) in gaps if kind == 'member-absent')}", file=sys.stderr)
 
     if args.fail_on_gaps and gaps:
         return 1

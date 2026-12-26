@@ -4,6 +4,7 @@ package net.neoforged.neoforge.server;
  * NeoForge 1.21.1 注入点面垫片：{@code net.neoforged.neoforge.server.ServerLifecycleHooks}。
  *
  * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/server/ServerLifecycleHooks.java}。
+ * upstream: NeoForge 1.21.1 net.neoforged.neoforge.server.ServerLifecycleHooks —— expectServerStopped 等待 exitLatch.await() 收到 InterruptedException 时恢复线程中断标志（Thread.currentThread().interrupt()）后正常返回，符合 Java 中断处理规范，不是吞掉异常继续执行。
  * <p>本类承载注入点面引用的 8 个成员；语义尚未实现，调用即抛
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */

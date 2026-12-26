@@ -5,15 +5,65 @@ package net.minecraftforge.server.command;
  * Forge 1.21.1 注入点面垫片：{@code net.minecraftforge.server.command.CommandHelper}。
  *
  * <p>upstream: Forge 1.21.1 {@code net/minecraftforge/server/command/CommandHelper.java}。
- * <p>本类承载注入点面引用的 1 个成员；语义尚未实现，调用即抛
+ * <p>本类承载注入点面引用的 1 个成员：已实现 1 个（见生成器 IMPLEMENTED_OVERRIDES 覆盖表），其余 0 个尚未实现，调用即抛
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */
 public final class CommandHelper {
     private CommandHelper() {
     }
 
-    /** 上游成员 {@code mergeCommandNode(Lcom/mojang/brigadier/tree/CommandNode;Lcom/mojang/brigadier/tree/CommandNode;Ljava/util/Map;Ljava/lang/Object;Lcom/mojang/brigadier/Command;Ljava/util/function/Function;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code mergeCommandNode(Lcom/mojang/brigadier/tree/CommandNode;Lcom/mojang/brigadier/tree/CommandNode;Ljava/util/Map;Ljava/lang/Object;Lcom/mojang/brigadier/Command;Ljava/util/function/Function;)V}；已按上游字节码语义实现：纯 Brigadier 命令树跨类型合并，不依赖 Forge 运行期补丁成员；上游 Forge 1.20.1 universal jar javap 偏移 0–69（mergeCommandNode）与 0–217（toResult）已逐段核对。参数：p0=源节点 from、p1=目标节点 to、p2=源→目标节点映射 map、p3=权限来源 source、p4=统一命令执行回调 command、p5=建议器类型映射函数 suggestionMapper。 */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void mergeCommandNode(com.mojang.brigadier.tree.CommandNode p0, com.mojang.brigadier.tree.CommandNode p1, java.util.Map p2, java.lang.Object p3, com.mojang.brigadier.Command p4, java.util.function.Function p5) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.CommandHelper member=mergeCommandNode(Lcom/mojang/brigadier/tree/CommandNode;Lcom/mojang/brigadier/tree/CommandNode;Ljava/util/Map;Ljava/lang/Object;Lcom/mojang/brigadier/Command;Ljava/util/function/Function;)V capability=stub");
+        p2.put(p0, p1);
+        for (java.util.Iterator it = p0.getChildren().iterator(); it.hasNext(); ) {
+            com.mojang.brigadier.tree.CommandNode child = (com.mojang.brigadier.tree.CommandNode) it.next();
+            if (child.canUse(p3)) {
+                p1.addChild(toResult(child, p2, p3, p4, p5));
+            }
+        }
+    }
+
+    /** 上游私有 {@code toResult}：节点映射去重、Builder 重建、建议器映射、redirect 与子树递归合并。 */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static com.mojang.brigadier.tree.CommandNode toResult(
+            com.mojang.brigadier.tree.CommandNode fromNode,
+            java.util.Map mappedNodes,
+            java.lang.Object source,
+            com.mojang.brigadier.Command command,
+            java.util.function.Function suggestionMapper) {
+        if (mappedNodes.containsKey(fromNode)) {
+            return (com.mojang.brigadier.tree.CommandNode) mappedNodes.get(fromNode);
+        }
+        com.mojang.brigadier.builder.ArgumentBuilder builder;
+        if (fromNode instanceof com.mojang.brigadier.tree.ArgumentCommandNode) {
+            com.mojang.brigadier.tree.ArgumentCommandNode argNode =
+                    (com.mojang.brigadier.tree.ArgumentCommandNode) fromNode;
+            com.mojang.brigadier.builder.RequiredArgumentBuilder argBuilder =
+                    com.mojang.brigadier.builder.RequiredArgumentBuilder.argument(argNode.getName(), argNode.getType());
+            if (argNode.getCustomSuggestions() != null) {
+                argBuilder.suggests((com.mojang.brigadier.suggestion.SuggestionProvider)
+                        suggestionMapper.apply(argNode.getCustomSuggestions()));
+            }
+            builder = argBuilder;
+        } else if (fromNode instanceof com.mojang.brigadier.tree.LiteralCommandNode) {
+            builder = com.mojang.brigadier.builder.LiteralArgumentBuilder.literal(
+                    ((com.mojang.brigadier.tree.LiteralCommandNode) fromNode).getLiteral());
+        } else if (fromNode instanceof com.mojang.brigadier.tree.RootCommandNode) {
+            com.mojang.brigadier.tree.RootCommandNode root = new com.mojang.brigadier.tree.RootCommandNode();
+            mergeCommandNode(fromNode, root, mappedNodes, source, command, suggestionMapper);
+            return root;
+        } else {
+            throw new IllegalStateException("Node type " + fromNode + " is not a standard node type");
+        }
+        if (fromNode.getCommand() != null) {
+            builder.executes(command);
+        }
+        if (fromNode.getRedirect() != null) {
+            builder.redirect(toResult(fromNode.getRedirect(), mappedNodes, source, command, suggestionMapper));
+        }
+        com.mojang.brigadier.tree.CommandNode result = builder.build();
+        mergeCommandNode(fromNode, result, mappedNodes, source, command, suggestionMapper);
+        return result;
     }
 }

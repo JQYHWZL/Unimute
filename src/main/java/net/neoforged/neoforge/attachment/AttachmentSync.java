@@ -8,6 +8,8 @@ package net.neoforged.neoforge.attachment;
  * {@link #syncInitialPlayerAttachments}（后两个在 1.20.1 上只做扫描，不真发封包）。
  * 未实现：1.21 的 {@code SyncAttachmentsPayload}/{@code RegistryFriendlyByteBuf} 封包层，以及
  * {@code ServerPlayer} 的直发通道——1.20.1 的实体/关卡对象也还没被注入 {@link IAttachmentHolder}，所以实际扫不到附件。
+ *
+ * upstream: NeoForge 1.21.1 net.neoforged.neoforge.attachment.AttachmentSync —— 宿主尚未持有任何附件（holder.attachments == null，正常初始状态）时没有要发的内容，buildPayload 返回 null，由调用方 syncInitialEntityAttachments 判 payload != null 再决定是否发包（上游同样不抛异常）。
  */
 public final class AttachmentSync {
 

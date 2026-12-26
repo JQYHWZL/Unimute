@@ -4,8 +4,9 @@ package net.minecraftforge.fml;
 /**
  * 上游 net.minecraftforge:fmlcore:1.20.1-47.4.28（sha256=2c947ee5f7a9263acf0080a940d1f333f16b0ad2f8a8f63bc1ac0fc123a9836e）里的类型，按上游字节生成。
  *
- * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
- * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
+ * <p>本接口已按上游签名补齐声明；生成器覆盖表（render.py 的 {@code EXTRA_INTERFACE_MEMBERS}）登记的成员带真实实现
+ * 或契约签名，其余未实现成员抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
+ * 要改这些成员请改生成器 {@code render.py}，不要直接改本生成文件。
  */
 public interface IModLoadingState {
     java.util.Optional buildTransition(java.util.concurrent.Executor a0, java.util.concurrent.Executor a1, net.minecraftforge.fml.loading.progress.ProgressMeter a2, java.util.function.Function a3, java.util.function.Function a4);
@@ -15,4 +16,7 @@ public interface IModLoadingState {
     net.minecraftforge.fml.ModLoadingPhase phase();
     java.lang.String previous();
     java.util.function.ToIntFunction size();
+    default java.util.Optional buildTransition(java.util.concurrent.Executor a0, java.util.concurrent.Executor a1, net.minecraftforge.fml.loading.progress.ProgressMeter a2) {
+        return this.buildTransition(a0, a1, a2, executor -> java.util.concurrent.CompletableFuture.runAsync(() -> { return; }, (java.util.concurrent.Executor) executor), executor -> java.util.concurrent.CompletableFuture.runAsync(() -> { return; }, (java.util.concurrent.Executor) executor));
+    }
 }

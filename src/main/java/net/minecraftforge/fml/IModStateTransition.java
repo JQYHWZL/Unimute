@@ -4,8 +4,9 @@ package net.minecraftforge.fml;
 /**
  * 上游 net.minecraftforge:fmlcore:1.20.1-47.4.28（sha256=2c947ee5f7a9263acf0080a940d1f333f16b0ad2f8a8f63bc1ac0fc123a9836e）里的类型，按上游字节生成。
  *
- * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
- * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
+ * <p>本接口已按上游签名补齐声明；生成器覆盖表（render.py 的 {@code EXTRA_INTERFACE_MEMBERS}）登记的成员带真实实现
+ * 或契约签名，其余未实现成员抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
+ * 要改这些成员请改生成器 {@code render.py}，不要直接改本生成文件。
  */
 public interface IModStateTransition {
     static net.minecraftforge.fml.IModStateTransition buildNoopTransition() {
@@ -20,5 +21,8 @@ public interface IModStateTransition {
     java.util.function.BiFunction preDispatchHook();
     net.minecraftforge.fml.ThreadSelector threadSelector();
     public static interface EventGenerator extends java.util.function.Function {
+    }
+    default java.util.concurrent.CompletableFuture<java.lang.Void> build(java.lang.String a0, java.util.concurrent.Executor a1, java.util.concurrent.Executor a2, net.minecraftforge.fml.loading.progress.ProgressMeter a3, java.util.function.Function a4, java.util.function.Function a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员能力缺口未实现 net.minecraftforge.fml.IModStateTransition#build(Ljava/lang/String;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Lnet/minecraftforge/fml/loading/progress/ProgressMeter;Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/concurrent/CompletableFuture; 上游依赖 eventFunctionStream 流归并与 ModList.gather(List)，本宿主 ModList 无 gather 且 FML 状态机阶段归并未落地，拒绝返回假 completedFuture");
     }
 }

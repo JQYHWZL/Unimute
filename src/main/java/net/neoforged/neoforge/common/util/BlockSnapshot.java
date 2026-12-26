@@ -7,6 +7,11 @@ import org.apache.logging.log4j.Logger;
 import java.util.Objects;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+/**
+ * NeoForge 1.21.1 方块快照垫片。
+ *
+ * upstream: NeoForge 1.21.1 net.neoforged.neoforge.common.util.BlockSnapshot —— equals(Object) 遵循 Java equals 契约与上游原实现：obj == null 或类型不同返回 false（两对象不相等），不是异常或降级。
+ */
 public class BlockSnapshot {
     private static final boolean DEBUG = Boolean.parseBoolean(System.getProperty("neoforge.debugBlockSnapshot", "false"));
     private static final Logger LOGGER = LogManager.getLogger();

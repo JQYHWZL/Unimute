@@ -15,9 +15,12 @@
 - `manifest.json`：文件清单、sha256、存在性来源
 - `docs/name-purpose-crosswalk.md`：可读对照表（生成物，别手改）
 
-存在性口径：有对应版本的视图 jar 就用 jar 里有没有 `<intermediary>.class` 这一条目；没有视图 jar 的
-版本用仓里那份由视图 jar 生成的 symtab（`C` 行），并在 manifest 里写清用的是哪种来源——两种来源
-不是一回事，不许混着报。
+存在性口径（默认固定，不随本地未入库构建产物漂移）：未显式传 `--view-jar` 时，若默认 `viewJar` 是仓库内固定
+入库文件（如 `libs/minecraft-1.20.1-intermediary.jar`）则用该 jar 条目；若默认 `viewJar` 位于未入库的 `build/`
+构建产物目录（如 1.21.1）则固定回退到已入库的 symtab（`C` 行），不因本机是否跑过 `build1211View` 而切换口径。
+只有显式传 `--view-jar <版本>=<jar路径>` 才覆盖默认来源，并在 manifest 里写清来源。
+（修复前 `default_jar.is_file()` 会探测未入库的 `build/mc-views/minecraft-1.21.1-intermediary.jar`：干净 CI 无此文件
+走 symtab 能过 `--check`，本机跑过 `build1211View` 后存在该文件就切 view-jar，`--check` 必报缺文件/多余文件。）
 
 退出码：0 = 已写出（或 `--check` 一致）；1 = `--check` 发现不符；2 = 输入坏了。
 """
@@ -72,7 +75,12 @@ def sha256_file(path: Path) -> str:
 
 
 def rel(path: Path) -> str:
-    return str(path.relative_to(ROOT)).replace("\\", "/")
+    p = path.resolve()
+    try:
+        return str(p.relative_to(ROOT)).replace("\\", "/")
+    except ValueError:
+        # --out 指向仓库外目录时，给绝对路径而不是让 relative_to 抛 ValueError
+        return p.as_posix()
 
 
 def load_taxonomy() -> list[dict]:
@@ -174,8 +182,10 @@ def existence_for(version: str, view_jars: dict[str, Path]) -> Existence:
     spec = VERSIONS[version]
     jar = view_jars.get(version)
     if jar is None:
+        # 只把「仓库内固定入库的 jar」当默认来源；build/ 下未入库产物绝不因本地存在与否切换口径
         default_jar = ROOT / spec["viewJar"]
-        jar = default_jar if default_jar.is_file() else None
+        tracked_in_libs = not spec["viewJar"].replace("\\", "/").startswith("build/")
+        jar = default_jar if (tracked_in_libs and default_jar.is_file()) else None
     if jar is not None:
         if not jar.is_file():
             raise SystemExit(f"NAME_PURPOSE_FAILED kind=no-view-jar version={version} path={jar}")
@@ -438,17 +448,19 @@ def main() -> int:
     taxonomy = load_taxonomy()
     artifacts = build_artifacts(taxonomy, view_jars)
     out_dir = Path(args.out).resolve()
-    docs_path = DOCS
+    manifest_path = out_dir / "manifest.json"
+    # 自定义 --out 时把文档也写进该目录，避免「试生成到临时目录」意外覆写仓库 docs/name-purpose-crosswalk.md
+    docs_path = DOCS if out_dir == OUT_DIR.resolve() else (out_dir / DOCS.name)
 
     if args.check:
         problems = []
-        if not MANIFEST.is_file():
-            problems.append(f"缺 manifest: {rel(MANIFEST)}")
-        else:
-            committed_files = sorted(p.name for p in OUT_DIR.iterdir()
+        if not manifest_path.is_file():
+            problems.append(f"缺 manifest: {rel(manifest_path)}")
+        if out_dir.is_dir():
+            committed_files = sorted(p.name for p in out_dir.iterdir()
                                      if p.is_file() and p.name != "taxonomy.json")
             for name, data in artifacts["files"].items():
-                path = OUT_DIR / name
+                path = out_dir / name
                 if not path.is_file():
                     problems.append(f"缺文件: {rel(path)}")
                     continue
@@ -465,12 +477,12 @@ def main() -> int:
                 if committed != data:
                     problems.append(f"内容不符: {rel(path)}")
             for name in committed_files:
-                if name not in artifacts["files"] and name != "taxonomy.json":
-                    problems.append(f"多余文件: libs/name-purpose/{name}")
-        if not DOCS.is_file():
-            problems.append(f"缺文档: {rel(DOCS)}")
-        elif DOCS.read_bytes() != artifacts["docs"]:
-            problems.append(f"内容不符: {rel(DOCS)}")
+                if name not in artifacts["files"] and name not in ("taxonomy.json", docs_path.name):
+                    problems.append(f"多余文件: {rel(out_dir)}/{name}")
+        if not docs_path.is_file():
+            problems.append(f"缺文档: {rel(docs_path)}")
+        elif docs_path.read_bytes() != artifacts["docs"]:
+            problems.append(f"内容不符: {rel(docs_path)}")
         if problems:
             for problem in problems:
                 print("NAME_PURPOSE_CHECK FAIL " + problem)
@@ -483,7 +495,7 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, data in artifacts["files"].items():
         (out_dir / name).write_bytes(data)
-    (ROOT / "docs").mkdir(exist_ok=True)
+    docs_path.parent.mkdir(parents=True, exist_ok=True)
     docs_path.write_bytes(artifacts["docs"])
     summary = {v: artifacts["manifest"]["versions"][v]["purposeTable"]["rows"] for v in VERSIONS}
     index_rows = {v: artifacts["manifest"]["versions"][v]["indexTable"]["rows"] for v in VERSIONS}

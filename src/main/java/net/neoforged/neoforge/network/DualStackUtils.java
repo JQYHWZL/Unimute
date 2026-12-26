@@ -12,6 +12,11 @@ import java.net.SocketAddress;
 import java.net.UnknownHostException;
 import java.util.Optional;
 import net.neoforged.neoforge.common.NeoForge;
+/**
+ * NeoForge 1.21.1 双栈网络工具垫片。
+ *
+ * upstream: NeoForge 1.21.1 net.neoforged.neoforge.network.DualStackUtils —— checkIPv6(String) 对 InetAddress.getByName 的 UnknownHostException 返回 false（无法解析为 IPv6 即按非 IPv6 处理）；getLocalAddress() 对 localhost 解析的 UnknownHostException 返回 null（本类 checkIPv6(InetAddress) 对非 Inet4/Inet6 含 null 走兜底偏好分支，不抛 NPE，调用方安全）。两处 catch 返回值即上游原逻辑。
+ */
 public class DualStackUtils {
     private static final String INITIAL_PREFER_IPv4_STACK = System.getProperty("java.net.preferIPv4Stack") == null ? "false" : System.getProperty("java.net.preferIPv4Stack");
     private static final String INITIAL_PREFER_IPv6_ADDRESSES = System.getProperty("java.net.preferIPv6Addresses") == null ? "false" : System.getProperty("java.net.preferIPv6Addresses");
