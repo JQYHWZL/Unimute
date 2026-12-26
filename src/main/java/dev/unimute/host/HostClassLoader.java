@@ -1685,6 +1685,37 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      */
     public static Map<String, byte[]> readClasses(Path jar) throws IOException {
         Objects.requireNonNull(jar, "jar");
+        if (HostJarBytes.enabled()) {
+            return readClassesShared(jar);
+        }
+        return readClassesStreaming(jar);
+    }
+
+    /**
+     * 装配段的共用字节路径：同一个 jar 的类字节按内容 sha256 只解压一次，索引与装配两段共用。
+     *
+     * <p>与 {@link #readClassesStreaming} 的差别只有一处：字节从 {@link HostJarBytes} 取，可能命中。
+     * **判据一个字没改**——上限仍在解压途中逐条生效（{@code HostJarBytes.of} 里），
+     * {@code META-INF/} 仍整体跳过，坏 jar 仍折成 {@link UnusableJarException}。
+     * 退路：{@code -Dunimute.perf.shareHostBytes=0} 走流式那一条。
+     */
+    private static Map<String, byte[]> readClassesShared(Path jar) throws IOException {
+        HostJarBytes.Contents contents;
+        try {
+            contents = HostJarBytes.of(jar, MAX_HOST_BYTES);
+        } catch (ZipException | EOFException unusable) {
+            throw new UnusableJarException(jar, reasonOf(unusable), unusable);
+        }
+        Map<String, byte[]> classes = new TreeMap<>(contents.classes());
+        // 命中时 bytes 是 0（这一遍没解压、没读盘），未命中时是这一份的类字节总量。
+        long decompressed = contents.readFromDisk() ? contents.classBytes() : 0L;
+        dev.unimute.host.timings.PhaseTimings.noteIo(1, decompressed);
+        dev.unimute.host.timings.PhaseTimings.noteClasses(classes.size());
+        return new LinkedHashMap<>(classes);
+    }
+
+    /** 改动前那段流式实现（逐条 inflate、逐条计上限）：{@link HostJarBytes} 关掉时的唯一退路。 */
+    private static Map<String, byte[]> readClassesStreaming(Path jar) throws IOException {
         Map<String, byte[]> classes = new TreeMap<>();
         long total = 0;
         try (ZipFile zip = new ZipFile(jar.toFile())) {
@@ -1749,6 +1780,9 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 端上去必然链接失败。剔掉之后，模组要它们会得到点名类名的 {@code HOST_CLASS_ABSENT}。
      */
     static Map<String, byte[]> readExclusiveLibraryClasses(List<Path> libraryJars) throws IOException {
+        if (HostJarBytes.enabled()) {
+            return readExclusiveLibraryClassesShared(libraryJars);
+        }
         Map<String, byte[]> classes = new TreeMap<>();
         long total = 0;
         for (Path jar : libraryJars) {
@@ -1774,6 +1808,43 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 }
             } catch (ZipException | EOFException unusable) {
                 throw new UnusableJarException(jar, reasonOf(unusable), unusable);
+            }
+        }
+        return classes;
+    }
+
+    /**
+     * 库 jar 的共用字节路径：宿主 jar 在装配段已经用 {@link HostJarBytes} 读过一次的那份字节，
+     * 这里若还要某些 jar（同一批库可能既是宿主又是独占包来源），只解压一次。
+     *
+     * <p>判据与流式版本同一句：只取独占包前缀、剔掉 {@link #UNSUPPORTED_SHIM_PREFIXES}、
+     * {@code META-INF/} 整体跳过、上限 {@link #MAX_HOST_BYTES}（由 {@code HostJarBytes.of} 在解压途中生效）。
+     * 差别只有「同名字段先到者胜」这一条保持 {@code putIfAbsent}——命中与未命中都必须先到者胜。
+     */
+    private static Map<String, byte[]> readExclusiveLibraryClassesShared(List<Path> libraryJars) throws IOException {
+        Map<String, byte[]> classes = new TreeMap<>();
+        // 上限与流式版本同一个口径：**跨全部库 jar 累计**，不是每个 jar 各一份。命中时这一份的字节
+        // 已在上次解压时验过上限，累计口径仍按它的类字节总量继续加，账才不会因为命中而变小。
+        long total = 0;
+        for (Path jar : libraryJars) {
+            HostJarBytes.Contents contents;
+            try {
+                contents = HostJarBytes.of(jar, MAX_HOST_BYTES);
+            } catch (ZipException | EOFException unusable) {
+                throw new UnusableJarException(jar, reasonOf(unusable), unusable);
+            }
+            for (String internal : contents.classes().keySet()) {
+                if (!startsWith(internal, EXCLUSIVE_PREFIXES) || startsWith(internal, UNSUPPORTED_SHIM_PREFIXES)) {
+                    continue;
+                }
+                byte[] bytes = contents.classes().get(internal);
+                // 与流式版本同一个口径：**只数会被收下的那一族类**的字节，命中时也照数。
+                total += bytes.length;
+                if (total > MAX_HOST_BYTES) {
+                    throw new IOException("独占包的库类字节总量超过上限 " + MAX_HOST_BYTES + " 字节: "
+                            + jar.getFileName());
+                }
+                classes.putIfAbsent(internal, bytes);
             }
         }
         return classes;

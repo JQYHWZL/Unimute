@@ -86,6 +86,10 @@ public final class PhaseTimings {
     private static final AtomicLong CLASSES = new AtomicLong();
 
     private static final Map<String, Accumulator> ACCUMULATORS = new ConcurrentHashMap<>();
+
+    /** 缓存取用的读数（按 kind 聚合）：命中几次、未命中几次、真的读了多少、省了多少。 */
+    private static final Map<String, CacheCounter> CACHES = new ConcurrentHashMap<>();
+
     private static final Map<String, Open> OPEN = new ConcurrentHashMap<>();
 
     /** 还没有任何一段被测量过的时间：从「进程进入 main」到「第一次 begin」的那一段。 */
@@ -243,6 +247,31 @@ public final class PhaseTimings {
         IO_BYTES.addAndGet(bytes);
     }
 
+    /**
+     * 记一次缓存取用：{@code kind} 是缓存名，{@code hit} 是这次命中了吗，{@code files}/{@code bytes}
+     * 是这一次**真的读了多少盘**，{@code bytesSaved} 是命中省下的解压/解析字节。
+     *
+     * <p>为什么缓存读数要进这份报告：当一段的 {@code bytes=} 掉下来时，读的人必须能分清「这一段变快了」
+     * 与「这一段改从缓存取字节了」。少了这一格，前者只是数字变小，而后者才是事实。
+     *
+     * <p>同步的是这一格而非全局：索引段与装配段会并发取同一份字节，多个线程同时命中同一个 kind 时，
+     * 非原子的自增会丢更新——而读数偏小正好是「省了多少」最容易被读错的方向。次数少，锁的代价看不见。
+     */
+    public static synchronized void noteCache(String kind, boolean hit, long files, long bytes, long bytesSaved) {
+        if (!enabled) {
+            return;
+        }
+        CacheCounter counter = CACHES.computeIfAbsent(kind, unused -> new CacheCounter());
+        if (hit) {
+            counter.hits++;
+        } else {
+            counter.misses++;
+        }
+        counter.files += files;
+        counter.bytes += bytes;
+        counter.saved += bytesSaved;
+    }
+
     /** 记读进来（或解出来）的类个数。 */
     public static void noteClasses(long count) {
         if (!enabled) {
@@ -314,6 +343,16 @@ public final class PhaseTimings {
         // 各 `phase` 行的 ms 之和**不是**这个数：外层段包含内层段，几段相加会重复计算。
         out.println("timings covered ms=" + millis(Math.max(0L, now - origin - unattributed))
                 + " note=union-of-phases；它与 unattributed 相加等于 total");
+        // 缓存读数按 kind 排序打出来（TreeMap 保证同一份数据两次运行的输出可逐字节 diff）。
+        for (Map.Entry<String, CacheCounter> entry : new java.util.TreeMap<>(CACHES).entrySet()) {
+            CacheCounter counter = entry.getValue();
+            out.println("timings cache kind=" + entry.getKey()
+                    + " hits=" + counter.hits
+                    + " misses=" + counter.misses
+                    + " files-read=" + counter.files
+                    + " bytes-read=" + counter.bytes
+                    + " bytes-saved=" + counter.saved);
+        }
         out.println("timings jvm.startup ms="
                 + (startupMillis >= 0 ? millis(startupMillis * 1_000_000L) : "unknown")
                 + " from=process-start to=main-entry");
@@ -354,6 +393,15 @@ public final class PhaseTimings {
     }
 
     private record Open(long startNanos, long ioFiles, long ioBytes, long classes) {}
+
+    /** 一个缓存的一次读数：{@code hits}/{@code misses} 是次数，其余是字节与文件数。 */
+    private static final class CacheCounter {
+        private long hits;
+        private long misses;
+        private long files;
+        private long bytes;
+        private long saved;
+    }
 
     private static final class Accumulator {
         private long nanos;
