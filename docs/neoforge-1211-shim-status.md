@@ -39,14 +39,14 @@
 配套移植的辅助类型：`common/ItemAbility`、`common/ItemAbilities`、`common/util/BlockSnapshot`（还原/保存路径按 1.20.1 API 改写）、
 `fml/LogicalSide`。
 
-## 仍是空壳的成员（86 条 / 52 个类）
+## 仍是空壳的成员（85 条 / 52 个类）
 
 `libs/neoforge-1211-hook-backlog.tsv` 逐条列出（owner / method / upstream 行号 / 阻塞类型）。
 
 | 阻塞类型 | 条数 | 说明 |
 | --- | ---: | --- |
 | `event-dispatch` | 17 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`：总线已就位，事件类仍缺（197 → 19） |
-| `event-types` | 6 | 方法体引用事件类型（不经 EVENT_BUS） |
+| `event-types` | 5 | 方法体引用事件类型（不经 EVENT_BUS） |
 | `subsystem-state` | 63 | 需要上游的子系统状态（注册表 / 附件 / 网络载荷 / 渲染类型缓存等），目前只有类型壳（113 → 106；已清 `Lazy.of`、`ClientTooltipFlag.of`、`KeyModifier` 2 条、`DualStackUtils` 2 条） |
 
 口径：这些成员**仍是债**（`SHIM_MEMBER_UNIMPLEMENTED` 的空壳不算交付）。真实现按事件族推进：

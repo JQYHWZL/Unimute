@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 86 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 85 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -26,7 +26,6 @@ neoforge/client/model/geometry/UnbakedGeometryHelper	bake	97	subsystem-state
 neoforge/client/textures/FluidSpriteCache	getFluidSprites	33	subsystem-state
 neoforge/client/textures/FluidSpriteCache	reload	54	subsystem-state
 neoforge/common/CommonHooks	canContinueUsing	235	subsystem-state
-neoforge/common/CommonHooks	canEntityDestroy	1043	event-types
 neoforge/common/CommonHooks	canUseEntitySelectors	1344	subsystem-state
 neoforge/common/CommonHooks	extractLookupProvider	1578	subsystem-state
 neoforge/common/CommonHooks	getModDataPacks	1089	subsystem-state

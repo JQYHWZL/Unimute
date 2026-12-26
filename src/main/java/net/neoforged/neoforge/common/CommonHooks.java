@@ -26,7 +26,18 @@ public final class CommonHooks {
 
     /** 上游成员 {@code canEntityDestroy(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_1309;)Z}；语义未实现，调用即抛。 */
     public static boolean canEntityDestroy(net.minecraft.class_1937 p0, net.minecraft.class_2338 p1, net.minecraft.class_1309 p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=canEntityDestroy(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_1309;)Z capability=stub");
+        if (!p0.method_8477(p1)) return false;
+        net.minecraft.class_2680 state = p0.method_8320(p1);
+        boolean blockAllows;
+        if (p2 instanceof net.minecraft.class_1510) {
+            blockAllows = !state.method_26164(net.minecraft.class_3481.field_17753);
+        } else if (p2 instanceof net.minecraft.class_1528) {
+            blockAllows = state.method_26215() || net.minecraft.class_1528.method_6883(state);
+        } else {
+            blockAllows = true;
+        }
+        return net.neoforged.neoforge.event.EventHooks.canEntityGrief(p0, p2) && blockAllows
+                && net.neoforged.neoforge.event.EventHooks.onEntityDestroyBlock(p2, p1, state);
     }
 
     /** 上游成员 {@code canUseEntitySelectors(Lnet/minecraft/class_2172;)Z}；语义未实现，调用即抛。 */
