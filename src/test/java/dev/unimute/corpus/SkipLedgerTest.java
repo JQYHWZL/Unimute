@@ -101,11 +101,6 @@ class SkipLedgerTest {
                     "corpus-absent",
                     "2026-12-21 已改成读 RealCorpus：环境变量没设时带痕迹跳过；语料在而缺件则硬红"),
             new Site(
-                    "src/test/java/dev/unimute/host/builtin/CommandRegisterHookTest.java",
-                    Kind.MIGRATION,
-                    "迁移到 src/gameTest 后由 BootstrappedGameTest 提供环境再启用",
-                    "assumeTrue(false)：这条用例永远不跑。归宿是 src/gameTest（注册表 <clinit> 规矩），迁不动就该删"),
-            new Site(
                     "src/test/java/dev/unimute/host/HostNamespaceOwnershipTest.java",
                     Kind.MIGRATION,
                     "未验（不是通过）",

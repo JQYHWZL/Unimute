@@ -59,39 +59,35 @@ public final class RealCorpus {
      */
     public static Path require1201() {
         String corpora = System.getenv(ENV_1_20_1);
-        Path path = corpora == null || corpora.isBlank()
-                ? Path.of(System.getProperty("user.home"), ".capy", "work", "corpus1201")
-                : Path.of(corpora);
-        Path absolute = path.toAbsolutePath().normalize();
-        if (!Files.isDirectory(absolute)) {
-            throw new IllegalStateException("1.20.1 语料目录不在: " + absolute
-                    + "（来源 " + (corpora == null || corpora.isBlank()
-                            ? "默认路径（未设 " + ENV_1_20_1 + "）" : ENV_1_20_1) + "）"
-                    + "；本机跑 `bash scripts/fetch-mc-corpus.sh --into \"" + absolute + "\"` 落到该目录，"
-                    + "或把 " + ENV_1_20_1 + " 指到语料目录");
+        if (corpora == null || corpora.isBlank()) {
+            throw new IllegalStateException("语料环境变量没设: " + ENV_1_20_1
+                    + "；CI 由 .github/actions/mc-inputs 导出（scripts/fetch-mc-corpus.sh 落到 "
+                    + "$HOME/.capy/work/corpus1201），本机跑 "
+                    + "`bash scripts/fetch-mc-corpus.sh --into \"$HOME/.capy/work/corpus1201\"` 后把 "
+                    + ENV_1_20_1 + " 指过去");
         }
-        return absolute;
+        return requireDirectory(Path.of(corpora), ENV_1_20_1);
     }
 
     /**
-     * 1.20.1 语料目录：变量设了就用它，没设就用默认 {@code $HOME/.capy/work/corpus1201}；真的在才返回，否则空。
+     * 1.20.1 语料目录：变量设了<b>且</b>真的在就返回，否则空。
      *
      * <p>只给「允许带痕迹跳过」的用例族用（它们各自打一行 {@code corpus-absent} 并记 skipped）。
      * 新写的用例一律用 {@link #require1201()}：缺输入不是「判据不适用」。
      */
     public static java.util.Optional<Path> find1201() {
         String corpora = System.getenv(ENV_1_20_1);
-        Path path = corpora == null || corpora.isBlank()
-                ? Path.of(System.getProperty("user.home"), ".capy", "work", "corpus1201")
-                : Path.of(corpora);
-        path = path.toAbsolutePath().normalize();
+        if (corpora == null || corpora.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        Path path = Path.of(corpora).toAbsolutePath().normalize();
         return Files.isDirectory(path) ? java.util.Optional.of(path) : java.util.Optional.empty();
     }
 
     /**
      * 语料目录下的那份台账（{@code ledger.tsv}）：语料在场才回答，台账在不在由调用方判。
      *
-     * <p>变量没设时同样落到默认 {@code $HOME/.capy/work/corpus1201/ledger.tsv}。
+     * <p>语料目录由环境变量 {@link #ENV_1_20_1} 指定，不设变量则无法定位。
      */
     public static java.util.Optional<Path> ledger1201() {
         return find1201().map(directory -> directory.resolve("ledger.tsv"));
