@@ -29,7 +29,7 @@ public class ArmorHurtEvent extends LivingEvent implements ICancellableEvent {
 
     
     public net.minecraft.class_1799 getArmorItemStack(net.minecraft.class_1304 slot) {
-        return armorEntries.containsKey(slot) ? armorEntries.get(slot).armorItemStack : net.minecraft.class_1799.EMPTY;
+        return armorEntries.containsKey(slot) ? armorEntries.get(slot).armorItemStack : net.minecraft.class_1799.field_8037;
     }
 
     

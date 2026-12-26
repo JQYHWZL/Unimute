@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 88 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 86 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -11,7 +11,6 @@ neoforge/client/ClientHooks	fixItemModelSeams	960	subsystem-state
 neoforge/client/ClientHooks	getFogColor	433	event-dispatch
 neoforge/client/ClientHooks	initClientHooks	1016	event-dispatch
 neoforge/client/ClientHooks	isBlockEntityRendererVisible	947	subsystem-state
-neoforge/client/ClientHooks	onCustomizeBossEventProgress	560	event-dispatch
 neoforge/client/ClientHooks	onFogRender	447	event-dispatch
 neoforge/client/ClientHooks	onModifyBakingResult	461	event-dispatch
 neoforge/client/ClientHooks	onRenderTooltipPre	799	event-dispatch
@@ -37,7 +36,6 @@ neoforge/common/CommonHooks	getSerializerId	1032	subsystem-state
 neoforge/common/CommonHooks	getServerChatSubmittedDecorator	444	event-types
 neoforge/common/CommonHooks	isLivingOnLadder	382	subsystem-state
 neoforge/common/CommonHooks	lootPoolsCodec	850	subsystem-state
-neoforge/common/CommonHooks	onArmorHurt	348	event-dispatch
 neoforge/common/CommonHooks	onChunkUnload	1514	subsystem-state
 neoforge/common/CommonHooks	onLivingBreathe	1382	event-dispatch
 neoforge/common/CommonHooks	onPlaceItemIntoWorld	594	event-types

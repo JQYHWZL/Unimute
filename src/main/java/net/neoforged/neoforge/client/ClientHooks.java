@@ -248,7 +248,11 @@ public final class ClientHooks {
 
     /** 上游成员 {@code onCustomizeBossEventProgress(Lnet/minecraft/class_332;Lnet/minecraft/class_1041;Lnet/minecraft/class_345;III)Lnet/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$BossEventProgress;}；语义未实现，调用即抛。 */
     public static net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress onCustomizeBossEventProgress(net.minecraft.class_332 p0, net.minecraft.class_1041 p1, net.minecraft.class_345 p2, int p3, int p4, int p5) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=onCustomizeBossEventProgress(Lnet/minecraft/class_332;Lnet/minecraft/class_1041;Lnet/minecraft/class_345;III)Lnet/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$BossEventProgress; capability=stub");
+        net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress evt =
+                new net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress(p1, p0,
+                        net.minecraft.class_310.method_1551().method_1488(), p2, p3, p4, p5);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(evt);
+        return evt;
     }
 
     /** 上游成员 {@code onFogRender(Lnet/minecraft/class_758$class_4596;Lnet/minecraft/class_5636;Lnet/minecraft/class_4184;FFFFLnet/minecraft/class_6854;)V}；语义未实现，调用即抛。 */

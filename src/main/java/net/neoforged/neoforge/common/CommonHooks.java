@@ -161,7 +161,18 @@ public final class CommonHooks {
 
     /** 上游成员 {@code onArmorHurt(Lnet/minecraft/class_1282;[Lnet/minecraft/class_1304;FLnet/minecraft/class_1309;)V}；语义未实现，调用即抛。 */
     public static void onArmorHurt(net.minecraft.class_1282 p0, net.minecraft.class_1304[] p1, float p2, net.minecraft.class_1309 p3) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=onArmorHurt(Lnet/minecraft/class_1282;[Lnet/minecraft/class_1304;FLnet/minecraft/class_1309;)V capability=stub");
+        java.util.EnumMap<net.minecraft.class_1304, net.neoforged.neoforge.event.entity.living.ArmorHurtEvent.ArmorEntry> armorMap =
+                new java.util.EnumMap<>(net.minecraft.class_1304.class);
+        for (net.minecraft.class_1304 slot : p1) {
+            net.minecraft.class_1799 armorPiece = p3.method_6118(slot);
+            if (armorPiece.method_7960()) continue;
+            float damageAfterFireResist = (armorPiece.method_7909() instanceof net.minecraft.class_1738 && armorPiece.method_7909().method_24357(p0)) ? p2 : 0;
+            armorMap.put(slot, new net.neoforged.neoforge.event.entity.living.ArmorHurtEvent.ArmorEntry(armorPiece, damageAfterFireResist));
+        }
+        net.neoforged.neoforge.event.entity.living.ArmorHurtEvent event = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new net.neoforged.neoforge.event.entity.living.ArmorHurtEvent(armorMap, p3, p0));
+        if (event.isCanceled()) return;
+        event.getArmorMap().forEach((slot, entry) -> entry.armorItemStack.method_7956((int) entry.newDamage, p3, e -> { }));
     }
 
     /** 上游成员 {@code onChangeGameType(Lnet/minecraft/class_1657;Lnet/minecraft/class_1934;Lnet/minecraft/class_1934;)Lnet/minecraft/class_1934;}；语义未实现，调用即抛。 */
