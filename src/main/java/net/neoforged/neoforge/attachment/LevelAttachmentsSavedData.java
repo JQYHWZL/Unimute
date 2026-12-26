@@ -26,13 +26,15 @@ public final class LevelAttachmentsSavedData extends net.minecraft.class_18 {
 
     public static void init(net.minecraft.class_3218 level) {
         level.method_17983().method_17924(
-                tag -> new LevelAttachmentsSavedData(level, tag),
-                () -> new LevelAttachmentsSavedData(level),
+                new net.minecraft.class_18.class_8645<>(
+                        () -> new LevelAttachmentsSavedData(level),
+                        (tag, registries) -> new LevelAttachmentsSavedData(level, tag),
+                        null),
                 NAME);
     }
 
     @Override
-    public class_2487 method_75(class_2487 tag) {
+    public class_2487 method_75(class_2487 tag, net.minecraft.class_7225.class_7874 registries) {
         if (level instanceof IAttachmentHolder holder) {
             class_2487 serialized = holder.serializeAttachments(null);
             if (serialized != null) {

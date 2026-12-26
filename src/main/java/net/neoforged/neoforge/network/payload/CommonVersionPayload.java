@@ -9,7 +9,7 @@ package net.neoforged.neoforge.network.payload;
  */
 public final class CommonVersionPayload {
 
-    public static final net.minecraft.class_2960 ID = new net.minecraft.class_2960("c", "version");
+    public static final net.minecraft.class_2960 ID = net.minecraft.class_2960.method_60655("c", "version");
 
     private final java.util.List<Integer> versions;
 

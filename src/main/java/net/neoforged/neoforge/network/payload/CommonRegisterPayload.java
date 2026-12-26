@@ -9,7 +9,7 @@ package net.neoforged.neoforge.network.payload;
  */
 public final class CommonRegisterPayload {
 
-    public static final net.minecraft.class_2960 ID = new net.minecraft.class_2960("c", "register");
+    public static final net.minecraft.class_2960 ID = net.minecraft.class_2960.method_60655("c", "register");
 
     private final int version;
     private final String protocol;

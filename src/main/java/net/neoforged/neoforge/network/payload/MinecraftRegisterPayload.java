@@ -10,7 +10,7 @@ import net.minecraft.class_2960;
  */
 public final class MinecraftRegisterPayload {
 
-    public static final class_2960 ID = new class_2960("minecraft", "register");
+    public static final class_2960 ID = class_2960.method_60655("minecraft", "register");
 
     private final Set<class_2960> newChannels;
 
