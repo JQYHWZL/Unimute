@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 74 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 72 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/client/ClientCommandHandler	mergeServerCommands	61	event-dispatch
 neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
@@ -54,8 +54,6 @@ neoforge/common/util/FriendlyByteBufUtil	writeCustomData	30	subsystem-state
 neoforge/common/util/flag/FeatureFlagLoader	loadModdedFlags	35	subsystem-state
 neoforge/common/world/chunk/ForcedChunkManager	hasForcedChunks	68	subsystem-state
 neoforge/event/EventHooks	checkSpawnPositionSpawner	271	event-dispatch
-neoforge/event/EventHooks	getBlockLootEnchantmentLevel	1181	event-dispatch
-neoforge/event/EventHooks	getEntityLootEnchantmentLevel	1201	event-dispatch
 neoforge/event/EventHooks	onCreativeModeTabBuildContents	1117	event-dispatch
 neoforge/fluids/FluidInteractionRegistry	canInteract	56	subsystem-state
 neoforge/internal/BrandingControl	forEachAboveCopyrightLine	60	subsystem-state

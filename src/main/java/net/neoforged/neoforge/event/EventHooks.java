@@ -214,7 +214,15 @@ public final class EventHooks {
 
     /** 上游成员 {@code getBlockLootEnchantmentLevel(Lnet/minecraft/class_1799;Lnet/minecraft/class_6880;ILnet/minecraft/class_47;)I}；语义未实现，调用即抛。 */
     public static int getBlockLootEnchantmentLevel(net.minecraft.class_1799 p0, net.minecraft.class_6880 p1, int p2, net.minecraft.class_47 p3) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=getBlockLootEnchantmentLevel(Lnet/minecraft/class_1799;Lnet/minecraft/class_6880;ILnet/minecraft/class_47;)I capability=stub");
+        net.minecraft.class_2680 state = (net.minecraft.class_2680) p3.method_296(net.minecraft.class_181.field_1224);
+        net.minecraft.class_243 pos = (net.minecraft.class_243) p3.method_296(net.minecraft.class_181.field_24424);
+        if (state != null && pos != null) {
+            net.minecraft.class_2338 blockPos = new net.minecraft.class_2338((int) Math.floor(pos.field_1352), (int) Math.floor(pos.field_1351), (int) Math.floor(pos.field_1350));
+            net.neoforged.neoforge.event.enchanting.EnchantedBlockLootEvent event = new net.neoforged.neoforge.event.enchanting.EnchantedBlockLootEvent(p3.method_299(), blockPos, state, p0, p1, p2, (net.minecraft.class_1297) p3.method_296(net.minecraft.class_181.field_1226));
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+            return event.getEnchantmentLevel();
+        }
+        return p2;
     }
 
     /** 上游成员 {@code getBreakSpeed(Lnet/minecraft/class_1657;Lnet/minecraft/class_2680;FLnet/minecraft/class_2338;)F}；语义未实现，调用即抛。 */
@@ -232,7 +240,14 @@ public final class EventHooks {
 
     /** 上游成员 {@code getEntityLootEnchantmentLevel(Lnet/minecraft/class_6880;ILnet/minecraft/class_47;)I}；语义未实现，调用即抛。 */
     public static int getEntityLootEnchantmentLevel(net.minecraft.class_6880 p0, int p1, net.minecraft.class_47 p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=getEntityLootEnchantmentLevel(Lnet/minecraft/class_6880;ILnet/minecraft/class_47;)I capability=stub");
+        net.minecraft.class_1282 src = (net.minecraft.class_1282) p2.method_296(net.minecraft.class_181.field_1231);
+        Object target = p2.method_296(net.minecraft.class_181.field_1226);
+        if (src != null && target instanceof net.minecraft.class_1309 living) {
+            net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent event = new net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent(living, src, p0, p1);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+            return event.getEnchantmentLevel();
+        }
+        return p1;
     }
 
     /** 上游成员 {@code getExperienceDrop(Lnet/minecraft/class_1309;Lnet/minecraft/class_1657;I)I}；语义未实现，调用即抛。 */
