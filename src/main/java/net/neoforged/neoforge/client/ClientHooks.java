@@ -33,7 +33,27 @@ public final class ClientHooks {
 
     /** 上游成员 {@code fillNormal([ILnet/minecraft/class_2350;)V}；语义未实现，调用即抛。 */
     public static void fillNormal(int[] p0, net.minecraft.class_2350 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=fillNormal([ILnet/minecraft/class_2350;)V capability=stub");
+        org.joml.Vector3f v1 = getVertexPos(p0, 3);
+        org.joml.Vector3f t1 = getVertexPos(p0, 1);
+        org.joml.Vector3f v2 = getVertexPos(p0, 2);
+        org.joml.Vector3f t2 = getVertexPos(p0, 0);
+        v1.sub(t1);
+        v2.sub(t2);
+        v2.cross(v1);
+        v2.normalize();
+        int x = ((byte) Math.round(v2.x() * 127)) & 0xFF;
+        int y = ((byte) Math.round(v2.y() * 127)) & 0xFF;
+        int z = ((byte) Math.round(v2.z() * 127)) & 0xFF;
+        int normal = x | (y << 0x08) | (z << 0x10);
+        for (int i = 0; i < 4; i++) {
+            p0[i * 8 + 7] = normal;
+        }
+    }
+
+    private static org.joml.Vector3f getVertexPos(int[] faceData, int vertex) {
+        int offset = vertex * 8;
+        return new org.joml.Vector3f(Float.intBitsToFloat(faceData[offset]),
+                Float.intBitsToFloat(faceData[offset + 1]), Float.intBitsToFloat(faceData[offset + 2]));
     }
 
     /** 上游成员 {@code fireClientTickPost()V}；语义未实现，调用即抛。 */
@@ -113,7 +133,7 @@ public final class ClientHooks {
 
     /** 上游成员 {@code getMaxMipmapLevel(II)I}；语义未实现，调用即抛。 */
     public static int getMaxMipmapLevel(int p0, int p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=getMaxMipmapLevel(II)I capability=stub");
+        return Math.min(net.minecraft.class_3532.method_15351(Math.max(1, p0)), net.minecraft.class_3532.method_15351(Math.max(1, p1)));
     }
 
     /** 上游成员 {@code getTurnPlayerValues(DZ)Lnet/neoforged/neoforge/client/event/CalculatePlayerTurnEvent;}；语义未实现，调用即抛。 */

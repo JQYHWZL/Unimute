@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 111 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 109 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -9,11 +9,9 @@ neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
 neoforge/client/ClientHooks	calculateFaceWithoutAO	523	subsystem-state
 neoforge/client/ClientHooks	clearGuiLayers	220	subsystem-state
 neoforge/client/ClientHooks	drawScreen	416	subsystem-state
-neoforge/client/ClientHooks	fillNormal	492	subsystem-state
 neoforge/client/ClientHooks	fixItemModelSeams	960	subsystem-state
 neoforge/client/ClientHooks	getFogColor	433	event-dispatch
 neoforge/client/ClientHooks	getGuiFarPlane	250	subsystem-state
-neoforge/client/ClientHooks	getMaxMipmapLevel	921	subsystem-state
 neoforge/client/ClientHooks	handleCameraTransforms	478	subsystem-state
 neoforge/client/ClientHooks	initClientHooks	1016	event-dispatch
 neoforge/client/ClientHooks	isBlockEntityRendererVisible	947	subsystem-state
