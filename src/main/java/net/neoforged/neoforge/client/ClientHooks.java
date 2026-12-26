@@ -134,7 +134,18 @@ public final class ClientHooks {
 
     /** 上游成员 {@code getFogColor(Lnet/minecraft/class_4184;FLnet/minecraft/class_638;IFFFF)Lorg/joml/Vector3f;}；语义未实现，调用即抛。 */
     public static org.joml.Vector3f getFogColor(net.minecraft.class_4184 p0, float p1, net.minecraft.class_638 p2, int p3, float p4, float p5, float p6, float p7) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=getFogColor(Lnet/minecraft/class_4184;FLnet/minecraft/class_638;IFFFF)Lorg/joml/Vector3f; capability=stub");
+        net.minecraft.class_3610 state = p2.method_8316(p0.method_19328());
+        org.joml.Vector3f fluidFogColor = new org.joml.Vector3f(p5, p6, p7);
+        net.minecraft.class_2338 blockPos = p0.method_19328();
+        if (p0.method_19326().field_1351 < (double) ((float) blockPos.method_10264() + state.method_15763(p2, blockPos))) {
+            fluidFogColor = net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(state)
+                    .modifyFogColor(p0, p1, p2, p3, p4, fluidFogColor);
+        }
+        net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor event =
+                new net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor(p0, p1, fluidFogColor.x, fluidFogColor.y, fluidFogColor.z);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        fluidFogColor.set(event.getRed(), event.getGreen(), event.getBlue());
+        return fluidFogColor;
     }
 
     /** 上游成员 {@code getGuiFarPlane()F}；语义未实现，调用即抛。 */
