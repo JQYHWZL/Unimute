@@ -116,6 +116,14 @@ public final class ExtrasStage {
             List<byte[]> carrierSink = new ArrayList<>();
             List<ExtrasPlan> carrierPlans = new ArrayList<>();
             boolean needsFrames = false;
+            dev.unimute.inject.injectAt.HostScan hostScan =
+                    dev.unimute.inject.injectAt.HostScan.of(new ClassReader(original), java.util.Set.of());
+            // 阶段 A：在本类被本包改写之前一次性完成全部计划的定位、计数判决与 handler 查找。
+            // 为什么必须预定位：@WrapOperation 会把原 landing 指令 remove 搬进桥方法（全 ExtrasTransform
+            // 唯一 remove 原指令的位置），若逐计划边改边定位，第二条同落点 @WrapOperation 会搜不到原指令而
+            // 按 require 缺省 0 落 SKIPPED——模组不报错但第二家功能静默缺席。预定位保存指令节点引用，
+            // 执行时用 method.instructions.indexOf(node) 实时取序号，既不受前序插入指令挪位影响，也不会丢落点。
+            List<PreparedItem> prepared = new ArrayList<>();
             for (ExtrasPlan plan : entry.getValue()) {
                 MethodNode method = methodOf(node, plan);
                 if (method == null) {
@@ -123,15 +131,65 @@ public final class ExtrasStage {
                             "目标类里没有方法 " + plan.targetSelector() + "：选择器与描述符都没命中"));
                     continue;
                 }
-                ExtrasLocator.Found found = plan.at()
-                        .map(at -> ExtrasLocator.locate(method.instructions, at, plan.kind()))
-                        .orElseGet(() -> ExtrasLocator.Found.of(List.of()));
-                if (plan.at().isPresent()) {
-                    Optional<LedgerEntry> countRow = countJudgement(plan, found, method);
-                    if (countRow.isPresent()) {
-                        ledger.add(countRow.get());
+                ExtrasLocator.Found found;
+                String sliceDetail = "";
+                if (plan.kind() != ExtrasKind.WRAP_METHOD) {
+                    dev.unimute.inject.injectAt.InstructionRange.Range range;
+                    if (plan.slice().isPresent()) {
+                        java.util.Optional<dev.unimute.inject.injectAt.HostScan.MethodFacts> facts =
+                                hostScan.method(method.name, method.desc);
+                        if (facts.isEmpty()) {
+                            ledger.add(row(plan, Status.REFUSED, LedgerCodes.TARGET_METHOD_ABSENT_IN_CLASS, "",
+                                    "slice 求值时 HostScan 找不到目标方法 " + method.name + method.desc));
+                            continue;
+                        }
+                        // 直接复用自研普通注入的 InstructionRange.resolve（闭区间、端点唯一收敛、缺省 HEAD..TAIL），
+                        // 求值失败一律 REFUSED，绝不退化成全方法搜索。
+                        dev.unimute.inject.injectAt.InstructionRange.Result resolved =
+                                dev.unimute.inject.injectAt.InstructionRange.resolve(facts.get(), plan.slice());
+                        if (resolved instanceof dev.unimute.inject.injectAt.InstructionRange.Result.Failed failed) {
+                            String code = switch (failed.problem()) {
+                                case REVERSED -> LedgerCodes.SLICE_REVERSED;
+                                case ENDPOINT_NOT_UNIQUE -> LedgerCodes.SLICE_ENDPOINT_NOT_UNIQUE;
+                                case ENDPOINT_UNMATCHED -> LedgerCodes.SLICE_ENDPOINT_UNMATCHED;
+                                case ENDPOINT_UNSUPPORTED -> LedgerCodes.AT_KIND_UNSUPPORTED;
+                            };
+                            ledger.add(row(plan, Status.REFUSED, code, "", failed.detail()));
+                            continue;
+                        }
+                        range = ((dev.unimute.inject.injectAt.InstructionRange.Result.Resolved) resolved).range();
+                        sliceDetail = "，区间 " + plan.slice().get().describe()
+                                + (range.selection().isEmpty() ? "" : "（" + range.selection() + "）");
+                    } else {
+                        int totalLogical = 0;
+                        for (org.objectweb.asm.tree.AbstractInsnNode insn = method.instructions.getFirst();
+                                insn != null; insn = insn.getNext()) {
+                            if (insn.getOpcode() >= 0) {
+                                totalLogical++;
+                            }
+                        }
+                        range = new dev.unimute.inject.injectAt.InstructionRange.Range(0,
+                                Math.max(0, totalLogical - 1), "");
+                    }
+                    ExtrasLocator.Window window = ExtrasLocator.windowFromRange(method.instructions,
+                            range.from(), range.to());
+                    if (!window.valid()) {
+                        ledger.add(row(plan, Status.REFUSED, window.errorCode(), "", window.errorReason()));
                         continue;
                     }
+                    found = plan.at()
+                            .map(at -> ExtrasLocator.locate(method.instructions, at, plan.kind(), window))
+                            .orElseGet(() -> ExtrasLocator.locateDesc(method.instructions, plan.descPoint().get(),
+                                    plan.kind(), window));
+                    if (plan.at().isPresent() || plan.descPoint().isPresent()) {
+                        Optional<LedgerEntry> countRow = countJudgement(plan, found, method);
+                        if (countRow.isPresent()) {
+                            ledger.add(countRow.get());
+                            continue;
+                        }
+                    }
+                } else {
+                    found = ExtrasLocator.Found.of(List.of());
                 }
                 Optional<HandlerMethod> handler = handlers.find(plan.mixinClass(), plan.handler());
                 if (handler.isEmpty()) {
@@ -139,25 +197,168 @@ public final class ExtrasStage {
                             "Mixin 类 " + plan.mixinClass() + " 里没有处理器 " + plan.handler()));
                     continue;
                 }
-                ExtrasTransform.Outcome outcome = ExtrasTransform.apply(node, method, found.indices(), plan,
-                        handler.get(), internal, classTable, bytes -> {
-                            carrierSink.add(bytes);
-                            carrierPlans.add(plan);
-                        });
-                if (outcome instanceof ExtrasTransform.Refused refused) {
-                    ledger.add(row(plan, Status.REFUSED, refused.code(), "", refused.reason()));
+                List<org.objectweb.asm.tree.AbstractInsnNode> nodes = new ArrayList<>();
+                for (Integer index : found.indices()) {
+                    nodes.add(method.instructions.get(index));
+                }
+                prepared.add(new PreparedItem(plan, handler.get(), method, nodes, found.indices().size(), sliceDetail));
+            }
+
+            // 阶段 B1：先执行非 WRAP_OPERATION、非 WRAP_METHOD 的族（它们保留原落点指令节点不删）。
+            for (PreparedItem item : prepared) {
+                if (item.plan.kind() == ExtrasKind.WRAP_OPERATION
+                        || item.plan.kind() == ExtrasKind.WRAP_METHOD) {
                     continue;
                 }
-                ExtrasTransform.Applied landed = (ExtrasTransform.Applied) outcome;
+                List<Integer> indices = liveIndices(item.method, item.nodes);
+                if (indices.isEmpty() && !item.nodes.isEmpty()) {
+                    item.refused = new ExtrasTransform.Refused(LedgerCodes.POINT_UNMATCHED,
+                            "落点指令在先前的改写中已不在目标方法 " + item.method.name + " 中");
+                    continue;
+                }
+                applyOne(node, item.method, indices, item, internal, classTable, carrierSink, carrierPlans);
+            }
+
+            // 阶段 B2：@WrapOperation —— 按落点节点聚合。同一落点只有一条的仍走原单点变换（字节不变）；
+            // 同一落点有多条的组成链式包装（后者包前者、通过 Operation.call 层层进入，不再互相覆盖丢功能）。
+            Map<org.objectweb.asm.tree.AbstractInsnNode, List<WrapNodeRef>> wrapByNode =
+                    new LinkedHashMap<>();
+            for (PreparedItem item : prepared) {
+                if (item.plan.kind() != ExtrasKind.WRAP_OPERATION || item.refused != null) {
+                    continue;
+                }
+                for (org.objectweb.asm.tree.AbstractInsnNode nodeRef : item.nodes) {
+                    if (item.method.instructions.indexOf(nodeRef) < 0) {
+                        item.refused = new ExtrasTransform.Refused(LedgerCodes.POINT_UNMATCHED,
+                                "@WrapOperation 落点指令在先前的改写中已不存在于方法 " + item.method.name);
+                        continue;
+                    }
+                    wrapByNode.computeIfAbsent(nodeRef, k -> new ArrayList<>())
+                            .add(new WrapNodeRef(item, nodeRef));
+                }
+            }
+            // B2-a：孤立落点按原计划归并成一次 apply（保持多落点单计划原有 siteText 格式）
+            Map<PreparedItem, List<org.objectweb.asm.tree.AbstractInsnNode>> isolatedByItem =
+                    new LinkedHashMap<>();
+            for (PreparedItem item : prepared) {
+                if (item.plan.kind() != ExtrasKind.WRAP_OPERATION || item.refused != null) {
+                    continue;
+                }
+                for (org.objectweb.asm.tree.AbstractInsnNode nodeRef : item.nodes) {
+                    List<WrapNodeRef> group = wrapByNode.get(nodeRef);
+                    if (group != null && group.size() == 1 && group.get(0).item == item) {
+                        isolatedByItem.computeIfAbsent(item, k -> new ArrayList<>()).add(nodeRef);
+                    }
+                }
+            }
+            for (Map.Entry<PreparedItem, List<org.objectweb.asm.tree.AbstractInsnNode>> iso
+                    : isolatedByItem.entrySet()) {
+                PreparedItem item = iso.getKey();
+                applyOne(node, item.method, liveIndices(item.method, iso.getValue()), item, internal,
+                        classTable, carrierSink, carrierPlans);
+            }
+            // B2-b：多 wrapper 同落点的链式组
+            int chainOrdinal = 0;
+            for (List<WrapNodeRef> group : wrapByNode.values()) {
+                if (group.size() < 2) {
+                    continue;
+                }
+                chainOrdinal++;
+                List<ExtrasTransform.ChainLayer> layers = new ArrayList<>();
+                List<PreparedItem> members = new ArrayList<>();
+                for (WrapNodeRef ref : group) {
+                    if (ref.item.refused == null) {
+                        layers.add(new ExtrasTransform.ChainLayer(ref.item.plan, ref.item.handler));
+                        members.add(ref.item);
+                    }
+                }
+                if (layers.isEmpty()) {
+                    continue;
+                }
+                PreparedItem firstItem = members.get(0);
+                ExtrasTransform.Outcome chainOutcome = ExtrasTransform.wrapOperationChain(node,
+                        firstItem.method, group.get(0).node, layers, internal, classTable);
+                StringBuilder orderText = new StringBuilder();
+                for (int i = members.size() - 1; i >= 0; i--) {
+                    if (orderText.length() > 0) {
+                        orderText.append(" -> ");
+                    }
+                    orderText.append(members.get(i).plan.mixinClass())
+                            .append('#').append(members.get(i).plan.handler());
+                }
+                for (int i = 0; i < members.size(); i++) {
+                    PreparedItem member = members.get(i);
+                    if (chainOutcome instanceof ExtrasTransform.Refused refused) {
+                        member.refused = refused;
+                    } else {
+                        // 内层下标 i（0 为最内层 layers.get(0)）：链的内外位置写清楚
+                        int innerIndex = i;
+                        member.chainSites++;
+                        member.chainNotes.add("落点链#" + chainOrdinal + "（共 " + members.size()
+                                + " 层）本处理器为" + (innerIndex == 0 ? "最内层" : "由内向外第 " + (innerIndex + 1) + " 层")
+                                + "（由外向内第 " + (members.size() - innerIndex) + " 层）；从外到内调用顺序："
+                                + orderText);
+                    }
+                }
+            }
+
+            // B3：最后执行 WRAP_METHOD（它会把当前方法体改名包进 wrapper，此时包住的已是含前述改写的完整方法体）
+            for (PreparedItem item : prepared) {
+                if (item.plan.kind() != ExtrasKind.WRAP_METHOD) {
+                    continue;
+                }
+                MethodNode currentMethod = methodOf(node, item.plan);
+                if (currentMethod == null) {
+                    ledger.add(row(item.plan, Status.REFUSED, LedgerCodes.TARGET_METHOD_ABSENT_IN_CLASS, "",
+                            "执行 WRAP_METHOD 时目标方法已不在类里：" + item.plan.targetSelector()));
+                    continue;
+                }
+                applyOne(node, currentMethod, List.of(), item, internal, classTable, carrierSink, carrierPlans);
+            }
+
+            // 阶段 C：按输入计划原顺序统一写 APPLIED / REFUSED 台账（原子提交与校验撤回沿用下方原逻辑）
+            for (PreparedItem item : prepared) {
+                ExtrasPlan plan = item.plan;
+                if (item.refused != null) {
+                    ledger.add(row(plan, Status.REFUSED, item.refused.code(), "", item.refused.reason()));
+                    continue;
+                }
+                int totalSites = item.isolatedSites + item.chainSites;
+                if (totalSites <= 0) {
+                    if (!item.nodes.isEmpty() || plan.kind() == ExtrasKind.WRAP_METHOD) {
+                        ledger.add(row(plan, Status.REFUSED, LedgerCodes.POINT_UNMATCHED, "",
+                                "计划未产出任何写入且未记录具体拒绝原因，按「不确定就不写」记带码拒绝，不静默"));
+                    }
+                    continue;
+                }
                 needsFrames = needsFrames || plan.kind() == ExtrasKind.WRAP_WITH_CONDITION
                         || plan.kind() == ExtrasKind.WRAP_WITH_CONDITION_V2;
-                applied.add(row(plan, Status.APPLIED, "", landed.siteText(),
-                        "按上游 " + plan.kind().annotationName() + " 的语义改写了 " + landed.sites()
-                                + " 处：命中 " + found.indices().size() + " 处（ordinal="
-                                + plan.at().map(at -> at.ordinal().isPresent()
-                                        ? Integer.toString(at.ordinal().getAsInt()) : "全部")
-                                        .orElse("-")
-                                + "），每一处都写在同一方法里"));
+                if (item.chainSites == 0) {
+                    // 纯普通/孤立路径：detail 文本与原实现逐字一致，保证既有契约与测试不变。
+                    String siteText = String.join(", ", item.isolatedSiteTexts);
+                    String ordinalPart = plan.at().map(at -> at.ordinal().isPresent()
+                                    ? Integer.toString(at.ordinal().getAsInt()) : "全部")
+                            .orElse(plan.descPoint().map(dp -> dp.ordinal().isPresent()
+                                    ? Integer.toString(dp.ordinal().getAsInt()) : "全部").orElse("-"));
+                    applied.add(row(plan, Status.APPLIED, "", siteText,
+                            "按上游 " + plan.kind().annotationName() + " 的语义改写了 " + totalSites
+                                    + " 处：命中 " + item.foundCount + " 处（ordinal=" + ordinalPart
+                                    + "），每一处都写在同一方法里" + item.sliceDetail));
+                } else {
+                    StringBuilder siteText = new StringBuilder(String.join(", ", item.isolatedSiteTexts));
+                    StringBuilder detail = new StringBuilder("按上游 " + plan.kind().annotationName()
+                            + " 的语义改写了 " + totalSites + " 处（其中独立落点 " + item.isolatedSites
+                            + " 处、链式落点 " + item.chainSites + " 处），计划原命中 " + item.foundCount
+                            + " 处（ordinal=" + ordinalText(plan) + "）" + item.sliceDetail);
+                    for (String note : item.chainNotes) {
+                        if (siteText.length() > 0) {
+                            siteText.append(", ");
+                        }
+                        siteText.append(note.split(" ")[0]);
+                        detail.append("；").append(note);
+                    }
+                    applied.add(row(plan, Status.APPLIED, "", siteText.toString(), detail.toString()));
+                }
             }
             if (applied.isEmpty()) {
                 continue;
@@ -367,7 +568,71 @@ public final class ExtrasStage {
     private static String ordinalText(ExtrasPlan plan) {
         return plan.at().flatMap(at -> at.ordinal().isPresent()
                 ? Optional.of(Integer.toString(at.ordinal().getAsInt()))
-                : Optional.<String>empty()).orElse("全部");
+                : Optional.<String>empty())
+                .orElseGet(() -> plan.descPoint().flatMap(dp -> dp.ordinal().isPresent()
+                        ? Optional.of(Integer.toString(dp.ordinal().getAsInt()))
+                        : Optional.<String>empty()).orElse("全部"));
+    }
+
+    /** 一条已通过预定位与计数判决的计划在一个目标方法里的改写状态。 */
+    private static final class PreparedItem {
+        final ExtrasPlan plan;
+        final HandlerMethod handler;
+        final MethodNode method;
+        final List<org.objectweb.asm.tree.AbstractInsnNode> nodes;
+        final int foundCount;
+        final String sliceDetail;
+        int isolatedSites;
+        final List<String> isolatedSiteTexts = new ArrayList<>();
+        int chainSites;
+        final List<String> chainNotes = new ArrayList<>();
+        ExtrasTransform.Refused refused;
+
+        PreparedItem(ExtrasPlan plan, HandlerMethod handler, MethodNode method,
+                List<org.objectweb.asm.tree.AbstractInsnNode> nodes, int foundCount, String sliceDetail) {
+            this.plan = plan;
+            this.handler = handler;
+            this.method = method;
+            this.nodes = nodes;
+            this.foundCount = foundCount;
+            this.sliceDetail = sliceDetail == null ? "" : sliceDetail;
+        }
+    }
+
+    private record WrapNodeRef(PreparedItem item, org.objectweb.asm.tree.AbstractInsnNode node) {
+    }
+
+    private static List<Integer> liveIndices(MethodNode method,
+            List<org.objectweb.asm.tree.AbstractInsnNode> nodes) {
+        List<Integer> indices = new ArrayList<>();
+        for (org.objectweb.asm.tree.AbstractInsnNode node : nodes) {
+            int index = method.instructions.indexOf(node);
+            if (index >= 0) {
+                indices.add(index);
+            }
+        }
+        return indices;
+    }
+
+    private static void applyOne(ClassNode node, MethodNode method, List<Integer> indices, PreparedItem item,
+            String internal, Map<String, byte[]> classTable, List<byte[]> carrierSink,
+            List<ExtrasPlan> carrierPlans) {
+        if (item.refused != null) {
+            return;
+        }
+        ExtrasPlan plan = item.plan;
+        ExtrasTransform.Outcome outcome = ExtrasTransform.apply(node, method, indices, plan, item.handler,
+                internal, classTable, bytes -> {
+                    carrierSink.add(bytes);
+                    carrierPlans.add(plan);
+                });
+        if (outcome instanceof ExtrasTransform.Refused refused) {
+            item.refused = refused;
+            return;
+        }
+        ExtrasTransform.Applied landed = (ExtrasTransform.Applied) outcome;
+        item.isolatedSites += landed.sites();
+        item.isolatedSiteTexts.add(landed.siteText());
     }
 
     private static MethodNode methodOf(ClassNode node, ExtrasPlan plan) {

@@ -43,12 +43,108 @@ public final class EventDispatch {
     /** 模组生命周期总线（上游每个模组一条 {@code getModEventBus()}）的名字。 */
     public static final String BUS_MOD = "MOD";
 
+    /** NeoForge 1.21.1 线的事件总线（{@code NeoForge.EVENT_BUS}）的名字：与 Forge 的游戏总线互不投递。 */
+    public static final String BUS_NEOFORGE = "NEOFORGE";
+
     /** 上游注解与优先级的**名字**：跨加载器只能按名字认，不能按 {@code Class} 认。 */
     private static final String SUBSCRIBE_EVENT = "net.minecraftforge.eventbus.api.SubscribeEvent";
 
+    /** NeoForge 1.21.1 的订阅注解全名（{@code net.neoforged.bus.api.SubscribeEvent}）。 */
+    private static final String SUBSCRIBE_EVENT_NEOFORGE = "net.neoforged.bus.api.SubscribeEvent";
+
     private static final String EVENT_PRIORITY = "net.minecraftforge.eventbus.api.EventPriority";
 
-    private static final List<Subscriber> SUBSCRIBERS = new CopyOnWriteArrayList<>();
+    private static final List<Subscriber> SUBSCRIBERS = new SubscriberTable();
+
+    /**
+     * 订阅者表的变更计数：每加一条、删一条都 +1。
+     *
+     * <p><b>为什么要有它。</b>派发前要把整张表按 {@code priority} 再按登记序排一遍。原来每次派发都
+     * {@code new ArrayList(SUBSCRIBERS)} 再 {@code sort}——tick 类事件每秒 20 次，每次派发都要复制加排序，
+     * 而这张表在一次启动里通常只变几十次。排序结果只取决于「表的当前内容」，所以按「表变过没有」缓存，
+     * 派发的固定成本从 O(n log n) 掉到一次 volatile 读。
+     *
+     * <p><b>为什么递增写在表自己身上，而不是各个调用点。</b>漏一次递增的后果是
+     * 「刚登记的监听器永远收不到事件，而日志里一切正常」——这正是本仓最忌讳的形态。放在
+     * {@link SubscriberTable} 的覆写里，新增修改路径时就绕不过去；反过来，分散在六个 {@code add} 调用点
+     * 各写一次 {@code STAMP++}，第七个调用点一定会忘。
+     */
+    private static final AtomicLong SUBSCRIBERS_STAMP = new AtomicLong();
+
+    /**
+     * 排序缓存的快照与它对应的计数。
+     *
+     * <p>写入顺序固定为「先 {@code ORDERED_CACHE} 后 {@code ORDERED_CACHE_STAMP}」：读侧先读
+     * {@code SUBSCRIBERS_STAMP}、再读 {@code ORDERED_CACHE_STAMP}，两个数相等时，依据 volatile 写的
+     * happens-before，之前那次 {@code ORDERED_CACHE} 的写一定已可见。反过来写就会读到「新计数 + 旧快照」。
+     */
+    private static volatile List<Subscriber> ORDERED_CACHE = List.of();
+
+    private static volatile long ORDERED_CACHE_STAMP = -1L;
+
+    /**
+     * 排序缓存开关：{@code -Dunimute.perf.orderCache=0} 或环境变量 {@code UNIMUTE_ORDER_CACHE=0} 退回
+     * 「每次派发都复制加排序」的原路径。
+     *
+     * <p>为什么要留这个开关：缓存是否真的省了时间，只能在同一台机器上成对量（先 0 后 1，各取中位）。
+     * 没有退回路径，就只剩「我觉得它更快」这种话——而这句话在这个仓里不算证据。
+     */
+    private static final boolean ORDER_CACHE = !"0".equals(
+            System.getProperty("unimute.perf.orderCache",
+                    System.getenv().getOrDefault("UNIMUTE_ORDER_CACHE", "1")));
+
+    /**
+     * 订阅者表：所有修改都经过这几个覆写，好让 {@link #SUBSCRIBERS_STAMP} 不可能漏计。
+     *
+     * <p>{@link CopyOnWriteArrayList} 的读路径本来就是无锁的，这里只额外接管「写」，读侧一行没动。
+     */
+    private static final class SubscriberTable extends CopyOnWriteArrayList<Subscriber> {
+        @Override
+        public boolean add(Subscriber entry) {
+            boolean changed = super.add(entry);
+            if (changed) {
+                SUBSCRIBERS_STAMP.incrementAndGet();
+            }
+            return changed;
+        }
+
+        @Override
+        public void add(int index, Subscriber entry) {
+            super.add(index, entry);
+            SUBSCRIBERS_STAMP.incrementAndGet();
+        }
+
+        @Override
+        public boolean remove(Object entry) {
+            boolean changed = super.remove(entry);
+            if (changed) {
+                SUBSCRIBERS_STAMP.incrementAndGet();
+            }
+            return changed;
+        }
+
+        @Override
+        public Subscriber remove(int index) {
+            Subscriber removed = super.remove(index);
+            SUBSCRIBERS_STAMP.incrementAndGet();
+            return removed;
+        }
+
+        @Override
+        public boolean removeIf(java.util.function.Predicate<? super Subscriber> filter) {
+            boolean changed = super.removeIf(filter);
+            if (changed) {
+                SUBSCRIBERS_STAMP.incrementAndGet();
+            }
+            return changed;
+        }
+
+        @Override
+        public void clear() {
+            super.clear();
+            SUBSCRIBERS_STAMP.incrementAndGet();
+        }
+    }
 
     private static final AtomicLong SEQ = new AtomicLong();
     /** 交付成功的次数；{@code deliveredCount()} 的承载。 */
@@ -300,6 +396,17 @@ public final class EventDispatch {
 
     /** 登记到指定总线上的 {@code Consumer} 形态监听器。 */
     public static List<Subscriber> registerConsumer(Object listener, String priority, String bus) {
+        return registerConsumer(listener, priority, bus, true);
+    }
+
+    /**
+     * 同 {@link #registerConsumer(Object, String, String)}，带 {@code receiveCancelled}。
+     *
+     * <p>NeoForge 1.21.1 的 {@code addListener(priority, receiveCancelled, consumer)} 会把它传下来；
+     * Forge 那两条重载固定为「收已取消事件」，所以默认值是 {@code true}。
+     */
+    public static List<Subscriber> registerConsumer(Object listener, String priority, String bus,
+            boolean receiveCancelled) {
         String busName = busName(bus);
         if (!(listener instanceof Object single)) {
             return List.of(unresolved("consumer@" + priority, "<null>",
@@ -313,7 +420,8 @@ public final class EventDispatch {
                         + "类型不符时抛的 ClassCastException 会把客户端打断（真机 A 组实测）。"
                         + "要接上这类监听器，得在登记处读类文件的 invokedynamic 引导参数（上游 jodah TypeResolver 的做法）";
         Subscriber entry = new Subscriber("consumer@" + priorityName(ordinal), single.getClass().getName(),
-                eventType, ordinal, true, null, null, single, SEQ.incrementAndGet(), ownerOf(single), busName, note);
+                eventType, ordinal, receiveCancelled, null, null, single, SEQ.incrementAndGet(), ownerOf(single),
+                busName, note);
         SUBSCRIBERS.add(entry);
         return List.of(entry);
     }
@@ -389,7 +497,20 @@ public final class EventDispatch {
         // 上游那两条总线是两张互不投递的表：在 mod bus 上登记的 tick 监听器，上游永远不会被调用。
         // 混投的症状是「模组把生命周期监听器登记在 mod bus 上，Forge 的 tick 事件也派给了它」——
         // 模组的回调于是在一个它从没预期过的时机跑起来，而日志里一切正常。
-        return dispatch(event, subscriber -> !subscriber.modBus());
+        return dispatch(event, subscriber -> !subscriber.modBus() && subscriber.bus().equals(busFamilyOf(event)));
+    }
+
+    /**
+     * 事件属于哪条游戏总线：{@code net.neoforged.*} 是 NeoForge 1.21.1 线，其余是 Forge 线。
+     *
+     * <p>两条线的监听器各收各的：一个 Forge 线的订阅者不该收到 NeoForge 的事件对象，反之亦然
+     * （同名事件在两条线上是不同的类，`isInstance` 本来就挡住了；这里再按族过滤一次，
+     * 防止「给某条线热加了事件类、只登记了一边」时安静地错投）。
+     */
+    private static String busFamilyOf(Object event) {
+        return event.getClass().getName().startsWith("net.neoforged.")
+                ? BUS_NEOFORGE
+                : BUS_FORGE;
     }
 
     /**
@@ -432,12 +553,42 @@ public final class EventDispatch {
         return (int) SUBSCRIBERS.stream().filter(entry -> entry.dispatchable() && entry.owner().isEmpty()).count();
     }
 
+    /**
+     * 派发用的订阅者快照：按 {@code priority} 再按登记序（{@code seq}）排好、**只读**。
+     *
+     * <p>顺序与「每次复制加排序」的原实现逐条一致——排序键没变，只是把结果留在
+     * {@link #ORDERED_CACHE} 里复用。表变了（{@link #SUBSCRIBERS_STAMP} 前进）就重排一次。
+     *
+     * <p>返回的列表不允许被调用方修改：它是共享快照，谁往里面加一条，下一次派发就会带着它，
+     * 而表本身没变、计数也没变，缓存永远不会刷新。派发侧只遍历，不改。
+     */
+    private static List<Subscriber> orderedSnapshot() {
+        if (!ORDER_CACHE) {
+            List<Subscriber> fresh = new ArrayList<>(SUBSCRIBERS);
+            fresh.sort(Comparator.comparingInt(Subscriber::priority).thenComparingLong(Subscriber::seq));
+            return fresh;
+        }
+        long stamp = SUBSCRIBERS_STAMP.get();
+        if (stamp == ORDERED_CACHE_STAMP) {
+            return ORDERED_CACHE;
+        }
+        synchronized (EventDispatch.class) {
+            if (stamp != ORDERED_CACHE_STAMP) {
+                List<Subscriber> fresh = new ArrayList<>(SUBSCRIBERS);
+                fresh.sort(Comparator.comparingInt(Subscriber::priority).thenComparingLong(Subscriber::seq));
+                ORDERED_CACHE = fresh;
+                // 顺序：先快照、后计数。读侧靠这个顺序才能「看到新计数时一定看到新快照」。
+                ORDERED_CACHE_STAMP = stamp;
+            }
+            return ORDERED_CACHE;
+        }
+    }
+
     private static boolean dispatch(Object event, java.util.function.Predicate<Subscriber> scope) {
         if (event == null) {
             throw new IllegalArgumentException("post(null)：没有事件可派发");
         }
-        List<Subscriber> ordered = new ArrayList<>(SUBSCRIBERS);
-        ordered.sort(Comparator.comparingInt(Subscriber::priority).thenComparingLong(Subscriber::seq));
+        List<Subscriber> ordered = orderedSnapshot();
         Method isCanceled = finder(event.getClass(), "isCanceled", 0);
         Method isCancelable = finder(event.getClass(), "isCancelable", 0);
         Method setPhase = finder(event.getClass(), "setPhase", 1);
@@ -746,19 +897,44 @@ public final class EventDispatch {
 
     /** 按「名字 + 形参个数」找方法；找不到就是我们的判据与这一份垫片不匹配，带名字报出来。 */
     private static Method finder(Class<?> owner, String name, int parameters) {
+        // 缓存键带上 {@code Class} 本身（不是它的名字）：两个不同 ClassLoader 下同名的事件类是两个类，
+        // 拿名字当键会把 A 的 Method 交给 B，后果是 `IllegalArgumentException: object is not an instance`——
+        // 而且只在那条罕见的双装载路径上出现。
+        FinderKey key = new FinderKey(owner, name, parameters);
+        Method cached = FINDERS.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        Method found = null;
         for (Method method : owner.getMethods()) {
             if (method.getName().equals(name) && method.getParameterCount() == parameters) {
-                return method;
+                found = method;
+                break;
             }
         }
-        throw new IllegalStateException("事件类 " + owner.getName() + " 上没有 " + name + "/" + parameters
-                + "：加载器的垫片与派发机对不上，事件没法派发");
+        if (found == null) {
+            throw new IllegalStateException("事件类 " + owner.getName() + " 上没有 " + name + "/" + parameters
+                    + "：加载器的垫片与派发机对不上，事件没法派发");
+        }
+        // 缓存的是 {@link Method} 本身：它不可变，{@code invoke} 也线程安全。{@code getMethods()} 每次调用
+        // 都要新建数组并按名字表复制一遍，而 tick 事件每秒 20 次、每次派发问三次——不缓存等于每 tick 60 次
+        // 无用分配。这类「便宜但按 tick 乘以 60」的开销，正是我们比上游慢的地方。
+        FINDERS.putIfAbsent(key, found);
+        return found;
     }
+
+    /** 方法解析缓存的键：类（按身份）、成员名、形参个数。三个一起才能唯一确定一个 {@link Method}。 */
+    private record FinderKey(Class<?> owner, String name, int parameters) {}
+
+    /** {@link #finder(Class, String, int)} 的缓存。类被强引用，与订阅者表本身持有的引用同寿命。 */
+    private static final java.util.concurrent.ConcurrentHashMap<FinderKey, Method> FINDERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 读方法上的 {@code @SubscribeEvent}：按注解全名认，返回成员名 → 值。 */
     private static Map<String, Object> annotationOf(Method method) {
         for (java.lang.annotation.Annotation found : method.getAnnotations()) {
-            if (found.annotationType().getName().equals(SUBSCRIBE_EVENT)) {
+            String name = found.annotationType().getName();
+            if (name.equals(SUBSCRIBE_EVENT) || name.equals(SUBSCRIBE_EVENT_NEOFORGE)) {
                 return values(found);
             }
         }
@@ -924,11 +1100,31 @@ public final class EventDispatch {
      * 那会让「登记在 mod bus 上的监听器收到了 tick」这种语义错误重新以「看起来正常」的形式出现。
      */
     private static String busName(String bus) {
-        if (BUS_FORGE.equals(bus) || BUS_MOD.equals(bus)) {
+        if (BUS_FORGE.equals(bus) || BUS_MOD.equals(bus) || BUS_NEOFORGE.equals(bus)) {
             return bus;
         }
-        throw new IllegalArgumentException("事件总线名必须是 " + BUS_FORGE + " 或 " + BUS_MOD + "，收到：" + bus
-                + "——上游只有这两条总线，第三条只可能是加载器算错了");
+        throw new IllegalArgumentException("事件总线名必须是 " + BUS_FORGE + "、" + BUS_MOD + " 或 "
+                + BUS_NEOFORGE + "，收到：" + bus + "——只可能是加载器算错了");
+    }
+
+    /**
+     * 带显式事件类型的 {@code addListener(priority, receiveCancelled, eventType, consumer)} 形态。
+     *
+     * <p>NeoForge 1.21.1 的总线上这条重载很常见（{@code NeoForge.EVENT_BUS.addListener(EventPriority.HIGH,
+     * false, ScreenEvent.KeyPressed.Pre.class, this::onKey)}）。事件类型由调用方给出，不必再从 lambda 静态推。
+     */
+    public static java.util.List<Subscriber> registerTypedConsumer(Object listener, String priority,
+            boolean receiveCancelled, Class<?> eventType, String bus) {
+        String busName = busName(bus);
+        int ordinal = priorityOrdinalByName(priority);
+        String note = eventType != null ? ""
+                : "addListener 没有给出事件类型：这条不派发，任何事件都不会交给它";
+        Subscriber entry = new Subscriber(
+                "listener@" + priorityName(ordinal) + (receiveCancelled ? "+cancelled" : ""),
+                listener.getClass().getName(), eventType, ordinal, receiveCancelled, null, null, listener,
+                SEQ.incrementAndGet(), ownerOf(listener), busName, note);
+        SUBSCRIBERS.add(entry);
+        return java.util.List.of(entry);
     }
 
     /** 登记时的模组归属：没有上下文（集成/宿主自己登记）时是空串，进记录表写成 {@code <none>}。 */

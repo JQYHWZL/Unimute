@@ -129,6 +129,25 @@ public interface IModInfo {
     enum DependencySide {
         CLIENT,
         SERVER,
-        BOTH
+        BOTH;
+
+        /**
+         * 判断给定运行侧是否落在本依赖侧范围内（上游 Forge/fml 1.20.1 {@code DependencySide.isContained(Dist)}）。
+         *
+         * <p>字节码依据：上游 {@code javap -c} 偏移 0-22 —— {@code this == BOTH} 短路返回 {@code true}
+         * （即便入参为 {@code null} 也返回 true）；否则与自身绑定的 {@code Dist} 做引用相等比较。
+         * 上游 {@code <clinit>} 确认：{@code CLIENT} 绑定 {@code Dist.CLIENT}，{@code SERVER} 绑定
+         * <b>{@code Dist.DEDICATED_SERVER}</b>（注意上游名字是 {@code DEDICATED_SERVER} 而非 {@code SERVER}），
+         * {@code BOTH} 绑定 {@code Dist.values()}。这里用条件表达式精确复刻上述三分支，不依赖额外字段表。
+         */
+        public boolean isContained(net.minecraftforge.api.distmarker.Dist side) {
+            if (this == BOTH) {
+                return true;
+            }
+            net.minecraftforge.api.distmarker.Dist own = (this == CLIENT)
+                    ? net.minecraftforge.api.distmarker.Dist.CLIENT
+                    : net.minecraftforge.api.distmarker.Dist.DEDICATED_SERVER;
+            return own == side;
+        }
     }
 }

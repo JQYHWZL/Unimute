@@ -21,7 +21,16 @@ public interface IForgeFont {
 
     class_5348 ELLIPSIS = class_5348.method_29430("...");
 
-    class_327 self();
+    /**
+     * 把接口接收者收回原版 {@code Font} 具体类型（供本接口 {@link #ellipsize} 等 default 方法直接调用）。
+     *
+     * <p>为什么必须是 {@code default} 而不是裸 abstract：本接口 {@code ellipsize} 第一行就调 {@code this.self()}，
+     * 若 {@code self()} 是 abstract 而原版 {@code Font} 类没有同名方法，接口注入（synthesized=0）下模组一调
+     * {@code ellipsize} 就会抛 {@code AbstractMethodError}。
+     */
+    default class_327 self() {
+        return (class_327) (Object) this;
+    }
 
     default class_5348 ellipsize(class_5348 text, int maxWidth) {
         class_327 self = self();

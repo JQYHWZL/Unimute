@@ -434,8 +434,12 @@ def main():
                 if target_ok:
                     c["target_ok"] += 1
                 owner = r["inserted_owner_canonical"]
-                if owner == "<dyn>" or owner.startswith(("java/", "javax/", "jdk/", "sun/", "com/", "org/", "io/", "it/")):
-                    hook_ok = True  # JDK / preloaded library type, not a loader surface
+                if owner == "<dyn>" or owner.startswith(("java/", "javax/", "jdk/", "sun/", "com/", "org/", "io/", "it/",
+                                                          "net/minecraft/")):
+                    # JDK / preloaded library / 原版类型，不是加载器垫片面。
+                    # 原版 owner 用 mojmap 名残留（匿名内部类 canonical 化不到 intermediary 名）时
+                    # 不能进「垫片缺类」：原版类由索引 jar 提供，不是我们能补的类。
+                    hook_ok = True
                 else:
                     hook_ok = owner in available
                 if hook_ok:

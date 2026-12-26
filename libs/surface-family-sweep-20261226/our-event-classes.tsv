@@ -22,6 +22,7 @@ net/minecraftforge/client/event	net/minecraftforge/client/event/EntityRenderersE
 net/minecraftforge/client/event	net/minecraftforge/client/event/EntityRenderersEvent$CreateSkullModels	yes	0
 net/minecraftforge/client/event	net/minecraftforge/client/event/EntityRenderersEvent$RegisterLayerDefinitions	yes	0
 net/minecraftforge/client/event	net/minecraftforge/client/event/EntityRenderersEvent$RegisterRenderers	yes	0
+net/minecraftforge/client/event	net/minecraftforge/client/event/ForgeEventFactoryClient	no	0
 net/minecraftforge/client/event	net/minecraftforge/client/event/InputEvent	yes	0
 net/minecraftforge/client/event	net/minecraftforge/client/event/InputEvent$InteractionKeyMappingTriggered	yes	0
 net/minecraftforge/client/event	net/minecraftforge/client/event/InputEvent$Key	yes	2

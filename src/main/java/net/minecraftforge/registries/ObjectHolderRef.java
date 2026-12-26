@@ -18,6 +18,8 @@ import net.minecraft.class_2960;
  *   <li>{@code accept(Predicate)} 只在谓词认同目标表时执行 {@link #run()}。</li>
  *   <li>{@code run()} 按注册名取值并写进字段；取不到时记 debug 日志、不写。写失败记 warn，不抛。</li>
  * </ul>
+ *
+ * upstream: Forge 1.20.1 47.4.28（forge-1.20.1-47.4.28-universal.jar）net.minecraftforge.registries.ObjectHolderRef —— create 在活动表查不到目标注册表返回 null、委托字段值为 null 或等于默认值返回 null、accept 谓词不认同目标表直接 return 均为上游原逻辑；run 写字段遇 IllegalArgumentException/ReflectiveOperationException 上游仅 LOGGER.warn 不抛出（与上一条「写失败记 warn，不抛」一致）。
  */
 class ObjectHolderRef
         implements Consumer<Predicate<class_2960>>, Runnable {

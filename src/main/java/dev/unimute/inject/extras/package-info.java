@@ -31,9 +31,16 @@
  *       <td>是（生成 {@code Args} 子类载体，整组实参交给处理器）</td></tr>
  * </table>
  *
- * <p><b>还没承载的形态</b>（带码拒绝，一行一条，不静默）：{@code @At("NEW")} 与
- * {@code invokedynamic} 的落点（{@code KIND_UNSUPPORTED}）、{@code @Slice}（
- * {@code SLICE_ARRAY_UNSUPPORTED}，区间窗口还没接进落点搜索）、{@code @At.desc}、
+ * <p><b>slice 与 {@code @At.desc} 口径（自研契约）</b>：单数嵌套 {@code slice = @Slice(id=..., from=..., to=...)}
+ * 已承载并复用自研 {@code InstructionRange.resolve} 求闭区间窗口（{@code from} 缺省 {@code HEAD}、{@code to} 缺省 {@code TAIL}，
+ * 端点求值失败带码 {@code REFUSED} 绝不退化全方法）；{@code @At.slice="id"} 仅当与本条 slice 显式 {@code id} 相等时放行。
+ * 上游多条切片的 {@code slice = {@Slice(...), ...}} 数组（含空数组）按自研契约仍拒绝（{@code SLICE_ARRAY_UNSUPPORTED}）。
+ * MixinExtras 族注入点的 {@code @At.desc}（限 {@code INVOKE}/{@code FIELD}，支持 {@code owner/value/ret/args} 显式筛选与 {@code ordinal}）
+ * 已承载；{@code @Desc} 的 {@code min/max} 量词、非 {@code "at"} 的 {@code id} 动态选择器引用、端点上的 {@code desc} 仍带码拒绝。
+ * 注意：普通注入骨架 {@code AtReader} 对非空 {@code desc} 尚未实现（不在本包口径内）。
+ *
+ * <p><b>其它还没承载的形态</b>（带码拒绝，一行一条，不静默）：{@code @At("NEW")} 与
+ * {@code invokedynamic} 的落点（{@code KIND_UNSUPPORTED}）、slice 端点 {@code shift} 与 {@code :ALL} 说明符、
  * 处理器末尾的 sugar 形参（{@code @Local}/{@code @Share}，{@code HANDLER_SHAPE_UNSUPPORTED}）。
  * 这些拒绝都写「我们的缺口」，因为声明本身是上游合法写法。
  *

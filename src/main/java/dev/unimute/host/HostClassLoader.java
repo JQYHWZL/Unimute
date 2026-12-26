@@ -122,9 +122,65 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * <p>约束由 {@code HostShimSourceTest} 守：这张表必须是 {@link #EXCLUSIVE_PREFIXES} 的子集，
      * 且每一个前缀下真的有类文件。
      */
-    static final List<String> SHIM_PREFIXES = List.of(
-            "net/fabricmc/", "net/minecraftforge/", "org/spongepowered/", BUILTIN_PACKAGE,
-            SHIM_IMPL_PACKAGE);
+    /** 版本 → 垫片前缀的唯一配置（运行期与编译期 build.gradle 同读一份，见 docs/compile-line-split.md）。 */
+    private static final String SHIM_LINES_RESOURCE = "/dev/unimute/host/shim-lines.properties";
+
+    private static final java.util.Properties SHIM_LINES = loadShimLines();
+
+    private static final List<String> SHIM_BASE_PREFIXES = shimPrefixesFrom("base");
+
+    private static java.util.Properties loadShimLines() {
+        java.util.Properties lines = new java.util.Properties();
+        try (InputStream input = HostClassLoader.class.getResourceAsStream(SHIM_LINES_RESOURCE)) {
+            if (input == null) {
+                throw new IllegalStateException("缺少垫片版本线配置资源 " + SHIM_LINES_RESOURCE);
+            }
+            lines.load(input);
+            return lines;
+        } catch (IOException failure) {
+            throw new IllegalStateException("读不了垫片版本线配置 " + SHIM_LINES_RESOURCE, failure);
+        }
+    }
+
+    private static List<String> shimPrefixesFrom(String key) {
+        String raw = SHIM_LINES.getProperty(key);
+        if (raw == null) {
+            throw new IllegalStateException("垫片版本线配置缺键 " + key + "（" + SHIM_LINES_RESOURCE + "）");
+        }
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String token : raw.split(",")) {
+            String trimmed = token.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if ("@base".equals(trimmed)) {
+                out.addAll(SHIM_BASE_PREFIXES);
+            } else {
+                out.add(trimmed);
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** 1.20.1 线的基础垫片前缀表：字节来源判据与 {@code HostShimSourceTest} 都按它核对。 */
+    static final List<String> SHIM_PREFIXES = SHIM_BASE_PREFIXES;
+
+    /**
+     * 目标 MC 版本 → 垫片前缀表：读 {@code shim-lines.properties} 里该版本线的那一行。
+     *
+     * <p>按目标版本取，而不是把 {@code net/neoforged/} 直接塞进 {@link #SHIM_PREFIXES}：那张基准表是
+     * 1.20.1 的类加载路径——{@code net/neoforged/} 进去之后，1.20.1 目标解析这个命名空间会拿到我们的
+     * 1.21.1 垫片，把「这条线根本没有 NeoForge 命名空间」伪装成「装上了」。
+     */
+    static List<String> shimPrefixesFor(String targetMcVersion) {
+        String key = "line." + targetMcVersion;
+        if (SHIM_LINES.containsKey(key)) {
+            return shimPrefixesFrom(key);
+        }
+        // 未单列的版本线给什么前缀由配置的 fallback 键决定，不在 Java 里写死回退分支（R5 单一来源）。
+        // fallback 键也缺时 shimPrefixesFrom 抛 IllegalStateException 拒绝（不静默按基准表放行）。
+        return shimPrefixesFrom("fallback");
+    }
 
     /**
      * 身份族：**垫片独占**的包前缀（内部名形态）。这一族回答「谁在加载你」——模组入口接口
@@ -278,6 +334,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 上游 Knot 覆写资源查询后以重映射字节作答，我们不覆写的话模组的类扫描会得出「类不存在」。
      */
     private final IntermediaryNames names;
+    /** 本次加载目标版本决定的垫片前缀表（1.21.1 线才含 {@code net/neoforged/**}，见 {@link #shimPrefixesFor}）。 */
+    private final List<String> shimPrefixes;
     /** 原版 jar 的运行期途径：{@code null} 表示这次加载的宿主 jar 本身就是 intermediary 命名的。 */
     private final RemappedGameClasses game;
     /** 独占包里那些只存在于库 jar 的类的字节（{@code com.mojang.brigadier} 这类），由我们自己读、自己定义。 */
@@ -318,11 +376,13 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             RemappedGameClasses game,
             Map<String, byte[]> libraryClasses,
             ClassLoader parent,
-            IntermediaryNames names)
+            IntermediaryNames names,
+            String targetMcVersion)
             throws IOException {
         super("host:" + hostJar.getFileName(), new java.net.URL[] {hostJar.toUri().toURL()}, parent);
         this.game = game;
         this.names = names;
+        this.shimPrefixes = shimPrefixesFor(targetMcVersion);
         Map<String, byte[]> copy = new TreeMap<>();
         for (Map.Entry<String, byte[]> entry : transformed.entrySet()) {
             copy.put(entry.getKey().replace('.', '/'), entry.getValue().clone());
@@ -408,7 +468,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 + " third-party-libs=unresolvable"
                 + "（netty/gson/slf4j 这类库在 app 加载器上，本路父是平台加载器，故一条都解析不到；"
                 + "需要第三方库时走 openRemapped）");
-        return new HostClassLoader(hostJar, transformed, null, Map.of(), platform, null);
+        return new HostClassLoader(hostJar, transformed, null, Map.of(), platform, null,
+                dev.unimute.versions.Versions.minecraft());
     }
 
     /**
@@ -441,7 +502,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 + " third-party-libs=resolvable"
                 + "（父是本类所属的 app 加载器；这也是类头第三域「第三方库唯一主人」所指的那条）");
         return new HostClassLoader(
-                vanillaJar, transformed, game, readExclusiveLibraryClasses(jars), parent, names);
+                vanillaJar, transformed, game, readExclusiveLibraryClasses(jars), parent, names,
+                dev.unimute.versions.Versions.minecraft());
     }
 
     /**
@@ -454,14 +516,29 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     static HostClassLoader openWithParent(
             Path hostJar, Map<String, byte[]> transformed, Map<String, byte[]> libraryClasses, ClassLoader parent)
             throws IOException {
+        return openWithParent(hostJar, transformed, libraryClasses, parent, dev.unimute.versions.Versions.minecraft());
+    }
+
+    /**
+     * 夹具入口：显式指定目标 MC 版本线（{@link #shimPrefixesFor} 用它选垫片前缀表）。
+     *
+     * <p>生产路径没有第二个版本可给（{@code Versions.minecraft()} 是唯一来源），所以带版本的入口只给夹具：
+     * 「1.20.1 目标解析不到 {@code net/neoforged/**}、1.21.1 目标能解析到」这条判据要能不起游戏就验。
+     */
+    static HostClassLoader openWithParent(
+            Path hostJar, Map<String, byte[]> transformed, Map<String, byte[]> libraryClasses, ClassLoader parent,
+            String targetMcVersion)
+            throws IOException {
         Objects.requireNonNull(hostJar, "hostJar");
         Objects.requireNonNull(transformed, "transformed");
         Objects.requireNonNull(parent, "parent");
+        Objects.requireNonNull(targetMcVersion, "targetMcVersion");
         if (!Files.isRegularFile(hostJar)) {
             throw new IOException("宿主 jar 不存在或不是普通文件: " + hostJar.getFileName());
         }
         return new HostClassLoader(
-                hostJar, transformed, null, libraryClasses == null ? Map.of() : libraryClasses, parent, null);
+                hostJar, transformed, null, libraryClasses == null ? Map.of() : libraryClasses, parent, null,
+                targetMcVersion);
     }
 
     /**
@@ -1026,7 +1103,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         Class<?> fromMod = modClass(name);
         if (fromMod == null) {
             HostJournal.out().println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=shim"
-                    + " shim.bytes=" + (shimBytes(internal).isPresent() ? "present" : "absent")
+                    + " shim.bytes=" + (hasShimBytesFor(internal) ? "present" : "absent")
                     + " mods=" + String.join(",", exposedModIds())
                     + " rule=模组里没有这个类，走垫片兜底");
             return defineExclusive(name, resolve);
@@ -1035,7 +1112,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         // 在那里解析出来的原因才点得回模组（与 findClass 里那条既有兜底同一口径）。
         HostJournal.out().println("shim-vs-mod name=" + internal + " family=MOD_FIRST winner=mod"
                 + " definedBy=" + fromMod.getClassLoader().getName()
-                + " shim.bytes=" + (shimBytes(internal).isPresent() ? "present(被模组顶掉)" : "absent")
+                + " shim.bytes=" + (hasShimBytesFor(internal) ? "present(被模组顶掉)" : "absent")
                 + " rule=模组自带即用模组，垫片只作兜底");
         return fromMod;
     }
@@ -1586,7 +1663,16 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 去查构建而不是查缺哪个类。
      */
     private Optional<byte[]> builtinBytes(String internal) {
-        return shimBytes(internal);
+        if (!startsWith(internal, shimPrefixes)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(OUR_CLASSES.getResource(internal + ".class"))
+                .map(HostClassLoader::readShimBytes);
+    }
+
+    /** 本加载器目标版本下的垫片字节判定（诊断行用）：与 {@link #builtinBytes} 同一张前缀表。 */
+    private boolean hasShimBytesFor(String internal) {
+        return builtinBytes(internal).isPresent();
     }
 
     /**
@@ -1630,6 +1716,37 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      */
     public static Map<String, byte[]> readClasses(Path jar) throws IOException {
         Objects.requireNonNull(jar, "jar");
+        if (HostJarBytes.enabled()) {
+            return readClassesShared(jar);
+        }
+        return readClassesStreaming(jar);
+    }
+
+    /**
+     * 装配段的共用字节路径：同一个 jar 的类字节按内容 sha256 只解压一次，索引与装配两段共用。
+     *
+     * <p>与 {@link #readClassesStreaming} 的差别只有一处：字节从 {@link HostJarBytes} 取，可能命中。
+     * **判据一个字没改**——上限仍在解压途中逐条生效（{@code HostJarBytes.of} 里），
+     * {@code META-INF/} 仍整体跳过，坏 jar 仍折成 {@link UnusableJarException}。
+     * 退路：{@code -Dunimute.perf.shareHostBytes=0} 走流式那一条。
+     */
+    private static Map<String, byte[]> readClassesShared(Path jar) throws IOException {
+        HostJarBytes.Contents contents;
+        try {
+            contents = HostJarBytes.of(jar, MAX_HOST_BYTES);
+        } catch (ZipException | EOFException unusable) {
+            throw new UnusableJarException(jar, reasonOf(unusable), unusable);
+        }
+        Map<String, byte[]> classes = new TreeMap<>(contents.classes());
+        // 命中时 bytes 是 0（这一遍没解压、没读盘），未命中时是这一份的类字节总量。
+        long decompressed = contents.readFromDisk() ? contents.classBytes() : 0L;
+        dev.unimute.host.timings.PhaseTimings.noteIo(1, decompressed);
+        dev.unimute.host.timings.PhaseTimings.noteClasses(classes.size());
+        return new LinkedHashMap<>(classes);
+    }
+
+    /** 改动前那段流式实现（逐条 inflate、逐条计上限）：{@link HostJarBytes} 关掉时的唯一退路。 */
+    private static Map<String, byte[]> readClassesStreaming(Path jar) throws IOException {
         Map<String, byte[]> classes = new TreeMap<>();
         long total = 0;
         try (ZipFile zip = new ZipFile(jar.toFile())) {
@@ -1694,6 +1811,9 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 端上去必然链接失败。剔掉之后，模组要它们会得到点名类名的 {@code HOST_CLASS_ABSENT}。
      */
     static Map<String, byte[]> readExclusiveLibraryClasses(List<Path> libraryJars) throws IOException {
+        if (HostJarBytes.enabled()) {
+            return readExclusiveLibraryClassesShared(libraryJars);
+        }
         Map<String, byte[]> classes = new TreeMap<>();
         long total = 0;
         for (Path jar : libraryJars) {
@@ -1719,6 +1839,43 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 }
             } catch (ZipException | EOFException unusable) {
                 throw new UnusableJarException(jar, reasonOf(unusable), unusable);
+            }
+        }
+        return classes;
+    }
+
+    /**
+     * 库 jar 的共用字节路径：宿主 jar 在装配段已经用 {@link HostJarBytes} 读过一次的那份字节，
+     * 这里若还要某些 jar（同一批库可能既是宿主又是独占包来源），只解压一次。
+     *
+     * <p>判据与流式版本同一句：只取独占包前缀、剔掉 {@link #UNSUPPORTED_SHIM_PREFIXES}、
+     * {@code META-INF/} 整体跳过、上限 {@link #MAX_HOST_BYTES}（由 {@code HostJarBytes.of} 在解压途中生效）。
+     * 差别只有「同名字段先到者胜」这一条保持 {@code putIfAbsent}——命中与未命中都必须先到者胜。
+     */
+    private static Map<String, byte[]> readExclusiveLibraryClassesShared(List<Path> libraryJars) throws IOException {
+        Map<String, byte[]> classes = new TreeMap<>();
+        // 上限与流式版本同一个口径：**跨全部库 jar 累计**，不是每个 jar 各一份。命中时这一份的字节
+        // 已在上次解压时验过上限，累计口径仍按它的类字节总量继续加，账才不会因为命中而变小。
+        long total = 0;
+        for (Path jar : libraryJars) {
+            HostJarBytes.Contents contents;
+            try {
+                contents = HostJarBytes.of(jar, MAX_HOST_BYTES);
+            } catch (ZipException | EOFException unusable) {
+                throw new UnusableJarException(jar, reasonOf(unusable), unusable);
+            }
+            for (String internal : contents.classes().keySet()) {
+                if (!startsWith(internal, EXCLUSIVE_PREFIXES) || startsWith(internal, UNSUPPORTED_SHIM_PREFIXES)) {
+                    continue;
+                }
+                byte[] bytes = contents.classes().get(internal);
+                // 与流式版本同一个口径：**只数会被收下的那一族类**的字节，命中时也照数。
+                total += bytes.length;
+                if (total > MAX_HOST_BYTES) {
+                    throw new IOException("独占包的库类字节总量超过上限 " + MAX_HOST_BYTES + " 字节: "
+                            + jar.getFileName());
+                }
+                classes.putIfAbsent(internal, bytes);
             }
         }
         return classes;

@@ -266,6 +266,12 @@ public abstract class CapabilityProvider<B extends ICapabilityProviderImpl<B>> i
         valid = true;
     }
 
+    /** 本容器挂着的提供者（{@code ICapabilityProviderImpl} 的比较口径用；首次调用会触发一次收集）。 */
+    java.util.Collection<ICapabilityProvider> attachedProviders() {
+        Map<class_2960, ICapabilityProvider> current = attached == null ? Map.of() : attached;
+        return current.values();
+    }
+
     /**
      * 两份容器承载的能力集合能不能互相替代。
      *

@@ -2,10 +2,12 @@ package net.minecraftforge.common;
 
 import net.minecraft.class_1922;
 import net.minecraft.class_2246;
+import net.minecraft.class_2266;
 import net.minecraft.class_2302;
 import net.minecraft.class_2338;
 import net.minecraft.class_2356;
 import net.minecraft.class_2473;
+import net.minecraft.class_2523;
 import net.minecraft.class_2680;
 
 /**
@@ -55,5 +57,28 @@ public interface IPlantable {
         return PlantType.PLAINS;
     }
 
-    class_2680 getPlant(class_1922 level, class_2338 pos);
+    /**
+     * 这个方块该被种出来的形态（上游在补丁后的原版方块里实现，这里按字节码逐类推回同一行为）。
+     *
+     * <p>上游 47.4.28 把五个方块接上本接口各自的 {@code getPlant} 体是：
+     * <ul>
+     *   <li>{@code CactusBlock}（{@code class_2266}）与 {@code SugarCaneBlock}（{@code class_2523}）：
+     *       {@code return this.defaultBlockState()}；</li>
+     *   <li>{@code BambooStalkBlock}/{@code BushBlock}/{@code StemGrownBlock}：
+     *       {@code BlockState state = level.getBlockState(pos); return state.getBlock() != this ?
+     *       this.defaultBlockState() : state}。</li>
+     * </ul>
+     * 两条字节码只差「是否读当前位置的方块状态」这一档，所以 default 按类分两支写回同一条判据，
+     * 不是另发明一套。
+     */
+    default class_2680 getPlant(class_1922 level, class_2338 pos) {
+        if (this instanceof class_2266 || this instanceof class_2523) {
+            return ((net.minecraft.class_2248) this).method_9564();
+        }
+        class_2680 state = level.method_8320(pos);
+        if (state.method_26204() != (Object) this) {
+            return ((net.minecraft.class_2248) this).method_9564();
+        }
+        return state;
+    }
 }

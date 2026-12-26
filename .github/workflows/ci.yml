@@ -169,6 +169,34 @@ jobs:
           echo "**DOC_ONLY files=$n doc=$doc non_doc=$non_doc doc_only=$doc_only** -- rules: docs/**, root *.md; any non-doc path runs build" >> "$GITHUB_STEP_SUMMARY"
 
 
+  # 名称口径校验（P-08 / P-11，2026-12-26）：纯 Python、不起 JVM。
+  #   1. 按用途查名字的生成物必须与重算结果一致（`gen_name_purpose.py --check`）；
+  #   2. 判据自检正反例；
+  #   3. 源码引用的 intermediary 名必须在对应版本视图里存在，且不许写 mojmap 全名/裸短名。
+  # 当前 `bare-mojmap` 还有 P-08 存量（只在报告里计数，不拦）；前三类为 0 即绿。
+  name-flavor:
+    name: name-flavor (intermediary refs vs view jar; bare mojmap names counted)
+    needs: [doc-only]
+    if: always() && (github.event_name != 'pull_request' || needs.doc-only.outputs.doc_only != 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Name-purpose tables are up to date
+        run: python3 tools/name-purpose/gen_name_purpose.py --check
+      - name: Criteria self-test
+        run: python3 tools/check/name_flavor_check.py --self-test
+      - name: Check source names
+        run: |
+          set -uo pipefail
+          python3 tools/check/name_flavor_check.py --root . \
+            --version-map '*=1.20.1' --version-map 'src/main/java/net/neoforged/=1.21.1' \
+            --fail-on intermediary-absent,intermediary-version-mismatch,mojmap-fqn \
+            --out build/name-flavor.tsv
+          echo "NAME_FLAVOR_REPORT lines=$(($(wc -l < build/name-flavor.tsv) - 1)) (bare-mojmap is P-08 backlog; not gating yet)"
+          head -40 build/name-flavor.tsv
+
+
   # PR 轻量面（2026-12-20 结构性改动）：**PR 上只回答三个问题**——能不能编过、有没有撞规则、
   # 改到的那些包有没有红。全量（全量测试 / 45 件判分 / 装载面 / 主机索引）**只在 `main` 上跑**，
   # 批次面按 `workflow_dispatch --ref batch/next` 跑。
@@ -223,7 +251,7 @@ jobs:
           bash scripts/gradle-with-retry.sh
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          compileJava compileTestJava staticCheck
+          compileJava compileNeoforge1211Java compileTestJava staticCheck
 
       # 路径 → 测试子集。规则只有两条，都打印出来给人复核：
       #   `src/{main,test}/java/dev/unimute/<pkg>/…` → `dev.unimute.<pkg>.*`
@@ -377,7 +405,7 @@ jobs:
           bash scripts/gradle-with-retry.sh
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          compileJava compileTestJava staticCheck
+          compileJava compileNeoforge1211Java compileTestJava staticCheck
 
       # 修饰符闸（`abstract` / `default` / `static` 必须与上游一致）。
       # 为什么必须进 CI：这类错**编译得过**、只在运行期炸（`AbstractMethodError`），
@@ -1006,7 +1034,7 @@ jobs:
       - name: Shaded entry jar
         if: always() && steps.build.outcome == 'success'
         run: |
-          bash scripts/build-mark-ok.sh compileJava compileTestJava staticCheck
+          bash scripts/build-mark-ok.sh compileJava compileNeoforge1211Java compileTestJava staticCheck
           bash scripts/entry-jar.sh
           ls -l dist/
           sha256sum dist/*.jar

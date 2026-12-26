@@ -187,8 +187,7 @@ public class KeyMappingLookup {
     };
 // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
 
-    /** 上游构造器 {@code <init>()V}；未实现，调用即抛。 */
+    /** 上游构造器 {@code <init>()V}：有一份真实的默认构造（表是静态的，实例只是访问入口）。 */
     public KeyMappingLookup() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.settings.KeyMappingLookup member=<init>()V capability=stub");
     }
 }

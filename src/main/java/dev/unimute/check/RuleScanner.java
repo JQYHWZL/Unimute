@@ -124,6 +124,20 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
     private static final java.util.List<String> SHIM_ROOTS = java.util.List.of(
             "org/spongepowered/", "net/fabricmc/", "net/minecraftforge/", "org/apache/logging/", "cpw/mods/");
 
+    /**
+     * SC002/SC003/SC004 的垫片豁免根：与 SC010 裸名豁免根 {@link #SHIM_ROOTS} <b>分开维护</b>，
+     * 多 {@code net/neoforged/}（NeoForge 1.21.1 垫片，与 {@code net/minecraftforge/} 同为上游兼容垫片）。
+     *
+     * <p>为什么不并进 {@link #SHIM_ROOTS}：那个列表还被 {@link #shimPackage} 用于豁免 SC010，
+     * 直接加根会把 NeoForge 垫片包也排除出同名遮蔽检查，属于夹带放宽。分开后 SC010 判据完全不变。
+     *
+     * <p>豁免条件不变：文件 javadoc 必须有规范 {@code upstream:} 凭据行；缺凭据行照旧报。
+     * SC001（空 catch）与 SC005–SC011 不在 {@link #SHIM_EXEMPT_RULES} 内，永不豁免。
+     */
+    private static final java.util.List<String> GUARD_SHIM_ROOTS = java.util.List.of(
+            "org/spongepowered/", "net/fabricmc/", "net/minecraftforge/", "org/apache/logging/", "cpw/mods/",
+            "net/neoforged/");
+
     /** 豁免的规则：垫片的 null 守卫 / 吞异常 / 兜底返回。SC001、SC005–SC011 一律不豁免。 */
     private static final java.util.Set<RuleId> SHIM_EXEMPT_RULES =
             java.util.Set.of(RuleId.SC002, RuleId.SC003, RuleId.SC004);
@@ -1156,7 +1170,7 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
         }
         String normalized = file.replace('\\', '/');
         boolean inShim = false;
-        for (String root : SHIM_ROOTS) {
+        for (String root : GUARD_SHIM_ROOTS) {
             if (normalized.contains(root)) {
                 inShim = true;
                 break;

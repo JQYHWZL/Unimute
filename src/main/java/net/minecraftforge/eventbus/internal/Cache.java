@@ -4,10 +4,14 @@ package net.minecraftforge.eventbus.internal;
 /**
  * 上游 net.minecraftforge:eventbus:6.2.33（sha256=c9c9aab0979e08a0489fc497ba433276648d5192608e53535bad881dfe14d712）里的类型，按上游字节生成。
  *
- * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
- * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
+ * <p>本接口已按上游签名补齐声明；生成器覆盖表（render.py 的 {@code EXTRA_INTERFACE_MEMBERS}）登记的成员带真实实现
+ * 或契约签名，其余未实现成员抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。
+ * 要改这些成员请改生成器 {@code render.py}，不要直接改本生成文件。
  */
 public interface Cache {
     java.lang.Object computeIfAbsent(java.lang.Object a0, java.util.function.Function a1, java.util.function.Function a2);
     java.lang.Object get(java.lang.Object a0);
+    default java.lang.Object computeIfAbsent(java.lang.Object a0, java.util.function.Function a1) {
+        return this.computeIfAbsent(a0, a1, java.util.function.Function.identity());
+    }
 }

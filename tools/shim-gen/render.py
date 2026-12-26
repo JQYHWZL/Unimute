@@ -24,6 +24,98 @@ REFUSAL_CODE = "dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED"
 REFUSAL_TEXT = "本成员由 shim-gen 生成、语义未实现"
 
 
+# ---------------------------------------------------------------------------
+# 接口补齐覆盖表（供 Renderer.body 与 tools/shim-gen/sync-interface-extras.py 共用同一事实源）
+#
+# 为什么需要这张表：
+#   1) shim-gen 的通用 method() 对上游带 Code 的 default/static 方法只渲染抛桩（见 Renderer.method），
+#      本表登记的是「已经核实上游字节码、可以在本宿主闭环的真实 default 实现」；
+#   2) 缺口表（--surface）里未登记的成员不会进入 plan.members，上游纯签名/本宿主缺口成员因此漏声明，
+#      模组链接期会抛 NoSuchMethodError / NoClassDefFoundError 并误伤模组；
+#   3) 本宿主确实无子系统的成员（如 IModStateTransition.build 依赖 ModList.gather）按自研契约补齐上游同签名
+#      default 声明并抛带码 UnsupportedOperationException，绝不返回 completedFuture(null) 之类的假值。
+#
+# 格式：key 为类/嵌套类的内部名（嵌套用 "$"）；value 为 [(name, descriptor, [源码行（相对缩进 0）]), ...]。
+# body() 会跳过 plan.members 中与表内 (name, descriptor) 相同的默认桩条目，避免缺口表未来补行后重复声明。
+EXTRA_INTERFACE_MEMBERS: dict[str, list[tuple[str, str, list[str]]]] = {
+    "net/minecraftforge/common/world/StructureModifier": [
+        # 上游 Forge 1.20.1 universal javap：abstract void modify(Holder, Phase, ModifiableStructureInfo$StructureInfo$Builder)
+        # 本宿主无通用 StructureModifier 实例工厂，补齐上游回调签名消除模组实现接口时的 AbstractMethodError / 链接缺口。
+        ("modify", "(Lnet/minecraft/class_6880;Lnet/minecraftforge/common/world/StructureModifier$Phase;Lnet/minecraftforge/common/world/ModifiableStructureInfo$StructureInfo$Builder;)V", [
+            "void modify(net.minecraft.class_6880 a0, net.minecraftforge.common.world.StructureModifier.Phase a1, net.minecraftforge.common.world.ModifiableStructureInfo.StructureInfo.Builder a2);",
+        ]),
+    ],
+    "net/minecraftforge/registries/holdersets/ICustomHolderSet": [
+        # 上游 javap -c 偏移 0-3：getstatic IForgeHolderSet$SerializationType.OBJECT; areturn（纯常量返回，宿主可 100% 闭环）
+        ("serializationType", "()Lnet/minecraftforge/common/extensions/IForgeHolderSet$SerializationType;", [
+            "default net.minecraftforge.common.extensions.IForgeHolderSet.SerializationType serializationType() {",
+            "    return net.minecraftforge.common.extensions.IForgeHolderSet.SerializationType.OBJECT;",
+            "}",
+        ]),
+    ],
+    "net/minecraftforge/forgespi/locating/ForgeFeature$IFeatureTest": [
+        # 上游 forgespi 7.0.1：abstract DependencySide applicableSides()，由 IFeatureTest 实现类提供
+        ("applicableSides", "()Lnet/minecraftforge/forgespi/language/IModInfo$DependencySide;", [
+            "net.minecraftforge.forgespi.language.IModInfo.DependencySide applicableSides();",
+        ]),
+        # 上游 javap -c testSideWithString 偏移 0-34：if (!applicableSides().isContained(dist)) return true; else return test(convertFromString(s))
+        # 等价于短路或 !isContained || test(...)，isContained 已在 IModInfo.DependencySide 补齐真实实现。
+        ("testSideWithString", "(Lnet/minecraftforge/api/distmarker/Dist;Ljava/lang/String;)Z", [
+            "default boolean testSideWithString(net.minecraftforge.api.distmarker.Dist a0, java.lang.String a1) {",
+            "    return !this.applicableSides().isContained(a0) || this.test(this.convertFromString(a1));",
+            "}",
+        ]),
+    ],
+    "net/minecraftforge/eventbus/internal/Cache": [
+        # 上游 eventbus 6.2.33 javap -c 偏移 0-11：aload_0; aload_1; aload_2; Function.identity(); invokeinterface computeIfAbsent(3参); areturn
+        # 等价委托到本接口已有的三参 computeIfAbsent。
+        ("computeIfAbsent", "(Ljava/lang/Object;Ljava/util/function/Function;)Ljava/lang/Object;", [
+            "default java.lang.Object computeIfAbsent(java.lang.Object a0, java.util.function.Function a1) {",
+            "    return this.computeIfAbsent(a0, a1, java.util.function.Function.identity());",
+            "}",
+        ]),
+    ],
+    "net/minecraftforge/fml/IModLoadingState": [
+        # 上游 fmlcore javap -c 三参 buildTransition 偏移 0-19：委托五参 buildTransition；
+        # BootstrapMethods 核实第 4/5 参数对应 lambda$buildTransition$1/$3，两者字节码均为 CompletableFuture.runAsync(空Runnable, lambda形参executor)。
+        ("buildTransition", "(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Lnet/minecraftforge/fml/loading/progress/ProgressMeter;)Ljava/util/Optional;", [
+            "default java.util.Optional buildTransition(java.util.concurrent.Executor a0, java.util.concurrent.Executor a1, net.minecraftforge.fml.loading.progress.ProgressMeter a2) {",
+            "    return this.buildTransition(a0, a1, a2, executor -> java.util.concurrent.CompletableFuture.runAsync(() -> { return; }, (java.util.concurrent.Executor) executor), executor -> java.util.concurrent.CompletableFuture.runAsync(() -> { return; }, (java.util.concurrent.Executor) executor));",
+            "}",
+        ]),
+    ],
+    "net/minecraftforge/fml/IModStateTransition": [
+        # 上游六参 build 依赖 eventFunctionStream 流归并 + ModList.gather(List)；本宿主 ModList 无 gather 且 FML 状态机归并子系统未落地。
+        # 按自研契约「签名全声明、答不了抛带码异常、绝不返回假值」：补齐上游同签名 default 消除链接期 NoSuchMethodError，调用时响亮拒绝。
+        ("build", "(Ljava/lang/String;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Lnet/minecraftforge/fml/loading/progress/ProgressMeter;Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/concurrent/CompletableFuture;", [
+            "default java.util.concurrent.CompletableFuture<java.lang.Void> build(java.lang.String a0, java.util.concurrent.Executor a1, java.util.concurrent.Executor a2, net.minecraftforge.fml.loading.progress.ProgressMeter a3, java.util.function.Function a4, java.util.function.Function a5) {",
+            "    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + \" 本成员能力缺口未实现 net.minecraftforge.fml.IModStateTransition#build(Ljava/lang/String;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Lnet/minecraftforge/fml/loading/progress/ProgressMeter;Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/concurrent/CompletableFuture; 上游依赖 eventFunctionStream 流归并与 ModList.gather(List)，本宿主 ModList 无 gather 且 FML 状态机阶段归并未落地，拒绝返回假 completedFuture\");",
+            "}",
+        ]),
+    ],
+}
+
+EXTRA_JAVADOC_NOTE = (
+    " * <p>本接口已按上游签名补齐声明；生成器覆盖表（render.py 的 {@code EXTRA_INTERFACE_MEMBERS}）登记的成员带真实实现\n"
+    " * 或契约签名，其余未实现成员抛 {@code UnsupportedOperationException}（码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。\n"
+    " * 要改这些成员请改生成器 {@code render.py}，不要直接改本生成文件。\n"
+)
+
+LEGACY_JAVADOC_NOTE = (
+    " * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}\n"
+    " * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。\n"
+)
+
+
+def render_extra_interface_members(owner: str, indent: str) -> str:
+    """按统一缩进渲染 EXTRA_INTERFACE_MEMBERS[owner] 的成员块；每个方法块末尾带换行、方法间空一行。"""
+    entries = EXTRA_INTERFACE_MEMBERS.get(owner, ())
+    blocks: list[str] = []
+    for _name, _desc, lines in entries:
+        blocks.append("\n".join((indent + line) if line else "" for line in lines) + "\n")
+    return "\n".join(blocks)
+
+
 def java_name(internal: str) -> str:
     return internal.replace("/", ".").replace("$", ".")
 
@@ -371,8 +463,12 @@ class Renderer:
             text = self.field(plan, emission, indent)
             if text:
                 parts.append(text)
+        extra = EXTRA_INTERFACE_MEMBERS.get(plan.model.name, ())
+        extra_sigs = {(item[0], item[1]) for item in extra}
         for emission in plan.members:
             if emission.name == "<init>":
+                continue
+            if (emission.name, emission.descriptor) in extra_sigs:
                 continue
             text = self.method(plan, emission, indent)
             if text:
@@ -388,19 +484,25 @@ class Renderer:
             parts.append(self.declaration(child, indent, True))
             parts.append(self.body(child, indent + "    ", True))
             parts.append("%s}\n" % indent)
+        if extra:
+            # 放在 children 之后、类体闭合 `}` 之前：与 tools/shim-gen/sync-interface-extras.py 对存量生成物的
+            # 原地补齐位置一致，两种路径产出的成员相对顺序相同，diff 干净。
+            extra_text = render_extra_interface_members(plan.model.name, indent)
+            if extra_text:
+                parts.append(extra_text)
         return "".join(parts)
 
     # ------------------------------------------------------------------ 两种落盘形态
     def file(self, plan: classify.ClassPlan) -> str:
         package = plan.owner.rsplit("/", 1)[0].replace("/", ".")
+        note = EXTRA_JAVADOC_NOTE if plan.model.name in EXTRA_INTERFACE_MEMBERS else LEGACY_JAVADOC_NOTE
         doc = (
             "/**\n"
             " * 上游 %s（sha256=%s）里的类型，按上游字节生成。\n"
             " *\n"
-            " * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}\n"
-            " * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。\n"
-            " */\n" % (plan.source.coordinate, plan.source.sha256)
-        )
+            + note +
+            " */\n"
+        ) % (plan.source.coordinate, plan.source.sha256)
         return (HEADER % (plan.source.coordinate, plan.source.sha256)
                 + "package %s;\n\n" % package + doc
                 + self.declaration(plan, "", False) + self.body(plan, "    ", False) + "}\n")

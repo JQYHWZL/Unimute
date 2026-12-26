@@ -1,0 +1,64 @@
+# NeoForge 1.20.1 补丁面：能不能就地打出 patched 成员表
+
+日期：2026-12-26　输入：`~/.capy/work/neoforge-src/NeoForge-1.20.1/patches`（661 个 `.java.patch`）+
+只读 1.20.1 客户端 jar（`libs/minecraft-1.20.1-intermediary.jar` 等）
+
+## 结论
+
+**不能**按 `src/main/resources/patched-members/forge-1.20.1-c23138f8.tsv` 的口径（**字节码差集**）就地打出来。
+**能**打出一张**声明级近似**表（补丁 `+` 行的成员声明），但这张表只是补丁面的下界，不能冒充字节码表。
+
+| 口径 | 输入 | 能否就地做 | 产物 |
+| --- | --- | --- | --- |
+| 字节码差集（`tools/patched-members/gen.py`） | patched client jar + 原版 jar + 映射表 | **不能** | 无 |
+| 声明级近似（`tools/patched-members/from_patches.py`） | 补丁树 + 映射表 | 能 | `libs/patched-members/neoforge-1.20.1-from-patches.tsv`（269 条） |
+
+### 为什么字节码表做不出来
+
+`gen.py` 的输入是「打完补丁的客户端**字节码**」。补丁树是 Java 源码 diff，要变成字节码得：
+
+1. 先把 1.20.1 客户端反编译成 mojmap 源码（本机没有反编译源，也没有反编译器）；
+2. 把 661 个 `.patch` 打到源码上；
+3. 用 NeoGradle / Gradle 编译 patched client jar（要联网拉依赖；本机 `D:/Minecraft/meta/libraries/net/neoforged`
+   不存在，`~/.gradle` 缓存里也没有 neoforged 制品）。
+
+这三步任何一步都不在「只读客户端 jar + 补丁树」能覆盖的范围内。所以按字节码口径**补不出来**。
+
+## 能就地做的：声明级近似
+
+```bash
+python tools/patched-members/from_patches.py \
+  --patches "$(cygpath -w ~/.capy/work/neoforge-src/NeoForge-1.20.1/patches)" \
+  --mc-version 1.20.1 --loader neoforge --loader-version 47.1.x \
+  --out libs/patched-members/neoforge-1.20.1-from-patches.tsv
+```
+
+读数（本次实跑）：
+
+```
+patches=661 files=661 declarations=269 unresolved=162 nested_or_body=98 type_decls=80
+```
+
+- `declarations`：在 `+` 行里、被括号深度判为类体层级的成员声明（方法 / 字段 / 构造器）。
+- `unresolved`：看起来是声明但签名里的类型翻不出 1.20.1 intermediary 名（多是签名跨多行 / 泛型嵌套）。
+- `nested_or_body`：出现在更深括号层级（内层类、匿名类、方法体里的声明），没算。
+- 字段：`mc_version loader loader_version owner owner_mojmap name descriptor mods visibility kind patch_file patch_line`。
+
+### 这张表有多全（拿 Forge 1.20.1 做校对）
+
+用同一脚本跑 Forge 1.20.x 补丁树（`~/.capy/work/src-read/MinecraftForge-1.20.x/patches`，622 个 patch），
+对 `forge-1.20.1-c23138f8.tsv`（字节码差集，1643 行）：
+
+| 项目 | 数 |
+| --- | ---: |
+| 声明级近似抽出的行 | 268 |
+| 与字节码表按 (owner_mojmap, name, kind) 交集 | 199 |
+| 字节码表总行 | 1643 |
+| 其中 `lambda$` 合成名 | 389 |
+| 非 lambda 方法 | 926（其中 public 656 / private 208） |
+| 字段 / 方法 / lambda | 328 / 926 / 389 |
+
+结论：声明级近似只覆盖字节码表的 **199/1643（12.1%）**，主要漏在三处：编译器合成物（lambda、桥方法）、
+跨多行的签名、以及补丁里不是「声明」而是「改已有成员访问位/加接口实现」的形态。
+**所以它只能是补丁面的下界，不能当 patched 成员表用**（不要塞进 `src/main/resources/patched-members/`
+的 `manifest.properties` 注册表）。

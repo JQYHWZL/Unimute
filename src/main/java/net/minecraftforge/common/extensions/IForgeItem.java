@@ -280,7 +280,20 @@ public interface IForgeItem {
     default boolean isPiglinCurrency(net.minecraft.class_1799 a0) {
     return a0.method_7909() == class_4838.field_23826;
     }
-    boolean isRepairable(net.minecraft.class_1799 a0);
+    /**
+     * 上游 {@code IForgeItem#isRepairable(ItemStack)}：实现在补丁后的 {@code Item} 上（{@code javap -c} 原文是
+     * {@code this.canRepair && this.isDamageable(stack)}，其中 {@code canRepair} 是 Forge 加到 Item 上的字段、
+     * 默认 true、{@code Item.Properties#setNoRepair()} 会置 false）。
+     *
+     * <p>本宿主没有那个字段（{@code Item} 的补丁面只有 {@code getEntityLifespan} 一条），也拿不到
+     * 「这个物品是否被 setNoRepair 过」——返回 {@code isDamageable(stack)} 会把 setNoRepair 的物品说成可修复，
+     * 返回 {@code false} 会把所有可修物品说成不可修。按既定口径：带码拒绝，不返回猜值。
+     */
+    default boolean isRepairable(net.minecraft.class_1799 a0) {
+        throw new UnsupportedOperationException(
+                dev.unimute.failure.HostCodes.FORGE_PATCH_MEMBER_ABSENT + ": IForgeItem#isRepairable —— "
+                        + "上游读补丁加在 Item 上的字段 canRepair（setNoRepair 写入），本宿主没有该字段");
+    }
     default boolean makesPiglinsNeutral(net.minecraft.class_1799 a0, net.minecraft.class_1309 a1) {
     return a0.method_7909() instanceof class_1738 && ((class_1738)a0.method_7909()).method_7686() == class_1740.field_7895;
     }

@@ -43,8 +43,19 @@ import net.minecraftforge.fluids.FluidType;
  */
 public interface IForgeFluid {
 
-    /** 上游：这份流体对应的类型。抽象成员，由实现方给出。 */
-    FluidType getFluidType();
+    /**
+     * 上游：这份流体对应的类型。上游接口把它声明成抽象，实现在补丁后的 {@code Fluid} 上
+     * （{@code javap -c net.minecraft.world.level.material.Fluid} 偏移 0–19：读 {@code forgeFluidType} 字段，
+     * 为空则取 {@code ForgeHooks.getVanillaFluidType(self())} 并缓存）。
+     *
+     * <p>本宿主没有那个字段，{@code ForgeHooks.getVanillaFluidType} 也还没承载（它是 shim-gen 的带码抛桩），
+     * 所以这里带码拒绝，而不是返回一个编出来的 {@code FluidType}。
+     */
+    default FluidType getFluidType() {
+        throw new UnsupportedOperationException(
+                dev.unimute.failure.HostCodes.FORGE_PATCH_MEMBER_ABSENT + ": IForgeFluid#getFluidType —— "
+                        + "上游由补丁后的 Fluid 读 forgeFluidType / ForgeHooks.getVanillaFluidType，本宿主两者都没有");
+    }
 
     /** 上游：这份流体能否从源头无限取用。 */
     default boolean canConvertToSource(class_3610 state, class_1937 level, class_2338 pos) {

@@ -5,7 +5,8 @@ import java.util.List;
 import net.fabricmc.loader.api.Version;
 
 /**
- * 上游 {@code fabric-loader 0.20.1} 的 {@code VersionInterval}：一段版本区间（端点 + 开闭）。
+ * 上游 {@code fabric-loader 0.15.11} 的 {@code VersionInterval}：一段版本区间（端点 + 开闭）。
+ * upstream: fabric-loader 0.15.11 net/fabricmc/loader/api/metadata/version/VersionInterval.java
  *
  * <p>只提供形状与 {@link #INFINITE} 常量：区间运算（{@code and}/{@code or}/{@code not}）抛
  * {@link UnsupportedOperationException}——宿主的区间求值器在 {@code dev.unimute.depend}，
