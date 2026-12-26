@@ -120,7 +120,7 @@ CI 上是一个轻量作业 `name-flavor`（纯 Python，不起 JVM）：先跑 
 ## 5　当前存量（2026-12-26 扫描）
 
 命令：`python tools/check/name_flavor_check.py --root . --out build/name-flavor.tsv`
-读数：`files=3189 refs=13484 findings=111 intermediary-absent=0 intermediary-version-mismatch=0 mojmap-fqn=0 bare-mojmap=111`。
+读数：`files=3189 refs=13500 findings=111 intermediary-absent=0 intermediary-version-mismatch=0 mojmap-fqn=0 bare-mojmap=111`。
 
 逐树：
 
