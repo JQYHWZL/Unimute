@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 137 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 136 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -96,7 +96,6 @@ neoforge/common/util/AttributeUtil	addPotionTooltip	281	subsystem-state
 neoforge/common/util/FriendlyByteBufUtil	writeCustomData	30	subsystem-state
 neoforge/common/util/InsertingContents	popTranslation	44	subsystem-state
 neoforge/common/util/InsertingContents	pushTranslation	32	subsystem-state
-neoforge/common/util/Lazy	of	23	subsystem-state
 neoforge/common/util/NeoForgeExtraCodecs	decodeOnly	88	subsystem-state
 neoforge/common/util/NeoForgeExtraCodecs	setOf	67	subsystem-state
 neoforge/common/util/NeoForgeExtraCodecs	xor	252	subsystem-state
