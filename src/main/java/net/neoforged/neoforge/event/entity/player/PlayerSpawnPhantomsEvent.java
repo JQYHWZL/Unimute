@@ -35,7 +35,7 @@ public class PlayerSpawnPhantomsEvent extends PlayerEvent {
         if (this.getResult() == Result.ALLOW) {
             return true;
         }
-        return this.getResult() == Result.DEFAULT && (!level.dimensionType().hasSkyLight() || pos.getY() >= level.getSeaLevel() && level.canSeeSky(pos));
+        return this.getResult() == Result.DEFAULT && (!level.method_8597().comp_642() || pos.method_10264() >= level.method_8615() && level.method_8311(pos));
     }
 
     

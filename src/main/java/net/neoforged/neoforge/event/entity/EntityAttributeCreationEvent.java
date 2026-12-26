@@ -12,7 +12,7 @@ public class EntityAttributeCreationEvent extends Event implements IModBusEvent 
     }
 
     public void put(net.minecraft.class_1299<? extends net.minecraft.class_1309> entity, net.minecraft.class_5132 map) {
-        if (net.minecraft.class_5135.hasSupplier(entity))
+        if (net.minecraft.class_5135.method_26875(entity))
             throw new IllegalStateException("Duplicate net.minecraft.class_5135 entry: " + entity);
         this.map.put(entity, map);
     }

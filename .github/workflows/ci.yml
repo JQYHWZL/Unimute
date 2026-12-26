@@ -223,7 +223,7 @@ jobs:
           bash scripts/gradle-with-retry.sh
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          compileJava compileTestJava staticCheck
+          compileJava compileNeoforge1211Java compileTestJava staticCheck
 
       # 路径 → 测试子集。规则只有两条，都打印出来给人复核：
       #   `src/{main,test}/java/dev/unimute/<pkg>/…` → `dev.unimute.<pkg>.*`
@@ -377,7 +377,7 @@ jobs:
           bash scripts/gradle-with-retry.sh
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          compileJava compileTestJava staticCheck
+          compileJava compileNeoforge1211Java compileTestJava staticCheck
 
       # 修饰符闸（`abstract` / `default` / `static` 必须与上游一致）。
       # 为什么必须进 CI：这类错**编译得过**、只在运行期炸（`AbstractMethodError`），
@@ -1006,7 +1006,7 @@ jobs:
       - name: Shaded entry jar
         if: always() && steps.build.outcome == 'success'
         run: |
-          bash scripts/build-mark-ok.sh compileJava compileTestJava staticCheck
+          bash scripts/build-mark-ok.sh compileJava compileNeoforge1211Java compileTestJava staticCheck
           bash scripts/entry-jar.sh
           ls -l dist/
           sha256sum dist/*.jar

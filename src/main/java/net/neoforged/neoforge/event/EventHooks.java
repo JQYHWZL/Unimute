@@ -11,7 +11,7 @@ public final class EventHooks {
     private EventHooks() {
     }
 
-    /** 上游成员 {@code alterGround(Lnet/minecraft/class_4662$class_7402;Ljava/util/List;Lnet/neoforged/neoforge/event/level/AlterGroundEvent/StateProvider;)Lnet/neoforged/neoforge/event/level/AlterGroundEvent/StateProvider;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code alterGround(Lnet/minecraft/class_4662.class_7402;Ljava/util/List;Lnet/neoforged/neoforge/event/level/AlterGroundEvent/StateProvider;)Lnet/neoforged/neoforge/event/level/AlterGroundEvent/StateProvider;}；语义未实现，调用即抛。 */
     public static net.neoforged.neoforge.event.level.AlterGroundEvent.StateProvider alterGround(net.minecraft.class_4662.class_7402 p0, java.util.List p1, net.neoforged.neoforge.event.level.AlterGroundEvent.StateProvider p2) {
         if (p1.isEmpty()) return p2;
         net.neoforged.neoforge.event.level.AlterGroundEvent event = new net.neoforged.neoforge.event.level.AlterGroundEvent(p0, p1, p2);
@@ -105,7 +105,7 @@ public final class EventHooks {
                 new net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent(p0, p1, p0.method_23317(), p0.method_23318(), p0.method_23321(), p2, p3, p4, p5.getOwner());
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
         if (!event.isCanceled() && p6) {
-            p0.method_5943(p1, event.getDifficulty(), event.getSpawnType(), event.getSpawnData(), null);
+            p0.method_5943(p1, event.getDifficulty(), event.getSpawnType(), event.getSpawnData());
         }
         return event;
     }
@@ -317,9 +317,9 @@ public final class EventHooks {
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.CreateSpawnPosition(p0, p1)).isCanceled();
     }
 
-    /** 上游成员 {@code onCreativeModeTabBuildContents(Lnet/minecraft/class_1761;Lnet/minecraft/class_5321;Lnet/minecraft/class_1761$class_7914;Lnet/minecraft/class_1761$class_8128;Lnet/minecraft/class_1761$class_7704;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onCreativeModeTabBuildContents(Lnet/minecraft/class_1761;Lnet/minecraft/class_5321;Lnet/minecraft/class_1761.class_7914;Lnet/minecraft/class_1761.class_8128;Lnet/minecraft/class_1761.class_7704;)V}；语义未实现，调用即抛。 */
     public static void onCreativeModeTabBuildContents(net.minecraft.class_1761 p0, net.minecraft.class_5321 p1, net.minecraft.class_1761.class_7914 p2, net.minecraft.class_1761.class_8128 p3, net.minecraft.class_1761.class_7704 p4) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onCreativeModeTabBuildContents(Lnet/minecraft/class_1761;Lnet/minecraft/class_5321;Lnet/minecraft/class_1761$class_7914;Lnet/minecraft/class_1761$class_8128;Lnet/minecraft/class_1761$class_7704;)V capability=stub");
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onCreativeModeTabBuildContents(Lnet/minecraft/class_1761;Lnet/minecraft/class_5321;Lnet/minecraft/class_1761.class_7914;Lnet/minecraft/class_1761.class_8128;Lnet/minecraft/class_1761.class_7704;)V capability=stub");
     }
 
     /** 上游成员 {@code onEnchantmentLevelSet(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;IILnet/minecraft/class_1799;I)I}；语义未实现，调用即抛。 */

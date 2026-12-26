@@ -3,32 +3,31 @@ package net.neoforged.neoforge.event.village;
 
 import java.util.List;
 import net.neoforged.bus.api.Event;
-import net.neoforged.neoforge.common.BasicItemListing;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 public class WandererTradesEvent extends Event {
-    protected List<ItemListing> generic;
-    protected List<ItemListing> rare;
+    protected List<net.minecraft.class_3853.class_1652> generic;
+    protected List<net.minecraft.class_3853.class_1652> rare;
     private final net.minecraft.class_5455 registryAccess;
 
     
     @Deprecated(forRemoval = true, since = "1.21.1")
-    public WandererTradesEvent(List<ItemListing> generic, List<ItemListing> rare) {
-        this(generic, rare, net.minecraft.class_5455.EMPTY);
+    public WandererTradesEvent(List<net.minecraft.class_3853.class_1652> generic, List<net.minecraft.class_3853.class_1652> rare) {
+        this(generic, rare, net.minecraft.class_5455.field_40585);
     }
 
     
-    public WandererTradesEvent(List<ItemListing> generic, List<ItemListing> rare, net.minecraft.class_5455 registryAccess) {
+    public WandererTradesEvent(List<net.minecraft.class_3853.class_1652> generic, List<net.minecraft.class_3853.class_1652> rare, net.minecraft.class_5455 registryAccess) {
         this.generic = generic;
         this.rare = rare;
         this.registryAccess = registryAccess;
     }
 
-    public List<ItemListing> getGenericTrades() {
+    public List<net.minecraft.class_3853.class_1652> getGenericTrades() {
         return generic;
     }
 
-    public List<ItemListing> getRareTrades() {
+    public List<net.minecraft.class_3853.class_1652> getRareTrades() {
         return rare;
     }
 

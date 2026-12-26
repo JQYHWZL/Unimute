@@ -7,7 +7,7 @@ public abstract class ChunkEvent extends LevelEvent {
     private final net.minecraft.class_2791 chunk;
 
     public ChunkEvent(net.minecraft.class_2791 chunk) {
-        super(chunk.getLevel());
+        super(((net.minecraft.class_2818) chunk).method_12200());
         this.chunk = chunk;
     }
 

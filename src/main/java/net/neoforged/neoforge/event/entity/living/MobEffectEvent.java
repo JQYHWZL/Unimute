@@ -26,7 +26,7 @@ public abstract class MobEffectEvent extends LivingEvent {
 
         
         public Remove(net.minecraft.class_1309 living, net.minecraft.class_6880<net.minecraft.class_1291> effect,  EffectCure cure) {
-            super(living, living.getEffect(effect));
+            super(living, living.method_6112(effect));
             this.effect = effect;
             this.cure = cure;
         }
@@ -34,7 +34,7 @@ public abstract class MobEffectEvent extends LivingEvent {
         
         public Remove(net.minecraft.class_1309 living, net.minecraft.class_1293 effectInstance,  EffectCure cure) {
             super(living, effectInstance);
-            this.effect = effectInstance.getEffect();
+            this.effect = effectInstance.method_5579();
             this.cure = cure;
         }
 
@@ -96,7 +96,7 @@ public abstract class MobEffectEvent extends LivingEvent {
             if (this.result == Result.APPLY) {
                 return true;
             }
-            return this.result == Result.DEFAULT && this.getEntity().canBeAffected(this.getEffectInstance());
+            return this.result == Result.DEFAULT && this.getEntity().method_6049(this.getEffectInstance());
         }
 
         public static enum Result {

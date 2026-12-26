@@ -328,6 +328,108 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
+// ── 编译口径按目标 MC 版本分线（P-07 / 方案 A）────────────────────────────────────────
+// 版本 → 垫片前缀的唯一配置：运行期 HostClassLoader.shimPrefixesFor 与这里读同一份
+// （src/main/resources/dev/unimute/host/shim-lines.properties），不许在两处各写一份硬编码清单。
+// 1.20.1 线的 main 源集不含只属于 1.21.1 线的垫片源码；1.21.1 线单独一个源集，配 1.21.1 视图。
+def shimLinesFile = file('src/main/resources/dev/unimute/host/shim-lines.properties')
+def shimLinesProps = new Properties()
+shimLinesFile.withInputStream { shimLinesProps.load(it) }
+def shimPrefixesOfLine = { String line ->
+    def raw = shimLinesProps.getProperty("line.${line}")
+    if (raw == null) {
+        throw new GradleException("shim-lines.properties 缺 line.${line}：编译分线不能靠猜")
+    }
+    def base = shimLinesProps.getProperty('base', '').split(',')*.trim().findAll { it }
+    def out = []
+    raw.split(',').each { token ->
+        def trimmed = token.trim()
+        if (!trimmed) return
+        if (trimmed == '@base') out.addAll(base)
+        else out.add(trimmed)
+    }
+    out
+}
+def prefixes1201 = shimPrefixesOfLine('1.20.1')
+def prefixes1211 = shimPrefixesOfLine('1.21.1')
+def only1211 = prefixes1211.findAll { !prefixes1201.contains(it) }
+def only1201 = prefixes1201.findAll { !prefixes1211.contains(it) }
+// 实现 1.21.1 上游接口、但文件位于 dev/unimute/host/shims 的行专属源码：不属于任何垫片前缀，
+// 随 1.21.1 线一起编译（1.20.1 线没有 net.neoforged 类型可编译）。
+def only1211Sources = ['dev/unimute/host/shims/NeoForgeEventBus.java']
+def view1211Jar = layout.buildDirectory.file('mc-views/minecraft-1.21.1-intermediary.jar')
+
+sourceSets {
+    main {
+        java {
+            exclude only1211.collect { it + '**' }
+            exclude only1211Sources
+        }
+    }
+    neoforge1211 {
+        java {
+            srcDirs = ['src/main/java']
+            include only1211.collect { it + '**' }
+            include only1211Sources
+            exclude only1201.collect { it + '**' }
+        }
+    }
+}
+configurations {
+    neoforge1211Implementation.extendsFrom implementation
+}
+tasks.register('build1211View', Exec) {
+    group = 'build'
+    description = '生成 1.21.1 intermediary 编译视图（scripts/build-1211-view.sh，输入按 sha1 校验）'
+    inputs.files(file('scripts/build-1211-view.sh'), file('tools/remap-view/RemapView.java'),
+            file('tools/remap-view/WidenView.java'), file('tools/remap-view/widen-1211.tsv'))
+    outputs.cacheIf { false }
+    outputs.file(view1211Jar)
+    // Windows 上 PATH 里的 bash 可能是 WSL 的占位程序（会去拉发行版）；优先用 Git Bash。
+    def bashCandidates = ['C:/Program Files/Git/usr/bin/bash.exe', 'C:/Program Files/Git/bin/bash.exe']
+    def bashExe = System.getenv('UNIMUTE_BASH')
+    if (bashExe == null) {
+        bashExe = bashCandidates.find { file(it).exists() } ?: 'bash'
+    }
+    commandLine bashExe, file('scripts/build-1211-view.sh').absolutePath,
+            '--out', 'build/mc-views/minecraft-1.21.1-intermediary.jar'
+    doFirst {
+        println "compile-line 1.21.1 view=${view1211Jar.get().asFile.absolutePath}"
+    }
+}
+dependencies {
+    neoforge1211Implementation files(view1211Jar)
+    // 主源集（1.20.1 线）的编译产物：1.21.1 线只引用其中的非 MC 类（如 EventDispatch）。
+    // 用目录而不是 sourceSets.main.output：后者的 builtBy 会挂到 :classes，而 :classes 又依赖本线的合并任务，成环。
+    neoforge1211Implementation files(layout.buildDirectory.dir('classes/java/main'))
+    neoforge1211Implementation files(
+            'libs/guava-31.1-jre.jar', 'libs/gson-2.10.1.jar', 'libs/fastutil-8.5.9.jar',
+            'libs/authlib-4.0.43.jar', 'libs/datafixerupper-6.0.8.jar', 'libs/joml-1.10.5.jar',
+            'libs/logging-1.1.1.jar', 'libs/slf4j-api-2.0.1.jar', 'libs/mojang-math-1.20.1.jar',
+            'libs/antlr4-runtime-4.9.1.jar')
+    neoforge1211Implementation 'com.mojang:brigadier:1.1.8'
+    neoforge1211Implementation 'org.apache.commons:commons-lang3:3.12.0'
+    neoforge1211Implementation 'org.lwjgl:lwjgl-glfw:3.3.3'
+    neoforge1211Implementation 'org.jetbrains:annotations:24.1.0'
+    neoforge1211Implementation 'io.netty:netty-buffer:4.1.82.Final'
+    neoforge1211Implementation 'io.netty:netty-common:4.1.82.Final'
+    neoforge1211Implementation 'io.netty:netty-transport:4.1.82.Final'
+    neoforge1211Implementation 'io.netty:netty-codec:4.1.82.Final'
+    neoforge1211Implementation 'io.netty:netty-handler:4.1.82.Final'
+}
+tasks.named('compileNeoforge1211Java') {
+    dependsOn 'build1211View', 'compileJava'
+    finalizedBy 'mergeNeoforge1211Line'
+}
+// 两线产物合并进 main 类目录：测试、入口 jar、loader-dist 与其它脚本都按 build/classes/java/main 取类，
+// 运行期 HostClassLoader 也按 `shimPrefixesFor(targetMcVersion)` 只在 1.21.1 线取 net/neoforged 字节。
+tasks.register('mergeNeoforge1211Line', Copy) {
+    dependsOn 'compileNeoforge1211Java'
+    from sourceSets.neoforge1211.output
+    into layout.buildDirectory.dir('classes/java/main')
+}
+tasks.named('jar') { dependsOn 'mergeNeoforge1211Line' }
+
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
@@ -752,6 +854,8 @@ tasks.named('compileTestJava', JavaCompile) {
     // 加宽视图是文件依赖，不显式连边时它可能还没生成，于是测试视图静默变窄。
     // 与 compileJava 用同一份来源，顺序也由上面 testCompileOnly 的写法保证。
     dependsOn 'widenCompileView'
+    // 1.21.1 线的垫片类进 main 类目录：NeoForgedShimLineTest 等 1.21.1 用例要在测试 classpath 上取到它们。
+    dependsOn 'mergeNeoforge1211Line'
 }
 
 tasks.named('compileAtgenJava', JavaCompile) {

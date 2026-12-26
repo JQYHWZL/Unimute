@@ -35,6 +35,6 @@ public class AddAttributeTooltipsEvent extends Event {
 
     
     public boolean shouldShow() {
-        return this.stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).showInTooltip();
+        return this.stack.method_57379(net.minecraft.class_9334.field_49636, net.minecraft.class_9285.field_49326).comp_2394();
     }
 }

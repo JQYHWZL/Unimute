@@ -12,13 +12,13 @@ import net.neoforged.fml.event.IModBusEvent;
 public class RegisterRecipeBookCategoriesEvent extends Event implements IModBusEvent {
     private final Map<net.minecraft.class_314, ImmutableList<net.minecraft.class_314>> aggregateCategories;
     private final Map<net.minecraft.class_5421, ImmutableList<net.minecraft.class_314>> typeCategories;
-    private final Map<net.minecraft.class_3956<?>, Function<RecipeHolder<?>, net.minecraft.class_314>> recipeCategoryLookups;
+    private final Map<net.minecraft.class_3956<?>, Function<net.minecraft.class_8786<?>, net.minecraft.class_314>> recipeCategoryLookups;
 
     
     public RegisterRecipeBookCategoriesEvent(
             Map<net.minecraft.class_314, ImmutableList<net.minecraft.class_314>> aggregateCategories,
             Map<net.minecraft.class_5421, ImmutableList<net.minecraft.class_314>> typeCategories,
-            Map<net.minecraft.class_3956<?>, Function<RecipeHolder<?>, net.minecraft.class_314>> recipeCategoryLookups) {
+            Map<net.minecraft.class_3956<?>, Function<net.minecraft.class_8786<?>, net.minecraft.class_314>> recipeCategoryLookups) {
         this.aggregateCategories = aggregateCategories;
         this.typeCategories = typeCategories;
         this.recipeCategoryLookups = recipeCategoryLookups;
@@ -35,7 +35,7 @@ public class RegisterRecipeBookCategoriesEvent extends Event implements IModBusE
     }
 
     
-    public void registerRecipeCategoryFinder(net.minecraft.class_3956<?> type, Function<RecipeHolder<?>, net.minecraft.class_314> lookup) {
+    public void registerRecipeCategoryFinder(net.minecraft.class_3956<?> type, Function<net.minecraft.class_8786<?>, net.minecraft.class_314> lookup) {
         recipeCategoryLookups.put(type, lookup);
     }
 }

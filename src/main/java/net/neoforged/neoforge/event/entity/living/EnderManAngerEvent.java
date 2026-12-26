@@ -2,7 +2,6 @@
 package net.neoforged.neoforge.event.entity.living;
 
 import net.neoforged.bus.api.ICancellableEvent;
-import net.neoforged.neoforge.common.extensions.IItemExtension;
 public class EnderManAngerEvent extends LivingEvent implements ICancellableEvent {
     private final net.minecraft.class_1657 player;
 

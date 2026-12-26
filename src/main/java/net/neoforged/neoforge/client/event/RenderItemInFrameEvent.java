@@ -16,7 +16,7 @@ public class RenderItemInFrameEvent extends Event implements ICancellableEvent {
     
     public RenderItemInFrameEvent(net.minecraft.class_1533 itemFrame, net.minecraft.class_915<?> renderItemFrame, net.minecraft.class_4587 poseStack,
             net.minecraft.class_4597 multiBufferSource, int packedLight) {
-        itemStack = itemFrame.getItem();
+        itemStack = itemFrame.method_6940();
         itemFrameEntity = itemFrame;
         renderer = renderItemFrame;
         this.poseStack = poseStack;

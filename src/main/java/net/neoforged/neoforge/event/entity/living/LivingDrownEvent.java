@@ -19,7 +19,7 @@ public class LivingDrownEvent extends LivingEvent implements ICancellableEvent {
 
     
     public LivingDrownEvent(net.minecraft.class_1309 entity) {
-        this(entity, entity.getAirSupply() <= -20, 2.0F, 8);
+        this(entity, entity.method_5669() <= -20, 2.0F, 8);
     }
 
     
@@ -50,11 +50,5 @@ public class LivingDrownEvent extends LivingEvent implements ICancellableEvent {
     
     public void setBubbleCount(int bubbleCount) {
         this.bubbleCount = bubbleCount;
-    }
-
-    
-    @Override
-    public void setCanceled(boolean cancel) {
-        ICancellableEvent.super.setCanceled(cancel);
     }
 }

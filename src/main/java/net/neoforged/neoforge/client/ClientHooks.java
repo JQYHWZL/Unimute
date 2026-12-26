@@ -218,7 +218,7 @@ public final class ClientHooks {
         }
     }
 
-    /** 上游成员 {@code onClientChat(Lnet/minecraft/class_2556$class_7602;Lnet/minecraft/class_2561;Ljava/util/UUID;)Lnet/minecraft/class_2561;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onClientChat(Lnet/minecraft/class_2556.class_7602;Lnet/minecraft/class_2561;Ljava/util/UUID;)Lnet/minecraft/class_2561;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_2561 onClientChat(net.minecraft.class_2556.class_7602 p0, net.minecraft.class_2561 p1, java.util.UUID p2) {
         net.neoforged.neoforge.client.event.ClientChatReceivedEvent event = new net.neoforged.neoforge.client.event.ClientChatReceivedEvent(p0, p1, p2);
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled() ? null : event.getMessage();
@@ -234,7 +234,7 @@ public final class ClientHooks {
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ClientPauseChangeEvent.Pre(p0)).isCanceled();
     }
 
-    /** 上游成员 {@code onClientPlayerChat(Lnet/minecraft/class_2556$class_7602;Lnet/minecraft/class_2561;Lnet/minecraft/class_7471;Ljava/util/UUID;)Lnet/minecraft/class_2561;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onClientPlayerChat(Lnet/minecraft/class_2556.class_7602;Lnet/minecraft/class_2561;Lnet/minecraft/class_7471;Ljava/util/UUID;)Lnet/minecraft/class_2561;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_2561 onClientPlayerChat(net.minecraft.class_2556.class_7602 p0, net.minecraft.class_2561 p1, net.minecraft.class_7471 p2, java.util.UUID p3) {
         net.neoforged.neoforge.client.event.ClientChatReceivedEvent.Player event = new net.neoforged.neoforge.client.event.ClientChatReceivedEvent.Player(p0, p1, p2, p3);
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled() ? null : event.getMessage();
@@ -250,14 +250,14 @@ public final class ClientHooks {
     public static net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress onCustomizeBossEventProgress(net.minecraft.class_332 p0, net.minecraft.class_1041 p1, net.minecraft.class_345 p2, int p3, int p4, int p5) {
         net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress evt =
                 new net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress(p1, p0,
-                        net.minecraft.class_310.method_1551().method_1488(), p2, p3, p4, p5);
+                        0.0F, p2, p3, p4, p5);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(evt);
         return evt;
     }
 
-    /** 上游成员 {@code onFogRender(Lnet/minecraft/class_758$class_4596;Lnet/minecraft/class_5636;Lnet/minecraft/class_4184;FFFFLnet/minecraft/class_6854;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onFogRender(Lnet/minecraft/class_758.class_4596;Lnet/minecraft/class_5636;Lnet/minecraft/class_4184;FFFFLnet/minecraft/class_6854;)V}；语义未实现，调用即抛。 */
     public static void onFogRender(net.minecraft.class_758.class_4596 p0, net.minecraft.class_5636 p1, net.minecraft.class_4184 p2, float p3, float p4, float p5, float p6, net.minecraft.class_6854 p7) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=onFogRender(Lnet/minecraft/class_758$class_4596;Lnet/minecraft/class_5636;Lnet/minecraft/class_4184;FFFFLnet/minecraft/class_6854;)V capability=stub");
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=onFogRender(Lnet/minecraft/class_758.class_4596;Lnet/minecraft/class_5636;Lnet/minecraft/class_4184;FFFFLnet/minecraft/class_6854;)V capability=stub");
     }
 
     /** 上游成员 {@code onItemColorsInit(Lnet/minecraft/class_325;Lnet/minecraft/class_324;)V}；语义未实现，调用即抛。 */
@@ -500,5 +500,11 @@ public final class ClientHooks {
             slotMainHand = p2;
         }
         return p0.method_7909() != p1.method_7909();
+    }
+
+    public static void registerLayerDefinition(net.minecraft.class_5601 location, java.util.function.Supplier<net.minecraft.class_5607> supplier) {
+        throw new UnsupportedOperationException(
+                "SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks"
+                        + " member=registerLayerDefinition(Lnet/minecraft/class_5601;Ljava/util/function/Supplier;)V capability=stub");
     }
 }

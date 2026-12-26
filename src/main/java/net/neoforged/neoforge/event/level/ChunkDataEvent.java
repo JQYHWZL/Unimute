@@ -22,14 +22,14 @@ public abstract class ChunkDataEvent extends ChunkEvent {
 
     
     public static class Load extends ChunkDataEvent {
-        private ChunkType status;
+        private net.minecraft.class_2808 status;
 
-        public Load(net.minecraft.class_2791 chunk, net.minecraft.class_2487 data, ChunkType type) {
+        public Load(net.minecraft.class_2791 chunk, net.minecraft.class_2487 data, net.minecraft.class_2808 type) {
             super(chunk, data);
             this.status = type;
         }
 
-        public ChunkType getType() {
+        public net.minecraft.class_2808 getType() {
             return this.status;
         }
     }

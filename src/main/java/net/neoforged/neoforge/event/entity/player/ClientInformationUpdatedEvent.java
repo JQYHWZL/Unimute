@@ -3,10 +3,10 @@ package net.neoforged.neoforge.event.entity.player;
 
 import net.neoforged.neoforge.common.NeoForge;
 public class ClientInformationUpdatedEvent extends PlayerEvent {
-    private final ClientInformation oldInformation;
-    private final ClientInformation updatedInformation;
+    private final net.minecraft.class_8791 oldInformation;
+    private final net.minecraft.class_8791 updatedInformation;
 
-    public ClientInformationUpdatedEvent(net.minecraft.class_3222 player, ClientInformation oldInfo, ClientInformation newInfo) {
+    public ClientInformationUpdatedEvent(net.minecraft.class_3222 player, net.minecraft.class_8791 oldInfo, net.minecraft.class_8791 newInfo) {
         super(player);
         this.oldInformation = oldInfo;
         this.updatedInformation = newInfo;
@@ -18,12 +18,12 @@ public class ClientInformationUpdatedEvent extends PlayerEvent {
     }
 
     
-    public ClientInformation getUpdatedInformation() {
+    public net.minecraft.class_8791 getUpdatedInformation() {
         return this.updatedInformation;
     }
 
     
-    public ClientInformation getOldInformation() {
+    public net.minecraft.class_8791 getOldInformation() {
         return this.oldInformation;
     }
 }

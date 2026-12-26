@@ -20,7 +20,7 @@ public class RegisterStructureConversionsEvent extends Event {
         Preconditions.checkArgument(oldStructureID.toLowerCase(Locale.ROOT).equals(oldStructureID),
                 "Original structure ID should be in all lowercase");
         Preconditions.checkNotNull(conversion, "Structure conversion must not be null");
-        Preconditions.checkNotNull(conversion.fallback(), "Fallback structure ID in structure conversion must not be null");
+        Preconditions.checkNotNull(conversion.comp_463(), "Fallback structure ID in structure conversion must not be null");
         if (map.putIfAbsent(oldStructureID.toLowerCase(Locale.ROOT), conversion) != null) {
             throw new IllegalArgumentException("Conversion has already been registered for structure " + oldStructureID);
         }

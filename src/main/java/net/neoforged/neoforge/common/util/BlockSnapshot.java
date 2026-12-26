@@ -92,7 +92,7 @@ public class BlockSnapshot {
     
     
     public net.minecraft.class_2586 recreateBlockEntity(net.minecraft.class_7225.class_7874 provider) {
-        return getTag() != null ? net.minecraft.class_2586.method_11005(getPos(), getState(), getTag()) : null;
+        return getTag() != null ? net.minecraft.class_2586.method_11005(getPos(), getState(), getTag(), provider) : null;
     }
 
     
@@ -133,7 +133,7 @@ public class BlockSnapshot {
         if (getTag() != null) {
             be = level.method_8321(pos);
             if (be != null) {
-                be.method_11014(getTag());
+                be.method_58690(getTag(), ((net.minecraft.class_4538) level).method_30349());
                 be.method_5431();
                 return true;
             }
@@ -185,6 +185,6 @@ public class BlockSnapshot {
     
     private static net.minecraft.class_2487 getBlockEntityTag(net.minecraft.class_1936 level, net.minecraft.class_2338 pos) {
         net.minecraft.class_2586 be = level.method_8321(pos);
-        return be == null ? null : be.method_38242();
+        return be == null ? null : be.method_38242(((net.minecraft.class_4538) level).method_30349());
     }
 }

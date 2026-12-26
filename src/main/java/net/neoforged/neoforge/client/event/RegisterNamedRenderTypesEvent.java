@@ -24,10 +24,10 @@ public class RegisterNamedRenderTypesEvent extends Event implements IModBusEvent
     
     public void register(net.minecraft.class_2960 key, net.minecraft.class_1921 blockRenderType, net.minecraft.class_1921 entityRenderType, net.minecraft.class_1921 fabulousEntityRenderType) {
         Preconditions.checkArgument(!renderTypes.containsKey(key), "Render type already registered: " + key);
-        Preconditions.checkArgument(blockRenderType.format() == net.minecraft.class_290.BLOCK, "The block render type must use the BLOCK vertex format.");
-        Preconditions.checkArgument(blockRenderType.getChunkLayerId() >= 0, "Only chunk render types can be used for block rendering. Query net.minecraft.class_1921#chunkBufferLayers() for a list.");
-        Preconditions.checkArgument(entityRenderType.format() == net.minecraft.class_290.NEW_ENTITY, "The entity render type must use the NEW_ENTITY vertex format.");
-        Preconditions.checkArgument(fabulousEntityRenderType.format() == net.minecraft.class_290.NEW_ENTITY, "The fabulous entity render type must use the NEW_ENTITY vertex format.");
+        Preconditions.checkArgument(blockRenderType.method_23031() == net.minecraft.class_290.field_1590, "The block render type must use the BLOCK vertex format.");
+        Preconditions.checkArgument(net.minecraft.class_1921.method_22720().indexOf(blockRenderType) >= 0, "Only chunk render types can be used for block rendering. Query net.minecraft.class_1921#chunkBufferLayers() for a list.");
+        Preconditions.checkArgument(entityRenderType.method_23031() == net.minecraft.class_290.field_1580, "The entity render type must use the NEW_ENTITY vertex format.");
+        Preconditions.checkArgument(fabulousEntityRenderType.method_23031() == net.minecraft.class_290.field_1580, "The fabulous entity render type must use the NEW_ENTITY vertex format.");
         renderTypes.put(key, new RenderTypeGroup(blockRenderType, entityRenderType, fabulousEntityRenderType));
     }
 }

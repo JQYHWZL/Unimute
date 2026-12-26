@@ -20,7 +20,7 @@ public class OnDatapackSyncEvent extends Event {
 
     
     public Stream<net.minecraft.class_3222> getRelevantPlayers() {
-        return this.player == null ? this.playerList.getPlayers().stream() : Stream.of(this.player);
+        return this.player == null ? this.playerList.method_14571().stream() : Stream.of(this.player);
     }
 
     

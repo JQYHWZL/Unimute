@@ -42,6 +42,6 @@ public class EnchantedEntityLootEvent extends LivingEvent {
 
     
     public  net.minecraft.class_1297 getAttacker() {
-        return this.damageSource.getEntity();
+        return this.damageSource.method_5529();
     }
 }

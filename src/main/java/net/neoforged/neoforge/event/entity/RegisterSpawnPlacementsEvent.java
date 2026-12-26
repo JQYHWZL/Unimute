@@ -28,18 +28,18 @@ public class RegisterSpawnPlacementsEvent extends Event implements IModBusEvent 
 
     
     @SuppressWarnings("unchecked")
-    public <T extends net.minecraft.class_1297> void register(net.minecraft.class_1299<T> entityType,  SpawnPlacementType placementType,  net.minecraft.class_2902.class_2903 heightmap, net.minecraft.class_1317.class_4306<T> predicate, Operation operation) {
+    public <T extends net.minecraft.class_1297> void register(net.minecraft.class_1299<T> entityType,  net.minecraft.class_9168 placementType,  net.minecraft.class_2902.class_2903 heightmap, net.minecraft.class_1317.class_4306<T> predicate, Operation operation) {
         if (!map.containsKey(entityType)) {
             if (placementType == null) {
-                throw new NullPointerException("Registering a new Spawn Predicate requires a nonnull placement type! net.minecraft.class_1297 Type: " + net.minecraft.class_7923.ENTITY_TYPE.getKey(entityType));
+                throw new NullPointerException("Registering a new Spawn net.minecraft.class_799.class_5826 requires a nonnull placement type! net.minecraft.class_1297 Type: " + net.minecraft.class_7923.field_41177.method_10221(entityType));
             }
             if (heightmap == null) {
-                throw new NullPointerException("Registering a new Spawn Predicate requires a nonnull heightmap type! net.minecraft.class_1297 Type: " + net.minecraft.class_7923.ENTITY_TYPE.getKey(entityType));
+                throw new NullPointerException("Registering a new Spawn net.minecraft.class_799.class_5826 requires a nonnull heightmap type! net.minecraft.class_1297 Type: " + net.minecraft.class_7923.field_41177.method_10221(entityType));
             }
             map.put(entityType, new MergedSpawnPredicate<>(predicate, placementType, heightmap));
         } else {
             if (operation != Operation.REPLACE && (heightmap != null || placementType != null)) {
-                throw new IllegalStateException("Nonnull heightmap types or spawn placement types may only be used with the REPLACE operation. net.minecraft.class_1297 Type: " + net.minecraft.class_7923.ENTITY_TYPE.getKey(entityType));
+                throw new IllegalStateException("Nonnull heightmap types or spawn placement types may only be used with the REPLACE operation. net.minecraft.class_1297 Type: " + net.minecraft.class_7923.field_41177.method_10221(entityType));
             }
             ((MergedSpawnPredicate<T>) map.get(entityType)).merge(operation, predicate, placementType, heightmap);
         }
@@ -60,10 +60,10 @@ public class RegisterSpawnPlacementsEvent extends Event implements IModBusEvent 
         private final List<net.minecraft.class_1317.class_4306<T>> andPredicates;
         
         private net.minecraft.class_1317.class_4306<T> replacementPredicate;
-        private SpawnPlacementType spawnType;
+        private net.minecraft.class_9168 spawnType;
         private net.minecraft.class_2902.class_2903 heightmapType;
 
-        public MergedSpawnPredicate(net.minecraft.class_1317.class_4306<T> originalPredicate, SpawnPlacementType spawnType, net.minecraft.class_2902.class_2903 heightmapType) {
+        public MergedSpawnPredicate(net.minecraft.class_1317.class_4306<T> originalPredicate, net.minecraft.class_9168 spawnType, net.minecraft.class_2902.class_2903 heightmapType) {
             this.originalPredicate = originalPredicate;
             this.orPredicates = new ArrayList<>();
             this.andPredicates = new ArrayList<>();
@@ -72,7 +72,7 @@ public class RegisterSpawnPlacementsEvent extends Event implements IModBusEvent 
             this.heightmapType = heightmapType;
         }
 
-        public SpawnPlacementType getSpawnType() {
+        public net.minecraft.class_9168 getSpawnType() {
             return spawnType;
         }
 
@@ -80,7 +80,7 @@ public class RegisterSpawnPlacementsEvent extends Event implements IModBusEvent 
             return heightmapType;
         }
 
-        private void merge(Operation operation, net.minecraft.class_1317.class_4306<T> predicate,  SpawnPlacementType spawnType,  net.minecraft.class_2902.class_2903 heightmapType) {
+        private void merge(Operation operation, net.minecraft.class_1317.class_4306<T> predicate,  net.minecraft.class_9168 spawnType,  net.minecraft.class_2902.class_2903 heightmapType) {
             if (operation == Operation.AND) {
                 andPredicates.add(predicate);
             } else if (operation == Operation.OR) {

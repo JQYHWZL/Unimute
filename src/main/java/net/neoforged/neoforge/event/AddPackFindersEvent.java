@@ -31,17 +31,27 @@ public class AddPackFindersEvent extends Event implements IModBusEvent {
     
     public void addPackFinders(net.minecraft.class_2960 packLocation, net.minecraft.class_3264 packType, net.minecraft.class_2561 packNameDisplay, net.minecraft.class_5352 packSource, boolean alwaysActive, net.minecraft.class_3288.class_3289 packPosition) {
         if (getPackType() == packType) {
-            IModInfo modInfo = ModList.get().getModContainerById(packLocation.getNamespace()).orElseThrow(() -> new IllegalArgumentException("Mod not found: " + packLocation.getNamespace())).getModInfo();
+            IModInfo modInfo = ModList.get().getModContainerById(packLocation.method_12836()).orElseThrow(() -> new IllegalArgumentException("Mod not found: " + packLocation.method_12836())).getModInfo();
 
-            var resourcePath = modInfo.getOwningFile().getFile().findResource(packLocation.getPath());
+            var resourcePath = modInfo.getOwningFile().getFile().findResource(packLocation.method_12832());
 
             var version = modInfo.getVersion();
 
-            var pack = net.minecraft.class_3288.readMetaAndCreate(
-                    new PackLocationInfo("mod/" + packLocation, packNameDisplay, packSource, Optional.of(new KnownPack("neoforge", "mod/" + packLocation, version.toString()))),
-                    net.minecraft.class_7678.fromName((path) -> new net.minecraft.class_3259(path, resourcePath)),
+            var pack = net.minecraft.class_3288.method_45275(
+                    new net.minecraft.class_9224("mod/" + packLocation, packNameDisplay, packSource, Optional.of(new net.minecraft.class_9226("neoforge", "mod/" + packLocation, version.toString()))),
+                    new net.minecraft.class_3288.class_7680() {
+                        @Override
+                        public net.minecraft.class_3262 method_52424(net.minecraft.class_9224 id) {
+                            return new net.minecraft.class_3259(id, resourcePath);
+                        }
+
+                        @Override
+                        public net.minecraft.class_3262 method_52425(net.minecraft.class_9224 id, net.minecraft.class_3288.class_7679 known) {
+                            return new net.minecraft.class_3259(id, resourcePath);
+                        }
+                    },
                     packType,
-                    new PackSelectionConfig(alwaysActive, packPosition, false));
+                    new net.minecraft.class_9225(alwaysActive, packPosition, false));
 
             addRepositorySource((packConsumer) -> packConsumer.accept(pack));
         }

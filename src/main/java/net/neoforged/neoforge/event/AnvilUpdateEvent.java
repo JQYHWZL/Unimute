@@ -15,7 +15,7 @@ public class AnvilUpdateEvent extends Event implements ICancellableEvent {
     public AnvilUpdateEvent(net.minecraft.class_1799 left, net.minecraft.class_1799 right, String name, long cost, net.minecraft.class_1657 player) {
         this.left = left;
         this.right = right;
-        this.output = net.minecraft.class_1799.EMPTY;
+        this.output = net.minecraft.class_1799.field_8037;
         this.name = name;
         this.player = player;
         this.setCost(cost);

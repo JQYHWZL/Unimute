@@ -13,6 +13,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.event.IModBusEvent;
+import org.apache.maven.artifact.versioning.ArtifactVersion;
 import net.neoforged.neoforgespi.language.IModInfo;
 public class ModMismatchEvent extends Event implements IModBusEvent {
     

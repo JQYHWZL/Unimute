@@ -1,0 +1,9 @@
+# 1.21.1 编译视图的访问放宽（只影响编译期视图，不进运行期）
+# 格式：class|method|field <TAB> 内部类名 <TAB> 成员名（* 表示全部成员）
+class	net/minecraft/class_3929$class_3930	*
+class	net/minecraft/class_329$class_6411	*
+class	net/minecraft/class_7046$class_7047	*
+class	net/minecraft/class_1761$class_7705	*
+method	net/minecraft/class_5619	method_32173
+method	net/minecraft/class_5616	method_32144
+field	net/minecraft/class_2591	field_19315

@@ -13,8 +13,8 @@ public class EffectParticleModificationEvent extends LivingEvent {
     public EffectParticleModificationEvent(net.minecraft.class_1309 entity, net.minecraft.class_1293 effect) {
         super(entity);
         this.effect = effect;
-        this.isVisible = effect.isVisible();
-        this.originalOptions = effect.getParticleOptions();
+        this.isVisible = effect.method_5581();
+        this.originalOptions = effect.method_58148();
         this.options = this.originalOptions;
     }
 

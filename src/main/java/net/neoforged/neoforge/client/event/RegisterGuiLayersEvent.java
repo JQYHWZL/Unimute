@@ -11,7 +11,6 @@ import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.fml.event.IModBusEvent;
 import net.neoforged.neoforge.client.gui.GuiLayerManager;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
     private final List<GuiLayerManager.NamedLayer> layers;
 
@@ -21,32 +20,32 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
     }
 
     
-    public void registerBelowAll(net.minecraft.class_2960 id, LayeredDraw.Layer layer) {
+    public void registerBelowAll(net.minecraft.class_2960 id, net.minecraft.class_9080.class_9081 layer) {
         register(Ordering.BEFORE, null, id, layer);
     }
 
     
-    public void registerBelow(net.minecraft.class_2960 other, net.minecraft.class_2960 id, LayeredDraw.Layer layer) {
+    public void registerBelow(net.minecraft.class_2960 other, net.minecraft.class_2960 id, net.minecraft.class_9080.class_9081 layer) {
         register(Ordering.BEFORE, other, id, layer);
     }
 
     
-    public void registerAbove(net.minecraft.class_2960 other, net.minecraft.class_2960 id, LayeredDraw.Layer layer) {
+    public void registerAbove(net.minecraft.class_2960 other, net.minecraft.class_2960 id, net.minecraft.class_9080.class_9081 layer) {
         register(Ordering.AFTER, other, id, layer);
     }
 
     
-    public void registerAboveAll(net.minecraft.class_2960 id, LayeredDraw.Layer layer) {
+    public void registerAboveAll(net.minecraft.class_2960 id, net.minecraft.class_9080.class_9081 layer) {
         register(Ordering.AFTER, null, id, layer);
     }
 
     
-    public void replaceLayer(net.minecraft.class_2960 id, LayeredDraw.Layer replacement) {
+    public void replaceLayer(net.minecraft.class_2960 id, net.minecraft.class_9080.class_9081 replacement) {
         wrapLayer(id, old -> replacement);
     }
 
     
-    public void wrapLayer(net.minecraft.class_2960 id, UnaryOperator<LayeredDraw.Layer> wrapper) {
+    public void wrapLayer(net.minecraft.class_2960 id, UnaryOperator<net.minecraft.class_9080.class_9081> wrapper) {
         Objects.requireNonNull(id);
         Objects.requireNonNull(wrapper);
 
@@ -63,7 +62,7 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
         throw new IllegalArgumentException("Attempted to wrap layer with id '" + id + "', which does not exist!");
     }
 
-    private void register(Ordering ordering,  net.minecraft.class_2960 other, net.minecraft.class_2960 key, LayeredDraw.Layer layer) {
+    private void register(Ordering ordering,  net.minecraft.class_2960 other, net.minecraft.class_2960 key, net.minecraft.class_9080.class_9081 layer) {
         Objects.requireNonNull(key);
         for (var namedLayer : layers) {
             Preconditions.checkArgument(!namedLayer.name().equals(key), "Layer already registered: " + key);

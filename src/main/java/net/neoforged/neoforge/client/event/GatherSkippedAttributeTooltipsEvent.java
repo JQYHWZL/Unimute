@@ -14,7 +14,7 @@ public class GatherSkippedAttributeTooltipsEvent extends Event {
     private Set<net.minecraft.class_2960> skippedIds = null;
 
     
-    private Set<EquipmentSlotGroup> skippedGroups = null;
+    private Set<net.minecraft.class_9274> skippedGroups = null;
 
     private boolean skipAll = false;
 
@@ -40,7 +40,7 @@ public class GatherSkippedAttributeTooltipsEvent extends Event {
     }
 
     
-    public void skipGroup(EquipmentSlotGroup group) {
+    public void skipGroup(net.minecraft.class_9274 group) {
         this.getSkippedGroups().add(group);
     }
 
@@ -50,7 +50,7 @@ public class GatherSkippedAttributeTooltipsEvent extends Event {
     }
 
     
-    public boolean isSkipped(EquipmentSlotGroup group) {
+    public boolean isSkipped(net.minecraft.class_9274 group) {
         return this.skipAll || (this.skippedGroups != null && this.skippedGroups.contains(group));
     }
 
@@ -73,9 +73,9 @@ public class GatherSkippedAttributeTooltipsEvent extends Event {
     }
 
     
-    protected Set<EquipmentSlotGroup> getSkippedGroups() {
+    protected Set<net.minecraft.class_9274> getSkippedGroups() {
         if (this.skippedGroups == null) {
-            this.skippedGroups = EnumSet.noneOf(EquipmentSlotGroup.class);
+            this.skippedGroups = EnumSet.noneOf(net.minecraft.class_9274.class);
         }
         return this.skippedGroups;
     }

@@ -4,6 +4,9 @@ package net.neoforged.neoforge.event;
 import net.neoforged.bus.api.Event;
 import net.neoforged.fml.event.IModBusEvent;
 import net.neoforged.neoforge.common.util.InsertableLinkedOpenCustomHashSet;
+// `ObjectSortedSet` 是 fastutil 的顶层接口，上游有 import，移植时漏了。
+import it.unimi.dsi.fastutil.objects.ObjectSortedSet;
+import it.unimi.dsi.fastutil.objects.ObjectSortedSets;
 public final class BuildCreativeModeTabContentsEvent extends Event implements IModBusEvent, net.minecraft.class_1761.class_7704 {
     private final net.minecraft.class_1761 tab;
     private final net.minecraft.class_1761.class_8128 parameters;
@@ -31,7 +34,7 @@ public final class BuildCreativeModeTabContentsEvent extends Event implements IM
     }
 
     public net.minecraft.class_7699 getFlags() {
-        return this.parameters.enabledFeatures();
+        return this.parameters.comp_1251();
     }
 
     public net.minecraft.class_1761.class_8128 getParameters() {
@@ -39,7 +42,7 @@ public final class BuildCreativeModeTabContentsEvent extends Event implements IM
     }
 
     public boolean hasPermissions() {
-        return this.parameters.hasPermissions();
+        return this.parameters.comp_1252();
     }
 
     
@@ -54,7 +57,7 @@ public final class BuildCreativeModeTabContentsEvent extends Event implements IM
 
     
     @Override
-    public void accept(net.minecraft.class_1799 newEntry, net.minecraft.class_1761.class_7705 visibility) {
+    public void method_45417(net.minecraft.class_1799 newEntry, net.minecraft.class_1761.class_7705 visibility) {
         assertStackCount(newEntry);
 
         if (isParentTab(visibility)) {
@@ -129,11 +132,11 @@ public final class BuildCreativeModeTabContentsEvent extends Event implements IM
     }
 
     static boolean isParentTab(net.minecraft.class_1761.class_7705 visibility) {
-        return visibility == net.minecraft.class_1761.class_7705.PARENT_TAB_ONLY || visibility == net.minecraft.class_1761.class_7705.PARENT_AND_SEARCH_TABS;
+        return visibility == net.minecraft.class_1761.class_7705.field_40192 || visibility == net.minecraft.class_1761.class_7705.field_40191;
     }
 
     static boolean isSearchTab(net.minecraft.class_1761.class_7705 visibility) {
-        return visibility == net.minecraft.class_1761.class_7705.SEARCH_TAB_ONLY || visibility == net.minecraft.class_1761.class_7705.PARENT_AND_SEARCH_TABS;
+        return visibility == net.minecraft.class_1761.class_7705.field_40193 || visibility == net.minecraft.class_1761.class_7705.field_40191;
     }
 
     private void assertTargetExists(InsertableLinkedOpenCustomHashSet<net.minecraft.class_1799> setToCheck, net.minecraft.class_1799 existingEntry) {
@@ -149,7 +152,7 @@ public final class BuildCreativeModeTabContentsEvent extends Event implements IM
     }
 
     private static void assertStackCount(net.minecraft.class_1799 newEntry) {
-        if (newEntry.getCount() != 1) {
+        if (newEntry.method_7947() != 1) {
             throw new IllegalArgumentException("The stack count must be 1 for " + newEntry);
         }
     }

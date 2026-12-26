@@ -19,7 +19,7 @@ public class BonemealEvent extends Event implements ICancellableEvent {
         this.pos = pos;
         this.state = state;
         this.stack = stack;
-        this.isValidBonemealTarget = state.getBlock() instanceof net.minecraft.class_2256 bonemealable && bonemealable.isValidBonemealTarget(level, pos, state);
+        this.isValidBonemealTarget = state.method_26204() instanceof net.minecraft.class_2256 bonemealable && bonemealable.method_9651(level, pos, state);
     }
 
     

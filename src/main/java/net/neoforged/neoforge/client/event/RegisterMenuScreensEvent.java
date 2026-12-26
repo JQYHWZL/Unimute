@@ -15,7 +15,7 @@ public class RegisterMenuScreensEvent extends Event implements IModBusEvent {
     public <M extends net.minecraft.class_1703, U extends net.minecraft.class_437 & net.minecraft.class_3936<M>> void register(
             net.minecraft.class_3917<? extends M> menuType, net.minecraft.class_3929.class_3930<M, U> screenConstructor) {
         if (registeredScreens.containsKey(menuType)) {
-            throw new IllegalStateException("Duplicate attempt to register screen: " + net.minecraft.class_7923.MENU.getKey(menuType));
+            throw new IllegalStateException("Duplicate attempt to register screen: " + net.minecraft.class_7923.field_41187.method_10221(menuType));
         }
         registeredScreens.put(menuType, screenConstructor);
     }

@@ -45,9 +45,9 @@ public final class CommonHooks {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=canUseEntitySelectors(Lnet/minecraft/class_2172;)Z capability=stub");
     }
 
-    /** 上游成员 {@code extractLookupProvider(Lnet/minecraft/class_6903;)Lnet/minecraft/class_7225$class_7874;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code extractLookupProvider(Lnet/minecraft/class_6903;)Lnet/minecraft/class_7225.class_7874;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_7225.class_7874 extractLookupProvider(net.minecraft.class_6903 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=extractLookupProvider(Lnet/minecraft/class_6903;)Lnet/minecraft/class_7225$class_7874; capability=stub");
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=extractLookupProvider(Lnet/minecraft/class_6903;)Lnet/minecraft/class_7225.class_7874; capability=stub");
     }
 
     /** 上游成员 {@code fireBlockBreak(Lnet/minecraft/class_1937;Lnet/minecraft/class_1934;Lnet/minecraft/class_3222;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;)Lnet/neoforged/neoforge/event/level/BlockEvent$BreakEvent;}；语义未实现，调用即抛。 */
@@ -67,7 +67,7 @@ public final class CommonHooks {
         event.setCanceled(preCancelEvent);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
         if (event.isCanceled()) {
-            p2.field_13987.method_14369(new net.minecraft.class_2626(p3, p4), null);
+            p0.method_8413(p3, p4, p4, 3);
         }
         return event;
     }
@@ -177,13 +177,13 @@ public final class CommonHooks {
         for (net.minecraft.class_1304 slot : p1) {
             net.minecraft.class_1799 armorPiece = p3.method_6118(slot);
             if (armorPiece.method_7960()) continue;
-            float damageAfterFireResist = (armorPiece.method_7909() instanceof net.minecraft.class_1738 && armorPiece.method_7909().method_24357(p0)) ? p2 : 0;
+            float damageAfterFireResist = (armorPiece.method_7909() instanceof net.minecraft.class_1738 && armorPiece.method_7909() instanceof net.minecraft.class_1738) ? p2 : 0;
             armorMap.put(slot, new net.neoforged.neoforge.event.entity.living.ArmorHurtEvent.ArmorEntry(armorPiece, damageAfterFireResist));
         }
         net.neoforged.neoforge.event.entity.living.ArmorHurtEvent event = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
                 new net.neoforged.neoforge.event.entity.living.ArmorHurtEvent(armorMap, p3, p0));
         if (event.isCanceled()) return;
-        event.getArmorMap().forEach((slot, entry) -> entry.armorItemStack.method_7956((int) entry.newDamage, p3, e -> { }));
+        event.getArmorMap().forEach((slot, entry) -> entry.armorItemStack.method_7956((int) entry.newDamage, null, null, e -> { }));
     }
 
     /** 上游成员 {@code onChangeGameType(Lnet/minecraft/class_1657;Lnet/minecraft/class_1934;Lnet/minecraft/class_1934;)Lnet/minecraft/class_1934;}；语义未实现，调用即抛。 */
@@ -271,7 +271,7 @@ public final class CommonHooks {
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.ItemStackedOnOtherEvent(p0, p1, p2, p3, p4, p5)).isCanceled();
     }
 
-    /** 上游成员 {@code onLeftClickBlock(Lnet/minecraft/class_1657;Lnet/minecraft/class_2338;Lnet/minecraft/class_2350;Lnet/minecraft/class_2846$class_2847;)Lnet/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onLeftClickBlock(Lnet/minecraft/class_1657;Lnet/minecraft/class_2338;Lnet/minecraft/class_2350;Lnet/minecraft/class_2846.class_2847;)Lnet/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock;}；语义未实现，调用即抛。 */
     public static net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock onLeftClickBlock(net.minecraft.class_1657 p0, net.minecraft.class_2338 p1, net.minecraft.class_2350 p2, net.minecraft.class_2846.class_2847 p3) {
         net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock evt = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock(p0, p1, p2, net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.convert(p3));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(evt);
@@ -381,14 +381,14 @@ public final class CommonHooks {
         return !event.isCanceled();
     }
 
-    /** 上游成员 {@code onVanillaGameEvent(Lnet/minecraft/class_1937;Lnet/minecraft/class_6880;Lnet/minecraft/class_243;Lnet/minecraft/class_5712$class_7397;)Z}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onVanillaGameEvent(Lnet/minecraft/class_1937;Lnet/minecraft/class_6880;Lnet/minecraft/class_243;Lnet/minecraft/class_5712.class_7397;)Z}；语义未实现，调用即抛。 */
     public static boolean onVanillaGameEvent(net.minecraft.class_1937 p0, net.minecraft.class_6880 p1, net.minecraft.class_243 p2, net.minecraft.class_5712.class_7397 p3) {
         return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.VanillaGameEvent(p0, p1, p2, p3)).isCanceled();
     }
 
-    /** 上游成员 {@code readAdditionalLevelSaveData(Lnet/minecraft/class_2487;Lnet/minecraft/class_32$class_7411;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code readAdditionalLevelSaveData(Lnet/minecraft/class_2487;Lnet/minecraft/class_32.class_7411;)V}；语义未实现，调用即抛。 */
     public static void readAdditionalLevelSaveData(net.minecraft.class_2487 p0, net.minecraft.class_32.class_7411 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=readAdditionalLevelSaveData(Lnet/minecraft/class_2487;Lnet/minecraft/class_32$class_7411;)V capability=stub");
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=readAdditionalLevelSaveData(Lnet/minecraft/class_2487;Lnet/minecraft/class_32.class_7411;)V capability=stub");
     }
 
     /** 上游成员 {@code resolveLookup(Lnet/minecraft/class_5321;)Lnet/minecraft/core/HolderLookup/RegistryLookup;}；语义未实现，调用即抛。 */
@@ -401,9 +401,9 @@ public final class CommonHooks {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=shouldSuppressEnderManAnger(Lnet/minecraft/class_1560;Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;)Z capability=stub");
     }
 
-    /** 上游成员 {@code wrapRegistryLookup(Lnet/minecraft/class_7225$class_7226;)Lnet/minecraft/class_7225$class_7226;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code wrapRegistryLookup(Lnet/minecraft/class_7225.class_7226;)Lnet/minecraft/class_7225.class_7226;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_7225.class_7226 wrapRegistryLookup(net.minecraft.class_7225.class_7226 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=wrapRegistryLookup(Lnet/minecraft/class_7225$class_7226;)Lnet/minecraft/class_7225$class_7226; capability=stub");
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=wrapRegistryLookup(Lnet/minecraft/class_7225.class_7226;)Lnet/minecraft/class_7225.class_7226; capability=stub");
     }
 
     /** 上游成员 {@code writeAdditionalLevelSaveData(Lnet/minecraft/class_5219;Lnet/minecraft/class_2487;)V}；语义未实现，调用即抛。 */

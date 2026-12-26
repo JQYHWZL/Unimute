@@ -17,7 +17,7 @@ public class LootTableLoadEvent extends Event implements ICancellableEvent {
     
     @Deprecated
     public LootTableLoadEvent(net.minecraft.class_2960 name, net.minecraft.class_52 table) {
-        this(net.minecraft.class_5455.EMPTY, name, table);
+        this(net.minecraft.class_5455.field_40585, name, table);
     }
 
     
@@ -38,7 +38,7 @@ public class LootTableLoadEvent extends Event implements ICancellableEvent {
 
     public net.minecraft.class_5321<net.minecraft.class_52> getKey() {
         if (this.key == null) {
-            this.key = net.minecraft.class_5321.create(net.minecraft.class_7924.LOOT_TABLE, name);
+            this.key = net.minecraft.class_5321.method_29179(net.minecraft.class_7924.field_50079, name);
         }
         return this.key;
     }

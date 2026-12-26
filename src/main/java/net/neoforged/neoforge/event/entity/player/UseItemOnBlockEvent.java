@@ -4,7 +4,7 @@ package net.neoforged.neoforge.event.entity.player;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.common.extensions.IItemExtension;
+import com.google.common.base.Preconditions;
 public class UseItemOnBlockEvent extends Event implements ICancellableEvent {
     private final net.minecraft.class_1937 level;
     
@@ -16,16 +16,16 @@ public class UseItemOnBlockEvent extends Event implements ICancellableEvent {
     private final net.minecraft.class_2350 face;
     private final net.minecraft.class_1838 context;
     private final UsePhase usePhase;
-    private ItemInteractionResult cancellationResult = ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    private net.minecraft.class_9062 cancellationResult = net.minecraft.class_9062.field_47731;
 
     public UseItemOnBlockEvent(net.minecraft.class_1838 context, UsePhase usePhase) {
         super();
-        this.level = Preconditions.checkNotNull(context.getLevel(), "Null level in UseItemOnBlockEvent!");
-        this.player = context.getPlayer();
-        this.heldItem = Preconditions.checkNotNull(context.getItemInHand(), "Null heldItem in UseItemOnBlockEvent!");
-        this.hand = Preconditions.checkNotNull(context.getHand(), "Null hand in UseItemOnBlockEvent!");
-        this.pos = Preconditions.checkNotNull(context.getClickedPos(), "Null position in UseItemOnBlockEvent!");
-        this.face = context.getClickedFace();
+        this.level = Preconditions.checkNotNull(context.method_8045(), "Null level in UseItemOnBlockEvent!");
+        this.player = context.method_8036();
+        this.heldItem = Preconditions.checkNotNull(context.method_8041(), "Null heldItem in UseItemOnBlockEvent!");
+        this.hand = Preconditions.checkNotNull(context.method_20287(), "Null hand in UseItemOnBlockEvent!");
+        this.pos = Preconditions.checkNotNull(context.method_8037(), "Null position in UseItemOnBlockEvent!");
+        this.face = context.method_8038();
         this.context = context;
         this.usePhase = usePhase;
     }
@@ -74,22 +74,22 @@ public class UseItemOnBlockEvent extends Event implements ICancellableEvent {
 
     
     public LogicalSide getSide() {
-        return getLevel().isClientSide ? LogicalSide.CLIENT : LogicalSide.SERVER;
+        return getLevel().field_9236 ? LogicalSide.CLIENT : LogicalSide.SERVER;
     }
 
     
-    public void cancelWithResult(ItemInteractionResult result) {
+    public void cancelWithResult(net.minecraft.class_9062 result) {
         this.setCancellationResult(result);
         this.setCanceled(true);
     }
 
     
-    public ItemInteractionResult getCancellationResult() {
+    public net.minecraft.class_9062 getCancellationResult() {
         return cancellationResult;
     }
 
     
-    public void setCancellationResult(ItemInteractionResult result) {
+    public void setCancellationResult(net.minecraft.class_9062 result) {
         this.cancellationResult = result;
     }
 

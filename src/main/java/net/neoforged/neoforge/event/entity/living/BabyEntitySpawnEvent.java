@@ -13,11 +13,11 @@ public class BabyEntitySpawnEvent extends net.neoforged.bus.api.Event implements
 
         net.minecraft.class_1657 causedByPlayer = null;
         if (parentA instanceof net.minecraft.class_1429) {
-            causedByPlayer = ((net.minecraft.class_1429) parentA).getLoveCause();
+            causedByPlayer = ((net.minecraft.class_1429) parentA).method_6478();
         }
 
         if (causedByPlayer == null && parentB instanceof net.minecraft.class_1429) {
-            causedByPlayer = ((net.minecraft.class_1429) parentB).getLoveCause();
+            causedByPlayer = ((net.minecraft.class_1429) parentB).method_6478();
         }
 
         this.parentA = parentA;

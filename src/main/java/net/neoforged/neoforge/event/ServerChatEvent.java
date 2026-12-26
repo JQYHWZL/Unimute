@@ -15,7 +15,7 @@ public class ServerChatEvent extends Event implements ICancellableEvent {
     
     public ServerChatEvent(net.minecraft.class_3222 player, String rawText, net.minecraft.class_2561 message) {
         this.player = player;
-        this.username = player.getGameProfile().getName();
+        this.username = player.method_7334().getName();
         this.rawText = rawText;
         this.message = message;
     }

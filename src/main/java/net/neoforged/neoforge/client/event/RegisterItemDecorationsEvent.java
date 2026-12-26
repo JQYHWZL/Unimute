@@ -19,7 +19,7 @@ public class RegisterItemDecorationsEvent extends Event implements IModBusEvent 
 
     
     public void register(net.minecraft.class_1935 itemLike, IItemDecorator decorator) {
-        List<IItemDecorator> itemDecoratorList = decorators.computeIfAbsent(itemLike.asItem(), item -> new ArrayList<>());
+        List<IItemDecorator> itemDecoratorList = decorators.computeIfAbsent(itemLike.method_8389(), item -> new ArrayList<>());
         itemDecoratorList.add(decorator);
     }
 }

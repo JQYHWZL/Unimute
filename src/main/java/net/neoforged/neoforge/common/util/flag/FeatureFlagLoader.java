@@ -12,8 +12,8 @@ public final class FeatureFlagLoader {
     private FeatureFlagLoader() {
     }
 
-    /** 上游成员 {@code loadModdedFlags(Lnet/minecraft/class_7697$class_7698;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code loadModdedFlags(Lnet/minecraft/class_7697.class_7698;)V}；语义未实现，调用即抛。 */
     public static void loadModdedFlags(net.minecraft.class_7697.class_7698 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.util.flag.FeatureFlagLoader member=loadModdedFlags(Lnet/minecraft/class_7697$class_7698;)V capability=stub");
+        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.util.flag.FeatureFlagLoader member=loadModdedFlags(Lnet/minecraft/class_7697.class_7698;)V capability=stub");
     }
 }

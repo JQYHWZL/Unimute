@@ -10,7 +10,6 @@ import net.neoforged.fml.event.IModBusEvent;
 public class RegisterSpriteSourceTypesEvent extends Event implements IModBusEvent {
     private final BiMap<net.minecraft.class_2960, net.minecraft.class_7951> types;
 
-    @Internal
     public RegisterSpriteSourceTypesEvent(BiMap<net.minecraft.class_2960, net.minecraft.class_7951> types) {
         this.types = types;
     }

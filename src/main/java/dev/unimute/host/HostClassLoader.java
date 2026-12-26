@@ -122,33 +122,61 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * <p>约束由 {@code HostShimSourceTest} 守：这张表必须是 {@link #EXCLUSIVE_PREFIXES} 的子集，
      * 且每一个前缀下真的有类文件。
      */
-    static final List<String> SHIM_PREFIXES = List.of(
-            "net/fabricmc/", "net/minecraftforge/", "org/spongepowered/", BUILTIN_PACKAGE,
-            SHIM_IMPL_PACKAGE);
+    /** 版本 → 垫片前缀的唯一配置（运行期与编译期 build.gradle 同读一份，见 docs/compile-line-split.md）。 */
+    private static final String SHIM_LINES_RESOURCE = "/dev/unimute/host/shim-lines.properties";
+
+    private static final java.util.Properties SHIM_LINES = loadShimLines();
+
+    private static final List<String> SHIM_BASE_PREFIXES = shimPrefixesFrom("base");
+
+    private static java.util.Properties loadShimLines() {
+        java.util.Properties lines = new java.util.Properties();
+        try (InputStream input = HostClassLoader.class.getResourceAsStream(SHIM_LINES_RESOURCE)) {
+            if (input == null) {
+                throw new IllegalStateException("缺少垫片版本线配置资源 " + SHIM_LINES_RESOURCE);
+            }
+            lines.load(input);
+            return lines;
+        } catch (IOException failure) {
+            throw new IllegalStateException("读不了垫片版本线配置 " + SHIM_LINES_RESOURCE, failure);
+        }
+    }
+
+    private static List<String> shimPrefixesFrom(String key) {
+        String raw = SHIM_LINES.getProperty(key);
+        if (raw == null) {
+            throw new IllegalStateException("垫片版本线配置缺键 " + key + "（" + SHIM_LINES_RESOURCE + "）");
+        }
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String token : raw.split(",")) {
+            String trimmed = token.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if ("@base".equals(trimmed)) {
+                out.addAll(SHIM_BASE_PREFIXES);
+            } else {
+                out.add(trimmed);
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** 1.20.1 线的基础垫片前缀表：字节来源判据与 {@code HostShimSourceTest} 都按它核对。 */
+    static final List<String> SHIM_PREFIXES = SHIM_BASE_PREFIXES;
 
     /**
-     * 1.21.1 线才有的垫片前缀：{@code net/neoforged/**}（NeoForge 自 1.21.1 起换到这个命名空间）。
-     *
-     * <p>1.20.1 线的 NeoForge 制品仍是 {@code net.minecraftforge/**} 包名（见
-     * {@code tools/classgate/shims/neoforged/README.md}），所以这条前缀绝不能进 1.20.1 的类加载路径。
-     */
-    static final String NEOFORGED_PREFIX = "net/neoforged/";
-
-    /** 启用 {@code net/neoforged/**} 垫片的目标 MC 版本线。 */
-    static final java.util.Set<String> NEOFORGED_SHIM_LINES = java.util.Set.of("1.21.1");
-
-    /**
-     * 目标 MC 版本 → 垫片前缀表：1.20.1 线只有基准表；1.21.1 线加上 {@code net/neoforged/**}。
+     * 目标 MC 版本 → 垫片前缀表：读 {@code shim-lines.properties} 里该版本线的那一行。
      *
      * <p>按目标版本取，而不是把 {@code net/neoforged/} 直接塞进 {@link #SHIM_PREFIXES}：那张基准表是
      * 1.20.1 的类加载路径——{@code net/neoforged/} 进去之后，1.20.1 目标解析这个命名空间会拿到我们的
      * 1.21.1 垫片，把「这条线根本没有 NeoForge 命名空间」伪装成「装上了」。
      */
     static List<String> shimPrefixesFor(String targetMcVersion) {
-        if (NEOFORGED_SHIM_LINES.contains(targetMcVersion)) {
-            return concat(SHIM_PREFIXES, List.of(NEOFORGED_PREFIX));
+        if (!SHIM_LINES.containsKey("line." + targetMcVersion)) {
+            return SHIM_PREFIXES;
         }
-        return SHIM_PREFIXES;
+        return shimPrefixesFrom("line." + targetMcVersion);
     }
 
     /**

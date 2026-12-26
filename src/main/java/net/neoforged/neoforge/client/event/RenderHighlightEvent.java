@@ -9,12 +9,12 @@ public abstract class RenderHighlightEvent extends Event {
     private final net.minecraft.class_761 levelRenderer;
     private final net.minecraft.class_4184 camera;
     private final net.minecraft.class_239 target;
-    private final DeltaTracker deltaTracker;
+    private final net.minecraft.class_9779 deltaTracker;
     private final net.minecraft.class_4587 poseStack;
     private final net.minecraft.class_4597 multiBufferSource;
 
     
-    protected RenderHighlightEvent(net.minecraft.class_761 levelRenderer, net.minecraft.class_4184 camera, net.minecraft.class_239 target, DeltaTracker deltaTracker, net.minecraft.class_4587 poseStack, net.minecraft.class_4597 multiBufferSource) {
+    protected RenderHighlightEvent(net.minecraft.class_761 levelRenderer, net.minecraft.class_4184 camera, net.minecraft.class_239 target, net.minecraft.class_9779 deltaTracker, net.minecraft.class_4587 poseStack, net.minecraft.class_4597 multiBufferSource) {
         this.levelRenderer = levelRenderer;
         this.camera = camera;
         this.target = target;
@@ -39,7 +39,7 @@ public abstract class RenderHighlightEvent extends Event {
     }
 
     
-    public DeltaTracker getDeltaTracker() {
+    public net.minecraft.class_9779 getDeltaTracker() {
         return deltaTracker;
     }
 
@@ -56,7 +56,7 @@ public abstract class RenderHighlightEvent extends Event {
     
     public static class Block extends RenderHighlightEvent implements ICancellableEvent {
         
-        public Block(net.minecraft.class_761 levelRenderer, net.minecraft.class_4184 camera, net.minecraft.class_3965 target, DeltaTracker deltaTracker, net.minecraft.class_4587 poseStack, net.minecraft.class_4597 bufferSource) {
+        public Block(net.minecraft.class_761 levelRenderer, net.minecraft.class_4184 camera, net.minecraft.class_3965 target, net.minecraft.class_9779 deltaTracker, net.minecraft.class_4587 poseStack, net.minecraft.class_4597 bufferSource) {
             super(levelRenderer, camera, target, deltaTracker, poseStack, bufferSource);
         }
 
@@ -70,7 +70,7 @@ public abstract class RenderHighlightEvent extends Event {
     
     public static class Entity extends RenderHighlightEvent {
         
-        public Entity(net.minecraft.class_761 levelRenderer, net.minecraft.class_4184 camera, net.minecraft.class_3966 target, DeltaTracker deltaTracker, net.minecraft.class_4587 poseStack, net.minecraft.class_4597 bufferSource) {
+        public Entity(net.minecraft.class_761 levelRenderer, net.minecraft.class_4184 camera, net.minecraft.class_3966 target, net.minecraft.class_9779 deltaTracker, net.minecraft.class_4587 poseStack, net.minecraft.class_4597 bufferSource) {
             super(levelRenderer, camera, target, deltaTracker, poseStack, bufferSource);
         }
 

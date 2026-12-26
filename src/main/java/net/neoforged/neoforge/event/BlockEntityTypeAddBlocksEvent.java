@@ -8,9 +8,8 @@ import java.util.function.BiPredicate;
 import java.util.function.Function;
 import net.neoforged.bus.api.Event;
 import net.neoforged.fml.event.IModBusEvent;
-import net.neoforged.neoforge.mixins.BlockEntityTypeAccessor;
 public class BlockEntityTypeAddBlocksEvent extends Event implements IModBusEvent {
-    private final Function<net.minecraft.class_2591<?>, ? extends Class<?>> memoizedCommonSuperClass = net.minecraft.class_156.memoize((net.minecraft.class_2591<?> blockEntityType) -> getCommonSuperClassForExistingValidBlocks(blockEntityType.getValidBlocks()));
+    private final Function<net.minecraft.class_2591<?>, ? extends Class<?>> memoizedCommonSuperClass = net.minecraft.class_156.method_34866((net.minecraft.class_2591<?> blockEntityType) -> getCommonSuperClassForExistingValidBlocks(blockEntityType.field_19315));
 
     public BlockEntityTypeAddBlocksEvent() {}
 
@@ -20,24 +19,25 @@ public class BlockEntityTypeAddBlocksEvent extends Event implements IModBusEvent
             return;
         }
 
-        Set<net.minecraft.class_2248> currentValidBlocks = new HashSet<>(blockEntityType.getValidBlocks());
+        Set<net.minecraft.class_2248> currentValidBlocks = new HashSet<>(blockEntityType.field_19315);
 
         for (net.minecraft.class_2248 block : blocksToAdd) {
             addValidBlock(block, memoizedCommonSuperClass.apply(blockEntityType), currentValidBlocks);
         }
 
-        ((BlockEntityTypeAccessor) blockEntityType).neoforge$setValidBlocks(currentValidBlocks);
+        blockEntityType.field_19315.clear();
+        blockEntityType.field_19315.addAll(currentValidBlocks);
     }
 
     
     public void modify(net.minecraft.class_5321<net.minecraft.class_2591<?>> blockEntityTypeKey, net.minecraft.class_2248... blocksToAdd) {
-        net.minecraft.class_7923.BLOCK_ENTITY_TYPE.getOptional(blockEntityTypeKey)
+        net.minecraft.class_7923.field_41181.method_31189(blockEntityTypeKey)
                 .ifPresent(blockEntityType -> modify(blockEntityType, blocksToAdd));
     }
 
     
     public void modify(BiPredicate<net.minecraft.class_5321<net.minecraft.class_2591<?>>, net.minecraft.class_2591<?>> blockEntityTypeToMatch, net.minecraft.class_2248... blocksToAdd) {
-        for (Map.Entry<net.minecraft.class_5321<net.minecraft.class_2591<?>>, net.minecraft.class_2591<?>> blockEntityTypeEntry : net.minecraft.class_7923.BLOCK_ENTITY_TYPE.entrySet()) {
+        for (Map.Entry<net.minecraft.class_5321<net.minecraft.class_2591<?>>, net.minecraft.class_2591<?>> blockEntityTypeEntry : net.minecraft.class_7923.field_41181.method_29722()) {
             if (blockEntityTypeToMatch.test(blockEntityTypeEntry.getKey(), blockEntityTypeEntry.getValue())) {
                 modify(blockEntityTypeEntry.getValue(), blocksToAdd);
             }

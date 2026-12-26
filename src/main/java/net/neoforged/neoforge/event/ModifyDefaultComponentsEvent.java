@@ -13,22 +13,23 @@ public final class ModifyDefaultComponentsEvent extends Event implements IModBus
     public ModifyDefaultComponentsEvent() {}
 
     
-    public void modify(net.minecraft.class_1935 item, Consumer<DataComponentPatch.Builder> patch) {
-        var builder = DataComponentPatch.builder();
+    public void modify(net.minecraft.class_1935 item, Consumer<net.minecraft.class_9326.class_9327> patch) {
+        var builder = net.minecraft.class_9326.method_57841();
         patch.accept(builder);
-        var compPatch = builder.build();
-        if (!compPatch.isEmpty()) {
-            item.asItem().modifyDefaultComponentsFrom(builder.build());
+        var compPatch = builder.method_57852();
+        if (!compPatch.method_57848()) {
+            throw new UnsupportedOperationException(
+                    "SHIM_MEMBER_UNIMPLEMENTED: modifyDefaultComponentsFrom is not available in the 1.21.1 view");
         }
     }
 
     
-    public void modifyMatching(Predicate<? super net.minecraft.class_1792> predicate, Consumer<DataComponentPatch.Builder> patch) {
+    public void modifyMatching(java.util.function.Predicate<? super net.minecraft.class_1792> predicate, Consumer<net.minecraft.class_9326.class_9327> patch) {
         getAllItems().filter(predicate).forEach(item -> modify(item, patch));
     }
 
     
     public Stream<net.minecraft.class_1792> getAllItems() {
-        return net.minecraft.class_7923.ITEM.stream();
+        return net.minecraft.class_7923.field_41178.method_10220();
     }
 }
