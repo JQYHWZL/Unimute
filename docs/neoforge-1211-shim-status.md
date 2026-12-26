@@ -34,16 +34,18 @@
 | 实体/玩家 | `event/entity/*`（EntityEvent / EntityTeleportEvent / EntityStruckByLightningEvent / EntityMountEvent / EntityJoinLevelEvent / ProjectileImpactEvent 等 12 类）、`event/entity/player/*`（PlayerEvent 全类 + PlayerInteractEvent / PlayerDestroyItemEvent / PlayerWakeUpEvent / PlayerSetSpawnEvent / ArrowLooseEvent / ArrowNockEvent / CanContinueSleepingEvent / CanPlayerSleepEvent / ItemEntityPickupEvent 等 28 类）、`event/entity/item/*`、`common/util/TriState` | `EventHooks` 27 条（fireItemPickupPre/Post、firePlayerChangedDimensionEvent、getBreakSpeed、doPlayerHarvestCheck、getPlayerDisplayName、getPlayerTabListDisplayName、onPlayerClone、onStart/StopEntityTracking、onPlayerDestroyItem、onEntityStruckByLightning、onProjectileImpact、onEntityTeleportCommand、onEntityTeleportSpreadPlayersCommand、onEnderTeleport、onPlayerFall、onPlayerWakeup、onPlayerSpawnSet、onItemExpire、onItemUseFinish/Tick/Stop、onArrowLoose/Nock、canEntityContinueSleeping、canPlayerStartSleeping） |
 | 关卡/方块/区块/爆炸/活塞 | `event/level/{BlockEvent,BlockGrowFeatureEvent,AlterGroundEvent,ChunkEvent,ChunkDataEvent,ChunkTicketLevelUpdatedEvent,ChunkWatchEvent,ExplosionEvent,ExplosionKnockbackEvent,LevelEvent,ModifyCustomSpawnersEvent,NoteBlockEvent,PistonEvent,SleepFinishedTimeEvent,BlockDropsEvent}` | `EventHooks` 17 条（alterGround / fireBlockGrowFeature / fireFluidPlaceBlockEvent / fireChunkWatch|UnWatch|Sent|TicketLevelUpdated / getCustomSpawners / getExplosionKnockback / onBlockPlace / onExplosionStart|Detonate / onNeighborNotify / onPistonMovePre|Post / onSleepFinished / onTrySpawnPortal） |
 
+已知语义缺口：`BlockDropsEvent` 的默认经验掉落按 0 起算（1.20.1 的编译视图里没有 `BlockState#getExpDrop`）；`itemTooltipEvent`/`PlayerRespawnPositionEvent`/`DeltaTracker` 等 1.21.1 独有类型按 1.20.1 形态保留。
+
 配套移植的辅助类型：`common/ItemAbility`、`common/ItemAbilities`、`common/util/BlockSnapshot`（还原/保存路径按 1.20.1 API 改写）、
 `fml/LogicalSide`。
 
-## 仍是空壳的成员（141 条 / 52 个类）
+## 仍是空壳的成员（137 条 / 52 个类）
 
 `libs/neoforge-1211-hook-backlog.tsv` 逐条列出（owner / method / upstream 行号 / 阻塞类型）。
 
 | 阻塞类型 | 条数 | 说明 |
 | --- | ---: | --- |
-| `event-dispatch` | 23 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`：总线已就位，事件类仍缺（197 → 23） |
+| `event-dispatch` | 19 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`：总线已就位，事件类仍缺（197 → 19） |
 | `event-types` | 6 | 方法体引用事件类型（不经 EVENT_BUS） |
 | `subsystem-state` | 112 | 需要上游的子系统状态（注册表 / 附件 / 网络载荷 / 渲染类型缓存等），目前只有类型壳（113 → 112） |
 

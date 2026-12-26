@@ -41,7 +41,24 @@ public final class CommonHooks {
 
     /** 上游成员 {@code fireBlockBreak(Lnet/minecraft/class_1937;Lnet/minecraft/class_1934;Lnet/minecraft/class_3222;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;)Lnet/neoforged/neoforge/event/level/BlockEvent$BreakEvent;}；语义未实现，调用即抛。 */
     public static net.neoforged.neoforge.event.level.BlockEvent.BreakEvent fireBlockBreak(net.minecraft.class_1937 p0, net.minecraft.class_1934 p1, net.minecraft.class_3222 p2, net.minecraft.class_2338 p3, net.minecraft.class_2680 p4) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=fireBlockBreak(Lnet/minecraft/class_1937;Lnet/minecraft/class_1934;Lnet/minecraft/class_3222;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;)Lnet/neoforged/neoforge/event/level/BlockEvent$BreakEvent; capability=stub");
+        boolean preCancelEvent = false;
+        net.minecraft.class_1799 itemstack = p2.method_6047();
+        if (!itemstack.method_7960() && !itemstack.method_7909().method_7885(p4, p0, p3, p2)) {
+            preCancelEvent = true;
+        }
+        if (p2.method_21701(p0, p3, p1)) {
+            preCancelEvent = true;
+        }
+        if (p4.method_26204() instanceof net.minecraft.class_5552 && !p2.method_7338()) {
+            preCancelEvent = true;
+        }
+        net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event = new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(p0, p3, p4, p2);
+        event.setCanceled(preCancelEvent);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        if (event.isCanceled()) {
+            p2.field_13987.method_14369(new net.minecraft.class_2626(p3, p4), null);
+        }
+        return event;
     }
 
     /** 上游成员 {@code fireCriticalHit(Lnet/minecraft/class_1657;Lnet/minecraft/class_1297;ZF)Lnet/neoforged/neoforge/event/entity/player/CriticalHitEvent;}；语义未实现，调用即抛。 */
@@ -105,7 +122,17 @@ public final class CommonHooks {
 
     /** 上游成员 {@code handleBlockDrops(Lnet/minecraft/class_3218;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;Lnet/minecraft/class_2586;Ljava/util/List;Lnet/minecraft/class_1297;Lnet/minecraft/class_1799;)V}；语义未实现，调用即抛。 */
     public static void handleBlockDrops(net.minecraft.class_3218 p0, net.minecraft.class_2338 p1, net.minecraft.class_2680 p2, net.minecraft.class_2586 p3, java.util.List p4, net.minecraft.class_1297 p5, net.minecraft.class_1799 p6) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=handleBlockDrops(Lnet/minecraft/class_3218;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;Lnet/minecraft/class_2586;Ljava/util/List;Lnet/minecraft/class_1297;Lnet/minecraft/class_1799;)V capability=stub");
+        net.neoforged.neoforge.event.level.BlockDropsEvent event = new net.neoforged.neoforge.event.level.BlockDropsEvent(p0, p1, p2, p3, p4, p5, p6);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        if (!event.isCanceled()) {
+            for (net.minecraft.class_1542 entity : event.getDrops()) {
+                p0.method_8649(entity);
+            }
+            p2.method_26180(p0, p1, p6, false);
+            if (event.getDroppedExperience() > 0) {
+                popExperience(p2.method_26204(), p0, p1, event.getDroppedExperience());
+            }
+        }
     }
 
     /** 上游成员 {@code isEntityInvulnerableTo(Lnet/minecraft/class_1297;Lnet/minecraft/class_1282;Z)Z}；语义未实现，调用即抛。 */
@@ -358,5 +385,17 @@ public final class CommonHooks {
     /** 上游成员 {@code writeAdditionalLevelSaveData(Lnet/minecraft/class_5219;Lnet/minecraft/class_2487;)V}；语义未实现，调用即抛。 */
     public static void writeAdditionalLevelSaveData(net.minecraft.class_5219 p0, net.minecraft.class_2487 p1) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=writeAdditionalLevelSaveData(Lnet/minecraft/class_5219;Lnet/minecraft/class_2487;)V capability=stub");
+    }
+
+    /** 1.20.1 的 {@code Block#popExperience} 是 protected；按上游语义原样调用。 */
+    private static void popExperience(net.minecraft.class_2248 block, net.minecraft.class_3218 level, net.minecraft.class_2338 pos, int amount) {
+        try {
+            java.lang.reflect.Method method = net.minecraft.class_2248.class.getDeclaredMethod("method_9583",
+                    net.minecraft.class_3218.class, net.minecraft.class_2338.class, int.class);
+            method.setAccessible(true);
+            method.invoke(block, level, pos, amount);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("调用 Block#popExperience 失败", failure);
+        }
     }
 }

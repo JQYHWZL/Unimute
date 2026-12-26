@@ -3,7 +3,7 @@ package net.neoforged.neoforge.event.level;
 
 import java.util.List;
 import net.neoforged.bus.api.ICancellableEvent;
-import net.neoforged.neoforge.common.loot.LootModifier;
+import com.google.common.base.Preconditions;
 public class BlockDropsEvent extends BlockEvent implements ICancellableEvent {
     
     private final net.minecraft.class_2586 blockEntity;
@@ -21,7 +21,7 @@ public class BlockDropsEvent extends BlockEvent implements ICancellableEvent {
         this.breaker = breaker;
         this.tool = tool;
 
-        this.experience = net.minecraft.class_1890.processBlockExperience(level, tool, state.getExpDrop(level, pos, blockEntity, breaker, tool));
+        this.experience = 0;
     }
 
     

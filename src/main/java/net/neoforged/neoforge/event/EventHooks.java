@@ -422,7 +422,12 @@ public final class EventHooks {
 
     /** 上游成员 {@code onPermissionChanged(Lcom/mojang/authlib/GameProfile;ILnet/minecraft/class_3324;)Z}；语义未实现，调用即抛。 */
     public static boolean onPermissionChanged(com.mojang.authlib.GameProfile p0, int p1, net.minecraft.class_3324 p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onPermissionChanged(Lcom/mojang/authlib/GameProfile;ILnet/minecraft/class_3324;)Z capability=stub");
+        int oldLevel = p2.method_14561().method_3835(p0);
+        net.minecraft.class_3222 player = p2.method_14602(p0.getId());
+        if (p1 != oldLevel && player != null) {
+            return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PermissionsChangedEvent(player, p1, oldLevel)).isCanceled();
+        }
+        return false;
     }
 
     /** 上游成员 {@code onPistonMovePost(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_2350;Z)V}；语义未实现，调用即抛。 */
@@ -481,7 +486,23 @@ public final class EventHooks {
 
     /** 上游成员 {@code onPotionAttemptBrew(Lnet/minecraft/class_2371;)Z}；语义未实现，调用即抛。 */
     public static boolean onPotionAttemptBrew(net.minecraft.class_2371 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onPotionAttemptBrew(Lnet/minecraft/class_2371;)Z capability=stub");
+        net.minecraft.class_2371 tmp = net.minecraft.class_2371.method_10213(p0.size(), net.minecraft.class_1799.field_8037);
+        for (int x = 0; x < tmp.size(); x++) {
+            tmp.set(x, ((net.minecraft.class_1799) p0.get(x)).method_7972());
+        }
+        net.neoforged.neoforge.event.brewing.PotionBrewEvent.Pre event = new net.neoforged.neoforge.event.brewing.PotionBrewEvent.Pre(tmp);
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
+            boolean changed = false;
+            for (int x = 0; x < p0.size(); x++) {
+                changed |= net.minecraft.class_1799.method_7973((net.minecraft.class_1799) tmp.get(x), (net.minecraft.class_1799) p0.get(x));
+                p0.set(x, event.getItem(x));
+            }
+            if (changed) {
+                onPotionBrewed(p0);
+            }
+            return true;
+        }
+        return false;
     }
 
     /** 上游成员 {@code onPotionBrewed(Lnet/minecraft/class_2371;)V}；语义未实现，调用即抛。 */
