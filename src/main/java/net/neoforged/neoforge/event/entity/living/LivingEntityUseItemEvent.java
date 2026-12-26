@@ -8,7 +8,7 @@ public class LivingEntityUseItemEvent extends LivingEvent {
     private int duration;
 
     private LivingEntityUseItemEvent(net.minecraft.class_1309 entity, net.minecraft.class_1799 item, int duration) {
-        this(entity, item, entity.getUsedItemHand(), duration);
+        this(entity, item, entity.method_6058(), duration);
     }
 
     private LivingEntityUseItemEvent(net.minecraft.class_1309 entity, net.minecraft.class_1799 item, net.minecraft.class_1268 hand, int duration) {
@@ -40,7 +40,7 @@ public class LivingEntityUseItemEvent extends LivingEvent {
         
         @Deprecated(since = "1.21.5", forRemoval = true)
         public Start(net.minecraft.class_1309 entity, net.minecraft.class_1799 item, int duration) {
-            super(entity, item, entity.getItemInHand(net.minecraft.class_1268.MAIN_HAND) == item ? net.minecraft.class_1268.MAIN_HAND : net.minecraft.class_1268.OFF_HAND, duration);
+            super(entity, item, entity.method_5998(net.minecraft.class_1268.field_5808) == item ? net.minecraft.class_1268.field_5808 : net.minecraft.class_1268.field_5810, duration);
         }
 
         public Start(net.minecraft.class_1309 entity, net.minecraft.class_1799 item, net.minecraft.class_1268 hand, int duration) {

@@ -21,7 +21,7 @@
 ## 已换成真实现的事件族
 
 事件类按上游 1.21.1 源码移植（类型名翻到 1.20.1 intermediary；方法体与字段语义照抄，不是空壳）。
-当前 `event/**` + `client/event/**` 共 77 个 `.java`：65 个真实现（上游移植），其余是类型壳/钩子类。
+当前 `event/**` + `client/event/**` 共 114 个 `.java`：109 个真实现（上游移植），其余是类型壳/钩子类。
 
 | 族 | 事件类（`net/neoforged/neoforge/**`） | 已换真的钩子 |
 | --- | --- | --- |
@@ -29,18 +29,19 @@
 | 玩家生命周期 | `event/entity/player/PlayerEvent`（上游全类移植）、`event/entity/EntityEvent`、`event/entity/living/LivingEvent` | `EventHooks.firePlayerLoggedIn/LoggedOut/RespawnEvent` 3 条 |
 | 服务端生命周期 | `event/server/*`（ServerLifecycleEvent 及 5 个子类） | `ServerLifecycleHooks` 5 条（AboutToStart/Starting/Started/Stopping/Stopped）+ `getCurrentServer`（`currentServer` 字段真写） |
 | 生物/实体（living） | `event/entity/living/*`（32 类：LivingChangeTargetEvent / LivingHurt 系列 / LivingDeathEvent / LivingDropsEvent / LivingFallEvent / LivingKnockBackEvent / LivingShieldBlockEvent / LivingSwapItemsEvent / LivingUseTotemEvent / LivingBreatheEvent / LivingHealEvent / LivingConversionEvent / LivingDestroyBlockEvent / LivingDropsEvent / MobSpawnEvent / MobDespawnEvent / MobSplitEvent / MobEffectEvent / SpawnClusterSizeEvent / FinalizeSpawnEvent / AnimalTameEvent / EnderManAngerEvent / GetEquipmentDropChanceEvent / ArmorHurtEvent / LivingExperienceDropEvent 等）、`common/damagesource/DamageContainer` + `IReductionFunction` | `EventHooks` 10 条（canLivingConvert / onLivingConvert / onLivingHeal / onEntityDestroyBlock / onMobSplit / getMaxSpawnClusterSize / onEquipmentDropChance / onAnimalTame / getExperienceDrop / finalizeMobSpawnSpawner） |
+| 实体/玩家 | `event/entity/*`（EntityEvent / EntityTeleportEvent / EntityStruckByLightningEvent / EntityMountEvent / EntityJoinLevelEvent / ProjectileImpactEvent 等 12 类）、`event/entity/player/*`（PlayerEvent 全类 + PlayerInteractEvent / PlayerDestroyItemEvent / PlayerWakeUpEvent / PlayerSetSpawnEvent / ArrowLooseEvent / ArrowNockEvent / CanContinueSleepingEvent / CanPlayerSleepEvent / ItemEntityPickupEvent 等 28 类）、`event/entity/item/*`、`common/util/TriState` | `EventHooks` 27 条（fireItemPickupPre/Post、firePlayerChangedDimensionEvent、getBreakSpeed、doPlayerHarvestCheck、getPlayerDisplayName、getPlayerTabListDisplayName、onPlayerClone、onStart/StopEntityTracking、onPlayerDestroyItem、onEntityStruckByLightning、onProjectileImpact、onEntityTeleportCommand、onEntityTeleportSpreadPlayersCommand、onEnderTeleport、onPlayerFall、onPlayerWakeup、onPlayerSpawnSet、onItemExpire、onItemUseFinish/Tick/Stop、onArrowLoose/Nock、canEntityContinueSleeping、canPlayerStartSleeping） |
 | 关卡/方块/区块/爆炸/活塞 | `event/level/{BlockEvent,BlockGrowFeatureEvent,AlterGroundEvent,ChunkEvent,ChunkDataEvent,ChunkTicketLevelUpdatedEvent,ChunkWatchEvent,ExplosionEvent,ExplosionKnockbackEvent,LevelEvent,ModifyCustomSpawnersEvent,NoteBlockEvent,PistonEvent,SleepFinishedTimeEvent,BlockDropsEvent}` | `EventHooks` 17 条（alterGround / fireBlockGrowFeature / fireFluidPlaceBlockEvent / fireChunkWatch|UnWatch|Sent|TicketLevelUpdated / getCustomSpawners / getExplosionKnockback / onBlockPlace / onExplosionStart|Detonate / onNeighborNotify / onPistonMovePre|Post / onSleepFinished / onTrySpawnPortal） |
 
 配套移植的辅助类型：`common/ItemAbility`、`common/ItemAbilities`、`common/util/BlockSnapshot`（还原/保存路径按 1.20.1 API 改写）、
 `fml/LogicalSide`。
 
-## 仍是空壳的成员（270 条 / 52 个类）
+## 仍是空壳的成员（243 条 / 52 个类）
 
 `libs/neoforge-1211-hook-backlog.tsv` 逐条列出（owner / method / upstream 行号 / 阻塞类型）。
 
 | 阻塞类型 | 条数 | 说明 |
 | --- | ---: | --- |
-| `event-dispatch` | 152 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`：总线已就位，事件类仍缺（197 → 152） |
+| `event-dispatch` | 125 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`：总线已就位，事件类仍缺（197 → 125） |
 | `event-types` | 6 | 方法体引用事件类型（不经 EVENT_BUS） |
 | `subsystem-state` | 112 | 需要上游的子系统状态（注册表 / 附件 / 网络载荷 / 渲染类型缓存等），目前只有类型壳（113 → 112） |
 
