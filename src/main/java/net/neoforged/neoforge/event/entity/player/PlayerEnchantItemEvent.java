@@ -2,7 +2,6 @@
 package net.neoforged.neoforge.event.entity.player;
 
 import java.util.List;
-import net.neoforged.neoforge.common.extensions.IItemExtension;
 public class PlayerEnchantItemEvent extends PlayerEvent {
     private final net.minecraft.class_1799 enchantedItem;
     private final List<net.minecraft.class_1889> enchantments;
