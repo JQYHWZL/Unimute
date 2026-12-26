@@ -64,6 +64,51 @@ public final class HostClassIndex {
     private static final int FLAGS = ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES;
 
     /**
+     * 「同一份内容不重复解 ASM」的开关：{@code -Dunimute.perf.shareParse=0} 或环境变量
+     * {@code UNIMUTE_SHARE_PARSE=0} 关掉。关掉之后每次解析都重新解字节码，与改动前同一行为。
+     */
+    static final String SHARE_PARSE_PROPERTY = "unimute.perf.shareParse";
+
+    static final String SHARE_PARSE_ENV = "UNIMUTE_SHARE_PARSE";
+
+    /**
+     * 解析结果的**口径戳**：解析方式（ASM 版本、{@link #FLAGS}、事实字段集合）一变就要改这里，
+     * 否则同一份 jar 会拿回旧口径的事实。它必须与内容 sha 一起当键——只有内容 sha 时，
+     * 「字节没变、我们解析的方式变了」会被当成命中，那是最难查的一类错。
+     */
+    private static final String PARSE_STAMP = "host-class-index/1 asm" + org.objectweb.asm.Opcodes.ASM9
+            + " flags" + FLAGS;
+
+    /** 内容 sha + 口径戳 → 那一次解析出的事实。{@link Parsed} 与 {@link ClassFacts} 都不可变，可跨线程共享。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, List<Parsed>> PARSED_BY_CONTENT =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 复用表上限（条目数）：宿主 + 全部库实测 35,773 条，留四倍余量。超了就整体不清、只停止新增。 */
+    private static final int PARSED_BUDGET = 150_000;
+
+    private static final java.util.concurrent.atomic.AtomicInteger PARSED_COUNT =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    /** 本次进程是否复用解析结果。 */
+    static boolean shareParse() {
+        String property = System.getProperty(SHARE_PARSE_PROPERTY);
+        if (property != null) {
+            return !"0".equals(property.trim());
+        }
+        String environment = System.getenv(SHARE_PARSE_ENV);
+        if (environment != null) {
+            return !"0".equals(environment.trim());
+        }
+        return true;
+    }
+
+    /** 清空复用表（用例之间互不影响：同一份内容在两次用例里必须重新解析一次）。 */
+    static void resetParsedCache() {
+        PARSED_BY_CONTENT.clear();
+        PARSED_COUNT.set(0);
+    }
+
+    /**
      * 一个宿主类在字节码里的事实：直接父类、声明的方法、声明的字段，以及**成员与类的访问位**。
      *
      * <p>访问位是给访问裁决用的（{@code public} / {@code private} / {@code protected} / 包私有，以及
@@ -573,7 +618,7 @@ public final class HostClassIndex {
         // 并行度本身由入口打一行（`parallel parallelism=… reason=…`），这里只按它跑。
         try {
             dev.unimute.host.Parallelism.forEachOrdered(sources.size(),
-                    slot -> new SourceParsed(sources.get(slot), parseSource(sources.get(slot))),
+                    slot -> parseSourceCached(sources.get(slot)),
                     parsed -> mergeSource(parsed, index, origins, kinds, interfaces, shadowed,
                             declaredShims, declaredVerifiedShims));
         } catch (SourceUnreadable unreadable) {
@@ -1409,7 +1454,7 @@ public final class HostClassIndex {
     }
 
     /** 一个来源解析完的产物：带上它自己的来源标签，合并时才认得出「这一批事实属于谁」。 */
-    private record SourceParsed(IndexSource source, List<Parsed> parsed) {}
+    private record SourceParsed(IndexSource source, List<Parsed> parsed, boolean readFromDisk) {}
 
     /** 把一个来源的事实并进索引（保持原来的顺序与判据），并记这一段的读取量。 */
     private static void mergeSource(
@@ -1430,13 +1475,85 @@ public final class HostClassIndex {
         // 按文件数与文件体积记，类数按这一份真的新增了多少条记（同一类被后来的源覆盖时不重复计）。
         // 体积取 `toFile().length()`：`Files.size` 抛受检异常，而这一段在并行段的消费回调里，
         // 受检异常出不去。来源是否是普通文件在进这一段之前已经逐条验过，这里只是一次 stat。
-        dev.unimute.host.timings.PhaseTimings.noteIo(1, jar.toFile().length());
+        //
+        // 命中（`readFromDisk=false`）时这一遍**没有读盘**：记成读过就是假账。改成记一次缓存命中，
+        // 并把这份的字节记成省下——`timings cache kind=host-index-parse` 那一行才是事实。
+        if (source.readFromDisk()) {
+            dev.unimute.host.timings.PhaseTimings.noteIo(1, jar.toFile().length());
+        } else {
+            dev.unimute.host.timings.PhaseTimings.noteCache("host-index-parse", true, 0, 0, jar.toFile().length());
+        }
         dev.unimute.host.timings.PhaseTimings.noteClasses(index.size() - classesBefore);
         // 索引 jar 自己带着「哪些类是垫片」的两张表（由 HostIndexJarBuilder 写）。读它才算消费了产出方的事实：
         // 不读的话，从索引 jar 建出来的索引一律把垫片类当成宿主字节原文，于是「垫片少一个成员」会被判成
         // 「宿主没有这个成员」，最后记到模组头上。老格式产物没有这两张表，那就是空集合——不影响任何判据。
         declaredShims.addAll(HostIndexProvenance.shimClassesOf(jar));
         declaredVerifiedShims.addAll(HostIndexProvenance.verifiedShimClassesOf(jar));
+    }
+
+    /**
+     * 解析一个来源，**同内容不重复解**：键是「文件内容 sha256 + {@link #PARSE_STAMP}」，不是路径。
+     *
+     * <p>为什么键里必须有口径戳：只有内容 sha 时，「字节没变、我们换了 ASM 版本或换了要取的事实」会被
+     * 当成命中，拿回旧口径的事实——这是最难查的一类错。口径戳一改，旧键全部自动失效。
+     *
+     * <p>为什么键里不能有路径：去重落出来的临时 jar、重建的临时目录，内容相同而路径不同，
+     * 照样该命中。判据只看内容。
+     *
+     * <p>{@code readFromDisk=false} 是「这一次真的没读盘」的证据：合并段据此不记读取量，
+     * 并把省下的字节记进 {@code timings cache kind=host-index-parse}——记成读过就是假账。
+     */
+    private static SourceParsed parseSourceCached(IndexSource source) {
+        if (!shareParse()) {
+            List<Parsed> parsed = parseSource(source);
+            return new SourceParsed(source, parsed, true);
+        }
+        Path jar = requirePath(source.path(), "source.path");
+        String sha;
+        try {
+            sha = sha256OfFile(jar);
+        } catch (IOException unreadable) {
+            // 算 sha 都失败说明这份输入读不动；与 parseSource 的同一种折算，让结局只有一个（带出 IOException）。
+            throw new SourceUnreadable("索引源读不出来: " + source.label(), unreadable);
+        }
+        String key = PARSE_STAMP + "|" + sha;
+        List<Parsed> hit = PARSED_BY_CONTENT.get(key);
+        if (hit != null) {
+            // 命中读数只在 mergeSource 那一条路记一次（它按 readFromDisk 分栏），这里再记就是双计。
+            return new SourceParsed(source, hit, false);
+        }
+        List<Parsed> fresh = parseSource(source);
+        // 上限是「别再往表里塞」，不是「把已有的清掉」：清掉会让同一份内容在本进程里被反复重解析。
+        // 预算按**类数**算（PARSED_BUDGET 是类数上限），不是按 jar 个数算。
+        int classes = fresh.size();
+        if (PARSED_COUNT.get() + classes <= PARSED_BUDGET) {
+            if (PARSED_BY_CONTENT.putIfAbsent(key, fresh) == null) {
+                PARSED_COUNT.addAndGet(classes);
+            }
+        }
+        dev.unimute.host.timings.PhaseTimings.noteCache("host-index-parse", false, 1, jar.toFile().length(), 0);
+        return new SourceParsed(source, fresh, true);
+    }
+
+    /** 文件内容的 sha256（十六进制小写）。顺序读 88 MB 的成本远低于解一遍 ASM。 */
+    private static String sha256OfFile(Path file) throws IOException {
+        java.security.MessageDigest digest;
+        try {
+            digest = java.security.MessageDigest.getInstance("SHA-256");
+        } catch (java.security.NoSuchAlgorithmException missing) {
+            // SHA-256 是 JDK 必须提供的算法；取不到说明运行时被裁过，不为它编一个「没有指纹」的退路。
+            throw new IllegalStateException("运行时没有 SHA-256：内容寻址的缓存无法成立", missing);
+        }
+        try (InputStream input = Files.newInputStream(file)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = input.read(buffer)) >= 0) {
+                if (read > 0) {
+                    digest.update(buffer, 0, read);
+                }
+            }
+        }
+        return java.util.HexFormat.of().formatHex(digest.digest());
     }
 
     /**

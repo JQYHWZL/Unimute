@@ -1,9 +1,5 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 85 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 77 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
-neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
-neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
-neoforge/attachment/AttachmentSync	syncInitialPlayerAttachments	225	subsystem-state
-neoforge/attachment/LevelAttachmentsSavedData	init	19	subsystem-state
 neoforge/client/ClientCommandHandler	mergeServerCommands	61	event-dispatch
 neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
 neoforge/client/ClientHooks	calculateFaceWithoutAO	523	subsystem-state
@@ -71,12 +67,8 @@ neoforge/items/VanillaInventoryCodeHooks	insertHook	98	subsystem-state
 neoforge/logging/CrashReportExtender	extendSystemReport	31	subsystem-state
 neoforge/network/filters/NetworkFilters	injectIfNecessary	30	subsystem-state
 neoforge/network/registration/NetworkRegistry	checkCommonVersion	746	subsystem-state
-neoforge/network/registration/NetworkRegistry	getInitialListeningChannels	720	subsystem-state
-neoforge/network/registration/NetworkRegistry	getInitialServerUnregisterChannels	725	subsystem-state
 neoforge/network/registration/NetworkRegistry	onCommonRegister	770	subsystem-state
 neoforge/network/registration/NetworkRegistry	onConfigurationFinished	800	subsystem-state
-neoforge/network/registration/NetworkRegistry	onMinecraftRegister	693	subsystem-state
-neoforge/network/registration/NetworkRegistry	onMinecraftUnregister	713	subsystem-state
 neoforge/registries/DataPackRegistriesHooks	getDataPackRegistries	55	subsystem-state
 neoforge/registries/DataPackRegistriesHooks	getDataPackRegistriesWithDimensions	59	subsystem-state
 neoforge/registries/GameData	vanillaSnapshot	57	subsystem-state

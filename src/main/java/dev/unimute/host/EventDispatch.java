@@ -54,7 +54,97 @@ public final class EventDispatch {
 
     private static final String EVENT_PRIORITY = "net.minecraftforge.eventbus.api.EventPriority";
 
-    private static final List<Subscriber> SUBSCRIBERS = new CopyOnWriteArrayList<>();
+    private static final List<Subscriber> SUBSCRIBERS = new SubscriberTable();
+
+    /**
+     * 订阅者表的变更计数：每加一条、删一条都 +1。
+     *
+     * <p><b>为什么要有它。</b>派发前要把整张表按 {@code priority} 再按登记序排一遍。原来每次派发都
+     * {@code new ArrayList(SUBSCRIBERS)} 再 {@code sort}——tick 类事件每秒 20 次，每次派发都要复制加排序，
+     * 而这张表在一次启动里通常只变几十次。排序结果只取决于「表的当前内容」，所以按「表变过没有」缓存，
+     * 派发的固定成本从 O(n log n) 掉到一次 volatile 读。
+     *
+     * <p><b>为什么递增写在表自己身上，而不是各个调用点。</b>漏一次递增的后果是
+     * 「刚登记的监听器永远收不到事件，而日志里一切正常」——这正是本仓最忌讳的形态。放在
+     * {@link SubscriberTable} 的覆写里，新增修改路径时就绕不过去；反过来，分散在六个 {@code add} 调用点
+     * 各写一次 {@code STAMP++}，第七个调用点一定会忘。
+     */
+    private static final AtomicLong SUBSCRIBERS_STAMP = new AtomicLong();
+
+    /**
+     * 排序缓存的快照与它对应的计数。
+     *
+     * <p>写入顺序固定为「先 {@code ORDERED_CACHE} 后 {@code ORDERED_CACHE_STAMP}」：读侧先读
+     * {@code SUBSCRIBERS_STAMP}、再读 {@code ORDERED_CACHE_STAMP}，两个数相等时，依据 volatile 写的
+     * happens-before，之前那次 {@code ORDERED_CACHE} 的写一定已可见。反过来写就会读到「新计数 + 旧快照」。
+     */
+    private static volatile List<Subscriber> ORDERED_CACHE = List.of();
+
+    private static volatile long ORDERED_CACHE_STAMP = -1L;
+
+    /**
+     * 排序缓存开关：{@code -Dunimute.perf.orderCache=0} 或环境变量 {@code UNIMUTE_ORDER_CACHE=0} 退回
+     * 「每次派发都复制加排序」的原路径。
+     *
+     * <p>为什么要留这个开关：缓存是否真的省了时间，只能在同一台机器上成对量（先 0 后 1，各取中位）。
+     * 没有退回路径，就只剩「我觉得它更快」这种话——而这句话在这个仓里不算证据。
+     */
+    private static final boolean ORDER_CACHE = !"0".equals(
+            System.getProperty("unimute.perf.orderCache",
+                    System.getenv().getOrDefault("UNIMUTE_ORDER_CACHE", "1")));
+
+    /**
+     * 订阅者表：所有修改都经过这几个覆写，好让 {@link #SUBSCRIBERS_STAMP} 不可能漏计。
+     *
+     * <p>{@link CopyOnWriteArrayList} 的读路径本来就是无锁的，这里只额外接管「写」，读侧一行没动。
+     */
+    private static final class SubscriberTable extends CopyOnWriteArrayList<Subscriber> {
+        @Override
+        public boolean add(Subscriber entry) {
+            boolean changed = super.add(entry);
+            if (changed) {
+                SUBSCRIBERS_STAMP.incrementAndGet();
+            }
+            return changed;
+        }
+
+        @Override
+        public void add(int index, Subscriber entry) {
+            super.add(index, entry);
+            SUBSCRIBERS_STAMP.incrementAndGet();
+        }
+
+        @Override
+        public boolean remove(Object entry) {
+            boolean changed = super.remove(entry);
+            if (changed) {
+                SUBSCRIBERS_STAMP.incrementAndGet();
+            }
+            return changed;
+        }
+
+        @Override
+        public Subscriber remove(int index) {
+            Subscriber removed = super.remove(index);
+            SUBSCRIBERS_STAMP.incrementAndGet();
+            return removed;
+        }
+
+        @Override
+        public boolean removeIf(java.util.function.Predicate<? super Subscriber> filter) {
+            boolean changed = super.removeIf(filter);
+            if (changed) {
+                SUBSCRIBERS_STAMP.incrementAndGet();
+            }
+            return changed;
+        }
+
+        @Override
+        public void clear() {
+            super.clear();
+            SUBSCRIBERS_STAMP.incrementAndGet();
+        }
+    }
 
     private static final AtomicLong SEQ = new AtomicLong();
     /** 交付成功的次数；{@code deliveredCount()} 的承载。 */
@@ -463,12 +553,42 @@ public final class EventDispatch {
         return (int) SUBSCRIBERS.stream().filter(entry -> entry.dispatchable() && entry.owner().isEmpty()).count();
     }
 
+    /**
+     * 派发用的订阅者快照：按 {@code priority} 再按登记序（{@code seq}）排好、**只读**。
+     *
+     * <p>顺序与「每次复制加排序」的原实现逐条一致——排序键没变，只是把结果留在
+     * {@link #ORDERED_CACHE} 里复用。表变了（{@link #SUBSCRIBERS_STAMP} 前进）就重排一次。
+     *
+     * <p>返回的列表不允许被调用方修改：它是共享快照，谁往里面加一条，下一次派发就会带着它，
+     * 而表本身没变、计数也没变，缓存永远不会刷新。派发侧只遍历，不改。
+     */
+    private static List<Subscriber> orderedSnapshot() {
+        if (!ORDER_CACHE) {
+            List<Subscriber> fresh = new ArrayList<>(SUBSCRIBERS);
+            fresh.sort(Comparator.comparingInt(Subscriber::priority).thenComparingLong(Subscriber::seq));
+            return fresh;
+        }
+        long stamp = SUBSCRIBERS_STAMP.get();
+        if (stamp == ORDERED_CACHE_STAMP) {
+            return ORDERED_CACHE;
+        }
+        synchronized (EventDispatch.class) {
+            if (stamp != ORDERED_CACHE_STAMP) {
+                List<Subscriber> fresh = new ArrayList<>(SUBSCRIBERS);
+                fresh.sort(Comparator.comparingInt(Subscriber::priority).thenComparingLong(Subscriber::seq));
+                ORDERED_CACHE = fresh;
+                // 顺序：先快照、后计数。读侧靠这个顺序才能「看到新计数时一定看到新快照」。
+                ORDERED_CACHE_STAMP = stamp;
+            }
+            return ORDERED_CACHE;
+        }
+    }
+
     private static boolean dispatch(Object event, java.util.function.Predicate<Subscriber> scope) {
         if (event == null) {
             throw new IllegalArgumentException("post(null)：没有事件可派发");
         }
-        List<Subscriber> ordered = new ArrayList<>(SUBSCRIBERS);
-        ordered.sort(Comparator.comparingInt(Subscriber::priority).thenComparingLong(Subscriber::seq));
+        List<Subscriber> ordered = orderedSnapshot();
         Method isCanceled = finder(event.getClass(), "isCanceled", 0);
         Method isCancelable = finder(event.getClass(), "isCancelable", 0);
         Method setPhase = finder(event.getClass(), "setPhase", 1);
@@ -777,14 +897,38 @@ public final class EventDispatch {
 
     /** 按「名字 + 形参个数」找方法；找不到就是我们的判据与这一份垫片不匹配，带名字报出来。 */
     private static Method finder(Class<?> owner, String name, int parameters) {
+        // 缓存键带上 {@code Class} 本身（不是它的名字）：两个不同 ClassLoader 下同名的事件类是两个类，
+        // 拿名字当键会把 A 的 Method 交给 B，后果是 `IllegalArgumentException: object is not an instance`——
+        // 而且只在那条罕见的双装载路径上出现。
+        FinderKey key = new FinderKey(owner, name, parameters);
+        Method cached = FINDERS.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        Method found = null;
         for (Method method : owner.getMethods()) {
             if (method.getName().equals(name) && method.getParameterCount() == parameters) {
-                return method;
+                found = method;
+                break;
             }
         }
-        throw new IllegalStateException("事件类 " + owner.getName() + " 上没有 " + name + "/" + parameters
-                + "：加载器的垫片与派发机对不上，事件没法派发");
+        if (found == null) {
+            throw new IllegalStateException("事件类 " + owner.getName() + " 上没有 " + name + "/" + parameters
+                    + "：加载器的垫片与派发机对不上，事件没法派发");
+        }
+        // 缓存的是 {@link Method} 本身：它不可变，{@code invoke} 也线程安全。{@code getMethods()} 每次调用
+        // 都要新建数组并按名字表复制一遍，而 tick 事件每秒 20 次、每次派发问三次——不缓存等于每 tick 60 次
+        // 无用分配。这类「便宜但按 tick 乘以 60」的开销，正是我们比上游慢的地方。
+        FINDERS.putIfAbsent(key, found);
+        return found;
     }
+
+    /** 方法解析缓存的键：类（按身份）、成员名、形参个数。三个一起才能唯一确定一个 {@link Method}。 */
+    private record FinderKey(Class<?> owner, String name, int parameters) {}
+
+    /** {@link #finder(Class, String, int)} 的缓存。类被强引用，与订阅者表本身持有的引用同寿命。 */
+    private static final java.util.concurrent.ConcurrentHashMap<FinderKey, Method> FINDERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 读方法上的 {@code @SubscribeEvent}：按注解全名认，返回成员名 → 值。 */
     private static Map<String, Object> annotationOf(Method method) {

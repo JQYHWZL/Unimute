@@ -8,6 +8,28 @@ package net.neoforged.neoforge.network.payload;
  * <p>本类只被注入点面签名引用到（作参数/返回类型）；只建类型壳。
  */
 public final class CommonRegisterPayload {
-    private CommonRegisterPayload() {
+
+    public static final net.minecraft.class_2960 ID = new net.minecraft.class_2960("c", "register");
+
+    private final int version;
+    private final String protocol;
+    private final java.util.Set<net.minecraft.class_2960> channels;
+
+    public CommonRegisterPayload(int version, String protocol, java.util.Set<net.minecraft.class_2960> channels) {
+        this.version = version;
+        this.protocol = protocol;
+        this.channels = channels;
+    }
+
+    public int version() {
+        return version;
+    }
+
+    public String protocol() {
+        return protocol;
+    }
+
+    public java.util.Set<net.minecraft.class_2960> channels() {
+        return channels;
     }
 }

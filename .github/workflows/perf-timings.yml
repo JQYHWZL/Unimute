@@ -1,0 +1,358 @@
+name: perf-timings
+
+# 启动耗时的**唯一测量面**（2026-12-22，UNIM-373）。
+#
+# 为什么单独一条工作流，而不是往 `ci.yml` 的 `build` 里再加一步：
+#   1. `build` 现在挂着与本条线无关的红（handoffs/ 闸、boot 的 lint），一红就把编译之后的每一步全 skip，
+#      于是 「loader-dist 不产出 → judge-shards / load-side 全部 skipped」。测量面跟着那条红一起消失，
+#      而性能工作恰恰需要「一条红的树也能量」；
+#   2. 三场景 ×3 次真实启动要 25 分钟，压在 `build` 里会把每次 CI 都拖长一倍；
+#   3. 测量要**同一台机器、同一个口径**才有意义：改前与改后都从这条工作流出，产物是原始日志，
+#      谁都可以拿 `PERF_MEDIAN` 行重新算。
+#
+# 它不做的事：不判绿红、不进合并判据、不产出任何发行物。绿了只说明「这一次量出来了」。
+#
+# 现行口径与 `docs/performance/startup-cache-switches.md` 对齐（原 `baseline-428f3397b.md`
+# 已随「清掉 75 个过程文档」那次提交删除，该文件里的 153.1 秒是**优化前**读数，不能再当基线）。
+#
+# 口径与 `docs/performance/baseline-428f3397b.md` 对齐：三场景、每场景 3 次、第 1 次前清缓存（冷），
+# 取**中位数**；墙钟与 `PhaseTimings` 自己的 `timings total` 两列都记（两者不是同一个数，见基线报告第 4 节）。
+#
+# 触发面两条：
+#   * `push` 到 `perf/**`：**这条是主入口**。GitHub 只允许 dispatch 默认分支上存在的 workflow，
+#     而这条线只推分支、不推 main（main 由 `主` 合），所以「推一次分支就量一次」才是能用的形状。
+#   * `workflow_dispatch`：等这条工作流进 main 之后，同一条命令可以在任何 ref 上重跑。
+on:
+  push:
+    branches:
+      - 'perf/**'
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: '每个场景跑几次（取中位数；默认 3）'
+        required: false
+        default: '3'
+      judge:
+        description: 'true 则同时跑 45 件逐件判分（判决 diff 的基线就靠它）'
+        required: false
+        default: 'true'
+      label:
+        description: '这一发叫什么（进产物名与 PERF_* 行，便于改前/改后对表）'
+        required: false
+        default: 'unlabelled'
+      off_props:
+        description: 'variant=before 时加的 -D 开关（改前的行为就是「把这次优化关掉」，所以前后能在同一次运行里配对）'
+        required: false
+        default: '-Dunimute.perf.shareHostBytes=0 -Dunimute.perf.shareParse=0'
+
+concurrency:
+  group: perf-timings-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    name: startup timings (3 scenes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Gradle
+        uses: ./.github/actions/gradle-cache
+
+      # 输入全按 pin 取：客户端 jar 与语料都是缓存输入，脚本就地核 sha。
+      - name: Mojang inputs (client jar)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
+      - uses: ./.github/actions/mc-inputs
+
+      - name: Loader runtime libraries (same set the dist smoke used)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/smoke-libs
+          key: loader-libs-${{ runner.os }}-${{ hashFiles('libs/version-json/*.json') }}
+
+      - name: Fetch loader runtime libraries
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-loader-libs.sh --into "$RUNNER_TEMP/smoke-libs" \
+            --version-json "$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json"
+
+      # 只编产品与测试源码（不跑测试、不跑 staticCheck）：测量面要的是能跑起来的字节，
+      # 不是闸门结论。闸门红的时候这一条照样能过，这正是本工作流存在的理由之一。
+      - name: Compile
+        run: >
+          bash scripts/gradle-with-retry.sh
+          --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          classes
+
+      - name: Loader distribution (judge-only, no install)
+        run: bash scripts/loader-dist.sh
+
+      - name: Dist content contract (sha256 beside the artifact)
+        run: |
+          set -euo pipefail
+          cd build/loader-dist
+          find . -type f ! -name 'SHA256SUMS' | LC_ALL=C sort | xargs -r sha256sum > SHA256SUMS
+          echo "DIST files=$(grep -c . SHA256SUMS || true) sha8=$(sha256sum SHA256SUMS | cut -c1-8)"
+
+      # 三场景 ×N 次真实启动。每个场景第 1 次前清 `~/.unimute/cache/loads`（冷），其余热——与基线同一套。
+      #
+      # 场景定义与 `docs/performance/baseline-428f3397b.md` 第 1 节逐字一致：
+      #   zero        只给宿主 jar（玩家抱怨的那次启动）
+      #   one         sodium（渲染组注入面最大的一件）
+      #   fortyfive   语料全部 45 件一个 JVM（基线里这一档停在预检的 MOD_ID_DUPLICATE，是正确判决）
+      #
+      # 制品一律**复制**进独立 gameDir 再跑：报表会落在第一件制品所在目录，语料是缓存输入，不许被写。
+      - name: Artifact slug (branch names contain '/')
+        id: slug
+        run: |
+          set -euo pipefail
+          raw='${{ github.event_name == 'workflow_dispatch' && inputs.label || github.ref_name }}'
+          echo "slug=$(printf '%s' "$raw" | tr '/' '-')" >> "$GITHUB_OUTPUT"
+
+      - name: Startup timings
+        env:
+          # push 触发时 `inputs` 是空的：缺省值写在 shell 里（`${RUNS:-3}`），不靠 YAML 表达式的短路。
+          RUNS: ${{ github.event_name == 'workflow_dispatch' && inputs.runs || '3' }}
+          SCENE_LABEL: ${{ github.event_name == 'workflow_dispatch' && inputs.label || github.ref_name }}
+        run: |
+          set -uo pipefail
+          RUNS="${RUNS:-3}"
+          OUT=build/perf
+          mkdir -p "$OUT/logs"
+          # classpath.txt 里是**相对 dist 目录**的路径（消费方约定是从 `build/loader-dist` 里读它）。
+          # 而这里要从 gameDir 起 JVM，所以每一条都必须先落成绝对路径——上一发就是把相对路径直接拼进 -cp，
+          # 九个场景全部 `Could not find or load main class dev.unimute.host.LoaderMain`，而汇总行照样打印，
+          # 看起来像「跑完了」。判据写在下面：判决行为空就判失败。
+          DIST="$(cd build/loader-dist && pwd)"
+          CP=""
+          while IFS= read -r entry; do
+            [ -n "$entry" ] || continue
+            case "$entry" in /*|[A-Za-z]:*) resolved=$entry ;; *) resolved="$DIST/$entry" ;; esac
+            CP="${CP:+$CP:}$resolved"
+          done < build/loader-dist/classpath.txt
+          CP="$CP:$(find "$RUNNER_TEMP/smoke-libs" -name '*.jar' | LC_ALL=C sort | paste -sd: -)"
+          # 每一个入参都必须是**绝对路径**：下面每一次 run 都会先 `cd` 进各自的 gameDir，
+          # 相对路径在那里解析不到。上一发就是 \`--mappings build/loader-dist/…\` 找不到 → 退出 2（参数错）。
+          HOST="$(pwd)/build/mojang-inputs/artifacts/1.20.1/client.jar"
+          MAPS="$DIST/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)"
+          VJ="$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json"
+          LIBS="$RUNNER_TEMP/smoke-libs"
+          corpus="${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}"
+
+          # 场景输入：绝对路径、排序固定（顺序影响装配结论，测量必须与判定面同一份顺序）。
+          one=$(find "$corpus" -type f -name 'sodium-fabric-*.jar' | LC_ALL=C sort | head -n1)
+          [ -n "$one" ] || { echo "PERF_FAILED kind=no-sodium corpus=$corpus"; exit 3; }
+          mapfile -t all < <(find "$corpus" -type f -name '*.jar' | LC_ALL=C sort)
+          echo "corpus.jars=${#all[@]}"
+          [ "${#all[@]}" -gt 0 ] || { echo "PERF_FAILED kind=no-corpus corpus=$corpus"; exit 3; }
+
+          # 两个变体：`off` 把本次优化全部关掉（= 改动前的行为）、`on` 是默认。
+          # 同一次运行里先量 off 再量 on，前后是一台机器上**配对**的读数，不受 runner 型号与档位影响。
+          OFF_PROPS="${OFF_PROPS:--Dunimute.perf.shareHostBytes=0 -Dunimute.perf.shareParse=0}"
+
+          stage() { # $1 = scene, 其余 = 源 jar
+            local scene=$1; shift
+            local dir="/tmp/perf-game-$scene"
+            rm -rf "$dir"; mkdir -p "$dir"
+            local jar
+            for jar in "$@"; do cp "$jar" "$dir/" || exit 3; done
+            printf '%s\n' "$dir"
+          }
+
+          run_once() { # $1=variant $2=scene $3=run-index $4=gameDir 其余=模组 jar 路径
+            local variant=$1 scene=$2 index=$3 dir=$4; shift 4
+            local log="$OUT/logs/$variant-$scene-$index"
+            local started ended wall code props
+            # 场景目录必须自己建：`zero` 那一档没有 stage() 走过，少了这一行 `cd` 会失败，
+            # 而 GitHub 的步骤 shell 是 `bash -e`——整步会在第一发之前悄悄死掉（实测：只留下 `corpus.jars=45`）。
+            mkdir -p "$dir"
+            # `if` 而**不是** `[ … ] && cmd`：后者在条件不成立时返回 1，`-e` 会把「不需要做」当成失败。
+            if [ "$index" = "1" ]; then
+              rm -rf "$HOME/.unimute/cache/loads"
+            fi
+            props=""
+            if [ "$variant" = "before" ]; then
+              props="$OFF_PROPS"
+            fi
+            started=$(date +%s%N)
+            # 加载器自己的退出码是**判决**（0 计划 / 1 拒绝 / 2 参数错 / 3 崩溃），不是这一步的失败：
+            # 45 件那一档本来就停在 MOD_ID_DUPLICATE 上退出 1。而步骤 shell 是 `bash -e`，
+            # 不接住它整步会在第一发就死掉（上一发实测）。所以用 `|| code=$?` 收下码，继续下一发。
+            code=0
+            ( cd "$dir" && UNIMUTE_TIMINGS=1 timeout 900 java -Xms1g -Xmx2g $props -cp "$CP" \
+                dev.unimute.host.LoaderMain --run --timings \
+                --mappings "$MAPS" --version-json "$VJ" --libraries "$LIBS" "$HOST" "$@" ) \
+                > "$log.stdout" 2> "$log.stderr" || code=$?
+            ended=$(date +%s%N)
+            # 纳秒一把取、只在这里化成毫秒：`date +%s%3N` 在 runner 上给过负的墙钟差（上一发 -678 / -850）。
+            wall=$(( (ended - started) / 1000000 ))
+            # 「跑起来了」的证据：判决行（PASS/REFUSED）**或**逐条 refusal 行。后者不能省：
+            # 1 件（sodium）那一档实测只有 `refusal CAPABILITY_GAP/…` 而**没有**终态判决行、退出 1
+            # （那条是加载器自己的输出不一致，另记；不是这一发要量的东西）。没有这两样之一才是「没跑起来」。
+            if ! grep -qE '^(PASS|REFUSED)|refusal ' "$log.stdout"; then
+              echo "PERF_FAILED kind=no-verdict-line variant=$variant scene=$scene run=$index exit=$code"
+              head -n 3 "$log.stderr"
+              exit 3
+            fi
+            printf '%s\t%s\t%s\t%s\t%s\n' "$variant" "$scene" "$index" "$wall" "$code" >> "$OUT/runs.tsv"
+            echo "PERF variant=$variant scene=$scene run=$index wall=$wall exit=$code"
+            return 0
+          }
+
+          : > "$OUT/runs.tsv"
+          one_dir=$(stage one "$one")
+          many_dir=$(stage fortyfive "${all[@]}")
+          # 复制进 gameDir 之后，模组 jar 的路径就是 gameDir 下的那一份。**不能**用
+          # "${all[@]/#/$many_dir/}" 去拼：all 里已经是绝对路径，前缀拼上去会得到
+          # `/tmp/perf-game-fortyfive//home/runner/…` 这种不存在的路径，加载器按参数错退出 2。
+          many_mods=()
+          for jar in "${all[@]}"; do many_mods+=("$many_dir/$(basename "$jar")"); done
+          for variant in before after; do
+            for i in $(seq 1 "$RUNS"); do
+              run_once "$variant" zero "$i" "/tmp/perf-game-zero"
+              run_once "$variant" one "$i" "$one_dir" "$one_dir/$(basename "$one")"
+              run_once "$variant" fortyfive "$i" "$many_dir" "${many_mods[@]}"
+            done
+          done
+
+          # 中位数与各段读数的汇总：只认中位数（抖动 10~20 秒，单次不成立）。
+          python3 - "$OUT" <<'PY'
+          import os, re, statistics, sys
+          out = sys.argv[1]
+          rows = [l.split("\t") for l in open(os.path.join(out, "runs.tsv"), encoding="utf-8").read().splitlines() if l.strip()]
+          scenes = {}
+          for variant, scene, index, wall, code in rows:
+              log = os.path.join(out, "logs", f"{variant}-{scene}-{index}.stdout")
+              timings = {}
+              total = None
+              for line in open(log, encoding="utf-8", errors="replace"):
+                  m = re.match(r"timings phase=(\S+) ms=([0-9.]+)", line)
+                  if m:
+                      timings[m.group(1)] = float(m.group(2))
+                  m = re.match(r"timings total ms=([0-9.]+)", line)
+                  if m:
+                      total = float(m.group(1))
+              scenes.setdefault(f"{variant}/{scene}", []).append((int(wall), total, timings, int(code)))
+          for key, runs in scenes.items():
+              variant, scene = key.split("/")
+              def med(values):
+                  return statistics.median(values) if values else float("nan")
+              wall_med = med([r[0] for r in runs])
+              total_vals = [r[1] for r in runs if r[1] is not None]
+              total_med = med(total_vals)
+              print(f"PERF_MEDIAN variant={variant} scene={scene} runs={len(runs)} wall_median={wall_med:.0f} "
+                    f"total_median={total_med:.0f} exits={','.join(str(r[3]) for r in runs)}")
+              names = sorted({n for r in runs for n in r[2]})
+              for name in names:
+                  vals = [r[2][name] for r in runs if name in r[2]]
+                  print(f"PERF_PHASE variant={variant} scene={scene} phase={name} median={med(vals):.0f} "
+                        f"values={','.join(f'{v:.0f}' for v in vals)}")
+          PY
+          {
+            echo "### startup timings ($SCENE_LABEL)"
+            echo '```'
+            cat "$OUT/runs.tsv"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload timings logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          # 产物名不许带 `/`（分支名 `perf/…` 会带进来，GitHub 会以「invalid artifact name」拒收整份上传，
+          # 而那行红看起来像测量失败）。仓库里 `freeze` 那道闸早踩过同一条，这里照它的做法把 `/` 换成 `-`。
+          name: perf-timings-${{ steps.slug.outputs.slug }}-${{ github.sha }}
+          overwrite: true
+          path: build/perf
+          retention-days: 30
+          if-no-files-found: warn
+
+  # 原先这里还有一段 sidebench（P5/P6 两个用例的 before/after 计时）。那两条已进 main，
+  # 旁测再来一遍只是重复，故本条工作流**不带** sidebench：它的读数由普通测试随时盯着。
+  judge:
+    name: 45 artifacts, per-artifact verdicts
+    # push 上一律跑；dispatch 上按开关（判分要 4 片 ×3 分钟，冒烟时可以不跑）。
+    if: github.event_name == 'push' || inputs.judge == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+        variant: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Gradle
+        uses: ./.github/actions/gradle-cache
+
+      - name: Mojang inputs (client jar for the judgment surface)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
+
+      - uses: ./.github/actions/mc-inputs
+
+      - name: Fetch loader runtime libraries
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-loader-libs.sh --into "$RUNNER_TEMP/smoke-libs" \
+            --version-json "$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json"
+
+      - name: Compile
+        run: >
+          bash scripts/gradle-with-retry.sh
+          --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
+          classes
+
+      - name: Loader distribution (judge-only, no install)
+        run: bash scripts/loader-dist.sh
+
+      # 判分面也成对：`off` 是改动前的行为、`on` 是本次改动。两份 summary.tsv 逐件对比，
+      # 「判决不许变」就有了同机器、同输入、只差一个开关的证据。
+      - name: Artifact slug (branch names contain '/')
+        id: slug
+        run: |
+          set -euo pipefail
+          raw='${{ github.event_name == 'workflow_dispatch' && inputs.label || github.ref_name }}'
+          echo "slug=$(printf '%s' "$raw" | tr '/' '-')" >> "$GITHUB_OUTPUT"
+
+      - name: "Judge shard ${{ matrix.shard }}/4 (variant ${{ matrix.variant }})"
+        env:
+          OFF_PROPS: ${{ github.event_name == 'workflow_dispatch' && inputs.off_props || '-Dunimute.perf.shareHostBytes=0 -Dunimute.perf.shareParse=0' }}
+        run: |
+          set -uo pipefail
+          export UNIMUTE_DUMP_UNMAPPED=1
+          if [ "${{ matrix.variant }}" = "before" ]; then export JAVA_TOOL_OPTIONS="$OFF_PROPS"; fi
+          bash scripts/judge-corpus.sh \
+            --corpus "$UNIMUTE_MC_CORPUS_1_20_1" \
+            --dist build/loader-dist \
+            --libraries "$RUNNER_TEMP/smoke-libs" \
+            --version-json "$GITHUB_WORKSPACE/libs/version-json/1.20.1-47.4.28.json" \
+            --host build/mojang-inputs/artifacts/1.20.1/client.jar \
+            --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" \
+            --shard "${{ matrix.shard }}/4" \
+            --out "build/judge-parts/${{ matrix.variant }}/shard-${{ matrix.shard }}"
+
+      - name: Upload shard ${{ matrix.shard }} parts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-judge-${{ matrix.variant }}-part-${{ matrix.shard }}-${{ steps.slug.outputs.slug }}
+          overwrite: true
+          path: build/judge-parts/${{ matrix.variant }}/shard-${{ matrix.shard }}
+          if-no-files-found: error
