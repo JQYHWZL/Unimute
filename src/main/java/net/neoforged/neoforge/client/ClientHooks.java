@@ -156,7 +156,7 @@ public final class ClientHooks {
 
     /** 上游成员 {@code handleCameraTransforms(Lnet/minecraft/class_4587;Lnet/minecraft/class_1087;Lnet/minecraft/class_811;Z)Lnet/minecraft/class_1087;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_1087 handleCameraTransforms(net.minecraft.class_4587 p0, net.minecraft.class_1087 p1, net.minecraft.class_811 p2, boolean p3) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=handleCameraTransforms(Lnet/minecraft/class_4587;Lnet/minecraft/class_1087;Lnet/minecraft/class_811;Z)Lnet/minecraft/class_1087; capability=stub");
+        return ((net.minecraftforge.client.extensions.IForgeBakedModel) p1).applyTransform(p2, p0, p3);
     }
 
     /** 上游成员 {@code initClientHooks(Lnet/minecraft/class_310;Lnet/minecraft/class_3304;)V}；语义未实现，调用即抛。 */
@@ -171,12 +171,27 @@ public final class ClientHooks {
 
     /** 上游成员 {@code isNameplateInRenderDistance(Lnet/minecraft/class_1297;D)Z}；语义未实现，调用即抛。 */
     public static boolean isNameplateInRenderDistance(net.minecraft.class_1297 p0, double p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=isNameplateInRenderDistance(Lnet/minecraft/class_1297;D)Z capability=stub");
+        return !(p1 > 4096.0f);
     }
 
     /** 上游成员 {@code loadEntityShader(Lnet/minecraft/class_1297;Lnet/minecraft/class_757;)V}；语义未实现，调用即抛。 */
     public static void loadEntityShader(net.minecraft.class_1297 p0, net.minecraft.class_757 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=loadEntityShader(Lnet/minecraft/class_1297;Lnet/minecraft/class_757;)V capability=stub");
+        if (p0 != null) {
+            net.minecraft.class_2960 shader = net.minecraftforge.client.EntitySpectatorShaderManager.get(p0.method_5864());
+            if (shader != null) {
+                loadShaderEffect(p1, shader);
+            }
+        }
+    }
+
+    private static void loadShaderEffect(net.minecraft.class_757 renderer, net.minecraft.class_2960 shader) {
+        try {
+            java.lang.reflect.Method method = net.minecraft.class_757.class.getDeclaredMethod("method_3168", net.minecraft.class_2960.class);
+            method.setAccessible(true);
+            method.invoke(renderer, shader);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("调用 GameRenderer#loadEffect 失败：" + shader, failure);
+        }
     }
 
     /** 上游成员 {@code loadLayerDefinitions(Lcom/google/common/collect/ImmutableMap$Builder;)V}；语义未实现，调用即抛。 */
@@ -468,7 +483,18 @@ public final class ClientHooks {
     }
 
     /** 上游成员 {@code shouldCauseReequipAnimation(Lnet/minecraft/class_1799;Lnet/minecraft/class_1799;I)Z}；语义未实现，调用即抛。 */
+    private static int slotMainHand = -1;
+
     public static boolean shouldCauseReequipAnimation(net.minecraft.class_1799 p0, net.minecraft.class_1799 p1, int p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=shouldCauseReequipAnimation(Lnet/minecraft/class_1799;Lnet/minecraft/class_1799;I)Z capability=stub");
+        boolean fromInvalid = p0.method_7960();
+        boolean toInvalid = p1.method_7960();
+        if (fromInvalid && toInvalid) return false;
+        if (fromInvalid || toInvalid) return true;
+        boolean changed = false;
+        if (p2 != -1) {
+            changed = p2 != slotMainHand;
+            slotMainHand = p2;
+        }
+        return p0.method_7909() != p1.method_7909();
     }
 }
