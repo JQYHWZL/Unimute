@@ -12,9 +12,12 @@ public final class RegistryManager {
     private RegistryManager() {
     }
 
-    /** 上游成员 {@code isNonSyncedBuiltInRegistry(Lnet/minecraft/class_2378;)Z}；语义未实现，调用即抛。 */
+    /**
+     * 上游 {@code isNonSyncedBuiltInRegistry}：动态注册表（不在 BuiltInRegistries 里）返回 false，内置且不参与同步的返回 true。
+     * 1.20.1 的注册表没有 {@code doesSync} 开关（全部同步），因此这里恒为 false。
+     */
     public static boolean isNonSyncedBuiltInRegistry(net.minecraft.class_2378 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.registries.RegistryManager member=isNonSyncedBuiltInRegistry(Lnet/minecraft/class_2378;)Z capability=stub");
+        return false;
     }
 
     /** 上游成员 {@code revertToFrozen()V}；语义未实现，调用即抛。 */

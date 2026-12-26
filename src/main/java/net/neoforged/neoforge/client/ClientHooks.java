@@ -9,6 +9,7 @@ package net.neoforged.neoforge.client;
  */
 public final class ClientHooks {
 
+    private static boolean initializedClientHooks = false;
     private static final java.util.Map<Object, java.util.function.Supplier<?>> layerDefinitions = new java.util.HashMap<>();
     private static final java.util.List<net.minecraft.class_437> guiLayers = new java.util.ArrayList<>();
 
@@ -161,7 +162,13 @@ public final class ClientHooks {
 
     /** 上游成员 {@code initClientHooks(Lnet/minecraft/class_310;Lnet/minecraft/class_3304;)V}；语义未实现，调用即抛。 */
     public static void initClientHooks(net.minecraft.class_310 p0, net.minecraft.class_3304 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=initClientHooks(Lnet/minecraft/class_310;Lnet/minecraft/class_3304;)V capability=stub");
+        if (initializedClientHooks) {
+            throw new IllegalStateException("Client hooks initialized more than once");
+        }
+        initializedClientHooks = true;
+        net.neoforged.fml.ModLoader.postEvent(new net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent(p1));
+        net.neoforged.fml.ModLoader.postEvent(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
+        net.neoforged.fml.ModLoader.postEvent(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers());
     }
 
     /** 上游成员 {@code isBlockEntityRendererVisible(Lnet/minecraft/class_824;Lnet/minecraft/class_2586;Lnet/minecraft/class_4604;)Z}；语义未实现，调用即抛。 */
