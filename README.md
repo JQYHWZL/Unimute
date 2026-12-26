@@ -18,7 +18,7 @@ Unimute 是一款独立实现的 Minecraft 模组加载器。它不去启动 Fab
 
 ## 术语表
 
-本文与 [`docs/handbook/README.md`](docs/handbook/README.md) 共用这一张表。本文面向玩家与模组作者，下面这些词第一次出现就按这张表理解；**代码里的类型名与字段名不改**（`UmIr.Artifact`、`Debt`、`Gap`、`gaps=N` 都还是原名），表里只说它们在人话里叫什么。
+本文与 [`docs/glossary.md`](docs/glossary.md) 共用这一张表。本文面向玩家与模组作者，下面这些词第一次出现就按这张表理解；**代码里的类型名与字段名不改**（`UmIr.Artifact`、`Debt`、`Gap`、`gaps=N` 都还是原名），表里只说它们在人话里叫什么。
 
 | 本文用的词 | 人话 |
 | --- | --- |
@@ -255,7 +255,9 @@ PROVE ok: the checker reports exactly the injected row
 
 - **端到端游戏内验证没有成立。** [`KNOWN-ISSUES.md`](KNOWN-ISSUES.md) 第 1、2 条：有一次端到端启动走到了世界生成、存档与玩家进档，随后在渲染初始化崩（`AbstractMethodError`，接口名没有传播到实现类）；那一次的日志没有入库，「当时是谁把游戏拉起来的」也没记录，所以它不是「宿主跑到了世界」的证据；整合树头上还有一条更早的方块注册期 `NoSuchMethodError`。所以本仓库现在**没有可玩版本**，也不声称稳定。
 - **模组入口点执行未证明。** 发行件日志里只有 `entrypoints deferred pending=1`，没有 `entrypoint reached`。
-- **注入生效性没有运行证据。** 五类原版注解（`@Inject` / `@Redirect` / `@ModifyArg` / `@ModifyVariable` / `@Overwrite`）的解析与落点生成在 `inject/**`，「字节码真的被改写并在游戏里生效」还没有实测结论。`@ModifyArgs` 与 MixinExtras 注入族仍按还没实现的功能登记，码见 `docs/known-gaps.md`。
+- **注入生效性没有运行证据。** 五类原版注解（`@Inject` / `@Redirect` / `@ModifyArg` / `@ModifyVariable` / `@Overwrite`）的解析与落点生成在 `inject/**`，「字节码真的被改写并在游戏里生效」还没有实测结论。MixinExtras 注入族本轮已落地（`@WrapOperation` 同落点链式、单数 `@Slice` 闭区间、`@At.desc`，2026-12-27 采纳记录见 [`docs/architecture-final-review-adoption.md`](docs/architecture-final-review-adoption.md)），`@ModifyArgs` 与普通骨架 `AtReader` 的 `@At.desc` 仍按未承载登记。
+- **接口注入还有 84 条抽象方法绑定没有兜底（R1）。** 模组一调用那些方法就可能抛 `AbstractMethodError`；这是冲发布底线前必须正面处理的头号风险，清单见 [`docs/architecture-final-review-adoption.md`](docs/architecture-final-review-adoption.md)。
+- **20×50 模组校验（发布底线）没有跑过（R5）。** 本文任何读数都只到转换阶段、装载阶段与单元测试，不构成发布依据。
 - **渲染组（Sodium / Iris / Embeddium / Oculus）、机械动力（Create）、车万女仆都没有在游戏里单独跑过。** 它们只有转换阶段与装载阶段的判定结果（见开头那张表与下一节），**没有**游戏内运行结论——「算得出来」与「装进去了」都不等于「跑起来崩不崩」。
 - **注入阶段三处接线缺口（已定位，修复项，未完成）。** 跨模组落点（A 模组文件的注入落在 B 模组文件声明的宿主类上）、Mixin plugin 的否定判定（config 里的 `plugin` 读得进来，plugin 说「这份配置别用」没有接到装载决定）、优先级的三种写法（`@Mixin(priority=)`、config 的 `priority`、config 的 `mixinPriority` 都进得了排序键，排序没有用于装配顺序）。这三处此前的结局是同一个坏形状：**清单记了「已应用」，字节却没有装上**——记录上写着生效、运行期没有，是最坏的一种假绿。修完之前，注入相关的「已应用」读数都不能单独当生效证据。
 - **资源包监听器（服务端）没有派发点。** 见上。
@@ -484,7 +486,8 @@ java -Dunimute.mappings=<官方→intermediary 的 Tiny v2 映射文件> \
 
 ## 文档
 
-- [`KNOWN-ISSUES.md`](KNOWN-ISSUES.md) —— 发行件当前真实的边界，每条写了挡在哪、影响谁、证据在哪。读状态先读这份。
+- [`KNOWN-ISSUES.md`](KNOWN-ISSUES.md) —— 当前真实的未解边界（已修条目已清出），每条写了挡在哪、影响谁。读状态先读这份。
+- [`docs/architecture-final-review-adoption.md`](docs/architecture-final-review-adoption.md) —— 2026-12-27 架构终审包（F1–F7）采纳记录、审查改动、未验证项与 R1/R5 两条红线。
 - [`docs/corrections.md`](docs/corrections.md) —— 更正清单：判断错的与说得不准的，逐条写当时的说法、实际是什么、改在哪、哪个提交。
 - [`docs/current-state-sources.md`](docs/current-state-sources.md) —— 本文每个数字的取法：哪条命令、读哪个文件、哪棵树的 sha。
 - [`docs/known-gaps.md`](docs/known-gaps.md) —— 还没实现的功能按码分类的清单与消解条件。
