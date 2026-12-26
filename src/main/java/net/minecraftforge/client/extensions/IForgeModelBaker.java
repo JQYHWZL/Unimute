@@ -1,5 +1,6 @@
 package net.minecraftforge.client.extensions;
 
+import dev.unimute.failure.HostCodes;
 import java.util.function.Function;
 import net.minecraft.class_1058;
 import net.minecraft.class_1087;
@@ -35,8 +36,16 @@ public interface IForgeModelBaker {
      *
      * <p>上游允许返回 {@code null}（表示这个烘焙器不认这个模型），调用方（{@code ModelBakery}）会据此跳过。
      */
-    class_1087 bake(class_2960 location, class_3665 state, Function<class_4730, class_1058> sprites);
+    default class_1087 bake(class_2960 location, class_3665 state, Function<class_4730, class_1058> sprites) {
+        throw new UnsupportedOperationException(
+                HostCodes.CLIENT_EXTENSION_UNIMPLEMENTED + ": IForgeModelBaker#bake —— 上游把这三个参数版本的烘焙体"
+                        + "写在 ModelBakery 的内部实现类里，本宿主没有那份实现；返回 null 会被调用方当成「模型为空」");
+    }
 
     /** 上游 {@code Function<Material, TextureAtlasSprite> getModelTextureGetter()}：这个烘焙器用的材质解析器。 */
-    Function<class_4730, class_1058> getModelTextureGetter();
+    default Function<class_4730, class_1058> getModelTextureGetter() {
+        throw new UnsupportedOperationException(
+                HostCodes.CLIENT_EXTENSION_UNIMPLEMENTED + ": IForgeModelBaker#getModelTextureGetter —— "
+                        + "上游返回 ModelBakery 的材质解析器，本宿主没有承载那条烘焙管线");
+    }
 }

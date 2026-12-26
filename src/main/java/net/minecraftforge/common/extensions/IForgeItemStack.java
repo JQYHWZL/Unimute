@@ -100,6 +100,21 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
     }
 
     /**
+     * 上游 {@code ItemStack} 补丁里的 {@code deserializeNBT(CompoundTag)}（client jar 反汇编）：
+     * {@code ItemStack stack = ItemStack.of(nbt)} → {@code this.setTag(stack.getTag())}；
+     * 若那份栈带着 Forge 的 {@code capNBT} 字段再 {@code this.deserializeCaps(capNBT)}。
+     *
+     * <p>前两步逐条照抄（{@code method_7915} = {@code ItemStack.of}，{@code method_7969}/{@code method_7980} =
+     * {@code getTag}/{@code setTag}）。最后一步读的 {@code capNBT} 是 Forge 加到 ItemStack 上的字段，
+     * 本宿主没有；能力数据的落盘本身已登记为缺口（{@code CAPABILITY_DATA_NOT_PERSISTED}），
+     * 这里不假装读过它。
+     */
+    default void deserializeNBT(class_2487 nbt) {
+        class_1799 stack = class_1799.method_7915(nbt);
+        self().method_7980(stack.method_7969());
+    }
+
+    /**
      * 上游 {@code IForgeItemStack#areShareTagsEqual(ItemStack)} 的共享标签比较。
      * 加载器垫片未实现标签承载与比较语义；返回 {@code false} 会让模组误判两个物品栈标签一致并静默合堆。
      */
