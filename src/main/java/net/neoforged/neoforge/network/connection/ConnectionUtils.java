@@ -13,12 +13,19 @@ public final class ConnectionUtils {
     }
 
     /** 上游成员 {@code removeConnection(Lio/netty/channel/ChannelHandlerContext;)V}；语义未实现，调用即抛。 */
+    private static final io.netty.util.AttributeKey<net.minecraft.class_2535> ATTRIBUTE_CONNECTION =
+            io.netty.util.AttributeKey.valueOf("neoforge:connection");
+
     public static void removeConnection(io.netty.channel.ChannelHandlerContext p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.network.connection.ConnectionUtils member=removeConnection(Lio/netty/channel/ChannelHandlerContext;)V capability=stub");
+        p0.attr(ATTRIBUTE_CONNECTION).remove();
+    }
+
+    public static net.minecraft.class_2535 getConnection(io.netty.channel.ChannelHandlerContext p0) {
+        return p0.attr(ATTRIBUTE_CONNECTION).get();
     }
 
     /** 上游成员 {@code setConnection(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/class_2535;)V}；语义未实现，调用即抛。 */
     public static void setConnection(io.netty.channel.ChannelHandlerContext p0, net.minecraft.class_2535 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.network.connection.ConnectionUtils member=setConnection(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/class_2535;)V capability=stub");
+        p0.attr(ATTRIBUTE_CONNECTION).set(p1);
     }
 }

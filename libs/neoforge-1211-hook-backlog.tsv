@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 105 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 101 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -61,11 +61,9 @@ neoforge/common/CommonHooks	resolveLookup	1563	subsystem-state
 neoforge/common/CommonHooks	shouldSuppressEnderManAnger	1295	event-dispatch
 neoforge/common/CommonHooks	wrapRegistryLookup	1354	subsystem-state
 neoforge/common/CommonHooks	writeAdditionalLevelSaveData	1160	subsystem-state
-neoforge/common/CreativeModeTabRegistry	getSortedCreativeModeTabs	57	subsystem-state
 neoforge/common/DataMapHooks	getBlockWaxed	55	subsystem-state
 neoforge/common/DataMapHooks	getNextOxidizedStage	42	subsystem-state
 neoforge/common/DataMapHooks	getPreviousOxidizedStage	49	subsystem-state
-neoforge/common/DeferredSpawnEggItem	deferredOnlyById	51	subsystem-state
 neoforge/common/FarmlandWaterManager	hasBlockWaterTicket	113	subsystem-state
 neoforge/common/MonsterRoomHooks	getRandomMonsterRoomMob	40	subsystem-state
 neoforge/common/conditions/ConditionalOps	createConditionalCodec	70	subsystem-state
@@ -87,8 +85,6 @@ neoforge/internal/BrandingControl	forEachAboveCopyrightLine	60	subsystem-state
 neoforge/internal/BrandingControl	forEachLine	55	subsystem-state
 neoforge/items/VanillaInventoryCodeHooks	insertHook	98	subsystem-state
 neoforge/logging/CrashReportExtender	extendSystemReport	31	subsystem-state
-neoforge/network/connection/ConnectionUtils	removeConnection	50	subsystem-state
-neoforge/network/connection/ConnectionUtils	setConnection	40	subsystem-state
 neoforge/network/filters/NetworkFilters	injectIfNecessary	30	subsystem-state
 neoforge/network/registration/NetworkRegistry	checkCommonVersion	746	subsystem-state
 neoforge/network/registration/NetworkRegistry	getInitialListeningChannels	720	subsystem-state

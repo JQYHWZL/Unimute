@@ -14,6 +14,10 @@ public final class CreativeModeTabRegistry {
 
     /** 上游成员 {@code getSortedCreativeModeTabs()Ljava/util/List;}；语义未实现，调用即抛。 */
     public static java.util.List getSortedCreativeModeTabs() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CreativeModeTabRegistry member=getSortedCreativeModeTabs()Ljava/util/List; capability=stub");
+        java.util.List<Object> tabs = new java.util.ArrayList<>();
+        for (net.minecraft.class_1761 tab : net.minecraft.class_7923.field_44687) {
+            tabs.add(tab);
+        }
+        return tabs;
     }
 }

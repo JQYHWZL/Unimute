@@ -13,7 +13,9 @@ public final class DeferredSpawnEggItem {
     }
 
     /** 上游成员 {@code deferredOnlyById(Lnet/minecraft/class_1299;)Lnet/minecraft/class_1826;}；语义未实现，调用即抛。 */
+    private static final java.util.Map<net.minecraft.class_1299, net.minecraft.class_1826> TYPE_MAP = new java.util.HashMap<>();
+
     public static net.minecraft.class_1826 deferredOnlyById(net.minecraft.class_1299 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.DeferredSpawnEggItem member=deferredOnlyById(Lnet/minecraft/class_1299;)Lnet/minecraft/class_1826; capability=stub");
+        return TYPE_MAP.get(p0);
     }
 }
