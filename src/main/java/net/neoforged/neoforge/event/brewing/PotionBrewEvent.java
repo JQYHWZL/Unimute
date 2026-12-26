@@ -12,7 +12,7 @@ public abstract class PotionBrewEvent extends Event {
     }
 
     public net.minecraft.class_1799 getItem(int index) {
-        if (index < 0 || index >= stacks.size()) return net.minecraft.class_1799.EMPTY;
+        if (index < 0 || index >= stacks.size()) return net.minecraft.class_1799.field_8037;
         return stacks.get(index);
     }
 

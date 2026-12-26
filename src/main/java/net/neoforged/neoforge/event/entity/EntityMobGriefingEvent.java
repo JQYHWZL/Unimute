@@ -7,7 +7,7 @@ public class EntityMobGriefingEvent extends EntityEvent {
 
     public EntityMobGriefingEvent(net.minecraft.class_1937 level, net.minecraft.class_1297 entity) {
         super(entity);
-        this.isMobGriefingEnabled = level.getGameRules().getBoolean(net.minecraft.class_1928.RULE_MOBGRIEFING);
+        this.isMobGriefingEnabled = level.method_8450().method_8355(net.minecraft.class_1928.field_19388);
         this.canGrief = this.isMobGriefingEnabled;
     }
 

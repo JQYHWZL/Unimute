@@ -8,7 +8,7 @@ public class MobDespawnEvent extends MobSpawnEvent {
     
     
     public MobDespawnEvent(net.minecraft.class_1308 mob, net.minecraft.class_5425 level) {
-        super(mob, level, mob.getX(), mob.getY(), mob.getZ());
+        super(mob, level, mob.method_23317(), mob.method_23318(), mob.method_23321());
     }
 
     

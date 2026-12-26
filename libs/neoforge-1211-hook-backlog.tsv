@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 156 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 141 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -105,27 +105,12 @@ neoforge/common/util/NeoForgeExtraCodecs	xor	252	subsystem-state
 neoforge/common/util/flag/FeatureFlagLoader	loadModdedFlags	35	subsystem-state
 neoforge/common/world/chunk/ForcedChunkManager	hasForcedChunks	68	subsystem-state
 neoforge/data/loading/DatagenModLoader	isRunningDataGen	34	subsystem-state
-neoforge/event/EventHooks	canCreateFluidSource	736	event-dispatch
-neoforge/event/EventHooks	canEntityGrief	765	event-dispatch
-neoforge/event/EventHooks	canMountEntity	574	event-dispatch
-neoforge/event/EventHooks	checkMobDespawn	393	event-dispatch
-neoforge/event/EventHooks	checkSpawnPlacements	241	event-dispatch
-neoforge/event/EventHooks	checkSpawnPosition	256	event-dispatch
 neoforge/event/EventHooks	checkSpawnPositionSpawner	271	event-dispatch
 neoforge/event/EventHooks	getBlockLootEnchantmentLevel	1181	event-dispatch
 neoforge/event/EventHooks	getEntityLootEnchantmentLevel	1201	event-dispatch
-neoforge/event/EventHooks	getPotentialSpawns	1038	event-dispatch
-neoforge/event/EventHooks	onCreateWorldSpawn	645	event-dispatch
 neoforge/event/EventHooks	onCreativeModeTabBuildContents	1117	event-dispatch
-neoforge/event/EventHooks	onEnchantmentLevelSet	745	event-dispatch
 neoforge/event/EventHooks	onPermissionChanged	893	event-dispatch
-neoforge/event/EventHooks	onPlaySoundAtEntity	531	event-dispatch
-neoforge/event/EventHooks	onPlaySoundAtPosition	537	event-dispatch
-neoforge/event/EventHooks	onPlayerBrewedPotion	677	event-dispatch
 neoforge/event/EventHooks	onPotionAttemptBrew	654	event-dispatch
-neoforge/event/EventHooks	onPotionBrewed	673	event-dispatch
-neoforge/event/EventHooks	onResourceReload	831	event-dispatch
-neoforge/event/EventHooks	onStatAward	1047	event-dispatch
 neoforge/fluids/FluidInteractionRegistry	canInteract	56	subsystem-state
 neoforge/gametest/GameTestHooks	isGametestEnabled	32	subsystem-state
 neoforge/gametest/GameTestHooks	prefixGameTestTemplate	101	subsystem-state
