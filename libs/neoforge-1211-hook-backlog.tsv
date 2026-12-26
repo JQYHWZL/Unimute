@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 124 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 119 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -78,16 +78,12 @@ neoforge/common/FarmlandWaterManager	hasBlockWaterTicket	113	subsystem-state
 neoforge/common/IOUtilities	waitUntilIOWorkerComplete	199	subsystem-state
 neoforge/common/IOUtilities	writeNbtCompressed	114	subsystem-state
 neoforge/common/MonsterRoomHooks	getRandomMonsterRoomMob	40	subsystem-state
-neoforge/common/command/EntitySelectorManager	fillSelectorSuggestions	68	subsystem-state
-neoforge/common/command/EntitySelectorManager	parseSelector	50	subsystem-state
 neoforge/common/conditions/ConditionalOps	createConditionalCodec	70	subsystem-state
 neoforge/common/conditions/ConditionalOps	createConditionalCodecWithConditions	95	subsystem-state
 neoforge/common/conditions/ConditionalOps	decodeListWithElementConditions	88	subsystem-state
 neoforge/common/util/AttributeUtil	addAttributeTooltips	94	event-dispatch
 neoforge/common/util/AttributeUtil	addPotionTooltip	281	subsystem-state
 neoforge/common/util/FriendlyByteBufUtil	writeCustomData	30	subsystem-state
-neoforge/common/util/InsertingContents	popTranslation	44	subsystem-state
-neoforge/common/util/InsertingContents	pushTranslation	32	subsystem-state
 neoforge/common/util/NeoForgeExtraCodecs	decodeOnly	88	subsystem-state
 neoforge/common/util/NeoForgeExtraCodecs	setOf	67	subsystem-state
 neoforge/common/util/NeoForgeExtraCodecs	xor	252	subsystem-state
@@ -123,4 +119,3 @@ neoforge/registries/RegistryManager	revertToFrozen	119	subsystem-state
 neoforge/resource/ResourcePackLoader	expandAndRemoveRootChildren	229	subsystem-state
 neoforge/resource/ResourcePackLoader	populatePackRepository	69	event-dispatch
 neoforge/resource/ResourcePackLoader	reorderNewlyDiscoveredPacks	259	subsystem-state
-neoforge/server/LanguageHook	captureLanguageMap	37	subsystem-state
