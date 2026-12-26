@@ -425,6 +425,9 @@ tasks.named('compileNeoforge1211Java') {
 // 运行期 HostClassLoader 也按 `shimPrefixesFor(targetMcVersion)` 只在 1.21.1 线取 net/neoforged 字节。
 tasks.register('mergeNeoforge1211Line', Copy) {
     dependsOn 'compileNeoforge1211Java'
+    // 不挂 UP-TO-DATE：compileJava 增量编译会清掉输出目录里非自身产出的 class（含上次拷入的 net/neoforged/**）；
+    // 若本任务因输入未变而跳过，目录里就静默少了 1.21.1 垫片类。
+    outputs.upToDateWhen { false }
     from sourceSets.neoforge1211.output
     into layout.buildDirectory.dir('classes/java/main')
 }
@@ -757,6 +760,7 @@ tasks.register('classInitProbe', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath + sourceSets.main.compileClasspath
     mainClass = 'dev.unimute.check.ClassInitProbe'
     args = [layout.buildDirectory.dir('classes/java/main').get().asFile.absolutePath]
+    dependsOn 'mergeNeoforge1211Line' // 扫描目录由 mergeNeoforge1211Line 合并写入，先合并再探针
     // 探针要把 1400 多个类真的加载进来（含垫片与 MC 库），JAVA_TOOL_OPTIONS 里那份「压到最小」的堆参数
     // 会让它在提交 metaspace 时直接 native OOM——这不是代码问题。探针自己的 JVM 单独给一份：
     // 堆小、metaspace 大（类元数据在那儿），并且写在 args 之后，覆盖 JAVA_TOOL_OPTIONS。
@@ -931,6 +935,9 @@ tasks.named('compileJava') {
 
 tasks.named('staticCheck') {
     dependsOn 'verifyMapSnapshots'
+    // classpath 含 build/classes/java/main（mergeNeoforge1211Line 的写入目标）：
+    // CI 同图跑 compileNeoforge1211Java + staticCheck 时，不声明这条依赖会被 Gradle 判 implicit_dependency 失败。
+    dependsOn 'mergeNeoforge1211Line'
 }
 
 tasks.named('check') {
@@ -1018,6 +1025,9 @@ tasks.register('gameTest', Test) {
 
 // 整合验收用：把运行时 classpath 打印成一行，供逐件跑 LoaderMain 的脚本使用。
 tasks.register("printRuntimeClasspath") {
+    // 输出的 sourceSets.main.runtimeClasspath 含 build/classes/java/main，外部脚本直接拿它起 LoaderMain；
+    // 必须先合并完 1.21.1 垫片类再打印，否则冷构建单跑本任务时目录里缺 net/neoforged。
+    dependsOn 'mergeNeoforge1211Line'
     doLast {
         println sourceSets.main.runtimeClasspath.asPath
     }
