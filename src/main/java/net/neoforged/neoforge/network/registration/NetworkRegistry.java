@@ -18,13 +18,23 @@ public final class NetworkRegistry {
     }
 
     /** 上游成员 {@code getInitialListeningChannels(Lnet/minecraft/class_2598;)Ljava/util/Set;}；语义未实现，调用即抛。 */
+    private static final int MAX_ADHOC_CHANNEL_LIMIT = 128;
+
+    private static final java.util.Set<net.minecraft.class_2960> BUILTIN_PAYLOADS = java.util.Set.of(
+            net.neoforged.neoforge.network.payload.CommonVersionPayload.ID,
+            net.neoforged.neoforge.network.payload.CommonRegisterPayload.ID,
+            net.neoforged.neoforge.network.payload.MinecraftRegisterPayload.ID,
+            net.neoforged.neoforge.network.payload.MinecraftUnregisterPayload.ID);
+
     public static java.util.Set getInitialListeningChannels(net.minecraft.class_2598 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.network.registration.NetworkRegistry member=getInitialListeningChannels(Lnet/minecraft/class_2598;)Ljava/util/Set; capability=stub");
+        return java.util.Collections.unmodifiableSet(BUILTIN_PAYLOADS);
     }
 
     /** 上游成员 {@code getInitialServerUnregisterChannels()Ljava/util/Set;}；语义未实现，调用即抛。 */
     public static java.util.Set getInitialServerUnregisterChannels() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.network.registration.NetworkRegistry member=getInitialServerUnregisterChannels()Ljava/util/Set; capability=stub");
+        return java.util.Set.of(
+                net.neoforged.neoforge.network.payload.MinecraftRegisterPayload.ID,
+                net.neoforged.neoforge.network.payload.MinecraftUnregisterPayload.ID);
     }
 
     /** 上游成员 {@code onCommonRegister(Lnet/neoforged/neoforge/common/extensions/ICommonPacketListener;Lnet/neoforged/neoforge/network/payload/CommonRegisterPayload;)V}；语义未实现，调用即抛。 */
@@ -39,11 +49,20 @@ public final class NetworkRegistry {
 
     /** 上游成员 {@code onMinecraftRegister(Lnet/minecraft/class_2535;Ljava/util/Set;)V}；语义未实现，调用即抛。 */
     public static void onMinecraftRegister(net.minecraft.class_2535 p0, java.util.Set p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.network.registration.NetworkRegistry member=onMinecraftRegister(Lnet/minecraft/class_2535;Ljava/util/Set;)V capability=stub");
+        java.util.Set<net.minecraft.class_2960> channels = net.neoforged.neoforge.network.registration.ChannelAttributes.getOrCreateAdHocChannels(p0);
+        if ((channels.size() + p1.size()) > MAX_ADHOC_CHANNEL_LIMIT) {
+            net.minecraft.class_2561 message = net.minecraft.class_2561.method_43470("Too many ad-hoc channels.");
+            if (p0.method_10744() != null) {
+                p0.method_10747(message);
+                return;
+            }
+            throw new IllegalStateException("Too many ad-hoc channels.");
+        }
+        channels.addAll(p1);
     }
 
     /** 上游成员 {@code onMinecraftUnregister(Lnet/minecraft/class_2535;Ljava/util/Set;)V}；语义未实现，调用即抛。 */
     public static void onMinecraftUnregister(net.minecraft.class_2535 p0, java.util.Set p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.network.registration.NetworkRegistry member=onMinecraftUnregister(Lnet/minecraft/class_2535;Ljava/util/Set;)V capability=stub");
+        net.neoforged.neoforge.network.registration.ChannelAttributes.getOrCreateAdHocChannels(p0).removeAll(p1);
     }
 }

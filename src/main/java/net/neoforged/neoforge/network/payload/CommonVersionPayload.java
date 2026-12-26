@@ -8,6 +8,16 @@ package net.neoforged.neoforge.network.payload;
  * <p>本类只被注入点面签名引用到（作参数/返回类型）；只建类型壳。
  */
 public final class CommonVersionPayload {
-    private CommonVersionPayload() {
+
+    public static final net.minecraft.class_2960 ID = new net.minecraft.class_2960("c", "version");
+
+    private final java.util.List<Integer> versions;
+
+    public CommonVersionPayload(java.util.List<Integer> versions) {
+        this.versions = versions;
+    }
+
+    public java.util.List<Integer> versions() {
+        return versions;
     }
 }
