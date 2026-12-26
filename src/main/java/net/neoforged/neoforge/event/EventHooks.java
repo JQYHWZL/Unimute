@@ -36,7 +36,7 @@ public final class EventHooks {
 
     /** 上游成员 {@code canLivingConvert(Lnet/minecraft/class_1309;Lnet/minecraft/class_1299;Ljava/util/function/Consumer;)Z}；语义未实现，调用即抛。 */
     public static boolean canLivingConvert(net.minecraft.class_1309 p0, net.minecraft.class_1299 p1, java.util.function.Consumer p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=canLivingConvert(Lnet/minecraft/class_1309;Lnet/minecraft/class_1299;Ljava/util/function/Consumer;)Z capability=stub");
+        return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingConversionEvent.Pre(p0, p1, p2)).isCanceled();
     }
 
     /** 上游成员 {@code canMountEntity(Lnet/minecraft/class_1297;Lnet/minecraft/class_1297;Z)Z}；语义未实现，调用即抛。 */
@@ -76,7 +76,13 @@ public final class EventHooks {
 
     /** 上游成员 {@code finalizeMobSpawnSpawner(Lnet/minecraft/class_1308;Lnet/minecraft/class_5425;Lnet/minecraft/class_1266;Lnet/minecraft/class_3730;Lnet/minecraft/class_1315;Lnet/neoforged/neoforge/common/extensions/IOwnedSpawner;Z)Lnet/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent;}；语义未实现，调用即抛。 */
     public static net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent finalizeMobSpawnSpawner(net.minecraft.class_1308 p0, net.minecraft.class_5425 p1, net.minecraft.class_1266 p2, net.minecraft.class_3730 p3, net.minecraft.class_1315 p4, net.neoforged.neoforge.common.extensions.IOwnedSpawner p5, boolean p6) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=finalizeMobSpawnSpawner(Lnet/minecraft/class_1308;Lnet/minecraft/class_5425;Lnet/minecraft/class_1266;Lnet/minecraft/class_3730;Lnet/minecraft/class_1315;Lnet/neoforged/neoforge/common/extensions/IOwnedSpawner;Z)Lnet/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent; capability=stub");
+        net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent event =
+                new net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent(p0, p1, p0.method_23317(), p0.method_23318(), p0.method_23321(), p2, p3, p4, p5.getOwner());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        if (!event.isCanceled() && p6) {
+            p0.method_5943(p1, event.getDifficulty(), event.getSpawnType(), event.getSpawnData(), null);
+        }
+        return event;
     }
 
     /** 上游成员 {@code fireBlockGrowFeature(Lnet/minecraft/class_1936;Lnet/minecraft/class_5819;Lnet/minecraft/class_2338;Lnet/minecraft/class_6880;)Lnet/neoforged/neoforge/event/level/BlockGrowFeatureEvent;}；语义未实现，调用即抛。 */
@@ -205,7 +211,11 @@ public final class EventHooks {
 
     /** 上游成员 {@code getExperienceDrop(Lnet/minecraft/class_1309;Lnet/minecraft/class_1657;I)I}；语义未实现，调用即抛。 */
     public static int getExperienceDrop(net.minecraft.class_1309 p0, net.minecraft.class_1657 p1, int p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=getExperienceDrop(Lnet/minecraft/class_1309;Lnet/minecraft/class_1657;I)I capability=stub");
+        net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent event = new net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent(p0, p1, p2);
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
+            return 0;
+        }
+        return event.getDroppedExperience();
     }
 
     /** 上游成员 {@code getExplosionKnockback(Lnet/minecraft/class_1937;Lnet/minecraft/class_1927;Lnet/minecraft/class_1297;Lnet/minecraft/class_243;)Lnet/minecraft/class_243;}；语义未实现，调用即抛。 */
@@ -217,7 +227,9 @@ public final class EventHooks {
 
     /** 上游成员 {@code getMaxSpawnClusterSize(Lnet/minecraft/class_1308;)I}；语义未实现，调用即抛。 */
     public static int getMaxSpawnClusterSize(net.minecraft.class_1308 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=getMaxSpawnClusterSize(Lnet/minecraft/class_1308;)I capability=stub");
+        net.neoforged.neoforge.event.entity.living.SpawnClusterSizeEvent event = new net.neoforged.neoforge.event.entity.living.SpawnClusterSizeEvent(p0);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        return event.getSize();
     }
 
     /** 上游成员 {@code getPlayerDisplayName(Lnet/minecraft/class_1657;Lnet/minecraft/class_2561;)Lnet/minecraft/class_2561;}；语义未实现，调用即抛。 */
@@ -237,7 +249,7 @@ public final class EventHooks {
 
     /** 上游成员 {@code onAnimalTame(Lnet/minecraft/class_1429;Lnet/minecraft/class_1657;)Z}；语义未实现，调用即抛。 */
     public static boolean onAnimalTame(net.minecraft.class_1429 p0, net.minecraft.class_1657 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onAnimalTame(Lnet/minecraft/class_1429;Lnet/minecraft/class_1657;)Z capability=stub");
+        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.AnimalTameEvent(p0, p1)).isCanceled();
     }
 
     /** 上游成员 {@code onArrowLoose(Lnet/minecraft/class_1799;Lnet/minecraft/class_1937;Lnet/minecraft/class_1657;IZ)I}；语义未实现，调用即抛。 */
@@ -279,7 +291,7 @@ public final class EventHooks {
 
     /** 上游成员 {@code onEntityDestroyBlock(Lnet/minecraft/class_1309;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;)Z}；语义未实现，调用即抛。 */
     public static boolean onEntityDestroyBlock(net.minecraft.class_1309 p0, net.minecraft.class_2338 p1, net.minecraft.class_2680 p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onEntityDestroyBlock(Lnet/minecraft/class_1309;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;)Z capability=stub");
+        return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent(p0, p1, p2)).isCanceled();
     }
 
     /** 上游成员 {@code onEntityStruckByLightning(Lnet/minecraft/class_1297;Lnet/minecraft/class_1538;)Z}；语义未实现，调用即抛。 */
@@ -299,7 +311,7 @@ public final class EventHooks {
 
     /** 上游成员 {@code onEquipmentDropChance(Lnet/minecraft/class_3218;Lnet/minecraft/class_1309;Lnet/minecraft/class_1282;Lorg/apache/commons/lang3/mutable/MutableFloat;FLnet/minecraft/class_1304;)V}；语义未实现，调用即抛。 */
     public static void onEquipmentDropChance(net.minecraft.class_3218 p0, net.minecraft.class_1309 p1, net.minecraft.class_1282 p2, org.apache.commons.lang3.mutable.MutableFloat p3, float p4, net.minecraft.class_1304 p5) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onEquipmentDropChance(Lnet/minecraft/class_3218;Lnet/minecraft/class_1309;Lnet/minecraft/class_1282;Lorg/apache/commons/lang3/mutable/MutableFloat;FLnet/minecraft/class_1304;)V capability=stub");
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.GetEquipmentDropChanceEvent(p0, p1, p2, p3, p4, p5));
     }
 
     /** 上游成员 {@code onExplosionDetonate(Lnet/minecraft/class_1937;Lnet/minecraft/class_1927;Ljava/util/List;D)V}；语义未实现，调用即抛。 */
@@ -329,17 +341,20 @@ public final class EventHooks {
 
     /** 上游成员 {@code onLivingConvert(Lnet/minecraft/class_1309;Lnet/minecraft/class_1309;)V}；语义未实现，调用即抛。 */
     public static void onLivingConvert(net.minecraft.class_1309 p0, net.minecraft.class_1309 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onLivingConvert(Lnet/minecraft/class_1309;Lnet/minecraft/class_1309;)V capability=stub");
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingConversionEvent.Post(p0, p1));
     }
 
     /** 上游成员 {@code onLivingHeal(Lnet/minecraft/class_1309;F)F}；语义未实现，调用即抛。 */
     public static float onLivingHeal(net.minecraft.class_1309 p0, float p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onLivingHeal(Lnet/minecraft/class_1309;F)F capability=stub");
+        net.neoforged.neoforge.event.entity.living.LivingHealEvent event = new net.neoforged.neoforge.event.entity.living.LivingHealEvent(p0, p1);
+        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled() ? 0 : event.getAmount();
     }
 
     /** 上游成员 {@code onMobSplit(Lnet/minecraft/class_1308;Ljava/util/List;)Lnet/neoforged/neoforge/event/entity/living/MobSplitEvent;}；语义未实现，调用即抛。 */
     public static net.neoforged.neoforge.event.entity.living.MobSplitEvent onMobSplit(net.minecraft.class_1308 p0, java.util.List p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onMobSplit(Lnet/minecraft/class_1308;Ljava/util/List;)Lnet/neoforged/neoforge/event/entity/living/MobSplitEvent; capability=stub");
+        net.neoforged.neoforge.event.entity.living.MobSplitEvent event = new net.neoforged.neoforge.event.entity.living.MobSplitEvent(p0, p1);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        return event;
     }
 
     /** 上游成员 {@code onNeighborNotify(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;Ljava/util/EnumSet;Z)Lnet/neoforged/neoforge/event/level/BlockEvent/NeighborNotifyEvent;}；语义未实现，调用即抛。 */

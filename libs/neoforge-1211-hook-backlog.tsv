@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 280 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 270 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -195,7 +195,6 @@ neoforge/data/loading/DatagenModLoader	isRunningDataGen	34	subsystem-state
 neoforge/event/EventHooks	canCreateFluidSource	736	event-dispatch
 neoforge/event/EventHooks	canEntityContinueSleeping	686	event-dispatch
 neoforge/event/EventHooks	canEntityGrief	765	event-dispatch
-neoforge/event/EventHooks	canLivingConvert	854	event-dispatch
 neoforge/event/EventHooks	canMountEntity	574	event-dispatch
 neoforge/event/EventHooks	canPlayerStartSleeping	588	event-dispatch
 neoforge/event/EventHooks	checkMobDespawn	393	event-dispatch
@@ -203,36 +202,27 @@ neoforge/event/EventHooks	checkSpawnPlacements	241	event-dispatch
 neoforge/event/EventHooks	checkSpawnPosition	256	event-dispatch
 neoforge/event/EventHooks	checkSpawnPositionSpawner	271	event-dispatch
 neoforge/event/EventHooks	doPlayerHarvestCheck	219	event-dispatch
-neoforge/event/EventHooks	finalizeMobSpawnSpawner	359	event-dispatch
 neoforge/event/EventHooks	fireItemPickupPost	570	event-dispatch
 neoforge/event/EventHooks	fireItemPickupPre	557	event-dispatch
 neoforge/event/EventHooks	firePlayerChangedDimensionEvent	902	event-dispatch
 neoforge/event/EventHooks	getBlockLootEnchantmentLevel	1181	event-dispatch
 neoforge/event/EventHooks	getBreakSpeed	226	event-dispatch
 neoforge/event/EventHooks	getEntityLootEnchantmentLevel	1201	event-dispatch
-neoforge/event/EventHooks	getExperienceDrop	412	event-dispatch
-neoforge/event/EventHooks	getMaxSpawnClusterSize	423	event-dispatch
 neoforge/event/EventHooks	getPlayerDisplayName	435	event-dispatch
 neoforge/event/EventHooks	getPlayerTabListDisplayName	441	event-dispatch
 neoforge/event/EventHooks	getPotentialSpawns	1038	event-dispatch
-neoforge/event/EventHooks	onAnimalTame	584	event-dispatch
 neoforge/event/EventHooks	onArrowLoose	697	event-dispatch
 neoforge/event/EventHooks	onArrowNock	690	event-dispatch
 neoforge/event/EventHooks	onCreateWorldSpawn	645	event-dispatch
 neoforge/event/EventHooks	onCreativeModeTabBuildContents	1117	event-dispatch
 neoforge/event/EventHooks	onEnchantmentLevelSet	745	event-dispatch
 neoforge/event/EventHooks	onEnderTeleport	874	event-dispatch
-neoforge/event/EventHooks	onEntityDestroyBlock	751	event-dispatch
 neoforge/event/EventHooks	onEntityStruckByLightning	459	event-dispatch
 neoforge/event/EventHooks	onEntityTeleportCommand	862	event-dispatch
 neoforge/event/EventHooks	onEntityTeleportSpreadPlayersCommand	868	event-dispatch
-neoforge/event/EventHooks	onEquipmentDropChance	1222	event-dispatch
 neoforge/event/EventHooks	onItemExpire	543	event-dispatch
 neoforge/event/EventHooks	onItemUseFinish	485	event-dispatch
 neoforge/event/EventHooks	onItemUseTick	476	event-dispatch
-neoforge/event/EventHooks	onLivingConvert	858	event-dispatch
-neoforge/event/EventHooks	onLivingHeal	649	event-dispatch
-neoforge/event/EventHooks	onMobSplit	1152	event-dispatch
 neoforge/event/EventHooks	onPermissionChanged	893	event-dispatch
 neoforge/event/EventHooks	onPlaySoundAtEntity	531	event-dispatch
 neoforge/event/EventHooks	onPlaySoundAtPosition	537	event-dispatch
