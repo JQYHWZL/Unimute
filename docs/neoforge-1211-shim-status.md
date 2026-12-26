@@ -41,7 +41,7 @@
 配套移植的辅助类型：`common/ItemAbility`、`common/ItemAbilities`、`common/util/BlockSnapshot`（还原/保存路径按 1.20.1 API 改写）、
 `fml/LogicalSide`。
 
-## 仍是空壳的成员（67 条 / 50 个类）
+## 仍是空壳的成员（66 条 / 50 个类）
 
 `libs/neoforge-1211-hook-backlog.tsv` 逐条列出（owner / method / upstream 行号 / 阻塞类型）。
 
