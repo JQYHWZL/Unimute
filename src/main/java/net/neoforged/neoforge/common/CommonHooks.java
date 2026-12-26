@@ -42,7 +42,17 @@ public final class CommonHooks {
 
     /** 上游成员 {@code canUseEntitySelectors(Lnet/minecraft/class_2172;)Z}；语义未实现，调用即抛。 */
     public static boolean canUseEntitySelectors(net.minecraft.class_2172 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=canUseEntitySelectors(Lnet/minecraft/class_2172;)Z capability=stub");
+        return selectorsAllowed();
+    }
+
+    private static boolean selectorsAllowed() {
+        try {
+            java.lang.reflect.Field field = net.minecraft.class_2303.class.getDeclaredField("field_10846");
+            field.setAccessible(true);
+            return field.getBoolean(null);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("读取 EntitySelectorParser 的 allowSelectors 失败", failure);
+        }
     }
 
     /** 上游成员 {@code extractLookupProvider(Lnet/minecraft/class_6903;)Lnet/minecraft/class_7225$class_7874;}；语义未实现，调用即抛。 */
