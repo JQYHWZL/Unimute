@@ -140,7 +140,11 @@ public interface IForgeAbstractMinecart {
      */
     default float getMaxSpeedAirLateral() {
         Float value = dev.unimute.host.patch.ForgeInterfaceState.get(this, "minecart.maxSpeedAirLateral", (Float) null);
-        return value == null ? (float) ((Double) dev.unimute.host.patch.ForgeInterfaceState.callMethod(self(), "method_7504")) : value;
+        if (value != null) {
+            return value;
+        }
+        // 上游字节码这里是 d2f（getMaxSpeed() 是 double，收成 float），所以走 doubleValue 再窄化。
+        return (float) ((Double) dev.unimute.host.patch.ForgeInterfaceState.callMethod(self(), "method_7504")).doubleValue();
     }
 
     default void setMaxSpeedAirLateral(float value) {
