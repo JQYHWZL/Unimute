@@ -34,12 +34,14 @@
 | 实体/玩家 | `event/entity/*`（EntityEvent / EntityTeleportEvent / EntityStruckByLightningEvent / EntityMountEvent / EntityJoinLevelEvent / ProjectileImpactEvent 等 12 类）、`event/entity/player/*`（PlayerEvent 全类 + PlayerInteractEvent / PlayerDestroyItemEvent / PlayerWakeUpEvent / PlayerSetSpawnEvent / ArrowLooseEvent / ArrowNockEvent / CanContinueSleepingEvent / CanPlayerSleepEvent / ItemEntityPickupEvent 等 28 类）、`event/entity/item/*`、`common/util/TriState` | `EventHooks` 27 条（fireItemPickupPre/Post、firePlayerChangedDimensionEvent、getBreakSpeed、doPlayerHarvestCheck、getPlayerDisplayName、getPlayerTabListDisplayName、onPlayerClone、onStart/StopEntityTracking、onPlayerDestroyItem、onEntityStruckByLightning、onProjectileImpact、onEntityTeleportCommand、onEntityTeleportSpreadPlayersCommand、onEnderTeleport、onPlayerFall、onPlayerWakeup、onPlayerSpawnSet、onItemExpire、onItemUseFinish/Tick/Stop、onArrowLoose/Nock、canEntityContinueSleeping、canPlayerStartSleeping） |
 | 关卡/方块/区块/爆炸/活塞 | `event/level/{BlockEvent,BlockGrowFeatureEvent,AlterGroundEvent,ChunkEvent,ChunkDataEvent,ChunkTicketLevelUpdatedEvent,ChunkWatchEvent,ExplosionEvent,ExplosionKnockbackEvent,LevelEvent,ModifyCustomSpawnersEvent,NoteBlockEvent,PistonEvent,SleepFinishedTimeEvent,BlockDropsEvent}` | `EventHooks` 17 条（alterGround / fireBlockGrowFeature / fireFluidPlaceBlockEvent / fireChunkWatch|UnWatch|Sent|TicketLevelUpdated / getCustomSpawners / getExplosionKnockback / onBlockPlace / onExplosionStart|Detonate / onNeighborNotify / onPistonMovePre|Post / onSleepFinished / onTrySpawnPortal） |
 
+**阻塞条目（主导者 2026-12-26 裁定留 backlog 不划掉）**：`NetworkRegistry.checkCommonVersion` / `onCommonRegister` / `onConfigurationFinished` / `NetworkFilters.injectIfNecessary` —— 阻塞在 1.20.2+ 的 MC 协议模型（Configuration 阶段 / `CustomPacketPayload` / `StreamCodec` / `ConnectionProtocol`），1.20.1 jar 里不存在这些类型。
+
 已知语义缺口：`BlockDropsEvent` 的默认经验掉落按 0 起算（1.20.1 的编译视图里没有 `BlockState#getExpDrop`）；`itemTooltipEvent`/`PlayerRespawnPositionEvent`/`DeltaTracker` 等 1.21.1 独有类型按 1.20.1 形态保留。
 
 配套移植的辅助类型：`common/ItemAbility`、`common/ItemAbilities`、`common/util/BlockSnapshot`（还原/保存路径按 1.20.1 API 改写）、
 `fml/LogicalSide`。
 
-## 仍是空壳的成员（81 条 / 52 个类）
+## 仍是空壳的成员（77 条 / 52 个类）
 
 `libs/neoforge-1211-hook-backlog.tsv` 逐条列出（owner / method / upstream 行号 / 阻塞类型）。
 
@@ -47,7 +49,7 @@
 | --- | ---: | --- |
 | `event-dispatch` | 17 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`：总线已就位，事件类仍缺（197 → 19） |
 | `event-types` | 5 | 方法体引用事件类型（不经 EVENT_BUS） |
-| `subsystem-state` | 59 | 需要上游的子系统状态（注册表 / 附件 / 网络载荷 / 渲染类型缓存等），目前只有类型壳（113 → 106；已清 `Lazy.of`、`ClientTooltipFlag.of`、`KeyModifier` 2 条、`DualStackUtils` 2 条） |
+| `subsystem-state` | 55 | 需要上游的子系统状态（注册表 / 附件 / 网络载荷 / 渲染类型缓存等），目前只有类型壳（113 → 106；已清 `Lazy.of`、`ClientTooltipFlag.of`、`KeyModifier` 2 条、`DualStackUtils` 2 条） |
 
 口径：这些成员**仍是债**（`SHIM_MEMBER_UNIMPLEMENTED` 的空壳不算交付）。真实现按事件族推进：
 先补 `net/neoforged/neoforge/event/**` 事件类（上游 221 个），再逐族改钩子。
