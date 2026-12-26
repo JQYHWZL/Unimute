@@ -9,16 +9,33 @@
 - 用例：`src/test/java/dev/unimute/host/NeoForgedShimLineTest.java`
   （1.20.1 目标解析 `net.neoforged.neoforge.common.IOUtilities` 得 `ClassNotFoundException`；1.21.1 目标解析成功且由宿主加载器定义）。
 
-## 仍是空壳的成员（316 条 / 58 个类）
+## 事件总线中枢（2026-12-26 落地）
+
+- `net.neoforged.bus.api`：`Event`（取消状态 / 派发阶段，不可取消时 `setCanceled` 抛、`MONITOR` 后改取消状态抛）、
+  `ICancellableEvent`、`EventPriority`、`SubscribeEvent`、`IEventBus`。
+- `net.neoforged.neoforge.common.NeoForge.EVENT_BUS` 与 `net.neoforged.fml.ModLoader.postEvent` /
+  `postEventWrapContainerInModOrder`：落到宿主 `EventDispatch`，总线名 `NEOFORGE`（与 Forge 线按事件族互不投递）。
+- `EventDispatch` 新增：识别 `net.neoforged.bus.api.SubscribeEvent`、`registerTypedConsumer`（带显式事件类型的
+  `addListener`）、`registerConsumer` 的 `receiveCancelled` 变体。
+
+## 已换成真实现的事件族
+
+| 族 | 事件类（`net/neoforged/neoforge/**`） | 已换真的钩子 |
+| --- | --- | --- |
+| tick | `event/tick/EntityTickEvent`、`LevelTickEvent`、`PlayerTickEvent`、`ServerTickEvent`、`client/event/ClientTickEvent` | `EventHooks` 10 条（entity/player/level/server 的 Pre+Post）、`ClientHooks` 2 条 |
+| 玩家生命周期 | `event/entity/player/PlayerEvent`（上游全类移植）、`event/entity/EntityEvent`、`event/entity/living/LivingEvent` | `EventHooks.firePlayerLoggedIn/LoggedOut/RespawnEvent` 3 条 |
+
+事件类按上游 1.21.1 源码移植（类型名翻到 1.20.1 intermediary；方法体与字段语义照抄，不是空壳）。
+
+## 仍是空壳的成员（303 条 / 58 个类）
 
 `libs/neoforge-1211-hook-backlog.tsv` 逐条列出（owner / method / upstream 行号 / 阻塞类型）。
-按上游 1.21.1 方法体依赖分桶：
 
 | 阻塞类型 | 条数 | 说明 |
 | --- | ---: | --- |
-| `event-dispatch` | 197 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`：需要事件类 + 事件总线，上游 221 个事件类目前只建了 26 个 |
+| `event-dispatch` | 184 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`：总线已就位，事件类仍缺（197 → 184，本轮清了 13 条） |
 | `event-types` | 6 | 方法体引用事件类型（不经 EVENT_BUS） |
 | `subsystem-state` | 113 | 需要上游的子系统状态（注册表 / 附件 / 网络载荷 / 渲染类型缓存等），目前只有类型壳 |
 
-口径：这些成员**仍是债**（`SHIM_MEMBER_UNIMPLEMENTED` 的空壳不算交付）。真实现要先补事件面与注册面
-（`net/neoforged/neoforge/event/**` 221 类、`/registries/` 57 类）。
+口径：这些成员**仍是债**（`SHIM_MEMBER_UNIMPLEMENTED` 的空壳不算交付）。真实现按事件族推进：
+先补 `net/neoforged/neoforge/event/**` 事件类（上游 221 个，当前已建 26 个类型壳 + 13 个真实现），再逐族改钩子。

@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 316 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 303 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -10,8 +10,6 @@ neoforge/client/ClientHooks	calculateFaceWithoutAO	523	subsystem-state
 neoforge/client/ClientHooks	clearGuiLayers	220	subsystem-state
 neoforge/client/ClientHooks	drawScreen	416	subsystem-state
 neoforge/client/ClientHooks	fillNormal	492	subsystem-state
-neoforge/client/ClientHooks	fireClientTickPost	1076	event-dispatch
-neoforge/client/ClientHooks	fireClientTickPre	1069	event-dispatch
 neoforge/client/ClientHooks	firePlayerLogin	722	event-dispatch
 neoforge/client/ClientHooks	firePlayerLogout	726	event-dispatch
 neoforge/client/ClientHooks	firePlayerRespawn	730	event-dispatch
@@ -212,21 +210,10 @@ neoforge/event/EventHooks	fireChunkSent	809	event-dispatch
 neoforge/event/EventHooks	fireChunkTicketLevelUpdated	800	event-dispatch
 neoforge/event/EventHooks	fireChunkUnWatch	813	event-dispatch
 neoforge/event/EventHooks	fireChunkWatch	805	event-dispatch
-neoforge/event/EventHooks	fireEntityTickPost	974	event-dispatch
-neoforge/event/EventHooks	fireEntityTickPre	965	event-dispatch
 neoforge/event/EventHooks	fireFluidPlaceBlockEvent	447	event-dispatch
 neoforge/event/EventHooks	fireItemPickupPost	570	event-dispatch
 neoforge/event/EventHooks	fireItemPickupPre	557	event-dispatch
-neoforge/event/EventHooks	fireLevelTickPost	1012	event-dispatch
-neoforge/event/EventHooks	fireLevelTickPre	1002	event-dispatch
 neoforge/event/EventHooks	firePlayerChangedDimensionEvent	902	event-dispatch
-neoforge/event/EventHooks	firePlayerLoggedIn	906	event-dispatch
-neoforge/event/EventHooks	firePlayerLoggedOut	910	event-dispatch
-neoforge/event/EventHooks	firePlayerRespawnEvent	935	event-dispatch
-neoforge/event/EventHooks	firePlayerTickPost	992	event-dispatch
-neoforge/event/EventHooks	firePlayerTickPre	983	event-dispatch
-neoforge/event/EventHooks	fireServerTickPost	1032	event-dispatch
-neoforge/event/EventHooks	fireServerTickPre	1022	event-dispatch
 neoforge/event/EventHooks	getBlockLootEnchantmentLevel	1181	event-dispatch
 neoforge/event/EventHooks	getBreakSpeed	226	event-dispatch
 neoforge/event/EventHooks	getCustomSpawners	1165	event-dispatch
