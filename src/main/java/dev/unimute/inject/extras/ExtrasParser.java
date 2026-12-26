@@ -389,10 +389,14 @@ final class ExtrasParser {
         }
         ExtrasPlan.DescFilter descFilter = null;
         if (at.get("desc") != null) {
-            descFilter = parseDescFilter(mixinClass, subject, atKind, at.get("desc"), refusals);
-            if (descFilter == null) {
+            List<ExtrasRefusal> descRefusals = new ArrayList<>();
+            ExtrasPlan.DescFilter parsedDesc =
+                    parseDescFilter(mixinClass, subject, atKind, at.get("desc"), descRefusals);
+            if (!descRefusals.isEmpty() || parsedDesc == null) {
+                refusals.addAll(descRefusals);
                 return Optional.empty();
             }
+            descFilter = parsedDesc;
             if (sliceEndpoint) {
                 refusals.add(refuseAtElement(mixinClass, subject,
                         "@Slice 端点请用 target 定位，端点上的 desc 加载器未承载（不静默忽略）"));
@@ -511,10 +515,10 @@ final class ExtrasParser {
      */
     private static Optional<dev.unimute.inject.arg.Slice> parseSelfSlice(String mixinClass, String subject,
             Map<String, Object> sliceMap, List<ExtrasRefusal> refusals) {
-        int before = refusals.size();
+        List<ExtrasRefusal> sliceRefusals = new ArrayList<>();
         for (String element : sliceMap.keySet()) {
             if (!SLICE_ELEMENTS.contains(element)) {
-                refusals.add(new ExtrasRefusal(LedgerCodes.SLICE_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
+                sliceRefusals.add(new ExtrasRefusal(LedgerCodes.SLICE_ELEMENT_UNSUPPORTED, mixinClass, "", subject,
                         "@Slice 上的 " + element + " 元素加载器没有解释；slice 只承载 id/from/to，忽略会改变搜索区间"));
             }
         }
@@ -526,10 +530,11 @@ final class ExtrasParser {
                 Optional.empty(), OptionalInt.empty(), dev.unimute.inject.arg.ArgAt.Shift.NONE,
                 dev.unimute.inject.arg.ArgAt.Specifier.DEFAULT);
         Optional<dev.unimute.inject.arg.ArgAt> from = sliceMap.get("from") == null ? Optional.of(defaultFrom)
-                : parseSliceEndpoint(mixinClass, subject, sliceMap.get("from"), "from", refusals);
+                : parseSliceEndpoint(mixinClass, subject, sliceMap.get("from"), "from", sliceRefusals);
         Optional<dev.unimute.inject.arg.ArgAt> to = sliceMap.get("to") == null ? Optional.of(defaultTo)
-                : parseSliceEndpoint(mixinClass, subject, sliceMap.get("to"), "to", refusals);
-        if (refusals.size() != before || from.isEmpty() || to.isEmpty()) {
+                : parseSliceEndpoint(mixinClass, subject, sliceMap.get("to"), "to", sliceRefusals);
+        if (!sliceRefusals.isEmpty() || from.isEmpty() || to.isEmpty()) {
+            refusals.addAll(sliceRefusals);
             return Optional.empty();
         }
         dev.unimute.inject.arg.Slice built = new dev.unimute.inject.arg.Slice(id, from.get(), to.get());
