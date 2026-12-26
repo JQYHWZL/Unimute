@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 64 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 60 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/client/ClientCommandHandler	mergeServerCommands	61	event-dispatch
 neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
@@ -16,8 +16,6 @@ neoforge/client/DimensionSpecialEffectsManager	getForType	30	subsystem-state
 neoforge/client/loading/ClientModLoader	begin	51	subsystem-state
 neoforge/client/loading/ClientModLoader	isLoading	145	subsystem-state
 neoforge/client/model/geometry/UnbakedGeometryHelper	bake	97	subsystem-state
-neoforge/client/textures/FluidSpriteCache	getFluidSprites	33	subsystem-state
-neoforge/client/textures/FluidSpriteCache	reload	54	subsystem-state
 neoforge/common/CommonHooks	canContinueUsing	235	subsystem-state
 neoforge/common/CommonHooks	extractLookupProvider	1578	subsystem-state
 neoforge/common/CommonHooks	getModDataPacks	1089	subsystem-state
@@ -57,8 +55,6 @@ neoforge/network/filters/NetworkFilters	injectIfNecessary	30	subsystem-state
 neoforge/network/registration/NetworkRegistry	checkCommonVersion	746	subsystem-state
 neoforge/network/registration/NetworkRegistry	onCommonRegister	770	subsystem-state
 neoforge/network/registration/NetworkRegistry	onConfigurationFinished	800	subsystem-state
-neoforge/registries/DataPackRegistriesHooks	getDataPackRegistries	55	subsystem-state
-neoforge/registries/DataPackRegistriesHooks	getDataPackRegistriesWithDimensions	59	subsystem-state
 neoforge/registries/GameData	vanillaSnapshot	57	subsystem-state
 neoforge/registries/RegistryManager	revertToFrozen	119	subsystem-state
 neoforge/resource/ResourcePackLoader	expandAndRemoveRootChildren	229	subsystem-state

@@ -14,11 +14,12 @@ public final class DataPackRegistriesHooks {
 
     /** 上游成员 {@code getDataPackRegistries()Ljava/util/List;}；语义未实现，调用即抛。 */
     public static java.util.List getDataPackRegistries() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.registries.DataPackRegistriesHooks member=getDataPackRegistries()Ljava/util/List; capability=stub");
+        return java.util.Collections.unmodifiableList(net.minecraft.class_7655.field_39968);
     }
 
     /** 上游成员 {@code getDataPackRegistriesWithDimensions()Ljava/util/stream/Stream;}；语义未实现，调用即抛。 */
     public static java.util.stream.Stream getDataPackRegistriesWithDimensions() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.registries.DataPackRegistriesHooks member=getDataPackRegistriesWithDimensions()Ljava/util/stream/Stream; capability=stub");
+        return java.util.stream.Stream.concat(net.minecraft.class_7655.field_39968.stream(),
+                net.minecraft.class_7655.field_39969.stream());
     }
 }
