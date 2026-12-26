@@ -275,7 +275,19 @@ public final class ClientHooks {
 
     /** 上游成员 {@code onFogRender(Lnet/minecraft/class_758.class_4596;Lnet/minecraft/class_5636;Lnet/minecraft/class_4184;FFFFLnet/minecraft/class_6854;)V}；语义未实现，调用即抛。 */
     public static void onFogRender(net.minecraft.class_758.class_4596 p0, net.minecraft.class_5636 p1, net.minecraft.class_4184 p2, float p3, float p4, float p5, float p6, net.minecraft.class_6854 p7) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=onFogRender(Lnet/minecraft/class_758.class_4596;Lnet/minecraft/class_5636;Lnet/minecraft/class_4184;FFFFLnet/minecraft/class_6854;)V capability=stub");
+        net.minecraft.class_1937 cameraLevel = p2.method_19331().method_37908();
+        net.minecraft.class_3610 state = cameraLevel.method_8316(p2.method_19328());
+        if (p2.method_19326().field_1351 < (double) ((float) p2.method_19328().method_10264() + state.method_15763(cameraLevel, p2.method_19328()))) {
+            net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(state)
+                    .modifyFogRender(p2, p0, p4, p3, p5, p6, p7);
+        }
+        net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event =
+                new net.neoforged.neoforge.client.event.ViewportEvent.RenderFog(p0, p1, p2, p3, p5, p6, p7);
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(event.getNearPlaneDistance());
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(event.getFarPlaneDistance());
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogShape(event.getFogShape());
+        }
     }
 
     /** 上游成员 {@code onItemColorsInit(Lnet/minecraft/class_325;Lnet/minecraft/class_324;)V}；语义未实现，调用即抛。 */
