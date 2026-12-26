@@ -12,10 +12,18 @@ public final class ServerLifecycleHooks {
     }
 
     private static volatile net.minecraft.server.MinecraftServer currentServer;
+    private static volatile java.util.concurrent.CountDownLatch exitLatch;
 
-    /** 上游成员 {@code expectServerStopped()V}；语义未实现，调用即抛。 */
+    /** 等服务器停下来（上游的 {@code exitLatch} 语义）：没有在跑的服务器就立刻返回。 */
     public static void expectServerStopped() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.server.ServerLifecycleHooks member=expectServerStopped()V capability=stub");
+        java.util.concurrent.CountDownLatch latch = exitLatch;
+        if (latch != null) {
+            try {
+                latch.await();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
     /** 上游成员 {@code getCurrentServer()Lnet/minecraft/server/MinecraftServer;}；语义未实现，调用即抛。 */
@@ -23,9 +31,9 @@ public final class ServerLifecycleHooks {
         return currentServer;
     }
 
-    /** 上游成员 {@code handleExit(I)V}；语义未实现，调用即抛。 */
-    public static void handleExit(int p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.server.ServerLifecycleHooks member=handleExit(I)V capability=stub");
+    /** 上游 {@code handleExit(int)}：直接退出 JVM。 */
+    public static void handleExit(int retVal) {
+        System.exit(retVal);
     }
 
     /** 上游成员 {@code handleServerAboutToStart(Lnet/minecraft/server/MinecraftServer;)V}；语义未实现，调用即抛。 */
@@ -48,6 +56,11 @@ public final class ServerLifecycleHooks {
     public static void handleServerStopped(net.minecraft.server.MinecraftServer p0) {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.server.ServerStoppedEvent(p0));
         currentServer = null;
+        java.util.concurrent.CountDownLatch latch = exitLatch;
+        if (latch != null) {
+            latch.countDown();
+            exitLatch = null;
+        }
     }
 
     /** 上游成员 {@code handleServerStopping(Lnet/minecraft/server/MinecraftServer;)V}；语义未实现，调用即抛。 */

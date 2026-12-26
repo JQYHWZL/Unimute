@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 126 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 124 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -124,5 +124,3 @@ neoforge/resource/ResourcePackLoader	expandAndRemoveRootChildren	229	subsystem-s
 neoforge/resource/ResourcePackLoader	populatePackRepository	69	event-dispatch
 neoforge/resource/ResourcePackLoader	reorderNewlyDiscoveredPacks	259	subsystem-state
 neoforge/server/LanguageHook	captureLanguageMap	37	subsystem-state
-neoforge/server/ServerLifecycleHooks	expectServerStopped	120	subsystem-state
-neoforge/server/ServerLifecycleHooks	handleExit	142	subsystem-state
