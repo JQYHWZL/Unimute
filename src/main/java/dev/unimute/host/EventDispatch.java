@@ -43,8 +43,14 @@ public final class EventDispatch {
     /** 模组生命周期总线（上游每个模组一条 {@code getModEventBus()}）的名字。 */
     public static final String BUS_MOD = "MOD";
 
+    /** NeoForge 1.21.1 线的事件总线（{@code NeoForge.EVENT_BUS}）的名字：与 Forge 的游戏总线互不投递。 */
+    public static final String BUS_NEOFORGE = "NEOFORGE";
+
     /** 上游注解与优先级的**名字**：跨加载器只能按名字认，不能按 {@code Class} 认。 */
     private static final String SUBSCRIBE_EVENT = "net.minecraftforge.eventbus.api.SubscribeEvent";
+
+    /** NeoForge 1.21.1 的订阅注解全名（{@code net.neoforged.bus.api.SubscribeEvent}）。 */
+    private static final String SUBSCRIBE_EVENT_NEOFORGE = "net.neoforged.bus.api.SubscribeEvent";
 
     private static final String EVENT_PRIORITY = "net.minecraftforge.eventbus.api.EventPriority";
 
@@ -300,6 +306,17 @@ public final class EventDispatch {
 
     /** 登记到指定总线上的 {@code Consumer} 形态监听器。 */
     public static List<Subscriber> registerConsumer(Object listener, String priority, String bus) {
+        return registerConsumer(listener, priority, bus, true);
+    }
+
+    /**
+     * 同 {@link #registerConsumer(Object, String, String)}，带 {@code receiveCancelled}。
+     *
+     * <p>NeoForge 1.21.1 的 {@code addListener(priority, receiveCancelled, consumer)} 会把它传下来；
+     * Forge 那两条重载固定为「收已取消事件」，所以默认值是 {@code true}。
+     */
+    public static List<Subscriber> registerConsumer(Object listener, String priority, String bus,
+            boolean receiveCancelled) {
         String busName = busName(bus);
         if (!(listener instanceof Object single)) {
             return List.of(unresolved("consumer@" + priority, "<null>",
@@ -313,7 +330,8 @@ public final class EventDispatch {
                         + "类型不符时抛的 ClassCastException 会把客户端打断（真机 A 组实测）。"
                         + "要接上这类监听器，得在登记处读类文件的 invokedynamic 引导参数（上游 jodah TypeResolver 的做法）";
         Subscriber entry = new Subscriber("consumer@" + priorityName(ordinal), single.getClass().getName(),
-                eventType, ordinal, true, null, null, single, SEQ.incrementAndGet(), ownerOf(single), busName, note);
+                eventType, ordinal, receiveCancelled, null, null, single, SEQ.incrementAndGet(), ownerOf(single),
+                busName, note);
         SUBSCRIBERS.add(entry);
         return List.of(entry);
     }
@@ -389,7 +407,20 @@ public final class EventDispatch {
         // 上游那两条总线是两张互不投递的表：在 mod bus 上登记的 tick 监听器，上游永远不会被调用。
         // 混投的症状是「模组把生命周期监听器登记在 mod bus 上，Forge 的 tick 事件也派给了它」——
         // 模组的回调于是在一个它从没预期过的时机跑起来，而日志里一切正常。
-        return dispatch(event, subscriber -> !subscriber.modBus());
+        return dispatch(event, subscriber -> !subscriber.modBus() && subscriber.bus().equals(busFamilyOf(event)));
+    }
+
+    /**
+     * 事件属于哪条游戏总线：{@code net.neoforged.*} 是 NeoForge 1.21.1 线，其余是 Forge 线。
+     *
+     * <p>两条线的监听器各收各的：一个 Forge 线的订阅者不该收到 NeoForge 的事件对象，反之亦然
+     * （同名事件在两条线上是不同的类，`isInstance` 本来就挡住了；这里再按族过滤一次，
+     * 防止「给某条线热加了事件类、只登记了一边」时安静地错投）。
+     */
+    private static String busFamilyOf(Object event) {
+        return event.getClass().getName().startsWith("net.neoforged.")
+                ? BUS_NEOFORGE
+                : BUS_FORGE;
     }
 
     /**
@@ -758,7 +789,8 @@ public final class EventDispatch {
     /** 读方法上的 {@code @SubscribeEvent}：按注解全名认，返回成员名 → 值。 */
     private static Map<String, Object> annotationOf(Method method) {
         for (java.lang.annotation.Annotation found : method.getAnnotations()) {
-            if (found.annotationType().getName().equals(SUBSCRIBE_EVENT)) {
+            String name = found.annotationType().getName();
+            if (name.equals(SUBSCRIBE_EVENT) || name.equals(SUBSCRIBE_EVENT_NEOFORGE)) {
                 return values(found);
             }
         }
@@ -924,11 +956,31 @@ public final class EventDispatch {
      * 那会让「登记在 mod bus 上的监听器收到了 tick」这种语义错误重新以「看起来正常」的形式出现。
      */
     private static String busName(String bus) {
-        if (BUS_FORGE.equals(bus) || BUS_MOD.equals(bus)) {
+        if (BUS_FORGE.equals(bus) || BUS_MOD.equals(bus) || BUS_NEOFORGE.equals(bus)) {
             return bus;
         }
-        throw new IllegalArgumentException("事件总线名必须是 " + BUS_FORGE + " 或 " + BUS_MOD + "，收到：" + bus
-                + "——上游只有这两条总线，第三条只可能是加载器算错了");
+        throw new IllegalArgumentException("事件总线名必须是 " + BUS_FORGE + "、" + BUS_MOD + " 或 "
+                + BUS_NEOFORGE + "，收到：" + bus + "——只可能是加载器算错了");
+    }
+
+    /**
+     * 带显式事件类型的 {@code addListener(priority, receiveCancelled, eventType, consumer)} 形态。
+     *
+     * <p>NeoForge 1.21.1 的总线上这条重载很常见（{@code NeoForge.EVENT_BUS.addListener(EventPriority.HIGH,
+     * false, ScreenEvent.KeyPressed.Pre.class, this::onKey)}）。事件类型由调用方给出，不必再从 lambda 静态推。
+     */
+    public static java.util.List<Subscriber> registerTypedConsumer(Object listener, String priority,
+            boolean receiveCancelled, Class<?> eventType, String bus) {
+        String busName = busName(bus);
+        int ordinal = priorityOrdinalByName(priority);
+        String note = eventType != null ? ""
+                : "addListener 没有给出事件类型：这条不派发，任何事件都不会交给它";
+        Subscriber entry = new Subscriber(
+                "listener@" + priorityName(ordinal) + (receiveCancelled ? "+cancelled" : ""),
+                listener.getClass().getName(), eventType, ordinal, receiveCancelled, null, null, listener,
+                SEQ.incrementAndGet(), ownerOf(listener), busName, note);
+        SUBSCRIBERS.add(entry);
+        return java.util.List.of(entry);
     }
 
     /** 登记时的模组归属：没有上下文（集成/宿主自己登记）时是空串，进记录表写成 {@code <none>}。 */
