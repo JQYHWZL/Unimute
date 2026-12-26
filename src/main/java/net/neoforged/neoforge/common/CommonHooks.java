@@ -165,7 +165,10 @@ public final class CommonHooks {
 
     /** 上游成员 {@code isLivingOnLadder(Lnet/minecraft/class_2680;Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_1309;)Ljava/util/Optional;}；语义未实现，调用即抛。 */
     public static java.util.Optional isLivingOnLadder(net.minecraft.class_2680 p0, net.minecraft.class_1937 p1, net.minecraft.class_2338 p2, net.minecraft.class_1309 p3) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=isLivingOnLadder(Lnet/minecraft/class_2680;Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_1309;)Ljava/util/Optional; capability=stub");
+        if (p3 instanceof net.minecraft.class_1657 && p3.method_7325()) {
+            return java.util.Optional.empty();
+        }
+        return p0.method_26164(net.minecraft.class_3481.field_22414) ? java.util.Optional.of(p2) : java.util.Optional.empty();
     }
 
     /** 上游成员 {@code lootPoolsCodec(Ljava/util/function/BiConsumer;)Lcom/mojang/serialization/Codec;}；语义未实现，调用即抛。 */
@@ -408,7 +411,11 @@ public final class CommonHooks {
 
     /** 上游成员 {@code shouldSuppressEnderManAnger(Lnet/minecraft/class_1560;Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;)Z}；语义未实现，调用即抛。 */
     public static boolean shouldSuppressEnderManAnger(net.minecraft.class_1560 p0, net.minecraft.class_1657 p1, net.minecraft.class_1799 p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=shouldSuppressEnderManAnger(Lnet/minecraft/class_1560;Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;)Z capability=stub");
+        if (((net.minecraftforge.common.extensions.IForgeItem) p2.method_7909()).isEnderMask(p2, p1, p0)) {
+            return true;
+        }
+        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new net.neoforged.neoforge.event.entity.living.EnderManAngerEvent(p0, p1)).isCanceled();
     }
 
     /** 上游成员 {@code wrapRegistryLookup(Lnet/minecraft/class_7225.class_7226;)Lnet/minecraft/class_7225.class_7226;}；语义未实现，调用即抛。 */

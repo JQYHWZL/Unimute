@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 70 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 67 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/client/ClientCommandHandler	mergeServerCommands	61	event-dispatch
 neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
@@ -9,7 +9,6 @@ neoforge/client/ClientHooks	initClientHooks	1016	event-dispatch
 neoforge/client/ClientHooks	isBlockEntityRendererVisible	947	subsystem-state
 neoforge/client/ClientHooks	onFogRender	447	event-dispatch
 neoforge/client/ClientHooks	onModifyBakingResult	461	event-dispatch
-neoforge/client/ClientHooks	onRenderTooltipPre	799	event-dispatch
 neoforge/client/ClientHooks	renderFireOverlay	909	event-types
 neoforge/client/ClientHooks	renderMainMenu	388	subsystem-state
 neoforge/client/ClientHooks	renderPistonMovedBlocks	698	subsystem-state
@@ -27,7 +26,6 @@ neoforge/common/CommonHooks	getModDataPacksWithVanilla	1096	subsystem-state
 neoforge/common/CommonHooks	getSerializer	1024	subsystem-state
 neoforge/common/CommonHooks	getSerializerId	1032	subsystem-state
 neoforge/common/CommonHooks	getServerChatSubmittedDecorator	444	event-types
-neoforge/common/CommonHooks	isLivingOnLadder	382	subsystem-state
 neoforge/common/CommonHooks	lootPoolsCodec	850	subsystem-state
 neoforge/common/CommonHooks	onChunkUnload	1514	subsystem-state
 neoforge/common/CommonHooks	onLivingBreathe	1382	event-dispatch
@@ -36,7 +34,6 @@ neoforge/common/CommonHooks	onPlayerAttackTarget	770	event-dispatch
 neoforge/common/CommonHooks	onPlayerTossEvent	413	event-dispatch
 neoforge/common/CommonHooks	readAdditionalLevelSaveData	1185	event-dispatch
 neoforge/common/CommonHooks	resolveLookup	1563	subsystem-state
-neoforge/common/CommonHooks	shouldSuppressEnderManAnger	1295	event-dispatch
 neoforge/common/CommonHooks	wrapRegistryLookup	1354	subsystem-state
 neoforge/common/CommonHooks	writeAdditionalLevelSaveData	1160	subsystem-state
 neoforge/common/DataMapHooks	getBlockWaxed	55	subsystem-state

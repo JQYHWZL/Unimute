@@ -325,7 +325,10 @@ public final class ClientHooks {
 
     /** 上游成员 {@code onRenderTooltipPre(Lnet/minecraft/class_1799;Lnet/minecraft/class_332;IIIILjava/util/List;Lnet/minecraft/class_327;Lnet/minecraft/class_8000;)Lnet/neoforged/neoforge/client/event/RenderTooltipEvent$Pre;}；语义未实现，调用即抛。 */
     public static net.neoforged.neoforge.client.event.RenderTooltipEvent.Pre onRenderTooltipPre(net.minecraft.class_1799 p0, net.minecraft.class_332 p1, int p2, int p3, int p4, int p5, java.util.List p6, net.minecraft.class_327 p7, net.minecraft.class_8000 p8) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=onRenderTooltipPre(Lnet/minecraft/class_1799;Lnet/minecraft/class_332;IIIILjava/util/List;Lnet/minecraft/class_327;Lnet/minecraft/class_8000;)Lnet/neoforged/neoforge/client/event/RenderTooltipEvent$Pre; capability=stub");
+        net.neoforged.neoforge.client.event.RenderTooltipEvent.Pre preEvent =
+                new net.neoforged.neoforge.client.event.RenderTooltipEvent.Pre(p0, p1, p2, p3, p4, p5, p7, p6, p8);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(preEvent);
+        return preEvent;
     }
 
     /** 上游成员 {@code onScreenCharTypedPost(Lnet/minecraft/class_437;CI)V}；语义未实现，调用即抛。 */
