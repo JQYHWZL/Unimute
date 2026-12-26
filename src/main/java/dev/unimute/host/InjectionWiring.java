@@ -962,6 +962,10 @@ public final class InjectionWiring {
         // （builtin-site state=absent）。登记序排在最前（它们先被装配，也先被注册），缺省 priority 1000。
         List<InjectionEngine.MixinSource> all = new ArrayList<>();
         int builtinRank = 0;
+        // 细分计时：内置源的字节装载（44 次 getResourceAsStream + 读全量）。它与模组的 mixin 字节
+        // 走的是两条路（那条在 {@link #apply} 里从制品读），慢在哪一边必须分开看——合起来一个
+        // `inject` 数说不清是「读字节慢」还是「变形慢」。
+        dev.unimute.host.timings.PhaseTimings.begin("inject.builtin-bytes");
         for (String builtin : BUILTIN_HOOK_CLASSES) {
             all.add(new InjectionEngine.MixinSource(builtin, builtinHookBytes(builtin), 0, true,
                     new InjectionEngine.Ordering(
@@ -969,6 +973,7 @@ public final class InjectionWiring {
                             java.util.OptionalInt.of(builtinRank++),
                             java.util.Map.of())));
         }
+        dev.unimute.host.timings.PhaseTimings.end("inject.builtin-bytes");
         all.addAll(mixins);
         return run(all, hostClasses, modClasses, classTableNotes, artifacts.size(), new ArrayList<>(), refMaps,
                 modByMixin, types, strict, landingChoices, crossModFacts);
@@ -994,6 +999,11 @@ public final class InjectionWiring {
         // 严格模式是**玩家的选择**，由调用方一路递到这里，不在这里从任何别的数推。此前引擎把
         // `defaultRequire >= 1` 当成「不许有缺口」，于是模组写一句 require=1 就等于替玩家开了严格模式——
         // 玩家没点头、模组也没这个意思，结局却是整件被拒。现在两个判据分开：下界管计数，strict 管结局。
+        // 细分计时：真正的字节码变形（引擎按注入点解析、算栈帧、写字节）。
+        // `inject` 段 = 内置字节装载 + 这一段 + 记录表分栏，三段各有各的下一步：
+        // 装载慢→加缓存；这一段慢→看是不是每源重扫类表；分栏慢→改数据结构。不打这三个数，
+        // 「inject 20.6 秒」只能靠猜，而猜出来的修法往往改的是不慢的那一段。
+        dev.unimute.host.timings.PhaseTimings.begin("inject.engine");
         InjectionEngine.Outcome outcome = InjectionEngine.applyPerSourceWithChoices(mixins,
                 new InjectionEngine.Targets(hostClasses, modClasses, null)
                         .withTranslation(HostNamespaceTranslation.forHost(hostClasses, refMaps))
@@ -1005,6 +1015,7 @@ public final class InjectionWiring {
                         .withModClassSink(true)
                         .withCrossModFacts(crossModFacts),
                 strict, landingChoices);
+        dev.unimute.host.timings.PhaseTimings.end("inject.engine");
         List<String> lines = new ArrayList<>();
         // 自证行：两张表各多少类、读了几件制品。0 也照打——「表没装配上」与「装配了但没类」必须区分得开。
         // 行首必须是 `injection `：记录表是**一种语法**的若干行（`injection <kind> <描述>`），报表按这个前缀切分，
@@ -1026,9 +1037,14 @@ public final class InjectionWiring {
         // 重跑会把同一处宿主类改两次，而分栏只是报表归属，不是第二遍变换。
         List<InjectionEngine.LedgerEntry> builtinSources = new ArrayList<>();
         List<InjectionEngine.LedgerEntry> modLedger = new ArrayList<>();
+        // 细分计时：分栏是一次全记录表遍历 + 每条一次归属判定。记录表在 45 件语料下是数千行，
+        // 而 `builtinSource(entry)` 每行都要查一张类名表——不单独计时，它的成本会藏在 `inject` 里
+        // 被误算成「变形慢」。
+        dev.unimute.host.timings.PhaseTimings.begin("inject.ledger-split");
         for (InjectionEngine.LedgerEntry entry : outcome.ledger()) {
             (builtinSource(entry) ? builtinSources : modLedger).add(entry);
         }
+        dev.unimute.host.timings.PhaseTimings.end("inject.ledger-split");
         // 三份行各走各的字段：`ledgerLines` 只装判决（applied/located/refused），缺席走 `absent `，
         // 内置站点走 `builtin-site `。混成一栏时前缀与「含 REFUSED 的行数 == refused()」两条冻结判据都破。
         for (InjectionEngine.LedgerEntry entry : modLedger) {
