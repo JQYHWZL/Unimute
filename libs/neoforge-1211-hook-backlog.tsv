@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 131 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 126 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -32,20 +32,16 @@ neoforge/client/ClientHooks	resizeGuiLayers	216	subsystem-state
 neoforge/client/ClientHooks	shouldCauseReequipAnimation	545	subsystem-state
 neoforge/client/ColorResolverManager	registerBlockTintCaches	46	subsystem-state
 neoforge/client/DimensionSpecialEffectsManager	getForType	30	subsystem-state
-neoforge/client/ItemDecoratorHandler	of	48	subsystem-state
 neoforge/client/NeoForgeRenderTypes	getText	98	subsystem-state
 neoforge/client/NeoForgeRenderTypes	getTextIntensity	105	subsystem-state
 neoforge/client/NeoForgeRenderTypes	getTextIntensityPolygonOffset	119	subsystem-state
 neoforge/client/NeoForgeRenderTypes	getTextIntensitySeeThrough	133	subsystem-state
 neoforge/client/NeoForgeRenderTypes	getTextPolygonOffset	112	subsystem-state
 neoforge/client/NeoForgeRenderTypes	getTextSeeThrough	126	subsystem-state
-neoforge/client/RecipeBookManager	getCustomCategoriesOrEmpty	52	subsystem-state
 neoforge/client/RenderTypeHelper	getEntityRenderType	30	subsystem-state
 neoforge/client/RenderTypeHelper	getMovingBlockRenderType	40	subsystem-state
-neoforge/client/gui/ClientTooltipComponentManager	createClientTooltipComponent	30	subsystem-state
 neoforge/client/loading/ClientModLoader	begin	51	subsystem-state
 neoforge/client/loading/ClientModLoader	isLoading	145	subsystem-state
-neoforge/client/model/ExtraFaceData	read	53	subsystem-state
 neoforge/client/model/geometry/UnbakedGeometryHelper	bake	97	subsystem-state
 neoforge/client/resources/NeoForgeSplashHooks	loadSplashes	18	subsystem-state
 neoforge/client/textures/FluidSpriteCache	getFluidSprites	33	subsystem-state
@@ -82,7 +78,6 @@ neoforge/common/FarmlandWaterManager	hasBlockWaterTicket	113	subsystem-state
 neoforge/common/IOUtilities	waitUntilIOWorkerComplete	199	subsystem-state
 neoforge/common/IOUtilities	writeNbtCompressed	114	subsystem-state
 neoforge/common/MonsterRoomHooks	getRandomMonsterRoomMob	40	subsystem-state
-neoforge/common/NeoForgeMod	getProperFilenameValidation	522	subsystem-state
 neoforge/common/command/EntitySelectorManager	fillSelectorSuggestions	68	subsystem-state
 neoforge/common/command/EntitySelectorManager	parseSelector	50	subsystem-state
 neoforge/common/conditions/ConditionalOps	createConditionalCodec	70	subsystem-state
