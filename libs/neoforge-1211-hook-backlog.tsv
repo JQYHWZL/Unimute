@@ -1,4 +1,4 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 119 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 116 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/attachment/AttachmentSync	syncInitialEntityAttachments	215	subsystem-state
 neoforge/attachment/AttachmentSync	syncInitialLevelAttachments	235	subsystem-state
@@ -38,8 +38,6 @@ neoforge/client/NeoForgeRenderTypes	getTextIntensityPolygonOffset	119	subsystem-
 neoforge/client/NeoForgeRenderTypes	getTextIntensitySeeThrough	133	subsystem-state
 neoforge/client/NeoForgeRenderTypes	getTextPolygonOffset	112	subsystem-state
 neoforge/client/NeoForgeRenderTypes	getTextSeeThrough	126	subsystem-state
-neoforge/client/RenderTypeHelper	getEntityRenderType	30	subsystem-state
-neoforge/client/RenderTypeHelper	getMovingBlockRenderType	40	subsystem-state
 neoforge/client/loading/ClientModLoader	begin	51	subsystem-state
 neoforge/client/loading/ClientModLoader	isLoading	145	subsystem-state
 neoforge/client/model/geometry/UnbakedGeometryHelper	bake	97	subsystem-state
@@ -89,7 +87,6 @@ neoforge/common/util/NeoForgeExtraCodecs	setOf	67	subsystem-state
 neoforge/common/util/NeoForgeExtraCodecs	xor	252	subsystem-state
 neoforge/common/util/flag/FeatureFlagLoader	loadModdedFlags	35	subsystem-state
 neoforge/common/world/chunk/ForcedChunkManager	hasForcedChunks	68	subsystem-state
-neoforge/data/loading/DatagenModLoader	isRunningDataGen	34	subsystem-state
 neoforge/event/EventHooks	checkSpawnPositionSpawner	271	event-dispatch
 neoforge/event/EventHooks	getBlockLootEnchantmentLevel	1181	event-dispatch
 neoforge/event/EventHooks	getEntityLootEnchantmentLevel	1201	event-dispatch

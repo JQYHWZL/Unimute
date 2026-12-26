@@ -13,7 +13,13 @@ public final class DatagenModLoader {
     }
 
     /** 上游成员 {@code isRunningDataGen()Z}；语义未实现，调用即抛。 */
+    private static boolean runningDataGen;
+
     public static boolean isRunningDataGen() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.data.loading.DatagenModLoader member=isRunningDataGen()Z capability=stub");
+        return runningDataGen;
+    }
+
+    public static void setRunningDataGen(boolean running) {
+        runningDataGen = running;
     }
 }

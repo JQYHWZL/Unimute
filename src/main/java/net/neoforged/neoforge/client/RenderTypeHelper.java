@@ -14,11 +14,17 @@ public final class RenderTypeHelper {
 
     /** 上游成员 {@code getEntityRenderType(Lnet/minecraft/class_1921;Z)Lnet/minecraft/class_1921;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_1921 getEntityRenderType(net.minecraft.class_1921 p0, boolean p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.RenderTypeHelper member=getEntityRenderType(Lnet/minecraft/class_1921;Z)Lnet/minecraft/class_1921; capability=stub");
+        if (p0 != net.minecraft.class_1921.method_23583()) {
+            return net.minecraft.class_4722.method_24074();
+        }
+        return p1 || !net.minecraft.class_310.method_29611() ? net.minecraft.class_4722.method_24076() : net.minecraft.class_4722.method_29382();
     }
 
     /** 上游成员 {@code getMovingBlockRenderType(Lnet/minecraft/class_1921;)Lnet/minecraft/class_1921;}；语义未实现，调用即抛。 */
     public static net.minecraft.class_1921 getMovingBlockRenderType(net.minecraft.class_1921 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.RenderTypeHelper member=getMovingBlockRenderType(Lnet/minecraft/class_1921;)Lnet/minecraft/class_1921; capability=stub");
+        if (p0 == net.minecraft.class_1921.method_23583()) {
+            return net.minecraft.class_1921.method_29380();
+        }
+        return p0;
     }
 }
