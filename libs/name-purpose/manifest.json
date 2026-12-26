@@ -1,0 +1,59 @@
+{
+  "format": "name-purpose/1",
+  "note": "「按用途查名字」小库的总清单。行文件按**未压缩内容**的 sha256 前 12 位命名，读前核对；存在性来源逐版本写在这里（视图 jar 条目 / symtab），两者不是一回事。这是按用途筛过的派生元数据，不是 Mojang 原始映射表。",
+  "generator": "tools/name-purpose/gen_name_purpose.py",
+  "taxonomy": {
+    "file": "taxonomy.json",
+    "sha256": "cf739ec50428616c2750b8d67f2ba6a90fadbe66c7e8f5fc51466f3f263df45c"
+  },
+  "versions": {
+    "1.20.1": {
+      "tiny": {
+        "path": "libs/maps/official-mojmap-intermediary-d725f882.tiny",
+        "sha256": "d725f882fa627d7353354fe208ba577b11edb6dd306a3f5c1f9c22b96f010176"
+      },
+      "existence": {
+        "kind": "view-jar",
+        "path": "libs/minecraft-1.20.1-intermediary.jar",
+        "sha256": "34d604be01282a22e502bd41e3ff2cc69eb16f809bf8f59622e6eecd2cf57c70",
+        "source": "视图 jar 的 zip 条目（<intermediary>.class）"
+      },
+      "purposeTable": {
+        "file": "1.20.1-purpose-f60697e930b2.tsv.gz",
+        "sha256": "f60697e930b27820e874d0935bbd276c8991843f87570162fd7bdaafdf868275",
+        "compressedSha256": "52acd4a4575624ae05d657ad95c86708d69d5ac5217e4c4f93486089d6b90d7c",
+        "rows": 326
+      },
+      "indexTable": {
+        "file": "1.20.1-index-452a9b3895ed.tsv.gz",
+        "sha256": "452a9b3895ed64584c82fb47fbf1d59b54d5713c97ff8bc3c7bd01b79368e769",
+        "compressedSha256": "150df67452963e84bf25184c43012c5d5c3b13fb5293d7bc9c4a5885985d7361",
+        "rows": 7110
+      }
+    },
+    "1.21.1": {
+      "tiny": {
+        "path": "libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny",
+        "sha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b"
+      },
+      "existence": {
+        "kind": "symtab",
+        "path": "src/main/resources/symtab/1.21.1--f6b6e5bb0de8.symtab.gz",
+        "sha256": "cd32bc9f0b26a61582f51ea1b3aab111076ddcbb95e6a2c92db026247c9b0883",
+        "source": "仓里由同一视图 jar 生成的 symtab（C 行）"
+      },
+      "purposeTable": {
+        "file": "1.21.1-purpose-7a7a6b068915.tsv.gz",
+        "sha256": "7a7a6b068915c9a317363dc83666bebd4e2565030939d69d37dc34d796041018",
+        "compressedSha256": "11390f3995a2c9950a8710ce887d7b5a820a0255a8d791b52badb1c24b303145",
+        "rows": 326
+      },
+      "indexTable": {
+        "file": "1.21.1-index-d66309d8781e.tsv.gz",
+        "sha256": "d66309d8781e8eda85551231e4b9e9011c0e7d2840a7805ce2d59d6abcf5abaf",
+        "compressedSha256": "df8db66a716563fef9b4dddbecd9e31ea6ae665e9c69010007c486af73263ffb",
+        "rows": 7912
+      }
+    }
+  }
+}

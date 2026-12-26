@@ -1,0 +1,69 @@
+{
+  "formatVersion": 1,
+  "note": "「按用途查名字」小库的用途分类表。每一行把一个用途类别挂到一组 mojmap 类名信号上（对 mojmap FQN 的 Python 正则，`$` 是嵌套类分隔符）。生成器 tools/name-purpose/gen_name_purpose.py 只认这张表，不写第二份规则。用途是给「我要的某个用途在某个 MC 版本里该写哪个名字」用的；同一类可以落多个用途（查的时候任取一个）。",
+  "purposes": [
+    {
+      "id": "gui-layer",
+      "zh": "HUD 图层",
+      "definition": "客户端 HUD 图层与 GUI 绘图层：NeoForge 1.21.1 的 LayeredDraw / GuiLayerManager 一族，1.20.1 对应 Gui / GuiGraphics。裸写 1.21.1 名是 P-08 的第一批样本。",
+      "shimPrefixes": ["net/neoforged/", "net/minecraftforge/"],
+      "signals": [
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/gui/LayeredDraw(\\$.*)?$"},
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/gui/Gui(\\$.*)?$"},
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/gui/GuiGraphics(\\$.*)?$"},
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/gui/screens/Overlay(\\$.*)?$"},
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/gui/screens/Screen(\\$.*)?$"}
+      ]
+    },
+    {
+      "id": "player-skin",
+      "zh": "玩家皮肤",
+      "definition": "玩家皮肤模型与渲染：1.21.1 的 PlayerSkin / PlayerSkin$Model；1.20.1 只有 DefaultPlayerSkin / DefaultPlayerSkin$ModelType。裸写 PlayerSkin 是 P-08 的样本之一。",
+      "shimPrefixes": ["net/neoforged/", "net/minecraftforge/"],
+      "signals": [
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/resources/(Default)?PlayerSkin(\\$.*)?$"},
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/gui/components/PlayerSkinWidget(\\$.*)?$"}
+      ]
+    },
+    {
+      "id": "render-stage",
+      "zh": "渲染阶段与渲染状态",
+      "definition": "渲染管线阶段、渲染类型与着色器：RenderLevelStageEvent 一族的落点。",
+      "shimPrefixes": ["net/neoforged/", "net/minecraftforge/"],
+      "signals": [
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/renderer/(LevelRenderer|GameRenderer|RenderType|RenderStateShard|MultiBufferSource|ShaderInstance|ShaderProgram)(\\$.*)?$"},
+        {"kind": "mojmap-regex", "value": "^com/mojang/blaze3d/(systems/RenderSystem|vertex/PoseStack|vertex/VertexConsumer|pipeline/RenderPipeline)(\\$.*)?$"}
+      ]
+    },
+    {
+      "id": "item-creative-tab",
+      "zh": "物品与创造标签页",
+      "definition": "创造标签页与物品栈：BuildCreativeModeTabContentsEvent / ModifyDefaultComponentsEvent 一族的落点。",
+      "shimPrefixes": ["net/neoforged/", "net/minecraftforge/", "net/fabricmc/"],
+      "signals": [
+        {"kind": "mojmap-regex", "value": "^net/minecraft/world/item/(CreativeModeTab|CreativeModeTabs|Item|ItemStack|ItemLike)(\\$.*)?$"}
+      ]
+    },
+    {
+      "id": "entity-render",
+      "zh": "实体渲染",
+      "definition": "实体渲染器、实体模型与渲染层：EntityRenderersEvent / RenderLivingEvent 一族的落点。",
+      "shimPrefixes": ["net/neoforged/", "net/minecraftforge/"],
+      "signals": [
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/renderer/entity/.*$"},
+        {"kind": "mojmap-regex", "value": "^net/minecraft/client/model/(EntityModel|ModelPart|geom/.*)$"}
+      ]
+    },
+    {
+      "id": "registry",
+      "zh": "注册表与资源位置",
+      "definition": "注册表、Holder 与资源位置：Registry / BuiltInRegistries / ResourceLocation 一族的落点。",
+      "shimPrefixes": ["net/neoforged/", "net/minecraftforge/", "net/fabricmc/"],
+      "signals": [
+        {"kind": "mojmap-regex", "value": "^net/minecraft/core/(Registry|RegistryAccess|DefaultedRegistry|WritableRegistry|Holder|HolderLookup|RegistryCodecs)(\\$.*)?$"},
+        {"kind": "mojmap-regex", "value": "^net/minecraft/core/registries/.*$"},
+        {"kind": "mojmap-regex", "value": "^net/minecraft/resources/(ResourceLocation|ResourceKey|Resource)(\\$.*)?$"}
+      ]
+    }
+  ]
+}
