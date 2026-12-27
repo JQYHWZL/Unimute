@@ -43,7 +43,10 @@ def read_manifest(path):
         parts = line.split("\t")
         if len(parts) < 3:
             continue
-        rows.append({"coord": parts[0], "path": parts[1], "sha256": parts[2].strip().lower()})
+        # 可选直链 URL：第 4 列为 cdn 时第 5 列为直链（与共享清单 source/url 约定一致）；
+        # maven 行不带 URL 时 urls 为空，仍走下方 BASES 按坐标拉取，行为不变。
+        direct = parts[4].strip() if len(parts) > 4 and parts[3].strip() == "cdn" else ""
+        rows.append({"coord": parts[0], "path": parts[1], "sha256": parts[2].strip().lower(), "direct_url": direct})
     return rows
 
 def main():
@@ -67,20 +70,21 @@ def main():
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         url_path = coord_path(r["coord"])
         err = None
-        for base in BASES:
+        urls = ([r["direct_url"]] if r.get("direct_url") else []) + [base + url_path for base in BASES]
+        for url in urls:
             try:
-                urllib.request.urlretrieve(base + url_path, dest)
+                urllib.request.urlretrieve(url, dest)
                 got = sha256_of(dest)
                 if r["sha256"] and got != r["sha256"]:
                     err = "sha256 mismatch %s != %s" % (got[:16], r["sha256"][:16])
                     os.remove(dest)
                     continue
                 ok += 1
-                print("FETCHED %s <- %s" % (r["coord"], base), flush=True)
+                print("FETCHED %s <- %s" % (r["coord"], url), flush=True)
                 err = None
                 break
             except Exception as e:
-                err = "%s: %s" % (base, e)
+                err = "%s: %s" % (url, e)
         if err:
             unfetched += 1
             print("UNFETCHED %s reason=%s" % (r["coord"], err), flush=True)

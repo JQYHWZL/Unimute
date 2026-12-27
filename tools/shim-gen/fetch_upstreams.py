@@ -35,10 +35,11 @@ def read_manifest(path: str) -> list[dict]:
                 header = parts
                 continue
             if header is None:
-                # 补充清单没有表头：coordinate<TAB>path<TAB>sha256<TAB>source
+                # 补充清单没有表头：coordinate<TAB>path<TAB>sha256<TAB>source[<TAB>url]
                 if len(parts) >= 3:
                     rows.append({"coordinate": parts[0], "path": parts[1], "sha256": parts[2],
-                                 "source": parts[3] if len(parts) > 3 else "maven", "url": ""})
+                                 "source": parts[3] if len(parts) > 3 else "maven",
+                                 "url": parts[4] if len(parts) > 4 and parts[3] == "cdn" else ""})
                 continue
             record = dict(zip(header, parts))
             rows.append({"coordinate": record.get("coordinate", ""), "path": record.get("path", ""),
