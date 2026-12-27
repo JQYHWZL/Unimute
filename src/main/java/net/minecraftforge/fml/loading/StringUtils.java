@@ -50,9 +50,4 @@ public class StringUtils {
             throw new RuntimeException(e);
         }
     }
-    // region forge1211gen net/minecraftforge/fml/loading/StringUtils
-    public  static java.lang.String binToHex(byte[] a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.StringUtils#binToHex([B)Ljava/lang/String;");
-    }
-    // endregion forge1211gen
 }
