@@ -15,4 +15,7 @@ public interface HierarchyInfoProvider {
     int getHierarchySize(java.lang.Object a0);
     java.lang.Object getMethodHierarchy(java.lang.String a0, java.lang.String a1, java.lang.String a2);
     java.lang.String getNamespace();
+    default java.lang.Object getMethodHierarchy(net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.MethodMappingView a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/HierarchyInfoProvider#getMethodHierarchy(Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$MethodMappingView;)Ljava/lang/Object;");
+    }
 }

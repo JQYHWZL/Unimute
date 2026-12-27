@@ -27,5 +27,8 @@ public abstract class AbstractPBDataStructureFactory extends net.fabricmc.loader
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.pb.constraints.AbstractPBDataStructureFactory#<init>()V");
     }
     public static interface INormalizer {
+        default net.fabricmc.loader.impl.lib.sat4j.pb.constraints.PBContainer nice(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0, net.fabricmc.loader.impl.lib.sat4j.specs.IVec a1, boolean a2, java.math.BigInteger a3, net.fabricmc.loader.impl.lib.sat4j.minisat.core.ILits a4) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory$INormalizer#nice(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVec;ZLjava/math/BigInteger;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/ILits;)Lnet/fabricmc/loader/impl/lib/sat4j/pb/constraints/PBContainer;");
+        }
     }
 }

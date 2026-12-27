@@ -38,5 +38,11 @@ public class ModelLoaderPluginContextImpl implements net.fabricmc.fabric.api.cli
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.model.loading.ModelLoaderPluginContextImpl#<init>(Ljava/util/function/Function;)V");
     }
     public static class BlockKey {
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/ModelLoaderPluginContextImpl$BlockKey#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/ModelLoaderPluginContextImpl$BlockKey#hashCode()I");
+        }
     }
 }

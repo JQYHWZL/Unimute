@@ -16,4 +16,7 @@ public abstract class StringVersion extends java.lang.Object implements net.fabr
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/util/version/StringVersion#toString()Ljava/lang/String;");
     }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/util/version/StringVersion#equals(Ljava/lang/Object;)Z");
+    }
 }

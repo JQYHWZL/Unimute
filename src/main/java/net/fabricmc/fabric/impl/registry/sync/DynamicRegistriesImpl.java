@@ -17,4 +17,7 @@ public final class DynamicRegistriesImpl {
     public static void register(net.minecraft.class_5321 a0, com.mojang.serialization.Codec a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.DynamicRegistriesImpl#register(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;)V");
     }
+    public static void addSyncedRegistry(net.minecraft.class_5321 a0, com.mojang.serialization.Codec a1, net.fabricmc.fabric.api.event.registry.DynamicRegistries.SyncOption[] a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/registry/sync/DynamicRegistriesImpl#addSyncedRegistry(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;[Lnet/fabricmc/fabric/api/event/registry/DynamicRegistries$SyncOption;)V");
+    }
 }

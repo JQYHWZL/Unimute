@@ -92,4 +92,10 @@ public final class EmptyVecInt implements net.fabricmc.loader.impl.lib.sat4j.spe
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/core/EmptyVecInt#toString()Ljava/lang/String;");
     }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/core/EmptyVecInt#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/core/EmptyVecInt#hashCode()I");
+    }
 }

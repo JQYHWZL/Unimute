@@ -9,4 +9,16 @@ public abstract class MaxWatchPb extends net.fabricmc.loader.impl.lib.sat4j.pb.c
     public void remove(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/MaxWatchPb#remove(Lnet/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener;)V");
     }
+    public int getAssertionLevel(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/MaxWatchPb#getAssertionLevel(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;I)I");
+    }
+    public static net.fabricmc.loader.impl.lib.sat4j.pb.constraints.pb.MaxWatchPb normalizedMaxWatchPbNew(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0, net.fabricmc.loader.impl.lib.sat4j.minisat.core.ILits a1, int[] a2, java.math.BigInteger[] a3, java.math.BigInteger a4, java.math.BigInteger a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/MaxWatchPb#normalizedMaxWatchPbNew(Lnet/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/ILits;[I[Ljava/math/BigInteger;Ljava/math/BigInteger;Ljava/math/BigInteger;)Lnet/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/MaxWatchPb;");
+    }
+    public boolean propagate(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/MaxWatchPb#propagate(Lnet/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener;I)Z");
+    }
+    public boolean propagatePI(net.fabricmc.loader.impl.lib.sat4j.specs.MandatoryLiteralListener a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/MaxWatchPb#propagatePI(Lnet/fabricmc/loader/impl/lib/sat4j/specs/MandatoryLiteralListener;I)Z");
+    }
 }

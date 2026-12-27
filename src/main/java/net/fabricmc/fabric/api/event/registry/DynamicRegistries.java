@@ -19,4 +19,10 @@ public final class DynamicRegistries {
         private SyncOption() {
         }
     }
+    public static void registerSynced(net.minecraft.class_5321 a0, com.mojang.serialization.Codec a1, com.mojang.serialization.Codec a2, net.fabricmc.fabric.api.event.registry.DynamicRegistries.SyncOption[] a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/event/registry/DynamicRegistries#registerSynced(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;[Lnet/fabricmc/fabric/api/event/registry/DynamicRegistries$SyncOption;)V");
+    }
+    public static void registerSynced(net.minecraft.class_5321 a0, com.mojang.serialization.Codec a1, net.fabricmc.fabric.api.event.registry.DynamicRegistries.SyncOption[] a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/event/registry/DynamicRegistries#registerSynced(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;[Lnet/fabricmc/fabric/api/event/registry/DynamicRegistries$SyncOption;)V");
+    }
 }

@@ -24,4 +24,11 @@ public abstract class ActivityLCDS extends java.lang.Object implements net.fabri
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/ActivityLCDS#toString()Ljava/lang/String;");
     }
+    public ActivityLCDS(net.fabricmc.loader.impl.lib.sat4j.minisat.core.Solver a0, net.fabricmc.loader.impl.lib.sat4j.minisat.core.ConflictTimer a1) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/ActivityLCDS#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/ConflictTimer;)V");
+    }
+    public void onPropagation(net.fabricmc.loader.impl.lib.sat4j.specs.Constr a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/ActivityLCDS#onPropagation(Lnet/fabricmc/loader/impl/lib/sat4j/specs/Constr;I)V");
+    }
 }

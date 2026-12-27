@@ -96,4 +96,100 @@ public abstract class Solver extends java.lang.Object implements net.fabricmc.lo
     public net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt unsatExplanation() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#unsatExplanation()Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;");
     }
+    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier EXPENSIVE_SIMPLIFICATION;
+    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier EXPENSIVE_SIMPLIFICATION_WLONLY;
+    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier NO_SIMPLIFICATION;
+    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier SIMPLE_SIMPLIFICATION;
+    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy activity_based;
+    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy activity_based_low_memory;
+    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy age_based;
+    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy lbd_based;
+    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy size_based;
+    public net.fabricmc.loader.impl.lib.sat4j.specs.IConstr addAtLeast(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#addAtLeast(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;I)Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;");
+    }
+    public net.fabricmc.loader.impl.lib.sat4j.specs.IConstr addAtMost(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#addAtMost(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;I)Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;");
+    }
+    public net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt analyzeFinalConflictInTermsOfAssumptions(net.fabricmc.loader.impl.lib.sat4j.specs.Constr a0, net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a1, int a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#analyzeFinalConflictInTermsOfAssumptions(Lnet/fabricmc/loader/impl/lib/sat4j/specs/Constr;Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;I)Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;");
+    }
+    public boolean assume(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#assume(I)Z");
+    }
+    public int currentDecisionLevel() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#currentDecisionLevel()I");
+    }
+    public int decisionLevel() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#decisionLevel()I");
+    }
+    public boolean enqueue(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#enqueue(I)Z");
+    }
+    public boolean enqueue(int a0, net.fabricmc.loader.impl.lib.sat4j.specs.Constr a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#enqueue(ILnet/fabricmc/loader/impl/lib/sat4j/specs/Constr;)Z");
+    }
+    public int getPropagationLevel() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#getPropagationLevel()I");
+    }
+    public boolean isSatisfiable() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#isSatisfiable()Z");
+    }
+    public boolean isSatisfiable(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#isSatisfiable(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;)Z");
+    }
+    public boolean isSatisfiable(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0, boolean a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#isSatisfiable(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;Z)Z");
+    }
+    public boolean isSolverKeptHot() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#isSolverKeptHot()Z");
+    }
+    public boolean isVerbose() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#isVerbose()Z");
+    }
+    public int[] model() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#model()[I");
+    }
+    public boolean model(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#model(I)Z");
+    }
+    public int[] modelWithInternalVariables() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#modelWithInternalVariables()[I");
+    }
+    public int nVars() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#nVars()I");
+    }
+    public int nextFreeVarId(boolean a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#nextFreeVarId(Z)I");
+    }
+    public int[] primeImplicant() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#primeImplicant()[I");
+    }
+    public boolean primeImplicant(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#primeImplicant(I)Z");
+    }
+    public int realNumberOfVariables() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#realNumberOfVariables()I");
+    }
+    public boolean removeConstr(net.fabricmc.loader.impl.lib.sat4j.specs.IConstr a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#removeConstr(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;)Z");
+    }
+    public boolean removeSubsumedConstr(net.fabricmc.loader.impl.lib.sat4j.specs.IConstr a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#removeSubsumedConstr(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;)Z");
+    }
+    public void setNeedToReduceDB(boolean a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#setNeedToReduceDB(Z)V");
+    }
+    public void setTimeout(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#setTimeout(I)V");
+    }
+    public boolean simplifyDB() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#simplifyDB()Z");
+    }
+    public void unset(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#unset(I)V");
+    }
+    public void varBumpActivity(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#varBumpActivity(I)V");
+    }
 }

@@ -27,4 +27,7 @@ public abstract class ModOriginImpl extends java.lang.Object implements net.fabr
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/metadata/ModOriginImpl#toString()Ljava/lang/String;");
     }
+    public net.fabricmc.loader.api.metadata.ModOrigin.Kind getKind() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/metadata/ModOriginImpl#getKind()Lnet/fabricmc/loader/api/metadata/ModOrigin$Kind;");
+    }
 }

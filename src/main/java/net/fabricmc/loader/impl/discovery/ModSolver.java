@@ -18,10 +18,16 @@ public final class ModSolver {
         public java.util.List getVersionIntervals() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.discovery.ModSolver.AddModVar#getVersionIntervals()Ljava/util/List;");
         }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModSolver$AddModVar#toString()Ljava/lang/String;");
+        }
     }
     public static final class DisableDepVar implements net.fabricmc.loader.impl.discovery.DomainObject {
         public java.lang.String getId() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.discovery.ModSolver.DisableDepVar#getId()Ljava/lang/String;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModSolver$DisableDepVar#toString()Ljava/lang/String;");
         }
     }
     public static class Fix {
@@ -35,15 +41,24 @@ public final class ModSolver {
         public java.lang.String getId() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.discovery.ModSolver.NegatedDomainObject#getId()Ljava/lang/String;");
         }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModSolver$NegatedDomainObject#toString()Ljava/lang/String;");
+        }
     }
     public static final class OptionalDepVar implements net.fabricmc.loader.impl.discovery.DomainObject {
         public java.lang.String getId() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.discovery.ModSolver.OptionalDepVar#getId()Ljava/lang/String;");
         }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModSolver$OptionalDepVar#toString()Ljava/lang/String;");
+        }
     }
     public static final class RemoveModVar implements net.fabricmc.loader.impl.discovery.DomainObject {
         public java.lang.String getId() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.discovery.ModSolver.RemoveModVar#getId()Ljava/lang/String;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModSolver$RemoveModVar#toString()Ljava/lang/String;");
         }
     }
     public static class Result {

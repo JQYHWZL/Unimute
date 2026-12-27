@@ -17,4 +17,7 @@ public interface RegistryAttributeHolder {
     default net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder addAttribute(net.fabricmc.fabric.api.event.registry.RegistryAttribute a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/event/registry/RegistryAttributeHolder#addAttribute(Lnet/fabricmc/fabric/api/event/registry/RegistryAttribute;)Lnet/fabricmc/fabric/api/event/registry/RegistryAttributeHolder;");
     }
+    default boolean hasAttribute(net.fabricmc.fabric.api.event.registry.RegistryAttribute a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/event/registry/RegistryAttributeHolder#hasAttribute(Lnet/fabricmc/fabric/api/event/registry/RegistryAttribute;)Z");
+    }
 }

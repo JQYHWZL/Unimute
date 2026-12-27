@@ -2,6 +2,12 @@ package net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.hard.annotatio
 
 public abstract class ImplementsAnnotationVisitor {
     public abstract class InterfaceAnnotationVisitor {
+        public void visit(java.lang.String a0, java.lang.Object a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ImplementsAnnotationVisitor$InterfaceAnnotationVisitor#visit(Ljava/lang/String;Ljava/lang/Object;)V");
+        }
+        public void visitEnum(java.lang.String a0, java.lang.String a1, java.lang.String a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ImplementsAnnotationVisitor$InterfaceAnnotationVisitor#visitEnum(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+        }
     }
     public abstract class SoftImplementsMappable {
     }

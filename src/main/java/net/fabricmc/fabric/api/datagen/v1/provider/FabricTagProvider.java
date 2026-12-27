@@ -87,6 +87,9 @@ public abstract class FabricTagProvider extends net.minecraft.class_2474 {
             super((net.minecraft.class_3495) null);
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder#<init>()V");
         }
+        public net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder add(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/datagen/v1/provider/FabricTagProvider$FabricTagBuilder#add(Ljava/lang/Object;)Lnet/fabricmc/fabric/api/datagen/v1/provider/FabricTagProvider$FabricTagBuilder;");
+        }
     }
     public static abstract class FluidTagProvider extends net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider {
         protected net.minecraft.class_5321 reverseLookup(net.minecraft.class_3611 a0) {

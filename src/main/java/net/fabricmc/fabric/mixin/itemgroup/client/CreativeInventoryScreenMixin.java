@@ -22,4 +22,10 @@ public abstract class CreativeInventoryScreenMixin extends net.minecraft.class_4
         super((net.minecraft.class_1703) null, (net.minecraft.class_1661) null, (net.minecraft.class_2561) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.client.CreativeInventoryScreenMixin#<init>(Lnet/minecraft/class_1703;Lnet/minecraft/class_1661;Lnet/minecraft/class_2561;)V");
     }
+    public boolean fabric_isButtonEnabled(net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.Type a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/mixin/itemgroup/client/CreativeInventoryScreenMixin#fabric_isButtonEnabled(Lnet/fabricmc/fabric/impl/client/itemgroup/FabricCreativeGuiComponents$Type;)Z");
+    }
+    public boolean fabric_isButtonVisible(net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.Type a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/mixin/itemgroup/client/CreativeInventoryScreenMixin#fabric_isButtonVisible(Lnet/fabricmc/fabric/impl/client/itemgroup/FabricCreativeGuiComponents$Type;)Z");
+    }
 }

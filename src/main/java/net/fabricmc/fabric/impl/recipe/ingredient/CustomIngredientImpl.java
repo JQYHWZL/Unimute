@@ -23,4 +23,22 @@ public abstract class CustomIngredientImpl {
     public void registerSerializer(net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#registerSerializer(Lnet/fabricmc/fabric/api/recipe/v1/ingredient/CustomIngredientSerializer;)V");
     }
+    public static final int PACKET_MARKER = -1;
+    public static final java.lang.String TYPE_KEY = "fabric:type";
+    public CustomIngredientImpl(net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient a0) {
+        super();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#<init>(Lnet/fabricmc/fabric/api/recipe/v1/ingredient/CustomIngredient;)V");
+    }
+    public com.google.gson.JsonElement method_8089() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#method_8089()Lcom/google/gson/JsonElement;");
+    }
+    public boolean method_8093(net.minecraft.class_1799 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#method_8093(Lnet/minecraft/class_1799;)Z");
+    }
+    public boolean method_8103() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#method_8103()Z");
+    }
+    public boolean requiresTesting() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#requiresTesting()Z");
+    }
 }

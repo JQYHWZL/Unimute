@@ -29,4 +29,7 @@ public final class RegistrySyncManager {
     public static void unmap() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager#unmap()V");
     }
+    public static void apply(java.util.Map a0, net.fabricmc.fabric.impl.registry.sync.RemappableRegistry.RemapMode a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager#apply(Ljava/util/Map;Lnet/fabricmc/fabric/impl/registry/sync/RemappableRegistry$RemapMode;)V");
+    }
 }
