@@ -3,6 +3,8 @@ package net.minecraftforge.client.model;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.class_2350;
+import net.minecraft.class_777;
 import net.minecraft.class_806;
 import net.minecraft.class_809;
 import net.minecraft.class_1047;
@@ -22,20 +24,20 @@ import net.minecraftforge.client.model.geometry.SimpleUnbakedGeometry;
 import net.minecraftforge.client.textures.UnitTextureAtlasSprite;
 
 public class EmptyModel
-extends SimpleUnbakedGeometry<EmptyModel> {
+extends SimpleUnbakedGeometry {
     public static final class_1087 BAKED = new Baked();
     public static final EmptyModel INSTANCE = new EmptyModel();
-    public static final IGeometryLoader<EmptyModel> LOADER = (json, ctx) -> INSTANCE;
+    public static final IGeometryLoader LOADER = (json, ctx) -> INSTANCE;
 
     private EmptyModel() {
     }
 
     @Override
-    protected void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelTransform, class_2960 modelLocation) {
+    protected void addQuads(IGeometryBakingContext owner, IModelBuilder modelBuilder, class_7775 baker, Function spriteGetter, class_3665 modelTransform, class_2960 modelLocation) {
     }
 
     @Override
-    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
+    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
         return BAKED;
     }
 
@@ -44,7 +46,7 @@ extends SimpleUnbakedGeometry<EmptyModel> {
         private static final class_4730 MISSING_TEXTURE = new class_4730(class_1059.field_5275, class_1047.method_4539());
 
         public Baked() {
-            super(List.of(), Map.of(), false, false, false, (class_1058)UnitTextureAtlasSprite.INSTANCE, class_809.field_4301, class_806.field_4292, RenderTypeGroup.EMPTY, RenderTypeGroup.EMPTY);
+            super(List.<class_777>of(), Map.<class_2350, List<class_777>>of(), false, false, false, (class_1058)UnitTextureAtlasSprite.INSTANCE, class_809.field_4301, class_806.field_4292);
         }
 
         public class_1058 method_4711() {

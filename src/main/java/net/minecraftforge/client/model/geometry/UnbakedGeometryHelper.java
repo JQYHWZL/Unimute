@@ -65,19 +65,14 @@ public class UnbakedGeometryHelper {
 
     @ApiStatus.Internal
     public static class_1087 bake(class_793 blockModel, class_7775 modelBaker, class_793 owner, Function<class_4730, class_1058> spriteGetter, class_3665 modelState, class_2960 modelLocation, boolean guiLight3d) {
-        IUnbakedGeometry<?> customModel = blockModel.customData.getCustomGeometry();
-        if (customModel != null) {
-            return customModel.bake(blockModel.customData, modelBaker, spriteGetter, modelState, blockModel.getOverrides(modelBaker, owner, spriteGetter), modelLocation);
-        }
         if (blockModel.method_3431() == class_1088.field_5400) {
             return ITEM_MODEL_GENERATOR.method_3479(spriteGetter, blockModel).method_3446(modelBaker, blockModel, spriteGetter, modelState, modelLocation, guiLight3d);
         }
         if (blockModel.method_3431() == class_1088.field_5389) {
             class_1058 particleSprite = spriteGetter.apply(blockModel.method_24077("particle"));
-            return new class_1090(blockModel.method_3443(), blockModel.getOverrides(modelBaker, owner, spriteGetter), particleSprite, blockModel.method_24298().method_24299());
+            return new class_1090(blockModel.method_3443(), null, particleSprite, blockModel.method_24298().method_24299());
         }
-        ElementsModel elementsModel = new ElementsModel(blockModel.method_3433());
-        return elementsModel.bake(blockModel.customData, modelBaker, spriteGetter, modelState, blockModel.getOverrides(modelBaker, owner, spriteGetter), modelLocation);
+        return blockModel.method_3446(modelBaker, owner, spriteGetter, modelState, modelLocation, guiLight3d);
     }
 
     public static List<class_785> createUnbakedItemElements(int layerIndex, class_7764 spriteContents) {
@@ -87,7 +82,8 @@ public class UnbakedGeometryHelper {
     public static List<class_785> createUnbakedItemElements(int layerIndex, class_7764 spriteContents, @Nullable ForgeFaceData faceData) {
         List elements = ITEM_MODEL_GENERATOR.method_3480(layerIndex, "layer" + layerIndex, spriteContents);
         if (faceData != null) {
-            elements.forEach(element -> element.setFaceData(faceData));
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " UnbakedGeometryHelper.createUnbakedItemElements：1.20.1 视图的 BlockElement 没有 Forge 补的 setFaceData");
         }
         return elements;
     }
@@ -169,12 +165,12 @@ public class UnbakedGeometryHelper {
     }
 
     public static IQuadTransformer applyRootTransform(class_3665 modelState, class_4590 rootTransform) {
-        class_4590 transform = modelState.method_3509().applyOrigin(new Vector3f(0.5f, 0.5f, 0.5f));
+        class_4590 transform = net.minecraftforge.client.model.TransformUtil.applyOrigin(modelState.method_3509(), new Vector3f(0.5f, 0.5f, 0.5f));
         return QuadTransformers.applying(transform.method_22933(rootTransform).method_22933(transform.method_22935()));
     }
 
     public static class_3665 composeRootTransformIntoModelState(class_3665 modelState, class_4590 rootTransform) {
-        rootTransform = rootTransform.applyOrigin(new Vector3f(-0.5f, -0.5f, -0.5f));
+        rootTransform = net.minecraftforge.client.model.TransformUtil.applyOrigin(rootTransform, new Vector3f(-0.5f, -0.5f, -0.5f));
         return new SimpleModelState(modelState.method_3509().method_22933(rootTransform), modelState.method_3512());
     }
 }

@@ -78,12 +78,12 @@ extends class_437 {
         int upperButtonHeight = Math.min((this.field_22790 + this.listHeight + this.textHeight) / 2 + 10, this.field_22790 - 50);
         int lowerButtonHeight = Math.min((this.field_22790 + this.listHeight + this.textHeight) / 2 + 35, this.field_22790 - 25);
         if (this.modMismatchData.containsMismatches()) {
-            this.method_37063((class_364)new MismatchInfoPanel(this.field_22787, listWidth, this.listHeight, (this.field_22790 - this.listHeight) / 2, listLeft));
+            this.method_37063(new MismatchInfoPanel(this.field_22787, listWidth, this.listHeight, (this.field_22790 - this.listHeight) / 2, listLeft));
         }
         int buttonWidth = Math.min(210, this.field_22789 / 2 - 20);
-        this.method_37063((class_364)class_4185.method_46430((class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.file", this.logFile.getFileName())), button -> class_156.method_668().method_672(this.logFile.toFile())).method_46434(Math.max(this.field_22789 / 4 - buttonWidth / 2, listLeft), upperButtonHeight, buttonWidth, 20).method_46431());
-        this.method_37063((class_364)class_4185.method_46430((class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.mods.folder", new Object[0])), button -> class_156.method_668().method_672(this.modsDir.toFile())).method_46434(Math.min(this.field_22789 * 3 / 4 - buttonWidth / 2, listLeft + listWidth - buttonWidth), upperButtonHeight, buttonWidth, 20).method_46431());
-        this.method_37063((class_364)class_4185.method_46430((class_2561)class_2561.method_43471((String)"gui.toMenu"), button -> this.field_22787.method_1507(this.parent)).method_46434((this.field_22789 - buttonWidth) / 2, lowerButtonHeight, buttonWidth, 20).method_46431());
+        this.method_37063(class_4185.method_46430((class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.file", this.logFile.getFileName())), button -> class_156.method_668().method_672(this.logFile.toFile())).method_46434(Math.max(this.field_22789 / 4 - buttonWidth / 2, listLeft), upperButtonHeight, buttonWidth, 20).method_46431());
+        this.method_37063(class_4185.method_46430((class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.mods.folder", new Object[0])), button -> class_156.method_668().method_672(this.modsDir.toFile())).method_46434(Math.min(this.field_22789 * 3 / 4 - buttonWidth / 2, listLeft + listWidth - buttonWidth), upperButtonHeight, buttonWidth, 20).method_46431());
+        this.method_37063(class_4185.method_46430((class_2561)class_2561.method_43471((String)"gui.toMenu"), button -> this.field_22787.method_1507(this.parent)).method_46434((this.field_22789 - buttonWidth) / 2, lowerButtonHeight, buttonWidth, 20).method_46431());
     }
 
     public void method_25394(class_332 guiGraphics, int mouseX, int mouseY, float partialTicks) {
@@ -104,52 +104,54 @@ extends class_437 {
         private final int versionWidth;
 
         public MismatchInfoPanel(class_310 client, int width, int height, int top, int left) {
-            int i;
             super(client, width, height, top, left);
-            this.nameIndent = 10;
             this.tableWidth = this.width - this.border * 2 - 6 - 10;
             this.nameWidth = this.tableWidth * 3 / 5;
             this.versionWidth = (this.tableWidth - this.nameWidth) / 2;
-            ArrayList<Pair> rawTable = new ArrayList<Pair>();
+            List<Pair<class_5250, Pair<String, String>>> rawTable = new ArrayList<>();
             if (!ModMismatchDisconnectedScreen.this.missingModData.isEmpty()) {
-                rawTable.add(Pair.of((Object)class_2561.method_43470((String)ForgeI18n.parseMessage(ModMismatchDisconnectedScreen.this.mismatchedDataFromServer ? "fml.modmismatchscreen.missingmods.server" : "fml.modmismatchscreen.missingmods.client", new Object[0])).method_27692(class_124.field_1080), null));
-                rawTable.add(Pair.of((Object)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.modmismatchscreen.table.modname", new Object[0])).method_27692(class_124.field_1073), (Object)Pair.of((Object)"", (Object)ForgeI18n.parseMessage(ModMismatchDisconnectedScreen.this.mismatchedDataFromServer ? "fml.modmismatchscreen.table.youhave" : "fml.modmismatchscreen.table.youneed", new Object[0]))));
-                i = 0;
+                rawTable.add(Pair.of(class_2561.method_43470(ForgeI18n.parseMessage(ModMismatchDisconnectedScreen.this.mismatchedDataFromServer ? "fml.modmismatchscreen.missingmods.server" : "fml.modmismatchscreen.missingmods.client")).method_27692(class_124.field_1080), null));
+                rawTable.add(Pair.of(class_2561.method_43470(ForgeI18n.parseMessage("fml.modmismatchscreen.table.modname")).method_27692(class_124.field_1073), Pair.of("", ForgeI18n.parseMessage(ModMismatchDisconnectedScreen.this.mismatchedDataFromServer ? "fml.modmismatchscreen.table.youhave" : "fml.modmismatchscreen.table.youneed"))));
+                int i = 0;
                 for (class_2960 resourceLocation : ModMismatchDisconnectedScreen.this.missingModData) {
-                    rawTable.add(Pair.of((Object)this.toModNameComponent(resourceLocation, (String)ModMismatchDisconnectedScreen.this.presentModData.get(resourceLocation).getLeft(), i), (Object)Pair.of((Object)"", (Object)((String)ModMismatchDisconnectedScreen.this.presentModData.getOrDefault(resourceLocation, (Pair<String, String>)Pair.of((Object)"", (Object)"")).getRight()))));
+                    rawTable.add(Pair.of(this.toModNameComponent(resourceLocation, ModMismatchDisconnectedScreen.this.presentModData.get(resourceLocation).getLeft(), i), Pair.of("", ModMismatchDisconnectedScreen.this.presentModData.getOrDefault(resourceLocation, Pair.of("", "")).getRight())));
                     if (++i < 10) continue;
-                    rawTable.add(Pair.of((Object)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.modmismatchscreen.additional", ModMismatchDisconnectedScreen.this.missingModData.size() - i)).method_27692(class_124.field_1056), (Object)Pair.of((Object)"", (Object)"")));
+                    rawTable.add(Pair.of(class_2561.method_43470(ForgeI18n.parseMessage("fml.modmismatchscreen.additional", ModMismatchDisconnectedScreen.this.missingModData.size() - i)).method_27692(class_124.field_1056), Pair.of("", "")));
                     break;
                 }
-                rawTable.add(Pair.of((Object)class_2561.method_43470((String)" "), null));
+                rawTable.add(Pair.of(class_2561.method_43470(" "), null));
             }
             if (!ModMismatchDisconnectedScreen.this.mismatchedModData.isEmpty()) {
-                rawTable.add(Pair.of((Object)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.modmismatchscreen.mismatchedmods", new Object[0])).method_27692(class_124.field_1080), null));
-                rawTable.add(Pair.of((Object)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.modmismatchscreen.table.modname", new Object[0])).method_27692(class_124.field_1073), (Object)Pair.of((Object)ForgeI18n.parseMessage(ModMismatchDisconnectedScreen.this.mismatchedDataFromServer ? "fml.modmismatchscreen.table.youhave" : "fml.modmismatchscreen.table.serverhas", new Object[0]), (Object)ForgeI18n.parseMessage(ModMismatchDisconnectedScreen.this.mismatchedDataFromServer ? "fml.modmismatchscreen.table.serverhas" : "fml.modmismatchscreen.table.youhave", new Object[0]))));
-                i = 0;
-                for (Map.Entry entry : ModMismatchDisconnectedScreen.this.mismatchedModData.entrySet()) {
-                    rawTable.add(Pair.of((Object)this.toModNameComponent((class_2960)entry.getKey(), (String)ModMismatchDisconnectedScreen.this.presentModData.get(entry.getKey()).getLeft(), i), (Object)Pair.of((Object)((String)ModMismatchDisconnectedScreen.this.presentModData.getOrDefault(entry.getKey(), (Pair<String, String>)Pair.of((Object)"", (Object)"")).getRight()), (Object)((String)entry.getValue()))));
+                rawTable.add(Pair.of(class_2561.method_43470(ForgeI18n.parseMessage("fml.modmismatchscreen.mismatchedmods")).method_27692(class_124.field_1080), null));
+                rawTable.add(Pair.of(class_2561.method_43470(ForgeI18n.parseMessage("fml.modmismatchscreen.table.modname")).method_27692(class_124.field_1073), Pair.of(ForgeI18n.parseMessage(ModMismatchDisconnectedScreen.this.mismatchedDataFromServer ? "fml.modmismatchscreen.table.youhave" : "fml.modmismatchscreen.table.serverhas"), ForgeI18n.parseMessage(ModMismatchDisconnectedScreen.this.mismatchedDataFromServer ? "fml.modmismatchscreen.table.serverhas" : "fml.modmismatchscreen.table.youhave"))));
+                int i = 0;
+                for (Map.Entry<class_2960, String> entry : ModMismatchDisconnectedScreen.this.mismatchedModData.entrySet()) {
+                    rawTable.add(Pair.of(this.toModNameComponent(entry.getKey(), ModMismatchDisconnectedScreen.this.presentModData.get(entry.getKey()).getLeft(), i), Pair.of(ModMismatchDisconnectedScreen.this.presentModData.getOrDefault(entry.getKey(), Pair.of("", "")).getRight(), entry.getValue())));
                     if (++i < 10) continue;
-                    rawTable.add(Pair.of((Object)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.modmismatchscreen.additional", ModMismatchDisconnectedScreen.this.mismatchedModData.size() - i)).method_27692(class_124.field_1056), (Object)Pair.of((Object)"", (Object)"")));
+                    rawTable.add(Pair.of(class_2561.method_43470(ForgeI18n.parseMessage("fml.modmismatchscreen.additional", ModMismatchDisconnectedScreen.this.mismatchedModData.size() - i)).method_27692(class_124.field_1056), Pair.of("", "")));
                     break;
                 }
-                rawTable.add(Pair.of((Object)class_2561.method_43470((String)" "), null));
+                rawTable.add(Pair.of(class_2561.method_43470(" "), null));
             }
-            this.lineTable = rawTable.stream().flatMap(p -> this.splitLineToWidth((class_5250)p.getKey(), (Pair<String, String>)((Pair)p.getValue())).stream()).collect(Collectors.toList());
+            this.lineTable = rawTable.stream().flatMap(p -> this.splitLineToWidth(p.getLeft(), p.getRight()).stream()).collect(Collectors.toList());
             this.contentSize = this.lineTable.size();
         }
 
         private List<Pair<class_5481, Pair<class_5481, class_5481>>> splitLineToWidth(class_5250 name, Pair<String, String> versions) {
             class_2583 style = name.method_10866();
-            int versionColumns = versions == null ? 0 : (((String)versions.getLeft()).isEmpty() ? (((String)versions.getRight()).isEmpty() ? 0 : 1) : 2);
+            int versionColumns = versions == null ? 0 : (versions.getLeft().isEmpty() ? (versions.getRight().isEmpty() ? 0 : 1) : 2);
             int adaptedNameWidth = this.nameWidth + this.versionWidth * (2 - versionColumns) - 4;
-            List nameLines = ModMismatchDisconnectedScreen.this.field_22793.method_1728((class_5348)name, adaptedNameWidth);
-            List clientVersionLines = ModMismatchDisconnectedScreen.this.field_22793.method_1728((class_5348)class_2561.method_43470((String)(versions != null ? (String)versions.getLeft() : "")).method_10862(style), this.versionWidth - 4);
-            List serverVersionLines = ModMismatchDisconnectedScreen.this.field_22793.method_1728((class_5348)class_2561.method_43470((String)(versions != null ? (String)versions.getRight() : "")).method_10862(style), this.versionWidth - 4);
-            ArrayList<Pair<class_5481, Pair<class_5481, class_5481>>> splitLines = new ArrayList<Pair<class_5481, Pair<class_5481, class_5481>>>();
+            List<class_5481> nameLines = ModMismatchDisconnectedScreen.this.field_22793.method_1728(name, adaptedNameWidth);
+            List<class_5481> clientVersionLines = ModMismatchDisconnectedScreen.this.field_22793.method_1728(class_2561.method_43470(versions != null ? versions.getLeft() : "").method_10862(style), this.versionWidth - 4);
+            List<class_5481> serverVersionLines = ModMismatchDisconnectedScreen.this.field_22793.method_1728(class_2561.method_43470(versions != null ? versions.getRight() : "").method_10862(style), this.versionWidth - 4);
+            ArrayList<Pair<class_5481, Pair<class_5481, class_5481>>> splitLines = new ArrayList<>();
             int rowsOccupied = Math.max(nameLines.size(), Math.max(clientVersionLines.size(), serverVersionLines.size()));
             for (int i = 0; i < rowsOccupied; ++i) {
-                splitLines.add((Pair<class_5481, Pair<class_5481, class_5481>>)Pair.of((Object)(i < nameLines.size() ? (class_5481)nameLines.get(i) : class_5481.field_26385), versions == null ? null : Pair.of((Object)(i < clientVersionLines.size() ? (class_5481)clientVersionLines.get(i) : class_5481.field_26385), (Object)(i < serverVersionLines.size() ? (class_5481)serverVersionLines.get(i) : class_5481.field_26385))));
+                splitLines.add(Pair.of(
+                        i < nameLines.size() ? nameLines.get(i) : class_5481.field_26385,
+                        versions == null ? null : Pair.of(
+                                i < clientVersionLines.size() ? clientVersionLines.get(i) : class_5481.field_26385,
+                                i < serverVersionLines.size() ? serverVersionLines.get(i) : class_5481.field_26385)));
             }
             return splitLines;
         }
@@ -157,7 +159,7 @@ extends class_437 {
         private class_5250 toModNameComponent(class_2960 id, String modName, int color) {
             String modId = id.method_12836();
             String tooltipId = id.method_12832().isEmpty() ? id.method_12836() : id.toString();
-            return class_2561.method_43470((String)modName).method_27692(color % 2 == 0 ? class_124.field_1065 : class_124.field_1054).method_27694(s -> s.method_10949(new class_2568(class_2568.class_5247.field_24342, (Object)class_2561.method_43470((String)(tooltipId + (String)(!ModMismatchDisconnectedScreen.this.presentModUrls.getOrDefault(modId, "").isEmpty() ? "\n" + ForgeI18n.parseMessage("fml.modmismatchscreen.homepage", new Object[0]) : "")))))).method_27694(s -> s.method_10958(!ModMismatchDisconnectedScreen.this.presentModUrls.getOrDefault(modId, "").isEmpty() ? new class_2558(class_2558.class_2559.field_11749, ModMismatchDisconnectedScreen.this.presentModUrls.get(modId)) : null));
+            return class_2561.method_43470((String)modName).method_27692(color % 2 == 0 ? class_124.field_1065 : class_124.field_1054).method_27694(s -> s.method_10949(new class_2568(class_2568.class_5247.field_24342, (class_2561) class_2561.method_43470((String)(tooltipId + (String)(!ModMismatchDisconnectedScreen.this.presentModUrls.getOrDefault(modId, "").isEmpty() ? "\n" + ForgeI18n.parseMessage("fml.modmismatchscreen.homepage", new Object[0]) : "")))))).method_27694(s -> s.method_10958(!ModMismatchDisconnectedScreen.this.presentModUrls.getOrDefault(modId, "").isEmpty() ? new class_2558(class_2558.class_2559.field_11749, ModMismatchDisconnectedScreen.this.presentModUrls.get(modId)) : null));
         }
 
         @Override

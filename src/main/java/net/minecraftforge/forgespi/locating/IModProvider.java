@@ -1,5 +1,6 @@
 package net.minecraftforge.forgespi.locating;
 
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -9,7 +10,7 @@ import java.util.function.Consumer;
  * <pre>
  * public interface IModProvider {
  *   String name();
- *   void scanFile(IModFile file, Consumer&lt;IModFile&gt; brokenFileConsumer);
+ *   void scanFile(IModFile file, Consumer&lt;Path&gt; pathConsumer);
  *   void initArguments(Map&lt;String, ?&gt; arguments);
  *   boolean isValid(IModFile file);
  * }
@@ -29,8 +30,8 @@ public interface IModProvider {
     /** 定位器名（上游用于 {@code mods.toml} 的 locator 声明）。 */
     String name();
 
-    /** 扫描一个文件并回报结果；坏文件交给第二个参数。 */
-    void scanFile(IModFile file, Consumer<IModFile> brokenFileConsumer);
+    /** 扫描一个文件：把文件里的每条路径交给 {@code pathConsumer}。 */
+    void scanFile(IModFile file, Consumer<Path> pathConsumer);
 
     /** 定位器自己的构造参数。 */
     void initArguments(Map<String, ?> arguments);

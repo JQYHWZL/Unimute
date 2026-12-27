@@ -236,7 +236,7 @@ public class PlayMessages {
         private final class_2540 additionalData;
 
         OpenContainer(class_3917<?> id, int windowId, class_2561 name, class_2540 additionalData) {
-            this(class_7923.field_41187.method_46774(id), windowId, name, additionalData);
+            this(class_7923.field_41187.method_10206((class_3917) id), windowId, name, additionalData);
         }
 
         private OpenContainer(int id, int windowId, class_2561 name, class_2540 additionalData) {
@@ -273,7 +273,7 @@ public class PlayMessages {
         }
 
         public final class_3917<?> getType() {
-            return (class_3917<?>) class_7923.field_41187.method_46775(this.id);
+            return (class_3917<?>) class_7923.field_41187.method_10200(this.id);
         }
 
         public int getWindowId() {

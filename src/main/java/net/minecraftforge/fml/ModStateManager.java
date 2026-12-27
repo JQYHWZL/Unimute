@@ -30,7 +30,7 @@ public class ModStateManager {
         ServiceLoader<IModStateProvider> sp = ServiceLoader.load(FMLLoader.getGameLayer(), IModStateProvider.class);
         EnumMap<ModLoadingPhase, List<IModLoadingState>> byPhase = new EnumMap<>(ModLoadingPhase.class);
         ServiceLoaderUtils.streamWithErrorHandling(sp, sce -> {
-        }).map(IModStateProvider::getAllStates)
+        }).map(provider -> (java.util.List<IModLoadingState>) provider.getAllStates())
                 .flatMap(Collection::stream)
                 .forEach(state -> byPhase.computeIfAbsent(state.phase(), p -> new java.util.ArrayList<>())
                         .add(state));

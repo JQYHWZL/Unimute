@@ -109,23 +109,23 @@ extends class_437 {
         this.modList = new ModListWidget(this, this.listWidth, fullButtonHeight, n - 9 - 6);
         this.modList.method_25333(6);
         this.modInfo = new InfoPanel(this.field_22787, modInfoWidth, this.field_22790 - 6 - fullButtonHeight, 6);
-        this.method_37063((class_364)this.modList);
-        this.method_37063((class_364)this.modInfo);
-        this.method_37063((class_364)this.search);
-        this.method_37063((class_364)this.doneButton);
-        this.method_37063((class_364)this.configButton);
-        this.method_37063((class_364)this.openModsFolderButton);
+        this.method_37063(this.modList);
+        this.method_37063(this.modInfo);
+        this.method_37063(this.search);
+        this.method_37063(this.doneButton);
+        this.method_37063(this.configButton);
+        this.method_37063(this.openModsFolderButton);
         this.search.method_25365(false);
         this.search.method_1856(true);
         this.configButton.field_22763 = false;
         int width = this.listWidth / NUM_BUTTONS;
         int x = 6;
         SortType.NORMAL.button = class_4185.method_46430((class_2561)SortType.NORMAL.getButtonText(), b -> this.resortMods(SortType.NORMAL)).method_46434(x, 6, width - 1, 20).method_46431();
-        this.method_37063((class_364)SortType.NORMAL.button);
+        this.method_37063(SortType.NORMAL.button);
         SortType.A_TO_Z.button = class_4185.method_46430((class_2561)SortType.A_TO_Z.getButtonText(), b -> this.resortMods(SortType.A_TO_Z)).method_46434(x += width + 1, 6, width - 1, 20).method_46431();
-        this.method_37063((class_364)SortType.A_TO_Z.button);
+        this.method_37063(SortType.A_TO_Z.button);
         SortType.Z_TO_A.button = class_4185.method_46430((class_2561)SortType.Z_TO_A.getButtonText(), b -> this.resortMods(SortType.Z_TO_A)).method_46434(x += width + 1, 6, width - 1, 20).method_46431();
-        this.method_37063((class_364)SortType.Z_TO_A.button);
+        this.method_37063(SortType.Z_TO_A.button);
         this.resortMods(SortType.NORMAL);
         this.updateCache();
     }
@@ -144,7 +144,7 @@ extends class_437 {
 
     public void method_25393() {
         this.search.method_1865();
-        this.modList.method_20157((class_350.class_351)this.selected);
+        this.modList.method_25313(this.selected);
         if (!this.search.method_1882().equals(this.lastFilterText)) {
             this.reloadMods();
             this.sorted = false;
@@ -163,7 +163,7 @@ extends class_437 {
 
     public <T extends class_4280.class_4281<T>> void buildModList(Consumer<T> modListViewConsumer, Function<IModInfo, T> newEntry) {
         for (IModInfo mod : this.mods) {
-            modListViewConsumer.accept((class_4280.class_4281)newEntry.apply(mod));
+            modListViewConsumer.accept(newEntry.apply(mod));
         }
     }
 
@@ -187,7 +187,7 @@ extends class_437 {
             this.modInfo.method_25394(guiGraphics, mouseX, mouseY, partialTick);
         }
         class_5250 text = class_2561.method_43471((String)"fml.menu.mods.search");
-        int x = this.modList.getLeft() + (this.modList.getRight() - this.modList.getLeft()) / 2 - this.getFontRenderer().method_27525((class_5348)text) / 2;
+        int x = this.modList.method_25342() + (this.modList.method_31383() - this.modList.method_25342()) / 2 - this.getFontRenderer().method_27525((class_5348)text) / 2;
         this.search.method_25394(guiGraphics, mouseX, mouseY, partialTick);
         super.method_25394(guiGraphics, mouseX, mouseY, partialTick);
         class_327 font = this.getFontRenderer();

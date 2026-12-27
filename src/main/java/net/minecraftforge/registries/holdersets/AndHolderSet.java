@@ -31,7 +31,7 @@ extends CompositeHolderSet<T> {
 
     @Override
     protected Set<class_6880<T>> createSet() {
-        List components = this.getComponents();
+        List<class_6885<T>> components = this.getComponents();
         if (components.size() < 1) {
             return Set.of();
         }

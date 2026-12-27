@@ -34,6 +34,7 @@ import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
 import net.minecraftforge.client.model.geometry.SimpleUnbakedGeometry;
 import net.minecraftforge.client.model.geometry.UnbakedGeometryHelper;
 import net.minecraftforge.client.model.obj.ObjLoader;
+import net.minecraftforge.client.model.TransformUtil;
 import net.minecraftforge.client.model.obj.ObjMaterialLibrary;
 import net.minecraftforge.client.model.obj.ObjTokenizer;
 import net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer;
@@ -47,7 +48,7 @@ import org.joml.Vector3fc;
 import org.joml.Vector4f;
 
 public class ObjModel
-extends SimpleUnbakedGeometry<ObjModel> {
+extends SimpleUnbakedGeometry {
     private static final Vector4f COLOR_WHITE = new Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
     private static final class_241[] DEFAULT_COORDS = new class_241[]{new class_241(0.0f, 0.0f), new class_241(0.0f, 1.0f), new class_241(1.0f, 1.0f), new class_241(1.0f, 0.0f)};
     private final Map<String, ModelGroup> parts = Maps.newLinkedHashMap();
@@ -107,7 +108,7 @@ extends SimpleUnbakedGeometry<ObjModel> {
                     break;
                 }
                 case "usemtl": {
-                    String mat = Strings.join((String[])Arrays.copyOfRange(line, 1, line.length), (String)" ");
+                    String mat = String.join(" ", Arrays.copyOfRange(line, 1, line.length));
                     ObjMaterialLibrary.Material newMat = mtllib.getMaterial(mat);
                     if (Objects.equals(newMat, currentMat)) break;
                     currentMat = newMat;
@@ -256,7 +257,7 @@ extends SimpleUnbakedGeometry<ObjModel> {
     }
 
     @Override
-    protected void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelTransform, class_2960 modelLocation) {
+    protected void addQuads(IGeometryBakingContext owner, IModelBuilder modelBuilder, class_7775 baker, Function spriteGetter, class_3665 modelTransform, class_2960 modelLocation) {
         this.parts.values().stream().filter(part -> owner.isComponentVisible(part.name(), true)).forEach(part -> part.addQuads(owner, modelBuilder, baker, spriteGetter, modelTransform, modelLocation));
     }
 
@@ -306,8 +307,8 @@ extends SimpleUnbakedGeometry<ObjModel> {
         } else {
             quadBaker.setShade(this.shadeQuads);
         }
-        boolean hasTransform = !transform.isIdentity();
-        class_4590 transformation = hasTransform ? transform.blockCenterToCorner() : transform;
+        boolean hasTransform = !TransformUtil.isIdentity(transform);
+        class_4590 transformation = hasTransform ? TransformUtil.blockCenterToCorner(transform) : transform;
         Vector4f[] pos = new Vector4f[4];
         Vector3f[] norm = new Vector3f[4];
         for (int i = 0; i < 4; ++i) {
@@ -320,8 +321,8 @@ extends SimpleUnbakedGeometry<ObjModel> {
             Vector4f vector4f = color = index.length >= 4 && this.colors.size() > 0 ? this.colors.get(index[3]) : COLOR_WHITE;
             if (hasTransform) {
                 normal = new Vector3f((Vector3fc)norm0);
-                transformation.transformPosition(position);
-                transformation.transformNormal(normal);
+                TransformUtil.transformPosition(transformation, position);
+                TransformUtil.transformNormal(transformation, normal);
             }
             Vector4f tintedColor = new Vector4f(color.x() * colorTint.x(), color.y() * colorTint.y(), color.z() * colorTint.z(), color.w() * colorTint.w());
             quadBaker.method_22912(position.x(), position.y(), position.z());
@@ -352,7 +353,7 @@ extends SimpleUnbakedGeometry<ObjModel> {
                 cull = class_2350.field_11036;
             }
         }
-        return Pair.of((Object)quadBaker.getQuad(), cull);
+        return Pair.of(quadBaker.getQuad(), cull);
     }
 
     public CompositeRenderable bakeRenderable(IGeometryBakingContext configuration) {
@@ -388,7 +389,7 @@ extends SimpleUnbakedGeometry<ObjModel> {
             int tintIndex = this.mat.diffuseTintIndex;
             Vector4f colorTint = this.mat.diffuseColor;
             class_4590 rootTransform = owner.getRootTransform();
-            class_4590 transform = rootTransform.isIdentity() ? modelTransform.method_3509() : modelTransform.method_3509().method_22933(rootTransform);
+            class_4590 transform = TransformUtil.isIdentity(rootTransform) ? modelTransform.method_3509() : modelTransform.method_3509().method_22933(rootTransform);
             for (int[][] face : this.faces) {
                 Pair<class_777, class_2350> quad = ObjModel.this.makeQuad(face, tintIndex, colorTint, this.mat.ambientColor, texture, transform);
                 if (quad.getRight() == null) {

@@ -54,13 +54,13 @@ public class CanToolPerformAction implements class_5341 {
     public static class Serializer implements class_5335<CanToolPerformAction> {
 
         @Override
-        public void serialize(JsonObject json, CanToolPerformAction itemCondition,
-                @NotNull JsonSerializationContext context) {
+        public void method_516(JsonObject json, CanToolPerformAction itemCondition,
+                JsonSerializationContext context) {
             json.addProperty("action", itemCondition.action.name());
         }
 
         @Override
-        public CanToolPerformAction deserialize(JsonObject json, @NotNull JsonDeserializationContext context) {
+        public CanToolPerformAction method_517(JsonObject json, JsonDeserializationContext context) {
             return new CanToolPerformAction(ToolAction.get(json.get("action").getAsString()));
         }
     }

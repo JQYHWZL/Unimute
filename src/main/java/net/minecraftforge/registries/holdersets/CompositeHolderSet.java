@@ -29,7 +29,7 @@ implements ICustomHolderSet<T> {
     public CompositeHolderSet(List<class_6885<T>> components) {
         this.components = components;
         for (class_6885<T> holderset : components) {
-            holderset.addInvalidationListener(this::invalidate);
+            ((IForgeHolderSet<T>) holderset).addInvalidationListener(this::invalidate);
         }
     }
 
@@ -134,13 +134,13 @@ implements ICustomHolderSet<T> {
         if (holderSets.size() < 2) {
             return true;
         }
-        IForgeHolderSet.SerializationType firstType = holderSets.get(0).serializationType();
+        IForgeHolderSet.SerializationType firstType = ((IForgeHolderSet<T>) holderSets.get(0)).serializationType();
         if (firstType == IForgeHolderSet.SerializationType.UNKNOWN) {
             return false;
         }
         int size = holderSets.size();
         for (int i = 1; i < size; ++i) {
-            IForgeHolderSet.SerializationType type = holderSets.get(i).serializationType();
+            IForgeHolderSet.SerializationType type = ((IForgeHolderSet<T>) holderSets.get(i)).serializationType();
             if (type == firstType) continue;
             return false;
         }

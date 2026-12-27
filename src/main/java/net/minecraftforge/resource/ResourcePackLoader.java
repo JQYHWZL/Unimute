@@ -38,20 +38,40 @@ public class ResourcePackLoader {
     }
 
     public static void loadResourcePacks(class_3283 resourcePacks, Function<Map<IModFile, ? extends PathPackResources>, ? extends class_3285> packFinder) {
-        modResourcePacks = ModList.get().getModFiles().stream().filter(mf -> mf.requiredLanguageLoaders().stream().noneMatch(ls -> ls.languageName().equals("minecraft"))).map(mf -> Pair.of((Object)mf, (Object)((Object)ResourcePackLoader.createPackForMod(mf)))).collect(Collectors.toMap(p -> ((IModFileInfo)p.getFirst()).getFile(), Pair::getSecond, (u, v) -> {
-            throw new IllegalStateException(String.format(Locale.ENGLISH, "Duplicate key %s", u));
-        }, LinkedHashMap::new));
-        resourcePacks.addPackFinder(packFinder.apply(modResourcePacks));
+        modResourcePacks = ModList.get().getModFiles().stream()
+                .filter(mf -> mf.requiredLanguageLoaders().stream()
+                        .map(spec -> ((IModFileInfo.LanguageSpec) spec).languageName())
+                        .noneMatch("minecraft"::equals))
+                .map(mf -> Pair.of(mf, createPackForMod(mf)))
+                .collect(Collectors.toMap(p -> p.getFirst().getFile(), Pair::getSecond, (u, v) -> {
+                    throw new IllegalStateException(String.format(Locale.ENGLISH, "Duplicate key %s", u));
+                }, LinkedHashMap::new));
+        addSource(resourcePacks, packFinder.apply(modResourcePacks));
+    }
+
+    /**
+     * 上游 {@code PackRepository#addPackFinder}：Forge 给原版 {@code PackRepository} 补的成员。
+     * 本仓的编译视图里没有这一条，所以直接写它的私有 {@code field_14227}（{@code Set<RepositorySource>}）——
+     * 语义与上游相同：把这份 source 加进仓库的源集合，下次 reload 时它才会被枚举。
+     */
+    private static void addSource(class_3283 resourcePacks, class_3285 source) {
+        try {
+            java.lang.reflect.Field sourcesField = class_3283.class.getDeclaredField("field_14227");
+            sourcesField.setAccessible(true);
+            Object sources = sourcesField.get(resourcePacks);
+            if (!(sources instanceof java.util.Set<?> sourceSet)) {
+                throw new IllegalStateException("PackRepository.field_14227 不是集合：" + sources);
+            }
+            ((java.util.Set<class_3285>) sourceSet).add(source);
+        } catch (NoSuchFieldException | IllegalAccessException inaccessible) {
+            throw new IllegalStateException("PackRepository 没有可写的源集合（addPackFinder 未承载）", inaccessible);
+        }
     }
 
     @NotNull
     public static PathPackResources createPackForMod(final IModFileInfo mf) {
         return new PathPackResources(mf.getFile().getFileName(), true, mf.getFile().getFilePath()){
-            private final IModFile modFile;
-            {
-                super(packId, isBuiltin, source);
-                this.modFile = mf.getFile();
-            }
+            private final IModFile modFile = mf.getFile();
 
             @Override
             @NotNull
@@ -69,7 +89,7 @@ public class ResourcePackLoader {
         ArrayList<String> order = new ArrayList<String>();
         order.add("vanilla");
         order.add("mod_resources");
-        ModList.get().getModFiles().stream().filter(mf -> mf.requiredLanguageLoaders().stream().noneMatch(ls -> ls.languageName().equals("minecraft"))).map(e -> ((IModInfo)e.getMods().get(0)).getModId()).map(e -> "mod:" + e).forEach(order::add);
+        ModList.get().getModFiles().stream().filter(mf -> mf.requiredLanguageLoaders().stream().map(spec -> ((IModFileInfo.LanguageSpec) spec).languageName()).noneMatch("minecraft"::equals)).map(e -> ((IModInfo)e.getMods().get(0)).getModId()).map(e -> "mod:" + e).forEach(order::add);
         Object2IntOpenHashMap order_f = new Object2IntOpenHashMap(order.size());
         for (int x = 0; x < order.size(); ++x) {
             order_f.put((Object)((String)order.get(x)), x);

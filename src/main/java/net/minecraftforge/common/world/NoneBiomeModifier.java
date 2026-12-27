@@ -16,7 +16,7 @@ implements BiomeModifier {
     }
 
     @Override
-    public Codec<? extends BiomeModifier> codec() {
-        return ForgeMod.NONE_BIOME_MODIFIER_TYPE.get();
+    public Codec codec() {
+        return (Codec) ForgeMod.NONE_BIOME_MODIFIER_TYPE.get();
     }
 }
