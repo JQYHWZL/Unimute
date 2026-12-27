@@ -74,16 +74,13 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 > | `net/minecraftforge/installertools/` | 182 | **已实现**（记入已补） | `installertools:1.4.1` sources jar（`SrgMcpRenamer` 的 fastcsv 依赖改为本仓自带 RFC4180 解析，其余逐类移植） |
 > | **已清合计** | **793** | **已入已补** | |
 >
-> **剩余 deferred = 432 条**（4 组已实现 → 1,231 − 793 − 6：earlydisplay 的 `ColourScheme` 枚举/record 已按上游补成完整枚举，137 → 131）：
+> **第二批（2026-12-28，主导者 `a670b90b5` 补 compileOnly 之后）**：
+> - `net/minecraftforge/fml/earlydisplay/`（原 137）——**已实现**（`fmlearlydisplay-1.20.1-47.4.28` sources jar，10 个类，含 lwjgl 3.3.1 调用）
+> - `net/minecraftforge/binarypatcher/`（37）——**已实现**（`binarypatcher:1.1.1`；`com.nothome:delta` 三个仓库取不到，由本仓 `DeltaSupport` 提供等价差分编解码）
+> - `net/minecraftforge/coremod/` 不含 api（28）——**已实现**（`coremods:5.2.4` 反编译源移植，Nashorn 引擎走 `nashorn-core:15.4` compileOnly）
+> - `net/minecraftforge/client/loading/ForgeLoadingOverlay`（3）——**已实现**（依赖 DisplayWindow）
 >
-> | 剩余 deferred 子族 | 条数 | 卡在哪 |
-> | --- | ---: | --- |
-> | `net/minecraftforge/client/model/generators/` | 233 | 上游 `forge-1.20.1-47.4.28-sources.jar` 是 mojmap 名，本仓编译视图是 intermediary，需整批把 MC 类型/成员投影到 intermediary 才能落盘（尚未投影）；DataGen 宿主运行期不跑 |
-> | `net/minecraftforge/fml/earlydisplay/` | 131 | 需要 LWJGL 3.3.1（glfw/opengl/stb/tinyfd）在编译期 classpath；`build.gradle` 是冻结文件（`contracts/frozen-files.json` 登记），本线程不得改；需由主加 `compileOnly` lwjgl 坐标后落盘（上游 `fmlearlydisplay-1.20.1-47.4.28-sources.jar` 已取到，逐类移植已就绪） |
-> | `net/minecraftforge/binarypatcher/` | 37 | 需要 `lzma-java`、`com.nothome:delta`、`commons-io`、jopt-simple 5（含 `joptsimple.internal.Strings`）进编译期 classpath；同属冻结的 `build.gradle` |
-> | `net/minecraftforge/coremod/`（不含 `coremod/api/`） | 28 | `CoreModEngine` 依赖 `org.openjdk.nashorn.api.scripting.*`；同属冻结的 `build.gradle`，且 JDK 21 无内置 Nashorn |
-> | `net/minecraftforge/client/loading/ForgeLoadingOverlay` | 3 | 签名里带 `DisplayWindow`（earlydisplay 未落地） |
-> | **剩余合计** | **432** | |
+> **剩余 deferred = 234 条**：`client/model/generators/` 233（上游是 mojmap 源码，需先做 mojmap→intermediary 投影）+ `srgutils` 1（`MappingFile$Cls#getMethod` 的协变桥接成员，javac 判为 bridge 被 sweep 过滤掉，实际接口可调）。复算（2026-12-28）：`net/minecraftforge/` missing **300**。
 
 ## 上游来源 jar（sha256 前 12 位；全量 sha 见 TSV）
 
