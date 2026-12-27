@@ -8,6 +8,10 @@ package net.minecraftforge.eventbus.api;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public interface BusBuilder {
+
+    static BusBuilder builder() {
+        return new net.minecraftforge.eventbus.BusBuilderImpl();
+    }
     net.minecraftforge.eventbus.api.IEventBus build();
     net.minecraftforge.eventbus.api.BusBuilder checkTypesOnDispatch();
     net.minecraftforge.eventbus.api.BusBuilder markerType(java.lang.Class a0);

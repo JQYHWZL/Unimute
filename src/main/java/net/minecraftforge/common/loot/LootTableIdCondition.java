@@ -152,5 +152,13 @@ public class LootTableIdCondition implements class_5341 {
             return new LootTableIdCondition(new class_2960(
                     class_3518.method_15265(json, "loot_table_id")));
         }
+
+        public void serialize(JsonObject json, LootTableIdCondition value, JsonSerializationContext context) {
+            method_516(json, value, context);
+        }
+
+        public LootTableIdCondition deserialize(JsonObject json, JsonDeserializationContext context) {
+            return method_517(json, context);
+        }
     }
 }

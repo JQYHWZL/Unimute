@@ -14,4 +14,20 @@ public interface Cache {
     default java.lang.Object computeIfAbsent(java.lang.Object a0, java.util.function.Function a1) {
         return this.computeIfAbsent(a0, a1, java.util.function.Function.identity());
     }
+
+    static Cache create() {
+        return new Cache() {
+            private final java.util.Map<Object, Object> map = new java.util.concurrent.ConcurrentHashMap<>();
+
+            @Override
+            public Object computeIfAbsent(Object k, java.util.function.Function f, java.util.function.Function f2) {
+                return map.computeIfAbsent(k, f);
+            }
+
+            @Override
+            public Object get(Object k) {
+                return map.get(k);
+            }
+        };
+    }
 }
