@@ -66,6 +66,7 @@ public class VersionRange {
     }
 
     /** 范围内的各段；{@code null} 表示这一段根本没有下界。 */
+
     public List<Restriction> getRestrictions() {
         return restrictions == null ? null : Collections.unmodifiableList(restrictions);
     }

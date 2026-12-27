@@ -43,14 +43,14 @@ public class NetworkConstants {
     /** 上游包内的通道标识：FML 握手通道。 */
     static final net.minecraft.class_2960 FML_HANDSHAKE_RESOURCE = new net.minecraft.class_2960("fml:handshake");
 
-    /** 上游包内的通道标识：原版 register 通道。 */
-    static final net.minecraft.class_2960 MC_REGISTER_RESOURCE = new net.minecraft.class_2960("minecraft:register");
-
     /** 上游包内的通道标识：FML play 通道。 */
     static final net.minecraft.class_2960 FML_PLAY_RESOURCE = new net.minecraft.class_2960("fml:play");
 
     /** 上游包内的通道标识：原版 unregister 通道。 */
     static final net.minecraft.class_2960 MC_UNREGISTER_RESOURCE = new net.minecraft.class_2960("minecraft:unregister");
+
+    /** 上游包内的通道标识：原版 register 通道。 */
+    static final net.minecraft.class_2960 MC_REGISTER_RESOURCE = new net.minecraft.class_2960("minecraft:register");
 
 
     /**
