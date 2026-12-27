@@ -5106,5 +5106,17 @@
     "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 commons-lang3 从 3.12.0 抬到 3.14.0（1.21.1 Forge 用到 TriConsumer）；依据 CLS-016"
+  }, {
+    "seq" : 457,
+    "version" : "1.2.484",
+    "manifestSha256" : "3cc5041f508ad1073e55c7775430f552796bbc2a60cf7bdd0b82f5fc6d6920aa",
+    "anchorSha256" : "55bdf0126e454efb3e0b8136658c11a2e821f04e5c263f994a3dbb4f0d76a977",
+    "previousEntrySha256" : "3b429d880fbe964270cd8a67ed14bfa5b1fdb38b20502c3af1d1a330a622f26d",
+    "commit" : "d3583ade2227d9c944fc6c2d08064ac6b678c323",
+    "parentCommit" : "319c28ebaa409bf79357defb8d1f581fe7fdf7b5",
+    "added" : [ ],
+    "changed" : [ "build.gradle" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 新增 shim1211 覆盖层源集（1.21.1 线全量 overlay），并修正 include 的拼接写法；依据 CLS-016"
   } ]
 }

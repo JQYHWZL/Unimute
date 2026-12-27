@@ -396,7 +396,7 @@ sourceSets {
     shim1211 {
         java {
             srcDirs = [overlay1211Dir, file('src/main/java')]
-            include (prefixes1211 - only1211).collect { it + '**' }
+            include ((prefixes1211 - only1211).collect { it.toString() + '**' })
             // modlauncher 的 1.21.1 形状（ModuleLayerHandler$LayerInfo.cl 返回 ClassLoader）也在覆盖层里，
             // 它不属于运行期垫片前缀表，故单独 include 这一子树。
             include 'cpw/mods/**'
