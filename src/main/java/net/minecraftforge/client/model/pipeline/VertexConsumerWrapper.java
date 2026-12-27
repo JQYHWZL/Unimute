@@ -51,7 +51,6 @@ public abstract class VertexConsumerWrapper implements class_4588 {
         return this;
     }
 
-    @Override
     public class_4588 misc(class_296 element, int... values) {
         parent.misc(element, values);
         return this;

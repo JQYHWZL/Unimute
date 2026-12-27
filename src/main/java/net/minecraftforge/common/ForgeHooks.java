@@ -323,6 +323,167 @@ public class ForgeHooks {
         }
         return player.method_7305(block);
     }
+    /** 上游：查询「默认创建者模组」。 */
+    public static String getDefaultCreatorModId(class_1799 itemStack) {
+        class_1792 item = itemStack.method_7909();
+        class_2960 registryName = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item);
+        String modId = registryName == null ? null : registryName.method_12836();
+        if ("minecraft".equals(modId)) {
+            if (item instanceof net.minecraft.class_1772) {
+                class_2499 enchantmentsNbt = net.minecraft.class_1772.method_7806(itemStack);
+                if (enchantmentsNbt.size() == 1) {
+                    class_2960 id = class_2960.method_12829(enchantmentsNbt.method_10602(0).method_10558("id"));
+                    if (id != null && net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.containsKey(id)) {
+                        return id.method_12836();
+                    }
+                }
+            } else if (item instanceof net.minecraft.class_1812 || item instanceof net.minecraft.class_1833) {
+                class_1842 potionType = net.minecraft.class_1844.method_8063(itemStack);
+                class_2960 id = net.minecraftforge.registries.ForgeRegistries.POTIONS.getKey(potionType);
+                if (id != null) {
+                    return id.method_12836();
+                }
+            } else if (item instanceof net.minecraft.class_1826) {
+                class_2960 id = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(
+                        ((net.minecraft.class_1826) item).method_8015(null));
+                if (id != null) {
+                    return id.method_12836();
+                }
+            }
+        }
+        return modId;
+    }
+
+    /** 上游：掠夺等级查询事件（按给定 level 派发并取回结果）。 */
+    public static int getLootingLevel(class_1309 target, class_1282 cause, int level) {
+        LootingLevelEvent event = new LootingLevelEvent(target, cause, level);
+        MinecraftForge.EVENT_BUS.post(event);
+        return event.getLootingLevel();
+    }
+
+    /** 上游：原版生物换目标时派发的事件。 */
+    public static LivingChangeTargetEvent onLivingChangeTarget(
+            class_1309 entity, class_1309 originalTarget, LivingChangeTargetEvent.ILivingTargetType targetType) {
+        LivingChangeTargetEvent event = new LivingChangeTargetEvent(entity, originalTarget, targetType);
+        MinecraftForge.EVENT_BUS.post(event);
+        return event;
+    }
+
+    /** 上游：客户端长按挖掘左键时派发的事件。 */
+    public static PlayerInteractEvent.LeftClickBlock onClientMineHold(class_1657 player, class_2338 pos, class_2350 face) {
+        PlayerInteractEvent.LeftClickBlock evt = new PlayerInteractEvent.LeftClickBlock(
+                player, pos, face, PlayerInteractEvent.LeftClickBlock.Action.CLIENT_HOLD);
+        MinecraftForge.EVENT_BUS.post(evt);
+        return evt;
+    }
+
+    /** 上游：把文本里的 URL 变成可点击的蓝色下划线链接。 */
+    public static class_2561 newChatWithLinks(String string, boolean allowMissingHeader) {
+        class_5250 ichat = null;
+        java.util.regex.Matcher matcher = URL_PATTERN.matcher(string);
+        int lastEnd = 0;
+        while (matcher.find()) {
+            int start = matcher.start();
+            int end = matcher.end();
+            String part = string.substring(lastEnd, start);
+            if (part.length() > 0) {
+                if (ichat == null) {
+                    ichat = class_2561.method_43470(part);
+                } else {
+                    ichat.method_27693(part);
+                }
+            }
+            lastEnd = end;
+            String url = string.substring(start, end);
+            class_5250 link = class_2561.method_43470(url);
+            try {
+                if (new java.net.URI(url).getScheme() != null) {
+                    // 已有 scheme，直接做成链接
+                } else if (!allowMissingHeader) {
+                    if (ichat == null) {
+                        ichat = class_2561.method_43470(url);
+                    } else {
+                        ichat.method_27693(url);
+                    }
+                    continue;
+                } else {
+                    url = "http://" + url;
+                }
+            } catch (java.net.URISyntaxException e) {
+                if (ichat == null) {
+                    ichat = class_2561.method_43470(url);
+                } else {
+                    ichat.method_27693(url);
+                }
+                continue;
+            }
+            class_2558 click = new class_2558(class_2558.class_2559.field_11749, url);
+            link.method_10862(link.method_10866().method_10958(click).method_30938(true)
+                    .method_27703(class_5251.method_27718(class_124.field_1078)));
+            if (ichat == null) {
+                ichat = class_2561.method_43470("");
+            }
+            ichat.method_10852(link);
+        }
+        String end = string.substring(lastEnd);
+        if (ichat == null) {
+            ichat = class_2561.method_43470(end);
+        } else if (end.length() > 0) {
+            ichat.method_10852(class_2561.method_43470(string.substring(lastEnd)));
+        }
+        return ichat;
+    }
+
+    private static final java.util.regex.Pattern URL_PATTERN = java.util.regex.Pattern.compile(
+            "((?:[a-z0-9]{2,}:\\/\\/)?(?:(?:[0-9]{1,3}\\.){3}[0-9]{1,3}|(?:[-\\w_]{1,}\\.[a-z]{2,}?))"
+                    + "(?::[0-9]{1,5})?.*?(?=[!\"\\u00a7 \\n]|$))", 2);
+
+    /** 原版燃料表（item → 燃烧 tick），由 {@link #updateBurns()} 重建。 */
+    private static final java.util.Map<class_1792, Integer> VANILLA_BURNS = new java.util.HashMap<>();
+
+    /** 实体默认属性（模组经 EntityAttributeCreationEvent 注册进来的那份）。 */
+    private static final java.util.Map<class_1299<? extends class_1309>, class_5132> FORGE_ATTRIBUTES =
+            new java.util.HashMap<>();
+
+    /** 上游：重建原版燃料表（AbstractFurnaceBlockEntity.getFuel）。 */
+    public static synchronized void updateBurns() {
+        VANILLA_BURNS.clear();
+        net.minecraft.class_2609.method_11196().forEach((item, burn) ->
+                VANILLA_BURNS.put((class_1792) item, (Integer) burn));
+    }
+
+    /**
+     * 上游：派发属性注册/修改事件并合并。本仓 {@code class_5132.class_5133} 没有 Forge 补的
+     * {@code combine(AttributeSupplier)}，合并那一步做不了，按口径带码拒绝而不是丢掉默认属性表。
+     */
+    @Deprecated
+    public static void modifyAttributes() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ForgeHooks.modifyAttributes：class_5132.Builder 缺 Forge 补成员 combine(AttributeSupplier)，"
+                + "无法把修改事件合进默认属性表");
+    }
+
+    /** 上游：创造模式物品栏填充内容时派发 BuildCreativeModeTabContentsEvent。 */
+    public static void onCreativeModeTabBuildContents(class_1761 tab, class_5321<class_1761> tabKey,
+            class_1761.class_7914 originalGenerator, class_1761.class_8128 params, class_1761.class_7704 output) {
+        net.minecraftforge.common.util.MutableHashedLinkedMap<class_1799, class_1761.class_7705> entries =
+                new net.minecraftforge.common.util.MutableHashedLinkedMap<>(
+                        net.minecraftforge.common.util.MutableHashedLinkedMap.BASIC,
+                        (key, left, right) -> class_1761.class_7705.field_40191);
+        originalGenerator.accept(params, (stack, vis) -> {
+            if (stack.method_7947() != 1) {
+                throw new IllegalArgumentException("The stack count must be 1");
+            }
+            entries.put(stack, vis);
+        });
+        net.minecraftforge.fml.ModLoader.get().postEvent(
+                new net.minecraftforge.event.BuildCreativeModeTabContentsEvent(tab, tabKey, params, entries));
+        for (java.util.Map.Entry<class_1799, class_1761.class_7705> entry : entries) {
+            output.method_45417(entry.getKey(), entry.getValue());
+        }
+    }
+
+
     // region generated by tools/shim-gen from net.minecraftforge:forge:1.20.1-47.4.28:universal sha256=9a6e4341cb5fc92ac6efdea4a9bc7e83cdec75c0f996f9af376c58af7ea7bf97；不要手改，改请改生成器
     public static boolean canContinueUsing(net.minecraft.class_1799 a0, net.minecraft.class_1799 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#canContinueUsing(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z");
@@ -558,6 +719,16 @@ public class ForgeHooks {
         net.minecraft.class_1959 apply(net.minecraft.class_1959.class_5482 a0, net.minecraft.class_4763 a1, net.minecraft.class_5485 a2, net.minecraft.class_5483 a3);
     }
     public static class LootTableContext {
+        public final class_2960 name;
+        public final boolean vanilla;
+        public final boolean custom;
+        public int poolCount;
+
+        private LootTableContext(class_2960 name, boolean custom) {
+            this.name = name;
+            this.custom = custom;
+            this.vanilla = "minecraft".equals(this.name.method_12836());
+        }
     }
     // endregion generated by tools/shim-gen
 }

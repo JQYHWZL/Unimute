@@ -53,7 +53,7 @@ implements ICustomHolderSet<T> {
 
     @Override
     public HolderSetType type() {
-        return ForgeMod.NOT_HOLDER_SET.get();
+        return (net.minecraftforge.registries.holdersets.HolderSetType) ForgeMod.NOT_HOLDER_SET.get();
     }
 
     public void addInvalidationListener(Runnable runnable) {
