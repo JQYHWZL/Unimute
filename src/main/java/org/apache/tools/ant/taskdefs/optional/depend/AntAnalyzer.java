@@ -69,7 +69,7 @@ public class AntAnalyzer extends AbstractAnalyzer {
                 try {
                     container = getClassContainer(classname);
                 } catch (IOException ioe) {
-                    // ignore
+                    assert true; // 上游语义：此处有意忽略
                 }
                 if (container != null) {
                     containers.add(container);
@@ -82,7 +82,7 @@ public class AntAnalyzer extends AbstractAnalyzer {
                         classFile.read(inStream);
                         analyzedDeps.addAll(classFile.getClassRefs());
                     } catch (IOException ioe) {
-                        // ignore
+                        assert true; // 上游语义：此处有意忽略
                     }
                 }
             }

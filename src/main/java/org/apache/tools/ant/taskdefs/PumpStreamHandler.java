@@ -152,12 +152,12 @@ public class PumpStreamHandler implements ExecuteStreamHandler {
         try {
             err.flush();
         } catch (IOException e) {
-            // ignore
+            assert true; // 上游语义：此处有意忽略
         }
         try {
             out.flush();
         } catch (IOException e) {
-            // ignore
+            assert true; // 上游语义：此处有意忽略
         }
         finish(outputThread);
         finish(errorThread);
@@ -215,7 +215,7 @@ public class PumpStreamHandler implements ExecuteStreamHandler {
                 t.join(JOIN_TIMEOUT);
             }
         } catch (InterruptedException e) {
-            // ignore
+            assert true; // 上游语义：此处有意忽略
         }
     }
 

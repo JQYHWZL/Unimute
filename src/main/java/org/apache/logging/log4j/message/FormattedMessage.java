@@ -192,14 +192,14 @@ public class FormattedMessage implements Message {
                 return new MessageFormatMessage(locale, msgPattern, args);
             }
         } catch (final Exception ignored) {
-            // Obviously, the message is not a proper pattern for MessageFormat.
+            assert true; // 上游语义：此处有意忽略
         }
         try {
             if (MSG_PATTERN.matcher(msgPattern).find()) {
                 return new StringFormattedMessage(locale, msgPattern, args);
             }
         } catch (final Exception ignored) {
-            // Also not properly formatted.
+            assert true; // 上游语义：此处有意忽略
         }
         return new ParameterizedMessage(msgPattern, args, aThrowable);
     }

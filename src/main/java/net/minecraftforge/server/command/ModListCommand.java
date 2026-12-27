@@ -13,7 +13,7 @@ import net.minecraftforge.forgespi.locating.IModFile;
  * {@code /forge mods}（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.command.ModListCommand}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c -s '…ModListCommand'} 逐条对照（dump 存
  * {@code ~/.capy/work/forge-shims/modlist.txt}）。
  *

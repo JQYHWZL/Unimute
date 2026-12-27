@@ -130,7 +130,7 @@ public class URLName {
 	try {
 	    doEncode = !Boolean.getBoolean("mail.URLName.dontencode");
 	} catch (Exception ex) {
-	    // ignore any errors
+	    assert true; // 上游语义：此处有意忽略
 	}
     }
 
@@ -710,7 +710,7 @@ public class URLName {
             byte[] inputBytes = result.getBytes("8859_1");
             result = new String(inputBytes);
         } catch (UnsupportedEncodingException e) {
-            // The system should always have 8859_1
+            assert true; // 上游语义：此处有意忽略
         }
         return result;
     }

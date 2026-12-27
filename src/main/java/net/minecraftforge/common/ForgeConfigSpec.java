@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 /**
  * 配置声明（对标 Forge 1.20.1 / 47.4.x 的 {@code net.minecraftforge.common.ForgeConfigSpec}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -s 'net/minecraftforge/common/ForgeConfigSpec$Builder'} 的成员面逐条对照。
  *
  * <p>模组加载期就会构造它：{@code new ForgeConfigSpec.Builder().comment(...).push(...).define(...).pop().build()}，

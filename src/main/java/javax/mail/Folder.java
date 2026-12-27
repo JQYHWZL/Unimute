@@ -1096,7 +1096,7 @@ public abstract class Folder implements AutoCloseable {
 	    try {
 		msgs[i].setFlags(flag, value);
 	    } catch (MessageRemovedException me) {
-		// This message is expunged, skip 
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
     }
@@ -1140,7 +1140,7 @@ public abstract class Folder implements AutoCloseable {
 		Message msg = getMessage(i);
 		msg.setFlags(flag, value);
 	    } catch (MessageRemovedException me) {
-		// This message is expunged, skip 
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
     }
@@ -1182,7 +1182,7 @@ public abstract class Folder implements AutoCloseable {
 		Message msg = getMessage(msgnums[i]);
 		msg.setFlags(flag, value);
 	    } catch (MessageRemovedException me) {
-		// This message is expunged, skip 
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
     }

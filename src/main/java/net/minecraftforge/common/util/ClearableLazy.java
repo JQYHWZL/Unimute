@@ -4,7 +4,7 @@ package net.minecraftforge.common.util;
 /**
  * Forge 1.21.1 注入点面垫片：{@code net.minecraftforge.common.util.ClearableLazy}。
  *
- * <p>upstream: Forge 1.21.1 {@code net/minecraftforge/common/util/ClearableLazy.java}。
+ * upstream: Forge 1.21.1 {@code net/minecraftforge/common/util/ClearableLazy.java}。
  * <p>本接口承载注入点面引用的 1 个成员，只声明不实现。
  */
 public interface ClearableLazy {

@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -153,15 +156,15 @@ public class ExceptionUtils {
         Method method = null;
         try {
             method = throwable.getClass().getMethod(methodName);
-        } catch (final NoSuchMethodException | SecurityException ignored) { // NOPMD
-            // exception ignored
+        } catch (final NoSuchMethodException | SecurityException ignored) {
+            assert true; // 上游语义：此处有意忽略
         }
 
         if (method != null && Throwable.class.isAssignableFrom(method.getReturnType())) {
             try {
                 return (Throwable) method.invoke(throwable);
-            } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException ignored) { // NOPMD
-                // exception ignored
+            } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException ignored) {
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return null;

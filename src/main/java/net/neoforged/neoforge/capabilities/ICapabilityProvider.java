@@ -4,7 +4,7 @@ package net.neoforged.neoforge.capabilities;
 /**
  * NeoForge 1.21.1 类壳：{@code net.neoforged.neoforge.capabilities.ICapabilityProvider}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/capabilities/ICapabilityProvider.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/capabilities/ICapabilityProvider.java}。
  * <p>本类只有类型声明，成员语义未实现（加载器能力缺口，不是模组写错）。
  */
 public interface ICapabilityProvider {

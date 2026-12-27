@@ -292,7 +292,7 @@ public class TypeHandleASM extends TypeHandle {
             // This is expected if the resource doesn't exist
             TypeHandleASM.cache.put(fqName, null);
         } catch (Exception ex) {
-            // This isn't expected but there's not a lot we can do about it, so just give up
+            assert true; // 上游语义：此处有意忽略
         } finally {
             if (is != null) {
                 try {

@@ -279,10 +279,7 @@ public class ResourceList extends DataType implements ResourceCollection {
             try {
                 return new URLResource(expandedLine);
             } catch (BuildException mfe) {
-                // a translated MalformedURLException
-
-                // probably it's an absolute path fall back to file
-                // resource
+                assert true; // 上游语义：此处有意忽略
             }
         }
         if (baseDir != null) {

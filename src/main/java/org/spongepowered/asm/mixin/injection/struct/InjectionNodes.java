@@ -282,11 +282,12 @@ public class InjectionNodes extends ArrayList<InjectionNodes.InjectionNode> {
      * @param oldNode node being replaced
      * @param newNode node to replace with
      */
-    public void replace(AbstractInsnNode oldNode, AbstractInsnNode newNode) {
+    public InjectionNode replace(AbstractInsnNode oldNode, AbstractInsnNode newNode) {
         InjectionNode injectionNode = this.get(oldNode);
         if (injectionNode != null) {
             injectionNode.replace(newNode);
         }
+        return injectionNode;
     }
     
     /**
@@ -295,11 +296,12 @@ public class InjectionNodes extends ArrayList<InjectionNodes.InjectionNode> {
      * 
      * @param node node being removed
      */
-    public void remove(AbstractInsnNode node) {
+    public InjectionNode remove(AbstractInsnNode node) {
         InjectionNode injectionNode = this.get(node);
         if (injectionNode != null) {
             injectionNode.remove();
-        }        
+        }
+        return injectionNode;
     }
     
 }

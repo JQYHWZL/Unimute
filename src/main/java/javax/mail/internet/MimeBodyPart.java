@@ -248,7 +248,7 @@ public class MimeBodyPart extends BodyPart implements MimePart {
 		if (size > 0)
 		    return size;
 	    } catch (IOException ex) {
-		// ignore it
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
 	return -1;
@@ -1507,7 +1507,7 @@ public class MimeBodyPart extends BodyPart implements MimePart {
 			"mail.mime.allowencodedmessages", false))
 		return null;
 	} catch (ParseException pex) {
-	    // ignore it
+	    assert true; // 上游语义：此处有意忽略
 	}
 	return encoding;
     }

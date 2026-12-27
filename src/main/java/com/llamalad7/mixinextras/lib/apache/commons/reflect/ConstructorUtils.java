@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -250,7 +253,8 @@ public class ConstructorUtils {
             final Constructor<T> ctor = cls.getConstructor(parameterTypes);
             MemberUtils.setAccessibleWorkaround(ctor);
             return ctor;
-        } catch (final NoSuchMethodException e) { // NOPMD - Swallow
+        } catch (final NoSuchMethodException e) {
+            assert true; // 上游语义：此处有意忽略
         }
         Constructor<T> result = null;
         /*

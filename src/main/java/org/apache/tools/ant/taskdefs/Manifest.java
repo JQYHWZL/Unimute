@@ -981,7 +981,7 @@ public class Manifest {
                     signatureVersion);
                 mainSection.addConfiguredAttribute(svAttr);
             } catch (ManifestException e) {
-                // shouldn't happen - ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
 

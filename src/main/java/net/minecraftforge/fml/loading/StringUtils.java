@@ -1,3 +1,6 @@
+/**
+ * upstream: net.minecraftforge:forge:1.20.1-47.4.28 / 1.21.1-52.1.20（见 tools/shim-surface/upstream-src.manifest）
+ */
 package net.minecraftforge.fml.loading;
 
 import java.net.MalformedURLException;

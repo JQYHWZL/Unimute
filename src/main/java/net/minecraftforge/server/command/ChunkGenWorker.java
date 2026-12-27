@@ -13,7 +13,7 @@ import net.minecraftforge.common.WorldWorkerManager;
  * 分帧预生成区块（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.command.ChunkGenWorker}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c '…ChunkGenWorker'} 逐条对照。成员面按上游字节对齐
  * （4 个私有字段 + 3 个 protected/public 字段 + 6 个 private 计数与缓存位）。
  *

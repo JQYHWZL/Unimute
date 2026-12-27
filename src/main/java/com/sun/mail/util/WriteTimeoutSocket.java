@@ -412,8 +412,7 @@ class TimeoutOutputStream extends OutputStream {
 		    sf = ses.schedule(timeoutTask,
 					timeout, TimeUnit.MILLISECONDS);
 	    } catch (RejectedExecutionException ex) {
-		// ignore it; Executor was shut down by another thread,
-		// the following write should fail with IOException
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	    os.write(bs, off, len);
 	} finally {

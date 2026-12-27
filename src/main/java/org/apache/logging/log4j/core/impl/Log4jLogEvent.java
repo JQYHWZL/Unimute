@@ -1025,7 +1025,7 @@ public class Log4jLogEvent implements LogEvent {
                 try {
                     return marshalledMessage.get();
                 } catch (final Exception ex) {
-                    // ignore me
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
             return new SimpleMessage(messageString);

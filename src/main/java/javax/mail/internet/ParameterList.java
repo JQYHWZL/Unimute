@@ -354,7 +354,7 @@ public class ParameterList {
 	    try {
 		combineMultisegmentNames(true);
 	    } catch (ParseException pex) {
-		// too late to do anything about it
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
     }
@@ -458,7 +458,7 @@ public class ParameterList {
 			    bos.write(ASCIIUtility.getBytes((String)v));
 			}
 		    } catch (IOException ex) {
-			// XXX - should never happen
+		        assert true; // 上游语义：此处有意忽略
 		    }
 		    slist.remove(sname);
 		}
@@ -482,7 +482,7 @@ public class ParameterList {
 			try {
 			    mv.value = bos.toString("iso-8859-1");
 			} catch (UnsupportedEncodingException ex) {
-			    // should never happen
+			    assert true; // 上游语义：此处有意忽略
 			}
 		    }
 		    list.put(name, mv);

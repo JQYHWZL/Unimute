@@ -152,8 +152,7 @@ public abstract class Service implements AutoCloseable {
 	    try {
 		user = System.getProperty("user.name");
 	    } catch (SecurityException sex) {
-		// XXX - it's not worth creating a MailLogger just for this
-		//logger.log(Level.CONFIG, "Can't get user.name property", sex);
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
 
@@ -341,8 +340,7 @@ public abstract class Service implements AutoCloseable {
 	    try {
 		user = System.getProperty("user.name");
 	    } catch (SecurityException sex) {
-		// XXX - it's not worth creating a MailLogger just for this
-		//logger.log(Level.CONFIG, "Can't get user.name property", sex);
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
 

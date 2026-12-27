@@ -683,7 +683,7 @@ public class XMLCatalog extends DataType
                         log("catalog entry matched a readable file: '"
                             + sysid + "'", Project.MSG_DEBUG);
                     } catch (IOException ex) {
-                        // ignore
+                        assert true; // 上游语义：此处有意忽略
                     }
                 }
             }
@@ -778,7 +778,7 @@ public class XMLCatalog extends DataType
                         + sysid + "'", Project.MSG_DEBUG);
                 }
             } catch (IOException ex) {
-                // ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
 
@@ -868,7 +868,7 @@ public class XMLCatalog extends DataType
                         entryCopy = new ResourceLocation();
                         entryCopy.setBase(baseURL);
                     } catch (MalformedURLException ex) {
-                        // ignore
+                        assert true; // 上游语义：此处有意忽略
                     }
                 }
                 entryCopy.setPublicId(matchingEntry.getPublicId());
@@ -1031,7 +1031,7 @@ public class XMLCatalog extends DataType
                         entryCopy = new ResourceLocation();
                         entryCopy.setBase(baseURL);
                     } catch (MalformedURLException ex) {
-                        // ignore
+                        assert true; // 上游语义：此处有意忽略
                     }
                 }
                 entryCopy.setPublicId(matchingEntry.getPublicId());

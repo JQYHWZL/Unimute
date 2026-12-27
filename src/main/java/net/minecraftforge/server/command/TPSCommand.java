@@ -20,7 +20,7 @@ import net.minecraft.server.MinecraftServer;
  * {@code /forge tps}（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.command.TPSCommand}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，{@code javap -p -c -s '…TPSCommand'} 逐条对照。
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，{@code javap -p -c -s '…TPSCommand'} 逐条对照。
  *
  * <p><b>上游语义与实现范围</b>
  * <ul>

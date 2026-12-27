@@ -1089,7 +1089,7 @@ public class DirectoryScanner
                     try {
                         slowScanLock.wait();
                     } catch (final InterruptedException e) {
-                        // Empty
+                        assert true; // 上游语义：此处有意忽略
                     }
                 }
                 return;

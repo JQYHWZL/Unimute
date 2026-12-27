@@ -2,7 +2,7 @@
 
 逐行数据：`libs/shim-surface/family-sweep-1.21.1.tsv`（53,471 行，其中 `#` 头 21 行）。
 **余量逐条理由**：`libs/shim-surface/family-sweep-1.21.1-remaining/*-remaining.tsv`
-（`forge` 363 行、`fabricmc` 202 行、`logging` 143 行、`spongepowered` 4 行、`neoforged` 35 行）。
+（`forge` 361 行、`fabricmc` 202 行、`logging` 143 行、`spongepowered` 4 行、`neoforged` 35 行）。
 口径与 1.20.1 的 `docs/family-sweep-api.md` 一致：上游 = 1.21.1 对应上游 jar 的
 `ACC_PUBLIC` 且非 synthetic/bridge 成员（`<init>` 算，`<clinit>` 不算）；我们 = 当前 `src/main/java`
 （除 `net/neoforged/**`）在 1.20.1 加宽视图下的 javac 直编 class（6,479 个源文件 / 10,853 个 class，含
@@ -12,7 +12,7 @@
 `org/spongepowered` / `org/apache/logging` 五族逐族清完，`libs/shim-surface/family-sweep-1.21.1-remaining/`
 登记逐条理由）。旧版 TSV（`b7ca62b2`）里的 forge 1,369 是 03:56 旧快照的读数（含已补的 233 条 deferred）。
 
-**一句话读数**：`net/fabricmc`（202）、`net/minecraftforge`（288 + 75 类）、`org/spongepowered`（3 + 1 类）、
+**一句话读数**：`net/fabricmc`（202）、`net/minecraftforge`（286 + 75 类）、`org/spongepowered`（3 + 1 类）、
 `org/apache/logging`（0 + 143 类）剩下的**全部**是「不可声明」——1.21.1 独有的 MC 类型、匿名/合成类、
 `package-info`、同名同参返回类型冲突、字段名冲突、缺整个外部依赖类型；逐条理由在上表。
 `net/neoforged` 类级 0 缺类（1,309 / 1,309 对上，`package-info` 不再当类），1.21.1 注入钩子账本
@@ -26,10 +26,10 @@
 | 族 | 上游类数 | 上游 public 成员数 | 我们同名类数 | 我们同名类 public 成员数 | 缺成员数 | 多出成员数 | 缺类数 | 我们独有类数 | 上游 jar 缺件 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `net/fabricmc/` | 2147 | 8620 | 2147 | 9326 | **202** | 1476 | 0 | 166 | 0 |
-| `net/minecraftforge/` | 1771 | 9740 | 1696 | 10564 | **288** | 2571 | **75** | 260 | 0 |
+| `net/minecraftforge/` | 1771 | 9740 | 1696 | 10566 | **286** | 2571 | **75** | 260 | 0 |
 | `net/neoforged/` | 1309 | —（源码类级） | 1309 | — | 0 类 | — | 0 | 17 | 0（无 jar，源码对照） |
-| `org/spongepowered/` | 634 | 3804 | 633 | 3802 | **3** | 80 | 1 | 13 | 0 |
-| `cpw/mods/` | 128 | 595 | 128 | 602 | **0** | 62 | 0 | 13 | 0 |
+| `org/spongepowered/` | 634 | 3804 | 634 | 3836 | **0** | 140 | 0 | 20 | 0 |
+| `cpw/mods/` | 128 | 595 | 128 | 602 | **0** | 63 | 0 | 14 | 0 |
 | `org/apache/logging/` | 1416 | 7964 | 1273 | 7972 | **0** | 28 | 143 | 18 | 0 |
 | `com/llamalad7/` | 127 | 498 | 125 | 1192 | **0** | 3369 | 2 | 328 | 0 |
 | `org/apache/maven/` | 34 | 352 | 33 | 352 | **0** | 0 | 1 | 0 | 0 |
@@ -41,7 +41,7 @@
 | `javax/mail/` | 140 | 891 | 139 | 891 | **0** | 0 | 1 | 0 | 0 |
 | `org/apache/commons/csv/` | 19 | 220 | 18 | 220 | **0** | 0 | 1 | 0 | 0 |
 
-与上一版（`b7ca62b2`）的差：forge 1369+187 → 288+75；fabricmc 206 → 202；logging 297+211 → 0+143
+与上一版（`b7ca62b2`）的差：forge 1369+187 → 286+75；fabricmc 206 → 202；logging 297+211 → 0+143
 （可选依赖补进本地编译后按 2.22.1 口径的真实读数）；`net/neoforged` 类级 1419 → 1309（`package-info` 不再算类）。
 
 
@@ -60,11 +60,11 @@
 
 ### 逐族
 
-- **`net/minecraftforge/`：缺成员 288 / 缺类 75（`forge-remaining.tsv` 363 行）**
+- **`net/minecraftforge/`：缺成员 286 / 缺类 75（`forge-remaining.tsv` 361 行）**
   140 条 class blocked、103 条 `new-mc-type`、65 条 anonymous/synthetic（成员）+ 53 条匿名类、
-  28+1 条 return-type-conflict、7 条 field name conflict、13 条 package-info、5 条外部类型不可解析、
+  28+1 条 return-type-conflict、7 条 field name conflict、13 条 package-info、0 条外部类型不可解析（TriConsumer 随 commons-lang3 3.14 落定）、
   2 条 enum ctor、2 条 enum-final-method、1 条 outer 被阻断。
-  本轮清掉 1140−288 = **852** 条成员、187−75 = **110** 个缺类（重扫后 185→75，其中 110 个真缺类新建、
+  本轮清掉 1140−286 = **854** 条成员、187−75 = **110** 个缺类（重扫后 185→75，其中 110 个真缺类新建、
   另有 109 个既有类补成员；含 deferred 子族的 DataGen/fart/securemodules/unsafe/installertools/binarypatcher 等）。
 - **`net/fabricmc/`：缺 202 成员，0 缺类（`fabricmc-remaining.tsv` 202 行）**
   180 条 `new-mc-type`、20 条 `return-type-overload-conflict`、2 条 `dangling-ref`
@@ -76,10 +76,9 @@
   （`jackson-dataformat-xml` / `jackson-dataformat-yaml` / `kafka-clients` / `jeromq` / `org.osgi.core`，传递
   `snakeyaml` / `stax2-api`）已在 `build.gradle` 的 compileOnly 上，本地把 `~/.capy/work/optlibs/*.jar` 接进编译后
   读数与 2.22.1 口径一致（见 `docs/log4j-shim-surface.md` §7）。
-- **`org/spongepowered/`：缺 3 成员 / 1 缺类（`spongepowered-remaining.tsv` 4 行）**
-  `RuntimeDecompiler` 的两个 `writeMessage` + `RuntimeDecompiler$1#getBytecode`：签名引用 Fernflower
-  （`org.jetbrains.java.decompiler.main.extern.IFernflowerLogger`、`IBytecodeProvider`），已核 1.20.1 编译视图
-  与 62 个 jar 里 0 命中；另 1 条是匿名 `$1` 本身。
+- **`org/spongepowered/`：0 缺成员 / 0 缺类**（`spongepowered-remaining.tsv` 现为空）：
+  `RuntimeDecompiler` 的 Fernflower 依赖由另一线程补进仓；`InjectionNodes.remove/replace` 按 mixin 0.8.7 改成返回 `InjectionNode`。
+- **`cpw/mods/`：0 缺成员**：`ModuleLayerHandler$LayerInfo` 的 record 分量 `cl` 改回 `ClassLoader`（上游 10.2.4 形状）。
 - **`net/neoforged/`：类级 0 / 0；hook backlog 35（`neoforged-remaining.tsv` 35 行）**
   上游取 `~/.capy/work/neoforge-src/NeoForge-1.21.1/src/main/java`；1.21.1 的 110 个 `package-info.java`
   被 `neoforged-shells.py` 误生成为 `public class package-info`（CI 红因）已删且生成器已跳过 package-info。
@@ -92,6 +91,44 @@
   本表重扫后缺成员 0、缺类 6（匿名/package-info）；parent-jar 那条旧说明作废。
 
 - 其余「缺类 1~27」均为 `package-info` / javac 合成匿名类（`$N`）或无公开成员的 package-private 内部类，不可声明。
+
+
+## 1.20.1 ↔ 1.21.1 签名漂移（保留 1.20.1 侧，1.21.1 侧留待办）
+
+同一棵源码树（`main` / 1.20.1 视图）里，同一个 Java 类的同名同参只能有一个返回类型/字段类型。
+下面这些是 **1.20.1 面与 1.21.1 上游的真漂移**，本轮按主导者裁定**保留 1.20.1 侧**，1.21.1 侧进待办
+（要补就得让 1.21.1 线拥有自己的类版本，见下）。
+
+**forge 返回类型冲突 25 条**（`forge-remaining.tsv` 里 `return-type-conflict / existing same-params member`）：
+
+| 类.成员 | 1.20.1 侧（保留） | 1.21.1 侧（待办） |
+| --- | --- | --- |
+| `common/loot/IGlobalLootModifier.codec()` 等 12 个 | `Codec<? extends …>` | `MapCodec` |
+| `client/event/RenderLevelStageEvent.getPoseStack()` | `class_4587` | `org.joml.Matrix4f` |
+| `common/extensions/IForgeBlock.getBeaconColorMultiplier(...)` / `IForgeBlockState` 同名 | `float[]` | `int` |
+| `event/AnvilUpdateEvent.getCost()` | `int` | `long` |
+| `fml/loading/targets/*LaunchHandler.getMinecraftPaths()`（5 个类） | `CommonLaunchHandler.LocatedPaths` | `List` |
+| `network/ServerStatusPing$ChannelData.version()` | `int` | `int`（描述符漂移在 `version()` 的上游签名） |
+| `registries/DeferredRegister.makeRegistry(Supplier)` | `Supplier<IForgeRegistry<T>>` | `DeferredRegistry.RegistryHolder` |
+| `registries/holdersets/*.codec(...)`（5 个类） | `Codec<? extends ICustomHolderSet<T>>` | `MapCodec` |
+
+**forge 字段名冲突 7 条**：`registries/ForgeRegistries` 的 `BIOME_MODIFIER_SERIALIZERS`、`DISPLAY_CONTEXTS`、
+`ENTITY_DATA_SERIALIZERS`、`FLUID_TYPES`、`GLOBAL_LOOT_MODIFIER_SERIALIZERS`、`HOLDER_SET_TYPES`、
+`STRUCTURE_MODIFIER_SERIALIZERS`：1.20.1 侧 `Supplier<IForgeRegistry<Object>>`，1.21.1 侧
+`DeferredRegister.RegistryHolder`。
+
+**fabric 返回类型冲突 20 条**：`ClientPlayNetworking`/`ServerPlayNetworking` 的
+`unregisterGlobalReceiver`/`unregisterReceiver`（1.20.1 `boolean` vs 1.21.1 handler，4 条）、
+`LootPoolAccessor`/`LootTableAccessor` 的 `fabric_get*`（6 条）、`FabricParticleTypes$2/$3.method_29138`（2 条）、
+其余 `rewriteAsId`、`consumeConditions`、`DynamicRegistriesImpl.register`、`ColumnFileReader.mark/reset`、
+`FabricLoaderImpl.getModCandidate`、`AbstractBlockSettingsAccessor.getOffsetter`、
+`CommonInjectionAnnotationVisitor$InjectMethodMappable.result` 各 1 条。
+
+**待办（1.21.1 侧）**：1.21.1 线要拿到这些成员，需要让 1.21.1 线拥有独立于 1.20.1 的类版本
+（源集分线 + 每类一行一份的 overlay，或按线拆 `src/shim-1211/java`）。
+本轮试过把 `@base` 前缀直接拿 1.21.1 视图编：1,320 个文件里 110+ 个因 1.20.1 独有 MC 类型/嵌套类差异编不过
+（`class_1319`、`class_2395`、`class_5337`、`class_1124$class_1125`、`class_846.class_851.class_4578.class_7435` 等），
+不是「加个源集」就能成立——需要先决定 overlay 策略。
 
 ## 上游来源 jar（sha256 前 12 位；全量 sha 见 TSV）
 

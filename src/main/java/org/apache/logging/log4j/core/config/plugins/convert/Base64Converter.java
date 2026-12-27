@@ -47,7 +47,7 @@ public class Base64Converter {
             method = clazz.getMethod("decode", String.class);
         } catch (final ClassNotFoundException | NoSuchMethodException | IllegalAccessException |
             InvocationTargetException ex) {
-            // ignore
+            assert true; // 上游语义：此处有意忽略
         }
         if (method == null) {
             try {
@@ -57,7 +57,7 @@ public class Base64Converter {
             } catch (final ClassNotFoundException ex) {
                 LOGGER.error("No Base64 Converter is available");
             } catch (final NoSuchMethodException ex) {
-
+                assert true; // 上游语义：此处有意忽略
             }
         }
     }

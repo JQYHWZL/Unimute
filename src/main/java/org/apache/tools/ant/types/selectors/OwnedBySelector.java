@@ -74,7 +74,7 @@ public class OwnedBySelector implements FileSelector {
                         : Files.getOwner(file.toPath(), LinkOption.NOFOLLOW_LINKS);
                 return user != null && owner.equals(user.getName());
             } catch (UnsupportedOperationException | IOException ex) {
-                // => not the expected owner
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return false;

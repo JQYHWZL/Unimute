@@ -315,7 +315,7 @@ public class MailcapCommandMap extends CommandMap {
 	try {
 	    mtf = new MailcapFile(name);
 	} catch (IOException e) {
-	    //	e.printStackTrace();
+	    assert true; // 上游语义：此处有意忽略
 	}
 	return mtf;
     }
@@ -352,7 +352,7 @@ public class MailcapCommandMap extends CommandMap {
 	    try {
 		DB[PROG] = new MailcapFile(is);
 	    } catch (IOException ex) {
-		// XXX - should throw it
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
     }

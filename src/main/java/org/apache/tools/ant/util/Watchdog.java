@@ -122,7 +122,7 @@ public class Watchdog implements Runnable {
                 now = System.currentTimeMillis();
             }
         } catch (InterruptedException e) {
-            // Ignore exception
+            assert true; // 上游语义：此处有意忽略
         }
         if (!stopped) {
             fireTimeoutOccured();

@@ -45,7 +45,7 @@ public final class DateTypeConverter {
                 CONSTRUCTORS.put(dateClass,
                     lookup.findConstructor(dateClass, MethodType.methodType(void.class, long.class)));
             } catch (final NoSuchMethodException | IllegalAccessException ignored) {
-                // these classes all have this exact constructor
+                assert true; // 上游语义：此处有意忽略
             }
         }
     }

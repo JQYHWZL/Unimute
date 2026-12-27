@@ -9,7 +9,7 @@ import net.minecraft.class_6011;
 /**
  * NeoForge 1.21.1 注入点面垫片：{@code net.neoforged.neoforge.common.MonsterRoomHooks}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/MonsterRoomHooks.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/MonsterRoomHooks.java}。
  * <p>1.21.1 上游的刷怪笼生物表来自 DataMap（{@code monster_room_mobs}）；1.20.1 编译视图没有
  * DataMap 子系统，这里使用 NeoForge 内置数据表 {@code monster_room_mobs.json} 的默认值
  * （zombie 200 / skeleton 100 / spider 100），按原版权重随机抽取。

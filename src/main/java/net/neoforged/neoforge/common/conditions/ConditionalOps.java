@@ -4,7 +4,7 @@ package net.neoforged.neoforge.common.conditions;
 /**
  * NeoForge 1.21.1 注入点面垫片：{@code net.neoforged.neoforge.common.conditions.ConditionalOps}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/conditions/ConditionalOps.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/conditions/ConditionalOps.java}。
  * <p>本类承载注入点面引用的 3 个成员；语义尚未实现，调用即抛
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */

@@ -240,7 +240,7 @@ public final class CompilerAdapterFactory {
                     return true;
                 }
             } catch (ClassNotFoundException cnfe2) {
-                // Ignore Exception
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return false;

@@ -131,11 +131,17 @@ public class SimpleChannel extends net.minecraftforge.network.Channel implements
         public net.minecraftforge.network.SimpleChannel.MessageBuilder consumerMainThread(java.util.function.BiConsumer a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.SimpleChannel.MessageBuilder#consumerMainThread(Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/SimpleChannel$MessageBuilder;");
         }
+        public net.minecraftforge.network.SimpleChannel.MessageBuilder consumerMainThread(io.netty.util.AttributeKey a0, org.apache.commons.lang3.function.TriConsumer a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.SimpleChannel.MessageBuilder#consumerMainThread(Lio/netty/util/AttributeKey;Lorg/apache/commons/lang3/function/TriConsumer;)Lnet/minecraftforge/network/SimpleChannel$MessageBuilder;");
+        }
         public net.minecraftforge.network.SimpleChannel.MessageBuilder consumerNetworkThread(io.netty.util.AttributeKey a0, net.minecraftforge.network.SimpleChannel.MessageBuilder.ToBooleanTriFunction a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.SimpleChannel.MessageBuilder#consumerNetworkThread(Lio/netty/util/AttributeKey;Lnet/minecraftforge/network/SimpleChannel$MessageBuilder$ToBooleanTriFunction;)Lnet/minecraftforge/network/SimpleChannel$MessageBuilder;");
         }
         public net.minecraftforge.network.SimpleChannel.MessageBuilder consumerNetworkThread(java.util.function.BiConsumer a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.SimpleChannel.MessageBuilder#consumerNetworkThread(Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/SimpleChannel$MessageBuilder;");
+        }
+        public net.minecraftforge.network.SimpleChannel.MessageBuilder consumerNetworkThread(io.netty.util.AttributeKey a0, org.apache.commons.lang3.function.TriConsumer a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.SimpleChannel.MessageBuilder#consumerNetworkThread(Lio/netty/util/AttributeKey;Lorg/apache/commons/lang3/function/TriConsumer;)Lnet/minecraftforge/network/SimpleChannel$MessageBuilder;");
         }
         public net.minecraftforge.network.SimpleChannel.MessageBuilder consumerNetworkThread(net.minecraftforge.network.SimpleChannel.MessageBuilder.ToBooleanBiFunction a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.SimpleChannel.MessageBuilder#consumerNetworkThread(Lnet/minecraftforge/network/SimpleChannel$MessageBuilder$ToBooleanBiFunction;)Lnet/minecraftforge/network/SimpleChannel$MessageBuilder;");

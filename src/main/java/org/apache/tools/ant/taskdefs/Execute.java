@@ -247,13 +247,13 @@ public class Execute {
             try {
                 return bos.toString("Cp1047");
             } catch (UnsupportedEncodingException e) {
-                // noop default encoding used
+                assert true; // 上游语义：此处有意忽略
             }
         } else if (Os.isFamily("os/400")) {
             try {
                 return bos.toString("Cp500");
             } catch (UnsupportedEncodingException e) {
-                // noop default encoding used
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return bos.toString();

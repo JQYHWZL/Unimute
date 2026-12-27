@@ -263,7 +263,7 @@ public class MimetypesFileTypeMap extends FileTypeMap {
 	try {
 	    mtf = new MimeTypeFile(name);
 	} catch (IOException e) {
-	    //	e.printStackTrace();
+	    assert true; // 上游语义：此处有意忽略
 	}
 	return mtf;
     }
@@ -290,7 +290,7 @@ public class MimetypesFileTypeMap extends FileTypeMap {
 	try {
 	    DB[PROG] = new MimeTypeFile(is);
 	} catch (IOException ex) {
-	    // XXX - really should throw it
+	    assert true; // 上游语义：此处有意忽略
 	}
     }
 

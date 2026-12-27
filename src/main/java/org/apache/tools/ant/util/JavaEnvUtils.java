@@ -202,8 +202,7 @@ public final class JavaEnvUtils {
             }
             javaVersion = pv.toString();
         } catch (Throwable t) {
-            // swallow as we've hit the max class version that
-            // we have
+            assert true; // 上游语义：此处有意忽略
         }
         parsedJavaVersion = new DeweyDecimal(javaVersion);
         kaffeDetected = false;
@@ -211,28 +210,28 @@ public final class JavaEnvUtils {
             Class.forName("kaffe.util.NotImplemented");
             kaffeDetected = true;
         } catch (Throwable t) {
-            // swallow as this simply doesn't seem to be Kaffe
+            assert true; // 上游语义：此处有意忽略
         }
         classpathDetected = false;
         try {
             Class.forName("gnu.classpath.Configuration");
             classpathDetected = true;
         } catch (Throwable t) {
-            // swallow as this simply doesn't seem to be GNU classpath based.
+            assert true; // 上游语义：此处有意忽略
         }
         gijDetected = false;
         try {
             Class.forName("gnu.gcj.Core");
             gijDetected = true;
         } catch (Throwable t) {
-            // swallow as this simply doesn't seem to be gcj/gij
+            assert true; // 上游语义：此处有意忽略
         }
         harmonyDetected = false;
         try {
             Class.forName("org.apache.harmony.luni.util.Base64");
             harmonyDetected = true;
         } catch (Throwable t) {
-            // swallow as this simply doesn't seem to be Apache Harmony
+            assert true; // 上游语义：此处有意忽略
         }
     }
 

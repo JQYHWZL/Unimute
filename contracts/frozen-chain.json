@@ -5094,5 +5094,17 @@
     "changed" : [ "build.gradle" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 去掉 night-config 外部坐标（改由自有源码提供，避免同 FQN 两份随发）；依据 CLS-016"
+  }, {
+    "seq" : 456,
+    "version" : "1.2.483",
+    "manifestSha256" : "0ab7f397ef10221fbdee6f2d9b89934bb1089374ebb4fb44c83fb1277107b2eb",
+    "anchorSha256" : "7785b399880de4aa5dcd2a51ce7f59584a66a751c2bf20af7fed95a0466aaa0c",
+    "previousEntrySha256" : "111d3e380b5bea81f5e88410b9fdb4be86ed3b2bd7af83ce78c07b4989c1b519",
+    "commit" : "90c9729996fb039764d423576f07136f01610a0d",
+    "parentCommit" : "3630288074ddf43c74f05c4736e496df43e0367f",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 commons-lang3 从 3.12.0 抬到 3.14.0（1.21.1 Forge 用到 TriConsumer）；依据 CLS-016"
   } ]
 }

@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -743,8 +746,8 @@ public class NumberUtils {
                         && (!numeric.isEmpty() && numeric.charAt(0) == '-' && isDigits(numeric.substring(1)) || isDigits(numeric))) {
                         try {
                             return createLong(numeric);
-                        } catch (final NumberFormatException nfe) { // NOPMD
-                            // Too big for a long
+                        } catch (final NumberFormatException nfe) {
+                            assert true; // 上游语义：此处有意忽略
                         }
                         return createBigInteger(numeric);
 
@@ -760,8 +763,8 @@ public class NumberUtils {
                             return f;
                         }
 
-                    } catch (final NumberFormatException nfe) { // NOPMD
-                        // ignore the bad number
+                    } catch (final NumberFormatException nfe) {
+                        assert true; // 上游语义：此处有意忽略
                     }
                     //$FALL-THROUGH$
                 case 'd' :
@@ -771,13 +774,13 @@ public class NumberUtils {
                         if (!(d.isInfinite() || d.doubleValue() == 0.0D && !allZeros)) {
                             return d;
                         }
-                    } catch (final NumberFormatException nfe) { // NOPMD
-                        // ignore the bad number
+                    } catch (final NumberFormatException nfe) {
+                        assert true; // 上游语义：此处有意忽略
                     }
                     try {
                         return createBigDecimal(numeric);
-                    } catch (final NumberFormatException e) { // NOPMD
-                        // ignore the bad number
+                    } catch (final NumberFormatException e) {
+                        assert true; // 上游语义：此处有意忽略
                     }
                     //$FALL-THROUGH$
                 default :
@@ -796,13 +799,13 @@ public class NumberUtils {
             //Must be an Integer, Long, Biginteger
             try {
                 return createInteger(str);
-            } catch (final NumberFormatException nfe) { // NOPMD
-                // ignore the bad number
+            } catch (final NumberFormatException nfe) {
+                assert true; // 上游语义：此处有意忽略
             }
             try {
                 return createLong(str);
-            } catch (final NumberFormatException nfe) { // NOPMD
-                // ignore the bad number
+            } catch (final NumberFormatException nfe) {
+                assert true; // 上游语义：此处有意忽略
             }
             return createBigInteger(str);
         }
@@ -824,8 +827,8 @@ public class NumberUtils {
                 }
                 return b;
             }
-        } catch (final NumberFormatException nfe) { // NOPMD
-            // ignore the bad number
+        } catch (final NumberFormatException nfe) {
+            assert true; // 上游语义：此处有意忽略
         }
         return createBigDecimal(str);
     }

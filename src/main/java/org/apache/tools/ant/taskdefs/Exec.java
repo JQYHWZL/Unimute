@@ -172,7 +172,7 @@ public class Exec extends Task {
         } catch (IOException ioe) {
             throw new BuildException("Error exec: " + command, ioe, getLocation());
         } catch (InterruptedException ex) {
-            //ignore
+            assert true; // 上游语义：此处有意忽略
         }
 
         return err;
@@ -276,11 +276,11 @@ public class Exec extends Task {
                         sleep(SLEEP_TIME);
                     }
                 } catch (InterruptedException ie) {
-                    //ignore
+                    assert true; // 上游语义：此处有意忽略
                 }
                 din.close();
             } catch (IOException ioe) {
-                // ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
     }

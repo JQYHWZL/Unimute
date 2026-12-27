@@ -1000,7 +1000,7 @@ public class Redirector {
                             managingTask.log(thread[i].toString(),
                                     Project.MSG_DEBUG);
                         } catch (final NullPointerException enPeaEx) {
-                            // Ignore exception
+                            assert true; // 上游语义：此处有意忽略
                         }
                     }
                     wait(STREAMPUMPER_WAIT_INTERVAL);

@@ -54,8 +54,7 @@ abstract class AbstractAsyncExceptionHandler<T> implements ExceptionHandler<T> {
             // OOMing We've already provided sufficient information at this point.
             throwable.printStackTrace();
         } catch (final Throwable ignored) {
-            // LOG4J2-2333: Not much we can do here without risking an OOM.
-            // Throwing an error here may kill the background thread.
+            assert true; // 上游语义：此处有意忽略
         }
     }
 

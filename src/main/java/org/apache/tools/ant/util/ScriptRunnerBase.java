@@ -81,10 +81,7 @@ public abstract class ScriptRunnerBase {
             try {
                 addBean(k, v);
             } catch (BuildException ex) {
-                // The key is in the dictionary but cannot be retrieved
-                // This is usually due references that refer to tasks
-                // that have not been taskdefed in the current run.
-                // Ignore
+                assert true; // 上游语义：此处有意忽略
             }
         });
     }

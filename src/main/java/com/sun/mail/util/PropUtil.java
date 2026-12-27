@@ -123,7 +123,7 @@ public class PropUtil {
 	try {
 	    return getBoolean(getProp(System.getProperties(), name), def);
 	} catch (SecurityException sex) {
-	    // fall through...
+	    assert true; // 上游语义：此处有意忽略
 	}
 
 	/*

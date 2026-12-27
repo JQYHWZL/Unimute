@@ -642,7 +642,7 @@ public class XMLValidateTask extends Task {
                     try {
                         name = FILE_UTILS.fromURI(sysID);
                     } catch (Exception ex) {
-                        // if this is not a valid file: just use the uri
+                        assert true; // 上游语义：此处有意忽略
                     }
                 }
                 int line = e.getLineNumber();

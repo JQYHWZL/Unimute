@@ -4,7 +4,7 @@ package net.neoforged.neoforge.client.extensions;
 /**
  * NeoForge 1.21.1 类壳：{@code net.neoforged.neoforge.client.extensions.IPoseStackExtension}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/client/extensions/IPoseStackExtension.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/client/extensions/IPoseStackExtension.java}。
  * <p>本类只有类型声明，成员语义未实现（加载器能力缺口，不是模组写错）。
  */
 public interface IPoseStackExtension {

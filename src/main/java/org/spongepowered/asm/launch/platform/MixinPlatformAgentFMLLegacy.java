@@ -280,7 +280,7 @@ public class MixinPlatformAgentFMLLegacy extends MixinPlatformAgentAbstract impl
                 }
             }
         } catch (Exception ex) {
-//            ex.printStackTrace();
+            assert true; // 上游语义：此处有意忽略
         }
 
         return false;

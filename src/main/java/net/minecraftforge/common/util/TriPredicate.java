@@ -5,7 +5,7 @@ import java.util.Objects;
 /**
  * 三参数谓词（对标 Forge 1.20.1 / 47.4.x 的 {@code net.minecraftforge.common.util.TriPredicate}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c 'net/minecraftforge/common/util/TriPredicate'} 逐条对照。
  *
  * <p><b>上游语义与实现范围</b>

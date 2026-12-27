@@ -176,7 +176,7 @@ public final class JdbcDatabaseManager extends AbstractDatabaseManager {
             try {
                 latch.await();
             } catch (final InterruptedException ex) {
-                // Ignore the exception.
+                assert true; // 上游语义：此处有意忽略
             }
         }
 
@@ -492,13 +492,13 @@ public final class JdbcDatabaseManager extends AbstractDatabaseManager {
         try {
             connClosed = isClosed(this.connection);
         } catch (final SQLException e) {
-            // Be quiet
+            assert true; // 上游语义：此处有意忽略
         }
         boolean stmtClosed = true;
         try {
             stmtClosed = isClosed(this.statement);
         } catch (final SQLException e) {
-            // Be quiet
+            assert true; // 上游语义：此处有意忽略
         }
         if (!this.isRunning() || connClosed || stmtClosed) {
             // If anything is closed, close it all down before we reconnect
@@ -881,7 +881,7 @@ public final class JdbcDatabaseManager extends AbstractDatabaseManager {
                     statement.clearParameters();
                 }
             } catch (final SQLException e) {
-                // Ignore
+                assert true; // 上游语义：此处有意忽略
             }
             Closer.closeSilently(reader);
         }

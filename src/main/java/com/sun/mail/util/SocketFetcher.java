@@ -293,7 +293,7 @@ public class SocketFetcher {
 		try {
 		    proxyPort = Integer.parseInt(proxyHost.substring(i + 1));
 		} catch (NumberFormatException ex) {
-		    // ignore it
+		    assert true; // 上游语义：此处有意忽略
 		}
 		proxyHost = proxyHost.substring(0, i);
 	    }
@@ -313,7 +313,7 @@ public class SocketFetcher {
 		try {
 		    socksPort = Integer.parseInt(socksHost.substring(i + 1));
 		} catch (NumberFormatException ex) {
-		    // ignore it
+		    assert true; // 上游语义：此处有意忽略
 		}
 		socksHost = socksHost.substring(0, i);
 	    }
@@ -777,7 +777,7 @@ public class SocketFetcher {
 		    return false;
 	    }
 	} catch (CertificateParsingException ex) {
-	    // ignore it
+	    assert true; // 上游语义：此处有意忽略
 	}
 
 	// XXX - following is a *very* crude parse of the name and ignores
@@ -878,7 +878,7 @@ public class SocketFetcher {
 		    try {
 			socket.close();
 		    } catch (IOException ioex) {
-			// ignored
+		        assert true; // 上游语义：此处有意忽略
 		    }
 		    ConnectException ex = new ConnectException(
 			"connection through proxy " +

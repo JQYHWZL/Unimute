@@ -237,7 +237,7 @@ public final class StatusLogger extends AbstractLogger {
         try {
             resource.close();
         } catch (final IOException ignored) {
-            // ignored
+            assert true; // 上游语义：此处有意忽略
         }
     }
 

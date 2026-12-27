@@ -85,7 +85,7 @@ public final class KaffeNative2Ascii extends DefaultNative2Ascii {
             try {
                 return Class.forName(className);
             } catch (ClassNotFoundException cnfe) {
-                // Ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return null;

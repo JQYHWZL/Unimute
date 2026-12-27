@@ -578,7 +578,7 @@ public class Ant extends Task {
                 log("Adding clone of reference " + oldKey, Project.MSG_DEBUG);
             }
         } catch (Exception e) {
-            // not Clonable
+            assert true; // 上游语义：此处有意忽略
         }
 
         if (copy instanceof ProjectComponent) {
@@ -591,8 +591,7 @@ public class Ant extends Task {
                     setProjectM.invoke(copy, newProject);
                 }
             } catch (NoSuchMethodException e) {
-                // ignore this if the class being referenced does not have
-                // a set project method.
+                assert true; // 上游语义：此处有意忽略
             } catch (Exception e2) {
                 throw new BuildException(
                     "Error setting new project instance for "

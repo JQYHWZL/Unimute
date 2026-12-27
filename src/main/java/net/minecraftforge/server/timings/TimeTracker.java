@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
  * 按对象累计一段时间的耗时（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.timings.TimeTracker}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，{@code javap -p -c '…TimeTracker'} 逐条对照
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，{@code javap -p -c '…TimeTracker'} 逐条对照
  * （dump 存 {@code ~/.capy/work/forge-shims/tt.txt}）。{@code /forge track} 的四个子命令都挂在它上面。
  *
  * <p><b>上游语义与实现范围</b>

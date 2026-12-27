@@ -38,7 +38,7 @@ import net.minecraft.class_7079;
  * {@code /forge tags}（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.command.TagsCommand}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c -s -v '…TagsCommand'} 逐条对照（dump 存
  * {@code ~/.capy/work/forge-shims/tags.txt} 与 {@code tags-v.txt}，后者带 BootstrapMethods，
  * 用来还原 lambda 与拼接常量）。

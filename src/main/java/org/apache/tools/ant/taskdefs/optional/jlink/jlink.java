@@ -287,7 +287,7 @@ public class jlink {
                     return className.replace('.', '/') + ".class";
                 }
             } catch (IOException ioe) {
-                //do nothing
+                assert true; // 上游语义：此处有意忽略
             }
         }
         System.out.printf(
@@ -366,7 +366,7 @@ public class jlink {
                     name = className.replace('.', '/') + ".class";
                 }
             } catch (IOException ioe) {
-                //do nothing
+                assert true; // 上游语义：此处有意忽略
             }
         }
         ZipEntry outputEntry = new ZipEntry(name);

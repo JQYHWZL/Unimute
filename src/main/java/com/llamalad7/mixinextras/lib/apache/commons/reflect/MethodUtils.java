@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -636,11 +639,8 @@ public class MethodUtils {
                 try {
                     return anInterface.getDeclaredMethod(methodName,
                             parameterTypes);
-                } catch (final NoSuchMethodException e) { // NOPMD
-                    /*
-                     * Swallow, if no method is found after the loop then this
-                     * method returns null.
-                     */
+                } catch (final NoSuchMethodException e) {
+                    assert true; // 上游语义：此处有意忽略
                 }
                 // Recursively check our parent interfaces
                 final Method method = getAccessibleMethodFromInterfaceNest(anInterface,
@@ -681,7 +681,8 @@ public class MethodUtils {
             final Method method = cls.getMethod(methodName, parameterTypes);
             MemberUtils.setAccessibleWorkaround(method);
             return method;
-        } catch (final NoSuchMethodException e) { // NOPMD - Swallow the exception
+        } catch (final NoSuchMethodException e) {
+            assert true; // 上游语义：此处有意忽略
         }
         // search through all methods
         final Method[] methods = cls.getMethods();

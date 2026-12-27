@@ -4,7 +4,7 @@ package net.neoforged.neoforge.common.util;
 /**
  * NeoForge 1.21.1 注入点面垫片：{@code net.neoforged.neoforge.common.util.AttributeTooltipContext}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/util/AttributeTooltipContext.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/util/AttributeTooltipContext.java}。
  * <p>本接口承载注入点面引用的 0 个成员，只声明不实现。
  */
 public interface AttributeTooltipContext {

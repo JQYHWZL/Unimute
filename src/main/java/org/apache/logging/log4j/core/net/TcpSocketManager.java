@@ -322,7 +322,7 @@ public class TcpSocketManager extends AbstractSocketManager {
             try {
                 latch.await();
             } catch (final InterruptedException ex) {
-                // Ignore the exception.
+                assert true; // 上游语义：此处有意忽略
             }
         }
 

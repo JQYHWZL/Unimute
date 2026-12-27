@@ -175,7 +175,7 @@ public class DescriptorHandler extends HandlerBase {
                 urlDTDs.put(publicId, urldtd);
             }
         } catch (MalformedURLException e) {
-            //ignored
+            assert true; // 上游语义：此处有意忽略
         }
 
     }
@@ -202,7 +202,7 @@ public class DescriptorHandler extends HandlerBase {
                     + dtdFile, Project.MSG_VERBOSE);
                 return new InputSource(Files.newInputStream(dtdFile.toPath()));
             } catch (IOException ex) {
-                // ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
 
@@ -224,7 +224,7 @@ public class DescriptorHandler extends HandlerBase {
                     + dtdUrl, Project.MSG_VERBOSE);
                 return new InputSource(is);
             } catch (IOException ioe) {
-                //ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
 

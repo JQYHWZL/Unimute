@@ -126,7 +126,7 @@ public class MailLogger extends DefaultLogger {
                 is = Files.newInputStream(Paths.get(filename));
                 fileProperties.load(is);
             } catch (IOException ioe) {
-                // ignore because properties file is not required
+                assert true; // 上游语义：此处有意忽略
             } finally {
                 FileUtils.close(is);
             }

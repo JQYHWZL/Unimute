@@ -1,3 +1,6 @@
+/**
+ * upstream: net.minecraftforge:forge:1.20.1-47.4.28 / 1.21.1-52.1.20（见 tools/shim-surface/upstream-src.manifest）
+ */
 package net.minecraftforge.fml.common.asm;
 
 import com.mojang.logging.LogUtils;
@@ -63,8 +66,9 @@ public class RuntimeEnumExtender implements ILaunchPluginService {
         FieldNode values = classNode.fields.stream()
                 .filter(f -> f.desc.equals(arrayDesc) && (f.access & 0x101A) == FLAGS)
                 .findFirst().orElse(null);
+        String factoryName = "create";
         List<MethodNode> candidates = classNode.methods.stream()
-                .filter(m -> (m.access & 8) != 0 && m.name.equals("create")).toList();
+                .filter(m -> (m.access & 8) != 0 && m.name.equals(factoryName)).toList();
         if (candidates.isEmpty()) {
             throw new IllegalStateException(
                     "IExtensibleEnum has no candidate factory methods: " + classType.getClassName());

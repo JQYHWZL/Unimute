@@ -3,7 +3,7 @@ package net.neoforged.neoforge.common;
 /**
  * NeoForge 1.21.1 注入点面垫片：{@code net.neoforged.neoforge.common.DataMapHooks}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/DataMapHooks.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/DataMapHooks.java}。
  * <p>1.20.1 编译视图没有 NeoForge 的 DataMap 子系统（{@code NeoForgeDataMaps.WAXABLES/OXIDIZABLES}），
  * 这里按上游「数据表没有条目时回退到原版映射」的分支实现：蜡化/氧化映射取自 1.20.1 原版的
  * {@code HoneycombItem.WAXABLES} 与 {@code WeatheringCopper.NEXT_BY_BLOCK/PREVIOUS_BY_BLOCK}。

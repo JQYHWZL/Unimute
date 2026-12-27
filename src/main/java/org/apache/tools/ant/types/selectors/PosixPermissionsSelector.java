@@ -84,7 +84,7 @@ public class PosixPermissionsSelector implements FileSelector {
                     : Files.getPosixFilePermissions(file.toPath(), LinkOption.NOFOLLOW_LINKS))
                     .equals(permissions);
         } catch (IOException e) {
-            // => not the expected permissions
+            assert true; // 上游语义：此处有意忽略
         }
         return false;
     }

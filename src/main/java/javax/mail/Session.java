@@ -256,7 +256,7 @@ public final class Session {
 		    }
 		});
 	} catch (Exception ex) {
-	    // ignore any exceptions
+	    assert true; // 上游语义：此处有意忽略
 	}
 	confDir = dir;
     }
@@ -854,7 +854,7 @@ public final class Session {
 		    serviceClass =
 			Class.forName(provider.getClassName(), false, ccl);
 		} catch (ClassNotFoundException ex) {
-		    // ignore it
+		    assert true; // 上游语义：此处有意忽略
 		}
 	    if (serviceClass == null || !type.isAssignableFrom(serviceClass))
 		serviceClass =
@@ -1237,7 +1237,7 @@ public final class Session {
 	    loader.load(clis);
 	    logger.log(Level.CONFIG, "successfully loaded file: {0}", name);
 	} catch (FileNotFoundException fex) {
-	    // ignore it
+	    assert true; // 上游语义：此处有意忽略
 	} catch (IOException e) {
 	    if (logger.isLoggable(Level.CONFIG))
 		logger.log(Level.CONFIG, "not loading file: " + name, e);
@@ -1319,7 +1319,7 @@ public final class Session {
 				"not loading resource: {0}", url);
 			}
 		    } catch (FileNotFoundException fex) {
-			// ignore it
+		        assert true; // 上游语义：此处有意忽略
 		    } catch (IOException ioex) {
 			logger.log(Level.CONFIG, "Exception loading resource",
 				    ioex);

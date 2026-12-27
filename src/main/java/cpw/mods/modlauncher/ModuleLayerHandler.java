@@ -35,7 +35,7 @@ public final class ModuleLayerHandler implements IModuleLayerManager {
         ClassLoader cl();
     }
 
-    record LayerInfo(ModuleLayer layer, ModuleClassLoader cl) implements LayerInfoView {}
+    record LayerInfo(ModuleLayer layer, ClassLoader cl) implements LayerInfoView {}
 
     interface ClassLoaderFactory {
         ClassLoader create(Configuration configuration, List<ModuleLayer> parentLayers, List<ClassLoader> parentClassLoaders);
