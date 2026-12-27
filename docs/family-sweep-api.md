@@ -43,6 +43,22 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 上游类数与 public 成员数「0」且 jar 缺件 / 本机无上游 jar 的行，**不代表上游没有**：那只是这一轮
 扫描源里没有对应 jar（`# jar_missing` 行与上面最后一列都写了原因）。
 
+## deferred：非运行期 API（2026-12-27 主导者裁定）
+
+下列 `net/minecraftforge/` 子族属于**开发期/安装期/启动窗口工具链**，宿主运行期不跑（不跑 DataGen、
+不做安装期重命名/合 jar、不画启动早期窗口），本轮**不做实现**，记 `deferred`，**不计入「已补」读数**。
+原始 TSV 里它们仍是 `missing`（2026-12-26 快照未改），下表给出各自条数，读「剩余」时要先扣掉这 **1,163** 条：
+
+| deferred 子族 | 缺成员数（2026-12-26 快照） | 为什么 deferred |
+| --- | ---: | --- |
+| `net/minecraftforge/client/model/generators/` | 233 | DataGen（`BlockStateProvider`/`ModelProvider` 等）：由 `DataGenerator --datagen` + `PackOutput` 驱动，宿主不跑 DataGen |
+| `net/minecraftforge/srgutils/` | 179 | SRG/mapping 读写工具（安装期/构建期） |
+| `net/minecraftforge/fart/` | 228 | FML Auto-Renaming Tool（安装期重命名器） |
+| `net/minecraftforge/installertools/` | 182 | Forge 安装期工具（下载/合并/版本 json） |
+| `net/minecraftforge/jarjar/` | 204 | Jar-in-Jar 安装期/打包期工具 |
+| `net/minecraftforge/fml/earlydisplay/` | 137 | 启动早期窗口（OpenGL 显示层），宿主不使用 |
+| **合计** | **1,163** | |
+
 ## 上游来源 jar（sha256 前 12 位；全量 sha 见 TSV）
 
 | 族 | 上游 jar |
