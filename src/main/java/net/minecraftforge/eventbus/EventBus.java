@@ -1,6 +1,7 @@
 package net.minecraftforge.eventbus;
 
 import dev.unimute.failure.HostCodes;
+import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
