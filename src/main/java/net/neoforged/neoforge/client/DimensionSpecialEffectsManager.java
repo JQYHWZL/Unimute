@@ -5,15 +5,32 @@ package net.neoforged.neoforge.client;
  * NeoForge 1.21.1 注入点面垫片：{@code net.neoforged.neoforge.client.DimensionSpecialEffectsManager}。
  *
  * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/client/DimensionSpecialEffectsManager.java}。
- * <p>本类承载注入点面引用的 1 个成员；语义尚未实现，调用即抛
- * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
+ * <p>{@code getForType} 按上游语义实现：查已注册维度特效表，缺省回落到 OVERWORLD 默认特效。
  */
 public final class DimensionSpecialEffectsManager {
+
+    private static final java.util.Map<net.minecraft.class_2960, net.minecraft.class_5294> EFFECTS = new java.util.HashMap<>();
+    private static net.minecraft.class_5294 DEFAULT_EFFECTS = new net.minecraft.class_5294.class_5297();
+
     private DimensionSpecialEffectsManager() {
     }
 
-    /** 上游成员 {@code getForType(Lnet/minecraft/class_2960;)Lnet/minecraft/class_5294;}；语义未实现，调用即抛。 */
+    /** 上游 {@code getForType}：找不到就返回默认（主世界）特效。 */
     public static net.minecraft.class_5294 getForType(net.minecraft.class_2960 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.DimensionSpecialEffectsManager member=getForType(Lnet/minecraft/class_2960;)Lnet/minecraft/class_5294; capability=stub");
+        return EFFECTS.getOrDefault(p0, DEFAULT_EFFECTS);
+    }
+
+    /** 上游 {@code init}：预注册原版维度特效并投递 {@code RegisterDimensionSpecialEffectsEvent}。 */
+    public static void init() {
+        java.util.Map<net.minecraft.class_2960, net.minecraft.class_5294> effects = new java.util.HashMap<>();
+        net.minecraft.class_5294 overworld = new net.minecraft.class_5294.class_5297();
+        effects.put(net.minecraft.class_7134.field_37670, overworld);
+        effects.put(net.minecraft.class_7134.field_37671, new net.minecraft.class_5294.class_5296());
+        effects.put(net.minecraft.class_7134.field_37672, new net.minecraft.class_5294.class_5295());
+        DEFAULT_EFFECTS = overworld;
+        net.neoforged.fml.ModLoader.postEventWrapContainerInModOrder(
+                new net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent(effects));
+        EFFECTS.clear();
+        EFFECTS.putAll(effects);
     }
 }
