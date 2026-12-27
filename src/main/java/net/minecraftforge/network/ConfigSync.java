@@ -24,7 +24,8 @@ public class ConfigSync {
     }
 
     public List<Pair<String, HandshakeMessages.S2CConfigData>> syncConfigs(boolean isLocal) {
-        Map<String, byte[]> configData = ((Set)this.tracker.configSets().get(ModConfig.Type.SERVER)).stream().collect(Collectors.toMap(ModConfig::getFileName, mc -> {
+        Set<ModConfig> serverConfigs = this.tracker.configSets().get(ModConfig.Type.SERVER);
+        Map<String, byte[]> configData = serverConfigs.stream().collect(Collectors.toMap(ModConfig::getFileName, mc -> {
             try {
                 return Files.readAllBytes(mc.getFullPath());
             }
@@ -32,7 +33,7 @@ public class ConfigSync {
                 throw new RuntimeException(e);
             }
         }));
-        return configData.entrySet().stream().map(e -> Pair.of((Object)("Config " + (String)e.getKey()), (Object)new HandshakeMessages.S2CConfigData((String)e.getKey(), (byte[])e.getValue()))).collect(Collectors.toList());
+        return configData.entrySet().stream().map(e -> Pair.of("Config " + e.getKey(), new HandshakeMessages.S2CConfigData(e.getKey(), e.getValue()))).collect(Collectors.toList());
     }
 
     public void receiveSyncedConfig(HandshakeMessages.S2CConfigData s2CConfigData, Supplier<NetworkEvent.Context> contextSupplier) {

@@ -669,7 +669,7 @@ public class ForgeHooksClient {
     }
 
     public static <T extends class_1309> void copyModelProperties(class_572<T> original, class_572<?> replacement) {
-        original.method_2818(replacement);
+        ((net.minecraft.class_572) original).method_2818(replacement);
         replacement.field_3398.field_3665 = original.field_3398.field_3665;
         replacement.field_3394.field_3665 = original.field_3394.field_3665;
         replacement.field_3391.field_3665 = original.field_3391.field_3665;

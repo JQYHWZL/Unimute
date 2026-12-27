@@ -8,11 +8,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
@@ -46,7 +48,7 @@ public final class OfficialNameChain {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    /** 源命名空间 → 那张表的所有命名空间对视图（含正反两向）。 */
+    /** 源键（{@code <旧版本>/<源命名空间>}）→ 那张表的所有命名空间对视图（含正反两向）。 */
     private final Map<String, HostNameMappings.NamespaceViews> tables;
 
     private final Path directory;
@@ -54,6 +56,22 @@ public final class OfficialNameChain {
     private OfficialNameChain(Map<String, HostNameMappings.NamespaceViews> tables, Path directory) {
         this.tables = Map.copyOf(tables);
         this.directory = directory;
+    }
+
+    /** 一张链表的源身份：旧版本键 + 源命名空间。 */
+    public record SourceKey(String version, String namespace) {
+        public SourceKey {
+            if (version == null || version.isBlank()) {
+                throw new IllegalArgumentException("旧版本键不得为空");
+            }
+            if (namespace == null || namespace.isBlank()) {
+                throw new IllegalArgumentException("源命名空间不得为空");
+            }
+        }
+
+        public String label() {
+            return version + "/" + namespace;
+        }
     }
 
     /**
@@ -75,6 +93,7 @@ public final class OfficialNameChain {
         for (JsonNode entry : entries) {
             String fileName = requiredText(entry, "file", manifestPath);
             String declaredSha = requiredText(entry, "sha256", manifestPath);
+            String sourceVersion = requiredText(entry, "sourceVersion", manifestPath);
             String from = requiredText(entry, "from", manifestPath);
             String to = requiredText(entry, "to", manifestPath);
             if (!OFFICIAL_NAMESPACE.equals(to)) {
@@ -98,21 +117,47 @@ public final class OfficialNameChain {
                 throw new IOException("映射链表 " + fileName + " 的表头命名空间是 " + namespaces
                         + "，manifest 写的是 [" + from + ", " + to + "]：方向或列序对不上");
             }
-            if (loaded.put(from, views) != null) {
-                throw new IOException("映射链 manifest 里同一个源命名空间「" + from + "」出现两张表：不猜用哪一张");
+            String key = new SourceKey(sourceVersion, from).label();
+            if (loaded.put(key, views) != null) {
+                throw new IOException("映射链 manifest 里同一个源「" + key + "」出现两张表：不猜用哪一张");
             }
         }
         return new OfficialNameChain(loaded, mapsDirectory);
     }
 
-    /** 本链覆盖的源命名空间（排序，确定性输出）。 */
-    public List<String> sourceNamespaces() {
-        return List.copyOf(new TreeSet<>(tables.keySet()));
+    /** 本链覆盖的源身份（旧版本/源命名空间，排序，确定性输出）。 */
+    public List<SourceKey> sources() {
+        List<SourceKey> keys = new ArrayList<>();
+        for (String key : new TreeSet<>(tables.keySet())) {
+            int slash = key.indexOf('/');
+            keys.add(new SourceKey(key.substring(0, slash), key.substring(slash + 1)));
+        }
+        return List.copyOf(keys);
+    }
+
+    /** 本链覆盖的旧版本键（排序）。 */
+    public List<String> sourceVersions() {
+        return List.copyOf(new TreeSet<>(sources().stream().map(SourceKey::version).toList()));
+    }
+
+    /** 某个旧版本键下覆盖的源命名空间（排序）；版本不在链里就抛，不返回空。 */
+    public List<String> sourceNamespaces(String sourceVersion) {
+        Set<String> namespaces = new TreeSet<>();
+        for (SourceKey key : sources()) {
+            if (key.version().equals(sourceVersion)) {
+                namespaces.add(key.namespace());
+            }
+        }
+        if (namespaces.isEmpty()) {
+            throw new IllegalArgumentException("映射链里没有旧版本「" + sourceVersion + "」的表；本链覆盖 "
+                    + sourceVersions());
+        }
+        return List.copyOf(namespaces);
     }
 
     /** 这张链的出处（诊断用）。 */
     public String describe() {
-        return "official-name-chain dir=" + directory + " sources=" + sourceNamespaces()
+        return "official-name-chain dir=" + directory + " sources=" + sources().stream().map(SourceKey::label).toList()
                 + " target=" + OFFICIAL_NAMESPACE;
     }
 
@@ -121,14 +166,14 @@ public final class OfficialNameChain {
      *
      * @return 空 = 这张表里没有这一行（目标不存在或证据不足，生成器没有放行），不推断
      */
-    public Optional<String> toOfficial(String sourceNamespace, String sourceClassInternalName) {
-        HostNameMappings.NamespaceViews views = views(sourceNamespace);
+    public Optional<String> toOfficial(String sourceVersion, String sourceNamespace, String sourceClassInternalName) {
+        HostNameMappings.NamespaceViews views = views(new SourceKey(sourceVersion, sourceNamespace));
         return views.projectClass(sourceNamespace, OFFICIAL_NAMESPACE, sourceClassInternalName);
     }
 
     /** 官方名（26.x）→ 模组名（源命名空间）：{@link #toOfficial} 的反向。 */
-    public Optional<String> fromOfficial(String sourceNamespace, String officialClassInternalName) {
-        HostNameMappings.NamespaceViews views = views(sourceNamespace);
+    public Optional<String> fromOfficial(String sourceVersion, String sourceNamespace, String officialClassInternalName) {
+        HostNameMappings.NamespaceViews views = views(new SourceKey(sourceVersion, sourceNamespace));
         return views.projectClass(OFFICIAL_NAMESPACE, sourceNamespace, officialClassInternalName);
     }
 
@@ -137,33 +182,35 @@ public final class OfficialNameChain {
      * 描述符必须与表里记录的源命名空间写法一致（模组 jar 编译时那一版）。
      */
     public Optional<String> memberToOfficial(
+            String sourceVersion,
             String sourceNamespace,
             String sourceOwner,
             String sourceMemberName,
             String sourceDescriptor,
             HostNameMappings.MemberKind kind) {
         requireKind(kind);
-        return views(sourceNamespace)
+        return views(new SourceKey(sourceVersion, sourceNamespace))
                 .projectMethod(sourceNamespace, OFFICIAL_NAMESPACE, sourceOwner, sourceMemberName, sourceDescriptor);
     }
 
     /** 成员名反向：官方坐标（owner/name/descriptor 都是 26.x 写法）→ 源命名空间里的名字。 */
     public Optional<String> memberFromOfficial(
+            String sourceVersion,
             String sourceNamespace,
             String officialOwner,
             String officialMemberName,
             String officialDescriptor,
             HostNameMappings.MemberKind kind) {
         requireKind(kind);
-        return views(sourceNamespace)
+        return views(new SourceKey(sourceVersion, sourceNamespace))
                 .projectMethod(OFFICIAL_NAMESPACE, sourceNamespace, officialOwner, officialMemberName, officialDescriptor);
     }
 
-    private HostNameMappings.NamespaceViews views(String sourceNamespace) {
-        HostNameMappings.NamespaceViews views = tables.get(sourceNamespace);
+    private HostNameMappings.NamespaceViews views(SourceKey key) {
+        HostNameMappings.NamespaceViews views = tables.get(key.label());
         if (views == null) {
-            throw new IllegalArgumentException("映射链里没有源命名空间「" + sourceNamespace + "」的表；本链有 "
-                    + sourceNamespaces() + " → " + OFFICIAL_NAMESPACE);
+            throw new IllegalArgumentException("映射链里没有源「" + key.label() + "」的表；本链覆盖 "
+                    + sources().stream().map(SourceKey::label).toList() + " → " + OFFICIAL_NAMESPACE);
         }
         return views;
     }

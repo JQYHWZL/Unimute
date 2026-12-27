@@ -70,7 +70,7 @@ implements IUnbakedGeometry {
     }
 
     @Override
-    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
+    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
         List<class_777> quads;
         List<class_785> unbaked;
         SimpleModelState transformedState;

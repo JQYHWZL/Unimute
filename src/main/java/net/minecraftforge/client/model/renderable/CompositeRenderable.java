@@ -21,9 +21,10 @@ implements IRenderable {
     }
 
     @Override
-    public void render(class_4587 poseStack, class_4597 bufferSource, ITextureRenderTypeLookup textureRenderTypeLookup, int lightmap, int overlay, float partialTick, Transforms context) {
+    public void render(class_4587 poseStack, class_4597 bufferSource, ITextureRenderTypeLookup textureRenderTypeLookup, int lightmap, int overlay, float partialTick, Object context) {
+        Transforms transforms = (Transforms) context;
         for (Component component : this.components) {
-            component.render(poseStack, bufferSource, textureRenderTypeLookup, lightmap, overlay, context);
+            component.render(poseStack, bufferSource, textureRenderTypeLookup, lightmap, overlay, transforms);
         }
     }
 
@@ -59,7 +60,7 @@ implements IRenderable {
     }
 
     public static class Transforms {
-        public static final Transforms EMPTY = new Transforms(ImmutableMap.<String, Matrix4f>of());
+        public static final Transforms EMPTY = new Transforms(ImmutableMap.of());
         private final ImmutableMap<String, Matrix4f> parts;
 
         public static Transforms of(ImmutableMap<String, Matrix4f> parts) {

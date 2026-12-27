@@ -169,8 +169,7 @@ public class VersionChecker {
 
     private static List<IModInfo> gatherMods() {
         LinkedList<IModInfo> ret = new LinkedList<>();
-        for (ModContainer container : ModList.get().getMods()) {
-            IModInfo info = container.getModInfo();
+        for (IModInfo info : ModList.get().getMods()) {
             if (!info.getUpdateURL().isPresent()) {
                 continue;
             }

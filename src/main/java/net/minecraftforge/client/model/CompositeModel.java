@@ -59,11 +59,11 @@ implements IUnbakedGeometry {
     }
 
     @Override
-    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
+    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
         class_4730 particleLocation = context.getMaterial("particle");
-        class_1058 particle = spriteGetter.apply(particleLocation);
+        class_1058 particle = (class_1058) spriteGetter.apply(particleLocation);
         class_4590 rootTransform = context.getRootTransform();
-        if (!((net.minecraftforge.common.extensions.IForgeTransformation) (Object) rootTransform).isIdentity()) {
+        if (!TransformUtil.isIdentity(rootTransform)) {
             modelState = UnbakedGeometryHelper.composeRootTransformIntoModelState(modelState, rootTransform);
         }
         ImmutableMap.Builder bakedPartsBuilder = ImmutableMap.builder();
@@ -86,7 +86,7 @@ implements IUnbakedGeometry {
     }
 
     @Override
-    public void resolveParents(Function<class_2960, class_1100> modelGetter, IGeometryBakingContext context) {
+    public void resolveParents(Function modelGetter, IGeometryBakingContext context) {
         this.children.values().forEach(child -> child.method_45785(modelGetter));
     }
 
@@ -316,9 +316,9 @@ implements IUnbakedGeometry {
                 return;
             }
             JsonObject childrenJsonObject = jsonObject.getAsJsonObject(name);
-            for (Map.Entry<String, JsonElement> entry : childrenJsonObject.entrySet()) {
-                children.put(entry.getKey(), (class_793)deserializationContext.deserialize(entry.getValue(), class_793.class));
-                itemPasses.add(entry.getKey());
+            for (Map.Entry entry : childrenJsonObject.entrySet()) {
+                children.put((String)entry.getKey(), (class_793)deserializationContext.deserialize((JsonElement)entry.getValue(), class_793.class));
+                itemPasses.add((String)entry.getKey());
             }
         }
     }

@@ -1,0 +1,55 @@
+{
+  "profile": "26.3-snapshot-2",
+  "minecraftVersion": "26.3-snapshot-2",
+  "artifactNamespaces": {
+    "fabric": "intermediary",
+    "forge": "srg",
+    "neoforge": "srg"
+  },
+  "runtimeNamespace": "mojmap",
+  "runtimeRemap": "required",
+  "clientMappings": "absent",
+  "sources": {
+    "intermediary->mojmap": {
+      "kind": "tiny-v2",
+      "path": "libs/version-tables/1.26.1/maps/1.21.1-intermediary-mojmap-bacf0c93.tiny"
+    },
+    "srg->mojmap": {
+      "kind": "tiny-v2",
+      "path": "libs/version-tables/1.26.1/maps/1.21.1-srg-mojmap-20e3dd8e.tiny"
+    },
+    "official->mojmap": {
+      "kind": "tiny-v2",
+      "path": "libs/version-tables/1.26.1/maps/1.21.1-official-mojmap-470ac28f.tiny"
+    }
+  },
+  "identityAliases": ["mojmap"],
+  "namespaceTiers": ["artifact-refmap", "format"],
+  "loaderVersionLines": [
+    { "loader": "minecraft", "identityKey": "minecraft",
+      "knownLines": [ { "line": "26.3-snapshot-2", "minecraftVersion": "26.3-snapshot-2" } ] }
+  ],
+  "formats": {
+    "fabric": {
+      "descriptorEntries": ["fabric.mod.json"],
+      "apiPackages": ["net/fabricmc/"],
+      "apiAnnotations": []
+    },
+    "forge": {
+      "descriptorEntries": ["META-INF/mods.toml"],
+      "apiPackages": ["net/minecraftforge/"],
+      "apiAnnotations": [
+        "Lnet/minecraftforge/fml/common/Mod;",
+        "Lnet/minecraftforge/eventbus/api/SubscribeEvent;"
+      ]
+    },
+    "neoforge": {
+      "descriptorEntries": ["META-INF/neoforge.mods.toml"],
+      "apiPackages": ["net/neoforged/", "net/minecraftforge/"],
+      "apiAnnotations": [
+        "Lnet/minecraftforge/fml/common/Mod;",
+        "Lnet/minecraftforge/eventbus/api/SubscribeEvent;"
+      ]
+    }
+  }
+}

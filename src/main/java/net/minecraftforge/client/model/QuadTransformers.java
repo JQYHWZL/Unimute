@@ -11,20 +11,14 @@ import org.joml.Vector4f;
 
 public final class QuadTransformers {
     private static final IQuadTransformer EMPTY = quad -> {};
-    private static final IQuadTransformer[] EMISSIVE_TRANSFORMERS = makeEmissiveTransformers();
-
-    private static IQuadTransformer[] makeEmissiveTransformers() {
-        IQuadTransformer[] out = new IQuadTransformer[16];
-        for (int i = 0; i < 16; i++) out[i] = applyingLightmap(class_765.method_23687(i, i));
-        return out;
-    }
+    private static final IQuadTransformer[] EMISSIVE_TRANSFORMERS = (IQuadTransformer[])class_156.method_654((Object)new IQuadTransformer[16], array -> Arrays.setAll(array, i -> QuadTransformers.applyingLightmap(class_765.method_23687((int)i, (int)i))));
 
     public static IQuadTransformer empty() {
         return EMPTY;
     }
 
     public static IQuadTransformer applying(class_4590 transform) {
-        if (((net.minecraftforge.common.extensions.IForgeTransformation) (Object) transform).isIdentity()) {
+        if (TransformUtil.isIdentity(transform)) {
             return QuadTransformers.empty();
         }
         return quad -> {
@@ -37,7 +31,7 @@ public final class QuadTransformers {
                 float y = Float.intBitsToFloat(vertices[offset + 1]);
                 float z = Float.intBitsToFloat(vertices[offset + 2]);
                 Vector4f pos = new Vector4f(x, y, z, 1.0f);
-                ((net.minecraftforge.common.extensions.IForgeTransformation) (Object) transform).transformPosition(pos);
+                TransformUtil.transformPosition(transform, pos);
                 pos.div(pos.w);
                 vertices[offset] = Float.floatToRawIntBits(pos.x());
                 vertices[offset + 1] = Float.floatToRawIntBits(pos.y());
@@ -51,7 +45,7 @@ public final class QuadTransformers {
                 float y = (float)((byte)(normalIn >> 8 & 0xFF)) / 127.0f;
                 float z = (float)((byte)(normalIn >> 16 & 0xFF)) / 127.0f;
                 Vector3f pos = new Vector3f(x, y, z);
-                ((net.minecraftforge.common.extensions.IForgeTransformation) (Object) transform).transformNormal(pos);
+                TransformUtil.transformNormal(transform, pos);
                 vertices[offset] = (byte)(pos.x() * 127.0f) & 0xFF | ((byte)(pos.y() * 127.0f) & 0xFF) << 8 | ((byte)(pos.z() * 127.0f) & 0xFF) << 16 | normalIn & 0xFF000000;
             }
         };

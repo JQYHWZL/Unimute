@@ -13,7 +13,6 @@ public class ClientModLoader {
      */
     public static net.minecraftforge.fml.VersionChecker.Status checkForUpdates() {
         boolean anyOutdated = net.minecraftforge.fml.ModList.get().getMods().stream()
-                .map(net.minecraftforge.fml.ModContainer::getModInfo)
                 .map(net.minecraftforge.fml.VersionChecker::getResult)
                 .map(net.minecraftforge.fml.VersionChecker.CheckResult::status)
                 .anyMatch(net.minecraftforge.fml.VersionChecker.Status::isOutdated);

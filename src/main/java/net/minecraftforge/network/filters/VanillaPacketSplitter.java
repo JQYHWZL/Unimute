@@ -81,8 +81,8 @@ public class VanillaPacketSplitter {
 
     private static void onClientPacket(NetworkEvent.ServerCustomPayloadEvent event) {
         NetworkEvent.Context ctx = event.getSource().get();
-        class_2598 direction = ctx.getDirection() == NetworkDirection.PLAY_TO_CLIENT ? class_2598.CLIENTBOUND : class_2598.SERVERBOUND;
-        class_2539 protocol = class_2539.PLAY;
+        class_2598 direction = ctx.getDirection() == NetworkDirection.PLAY_TO_CLIENT ? class_2598.field_11942 : class_2598.field_11941;
+        class_2539 protocol = class_2539.field_20591;
         ctx.setPacketHandled(true);
         class_2540 buf = event.getPayload();
         byte state = buf.readByte();
@@ -107,7 +107,7 @@ public class VanillaPacketSplitter {
     }
 
     private static <T extends class_2547> void genericsFtw(class_2596<T> pkt, Object listener) {
-        pkt.method_12701((class_2547)listener);
+        pkt.method_11054((class_2547)listener);
     }
 
     public static RemoteCompatibility getRemoteCompatibility(class_2535 manager) {

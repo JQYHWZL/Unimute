@@ -341,24 +341,56 @@ public record MappingProfile(
             RuntimeRemap runtimeRemap,
             Map<String, MappingSource> sources,
             List<LoaderVersionLine> loaderVersionLines) {
-        if (runtimeRemap != RuntimeRemap.IDENTITY) {
-            throw new IllegalArgumentException(
-                    "clientMappings=absent 却把 runtimeRemap 写成 " + runtimeRemap
-                            + "：本版本本该没有映射表，就不该要求重映射");
+        boolean legacyArtifacts = false;
+        for (String namespace : artifactNamespaces.values()) {
+            if (!namespace.equals(runtimeNamespace)) {
+                legacyArtifacts = true;
+                break;
+            }
         }
-        if (!sources.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "runtimeRemap=disabled 却带了 " + sources.size() + " 张映射表：占位档案不许夹带没人会用的数据");
-        }
-        for (Map.Entry<String, String> entry : artifactNamespaces.entrySet()) {
-            if (!entry.getValue().equals(runtimeNamespace)) {
+        if (!legacyArtifacts) {
+            // 去混淆版本、且只声明同命名空间制品：和以前一样，不许带映射表、不许要求重映射。
+            if (runtimeRemap != RuntimeRemap.IDENTITY) {
                 throw new IllegalArgumentException(
-                        "runtimeRemap=disabled 却把格式 " + entry.getKey() + " 的制品侧写成 " + entry.getValue()
-                                + "、运行期写成 " + runtimeNamespace + "：关掉重映射就必须两侧同名");
+                        "clientMappings=absent 却把 runtimeRemap 写成 " + runtimeRemap
+                                + "：本版本本该没有映射表，就不该要求重映射");
+            }
+            if (!sources.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "runtimeRemap=disabled 却带了 " + sources.size() + " 张映射表：占位档案不许夹带没人会用的数据");
+            }
+        } else {
+            // 26.x 方案：version 本身去混淆（没有 client_mappings），但制品仍可能按旧命名空间编译
+            // （Fabric=intermediary、Forge/NeoForge=srg、更老=official），必须靠跨版本链表投影到运行期官方名。
+            if (runtimeRemap != RuntimeRemap.REQUIRED) {
+                throw new IllegalArgumentException(
+                        "clientMappings=absent 却把 runtimeRemap 写成 " + runtimeRemap
+                                + "，同时声明了非运行期命名空间的制品 " + artifactNamespaces
+                                + "：这些制品名需要投影到 " + runtimeNamespace + "，不该要求重映射的前提不成立");
+            }
+            if (sources.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "声明了需要投影的制品命名空间 " + artifactNamespaces + " 却没有映射表来源："
+                                + "要求重映射就必须说出用哪张表");
+            }
+            Set<String> missing = new TreeSet<>();
+            for (String namespace : artifactNamespaces.values()) {
+                if (!namespace.equals(runtimeNamespace)
+                        && !sources.containsKey(direction(namespace, runtimeNamespace))) {
+                    missing.add(namespace);
+                }
+            }
+            if (!missing.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "这些制品的命名空间没有一张以 " + runtimeNamespace + " 为目标的映射表：" + missing
+                                + "（sources 已声明 " + new TreeSet<>(sources.keySet()) + "）——投影会走到空");
             }
         }
         if (!loaderVersionLines.isEmpty()) {
-            requireVersionLinesAnswer("runtimeRemap=disabled", minecraftVersion, loaderVersionLines);
+            requireVersionLinesAnswer(
+                    "runtimeRemap=" + (runtimeRemap == RuntimeRemap.IDENTITY ? "disabled" : "required"),
+                    minecraftVersion,
+                    loaderVersionLines);
         }
     }
 
@@ -685,8 +717,18 @@ public record MappingProfile(
      * @throws IllegalArgumentException 档案声明 {@code disabled}
      */
     public void assertProjectionAllowed() {
-        if (runtimeRemap == RuntimeRemap.IDENTITY || clientMappings == ClientMappings.ABSENT) {
-            // 去混淆版本：制品名就是运行期名，建投影只会得到一个恒等投影，「没换」会被读成「换完了」。
+        boolean legacyArtifacts = false;
+        for (String namespace : artifactNamespaces.values()) {
+            if (!namespace.equals(runtimeNamespace)) {
+                legacyArtifacts = true;
+                break;
+            }
+        }
+        boolean projections = legacyArtifacts
+                && runtimeRemap == RuntimeRemap.REQUIRED
+                && !sources.isEmpty();
+        if (!projections) {
+            // 去混淆版本且制品名就是运行期名：建投影只会得到一个恒等投影，「没换」会被读成「换完了」。
             // 同一句话要同时点名两件事实：runtimeRemap=disabled（哪一档关掉了重映射）与
             // clientMappings=absent（为什么不带映射表）——读的人才能判断是档案没填完还是这一步压根不该跑。
             throw new IllegalArgumentException(
