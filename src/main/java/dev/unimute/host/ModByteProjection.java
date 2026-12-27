@@ -209,6 +209,15 @@ final class ModByteProjection {
         // 成套取，不只取启动行给的那一张：Forge 制品是「官方类名 + SRG 成员名」的混合写法，
         // 只装 mojmap→intermediary 那一半时类名与描述符换过去了、成员名留在 SRG，
         // 运行期就是 NoSuchFieldError: … 'net.minecraft.class_5321 f_279569_'（一半投影比不投更难查）。
+        if (!INTERMEDIARY.equals(projectionTarget())) {
+            // 去混淆版本（26.x）：目标命名空间是 mojmap，没有 intermediary 成套表可组；
+            // 单张链表（`<源> mojmap`）就是投影表本身，不经过 ModProjectionTables 的成套检查。
+            installedTables = List.of(projectionTable(requireHeader(mappingsTiny)));
+            installedSpelling = null;
+            installedSource = "tiny";
+            loaded = null;
+            return;
+        }
         dev.unimute.preflight.host.ModProjectionTables.Assembled assembled =
                 dev.unimute.preflight.host.ModProjectionTables.assemble(mappingsTiny);
         installedTables = assembled.projectionTables();
@@ -730,6 +739,32 @@ final class ModByteProjection {
      */
     private static final String OBF = "obf";
 
+    /**
+     * 投影目标命名空间开关：默认 {@code intermediary}（1.20.1 线）；26.x 去混淆线的运行期命名空间就是
+     * 官方名（{@code mojmap}），用 {@code -Dunimute.projectionTarget=mojmap} 或环境变量
+     * {@code UNIMUTE_PROJECTION_TARGET} 切换。不再写死：目标由本次运行的目标版本决定。
+     */
+    static final String TARGET_PROPERTY = "unimute.projectionTarget";
+
+    static final String TARGET_ENVIRONMENT = "UNIMUTE_PROJECTION_TARGET";
+
+    /** 本次运行的投影目标命名空间。只认 {@code intermediary} / {@code mojmap}，别的值带码拒。 */
+    static String projectionTarget() {
+        String configured = System.getProperty(TARGET_PROPERTY);
+        if (configured == null || configured.isBlank()) {
+            configured = System.getenv(TARGET_ENVIRONMENT);
+        }
+        if (configured == null || configured.isBlank()) {
+            return INTERMEDIARY;
+        }
+        String trimmed = configured.trim();
+        if (trimmed.equals(INTERMEDIARY) || trimmed.equals(MOJMAP)) {
+            return trimmed;
+        }
+        throw new IllegalStateException("投影目标命名空间只认 " + INTERMEDIARY + " / " + MOJMAP
+                + "，读到的是「" + trimmed + "」（" + TARGET_PROPERTY + " / " + TARGET_ENVIRONMENT + "）");
+    }
+
     private static final String OFFICIAL_PREFIX = "net/minecraft/";
 
     private static final String INTERMEDIARY_PREFIX = "net/minecraft/class_";
@@ -1216,7 +1251,7 @@ final class ModByteProjection {
 
     private static HostNameMappings parseTable(Path path, Role role) {
         String namespace = switch (role) {
-            case PROJECTION -> INTERMEDIARY;
+            case PROJECTION -> projectionTarget();
             case SPELLING -> SRG;
             case MEMBER_OBF -> OBF;
         };
@@ -1250,26 +1285,34 @@ final class ModByteProjection {
      * 但「按哪一列做键」决定投影对不对，所以它必须是日志里的一等事实，不许静默。
      */
     private static HostNameMappings projectionTable(TableFile file) {
+        String wanted = projectionTarget();
         java.util.Optional<HostNameMappings> pair;
         try {
-            pair = HostNameMappings.fromTinyV2AllPairs(file.path()).pair(MOJMAP, INTERMEDIARY);
+            HostNameMappings.NamespaceViews views = HostNameMappings.fromTinyV2AllPairs(file.path());
+            pair = views.pair(MOJMAP, wanted);
+            if (pair.isEmpty()) {
+                // 26.x 的链表头是 {intermediary|srg|official, mojmap}：源列不是 mojmap，按第一列取键。
+                List<String> namespaces = views.namespaces();
+                if (!namespaces.isEmpty()) {
+                    pair = views.pair(namespaces.get(0), wanted);
+                }
+            }
         } catch (IOException | RuntimeException unreadable) {
             throw new ModClassLoader.HostFailureException(HostFailure.refuseLoaderGap(
                     COMPONENT,
                     MOD_MAPPINGS_ABSENT,
                     CLAUSE,
                     "host",
-                    "mod 映射表读不出来（投影视图，期望 " + MOJMAP + " -> " + INTERMEDIARY + "）："
+                    "mod 映射表读不出来（投影视图，期望 -> " + wanted + "）："
                             + file.path() + " → " + unreadable));
         }
         if (pair.isPresent()) {
             return pair.get();
         }
         HostJournal.out().println("mod-mappings.warn direction=source-columns-missing path=" + file.path()
-                + " wanted=" + MOJMAP + "->" + INTERMEDIARY
-                + " fallback=first-column-to-last-column 这张表里没有同时含 " + MOJMAP + " 与 "
-                + INTERMEDIARY + " 的列对；按老口径（第一列做键）继续，"
-                + "若投影后模组类名一个都没变，原因就在这里");
+                + " wanted=first-column->" + wanted
+                + " fallback=first-column-to-target 这张表里没有目标列为 " + wanted + " 的列对；"
+                + "按老口径（第一列做键）继续，若投影后模组类名一个都没变，原因就在这里");
         return file.table();
     }
 
@@ -1400,9 +1443,10 @@ final class ModByteProjection {
         List<String> namespaces = namespaceList(path, header);
         String source = namespaces.isEmpty() ? "" : namespaces.get(0);
         String target = namespaces.size() < 2 ? "" : namespaces.get(namespaces.size() - 1);
+        String wanted = projectionTarget();
         // 方向读错了会把名字映射成另一套，而那种错启动时不表现——所以只认这三种角色，别的一律拒。
         Optional<Role> role = !source.isEmpty() && !source.equals(target)
-                ? (INTERMEDIARY.equals(target) ? Optional.of(Role.PROJECTION)
+                ? (wanted.equals(target) ? Optional.of(Role.PROJECTION)
                         : SRG.equals(target) ? Optional.of(Role.SPELLING)
                                 : SRG.equals(source) && OBF.equals(target) ? Optional.of(Role.MEMBER_OBF)
                                         : Optional.empty())
@@ -1418,9 +1462,10 @@ final class ModByteProjection {
                             + "，解析成 源=" + (source.isEmpty() ? "?" : source)
                             + " 目标=" + (target.isEmpty() ? "?" : target)
                             + "，命名空间列表=" + namespaces
-                            + "。加载器认三种角色——投影表（目标必须是 " + INTERMEDIARY + "，形如 "
-                            + TINY_HEADER + "\t" + TINY_VERSION + "\t0\tmojmap\t" + INTERMEDIARY
-                            + " 或 …\t" + SRG + "\t" + INTERMEDIARY + "），拼写表（目标必须是 " + SRG
+                            + "。加载器认三种角色——投影表（目标必须是本次运行命名空间 "
+                            + projectionTarget() + "，形如 "
+                            + TINY_HEADER + "\t" + TINY_VERSION + "\t0\tmojmap\t" + projectionTarget()
+                            + " 或 …\t" + SRG + "\t" + projectionTarget() + "），拼写表（目标必须是 " + SRG
                             + "，形如 …\tmojmap\t" + SRG + "，只用于 desc-srg 那一格），"
                             + "第四跳表（源必须是 " + SRG + "、目标必须是 " + OBF + "，形如 …\t" + SRG
                             + "\t" + OBF + "，只在前面几跳都没中时用）"));
@@ -1630,6 +1675,10 @@ final class ModByteProjection {
 
         /** 前缀判据：只给「这次完全没有表、只想给一句人话」的那条路用。 */
         static NameRecorder officialPrefix() {
+            if (MOJMAP.equals(projectionTarget())) {
+                // 目标是官方名时，「需要投影却没表」的形态是 intermediary 名（Fabric 制品）
+                return new NameRecorder(name -> name.startsWith(INTERMEDIARY_PREFIX));
+            }
             return new NameRecorder(name -> name.startsWith(OFFICIAL_PREFIX)
                     && !name.startsWith(INTERMEDIARY_PREFIX));
         }

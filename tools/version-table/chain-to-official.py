@@ -259,11 +259,19 @@ def main(argv=None) -> int:
     parser.add_argument("--old-pairs", required=True, type=Path, help="三列 official/mojmap/intermediary tiny")
     parser.add_argument("--old-srg", required=True, type=Path, help="两列 mojmap/srg tiny")
     parser.add_argument("--out-dir", required=True, type=Path)
+    parser.add_argument("--source-version", default="",
+                        help="旧版本键（如 1.21.1 / 1.20.1）；缺省从 --old-mojmap 文件名前缀取")
     parser.add_argument("--check", action="store_true", help="只重算并核对目录里已登记的产物")
     args = parser.parse_args(argv)
+    source_version = args.source_version.strip()
+    if not source_version:
+        source_version = args.old_mojmap.name.split("-", 1)[0]
+    if not source_version:
+        fail("无法从 --old-mojmap 文件名取旧版本键，请给 --source-version")
 
     old_classes, old_members = load_version_table(args.old_mojmap)
     new_classes, new_members = load_version_table(args.new_mojmap)
+    target_version = args.new_mojmap.name.split("-mojmap-", 1)[0]
 
     class_map, class_evidence, class_unmapped = build_class_map(
         old_classes, old_members, new_classes, new_members
@@ -367,12 +375,13 @@ def main(argv=None) -> int:
         if not manifest_path.is_file():
             fail("核对模式下读不到 %s" % manifest_path)
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        entries = {entry["from"]: entry for entry in manifest.get("tables", [])}
+        entries = {(entry.get("sourceVersion", ""), entry["from"]): entry
+                   for entry in manifest.get("tables", [])}
         problems = []
         for source, data in produced.items():
-            entry = entries.get(source)
+            entry = entries.get((source_version, source))
             if entry is None:
-                problems.append("manifest 缺 %s 条目" % source)
+                problems.append("manifest 缺 %s/%s 条目" % (source_version, source))
                 continue
             actual = sha256_bytes(data)
             if actual != entry.get("sha256"):
@@ -393,7 +402,7 @@ def main(argv=None) -> int:
     for source in ("intermediary", "srg", "official"):
         data = produced[source]
         content_sha = sha256_bytes(data)
-        name = "%s-mojmap-%s.tiny" % (source, content_sha[:8])
+        name = "%s-%s-mojmap-%s.tiny" % (source_version, source, content_sha[:8])
         target_path = args.out_dir / name
         target_path.write_bytes(data)
         props = [
@@ -402,8 +411,8 @@ def main(argv=None) -> int:
             "format=tiny-v2",
             "from=" + source,
             "to=" + TARGET_NAMESPACE,
-            "source.version=1.21.1",
-            "target.version=26.3-snapshot-2",
+            "source.version=" + source_version,
+            "target.version=" + target_version,
             "source.mojmap.table=" + args.old_mojmap.name,
             "source.mojmap.table.content.sha256=" + sha256_content(args.old_mojmap),
             "source.mojmap.table.file.sha256=" + sha256_file(args.old_mojmap),
@@ -438,7 +447,7 @@ def main(argv=None) -> int:
             "sha256": content_sha,
             "properties": name[:-5] + ".properties",
             "version": "26.3-snapshot-2",
-            "sourceVersion": "1.21.1",
+            "sourceVersion": source_version,
             "namespaces": [source, TARGET_NAMESPACE],
             "from": source,
             "to": TARGET_NAMESPACE,
@@ -458,15 +467,28 @@ def main(argv=None) -> int:
             },
         })
 
+    manifest_path = args.out_dir / "manifest.json"
+    existing = []
+    if manifest_path.is_file():
+        try:
+            prior = json.loads(manifest_path.read_text(encoding="utf-8"))
+            existing = prior.get("tables", [])
+        except ValueError as broken:
+            fail("已有 manifest.json 读不出来（%s）：不覆盖它，先修好" % broken)
+    merged = {(entry.get("sourceVersion", ""), entry["from"]): entry for entry in existing}
+    for entry in manifest_tables:
+        merged[(source_version, entry["from"])] = entry
+    ordered = [merged[key] for key in sorted(merged)]
     manifest = {
         "formatVersion": 1,
         "note": "1.26.1 分区（26.x 去混淆线）的跨版本映射链：旧命名空间 → 26.x 官方名（mojmap）。"
-                "26.x 起没有 intermediary，上游也不再发布 client_mappings：这张表由旧版本自己的映射表"
-                "（1.21.1 的 official/mojmap/intermediary 与 mojmap/srg）接上两张 mojmap 符号表的跨版本对上得到。"
+                "26.x 起没有 intermediary，上游也不再发布 client_mappings：每张表由旧版本自己的映射表"
+                "（official/mojmap/intermediary 与 mojmap/srg）接上两张 mojmap 符号表的跨版本对上得到。"
+                "同一张 manifest 可登记多个旧版本（sourceVersion）的链；按 (sourceVersion, from) 唯一。"
                 "目标匹配不到的行不进表，不猜名字。重算：tools/version-table/chain-to-official.py。",
-        "tables": manifest_tables,
+        "tables": ordered,
     }
-    (args.out_dir / "manifest.json").write_text(
+    manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print("CHAIN_WRITTEN tables=%d evidence.classes=%s evidence.members=%s"
