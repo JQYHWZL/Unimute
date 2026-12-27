@@ -70,6 +70,11 @@ public abstract class CustomizeGuiOverlayEvent extends Event {
         public ArrayList<String> getRight() {
             return right;
         }
+            // region forge1211gen net/minecraftforge/client/event/CustomizeGuiOverlayEvent$DebugText
+        public java.util.List getText() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.CustomizeGuiOverlayEvent.DebugText#getText()Ljava/util/List;");
+        }
+        // endregion forge1211gen
     }
 
     /**

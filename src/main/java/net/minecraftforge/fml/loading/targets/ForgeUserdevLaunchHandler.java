@@ -15,4 +15,84 @@ public abstract class ForgeUserdevLaunchHandler extends net.minecraftforge.fml.l
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler#<init>()V");
     }
+public class Client extends net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler {
+public Client() {
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Client#<init>()V");
+}
+    public void processStreams(java.lang.String[] a0, net.minecraftforge.fml.loading.VersionInfo a1, java.util.stream.Stream.Builder a2, java.util.stream.Stream.Builder a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Client#processStreams([Ljava/lang/String;Lnet/minecraftforge/fml/loading/VersionInfo;Ljava/util/stream/Stream$Builder;Ljava/util/stream/Stream$Builder;)V");
+    }
+    public net.minecraftforge.api.distmarker.Dist getDist() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Client#getDist()Lnet/minecraftforge/api/distmarker/Dist;");
+    }
+    public java.lang.String getNaming() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Client#getNaming()Ljava/lang/String;");
+    }
+    public cpw.mods.modlauncher.api.ServiceRunner makeService(java.lang.String[] a0, java.lang.ModuleLayer a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Client#makeService([Ljava/lang/String;Ljava/lang/ModuleLayer;)Lcpw/mods/modlauncher/api/ServiceRunner;");
+    }
+    public net.minecraftforge.fml.loading.targets.CommonLaunchHandler.LocatedPaths getMinecraftPaths() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Client#getMinecraftPaths()Lnet/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths;");
+    }
+}
+public class Data extends net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler {
+public Data() {
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Data#<init>()V");
+}
+    public void processStreams(java.lang.String[] a0, net.minecraftforge.fml.loading.VersionInfo a1, java.util.stream.Stream.Builder a2, java.util.stream.Stream.Builder a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Data#processStreams([Ljava/lang/String;Lnet/minecraftforge/fml/loading/VersionInfo;Ljava/util/stream/Stream$Builder;Ljava/util/stream/Stream$Builder;)V");
+    }
+    public net.minecraftforge.api.distmarker.Dist getDist() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Data#getDist()Lnet/minecraftforge/api/distmarker/Dist;");
+    }
+    public java.lang.String getNaming() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Data#getNaming()Ljava/lang/String;");
+    }
+    public cpw.mods.modlauncher.api.ServiceRunner makeService(java.lang.String[] a0, java.lang.ModuleLayer a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Data#makeService([Ljava/lang/String;Ljava/lang/ModuleLayer;)Lcpw/mods/modlauncher/api/ServiceRunner;");
+    }
+    public net.minecraftforge.fml.loading.targets.CommonLaunchHandler.LocatedPaths getMinecraftPaths() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Data#getMinecraftPaths()Lnet/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths;");
+    }
+}
+public class Server extends net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler {
+public Server() {
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Server#<init>()V");
+}
+    public void processStreams(java.lang.String[] a0, net.minecraftforge.fml.loading.VersionInfo a1, java.util.stream.Stream.Builder a2, java.util.stream.Stream.Builder a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Server#processStreams([Ljava/lang/String;Lnet/minecraftforge/fml/loading/VersionInfo;Ljava/util/stream/Stream$Builder;Ljava/util/stream/Stream$Builder;)V");
+    }
+    public net.minecraftforge.api.distmarker.Dist getDist() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Server#getDist()Lnet/minecraftforge/api/distmarker/Dist;");
+    }
+    public java.lang.String getNaming() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Server#getNaming()Ljava/lang/String;");
+    }
+    public cpw.mods.modlauncher.api.ServiceRunner makeService(java.lang.String[] a0, java.lang.ModuleLayer a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Server#makeService([Ljava/lang/String;Ljava/lang/ModuleLayer;)Lcpw/mods/modlauncher/api/ServiceRunner;");
+    }
+    public net.minecraftforge.fml.loading.targets.CommonLaunchHandler.LocatedPaths getMinecraftPaths() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.Server#getMinecraftPaths()Lnet/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths;");
+    }
+}
+public class ServerGameTest extends net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler {
+public ServerGameTest() {
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.ServerGameTest#<init>()V");
+}
+    public void processStreams(java.lang.String[] a0, net.minecraftforge.fml.loading.VersionInfo a1, java.util.stream.Stream.Builder a2, java.util.stream.Stream.Builder a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.ServerGameTest#processStreams([Ljava/lang/String;Lnet/minecraftforge/fml/loading/VersionInfo;Ljava/util/stream/Stream$Builder;Ljava/util/stream/Stream$Builder;)V");
+    }
+    public net.minecraftforge.api.distmarker.Dist getDist() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.ServerGameTest#getDist()Lnet/minecraftforge/api/distmarker/Dist;");
+    }
+    public java.lang.String getNaming() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.ServerGameTest#getNaming()Ljava/lang/String;");
+    }
+    public cpw.mods.modlauncher.api.ServiceRunner makeService(java.lang.String[] a0, java.lang.ModuleLayer a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.ServerGameTest#makeService([Ljava/lang/String;Ljava/lang/ModuleLayer;)Lcpw/mods/modlauncher/api/ServiceRunner;");
+    }
+    public net.minecraftforge.fml.loading.targets.CommonLaunchHandler.LocatedPaths getMinecraftPaths() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeUserdevLaunchHandler.ServerGameTest#getMinecraftPaths()Lnet/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths;");
+    }
+}
 }

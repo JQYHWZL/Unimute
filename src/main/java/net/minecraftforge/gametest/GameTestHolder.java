@@ -22,4 +22,7 @@ import java.lang.annotation.Target;
 public @interface GameTestHolder {
 
     String value();
+    // region forge1211gen net/minecraftforge/gametest/GameTestHolder
+    java.lang.String namespace();
+    // endregion forge1211gen
 }

@@ -21,4 +21,9 @@ public class ClasspathLocator extends net.minecraftforge.fml.loading.moddiscover
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ClasspathLocator#<init>()V");
     }
+    // region forge1211gen net/minecraftforge/fml/loading/moddiscovery/ClasspathLocator
+    public java.util.List scanMods() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ClasspathLocator#scanMods()Ljava/util/List;");
+    }
+    // endregion forge1211gen
 }

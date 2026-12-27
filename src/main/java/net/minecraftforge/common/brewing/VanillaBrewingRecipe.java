@@ -55,4 +55,11 @@ public class VanillaBrewingRecipe implements IBrewingRecipe {
         }
         return mixed;
     }
+    // region forge1211gen net/minecraftforge/common/brewing/VanillaBrewingRecipe
+    public VanillaBrewingRecipe(net.minecraft.class_1845 a0, java.util.function.BiFunction a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.brewing.VanillaBrewingRecipe#<init>(Lnet/minecraft/class_1845;Ljava/util/function/BiFunction;)V");
+    }
+    public VanillaBrewingRecipe() {
+    }
+    // endregion forge1211gen
 }

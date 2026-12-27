@@ -353,5 +353,25 @@ public class ConfigFileTypeHandler {
                 Thread.currentThread().setContextClassLoader(previous);
             }
         }
+            // region forge1211gen net/minecraftforge/fml/config/ConfigFileTypeHandler$ConfigWatcher
+        public com.electronwill.nightconfig.core.file.CommentedFileConfig commentedFileConfig() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.config.ConfigFileTypeHandler.ConfigWatcher#commentedFileConfig()Lcom/electronwill/nightconfig/core/file/CommentedFileConfig;");
+        }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.config.ConfigFileTypeHandler.ConfigWatcher#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.config.ConfigFileTypeHandler.ConfigWatcher#hashCode()I");
+        }
+        public net.minecraftforge.fml.config.ModConfig modConfig() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.config.ConfigFileTypeHandler.ConfigWatcher#modConfig()Lnet/minecraftforge/fml/config/ModConfig;");
+        }
+        public java.lang.ClassLoader realClassLoader() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.config.ConfigFileTypeHandler.ConfigWatcher#realClassLoader()Ljava/lang/ClassLoader;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.config.ConfigFileTypeHandler.ConfigWatcher#toString()Ljava/lang/String;");
+        }
+        // endregion forge1211gen
     }
 }

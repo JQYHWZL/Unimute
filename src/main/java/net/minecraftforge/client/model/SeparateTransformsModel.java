@@ -56,6 +56,29 @@ public class SeparateTransformsModel implements net.minecraftforge.client.model.
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#<init>(ZZZLnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/renderer/block/model/ItemOverrides;Lnet/minecraft/client/resources/model/BakedModel;Lcom/google/common/collect/ImmutableMap;)V");
         }
+            // region forge1211gen net/minecraftforge/client/model/SeparateTransformsModel$Baked
+        public net.minecraft.class_806 getOverrides() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#getOverrides()Lnet/minecraft/class_806;");
+        }
+        public net.minecraft.class_1058 getParticleIcon() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#getParticleIcon()Lnet/minecraft/class_1058;");
+        }
+        public net.minecraft.class_809 getTransforms() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#getTransforms()Lnet/minecraft/class_809;");
+        }
+        public boolean isCustomRenderer() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#isCustomRenderer()Z");
+        }
+        public boolean isGui3d() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#isGui3d()Z");
+        }
+        public boolean useAmbientOcclusion() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#useAmbientOcclusion()Z");
+        }
+        public boolean usesBlockLight() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#usesBlockLight()Z");
+        }
+        // endregion forge1211gen
     }
     public static final class Loader implements net.minecraftforge.client.model.geometry.IGeometryLoader {
         public static final net.minecraftforge.client.model.SeparateTransformsModel.Loader INSTANCE = null;

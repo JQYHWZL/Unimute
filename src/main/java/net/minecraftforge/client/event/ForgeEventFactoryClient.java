@@ -126,4 +126,51 @@ public final class ForgeEventFactoryClient {
     public static net.minecraftforge.client.event.ScreenshotEvent onScreenshot(net.minecraft.class_1011 p0, java.io.File p1) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.ForgeEventFactoryClient member=onScreenshot(Lnet/minecraft/class_1011;Ljava/io/File;)Lnet/minecraftforge/client/event/ScreenshotEvent; capability=stub");
     }
+    // region forge1211gen net/minecraftforge/client/event/ForgeEventFactoryClient
+    public  static void firePlayerLogin(net.minecraft.class_636 a0, net.minecraft.class_746 a1, net.minecraft.class_2535 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#firePlayerLogin(Lnet/minecraft/class_636;Lnet/minecraft/class_746;Lnet/minecraft/class_2535;)V");
+    }
+    public  static void firePlayerRespawn(net.minecraft.class_636 a0, net.minecraft.class_746 a1, net.minecraft.class_746 a2, net.minecraft.class_2535 a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#firePlayerRespawn(Lnet/minecraft/class_636;Lnet/minecraft/class_746;Lnet/minecraft/class_746;Lnet/minecraft/class_2535;)V");
+    }
+    public  static void onContainerRenderBackground(net.minecraft.class_465 a0, net.minecraft.class_332 a1, int a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onContainerRenderBackground(Lnet/minecraft/class_465;Lnet/minecraft/class_332;II)V");
+    }
+    public  static void onContainerRenderForeground(net.minecraft.class_465 a0, net.minecraft.class_332 a1, int a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onContainerRenderForeground(Lnet/minecraft/class_465;Lnet/minecraft/class_332;II)V");
+    }
+    public  static void onGatherLayers(java.util.Map a0, java.util.Map a1, net.minecraft.class_5617.class_5618 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onGatherLayers(Ljava/util/Map;Ljava/util/Map;Lnet/minecraft/class_5617$class_5618;)V");
+    }
+    public  static void onPlaySoundSource(net.minecraft.class_1140 a0, net.minecraft.class_1113 a1, net.minecraft.class_4224 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onPlaySoundSource(Lnet/minecraft/class_1140;Lnet/minecraft/class_1113;Lnet/minecraft/class_4224;)V");
+    }
+    public  static void onPlayStreamingSource(net.minecraft.class_1140 a0, net.minecraft.class_1113 a1, net.minecraft.class_4224 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onPlayStreamingSource(Lnet/minecraft/class_1140;Lnet/minecraft/class_1113;Lnet/minecraft/class_4224;)V");
+    }
+    public  static boolean onScreenCharTypedPost(net.minecraft.class_437 a0, char a1, int a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onScreenCharTypedPost(Lnet/minecraft/class_437;CI)Z");
+    }
+    public  static boolean onScreenCharTypedPre(net.minecraft.class_437 a0, char a1, int a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onScreenCharTypedPre(Lnet/minecraft/class_437;CI)Z");
+    }
+    public  static boolean onScreenKeyPressedPost(net.minecraft.class_437 a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onScreenKeyPressedPost(Lnet/minecraft/class_437;III)Z");
+    }
+    public  static boolean onScreenKeyPressedPre(net.minecraft.class_437 a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onScreenKeyPressedPre(Lnet/minecraft/class_437;III)Z");
+    }
+    public  static boolean onScreenKeyReleasedPost(net.minecraft.class_437 a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onScreenKeyReleasedPost(Lnet/minecraft/class_437;III)Z");
+    }
+    public  static boolean onScreenKeyReleasedPre(net.minecraft.class_437 a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onScreenKeyReleasedPre(Lnet/minecraft/class_437;III)Z");
+    }
+    public  static void onScreenMouseDragPost(net.minecraft.class_437 a0, double a1, double a2, int a3, double a4, double a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onScreenMouseDragPost(Lnet/minecraft/class_437;DDIDD)V");
+    }
+    public  static boolean onScreenMouseDragPre(net.minecraft.class_437 a0, double a1, double a2, int a3, double a4, double a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ForgeEventFactoryClient#onScreenMouseDragPre(Lnet/minecraft/class_437;DDIDD)Z");
+    }
+    // endregion forge1211gen
 }

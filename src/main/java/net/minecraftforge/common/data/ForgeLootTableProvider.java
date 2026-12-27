@@ -18,4 +18,10 @@ public final class ForgeLootTableProvider extends net.minecraft.class_2438 {
         super((net.minecraft.class_7784) null, (java.util.Set) null, (java.util.List) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeLootTableProvider#<init>(Lnet/minecraft/data/PackOutput;)V");
     }
+    // region forge1211gen net/minecraftforge/common/data/ForgeLootTableProvider
+    public ForgeLootTableProvider(net.minecraft.class_7784 a0, java.util.concurrent.CompletableFuture a1) {
+        super(null, null, null);
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeLootTableProvider#<init>(Lnet/minecraft/class_7784;Ljava/util/concurrent/CompletableFuture;)V");
+    }
+    // endregion forge1211gen
 }

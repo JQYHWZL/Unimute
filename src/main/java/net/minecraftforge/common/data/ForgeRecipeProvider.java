@@ -15,4 +15,10 @@ public final class ForgeRecipeProvider extends net.minecraft.class_7803 {
         super((net.minecraft.class_7784) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeRecipeProvider#<init>(Lnet/minecraft/data/PackOutput;)V");
     }
+    // region forge1211gen net/minecraftforge/common/data/ForgeRecipeProvider
+    public ForgeRecipeProvider(net.minecraft.class_7784 a0, java.util.concurrent.CompletableFuture a1) {
+        super(null);
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeRecipeProvider#<init>(Lnet/minecraft/class_7784;Ljava/util/concurrent/CompletableFuture;)V");
+    }
+    // endregion forge1211gen
 }

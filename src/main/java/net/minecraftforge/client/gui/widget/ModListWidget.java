@@ -95,5 +95,10 @@ extends class_4280<ModEntry> {
         public IModInfo getInfo() {
             return this.modInfo;
         }
+            // region forge1211gen net/minecraftforge/client/gui/widget/ModListWidget$ModEntry
+        public void render(net.minecraft.class_332 a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, boolean a8, float a9) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ModListWidget.ModEntry#render(Lnet/minecraft/class_332;IIIIIIIZF)V");
+        }
+        // endregion forge1211gen
     }
 }

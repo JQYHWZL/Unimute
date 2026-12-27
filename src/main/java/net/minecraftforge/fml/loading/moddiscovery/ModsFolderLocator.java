@@ -58,4 +58,9 @@ public class ModsFolderLocator extends AbstractJarFileModLocator {
 
     public void initArguments(Map arguments) {
     }
+    // region forge1211gen net/minecraftforge/fml/loading/moddiscovery/ModsFolderLocator
+    public java.util.List scanMods() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModsFolderLocator#scanMods()Ljava/util/List;");
+    }
+    // endregion forge1211gen
 }

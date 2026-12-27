@@ -214,4 +214,9 @@ public abstract class EntityEquipmentInvWrapper implements IItemHandlerModifiabl
         ret[2] = LazyOptional.of(() -> new CombinedInvWrapper(ret[0].orElse(null), ret[1].orElse(null)));
         return ret;
     }
+    // region forge1211gen net/minecraftforge/items/wrapper/EntityEquipmentInvWrapper
+    public EntityEquipmentInvWrapper(net.minecraft.class_1309 a0, net.minecraft.class_1304.class_1305 a1, net.minecraft.class_1304.class_1305[] a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.EntityEquipmentInvWrapper#<init>(Lnet/minecraft/class_1309;Lnet/minecraft/class_1304$class_1305;[Lnet/minecraft/class_1304$class_1305;)V");
+    }
+    // endregion forge1211gen
 }

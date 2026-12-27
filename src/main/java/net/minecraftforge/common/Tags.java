@@ -169,6 +169,66 @@ public class Tags
         public static final class_6862<class_2248> NEEDS_NETHERITE_TOOL = tag(class_7924.field_41254, "needs_netherite_tool");
 
         public Blocks() {}
+            // region forge1211gen net/minecraftforge/common/Tags$Blocks
+        public static final net.minecraft.class_6862 BUDDING_BLOCKS = null;
+        public static final net.minecraft.class_6862 BUDS = null;
+        public static final net.minecraft.class_6862 CHAINS = null;
+        public static final net.minecraft.class_6862 CLUSTERS = null;
+        public static final net.minecraft.class_6862 COBBLESTONES = null;
+        public static final net.minecraft.class_6862 CONCRETES = null;
+        public static final net.minecraft.class_6862 DYED = null;
+        public static final net.minecraft.class_6862 DYED_BLACK = null;
+        public static final net.minecraft.class_6862 DYED_BLUE = null;
+        public static final net.minecraft.class_6862 DYED_BROWN = null;
+        public static final net.minecraft.class_6862 DYED_CYAN = null;
+        public static final net.minecraft.class_6862 DYED_GRAY = null;
+        public static final net.minecraft.class_6862 DYED_GREEN = null;
+        public static final net.minecraft.class_6862 DYED_LIGHT_BLUE = null;
+        public static final net.minecraft.class_6862 DYED_LIGHT_GRAY = null;
+        public static final net.minecraft.class_6862 DYED_LIME = null;
+        public static final net.minecraft.class_6862 DYED_MAGENTA = null;
+        public static final net.minecraft.class_6862 DYED_ORANGE = null;
+        public static final net.minecraft.class_6862 DYED_PINK = null;
+        public static final net.minecraft.class_6862 DYED_PURPLE = null;
+        public static final net.minecraft.class_6862 DYED_RED = null;
+        public static final net.minecraft.class_6862 DYED_WHITE = null;
+        public static final net.minecraft.class_6862 DYED_YELLOW = null;
+        public static final net.minecraft.class_6862 GLASS_BLOCKS = null;
+        public static final net.minecraft.class_6862 GLASS_BLOCKS_CHEAP = null;
+        public static final net.minecraft.class_6862 GLASS_BLOCKS_COLORLESS = null;
+        public static final net.minecraft.class_6862 GLASS_BLOCKS_TINTED = null;
+        public static final net.minecraft.class_6862 GLAZED_TERRACOTTAS = null;
+        public static final net.minecraft.class_6862 HIDDEN_FROM_RECIPE_VIEWERS = null;
+        public static final net.minecraft.class_6862 OBSIDIANS = null;
+        public static final net.minecraft.class_6862 OBSIDIANS_CRYING = null;
+        public static final net.minecraft.class_6862 OBSIDIANS_NORMAL = null;
+        public static final net.minecraft.class_6862 PLAYER_WORKSTATIONS_CRAFTING_TABLES = null;
+        public static final net.minecraft.class_6862 PLAYER_WORKSTATIONS_FURNACES = null;
+        public static final net.minecraft.class_6862 PUMPKINS = null;
+        public static final net.minecraft.class_6862 PUMPKINS_CARVED = null;
+        public static final net.minecraft.class_6862 PUMPKINS_JACK_O_LANTERNS = null;
+        public static final net.minecraft.class_6862 PUMPKINS_NORMAL = null;
+        public static final net.minecraft.class_6862 RELOCATION_NOT_SUPPORTED = null;
+        public static final net.minecraft.class_6862 ROPES = null;
+        public static final net.minecraft.class_6862 SANDSTONE_BLOCKS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_RED_BLOCKS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_RED_SLABS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_RED_STAIRS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_SLABS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_STAIRS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_UNCOLORED_BLOCKS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_UNCOLORED_SLABS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_UNCOLORED_STAIRS = null;
+        public static final net.minecraft.class_6862 SKULLS = null;
+        public static final net.minecraft.class_6862 STONES = null;
+        public static final net.minecraft.class_6862 STORAGE_BLOCKS_BONE_MEAL = null;
+        public static final net.minecraft.class_6862 STORAGE_BLOCKS_DRIED_KELP = null;
+        public static final net.minecraft.class_6862 STORAGE_BLOCKS_SLIME = null;
+        public static final net.minecraft.class_6862 STORAGE_BLOCKS_WHEAT = null;
+        public static final net.minecraft.class_6862 STRIPPED_LOGS = null;
+        public static final net.minecraft.class_6862 STRIPPED_WOODS = null;
+        public static final net.minecraft.class_6862 VILLAGER_JOB_SITES = null;
+        // endregion forge1211gen
     }
 
     /** 实体类型标签（{@code minecraft:entity_type} 注册表）。 上游 1 条。 */
@@ -177,6 +237,12 @@ public class Tags
         public static final class_6862<class_1299<?>> BOSSES = tag(class_7924.field_41266, "bosses");
 
         public EntityTypes() {}
+            // region forge1211gen net/minecraftforge/common/Tags$EntityTypes
+        public static final net.minecraft.class_6862 BOATS = null;
+        public static final net.minecraft.class_6862 CAPTURING_NOT_SUPPORTED = null;
+        public static final net.minecraft.class_6862 MINECARTS = null;
+        public static final net.minecraft.class_6862 TELEPORTING_NOT_SUPPORTED = null;
+        // endregion forge1211gen
     }
 
     /** 物品标签（{@code minecraft:item} 注册表）。 上游 181 条。 */
@@ -365,6 +431,117 @@ public class Tags
         public static final class_6862<class_1792> ARMORS_BOOTS = tag(class_7924.field_41197, "armors/boots");
 
         public Items() {}
+            // region forge1211gen net/minecraftforge/common/Tags$Items
+        public static final net.minecraft.class_6862 ANIMAL_FOODS = null;
+        public static final net.minecraft.class_6862 BRICKS = null;
+        public static final net.minecraft.class_6862 BRICKS_NETHER = null;
+        public static final net.minecraft.class_6862 BRICKS_NORMAL = null;
+        public static final net.minecraft.class_6862 BUCKETS = null;
+        public static final net.minecraft.class_6862 BUCKETS_EMPTY = null;
+        public static final net.minecraft.class_6862 BUCKETS_ENTITY_WATER = null;
+        public static final net.minecraft.class_6862 BUCKETS_LAVA = null;
+        public static final net.minecraft.class_6862 BUCKETS_MILK = null;
+        public static final net.minecraft.class_6862 BUCKETS_POWDER_SNOW = null;
+        public static final net.minecraft.class_6862 BUCKETS_WATER = null;
+        public static final net.minecraft.class_6862 BUDDING_BLOCKS = null;
+        public static final net.minecraft.class_6862 BUDS = null;
+        public static final net.minecraft.class_6862 CHAINS = null;
+        public static final net.minecraft.class_6862 CLUSTERS = null;
+        public static final net.minecraft.class_6862 COBBLESTONES = null;
+        public static final net.minecraft.class_6862 CONCRETES = null;
+        public static final net.minecraft.class_6862 CONCRETE_POWDERS = null;
+        public static final net.minecraft.class_6862 CROPS_CACTUS = null;
+        public static final net.minecraft.class_6862 CROPS_COCOA_BEAN = null;
+        public static final net.minecraft.class_6862 CROPS_MELON = null;
+        public static final net.minecraft.class_6862 CROPS_PUMPKIN = null;
+        public static final net.minecraft.class_6862 CROPS_SUGAR_CANE = null;
+        public static final net.minecraft.class_6862 DYED = null;
+        public static final net.minecraft.class_6862 DYED_BLACK = null;
+        public static final net.minecraft.class_6862 DYED_BLUE = null;
+        public static final net.minecraft.class_6862 DYED_BROWN = null;
+        public static final net.minecraft.class_6862 DYED_CYAN = null;
+        public static final net.minecraft.class_6862 DYED_GRAY = null;
+        public static final net.minecraft.class_6862 DYED_GREEN = null;
+        public static final net.minecraft.class_6862 DYED_LIGHT_BLUE = null;
+        public static final net.minecraft.class_6862 DYED_LIGHT_GRAY = null;
+        public static final net.minecraft.class_6862 DYED_LIME = null;
+        public static final net.minecraft.class_6862 DYED_MAGENTA = null;
+        public static final net.minecraft.class_6862 DYED_ORANGE = null;
+        public static final net.minecraft.class_6862 DYED_PINK = null;
+        public static final net.minecraft.class_6862 DYED_PURPLE = null;
+        public static final net.minecraft.class_6862 DYED_RED = null;
+        public static final net.minecraft.class_6862 DYED_WHITE = null;
+        public static final net.minecraft.class_6862 DYED_YELLOW = null;
+        public static final net.minecraft.class_6862 ENCHANTABLES = null;
+        public static final net.minecraft.class_6862 FERTILIZERS = null;
+        public static final net.minecraft.class_6862 FOODS = null;
+        public static final net.minecraft.class_6862 FOODS_BERRY = null;
+        public static final net.minecraft.class_6862 FOODS_BREAD = null;
+        public static final net.minecraft.class_6862 FOODS_CANDY = null;
+        public static final net.minecraft.class_6862 FOODS_COOKED_FISH = null;
+        public static final net.minecraft.class_6862 FOODS_COOKED_MEAT = null;
+        public static final net.minecraft.class_6862 FOODS_COOKIE = null;
+        public static final net.minecraft.class_6862 FOODS_EDIBLE_WHEN_PLACED = null;
+        public static final net.minecraft.class_6862 FOODS_FOOD_POISONING = null;
+        public static final net.minecraft.class_6862 FOODS_FRUIT = null;
+        public static final net.minecraft.class_6862 FOODS_GOLDEN = null;
+        public static final net.minecraft.class_6862 FOODS_PIE = null;
+        public static final net.minecraft.class_6862 FOODS_RAW_FISH = null;
+        public static final net.minecraft.class_6862 FOODS_RAW_MEAT = null;
+        public static final net.minecraft.class_6862 FOODS_SOUP = null;
+        public static final net.minecraft.class_6862 FOODS_VEGETABLE = null;
+        public static final net.minecraft.class_6862 GLASS_BLOCKS = null;
+        public static final net.minecraft.class_6862 GLASS_BLOCKS_CHEAP = null;
+        public static final net.minecraft.class_6862 GLASS_BLOCKS_COLORLESS = null;
+        public static final net.minecraft.class_6862 GLASS_BLOCKS_TINTED = null;
+        public static final net.minecraft.class_6862 GLAZED_TERRACOTTAS = null;
+        public static final net.minecraft.class_6862 HIDDEN_FROM_RECIPE_VIEWERS = null;
+        public static final net.minecraft.class_6862 LEATHERS = null;
+        public static final net.minecraft.class_6862 MELEE_WEAPON_TOOLS = null;
+        public static final net.minecraft.class_6862 MINING_TOOL_TOOLS = null;
+        public static final net.minecraft.class_6862 MUSIC_DISCS = null;
+        public static final net.minecraft.class_6862 OBSIDIANS = null;
+        public static final net.minecraft.class_6862 OBSIDIANS_CRYING = null;
+        public static final net.minecraft.class_6862 OBSIDIANS_NORMAL = null;
+        public static final net.minecraft.class_6862 PLAYER_WORKSTATIONS_CRAFTING_TABLES = null;
+        public static final net.minecraft.class_6862 PLAYER_WORKSTATIONS_FURNACES = null;
+        public static final net.minecraft.class_6862 PUMPKINS = null;
+        public static final net.minecraft.class_6862 PUMPKINS_CARVED = null;
+        public static final net.minecraft.class_6862 PUMPKINS_JACK_O_LANTERNS = null;
+        public static final net.minecraft.class_6862 PUMPKINS_NORMAL = null;
+        public static final net.minecraft.class_6862 RANGED_WEAPON_TOOLS = null;
+        public static final net.minecraft.class_6862 RODS_BREEZE = null;
+        public static final net.minecraft.class_6862 ROPES = null;
+        public static final net.minecraft.class_6862 SANDSTONE_BLOCKS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_RED_BLOCKS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_RED_SLABS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_RED_STAIRS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_SLABS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_STAIRS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_UNCOLORED_BLOCKS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_UNCOLORED_SLABS = null;
+        public static final net.minecraft.class_6862 SANDSTONE_UNCOLORED_STAIRS = null;
+        public static final net.minecraft.class_6862 SHULKER_BOXES = null;
+        public static final net.minecraft.class_6862 SLIME_BALLS = null;
+        public static final net.minecraft.class_6862 STONES = null;
+        public static final net.minecraft.class_6862 STORAGE_BLOCKS_BONE_MEAL = null;
+        public static final net.minecraft.class_6862 STORAGE_BLOCKS_DRIED_KELP = null;
+        public static final net.minecraft.class_6862 STORAGE_BLOCKS_SLIME = null;
+        public static final net.minecraft.class_6862 STORAGE_BLOCKS_WHEAT = null;
+        public static final net.minecraft.class_6862 STRINGS = null;
+        public static final net.minecraft.class_6862 STRIPPED_LOGS = null;
+        public static final net.minecraft.class_6862 STRIPPED_WOODS = null;
+        public static final net.minecraft.class_6862 TOOLS_BOW = null;
+        public static final net.minecraft.class_6862 TOOLS_BRUSH = null;
+        public static final net.minecraft.class_6862 TOOLS_CROSSBOW = null;
+        public static final net.minecraft.class_6862 TOOLS_FISHING_ROD = null;
+        public static final net.minecraft.class_6862 TOOLS_IGNITER = null;
+        public static final net.minecraft.class_6862 TOOLS_MACE = null;
+        public static final net.minecraft.class_6862 TOOLS_SHEAR = null;
+        public static final net.minecraft.class_6862 TOOLS_SHIELD = null;
+        public static final net.minecraft.class_6862 TOOLS_SPEAR = null;
+        public static final net.minecraft.class_6862 VILLAGER_JOB_SITES = null;
+        // endregion forge1211gen
     }
 
     /** 流体标签（{@code minecraft:fluid} 注册表）。 上游 2 条。 */
@@ -374,6 +551,18 @@ public class Tags
         public static final class_6862<class_3611> GASEOUS = tag(class_7924.field_41270, "gaseous");
 
         public Fluids() {}
+            // region forge1211gen net/minecraftforge/common/Tags$Fluids
+        public static final net.minecraft.class_6862 BEETROOT_SOUP = null;
+        public static final net.minecraft.class_6862 EXPERIENCE = null;
+        public static final net.minecraft.class_6862 HIDDEN_FROM_RECIPE_VIEWERS = null;
+        public static final net.minecraft.class_6862 HONEY = null;
+        public static final net.minecraft.class_6862 LAVA = null;
+        public static final net.minecraft.class_6862 MUSHROOM_STEW = null;
+        public static final net.minecraft.class_6862 POTION = null;
+        public static final net.minecraft.class_6862 RABBIT_STEW = null;
+        public static final net.minecraft.class_6862 SUSPICIOUS_STEW = null;
+        public static final net.minecraft.class_6862 WATER = null;
+        // endregion forge1211gen
     }
 
     /** 生物群系标签（{@code minecraft:worldgen/biome} 注册表）。 上游 46 条。 */
@@ -427,5 +616,63 @@ public class Tags
         public static final class_6862<class_1959> IS_MOUNTAIN = tag(class_7924.field_41236, "is_mountain");
 
         public Biomes() {}
+            // region forge1211gen net/minecraftforge/common/Tags$Biomes
+        public static final net.minecraft.class_6862 HIDDEN_FROM_LOCATOR_SELECTION = null;
+        public static final net.minecraft.class_6862 IS_AQUATIC = null;
+        public static final net.minecraft.class_6862 IS_AQUATIC_ICY = null;
+        public static final net.minecraft.class_6862 IS_BADLANDS = null;
+        public static final net.minecraft.class_6862 IS_BEACH = null;
+        public static final net.minecraft.class_6862 IS_BIRCH_FOREST = null;
+        public static final net.minecraft.class_6862 IS_CONIFEROUS_TREE = null;
+        public static final net.minecraft.class_6862 IS_DECIDUOUS_TREE = null;
+        public static final net.minecraft.class_6862 IS_DEEP_OCEAN = null;
+        public static final net.minecraft.class_6862 IS_DENSE_VEGETATION = null;
+        public static final net.minecraft.class_6862 IS_DENSE_VEGETATION_OVERWORLD = null;
+        public static final net.minecraft.class_6862 IS_END = null;
+        public static final net.minecraft.class_6862 IS_FLORAL = null;
+        public static final net.minecraft.class_6862 IS_FLOWER_FOREST = null;
+        public static final net.minecraft.class_6862 IS_FOREST = null;
+        public static final net.minecraft.class_6862 IS_HILL = null;
+        public static final net.minecraft.class_6862 IS_ICY = null;
+        public static final net.minecraft.class_6862 IS_JUNGLE = null;
+        public static final net.minecraft.class_6862 IS_JUNGLE_TREE = null;
+        public static final net.minecraft.class_6862 IS_MOUNTAIN_PEAK = null;
+        public static final net.minecraft.class_6862 IS_MOUNTAIN_SLOPE = null;
+        public static final net.minecraft.class_6862 IS_NETHER = null;
+        public static final net.minecraft.class_6862 IS_NETHER_FOREST = null;
+        public static final net.minecraft.class_6862 IS_OCEAN = null;
+        public static final net.minecraft.class_6862 IS_OLD_GROWTH = null;
+        public static final net.minecraft.class_6862 IS_OUTER_END_ISLAND = null;
+        public static final net.minecraft.class_6862 IS_OVERWORLD = null;
+        public static final net.minecraft.class_6862 IS_RIVER = null;
+        public static final net.minecraft.class_6862 IS_SAVANNA = null;
+        public static final net.minecraft.class_6862 IS_SAVANNA_TREE = null;
+        public static final net.minecraft.class_6862 IS_SHALLOW_OCEAN = null;
+        public static final net.minecraft.class_6862 IS_SNOWY_PLAINS = null;
+        public static final net.minecraft.class_6862 IS_SPARSE_VEGETATION = null;
+        public static final net.minecraft.class_6862 IS_SPARSE_VEGETATION_OVERWORLD = null;
+        public static final net.minecraft.class_6862 IS_STONY_SHORES = null;
+        public static final net.minecraft.class_6862 IS_TAIGA = null;
+        public static final net.minecraft.class_6862 IS_WINDSWEPT = null;
+        public static final net.minecraft.class_6862 NO_DEFAULT_MONSTERS = null;
+        // endregion forge1211gen
     }
+public class Enchantments {
+    public static final net.minecraft.class_6862 ENTITY_AUXILIARY_MOVEMENT_ENHANCEMENTS = null;
+    public static final net.minecraft.class_6862 ENTITY_DEFENSE_ENHANCEMENTS = null;
+    public static final net.minecraft.class_6862 ENTITY_SPEED_ENHANCEMENTS = null;
+    public static final net.minecraft.class_6862 INCREASE_BLOCK_DROPS = null;
+    public static final net.minecraft.class_6862 INCREASE_ENTITY_DROPS = null;
+    public static final net.minecraft.class_6862 WEAPON_DAMAGE_ENHANCEMENTS = null;
+public Enchantments() {
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.Tags.Enchantments#<init>()V");
+}
+}
+public class Structures {
+    public static final net.minecraft.class_6862 HIDDEN_FROM_DISPLAYERS = null;
+    public static final net.minecraft.class_6862 HIDDEN_FROM_LOCATOR_SELECTION = null;
+public Structures() {
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.Tags.Structures#<init>()V");
+}
+}
 }

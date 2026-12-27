@@ -28,4 +28,9 @@ public class ModDirTransformerDiscoverer implements cpw.mods.modlauncher.service
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ModDirTransformerDiscoverer#<init>()V");
     }
+    // region forge1211gen net/minecraftforge/fml/loading/ModDirTransformerDiscoverer
+    public  static boolean isServiceProvider(java.nio.file.Path a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ModDirTransformerDiscoverer#isServiceProvider(Ljava/nio/file/Path;)Z");
+    }
+    // endregion forge1211gen
 }

@@ -11,4 +11,31 @@ public interface ClearableLazy {
 
     /** 上游成员 {@code get()Ljava/lang/Object;}；接口抽象成员，只声明。 */
     java.lang.Object get();
+    // region forge1211gen net/minecraftforge/common/util/ClearableLazy
+    static net.minecraftforge.common.util.ClearableLazy concurrentOf(java.util.function.Supplier a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ClearableLazy#concurrentOf(Ljava/util/function/Supplier;)Lnet/minecraftforge/common/util/ClearableLazy;");
+    }
+    default void invalidate() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ClearableLazy#invalidate()V");
+    }
+    static net.minecraftforge.common.util.ClearableLazy of(java.util.function.Supplier a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ClearableLazy#of(Ljava/util/function/Supplier;)Lnet/minecraftforge/common/util/ClearableLazy;");
+    }
+    // endregion forge1211gen
+public class Concurrent implements net.minecraftforge.common.util.ClearableLazy {
+    public java.lang.Object get() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ClearableLazy.Concurrent#get()Ljava/lang/Object;");
+    }
+    public void invalidate() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ClearableLazy.Concurrent#invalidate()V");
+    }
+}
+public class Fast implements net.minecraftforge.common.util.ClearableLazy {
+    public java.lang.Object get() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ClearableLazy.Fast#get()Ljava/lang/Object;");
+    }
+    public void invalidate() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ClearableLazy.Fast#invalidate()V");
+    }
+}
 }

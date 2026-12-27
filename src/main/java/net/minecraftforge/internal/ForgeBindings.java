@@ -36,4 +36,6 @@ public class ForgeBindings implements IBindingsProvider {
         return () -> new IConfigEvent.ConfigConfig(ModConfigEvent.Loading::new,
                 ModConfigEvent.Reloading::new, ModConfigEvent.Unloading::new);
     }
+public class LazyInit {
+}
 }

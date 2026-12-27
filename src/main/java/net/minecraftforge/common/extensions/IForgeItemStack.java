@@ -459,4 +459,9 @@ public interface IForgeItemStack extends ICapabilitySerializable<class_2487> {
     default boolean shouldCauseBlockBreakReset(class_1799 oldStack) {
         return ((IForgeItem) (Object) this.self().method_7909()).shouldCauseBlockBreakReset(this.self(), oldStack);
     }
+    // region forge1211gen net/minecraftforge/common/extensions/IForgeItemStack
+    default int damageItem(int a0, net.minecraft.class_3218 a1, net.minecraft.class_3222 a2, java.util.function.Consumer a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeItemStack#damageItem(ILnet/minecraft/class_3218;Lnet/minecraft/class_3222;Ljava/util/function/Consumer;)I");
+    }
+    // endregion forge1211gen
 }

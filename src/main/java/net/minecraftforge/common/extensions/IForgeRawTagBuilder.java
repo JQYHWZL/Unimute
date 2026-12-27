@@ -87,4 +87,9 @@ public interface IForgeRawTagBuilder {
         throw new UnsupportedOperationException(
                 "net.minecraftforge.common.extensions.IForgeRawTagBuilder#removeTag: 同 remove，缺 TagBuilder 私有表访问");
     }
+    // region forge1211gen net/minecraftforge/common/extensions/IForgeRawTagBuilder
+    default net.minecraft.class_3495 replace() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeRawTagBuilder#replace()Lnet/minecraft/class_3495;");
+    }
+    // endregion forge1211gen
 }

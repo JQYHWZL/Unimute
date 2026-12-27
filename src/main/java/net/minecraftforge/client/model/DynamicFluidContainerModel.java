@@ -161,6 +161,11 @@ implements IUnbakedGeometry {
                 return this.cache.get(name);
             }).orElse(originalModel);
         }
+            // region forge1211gen net/minecraftforge/client/model/DynamicFluidContainerModel$ContainedFluidOverrideHandler
+        public net.minecraft.class_1087 resolve(net.minecraft.class_1087 a0, net.minecraft.class_1799 a1, net.minecraft.class_638 a2, net.minecraft.class_1309 a3, int a4) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.DynamicFluidContainerModel.ContainedFluidOverrideHandler#resolve(Lnet/minecraft/class_1087;Lnet/minecraft/class_1799;Lnet/minecraft/class_638;Lnet/minecraft/class_1309;I)Lnet/minecraft/class_1087;");
+        }
+        // endregion forge1211gen
     }
 
     public static class Colors

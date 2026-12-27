@@ -14,4 +14,15 @@ public final class PacketLogger {
     public void recv(net.minecraft.class_2596 p0) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.common.util.PacketLogger member=recv(Lnet/minecraft/class_2596;)V capability=stub");
     }
+    // region forge1211gen net/minecraftforge/common/util/PacketLogger
+    public boolean enabled;
+    public PacketLogger(net.minecraft.class_2535 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.PacketLogger#<init>(Lnet/minecraft/class_2535;)V");
+    }
+    public void send(net.minecraft.class_2596 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.PacketLogger#send(Lnet/minecraft/class_2596;)V");
+    }
+    public PacketLogger() {
+    }
+    // endregion forge1211gen
 }

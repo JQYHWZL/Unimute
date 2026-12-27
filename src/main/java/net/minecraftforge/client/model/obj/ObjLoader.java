@@ -104,4 +104,9 @@ class_4013 {
             return objMaterialLibrary;
         });
     }
+    // region forge1211gen net/minecraftforge/client/model/obj/ObjLoader
+    public void onResourceManagerReload(net.minecraft.class_3300 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.obj.ObjLoader#onResourceManagerReload(Lnet/minecraft/class_3300;)V");
+    }
+    // endregion forge1211gen
 }

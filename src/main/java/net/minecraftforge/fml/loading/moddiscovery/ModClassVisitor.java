@@ -34,4 +34,33 @@ public class ModClassVisitor extends org.objectweb.asm.ClassVisitor {
         super(0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor#<init>()V");
     }
+public class ModAnnotationVisitor extends org.objectweb.asm.AnnotationVisitor {
+public ModAnnotationVisitor(net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor a0, net.minecraftforge.fml.loading.moddiscovery.ModAnnotation a1) {
+    super(0);
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor.ModAnnotationVisitor#<init>(Lnet/minecraftforge/fml/loading/moddiscovery/ModClassVisitor;Lnet/minecraftforge/fml/loading/moddiscovery/ModAnnotation;)V");
+}
+public ModAnnotationVisitor(net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor a0, net.minecraftforge.fml.loading.moddiscovery.ModAnnotation a1, java.lang.String a2) {
+    super(0);
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor.ModAnnotationVisitor#<init>(Lnet/minecraftforge/fml/loading/moddiscovery/ModClassVisitor;Lnet/minecraftforge/fml/loading/moddiscovery/ModAnnotation;Ljava/lang/String;)V");
+}
+public ModAnnotationVisitor(net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor a0, net.minecraftforge.fml.loading.moddiscovery.ModAnnotation a1, boolean a2) {
+    super(0);
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor.ModAnnotationVisitor#<init>(Lnet/minecraftforge/fml/loading/moddiscovery/ModClassVisitor;Lnet/minecraftforge/fml/loading/moddiscovery/ModAnnotation;Z)V");
+}
+    public void visit(java.lang.String a0, java.lang.Object a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor.ModAnnotationVisitor#visit(Ljava/lang/String;Ljava/lang/Object;)V");
+    }
+    public org.objectweb.asm.AnnotationVisitor visitAnnotation(java.lang.String a0, java.lang.String a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor.ModAnnotationVisitor#visitAnnotation(Ljava/lang/String;Ljava/lang/String;)Lorg/objectweb/asm/AnnotationVisitor;");
+    }
+    public org.objectweb.asm.AnnotationVisitor visitArray(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor.ModAnnotationVisitor#visitArray(Ljava/lang/String;)Lorg/objectweb/asm/AnnotationVisitor;");
+    }
+    public void visitEnd() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor.ModAnnotationVisitor#visitEnd()V");
+    }
+    public void visitEnum(java.lang.String a0, java.lang.String a1, java.lang.String a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor.ModAnnotationVisitor#visitEnum(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+    }
+}
 }

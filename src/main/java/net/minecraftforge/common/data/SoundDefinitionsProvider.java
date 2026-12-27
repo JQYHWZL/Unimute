@@ -32,4 +32,12 @@ public abstract class SoundDefinitionsProvider implements net.minecraft.class_24
     public String method_10321() {
         return "Sound Definitions";
     }
+    // region forge1211gen net/minecraftforge/common/data/SoundDefinitionsProvider
+    public java.lang.String getName() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SoundDefinitionsProvider#getName()Ljava/lang/String;");
+    }
+    public java.util.concurrent.CompletableFuture run(net.minecraft.class_7403 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SoundDefinitionsProvider#run(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;");
+    }
+    // endregion forge1211gen
 }

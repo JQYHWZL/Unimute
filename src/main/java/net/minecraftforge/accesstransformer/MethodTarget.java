@@ -85,4 +85,10 @@ public class MethodTarget extends Target {
             }
         }
     }
+    // region forge1211gen net/minecraftforge/accesstransformer/MethodTarget
+    public MethodTarget(java.lang.String a0, java.lang.String a1, java.lang.String a2) {
+        super(null);
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.MethodTarget#<init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+    }
+    // endregion forge1211gen
 }

@@ -20,4 +20,9 @@ public class DispenseFluidContainer extends net.minecraft.class_2347 {
     public static net.minecraftforge.fluids.DispenseFluidContainer getInstance() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.DispenseFluidContainer#getInstance()Lnet/minecraftforge/fluids/DispenseFluidContainer;");
     }
+    // region forge1211gen net/minecraftforge/fluids/DispenseFluidContainer
+    public net.minecraft.class_1799 execute(net.minecraft.class_2342 a0, net.minecraft.class_1799 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.DispenseFluidContainer#execute(Lnet/minecraft/class_2342;Lnet/minecraft/class_1799;)Lnet/minecraft/class_1799;");
+    }
+    // endregion forge1211gen
 }

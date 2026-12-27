@@ -178,6 +178,14 @@ extends class_3609 {
         public boolean method_15793(class_3610 state) {
             return true;
         }
+            // region forge1211gen net/minecraftforge/fluids/ForgeFlowingFluid$Source
+        public int getAmount(net.minecraft.class_3610 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Source#getAmount(Lnet/minecraft/class_3610;)I");
+        }
+        public boolean isSource(net.minecraft.class_3610 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Source#isSource(Lnet/minecraft/class_3610;)Z");
+        }
+        // endregion forge1211gen
     }
 
     public static class Flowing
@@ -199,5 +207,21 @@ extends class_3609 {
         public boolean method_15793(class_3610 state) {
             return false;
         }
+            // region forge1211gen net/minecraftforge/fluids/ForgeFlowingFluid$Flowing
+        public int getAmount(net.minecraft.class_3610 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#getAmount(Lnet/minecraft/class_3610;)I");
+        }
+        public boolean isSource(net.minecraft.class_3610 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid.Flowing#isSource(Lnet/minecraft/class_3610;)Z");
+        }
+        // endregion forge1211gen
     }
+    // region forge1211gen net/minecraftforge/fluids/ForgeFlowingFluid
+    public int getTickDelay(net.minecraft.class_4538 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid#getTickDelay(Lnet/minecraft/class_4538;)I");
+    }
+    public boolean isSame(net.minecraft.class_3611 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid#isSame(Lnet/minecraft/class_3611;)Z");
+    }
+    // endregion forge1211gen
 }

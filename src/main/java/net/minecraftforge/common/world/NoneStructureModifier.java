@@ -19,4 +19,7 @@ implements StructureModifier {
     public Codec codec() {
         return (Codec) ForgeMod.NONE_STRUCTURE_MODIFIER_TYPE.get();
     }
+    // region forge1211gen net/minecraftforge/common/world/NoneStructureModifier
+    public static final com.mojang.serialization.MapCodec CODEC = null;
+    // endregion forge1211gen
 }

@@ -49,4 +49,10 @@ public class LivingDropsEvent extends LivingEvent
     {
         return recentlyHit;
     }
+    // region forge1211gen net/minecraftforge/event/entity/living/LivingDropsEvent
+    public LivingDropsEvent(net.minecraft.class_1309 a0, net.minecraft.class_1282 a1, java.util.Collection a2, boolean a3) {
+        super(null);
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.entity.living.LivingDropsEvent#<init>(Lnet/minecraft/class_1309;Lnet/minecraft/class_1282;Ljava/util/Collection;Z)V");
+    }
+    // endregion forge1211gen
 }

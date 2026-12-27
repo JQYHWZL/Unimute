@@ -108,4 +108,21 @@ public enum CapabilityManager {
     private static String canonical(String typeName) {
         return typeName.replace('/', '.');
     }
+public class Key {
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager.Key#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager.Key#hashCode()I");
+    }
+    public net.minecraft.class_2960 name() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager.Key#name()Lnet/minecraft/class_2960;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager.Key#toString()Ljava/lang/String;");
+    }
+    public java.lang.String type() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager.Key#type()Ljava/lang/String;");
+    }
+}
 }
