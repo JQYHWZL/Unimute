@@ -17,12 +17,19 @@ public class Message {
 
     private final MessageType type;
 
+    private final long timestamp;
+
     public Message(String text, MessageType type) {
         if (text == null || type == null) {
             throw new IllegalArgumentException("文本与类型都要给：缺一件这一行就无法被画出来");
         }
         this.text = text;
         this.type = type;
+        this.timestamp = System.nanoTime();
+    }
+
+    long timestamp() {
+        return timestamp;
     }
 
     public String getText() {
