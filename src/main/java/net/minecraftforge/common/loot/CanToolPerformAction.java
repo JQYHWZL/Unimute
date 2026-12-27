@@ -77,4 +77,24 @@ public class CanToolPerformAction implements class_5341 {
     public static final com.mojang.serialization.MapCodec CODEC = null;
     public static final net.minecraft.class_5342 TYPE = null;
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/common/loot/CanToolPerformAction
+    public net.minecraftforge.common.ToolAction action() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.CanToolPerformAction#action()Lnet/minecraftforge/common/ToolAction;");
+    }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.CanToolPerformAction#equals(Ljava/lang/Object;)Z");
+    }
+    public java.util.Set getReferencedContextParams() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.CanToolPerformAction#getReferencedContextParams()Ljava/util/Set;");
+    }
+    public net.minecraft.class_5342 getType() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.CanToolPerformAction#getType()Lnet/minecraft/class_5342;");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.CanToolPerformAction#hashCode()I");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.CanToolPerformAction#toString()Ljava/lang/String;");
+    }
+    // endregion forge1211gen2
 }

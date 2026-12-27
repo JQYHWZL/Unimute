@@ -8,4 +8,32 @@ public class UnsafeFieldAccess {
     public void set(java.lang.Object a0, java.lang.Object a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.unsafe.UnsafeFieldAccess#set(Ljava/lang/Object;Ljava/lang/Object;)V");
     }
+public static class Bool extends net.minecraftforge.unsafe.UnsafeFieldAccess {
+    public java.lang.Boolean get(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.unsafe.UnsafeFieldAccess.Bool#get(Ljava/lang/Object;)Ljava/lang/Boolean;");
+    }
+    public boolean getBoolean(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.unsafe.UnsafeFieldAccess.Bool#getBoolean(Ljava/lang/Object;)Z");
+    }
+    public void set(java.lang.Object a0, java.lang.Boolean a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.unsafe.UnsafeFieldAccess.Bool#set(Ljava/lang/Object;Ljava/lang/Boolean;)V");
+    }
+    public void setBoolean(java.lang.Object a0, boolean a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.unsafe.UnsafeFieldAccess.Bool#setBoolean(Ljava/lang/Object;Z)V");
+    }
+}
+public static class Int extends net.minecraftforge.unsafe.UnsafeFieldAccess {
+    public java.lang.Integer get(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.unsafe.UnsafeFieldAccess.Int#get(Ljava/lang/Object;)Ljava/lang/Integer;");
+    }
+    public int getInt(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.unsafe.UnsafeFieldAccess.Int#getInt(Ljava/lang/Object;)I");
+    }
+    public void set(java.lang.Object a0, java.lang.Integer a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.unsafe.UnsafeFieldAccess.Int#set(Ljava/lang/Object;Ljava/lang/Integer;)V");
+    }
+    public void setInt(java.lang.Object a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.unsafe.UnsafeFieldAccess.Int#setInt(Ljava/lang/Object;I)V");
+    }
+}
 }

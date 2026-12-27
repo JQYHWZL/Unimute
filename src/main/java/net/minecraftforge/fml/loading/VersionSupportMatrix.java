@@ -36,4 +36,9 @@ public class VersionSupportMatrix {
             VersionSupportMatrix.add("mod.forge", "47.1.79");
         }
     }
+    // region forge1211gen2 net/minecraftforge/fml/loading/VersionSupportMatrix
+    public  static boolean testVersionSupportMatrix(org.apache.maven.artifact.versioning.VersionRange a0, java.lang.String a1, java.lang.String a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.VersionSupportMatrix#testVersionSupportMatrix(Lorg/apache/maven/artifact/versioning/VersionRange;Ljava/lang/String;Ljava/lang/String;)Z");
+    }
+    // endregion forge1211gen2
 }

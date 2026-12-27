@@ -1,0 +1,203 @@
+class	kind	member	descriptor	reason
+net/fabricmc/fabric/api/client/item/v1/ItemTooltipCallback	M	getTooltip	(Lnet/minecraft/class_1799;Lnet/minecraft/class_1792$class_9635;Lnet/minecraft/class_1836;Ljava/util/List;)V	new-mc-type: net/minecraft/class_1792$class_9635
+net/fabricmc/fabric/api/client/networking/v1/C2SConfigurationChannelEvents$Register	M	onChannelRegister	(Lnet/minecraft/class_8674;Lnet/fabricmc/fabric/api/networking/v1/PacketSender;Lnet/minecraft/class_310;Ljava/util/List;)V	new-mc-type: net/minecraft/class_8674
+net/fabricmc/fabric/api/client/networking/v1/C2SConfigurationChannelEvents$Unregister	M	onChannelUnregister	(Lnet/minecraft/class_8674;Lnet/fabricmc/fabric/api/networking/v1/PacketSender;Lnet/minecraft/class_310;Ljava/util/List;)V	new-mc-type: net/minecraft/class_8674
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationConnectionEvents$Complete	M	onConfigurationComplete	(Lnet/minecraft/class_8674;Lnet/minecraft/class_310;)V	new-mc-type: net/minecraft/class_8674
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationConnectionEvents$Disconnect	M	onConfigurationDisconnect	(Lnet/minecraft/class_8674;Lnet/minecraft/class_310;)V	new-mc-type: net/minecraft/class_8674
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationConnectionEvents$Init	M	onConfigurationInit	(Lnet/minecraft/class_8674;Lnet/minecraft/class_310;)V	new-mc-type: net/minecraft/class_8674
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationConnectionEvents$Ready	M	onConfigurationReady	(Lnet/minecraft/class_8674;Lnet/minecraft/class_310;)V	new-mc-type: net/minecraft/class_8674
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationConnectionEvents$Start	M	onConfigurationStart	(Lnet/minecraft/class_8674;Lnet/minecraft/class_310;)V	new-mc-type: net/minecraft/class_8674
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking	M	canSend	(Lnet/minecraft/class_8710$class_9154;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking	M	registerGlobalReceiver	(Lnet/minecraft/class_8710$class_9154;Lnet/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking$ConfigurationPayloadHandler;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking	M	registerReceiver	(Lnet/minecraft/class_8710$class_9154;Lnet/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking$ConfigurationPayloadHandler;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking	M	send	(Lnet/minecraft/class_8710;)V	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking	M	unregisterGlobalReceiver	(Lnet/minecraft/class_8710$class_9154;)Lnet/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking$ConfigurationPayloadHandler;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking$ConfigurationPayloadHandler	M	receive	(Lnet/minecraft/class_8710;Lnet/fabricmc/fabric/api/client/networking/v1/ClientConfigurationNetworking$Context;)V	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	M	canSend	(Lnet/minecraft/class_8710$class_9154;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	M	createC2SPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	M	registerGlobalReceiver	(Lnet/minecraft/class_8710$class_9154;Lnet/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$PlayPayloadHandler;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	M	registerReceiver	(Lnet/minecraft/class_8710$class_9154;Lnet/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$PlayPayloadHandler;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	M	send	(Lnet/minecraft/class_8710;)V	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	M	unregisterGlobalReceiver	(Lnet/minecraft/class_2960;)Lnet/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$PlayPayloadHandler;	return-type-overload-conflict
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	M	unregisterReceiver	(Lnet/minecraft/class_2960;)Lnet/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$PlayPayloadHandler;	return-type-overload-conflict
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$PlayPayloadHandler	M	receive	(Lnet/minecraft/class_8710;Lnet/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$Context;)V	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/client/rendering/v1/HudRenderCallback	M	onHudRender	(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;)V	new-mc-type: net/minecraft/class_9779
+net/fabricmc/fabric/api/client/rendering/v1/WorldRenderContext	M	tickCounter	()Lnet/minecraft/class_9779;	new-mc-type: net/minecraft/class_9779
+net/fabricmc/fabric/api/datagen/v1/provider/FabricRecipeProvider	M	method_10419	(Lnet/minecraft/class_8790;)V	new-mc-type: net/minecraft/class_8790
+net/fabricmc/fabric/api/datagen/v1/provider/FabricRecipeProvider$1	M	method_53819	(Lnet/minecraft/class_2960;Lnet/minecraft/class_1860;Lnet/minecraft/class_8779;)V	new-mc-type: net/minecraft/class_8779
+net/fabricmc/fabric/api/datagen/v1/provider/FabricRecipeProvider$2	M	method_53819	(Lnet/minecraft/class_2960;Lnet/minecraft/class_1860;Lnet/minecraft/class_8779;)V	new-mc-type: net/minecraft/class_8779
+net/fabricmc/fabric/api/entity/FakePlayer	M	method_14213	(Lnet/minecraft/class_8791;)V	new-mc-type: net/minecraft/class_8791
+net/fabricmc/fabric/api/networking/v1/FabricServerConfigurationNetworkHandler	M	addTask	(Lnet/minecraft/class_8605;)V	new-mc-type: net/minecraft/class_8605
+net/fabricmc/fabric/api/networking/v1/FabricServerConfigurationNetworkHandler	M	completeTask	(Lnet/minecraft/class_8605$class_8606;)V	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/api/networking/v1/PacketSender	M	createPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/networking/v1/PacketSender	M	sendPacket	(Lnet/minecraft/class_8710;)V	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/networking/v1/PacketSender	M	sendPacket	(Lnet/minecraft/class_8710;Lnet/minecraft/class_7648;)V	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/networking/v1/PayloadTypeRegistry	M	register	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;)Lnet/minecraft/class_8710$class_9155;	new-mc-type: net/minecraft/class_8710$class_9154,net/minecraft/class_9139,net/minecraft/class_8710$class_9155
+net/fabricmc/fabric/api/networking/v1/S2CConfigurationChannelEvents$Register	M	onChannelRegister	(Lnet/minecraft/class_8610;Lnet/fabricmc/fabric/api/networking/v1/PacketSender;Lnet/minecraft/server/MinecraftServer;Ljava/util/List;)V	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/S2CConfigurationChannelEvents$Unregister	M	onChannelUnregister	(Lnet/minecraft/class_8610;Lnet/fabricmc/fabric/api/networking/v1/PacketSender;Lnet/minecraft/server/MinecraftServer;Ljava/util/List;)V	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationConnectionEvents$Configure	M	onSendConfiguration	(Lnet/minecraft/class_8610;Lnet/minecraft/server/MinecraftServer;)V	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationConnectionEvents$Disconnect	M	onConfigureDisconnect	(Lnet/minecraft/class_8610;Lnet/minecraft/server/MinecraftServer;)V	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	canSend	(Lnet/minecraft/class_8610;Lnet/minecraft/class_2960;)Z	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	canSend	(Lnet/minecraft/class_8610;Lnet/minecraft/class_8710$class_9154;)Z	new-mc-type: net/minecraft/class_8610,net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	createS2CPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	getReceived	(Lnet/minecraft/class_8610;)Ljava/util/Set;	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	getSendable	(Lnet/minecraft/class_8610;)Ljava/util/Set;	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	getSender	(Lnet/minecraft/class_8610;)Lnet/fabricmc/fabric/api/networking/v1/PacketSender;	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	getServer	(Lnet/minecraft/class_8610;)Lnet/minecraft/server/MinecraftServer;	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	registerGlobalReceiver	(Lnet/minecraft/class_8710$class_9154;Lnet/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking$ConfigurationPacketHandler;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	registerReceiver	(Lnet/minecraft/class_8610;Lnet/minecraft/class_8710$class_9154;Lnet/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking$ConfigurationPacketHandler;)Z	new-mc-type: net/minecraft/class_8610,net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	send	(Lnet/minecraft/class_8610;Lnet/minecraft/class_8710;)V	new-mc-type: net/minecraft/class_8610,net/minecraft/class_8710
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking	M	unregisterReceiver	(Lnet/minecraft/class_8610;Lnet/minecraft/class_2960;)Lnet/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking$ConfigurationPacketHandler;	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking$ConfigurationPacketHandler	M	receive	(Lnet/minecraft/class_8710;Lnet/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking$Context;)V	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/networking/v1/ServerConfigurationNetworking$Context	M	networkHandler	()Lnet/minecraft/class_8610;	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking	M	canSend	(Lnet/minecraft/class_3222;Lnet/minecraft/class_8710$class_9154;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking	M	canSend	(Lnet/minecraft/class_3244;Lnet/minecraft/class_8710$class_9154;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking	M	createS2CPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking	M	registerGlobalReceiver	(Lnet/minecraft/class_8710$class_9154;Lnet/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$PlayPayloadHandler;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking	M	registerReceiver	(Lnet/minecraft/class_3244;Lnet/minecraft/class_8710$class_9154;Lnet/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$PlayPayloadHandler;)Z	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking	M	send	(Lnet/minecraft/class_3222;Lnet/minecraft/class_8710;)V	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking	M	unregisterGlobalReceiver	(Lnet/minecraft/class_2960;)Lnet/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$PlayPayloadHandler;	return-type-overload-conflict
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking	M	unregisterReceiver	(Lnet/minecraft/class_3244;Lnet/minecraft/class_2960;)Lnet/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$PlayPayloadHandler;	return-type-overload-conflict
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$PlayPayloadHandler	M	receive	(Lnet/minecraft/class_8710;Lnet/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$Context;)V	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/api/object/builder/v1/block/type/BlockSetTypeBuilder	M	pressurePlateActivationRule	(Lnet/minecraft/class_8177$class_2441;)Lnet/fabricmc/fabric/api/object/builder/v1/block/type/BlockSetTypeBuilder;	new-mc-type: net/minecraft/class_8177$class_2441
+net/fabricmc/fabric/api/object/builder/v1/entity/FabricEntityType$Builder$Mob	M	spawnRestriction	(Lnet/minecraft/class_9168;Lnet/minecraft/class_2902$class_2903;Lnet/minecraft/class_1317$class_4306;)Lnet/fabricmc/fabric/api/object/builder/v1/entity/FabricEntityType$Builder$Mob;	new-mc-type: net/minecraft/class_9168
+net/fabricmc/fabric/api/object/builder/v1/entity/FabricEntityTypeBuilder$Mob	M	spawnRestriction	(Lnet/minecraft/class_9168;Lnet/minecraft/class_2902$class_2903;Lnet/minecraft/class_1317$class_4306;)Lnet/fabricmc/fabric/api/object/builder/v1/entity/FabricEntityTypeBuilder$Mob;	new-mc-type: net/minecraft/class_9168
+net/fabricmc/fabric/api/particle/v1/FabricParticleTypes	M	complex	(Lcom/mojang/serialization/MapCodec;Lnet/minecraft/class_9139;)Lnet/minecraft/class_2396;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/api/particle/v1/FabricParticleTypes	M	complex	(ZLcom/mojang/serialization/MapCodec;Lnet/minecraft/class_9139;)Lnet/minecraft/class_2396;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/api/particle/v1/FabricParticleTypes$2	M	method_29138	()Lcom/mojang/serialization/MapCodec;	return-type-overload-conflict
+net/fabricmc/fabric/api/particle/v1/FabricParticleTypes$2	M	method_56179	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/api/particle/v1/FabricParticleTypes$3	M	method_29138	()Lcom/mojang/serialization/MapCodec;	return-type-overload-conflict
+net/fabricmc/fabric/api/particle/v1/FabricParticleTypes$3	M	method_56179	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/api/recipe/v1/ingredient/CustomIngredientSerializer	M	getPacketCodec	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/api/recipe/v1/ingredient/DefaultCustomIngredients	M	components	(Lnet/minecraft/class_1856;Lnet/minecraft/class_9326;)Lnet/minecraft/class_1856;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/api/registry/FabricBrewingRecipeRegistryBuilder$BuildCallback	M	build	(Lnet/minecraft/class_1845$class_9665;)V	new-mc-type: net/minecraft/class_1845$class_9665
+net/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType	M	<init>	(Lnet/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType$ExtendedFactory;Lnet/minecraft/class_9139;)V	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType	M	getPacketCodec	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant	F	PACKET_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant	M	of	(Lnet/minecraft/class_3611;Lnet/minecraft/class_9326;)Lnet/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/api/transfer/v1/item/ItemVariant	F	PACKET_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/api/transfer/v1/item/ItemVariant	M	of	(Lnet/minecraft/class_1935;Lnet/minecraft/class_9326;)Lnet/fabricmc/fabric/api/transfer/v1/item/ItemVariant;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/api/transfer/v1/storage/TransferVariant	M	componentsMatch	(Lnet/minecraft/class_9326;)Z	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/api/transfer/v1/storage/TransferVariant	M	getComponents	()Lnet/minecraft/class_9326;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/impl/client/rendering/FabricShaderProgram	M	rewriteAsId	(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/class_2960;	return-type-overload-conflict
+net/fabricmc/fabric/impl/client/rendering/WorldRenderContextImpl	M	prepare	(Lnet/minecraft/class_761;Lnet/minecraft/class_9779;ZLnet/minecraft/class_4184;Lnet/minecraft/class_757;Lnet/minecraft/class_765;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/class_4597;Lnet/minecraft/class_3695;ZLnet/minecraft/class_638;)V	new-mc-type: net/minecraft/class_9779
+net/fabricmc/fabric/impl/client/rendering/WorldRenderContextImpl	M	tickCounter	()Lnet/minecraft/class_9779;	new-mc-type: net/minecraft/class_9779
+net/fabricmc/fabric/impl/datagen/FabricDataGenHelper	M	consumeConditions	(Ljava/lang/Object;)[Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;	return-type-overload-conflict
+net/fabricmc/fabric/impl/gamerule/EnumRuleType	M	<init>	(Ljava/util/function/Function;Ljava/util/function/BiConsumer;[Ljava/lang/Enum;Lnet/minecraft/class_1928$class_5199;)V	new-mc-type: net/minecraft/class_1928$class_5199
+net/fabricmc/fabric/impl/networking/AbstractChanneledNetworkAddon	M	handle	(Lnet/minecraft/class_8710;)Z	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/impl/networking/CommonPacketsImpl$CommonRegisterConfigurationTask	F	KEY	Lnet/minecraft/class_8605$class_8606;	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/impl/networking/CommonPacketsImpl$CommonRegisterConfigurationTask	M	method_52375	()Lnet/minecraft/class_8605$class_8606;	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/impl/networking/CommonPacketsImpl$CommonVersionConfigurationTask	F	KEY	Lnet/minecraft/class_8605$class_8606;	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/impl/networking/CommonPacketsImpl$CommonVersionConfigurationTask	M	method_52375	()Lnet/minecraft/class_8605$class_8606;	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/impl/networking/CommonRegisterPayload	F	CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/networking/CommonRegisterPayload	F	ID	Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/networking/CommonRegisterPayload	M	method_56479	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/networking/CommonVersionPayload	F	CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/networking/CommonVersionPayload	F	ID	Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/networking/CommonVersionPayload	M	method_56479	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/networking/CustomPayloadTypeProvider	M	get	(Lnet/minecraft/class_2540;Lnet/minecraft/class_2960;)Lnet/minecraft/class_8710$class_9155;	new-mc-type: net/minecraft/class_8710$class_9155
+net/fabricmc/fabric/impl/networking/PayloadTypeRegistryImpl	M	get	(Lnet/minecraft/class_2960;)Lnet/minecraft/class_8710$class_9155;	new-mc-type: net/minecraft/class_8710$class_9155
+net/fabricmc/fabric/impl/networking/PayloadTypeRegistryImpl	M	get	(Lnet/minecraft/class_8710$class_9154;)Lnet/minecraft/class_8710$class_9155;	new-mc-type: net/minecraft/class_8710$class_9154,net/minecraft/class_8710$class_9155
+net/fabricmc/fabric/impl/networking/PayloadTypeRegistryImpl	M	register	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;)Lnet/minecraft/class_8710$class_9155;	new-mc-type: net/minecraft/class_8710$class_9154,net/minecraft/class_9139,net/minecraft/class_8710$class_9155
+net/fabricmc/fabric/impl/networking/RegistrationPayload	F	REGISTER	Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/networking/RegistrationPayload	F	REGISTER_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/networking/RegistrationPayload	F	UNREGISTER	Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/networking/RegistrationPayload	F	UNREGISTER_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/networking/RegistrationPayload	M	<init>	(Lnet/minecraft/class_8710$class_9154;Ljava/util/List;)V	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/networking/RegistrationPayload	M	id	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/networking/RegistrationPayload	M	method_56479	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/networking/client/ClientConfigurationNetworkAddon	M	<init>	(Lnet/minecraft/class_8674;Lnet/minecraft/class_310;)V	new-mc-type: net/minecraft/class_8674
+net/fabricmc/fabric/impl/networking/client/ClientConfigurationNetworkAddon	M	createPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/impl/networking/client/ClientConfigurationNetworkAddon	M	handle	(Lnet/minecraft/class_8710;)Z	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/impl/networking/client/ClientNetworkingImpl	M	createC2SPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/impl/networking/client/ClientNetworkingImpl	M	getAddon	(Lnet/minecraft/class_8674;)Lnet/fabricmc/fabric/impl/networking/client/ClientConfigurationNetworkAddon;	new-mc-type: net/minecraft/class_8674
+net/fabricmc/fabric/impl/networking/client/ClientPlayNetworkAddon	M	createPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/impl/networking/server/ServerConfigurationNetworkAddon	M	<init>	(Lnet/minecraft/class_8610;Lnet/minecraft/server/MinecraftServer;)V	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/impl/networking/server/ServerConfigurationNetworkAddon	M	createPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/impl/networking/server/ServerConfigurationNetworkAddon$ContextImpl	M	networkHandler	()Lnet/minecraft/class_8610;	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/impl/networking/server/ServerLoginNetworkAddon	M	createPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/impl/networking/server/ServerNetworkingImpl	M	createS2CPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/impl/networking/server/ServerNetworkingImpl	M	getAddon	(Lnet/minecraft/class_8610;)Lnet/fabricmc/fabric/impl/networking/server/ServerConfigurationNetworkAddon;	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/impl/networking/server/ServerPlayNetworkAddon	M	createPacket	(Lnet/minecraft/class_8710;)Lnet/minecraft/class_2596;	new-mc-type: net/minecraft/class_8710
+net/fabricmc/fabric/impl/object/builder/FabricEntityTypeImpl$Builder$Mob	M	spawnRestriction	(Lnet/minecraft/class_9168;Lnet/minecraft/class_2902$class_2903;Lnet/minecraft/class_1317$class_4306;)Lnet/fabricmc/fabric/api/object/builder/v1/entity/FabricEntityType$Builder$Mob;	new-mc-type: net/minecraft/class_9168
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPacketCodec	M	<init>	(Lnet/minecraft/class_9139;)V	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPacketCodec	M	decode	(Lnet/minecraft/class_9129;)Lnet/minecraft/class_1856;	new-mc-type: net/minecraft/class_9129
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPacketCodec	M	encode	(Lnet/minecraft/class_9129;Lnet/minecraft/class_1856;)V	new-mc-type: net/minecraft/class_9129
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPayloadC2S	F	CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPayloadC2S	F	ID	Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPayloadC2S	M	method_56479	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPayloadS2C	F	CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPayloadS2C	F	ID	Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPayloadS2C	M	method_56479	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientSync$IngredientSyncTask	F	KEY	Lnet/minecraft/class_8605$class_8606;	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientSync$IngredientSyncTask	M	method_52375	()Lnet/minecraft/class_8605$class_8606;	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/impl/recipe/ingredient/builtin/CombinedIngredient$Serializer	M	getPacketCodec	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/recipe/ingredient/builtin/ComponentsIngredient	M	<init>	(Lnet/minecraft/class_1856;Lnet/minecraft/class_9326;)V	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/impl/recipe/ingredient/builtin/ComponentsIngredient$Serializer	M	getPacketCodec	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/recipe/ingredient/builtin/CustomDataIngredient$Serializer	M	getPacketCodec	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/recipe/ingredient/builtin/DifferenceIngredient$Serializer	M	getPacketCodec	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/registry/sync/DynamicRegistriesImpl	M	register	(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;)Lnet/minecraft/class_7655$class_7657;	return-type-overload-conflict
+net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager	M	configureClient	(Lnet/minecraft/class_8610;Lnet/minecraft/server/MinecraftServer;)V	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager$SyncConfigurationTask	F	KEY	Lnet/minecraft/class_8605$class_8606;	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager$SyncConfigurationTask	M	<init>	(Lnet/minecraft/class_8610;Ljava/util/Map;)V	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager$SyncConfigurationTask	M	handler	()Lnet/minecraft/class_8610;	new-mc-type: net/minecraft/class_8610
+net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager$SyncConfigurationTask	M	method_52375	()Lnet/minecraft/class_8605$class_8606;	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/impl/registry/sync/SyncCompletePayload	F	CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/registry/sync/SyncCompletePayload	F	ID	Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/registry/sync/SyncCompletePayload	M	method_56479	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/registry/sync/packet/DirectRegistryPacketHandler	M	getPacketId	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/registry/sync/packet/DirectRegistryPacketHandler$Payload	F	CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/registry/sync/packet/DirectRegistryPacketHandler$Payload	F	ID	Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/registry/sync/packet/DirectRegistryPacketHandler$Payload	M	method_56479	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/registry/sync/packet/RegistryPacketHandler	M	getPacketId	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/resource/loader/ModNioResourcePack	M	method_56926	()Lnet/minecraft/class_9224;	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/impl/resource/loader/ModResourcePackFactory	M	method_52424	(Lnet/minecraft/class_9224;)Lnet/minecraft/class_3262;	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/impl/resource/loader/ModResourcePackFactory	M	method_52425	(Lnet/minecraft/class_9224;Lnet/minecraft/class_3288$class_7679;)Lnet/minecraft/class_3262;	new-mc-type: net/minecraft/class_9224,net/minecraft/class_3288$class_7679
+net/fabricmc/fabric/impl/resource/loader/PlaceholderResourcePack	M	<init>	(Lnet/minecraft/class_3264;Lnet/minecraft/class_9224;)V	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/impl/resource/loader/PlaceholderResourcePack	M	metadata	()Lnet/minecraft/class_9224;	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/impl/resource/loader/PlaceholderResourcePack	M	method_56926	()Lnet/minecraft/class_9224;	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/impl/resource/loader/PlaceholderResourcePack$Factory	M	<init>	(Lnet/minecraft/class_3264;Lnet/minecraft/class_9224;)V	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/impl/resource/loader/PlaceholderResourcePack$Factory	M	metadata	()Lnet/minecraft/class_9224;	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/impl/resource/loader/PlaceholderResourcePack$Factory	M	method_52424	(Lnet/minecraft/class_9224;)Lnet/minecraft/class_3262;	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/impl/resource/loader/PlaceholderResourcePack$Factory	M	method_52425	(Lnet/minecraft/class_9224;Lnet/minecraft/class_3288$class_7679;)Lnet/minecraft/class_3262;	new-mc-type: net/minecraft/class_9224,net/minecraft/class_3288$class_7679
+net/fabricmc/fabric/impl/resource/loader/ResourceManagerHelperImpl$1	M	method_52424	(Lnet/minecraft/class_9224;)Lnet/minecraft/class_3262;	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/impl/resource/loader/ResourceManagerHelperImpl$1	M	method_52425	(Lnet/minecraft/class_9224;Lnet/minecraft/class_3288$class_7679;)Lnet/minecraft/class_3262;	new-mc-type: net/minecraft/class_9224,net/minecraft/class_3288$class_7679
+net/fabricmc/fabric/impl/screenhandler/Networking$OpenScreenPayload	F	CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/screenhandler/Networking$OpenScreenPayload	F	ID	Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/screenhandler/Networking$OpenScreenPayload	M	<init>	(Lnet/minecraft/class_2960;ILnet/minecraft/class_2561;Lnet/minecraft/class_9139;Ljava/lang/Object;)V	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/screenhandler/Networking$OpenScreenPayload	M	innerCodec	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/screenhandler/Networking$OpenScreenPayload	M	method_56479	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/fabricmc/fabric/impl/transfer/VariantCodecs	F	FLUID_PACKET_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/transfer/VariantCodecs	F	ITEM_PACKET_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/fabricmc/fabric/impl/transfer/fluid/FluidVariantImpl	M	<init>	(Lnet/minecraft/class_3611;Lnet/minecraft/class_9326;)V	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/impl/transfer/fluid/FluidVariantImpl	M	getComponents	()Lnet/minecraft/class_9326;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/impl/transfer/fluid/FluidVariantImpl	M	of	(Lnet/minecraft/class_3611;Lnet/minecraft/class_9326;)Lnet/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/impl/transfer/fluid/FluidVariantImpl	M	of	(Lnet/minecraft/class_6880;Lnet/minecraft/class_9326;)Lnet/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/impl/transfer/item/ItemVariantImpl	M	<init>	(Lnet/minecraft/class_1792;Lnet/minecraft/class_9326;)V	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/impl/transfer/item/ItemVariantImpl	M	getComponents	()Lnet/minecraft/class_9326;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/impl/transfer/item/ItemVariantImpl	M	of	(Lnet/minecraft/class_1792;Lnet/minecraft/class_9326;)Lnet/fabricmc/fabric/api/transfer/v1/item/ItemVariant;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/impl/transfer/item/ItemVariantImpl	M	of	(Lnet/minecraft/class_6880;Lnet/minecraft/class_9326;)Lnet/fabricmc/fabric/api/transfer/v1/item/ItemVariant;	new-mc-type: net/minecraft/class_9326
+net/fabricmc/fabric/mixin/client/rendering/InGameHudMixin	M	render	(Lnet/minecraft/class_332;Lnet/minecraft/class_9779;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V	new-mc-type: net/minecraft/class_9779
+net/fabricmc/fabric/mixin/item/ItemAccessor	M	setComponents	(Lnet/minecraft/class_9323;)V	new-mc-type: net/minecraft/class_9323
+net/fabricmc/fabric/mixin/item/RecipeMixin	M	captureStack	(Lnet/minecraft/class_9695;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;Lnet/minecraft/class_2371;I)V	new-mc-type: net/minecraft/class_9695
+net/fabricmc/fabric/mixin/loot/LootPoolAccessor	M	fabric_getConditions	()Ljava/util/List;	return-type-overload-conflict
+net/fabricmc/fabric/mixin/loot/LootPoolAccessor	M	fabric_getEntries	()Ljava/util/List;	return-type-overload-conflict
+net/fabricmc/fabric/mixin/loot/LootPoolAccessor	M	fabric_getFunctions	()Ljava/util/List;	return-type-overload-conflict
+net/fabricmc/fabric/mixin/loot/LootTableAccessor	M	fabric_getFunctions	()Ljava/util/List;	return-type-overload-conflict
+net/fabricmc/fabric/mixin/loot/LootTableAccessor	M	fabric_getPools	()Ljava/util/List;	return-type-overload-conflict
+net/fabricmc/fabric/mixin/loot/LootTableAccessor	M	fabric_getRandomSequenceId	()Ljava/util/Optional;	return-type-overload-conflict
+net/fabricmc/fabric/mixin/networking/ServerConfigurationNetworkHandlerMixin	M	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/class_2535;Lnet/minecraft/class_8792;)V	new-mc-type: net/minecraft/class_8792
+net/fabricmc/fabric/mixin/networking/ServerConfigurationNetworkHandlerMixin	M	addTask	(Lnet/minecraft/class_8605;)V	new-mc-type: net/minecraft/class_8605
+net/fabricmc/fabric/mixin/networking/ServerConfigurationNetworkHandlerMixin	M	completeTask	(Lnet/minecraft/class_8605$class_8606;)V	new-mc-type: net/minecraft/class_8605$class_8606
+net/fabricmc/fabric/mixin/networking/client/ClientCommonNetworkHandlerMixin	M	onCustomPayload	(Lnet/minecraft/class_2658;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V	new-mc-type: net/minecraft/class_2658
+net/fabricmc/fabric/mixin/networking/client/ClientConfigurationNetworkHandlerMixin	M	handleComplete	(Lnet/minecraft/class_8733;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V	new-mc-type: net/minecraft/class_8733
+net/fabricmc/fabric/mixin/object/builder/AbstractBlockSettingsAccessor	M	getOffsetter	()Lnet/minecraft/class_4970$class_8176;	return-type-overload-conflict
+net/fabricmc/fabric/mixin/recipe/ingredient/ShapelessRecipeMixin	M	customIngredientMatch	(Lnet/minecraft/class_9694;Lnet/minecraft/class_1937;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V	new-mc-type: net/minecraft/class_9694
+net/fabricmc/fabric/mixin/resource/loader/ResourcePackProfileMixin	M	method_56933	()Lnet/minecraft/class_9224;	new-mc-type: net/minecraft/class_9224
+net/fabricmc/fabric/mixin/resource/loader/ServerConfigurationNetworkHandlerMixin	M	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/class_2535;Lnet/minecraft/class_8792;)V	new-mc-type: net/minecraft/class_8792
+net/fabricmc/loader/impl/FabricLoaderImpl	M	getModCandidate	(Ljava/lang/String;)Lnet/fabricmc/loader/impl/discovery/ModCandidateImpl;	return-type-overload-conflict
+net/fabricmc/loader/impl/launch/knot/MixinServiceKnot	M	getAdviceProvider	()Lorg/spongepowered/asm/service/IAdviceProvider;	dangling-ref: org/spongepowered/asm/service/IAdviceProvider
+net/fabricmc/loader/impl/launch/knot/MixinServiceKnot	M	getFeatureValidator	()Lorg/spongepowered/asm/service/IFeatureValidator;	dangling-ref: org/spongepowered/asm/service/IFeatureValidator
+net/fabricmc/loader/impl/lib/mappingio/format/ColumnFileReader	M	mark	()I	return-type-overload-conflict
+net/fabricmc/loader/impl/lib/mappingio/format/ColumnFileReader	M	reset	()I	return-type-overload-conflict
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$InjectMethodMappable	M	result	()Ljava/util/List;	return-type-overload-conflict

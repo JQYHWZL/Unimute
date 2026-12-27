@@ -114,6 +114,10 @@ public class ForgeConfig {
         public final net.minecraftforge.common.ForgeConfigSpec.BooleanValue fixGameTestBlockPosAsserts = null;
         public final net.minecraftforge.common.ForgeConfigSpec.EnumValue migrationHelperMode = null;
         // endregion forge1211gen
+    public enum MigrationHelperMode {
+    OFF, ONLY_IN_DEV_ENV, ALWAYS;
+    private MigrationHelperMode() { }
+}
     }
 
     /** 客户端配置：渲染与地形相关的开关。 */

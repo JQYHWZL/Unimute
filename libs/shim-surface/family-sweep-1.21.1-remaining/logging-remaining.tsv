@@ -1,0 +1,144 @@
+class	kind	member	descriptor	reason
+org/apache/logging/log4j/CloseableThreadContext$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/ThreadContext$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/AppenderSet$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/AsyncAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/ConsoleAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/FileAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/FileManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/HttpAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/MemoryMappedFileAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/MemoryMappedFileManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/OutputStreamAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/RandomAccessFileAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/RandomAccessFileManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/RollingFileAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/RollingRandomAccessFileAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/SmtpAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/WriterAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/db/ColumnMapping$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/db/jdbc/ColumnConfig$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/db/jdbc/JdbcAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/db/jdbc/JdbcDatabaseManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/db/jdbc/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/db/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/mom/JmsAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/mom/JmsManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/mom/jeromq/JeroMqManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/mom/jeromq/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/mom/kafka/KafkaAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/mom/kafka/KafkaManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/mom/kafka/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/mom/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/nosql/NoSqlAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/nosql/NoSqlDatabaseManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/nosql/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/rewrite/MapRewritePolicy$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/rewrite/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/rolling/CronTriggeringPolicy$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/rolling/RollingFileManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/rolling/RollingRandomAccessFileManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/rolling/TimeBasedTriggeringPolicy$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/rolling/action/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/rolling/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/appender/routing/Routes$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/routing/RoutingAppender$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/appender/routing/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/async/RingBufferLogEvent$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/async/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/ConfigurationFactory$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/config/LoggerConfig$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/config/arbiters/ClassArbiter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/config/arbiters/EnvironmentArbiter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/config/arbiters/ScriptArbiter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/config/arbiters/SystemPropertyArbiter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/config/arbiters/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/builder/api/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/builder/impl/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/composite/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/json/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/plugins/convert/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/plugins/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/plugins/processor/PluginProcessor$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/config/plugins/processor/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/plugins/util/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/plugins/validation/constraints/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/plugins/validation/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/plugins/validation/validators/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/plugins/visitors/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/properties/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/status/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/xml/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/config/yaml/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/filter/BurstFilter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/filter/DenyAllFilter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/filter/LevelMatchFilter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/filter/MutableThreadContextMapFilter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/filter/NoMarkerFilter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/filter/StringMatchFilter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/filter/mutable/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/filter/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/impl/Log4jLogEvent$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/impl/ThrowableProxyHelper$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/impl/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/jackson/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/jmx/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/layout/GelfLayout$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/HtmlLayout$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/JsonLayout$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/LevelPatternSelector$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/MarkerPatternSelector$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/PatternLayout$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/Rfc5424Layout$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/ScriptPatternSelector$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/XmlLayout$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/YamlLayout$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/layout/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/lookup/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/net/DatagramSocketManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/net/JndiManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/net/SocketAddress$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/net/SslSocketManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/net/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/net/ssl/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/osgi/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/parser/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/pattern/DatePatternConverter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/pattern/EncodingPatternConverter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/pattern/LevelPatternConverter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/pattern/MessagePatternConverter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/pattern/NameAbbreviator$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/pattern/PatternParser$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/pattern/SimpleLiteralPatternConverter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/pattern/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/script/ScriptManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/script/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/selector/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/time/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/tools/Generate$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/tools/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/tools/picocli/CommandLine$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/util/CronExpression$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/util/WatchManager$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/core/util/datetime/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/core/util/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/internal/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/message/MapMessage$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/message/ReusableMessageFactory$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/message/ThreadDumpMessage$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/message/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/simple/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/spi/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/status/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/log4j/util/LoaderUtil$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/util/PrivateSecurityManagerStackTraceUtil$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/util/PropertiesUtil$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/util/Timer$2	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/util/Unbox$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/log4j/util/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）
+org/apache/logging/slf4j/Log4jMDCAdapter$1	C			anonymous/synthetic: 上游匿名内部类 $N（ACC_SYNTHETIC，0 个 public 成员；写不出同名声明）
+org/apache/logging/slf4j/package-info	C			package-info: 上游 package-info 类（ACC_SYNTHETIC，0 个 public 成员；生成式 public class package-info 非法 Java，不可声明）

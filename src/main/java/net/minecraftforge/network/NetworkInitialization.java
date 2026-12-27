@@ -14,8 +14,8 @@ import net.minecraftforge.network.event.EventNetworkChannel;
 import net.minecraftforge.network.simple.SimpleChannel;
 import net.minecraftforge.registries.RegistryManager;
 
-class NetworkInitialization {
-    NetworkInitialization() {
+public class NetworkInitialization {
+    public NetworkInitialization() {
     }
 
     public static SimpleChannel getHandshakeChannel() {
@@ -44,4 +44,22 @@ class NetworkInitialization {
         mcUnregChannel.addListener(MCRegisterPacketHandler.INSTANCE::unregisterListener);
         return Arrays.asList(mcRegChannel, mcUnregChannel);
     }
+public interface Handler {
+    default void handle(net.minecraftforge.network.ForgePacketHandler a0, java.lang.Object a1, net.minecraftforge.event.network.CustomPayloadEvent.Context a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkInitialization.Handler#handle(Lnet/minecraftforge/network/ForgePacketHandler;Ljava/lang/Object;Lnet/minecraftforge/event/network/CustomPayloadEvent$Context;)V");
+    }
+}
+    // region forge1211gen2 net/minecraftforge/network/NetworkInitialization
+    public static final net.minecraftforge.network.SimpleChannel CONFIG = null;
+    public static final io.netty.util.AttributeKey CONTEXT = null;
+    public static final net.minecraftforge.network.SimpleChannel LOGIN = null;
+    public static final net.minecraft.class_2960 LOGIN_NAME = null;
+    public static final net.minecraftforge.network.SimpleChannel PLAY = null;
+    public  static int getVersion() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkInitialization#getVersion()I");
+    }
+    public  static void init() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkInitialization#init()V");
+    }
+    // endregion forge1211gen2
 }

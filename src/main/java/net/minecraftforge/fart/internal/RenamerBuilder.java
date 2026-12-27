@@ -131,4 +131,15 @@ public class RenamerBuilder implements Builder {
         }
         return new RenamerImpl(input, output, libraries, transformers, inh, threads, logger, debug);
     }
+    // region forge1211gen2 net/minecraftforge/fart/internal/RenamerBuilder
+    public net.minecraftforge.fart.api.Renamer.Builder addClassProvider(net.minecraftforge.fart.api.ClassProvider a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.RenamerBuilder#addClassProvider(Lnet/minecraftforge/fart/api/ClassProvider;)Lnet/minecraftforge/fart/api/Renamer$Builder;");
+    }
+    public net.minecraftforge.fart.api.Renamer.Builder setCollectAbstractParams(boolean a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.RenamerBuilder#setCollectAbstractParams(Z)Lnet/minecraftforge/fart/api/Renamer$Builder;");
+    }
+    public net.minecraftforge.fart.api.Renamer.Builder withJvmClasspath() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.RenamerBuilder#withJvmClasspath()Lnet/minecraftforge/fart/api/Renamer$Builder;");
+    }
+    // endregion forge1211gen2
 }

@@ -50,18 +50,32 @@
   则单独建 `Outer$Child.java`（`$` 是合法 Java 标识符，二进制名与嵌套声明一致，不改手写文件正文）。
 - 类型壳只保证「类型存在」，成员语义仍未实现。
 
-## 仍是空壳的成员（42 条 / 22 个类）
+## 仍是空壳的成员（35 条 / 18 个类）
 
-`libs/neoforge-1211-hook-backlog.tsv` 逐条列出（owner / method / upstream 行号 / 阻塞类型）。
-本轮清掉 10 条：`ClientHooks.fixItemModelSeams` / `onModifyBakingResult`、`DimensionSpecialEffectsManager.getForType`（+`init`）、
+`libs/neoforge-1211-hook-backlog.tsv` 逐条列出（owner / method / upstream 行号 / 阻塞类型），
+逐条 blocker 见 `libs/shim-surface/family-sweep-1.21.1-remaining/neoforged-remaining.tsv`。
+前两轮清掉 10 条：`ClientHooks.fixItemModelSeams` / `onModifyBakingResult`、`DimensionSpecialEffectsManager.getForType`（+`init`）、
 `ClientModLoader.isLoading`、`CommonHooks.getServerChatSubmittedDecorator` / `extractLookupProvider` / `wrapRegistryLookup` /
 `onChunkUnload`、`BrandingControl.forEachAboveCopyrightLine`、`ResourcePackLoader.reorderNewlyDiscoveredPacks`。
 
+2026-12-28（UNIM-458）再清 6 条，都是真实现不是壳：
+
+- `DataMapHooks.getBlockWaxed` / `getNextOxidizedStage` / `getPreviousOxidizedStage`：1.20.1 没有 DataMap 子系统，
+  按上游缺省回退到原版 `HoneycombItem.WAXABLES`、`WeatheringCopper.NEXT_BY_BLOCK/PREVIOUS_BY_BLOCK`；
+- `CommonHooks.resolveLookup`（外加同签名的 `ClientHooks.resolveLookup`）：服务端走 `registryAccess().lookup`，否则客户端关卡注册表；
+- `ClientHooks.isBlockEntityRendererVisible`：`dispatcher.getRenderer(be)` 非空且 `frustum` 可见其渲染包围盒
+  （包围盒来自 NeoForge 扩展 `IBlockEntityRendererExtension#getRenderBoundingBox`，已补上上游默认实现）；
+- `MonsterRoomHooks.getRandomMonsterRoomMob`（+ `MonsterRoomHooks$MobEntry`）：走 NeoForge 内置
+  `monster_room_mobs.json` 默认权重（zombie 200 / skeleton 100 / spider 100）与原版 `WeightedRandom`。
+
+另：`neoforged-shells.py` 曾把 1.21.1 上游的 110 个 `package-info.java` 生成成 `public class package-info`
+（CI 红因），文件已删，生成器与 `family-sweep-1211.py` 的源码类集现在都跳过 `package-info`。
+
 | 阻塞类型 | 条数 | 说明 |
 | --- | ---: | --- |
-| `event-dispatch` | 5 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`，但事件类/依赖的子系统方法仍缺 |
+| `event-dispatch` | 4 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`，但事件类/依赖的子系统方法仍缺 |
 | `event-types` | 1 | 方法体引用事件类型（不经 EVENT_BUS），依赖的 MC/NeoForge 补丁 API 缺 |
-| `subsystem-state` | 36 | 需要上游子系统状态（注册表 / 数据表 / 网络 Configuration 阶段 / 资源包仓库 / 快照 / 条件编解码器等），或调用 NeoForge 给 MC 打补丁才有的方法（vanilla 1.21.1 视图里没有） |
+| `subsystem-state` | 30 | 需要上游子系统状态（注册表 / 数据表 / 网络 Configuration 阶段 / 资源包仓库 / 快照 / 条件编解码器等），或调用 NeoForge 给 MC 打补丁才有的方法（vanilla 1.21.1 视图里没有） |
 
 口径：这些成员**仍是债**（`SHIM_MEMBER_UNIMPLEMENTED` 的空壳不算交付）。真实现按事件族推进：
 先补 `net/neoforged/neoforge/event/**` 事件类（上游 221 个），再逐族改钩子。

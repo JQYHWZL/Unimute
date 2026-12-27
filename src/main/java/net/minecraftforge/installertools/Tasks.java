@@ -34,4 +34,7 @@ public enum Tasks {
     public <T extends Task> T get() {
         return (T)supplier.get();
     }
+    // region forge1211gen2 net/minecraftforge/installertools/Tasks
+    public static final net.minecraftforge.installertools.Tasks MAPPINGS_CSV = null;
+    // endregion forge1211gen2
 }

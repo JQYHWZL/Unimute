@@ -88,4 +88,12 @@ public interface ICondition {
     public static final com.mojang.serialization.MapCodec OPTIONAL_FEILD_CODEC = null;
     public static final com.mojang.serialization.Codec SAFE_CODEC = null;
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/common/crafting/conditions/ICondition
+    default com.mojang.serialization.MapCodec codec() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ICondition#codec()Lcom/mojang/serialization/MapCodec;");
+    }
+    default boolean test(net.minecraftforge.common.crafting.conditions.ICondition.IContext a0, com.mojang.serialization.DynamicOps a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ICondition#test(Lnet/minecraftforge/common/crafting/conditions/ICondition$IContext;Lcom/mojang/serialization/DynamicOps;)Z");
+    }
+    // endregion forge1211gen2
 }

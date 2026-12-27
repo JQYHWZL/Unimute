@@ -214,4 +214,32 @@ public interface IForgeRegistry<T> extends Iterable<T> {
 
         void onValidate(IForgeRegistryInternal<V> owner, RegistryManager stage, int id, class_2960 key, V obj);
     }
+public class SlaveKey {
+public SlaveKey(net.minecraft.class_2960 a0) {
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#<init>(Lnet/minecraft/class_2960;)V");
+}
+    public  static net.minecraftforge.registries.IForgeRegistry.SlaveKey create(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#create(Ljava/lang/String;)Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;");
+    }
+    public  static net.minecraftforge.registries.IForgeRegistry.SlaveKey create(net.minecraft.class_2960 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#create(Lnet/minecraft/class_2960;)Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;");
+    }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#hashCode()I");
+    }
+    public net.minecraft.class_2960 name() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#name()Lnet/minecraft/class_2960;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#toString()Ljava/lang/String;");
+    }
+}
+    // region forge1211gen2 net/minecraftforge/registries/IForgeRegistry
+    default java.lang.Object getSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry#getSlaveMap(Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;)Ljava/lang/Object;");
+    }
+    // endregion forge1211gen2
 }

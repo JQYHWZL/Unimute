@@ -64,4 +64,15 @@ public class EntityAttributeModificationEvent extends Event implements IModBusEv
         return entityTypes;
     }
 
+    // region forge1211gen2 net/minecraftforge/event/entity/EntityAttributeModificationEvent
+    public void add(net.minecraft.class_1299 a0, net.minecraft.class_6880 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.entity.EntityAttributeModificationEvent#add(Lnet/minecraft/class_1299;Lnet/minecraft/class_6880;)V");
+    }
+    public void add(net.minecraft.class_1299 a0, net.minecraft.class_6880 a1, double a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.entity.EntityAttributeModificationEvent#add(Lnet/minecraft/class_1299;Lnet/minecraft/class_6880;D)V");
+    }
+    public boolean has(net.minecraft.class_1299 a0, net.minecraft.class_6880 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.entity.EntityAttributeModificationEvent#has(Lnet/minecraft/class_1299;Lnet/minecraft/class_6880;)Z");
+    }
+    // endregion forge1211gen2
 }

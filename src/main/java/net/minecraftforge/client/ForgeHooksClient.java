@@ -720,4 +720,18 @@ public class ForgeHooksClient {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onScreenMouseDrag(Lnet/minecraft/class_437;DDIDD)V");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/client/ForgeHooksClient
+    public  static void dispatchRenderStage(net.minecraft.class_1921 a0, net.minecraft.class_761 a1, org.joml.Matrix4f a2, org.joml.Matrix4f a3, int a4, net.minecraft.class_4184 a5, net.minecraft.class_4604 a6) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#dispatchRenderStage(Lnet/minecraft/class_1921;Lnet/minecraft/class_761;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;ILnet/minecraft/class_4184;Lnet/minecraft/class_4604;)V");
+    }
+    public  static net.minecraft.class_7764 loadSpriteContents(net.minecraft.class_2960 a0, net.minecraft.class_3298 a1, net.minecraft.class_7771 a2, net.minecraft.class_1011 a3, net.minecraft.class_7368 a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#loadSpriteContents(Lnet/minecraft/class_2960;Lnet/minecraft/class_3298;Lnet/minecraft/class_7771;Lnet/minecraft/class_1011;Lnet/minecraft/class_7368;)Lnet/minecraft/class_7764;");
+    }
+    public  static void onClientPauseChangePost(boolean a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onClientPauseChangePost(Z)V");
+    }
+    public  static boolean onClientPauseChangePre(boolean a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onClientPauseChangePre(Z)Z");
+    }
+    // endregion forge1211gen2
 }

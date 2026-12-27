@@ -1,8 +1,7 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 42 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v2 — 35 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/client/ClientCommandHandler	mergeServerCommands	61	event-dispatch
 neoforge/client/ClientHooks	calculateFaceWithoutAO	523	subsystem-state
-neoforge/client/ClientHooks	isBlockEntityRendererVisible	947	subsystem-state
 neoforge/client/ClientHooks	renderMainMenu	388	subsystem-state
 neoforge/client/ClientHooks	renderPistonMovedBlocks	698	subsystem-state
 neoforge/client/loading/ClientModLoader	begin	51	subsystem-state
@@ -15,13 +14,8 @@ neoforge/common/CommonHooks	lootPoolsCodec	850	subsystem-state
 neoforge/common/CommonHooks	onLivingBreathe	1382	event-dispatch
 neoforge/common/CommonHooks	onPlaceItemIntoWorld	594	event-types
 neoforge/common/CommonHooks	readAdditionalLevelSaveData	1185	event-dispatch
-neoforge/common/CommonHooks	resolveLookup	1563	subsystem-state
 neoforge/common/CommonHooks	writeAdditionalLevelSaveData	1160	subsystem-state
-neoforge/common/DataMapHooks	getBlockWaxed	55	subsystem-state
-neoforge/common/DataMapHooks	getNextOxidizedStage	42	subsystem-state
-neoforge/common/DataMapHooks	getPreviousOxidizedStage	49	subsystem-state
 neoforge/common/FarmlandWaterManager	hasBlockWaterTicket	113	subsystem-state
-neoforge/common/MonsterRoomHooks	getRandomMonsterRoomMob	40	subsystem-state
 neoforge/common/conditions/ConditionalOps	createConditionalCodec	70	subsystem-state
 neoforge/common/conditions/ConditionalOps	createConditionalCodecWithConditions	95	subsystem-state
 neoforge/common/conditions/ConditionalOps	decodeListWithElementConditions	88	subsystem-state

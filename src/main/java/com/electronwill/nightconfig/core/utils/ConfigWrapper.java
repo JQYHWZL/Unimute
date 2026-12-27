@@ -1,0 +1,57 @@
+/*
+ * upstream: com.electronwill.night-config:core:3.6.4（上游 sources jar；jar sha256=1bc71c67b54ba9c8e5030b3ddaef7dee16ae43fee6850368f76b0cffef819700）
+ * 按上游源码原样移植，不做空壳与改写。
+ */
+package com.electronwill.nightconfig.core.utils;
+
+import com.electronwill.nightconfig.core.Config;
+import com.electronwill.nightconfig.core.ConfigFormat;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * @author TheElectronWill
+ */
+public abstract class ConfigWrapper<C extends Config> extends UnmodifiableConfigWrapper<C>
+		implements Config {
+
+	protected ConfigWrapper(C config) {
+		super(config);
+	}
+
+	@Override
+	public Set<? extends Config.Entry> entrySet() {
+		return config.entrySet();
+	}
+
+	@Override
+	public <T> T set(List<String> path, Object value) {
+		return config.set(path, value);
+	}
+
+	@Override
+	public boolean add(List<String> path, Object value) {
+		return config.add(path, value);
+	}
+
+	@Override
+	public <T> T remove(List<String> path) {
+		return config.remove(path);
+	}
+
+	@Override
+	public void clear() {
+		config.clear();
+	}
+
+	@Override
+	public Config createSubConfig() {
+		return config.createSubConfig();
+	}
+
+	@Override
+	public String toString() {
+		return getClass().getSimpleName() + ':' + config;
+	}
+}

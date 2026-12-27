@@ -113,4 +113,9 @@ public class ResourcePackLoader {
         }
         return i2 - i1;
     }
+    // region forge1211gen2 net/minecraftforge/resource/ResourcePackLoader
+    public  static void loadResourcePacks(net.minecraft.class_3283 a0, boolean a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.ResourcePackLoader#loadResourcePacks(Lnet/minecraft/class_3283;Z)V");
+    }
+    // endregion forge1211gen2
 }

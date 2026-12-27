@@ -246,4 +246,6 @@ public class PathFileSystemProvider extends FileSystemProvider {
     {
         return Optional.ofNullable(this.fileSystems.get(section));
     }
+public static class URIComponents {
+}
 }

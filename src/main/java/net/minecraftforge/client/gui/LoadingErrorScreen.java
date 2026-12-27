@@ -148,11 +148,29 @@ extends class_421 {
                     y += 9;
                 }
             }
+                    // region forge1211gen2 net/minecraftforge/client/gui/LoadingErrorScreen$LoadingEntryList$LoadingMessageEntry
+            public net.minecraft.class_2561 getNarration() {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.LoadingErrorScreen.LoadingEntryList.LoadingMessageEntry#getNarration()Lnet/minecraft/class_2561;");
+            }
+            public void render(net.minecraft.class_332 a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, boolean a8, float a9) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.LoadingErrorScreen.LoadingEntryList.LoadingMessageEntry#render(Lnet/minecraft/class_332;IIIIIIIZF)V");
+            }
+            // endregion forge1211gen2
         }
+            // region forge1211gen2 net/minecraftforge/client/gui/LoadingErrorScreen$LoadingEntryList
+        public int getRowWidth() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.LoadingErrorScreen.LoadingEntryList#getRowWidth()I");
+        }
+        // endregion forge1211gen2
     }
     // region forge1211gen net/minecraftforge/client/gui/LoadingErrorScreen
     public void render(net.minecraft.class_332 a0, int a1, int a2, float a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.LoadingErrorScreen#render(Lnet/minecraft/class_332;IIF)V");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/client/gui/LoadingErrorScreen
+    public void init() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.LoadingErrorScreen#init()V");
+    }
+    // endregion forge1211gen2
 }

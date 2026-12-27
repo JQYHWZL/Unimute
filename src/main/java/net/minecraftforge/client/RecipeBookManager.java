@@ -25,4 +25,9 @@ public final class RecipeBookManager {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " RecipeBookManager.init：本宿主运行期未接这条初始化链");
     }
+    // region forge1211gen2 net/minecraftforge/client/RecipeBookManager
+    public  static java.util.Map getAggregateCategories(java.util.Map a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.RecipeBookManager#getAggregateCategories(Ljava/util/Map;)Ljava/util/Map;");
+    }
+    // endregion forge1211gen2
 }

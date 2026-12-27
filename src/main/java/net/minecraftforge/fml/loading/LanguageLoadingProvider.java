@@ -155,7 +155,7 @@ public class LanguageLoadingProvider {
             return this.modLanguageProvider;
         }
     }
-public class Wrapper {
+public static class Wrapper {
     public boolean equals(java.lang.Object a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.LanguageLoadingProvider.Wrapper#equals(Ljava/lang/Object;)Z");
     }
@@ -172,4 +172,9 @@ public class Wrapper {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.LanguageLoadingProvider.Wrapper#version()Lorg/apache/maven/artifact/versioning/ArtifactVersion;");
     }
 }
+    // region forge1211gen2 net/minecraftforge/fml/loading/LanguageLoadingProvider
+    public void reload() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.LanguageLoadingProvider#reload()V");
+    }
+    // endregion forge1211gen2
 }

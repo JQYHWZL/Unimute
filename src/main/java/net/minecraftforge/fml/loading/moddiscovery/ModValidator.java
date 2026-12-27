@@ -79,4 +79,9 @@ public class ModValidator {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " ModValidator.stage2Validation：本宿主没有 ModSorter/LoadingModList 装配链");
     }
+    // region forge1211gen2 net/minecraftforge/fml/loading/moddiscovery/ModValidator
+    public ModValidator(java.util.Map a0, java.util.List a1, java.util.List a2, java.util.List a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModValidator#<init>(Ljava/util/Map;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V");
+    }
+    // endregion forge1211gen2
 }

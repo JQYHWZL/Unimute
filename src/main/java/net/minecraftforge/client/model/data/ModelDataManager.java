@@ -147,4 +147,9 @@ public class ModelDataManager {
                     failed);
         }
     }
+    // region forge1211gen2 net/minecraftforge/client/model/data/ModelDataManager
+    public java.util.Map getAt(net.minecraft.class_4076 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.data.ModelDataManager#getAt(Lnet/minecraft/class_4076;)Ljava/util/Map;");
+    }
+    // endregion forge1211gen2
 }

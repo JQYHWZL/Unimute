@@ -9,7 +9,7 @@ package net.minecraftforge.common.crafting.conditions;
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */
 public final class ConditionCodec {
-    private ConditionCodec() {
+    public ConditionCodec() {
     }
 
     /** 上游成员 {@code wrap(Lcom/mojang/serialization/Decoder;)Lcom/mojang/serialization/Decoder;}；语义未实现，调用即抛。 */
@@ -24,7 +24,7 @@ public final class ConditionCodec {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ConditionCodec#checkingDecode(Lcom/mojang/serialization/Codec;Ljava/util/function/Supplier;Ljava/lang/String;)Lcom/mojang/serialization/Codec;");
     }
     // endregion forge1211gen
-public class OptionalConditionalDecoder implements com.mojang.serialization.Decoder {
+public static class OptionalConditionalDecoder implements com.mojang.serialization.Decoder {
     public com.mojang.serialization.DataResult decode(com.mojang.serialization.DynamicOps a0, java.lang.Object a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ConditionCodec.OptionalConditionalDecoder#decode(Lcom/mojang/serialization/DynamicOps;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;");
     }
@@ -44,7 +44,7 @@ public class OptionalConditionalDecoder implements com.mojang.serialization.Deco
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ConditionCodec.OptionalConditionalDecoder#toString()Ljava/lang/String;");
     }
 }
-public class UnwrapDecoder implements com.mojang.serialization.Decoder {
+public static class UnwrapDecoder implements com.mojang.serialization.Decoder {
     public java.util.function.Supplier _default() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ConditionCodec.UnwrapDecoder#_default()Ljava/util/function/Supplier;");
     }
@@ -64,4 +64,12 @@ public class UnwrapDecoder implements com.mojang.serialization.Decoder {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ConditionCodec.UnwrapDecoder#toString()Ljava/lang/String;");
     }
 }
+    // region forge1211gen2 net/minecraftforge/common/crafting/conditions/ConditionCodec
+    public  static net.minecraftforge.common.crafting.conditions.ICondition.IContext getContext(com.mojang.serialization.DynamicOps a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ConditionCodec#getContext(Lcom/mojang/serialization/DynamicOps;)Lnet/minecraftforge/common/crafting/conditions/ICondition$IContext;");
+    }
+    public  static com.mojang.serialization.Decoder wrap(com.mojang.serialization.Decoder a0, java.lang.String a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ConditionCodec#wrap(Lcom/mojang/serialization/Decoder;Ljava/lang/String;)Lcom/mojang/serialization/Decoder;");
+    }
+    // endregion forge1211gen2
 }

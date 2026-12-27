@@ -784,4 +784,30 @@ public class ForgeHooks {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#readConditionalAdvancement(Lnet/minecraft/class_6903;Lcom/google/gson/JsonObject;)Lcom/google/gson/JsonObject;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/common/ForgeHooks
+    public  static com.mojang.serialization.Codec createLootTablePoolCodec(com.mojang.serialization.Codec a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#createLootTablePoolCodec(Lcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;");
+    }
+    public  static com.mojang.serialization.Codec enhanceIngredientCodec(com.mojang.serialization.Codec a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#enhanceIngredientCodec(Lcom/mojang/serialization/Codec;)Lcom/mojang/serialization/Codec;");
+    }
+    public  static boolean onAnvilChange(net.minecraft.class_1706 a0, net.minecraft.class_1799 a1, net.minecraft.class_1799 a2, net.minecraft.class_1263 a3, java.lang.String a4, long a5, net.minecraft.class_1657 a6) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onAnvilChange(Lnet/minecraft/class_1706;Lnet/minecraft/class_1799;Lnet/minecraft/class_1799;Lnet/minecraft/class_1263;Ljava/lang/String;JLnet/minecraft/class_1657;)Z");
+    }
+    public  static boolean onCustomPayload(net.minecraftforge.event.network.CustomPayloadEvent a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onCustomPayload(Lnet/minecraftforge/event/network/CustomPayloadEvent;)Z");
+    }
+    public  static net.minecraft.class_1269 onInteractEntityAt(net.minecraft.class_1297 a0, net.minecraft.class_1657 a1, net.minecraft.class_243 a2, net.minecraft.class_1268 a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onInteractEntityAt(Lnet/minecraft/class_1297;Lnet/minecraft/class_1657;Lnet/minecraft/class_243;Lnet/minecraft/class_1268;)Lnet/minecraft/class_1269;");
+    }
+    public  static net.minecraft.class_2561 onServerChatSubmittedEvent(net.minecraft.class_3222 a0, net.minecraft.class_2561 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onServerChatSubmittedEvent(Lnet/minecraft/class_3222;Lnet/minecraft/class_2561;)Lnet/minecraft/class_2561;");
+    }
+    public  static void readAdditionalLevelSaveData(net.minecraft.class_32.class_5143 a0, net.minecraft.class_32.class_7411 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#readAdditionalLevelSaveData(Lnet/minecraft/class_32$class_5143;Lnet/minecraft/class_32$class_7411;)V");
+    }
+    public  static void writeCondition(net.minecraftforge.common.crafting.conditions.ICondition a0, com.google.gson.JsonObject a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#writeCondition(Lnet/minecraftforge/common/crafting/conditions/ICondition;Lcom/google/gson/JsonObject;)V");
+    }
+    // endregion forge1211gen2
 }

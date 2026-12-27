@@ -1277,4 +1277,27 @@ public class ForgeEventFactory {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onVanillaGameEvent(Lnet/minecraft/class_1937;Lnet/minecraft/class_6880;Lnet/minecraft/class_243;Lnet/minecraft/class_5712$class_7397;)Z");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/event/ForgeEventFactory
+    public  static void addPackFindersServer(java.util.function.Consumer a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#addPackFindersServer(Ljava/util/function/Consumer;)V");
+    }
+    public  static void onChannelRegistrationChange(net.minecraft.class_2535 a0, net.minecraftforge.event.network.ChannelRegistrationChangeEvent.Type a1, java.util.HashSet a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onChannelRegistrationChange(Lnet/minecraft/class_2535;Lnet/minecraftforge/event/network/ChannelRegistrationChangeEvent$Type;Ljava/util/HashSet;)V");
+    }
+    public  static net.minecraft.class_1315 onFinalizeSpawn(net.minecraft.class_1308 a0, net.minecraft.class_5425 a1, net.minecraft.class_1266 a2, net.minecraft.class_3730 a3, net.minecraft.class_1315 a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onFinalizeSpawn(Lnet/minecraft/class_1308;Lnet/minecraft/class_5425;Lnet/minecraft/class_1266;Lnet/minecraft/class_3730;Lnet/minecraft/class_1315;)Lnet/minecraft/class_1315;");
+    }
+    public  static void onGameShuttingDown() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onGameShuttingDown()V");
+    }
+    public  static net.minecraftforge.event.level.NoteBlockEvent.Play onNotePlay(net.minecraft.class_1937 a0, net.minecraft.class_2338 a1, net.minecraft.class_2680 a2, int a3, net.minecraft.class_2766 a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onNotePlay(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;ILnet/minecraft/class_2766;)Lnet/minecraftforge/event/level/NoteBlockEvent$Play;");
+    }
+    public  static void onPlayerDestroyItem(net.minecraft.class_1657 a0, net.minecraft.class_1799 a1, net.minecraft.class_1304 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onPlayerDestroyItem(Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;Lnet/minecraft/class_1304;)V");
+    }
+    public  static java.util.List onResourceReload(net.minecraft.class_5350 a0, net.minecraft.class_7225.class_7874 a1, net.minecraft.class_5455 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onResourceReload(Lnet/minecraft/class_5350;Lnet/minecraft/class_7225$class_7874;Lnet/minecraft/class_5455;)Ljava/util/List;");
+    }
+    // endregion forge1211gen2
 }

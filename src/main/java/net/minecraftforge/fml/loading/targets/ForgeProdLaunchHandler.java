@@ -19,7 +19,7 @@ public abstract class ForgeProdLaunchHandler extends net.minecraftforge.fml.load
     public net.minecraftforge.fml.loading.targets.CommonLaunchHandler.LocatedPaths getMinecraftPaths() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeProdLaunchHandler#getMinecraftPaths()Lnet/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths;");
     }
-    public class Client extends net.minecraftforge.fml.loading.targets.ForgeProdLaunchHandler {
+    public static class Client extends net.minecraftforge.fml.loading.targets.ForgeProdLaunchHandler {
     public Client() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeProdLaunchHandler.Client#<init>()V");
     }
@@ -36,7 +36,7 @@ public abstract class ForgeProdLaunchHandler extends net.minecraftforge.fml.load
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeProdLaunchHandler.Client#getMinecraftPaths()Lnet/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths;");
         }
     }
-    public class Server extends net.minecraftforge.fml.loading.targets.ForgeProdLaunchHandler {
+    public static class Server extends net.minecraftforge.fml.loading.targets.ForgeProdLaunchHandler {
     public Server() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeProdLaunchHandler.Server#<init>()V");
     }

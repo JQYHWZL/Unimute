@@ -122,5 +122,39 @@ public class ConditionalAdvancement {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Builder#build(Lnet/minecraft/class_7225$class_7874;)Lcom/google/gson/JsonObject;");
         }
         // endregion forge1211gen
+            // region forge1211gen2 net/minecraftforge/common/crafting/ConditionalAdvancement$Builder
+        public net.minecraftforge.common.crafting.ConditionalAdvancement.Builder advancement(com.google.gson.JsonObject a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Builder#advancement(Lcom/google/gson/JsonObject;)Lnet/minecraftforge/common/crafting/ConditionalAdvancement$Builder;");
+        }
+        public net.minecraftforge.common.crafting.ConditionalAdvancement.Builder advancement(java.util.function.Consumer a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Builder#advancement(Ljava/util/function/Consumer;)Lnet/minecraftforge/common/crafting/ConditionalAdvancement$Builder;");
+        }
+        public net.minecraftforge.common.crafting.ConditionalAdvancement.Builder advancement(net.minecraft.class_161.class_162 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Builder#advancement(Lnet/minecraft/class_161$class_162;)Lnet/minecraftforge/common/crafting/ConditionalAdvancement$Builder;");
+        }
+        public net.minecraftforge.common.crafting.ConditionalAdvancement.Builder condition(net.minecraftforge.common.crafting.conditions.ICondition a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Builder#condition(Lnet/minecraftforge/common/crafting/conditions/ICondition;)Lnet/minecraftforge/common/crafting/ConditionalAdvancement$Builder;");
+        }
+        // endregion forge1211gen2
     }
+public static class Adv {
+    public net.minecraft.class_161 adv() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Adv#adv()Lnet/minecraft/class_161;");
+    }
+    public net.minecraftforge.common.crafting.conditions.ICondition condition() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Adv#condition()Lnet/minecraftforge/common/crafting/conditions/ICondition;");
+    }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Adv#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Adv#hashCode()I");
+    }
+    public com.google.gson.JsonObject json() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Adv#json()Lcom/google/gson/JsonObject;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Adv#toString()Ljava/lang/String;");
+    }
+}
 }

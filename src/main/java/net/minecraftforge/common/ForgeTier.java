@@ -94,4 +94,9 @@ public final class ForgeTier implements net.minecraft.class_1832 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#getUses()I");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/common/ForgeTier
+    public ForgeTier(int a0, float a1, float a2, int a3, net.minecraft.class_6862 a4, java.util.function.Supplier a5, net.minecraft.class_6862 a6) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#<init>(IFFILnet/minecraft/class_6862;Ljava/util/function/Supplier;Lnet/minecraft/class_6862;)V");
+    }
+    // endregion forge1211gen2
 }

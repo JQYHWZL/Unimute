@@ -1683,6 +1683,44 @@ public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfi
             Objects.requireNonNull(elementValidator, "validator");
             return value -> value instanceof List<?> list && list.stream().allMatch(elementValidator);
         }
+            // region forge1211gen2 net/minecraftforge/common/ForgeConfigSpec$Builder
+        public net.minecraftforge.common.ForgeConfigSpec.ByteValue defineInRange(java.lang.String a0, byte a1, byte a2, byte a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/lang/String;BBB)Lnet/minecraftforge/common/ForgeConfigSpec$ByteValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.FloatValue defineInRange(java.lang.String a0, float a1, float a2, float a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/lang/String;FFF)Lnet/minecraftforge/common/ForgeConfigSpec$FloatValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.ByteValue defineInRange(java.lang.String a0, java.util.function.Supplier a1, byte a2, byte a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/lang/String;Ljava/util/function/Supplier;BB)Lnet/minecraftforge/common/ForgeConfigSpec$ByteValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.FloatValue defineInRange(java.lang.String a0, java.util.function.Supplier a1, float a2, float a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/lang/String;Ljava/util/function/Supplier;FF)Lnet/minecraftforge/common/ForgeConfigSpec$FloatValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.ShortValue defineInRange(java.lang.String a0, java.util.function.Supplier a1, short a2, short a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/lang/String;Ljava/util/function/Supplier;SS)Lnet/minecraftforge/common/ForgeConfigSpec$ShortValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.ShortValue defineInRange(java.lang.String a0, short a1, short a2, short a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/lang/String;SSS)Lnet/minecraftforge/common/ForgeConfigSpec$ShortValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.ByteValue defineInRange(java.util.List a0, byte a1, byte a2, byte a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/util/List;BBB)Lnet/minecraftforge/common/ForgeConfigSpec$ByteValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.FloatValue defineInRange(java.util.List a0, float a1, float a2, float a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/util/List;FFF)Lnet/minecraftforge/common/ForgeConfigSpec$FloatValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.ByteValue defineInRange(java.util.List a0, java.util.function.Supplier a1, byte a2, byte a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/util/List;Ljava/util/function/Supplier;BB)Lnet/minecraftforge/common/ForgeConfigSpec$ByteValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.FloatValue defineInRange(java.util.List a0, java.util.function.Supplier a1, float a2, float a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/util/List;Ljava/util/function/Supplier;FF)Lnet/minecraftforge/common/ForgeConfigSpec$FloatValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.ShortValue defineInRange(java.util.List a0, java.util.function.Supplier a1, short a2, short a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/util/List;Ljava/util/function/Supplier;SS)Lnet/minecraftforge/common/ForgeConfigSpec$ShortValue;");
+        }
+        public net.minecraftforge.common.ForgeConfigSpec.ShortValue defineInRange(java.util.List a0, short a1, short a2, short a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeConfigSpec.Builder#defineInRange(Ljava/util/List;SSS)Lnet/minecraftforge/common/ForgeConfigSpec$ShortValue;");
+        }
+        // endregion forge1211gen2
     }
 
     /**
@@ -1699,4 +1737,19 @@ public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfi
         System.out.println(DEFAULTS_ONLY + ": 有一处配置在配置文件挂上之前被取值，这次答的是声明里的默认值"
                 + "（文件存在时，声明的值会在配置加载后改成文件里的值）");
     }
+public static class ByteValue extends net.minecraftforge.common.ForgeConfigSpec.ConfigValue {
+    public ByteValue() {
+        super(null, null, null, null);
+    }
+}
+public static class FloatValue extends net.minecraftforge.common.ForgeConfigSpec.ConfigValue {
+    public FloatValue() {
+        super(null, null, null, null);
+    }
+}
+public static class ShortValue extends net.minecraftforge.common.ForgeConfigSpec.ConfigValue {
+    public ShortValue() {
+        super(null, null, null, null);
+    }
+}
 }

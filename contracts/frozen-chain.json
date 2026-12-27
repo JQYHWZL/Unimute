@@ -5082,5 +5082,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/version-identity.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/version-identity.json 补入 1.13.1–1.19.2 的 knownVersions、minecraftVersions.rows 与 versionLines.rows（随仓符号表已具备）；依据 CLS-016"
+  }, {
+    "seq" : 455,
+    "version" : "1.2.482",
+    "manifestSha256" : "63e6e1dda6484d827d7091f40cc2f6c0dcb0f7ddfa8625cb249a22b2ba5973f4",
+    "anchorSha256" : "8be76ff3f74c6f596bc63a581b0df411bdeee6707376625a1bf4f561494c8ef7",
+    "previousEntrySha256" : "ef89cb45d3fb84f545e2f0c0600f846a2de624b3ea91996d399cb7d02f414538",
+    "commit" : "4a3d7acc33c93bac71773ebc4530dea8a1d5ab88",
+    "parentCommit" : "23f0c2b11fa928b02d0630d899343c303c0e9e10",
+    "added" : [ ],
+    "changed" : [ "build.gradle" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 去掉 night-config 外部坐标（改由自有源码提供，避免同 FQN 两份随发）；依据 CLS-016"
   } ]
 }

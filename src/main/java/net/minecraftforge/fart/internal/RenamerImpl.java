@@ -211,4 +211,12 @@ class RenamerImpl implements Renamer {
             return MANIFEST_NAME.equals(o1.getName()) ? 0 :  1;
         return o1.getName().compareTo(o2.getName());
     }
+    // region forge1211gen2 net/minecraftforge/fart/internal/RenamerImpl
+    public void close() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.RenamerImpl#close()V");
+    }
+    public void run(java.io.File a0, java.io.File a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.RenamerImpl#run(Ljava/io/File;Ljava/io/File;)V");
+    }
+    // endregion forge1211gen2
 }

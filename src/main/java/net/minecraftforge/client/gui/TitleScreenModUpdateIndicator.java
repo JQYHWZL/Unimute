@@ -53,4 +53,9 @@ extends class_437 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.TitleScreenModUpdateIndicator#render(Lnet/minecraft/class_332;IIF)V");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/client/gui/TitleScreenModUpdateIndicator
+    public void init() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.TitleScreenModUpdateIndicator#init()V");
+    }
+    // endregion forge1211gen2
 }

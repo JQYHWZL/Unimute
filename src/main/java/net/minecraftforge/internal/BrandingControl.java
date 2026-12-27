@@ -34,4 +34,12 @@ public class BrandingControl {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.internal.BrandingControl#getOverCopyrightBrandings()Ljava/util/List;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/internal/BrandingControl
+    public  static void forEachAboveCopyrightLine(java.util.function.ObjIntConsumer a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.internal.BrandingControl#forEachAboveCopyrightLine(Ljava/util/function/ObjIntConsumer;)V");
+    }
+    public  static void forEachLine(boolean a0, boolean a1, java.util.function.ObjIntConsumer a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.internal.BrandingControl#forEachLine(ZZLjava/util/function/ObjIntConsumer;)V");
+    }
+    // endregion forge1211gen2
 }

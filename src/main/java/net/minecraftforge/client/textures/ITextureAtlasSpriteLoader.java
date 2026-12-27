@@ -30,4 +30,9 @@ public interface ITextureAtlasSpriteLoader {
 
     class_1058 makeSprite(class_2960 atlasName, class_7764 contents, int atlasWidth, int atlasHeight,
             int spriteX, int spriteY, int mipmapLevel);
+    // region forge1211gen2 net/minecraftforge/client/textures/ITextureAtlasSpriteLoader
+    default net.minecraft.class_7764 loadContents(net.minecraft.class_2960 a0, net.minecraft.class_3298 a1, net.minecraft.class_7771 a2, net.minecraft.class_1011 a3, net.minecraft.class_7368 a4, net.minecraftforge.client.textures.ForgeTextureMetadata a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.textures.ITextureAtlasSpriteLoader#loadContents(Lnet/minecraft/class_2960;Lnet/minecraft/class_3298;Lnet/minecraft/class_7771;Lnet/minecraft/class_1011;Lnet/minecraft/class_7368;Lnet/minecraftforge/client/textures/ForgeTextureMetadata;)Lnet/minecraft/class_7764;");
+    }
+    // endregion forge1211gen2
 }

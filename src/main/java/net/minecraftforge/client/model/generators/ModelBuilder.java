@@ -679,6 +679,11 @@ extends ModelFile {
             public ElementBuilder end() {
                 return ElementBuilder.this;
             }
+                    // region forge1211gen2 net/minecraftforge/client/model/generators/ModelBuilder$ElementBuilder$FaceBuilder
+            public net.minecraftforge.client.model.generators.ModelBuilder.ElementBuilder.FaceBuilder data(net.minecraftforge.client.model.ForgeFaceData a0) {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.generators.ModelBuilder.ElementBuilder.FaceBuilder#data(Lnet/minecraftforge/client/model/ForgeFaceData;)Lnet/minecraftforge/client/model/generators/ModelBuilder$ElementBuilder$FaceBuilder;");
+            }
+            // endregion forge1211gen2
         }
 
         public class RotationBuilder {
@@ -717,6 +722,11 @@ extends ModelFile {
                 return ElementBuilder.this;
             }
         }
+            // region forge1211gen2 net/minecraftforge/client/model/generators/ModelBuilder$ElementBuilder
+        public net.minecraftforge.client.model.generators.ModelBuilder.ElementBuilder data(net.minecraftforge.client.model.ForgeFaceData a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.generators.ModelBuilder.ElementBuilder#data(Lnet/minecraftforge/client/model/ForgeFaceData;)Lnet/minecraftforge/client/model/generators/ModelBuilder$ElementBuilder;");
+        }
+        // endregion forge1211gen2
     }
 
     public static enum FaceRotation {

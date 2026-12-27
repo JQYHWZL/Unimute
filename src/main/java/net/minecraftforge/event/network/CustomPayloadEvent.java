@@ -20,7 +20,7 @@ public CustomPayloadEvent(net.minecraft.class_2960 a0, java.lang.Object a1, net.
     public net.minecraftforge.event.network.CustomPayloadEvent.Context getSource() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.network.CustomPayloadEvent#getSource()Lnet/minecraftforge/event/network/CustomPayloadEvent$Context;");
     }
-    public class Context {
+    public static class Context {
     public Context(net.minecraft.class_2535 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.network.CustomPayloadEvent.Context#<init>(Lnet/minecraft/class_2535;)V");
     }

@@ -238,4 +238,69 @@ public class NamespacedWrapper<T> {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#registrationInfo(Lnet/minecraft/class_5321;)Ljava/util/Optional;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/registries/NamespacedWrapper
+    public void bindTags(java.util.Map a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#bindTags(Ljava/util/Map;)V");
+    }
+    public java.lang.Object byId(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#byId(I)Ljava/lang/Object;");
+    }
+    public net.minecraft.class_6880.class_6883 createIntrusiveHolder(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#createIntrusiveHolder(Ljava/lang/Object;)Lnet/minecraft/class_6880$class_6883;");
+    }
+    public net.minecraft.class_7871 createRegistrationLookup() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#createRegistrationLookup()Lnet/minecraft/class_7871;");
+    }
+    public java.util.Set entrySet() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#entrySet()Ljava/util/Set;");
+    }
+    public net.minecraft.class_2378 freeze() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#freeze()Lnet/minecraft/class_2378;");
+    }
+    public java.util.Optional getHolder(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getHolder(I)Ljava/util/Optional;");
+    }
+    public int getId(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getId(Ljava/lang/Object;)I");
+    }
+    public net.minecraft.class_2960 getKey(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getKey(Ljava/lang/Object;)Lnet/minecraft/class_2960;");
+    }
+    public java.util.Optional getResourceKey(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getResourceKey(Ljava/lang/Object;)Ljava/util/Optional;");
+    }
+    public java.util.stream.Stream getTagNames() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getTagNames()Ljava/util/stream/Stream;");
+    }
+    public java.util.stream.Stream getTags() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getTags()Ljava/util/stream/Stream;");
+    }
+    public java.util.stream.Stream holders() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#holders()Ljava/util/stream/Stream;");
+    }
+    public boolean isEmpty() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#isEmpty()Z");
+    }
+    public boolean isIntrusive() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#isIntrusive()Z");
+    }
+    public java.util.Set keySet() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#keySet()Ljava/util/Set;");
+    }
+    public java.util.Set registryKeySet() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#registryKeySet()Ljava/util/Set;");
+    }
+    public com.mojang.serialization.Lifecycle registryLifecycle() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#registryLifecycle()Lcom/mojang/serialization/Lifecycle;");
+    }
+    public void resetTags() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#resetTags()V");
+    }
+    public int size() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#size()I");
+    }
+    public net.minecraft.class_6880 wrapAsHolder(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#wrapAsHolder(Ljava/lang/Object;)Lnet/minecraft/class_6880;");
+    }
+    // endregion forge1211gen2
 }

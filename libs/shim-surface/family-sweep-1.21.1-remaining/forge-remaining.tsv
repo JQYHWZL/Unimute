@@ -1,0 +1,364 @@
+class	kind	member	descriptor	reason
+net/minecraftforge/accesstransformer/TransformerProcessor$1	C			anonymous/synthetic class name
+net/minecraftforge/accesstransformer/parser/AccessTransformerList$1	C			anonymous/synthetic class name
+net/minecraftforge/binarypatcher/Generator$1	C			anonymous/synthetic class name
+net/minecraftforge/client/ForgeHooksClient$1	C			anonymous/synthetic class name
+net/minecraftforge/client/ForgeHooksClient$1LazyInit	C			anonymous/synthetic class name
+net/minecraftforge/client/event/package-info	C			package-info (not a class)
+net/minecraftforge/client/event/sound/package-info	C			package-info (not a class)
+net/minecraftforge/client/extensions/package-info	C			package-info (not a class)
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	C			new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset	C			outer class blocked: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw
+net/minecraftforge/client/model/obj/package-info	C			package-info (not a class)
+net/minecraftforge/client/model/package-info	C			package-info (not a class)
+net/minecraftforge/client/model/pipeline/package-info	C			package-info (not a class)
+net/minecraftforge/common/CreativeModeTabRegistry$1	C			anonymous/synthetic class name
+net/minecraftforge/common/ForgeHooks$2	C			anonymous/synthetic class name
+net/minecraftforge/common/TagConventionMigrationHelper$1	C			anonymous/synthetic class name
+net/minecraftforge/common/brewing/package-info	C			package-info (not a class)
+net/minecraftforge/common/capabilities/ForgeCapabilities$1	C			anonymous/synthetic class name
+net/minecraftforge/common/capabilities/ForgeCapabilities$2	C			anonymous/synthetic class name
+net/minecraftforge/common/capabilities/ForgeCapabilities$3	C			anonymous/synthetic class name
+net/minecraftforge/common/capabilities/ForgeCapabilities$4	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$1	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$2	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$3	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$Builder$1	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/CompoundIngredient$1	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/DifferenceIngredient$1	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/IIngredientSerializer$1	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/IntersectionIngredient$1	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/PartialNBTIngredient$1	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/StrictNBTIngredient$1	C			anonymous/synthetic class name
+net/minecraftforge/common/crafting/package-info	C			package-info (not a class)
+net/minecraftforge/common/data/ForgeRecipeProvider$1	C			anonymous/synthetic class name
+net/minecraftforge/common/data/SoundDefinitionsProvider$1	C			anonymous/synthetic class name
+net/minecraftforge/common/data/package-info	C			package-info (not a class)
+net/minecraftforge/common/extensions/IForgeGameTestHelper$1	C			anonymous/synthetic class name
+net/minecraftforge/common/util/JsonUtils$1	C			anonymous/synthetic class name
+net/minecraftforge/common/util/JsonUtils$2	C			anonymous/synthetic class name
+net/minecraftforge/common/util/JsonUtils$3	C			anonymous/synthetic class name
+net/minecraftforge/common/util/JsonUtils$4	C			anonymous/synthetic class name
+net/minecraftforge/coremod/api/ASMAPI$1	C			anonymous/synthetic class name
+net/minecraftforge/eventbus/internal/package-info	C			package-info (not a class)
+net/minecraftforge/fart/Main$1	C			anonymous/synthetic class name
+net/minecraftforge/fart/internal/RecordFixer$1	C			anonymous/synthetic class name
+net/minecraftforge/fml/DistExecutor$1	C			anonymous/synthetic class name
+net/minecraftforge/fml/config/ConfigFileTypeHandler$1	C			anonymous/synthetic class name
+net/minecraftforge/fml/loading/MCPNamingService$1	C			anonymous/synthetic class name
+net/minecraftforge/fml/loading/ModSorter$1	C			anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/AbstractModProvider$2	C			anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/ModClassVisitor$1	C			anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/ModClassVisitor$2	C			anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/ModFileParser$1	C			anonymous/synthetic class name
+net/minecraftforge/fml/loading/targets/ForgeDevLocator$1	C			anonymous/synthetic class name
+net/minecraftforge/fml/loading/targets/ForgeDevLocator$1$1	C			anonymous/synthetic class name
+net/minecraftforge/installertools/BundlerExtract$1	C			anonymous/synthetic class name
+net/minecraftforge/installertools/ExtractInheritance$1	C			anonymous/synthetic class name
+net/minecraftforge/internal/BrandingControl$1LazyInit	C			anonymous/synthetic class name
+net/minecraftforge/internal/ForgeBindings$LazyInit$1	C			anonymous/synthetic class name
+net/minecraftforge/jarjar/nio/layzip/LayeredZipFileSystemProvider$1	C			anonymous/synthetic class name
+net/minecraftforge/jarjar/selection/JarSelector$1	C			anonymous/synthetic class name
+net/minecraftforge/network/Channel$1	C			anonymous/synthetic class name
+net/minecraftforge/network/ChannelListManager$Register	C			new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Unregister	C			new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	C			new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/NetworkProtocol$1	C			anonymous/synthetic class name
+net/minecraftforge/network/tasks/ChannelVersionsTask	C			new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ModVersionsTask	C			new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/RegisterChannelsTask	C			new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/SyncRegistriesTask	C			new-mc-type: net/minecraft/class_8605
+net/minecraftforge/resource/package-info	C			package-info (not a class)
+net/minecraftforge/securemodules/SecureModuleClassLoader$1	C			anonymous/synthetic class name
+net/minecraftforge/securemodules/SecureModuleClassLoader$2	C			anonymous/synthetic class name
+net/minecraftforge/server/command/package-info	C			package-info (not a class)
+net/minecraftforge/server/permission/package-info	C			package-info (not a class)
+net/minecraftforge/srgutils/MinecraftVersion$1	C			anonymous/synthetic class name
+net/minecraftforge/binarypatcher/Generator$1	M	write	(I)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/client/ClientCommandSourceStack	M	getAdvancement	(Lnet/minecraft/class_2960;)Lnet/minecraft/class_8779;	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/client/FireworkShapeFactoryRegistry	M	get	(Lnet/minecraft/class_9283$class_1782;)Lnet/minecraftforge/client/FireworkShapeFactoryRegistry$Factory;	new-mc-type: net/minecraft/class_9283$class_1782
+net/minecraftforge/client/FireworkShapeFactoryRegistry	M	register	(Lnet/minecraft/class_9283$class_1782;Lnet/minecraftforge/client/FireworkShapeFactoryRegistry$Factory;)V	new-mc-type: net/minecraft/class_9283$class_1782
+net/minecraftforge/client/ForgeHooksClient	M	getArmorTexture	(Lnet/minecraft/class_1297;Lnet/minecraft/class_1799;Lnet/minecraft/class_1304;Lnet/minecraft/class_1741$class_9196;Z)Lnet/minecraft/class_2960;	new-mc-type: net/minecraft/class_1741$class_9196
+net/minecraftforge/client/RecipeBookManager	M	findCategories	(Lnet/minecraft/class_3956;Lnet/minecraft/class_8786;)Lnet/minecraft/class_314;	new-mc-type: net/minecraft/class_8786
+net/minecraftforge/client/event/AddGuiOverlayLayersEvent	M	<init>	(Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;)V	unresolvable type: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw
+net/minecraftforge/client/event/AddGuiOverlayLayersEvent	M	getLayeredDraw	()Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	unresolvable type: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw
+net/minecraftforge/client/event/EntityRenderersEvent$AddLayers	M	getPlayerSkin	(Lnet/minecraft/class_8685$class_7920;)Lnet/minecraft/class_897;	new-mc-type: net/minecraft/class_8685$class_7920
+net/minecraftforge/client/event/ForgeEventFactoryClient	M	onComputeLayerOrder	(Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;)V	unresolvable type: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw
+net/minecraftforge/client/event/ForgeEventFactoryClient	M	onRenderTickEnd	(Lnet/minecraft/class_9779;)V	new-mc-type: net/minecraft/class_9779
+net/minecraftforge/client/event/ForgeEventFactoryClient	M	onRenderTickStart	(Lnet/minecraft/class_9779;)V	new-mc-type: net/minecraft/class_9779
+net/minecraftforge/client/event/RenderLevelStageEvent	M	getPoseStack	()Lorg/joml/Matrix4f;	return-type-conflict / existing same-params member
+net/minecraftforge/client/gui/ModListScreen$1	M	upload	()V	anonymous/synthetic class name
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	BOSS_OVERLAY	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	CAMERA_OVERLAY	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	CHAT_OVERLAY	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	COMBINE_LIST	Lcom/google/common/collect/ImmutableList;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	CROSSHAIR	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	DEBUG_OVERLAY	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	DEMO_OVERLAY	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	EXPERIENCE	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	HOTBAR	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	HOTBAR_MESSAGE	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	POST_LIST	Lcom/google/common/collect/ImmutableList;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	POST_SLEEP_STACK	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	POTION_EFFECTS	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	PRE_LIST	Lcom/google/common/collect/ImmutableList;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	PRE_SLEEP_STACK	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	SCOREBOARD	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	SLEEP_OVERLAY	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	SUBTITLE_OVERLAY	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	TAB_LIST	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	TITLE_OVERLAY	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	F	VANILLA_ROOT	Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	<init>	(Lnet/minecraft/class_2960;)V	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	<init>	(Lnet/minecraft/class_2960;Ljava/util/List;)V	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	add	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_9080$class_9081;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	add	(Lnet/minecraft/class_2960;Lnet/minecraft/class_9080$class_9081;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	add	(Lnet/minecraft/class_2960;Lnet/minecraft/class_9080;Ljava/util/function/BooleanSupplier;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	add	(Lnet/minecraft/class_9080$class_9081;)Lnet/minecraft/class_9080;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	add	(Lnet/minecraft/class_9080;Ljava/util/function/BooleanSupplier;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	addAbove	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_9080$class_9081;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	addAbove	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_9080$class_9081;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	addBelow	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_9080$class_9081;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	addBelow	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_9080$class_9081;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	addConditionTo	(Lnet/minecraft/class_2960;Ljava/util/function/BooleanSupplier;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	addConditionTo	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Ljava/util/function/BooleanSupplier;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	addWithCondition	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_9080$class_9081;Ljava/util/function/BooleanSupplier;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	addWithCondition	(Lnet/minecraft/class_2960;Lnet/minecraft/class_9080$class_9081;Ljava/util/function/BooleanSupplier;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	getChild	(Lnet/minecraft/class_2960;)Lnet/minecraft/class_9080;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	getLayer	(Lnet/minecraft/class_2960;)Lnet/minecraft/class_9080$class_9081;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	getName	()Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	locateStack	(Lnet/minecraft/class_2960;)Ljava/util/Optional;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	move	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	putAbove	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	putBelow	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw	M	resolveLayers	()Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw;	class blocked: new-mc-type: net/minecraft/class_9080
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset	F	ABOVE	Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset;	class blocked: outer class blocked: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset	F	BELOW	Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset;	class blocked: outer class blocked: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset	M	valueOf	(Ljava/lang/String;)Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset;	class blocked: outer class blocked: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw
+net/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset	M	values	()[Lnet/minecraftforge/client/gui/overlay/ForgeLayeredDraw$LayerOffset;	class blocked: outer class blocked: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw
+net/minecraftforge/client/model/generators/BlockStateProvider$1	M	run	(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;	anonymous/synthetic class name
+net/minecraftforge/client/model/generators/BlockStateProvider$2	M	run	(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;	anonymous/synthetic class name
+net/minecraftforge/common/ForgeHooks	M	gatherItemComponents	(Lnet/minecraft/class_1792;Lnet/minecraft/class_9323;)Lnet/minecraft/class_9323;	new-mc-type: net/minecraft/class_9323
+net/minecraftforge/common/ForgeHooks	M	getCustomPayloadCodec	(Lnet/minecraft/class_2960;I)Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/common/ForgeHooks	M	ingredientStreamCodec	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/common/ForgeHooks	M	onCustomPayload	(Lnet/minecraft/class_8710;Lnet/minecraft/class_2535;)Z	new-mc-type: net/minecraft/class_8710
+net/minecraftforge/common/ForgeHooks$1	M	decode	(Lcom/mojang/serialization/DynamicOps;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;	anonymous/synthetic class name
+net/minecraftforge/common/ForgeHooks$2	M	get	(Lnet/minecraft/class_6862;)Ljava/util/Optional;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/ForgeHooks$2	M	listTags	()Ljava/util/stream/Stream;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/ForgeHooks$2	M	parent	()Lnet/minecraft/class_7225$class_7226;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/capabilities/CapabilityManager	M	<init>	()V	enum ctor
+net/minecraftforge/common/crafting/ConditionalAdvancement$Builder	M	advancement	(Lnet/minecraft/class_8779;)Lnet/minecraftforge/common/crafting/ConditionalAdvancement$Builder;	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/common/crafting/ConditionalRecipe$1	M	decode	(Lcom/mojang/serialization/DynamicOps;Lcom/mojang/serialization/MapLike;)Lcom/mojang/serialization/DataResult;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$1	M	keys	(Lcom/mojang/serialization/DynamicOps;)Ljava/util/stream/Stream;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$2	M	encode	(Lnet/minecraft/class_1860;Lcom/mojang/serialization/DynamicOps;Lcom/mojang/serialization/RecordBuilder;)Lcom/mojang/serialization/RecordBuilder;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$2	M	keys	(Lcom/mojang/serialization/DynamicOps;)Ljava/util/stream/Stream;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$3	M	codec	()Lcom/mojang/serialization/MapCodec;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$3	M	streamCodec	()Lnet/minecraft/class_9139;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$Builder	M	recipe	(Lnet/minecraft/class_2960;Lnet/minecraft/class_1860;Lnet/minecraft/class_8779;)Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/common/crafting/ConditionalRecipe$Builder	M	save	(Lnet/minecraft/class_8790;Ljava/lang/String;Ljava/lang/String;)V	new-mc-type: net/minecraft/class_8790
+net/minecraftforge/common/crafting/ConditionalRecipe$Builder	M	save	(Lnet/minecraft/class_8790;Lnet/minecraft/class_2960;)V	new-mc-type: net/minecraft/class_8790
+net/minecraftforge/common/crafting/ConditionalRecipe$Builder$1	M	accept	(Lnet/minecraft/class_2960;Lnet/minecraft/class_1860;Lnet/minecraft/class_2960;Lcom/google/gson/JsonElement;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$Builder$1	M	accept	(Lnet/minecraft/class_2960;Lnet/minecraft/class_1860;Lnet/minecraft/class_8779;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$Builder$1	M	advancement	()Lnet/minecraft/class_161$class_162;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$Builder$1	M	registry	()Lnet/minecraft/class_7225$class_7874;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ConditionalRecipe$InnerAdvancement	M	advancement	()Lnet/minecraft/class_8779;	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/common/crafting/ConditionalRecipe$Wrapper	M	assemble	(Lnet/minecraft/class_9694;Lnet/minecraft/class_7225$class_7874;)Lnet/minecraft/class_1799;	new-mc-type: net/minecraft/class_9694
+net/minecraftforge/common/crafting/ConditionalRecipe$Wrapper	M	matches	(Lnet/minecraft/class_9694;Lnet/minecraft/class_1937;)Z	new-mc-type: net/minecraft/class_9694
+net/minecraftforge/common/crafting/SimpleCraftingContainer$Builder	M	build	()Lnet/minecraft/class_9694;	new-mc-type: net/minecraft/class_9694
+net/minecraftforge/common/crafting/ingredients/CompoundIngredient$1	M	codec	()Lcom/mojang/serialization/MapCodec;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/CompoundIngredient$1	M	read	(Lnet/minecraft/class_9129;)Lnet/minecraftforge/common/crafting/ingredients/CompoundIngredient;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/CompoundIngredient$1	M	write	(Lnet/minecraft/class_9129;Lnet/minecraftforge/common/crafting/ingredients/CompoundIngredient;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/DifferenceIngredient$1	M	codec	()Lcom/mojang/serialization/MapCodec;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/DifferenceIngredient$1	M	read	(Lnet/minecraft/class_9129;)Lnet/minecraftforge/common/crafting/ingredients/DifferenceIngredient;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/DifferenceIngredient$1	M	write	(Lnet/minecraft/class_9129;Lnet/minecraftforge/common/crafting/ingredients/DifferenceIngredient;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/IIngredientSerializer	M	read	(Lnet/minecraft/class_9129;)Lnet/minecraft/class_1856;	new-mc-type: net/minecraft/class_9129
+net/minecraftforge/common/crafting/ingredients/IIngredientSerializer	M	write	(Lnet/minecraft/class_9129;Lnet/minecraft/class_1856;)V	new-mc-type: net/minecraft/class_9129
+net/minecraftforge/common/crafting/ingredients/IIngredientSerializer$1	M	codec	()Lcom/mojang/serialization/MapCodec;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/IIngredientSerializer$1	M	read	(Lnet/minecraft/class_9129;)Lnet/minecraft/class_1856;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/IIngredientSerializer$1	M	write	(Lnet/minecraft/class_9129;Lnet/minecraft/class_1856;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/IntersectionIngredient$1	M	codec	()Lcom/mojang/serialization/MapCodec;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/IntersectionIngredient$1	M	read	(Lnet/minecraft/class_9129;)Lnet/minecraftforge/common/crafting/ingredients/IntersectionIngredient;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/IntersectionIngredient$1	M	write	(Lnet/minecraft/class_9129;Lnet/minecraftforge/common/crafting/ingredients/IntersectionIngredient;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/PartialNBTIngredient$1	M	codec	()Lcom/mojang/serialization/MapCodec;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/PartialNBTIngredient$1	M	read	(Lnet/minecraft/class_9129;)Lnet/minecraftforge/common/crafting/ingredients/PartialNBTIngredient;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/PartialNBTIngredient$1	M	write	(Lnet/minecraft/class_9129;Lnet/minecraftforge/common/crafting/ingredients/PartialNBTIngredient;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/StrictNBTIngredient$1	M	codec	()Lcom/mojang/serialization/MapCodec;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/StrictNBTIngredient$1	M	read	(Lnet/minecraft/class_9129;)Lnet/minecraftforge/common/crafting/ingredients/StrictNBTIngredient;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/crafting/ingredients/StrictNBTIngredient$1	M	write	(Lnet/minecraft/class_9129;Lnet/minecraftforge/common/crafting/ingredients/StrictNBTIngredient;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/data/ForgeRecipeProvider$1	M	accept	(Lnet/minecraft/class_2960;Lnet/minecraft/class_1860;Lnet/minecraft/class_2960;Lcom/google/gson/JsonElement;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/data/ForgeRecipeProvider$1	M	accept	(Lnet/minecraft/class_2960;Lnet/minecraft/class_1860;Lnet/minecraft/class_8779;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/data/ForgeRecipeProvider$1	M	advancement	()Lnet/minecraft/class_161$class_162;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/data/ForgeRecipeProvider$1	M	registry	()Lnet/minecraft/class_7225$class_7874;	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/extensions/IForgeBlock	M	getBeaconColorMultiplier	(Lnet/minecraft/class_2680;Lnet/minecraft/class_4538;Lnet/minecraft/class_2338;Lnet/minecraft/class_2338;)I	return-type-conflict / existing same-params member
+net/minecraftforge/common/extensions/IForgeBlock	M	isValidSpawn	(Lnet/minecraft/class_2680;Lnet/minecraft/class_1922;Lnet/minecraft/class_2338;Lnet/minecraft/class_9168;Lnet/minecraft/class_1299;)Z	new-mc-type: net/minecraft/class_9168
+net/minecraftforge/common/extensions/IForgeBlockState	M	getBeaconColorMultiplier	(Lnet/minecraft/class_4538;Lnet/minecraft/class_2338;Lnet/minecraft/class_2338;)I	return-type-conflict / existing same-params member
+net/minecraftforge/common/extensions/IForgeBlockState	M	isValidSpawn	(Lnet/minecraft/class_4538;Lnet/minecraft/class_2338;Lnet/minecraft/class_9168;Lnet/minecraft/class_1299;)Z	new-mc-type: net/minecraft/class_9168
+net/minecraftforge/common/extensions/IForgeCommandSourceStack	M	getAdvancement	(Lnet/minecraft/class_2960;)Lnet/minecraft/class_8779;	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/common/extensions/IForgeGameTestHelper$1	M	isCreative	()Z	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/extensions/IForgeGameTestHelper$1	M	isSpectator	()Z	class blocked: anonymous/synthetic class name
+net/minecraftforge/common/extensions/IForgeItem	M	getArmorTexture	(Lnet/minecraft/class_1799;Lnet/minecraft/class_1297;Lnet/minecraft/class_1304;Lnet/minecraft/class_1741$class_9196;Z)Lnet/minecraft/class_2960;	new-mc-type: net/minecraft/class_1741$class_9196
+net/minecraftforge/common/extensions/IForgeItem	M	getAttributeModifiers	(Lnet/minecraft/class_1304;Lnet/minecraft/class_1799;)Lnet/minecraft/class_9285;	new-mc-type: net/minecraft/class_9285
+net/minecraftforge/common/extensions/IForgeItem	M	getDefaultAttributeModifiers	(Lnet/minecraft/class_1799;)Lnet/minecraft/class_9285;	new-mc-type: net/minecraft/class_9285
+net/minecraftforge/common/extensions/IForgeItemStack	M	getDefaultAttributeModifiers	()Lnet/minecraft/class_9285;	new-mc-type: net/minecraft/class_9285
+net/minecraftforge/common/loot/IGlobalLootModifier	M	codec	()Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/common/world/BiomeModifier	M	codec	()Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/common/world/ForgeBiomeModifiers$AddFeaturesBiomeModifier	M	codec	()Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/common/world/ForgeBiomeModifiers$AddSpawnsBiomeModifier	M	codec	()Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/common/world/ForgeBiomeModifiers$RemoveFeaturesBiomeModifier	M	codec	()Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/common/world/ForgeBiomeModifiers$RemoveSpawnsBiomeModifier	M	codec	()Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/common/world/NoneBiomeModifier	M	codec	()Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/common/world/NoneStructureModifier	M	codec	()Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/common/world/StructureModifier	M	codec	()Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/event/AnvilUpdateEvent	M	getCost	()J	return-type-conflict / existing same-params member
+net/minecraftforge/event/ForgeEventFactory	M	gatherItemComponentsEvent	(Lnet/minecraft/class_1792;Lnet/minecraft/class_9323;)Lnet/minecraftforge/event/GatherComponentsEvent$Item;	new-mc-type: net/minecraft/class_9323
+net/minecraftforge/event/ForgeEventFactory	M	onAdvancementEarned	(Lnet/minecraft/class_1657;Lnet/minecraft/class_8779;)V	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/event/ForgeEventFactory	M	onAdvancementGrant	(Lnet/minecraft/class_1657;Lnet/minecraft/class_8779;Lnet/minecraft/class_167;Ljava/lang/String;)V	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/event/ForgeEventFactory	M	onAdvancementRevoke	(Lnet/minecraft/class_1657;Lnet/minecraft/class_8779;Lnet/minecraft/class_167;Ljava/lang/String;)V	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/event/ForgeEventFactory	M	onBrewingRecipeRegister	(Lnet/minecraft/class_1845$class_9665;Lnet/minecraft/class_7699;)V	new-mc-type: net/minecraft/class_1845$class_9665
+net/minecraftforge/event/ForgeEventFactory	M	onChunkDataLoad	(Lnet/minecraft/class_2791;Lnet/minecraft/class_2487;Lnet/minecraft/class_2808;)V	new-mc-type: net/minecraft/class_2808
+net/minecraftforge/event/GatherComponentsEvent	M	getDataComponentMap	()Lnet/minecraft/class_9323;	new-mc-type: net/minecraft/class_9323
+net/minecraftforge/event/GatherComponentsEvent	M	getOriginalComponentMap	()Lnet/minecraft/class_9323;	new-mc-type: net/minecraft/class_9323
+net/minecraftforge/event/GatherComponentsEvent	M	register	(Lnet/minecraft/class_9331;Ljava/lang/Object;)V	new-mc-type: net/minecraft/class_9331
+net/minecraftforge/event/GatherComponentsEvent$Item	M	<init>	(Lnet/minecraft/class_1792;Lnet/minecraft/class_9323;)V	new-mc-type: net/minecraft/class_9323
+net/minecraftforge/event/TickEvent$RenderTickEvent	M	getTimer	()Lnet/minecraft/class_9779;	new-mc-type: net/minecraft/class_9779
+net/minecraftforge/event/TickEvent$RenderTickEvent$Post	M	<init>	(Lnet/minecraft/class_9779;)V	new-mc-type: net/minecraft/class_9779
+net/minecraftforge/event/TickEvent$RenderTickEvent$Pre	M	<init>	(Lnet/minecraft/class_9779;)V	new-mc-type: net/minecraft/class_9779
+net/minecraftforge/event/brewing/BrewingRecipeRegisterEvent	M	<init>	(Lnet/minecraft/class_1845$class_9665;Lnet/minecraft/class_7699;)V	new-mc-type: net/minecraft/class_1845$class_9665
+net/minecraftforge/event/brewing/BrewingRecipeRegisterEvent	M	getBuilder	()Lnet/minecraft/class_1845$class_9665;	new-mc-type: net/minecraft/class_1845$class_9665
+net/minecraftforge/event/entity/SpawnPlacementRegisterEvent	M	register	(Lnet/minecraft/class_1299;Lnet/minecraft/class_9168;Lnet/minecraft/class_2902$class_2903;Lnet/minecraft/class_1317$class_4306;Lnet/minecraftforge/event/entity/SpawnPlacementRegisterEvent$Operation;)V	new-mc-type: net/minecraft/class_9168
+net/minecraftforge/event/entity/SpawnPlacementRegisterEvent$MergedSpawnPredicate	M	<init>	(Lnet/minecraft/class_1317$class_4306;Lnet/minecraft/class_9168;Lnet/minecraft/class_2902$class_2903;)V	new-mc-type: net/minecraft/class_9168
+net/minecraftforge/event/entity/SpawnPlacementRegisterEvent$MergedSpawnPredicate	M	getSpawnType	()Lnet/minecraft/class_9168;	new-mc-type: net/minecraft/class_9168
+net/minecraftforge/event/entity/player/AdvancementEvent	M	<init>	(Lnet/minecraft/class_1657;Lnet/minecraft/class_8779;)V	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/event/entity/player/AdvancementEvent	M	getAdvancement	()Lnet/minecraft/class_8779;	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/event/entity/player/AdvancementEvent$AdvancementEarnEvent	M	<init>	(Lnet/minecraft/class_1657;Lnet/minecraft/class_8779;)V	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/event/entity/player/AdvancementEvent$AdvancementProgressEvent	M	<init>	(Lnet/minecraft/class_1657;Lnet/minecraft/class_8779;Lnet/minecraft/class_167;Ljava/lang/String;Lnet/minecraftforge/event/entity/player/AdvancementEvent$AdvancementProgressEvent$ProgressType;)V	new-mc-type: net/minecraft/class_8779
+net/minecraftforge/event/level/ChunkDataEvent$Load	M	<init>	(Lnet/minecraft/class_2791;Lnet/minecraft/class_2487;Lnet/minecraft/class_2808;)V	new-mc-type: net/minecraft/class_2808
+net/minecraftforge/event/level/ChunkDataEvent$Load	M	getStatus	()Lnet/minecraft/class_2808;	new-mc-type: net/minecraft/class_2808
+net/minecraftforge/event/network/GatherLoginConfigurationTasksEvent	M	addTask	(Lnet/minecraft/class_8605;)V	new-mc-type: net/minecraft/class_8605
+net/minecraftforge/fart/internal/RenamerBuilder$1	M	getClassProvider	()Lnet/minecraftforge/fart/api/ClassProvider;	anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/AbstractModProvider$1	M	descriptor	()Ljava/lang/module/ModuleDescriptor;	anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/AbstractModProvider$1	M	name	()Ljava/lang/String;	anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/AbstractModProvider$1	M	version	()Ljava/lang/String;	anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/AbstractModProvider$2	M	getConfigElement	(Ljava/lang/String;)Ljava/util/Optional;	class blocked: anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/AbstractModProvider$2	M	getConfigElement	([Ljava/lang/String;)Ljava/util/Optional;	class blocked: anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/AbstractModProvider$2	M	getConfigList	([Ljava/lang/String;)Ljava/util/List;	class blocked: anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/ModClassVisitor$1	M	visitAnnotation	(Ljava/lang/String;Z)Lorg/objectweb/asm/AnnotationVisitor;	class blocked: anonymous/synthetic class name
+net/minecraftforge/fml/loading/moddiscovery/ModClassVisitor$2	M	visitAnnotation	(Ljava/lang/String;Z)Lorg/objectweb/asm/AnnotationVisitor;	class blocked: anonymous/synthetic class name
+net/minecraftforge/fml/loading/targets/CommonLaunchHandler	M	getMinecraftPaths	()Ljava/util/List;	return-type-conflict / existing same-params member
+net/minecraftforge/fml/loading/targets/ForgeDevLaunchHandler	M	getMinecraftPaths	()Ljava/util/List;	return-type-conflict / existing same-params member
+net/minecraftforge/fml/loading/targets/ForgeDevLocator$1	M	visit	(IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/fml/loading/targets/ForgeDevLocator$1	M	visitAnnotation	(Ljava/lang/String;Z)Lorg/objectweb/asm/AnnotationVisitor;	class blocked: anonymous/synthetic class name
+net/minecraftforge/fml/loading/targets/ForgeDevLocator$1$1	M	visit	(Ljava/lang/String;Ljava/lang/Object;)V	class blocked: anonymous/synthetic class name
+net/minecraftforge/fml/loading/targets/ForgeProdLaunchHandler$Client	M	getMinecraftPaths	()Ljava/util/List;	return-type-conflict / existing same-params member
+net/minecraftforge/fml/loading/targets/ForgeProdLaunchHandler$Server	M	getMinecraftPaths	()Ljava/util/List;	return-type-conflict / existing same-params member
+net/minecraftforge/fml/loading/targets/ForgeUserdevLaunchHandler	M	getMinecraftPaths	()Ljava/util/List;	return-type-conflict: existing 1.20.1 override returns CommonLaunchHandler$LocatedPaths
+net/minecraftforge/internal/ForgeBindings$LazyInit$1	M	parseMessage	(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;	class blocked: anonymous/synthetic class name
+net/minecraftforge/internal/ForgeBindings$LazyInit$1	M	stripControlCodes	(Ljava/lang/String;)Ljava/lang/String;	class blocked: anonymous/synthetic class name
+net/minecraftforge/network/ChannelListManager$Register	M	channels	()Ljava/util/List;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Register	M	equals	(Ljava/lang/Object;)Z	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Register	M	hashCode	()I	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Register	M	toString	()Ljava/lang/String;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Register	M	type	()Lnet/minecraft/class_8710$class_9154;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Unregister	M	channels	()Ljava/util/List;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Unregister	M	equals	(Ljava/lang/Object;)Z	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Unregister	M	hashCode	()I	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Unregister	M	toString	()Ljava/lang/String;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ChannelListManager$Unregister	M	type	()Lnet/minecraft/class_8710$class_9154;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	<init>	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2540;Ljava/util/function/Consumer;)V	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	create	(Lnet/minecraft/class_2960;Ljava/util/function/Consumer;)Lnet/minecraftforge/network/ForgePayload;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	create	(Lnet/minecraft/class_2960;Lnet/minecraft/class_2540;)Lnet/minecraftforge/network/ForgePayload;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	data	()Lnet/minecraft/class_2540;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	encoder	()Ljava/util/function/Consumer;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	equals	(Ljava/lang/Object;)Z	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	hashCode	()I	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	id	()Lnet/minecraft/class_2960;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	toString	()Ljava/lang/String;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	type	()Lnet/minecraft/class_8710$class_9154;	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/ForgePayload	M	write	(Lnet/minecraft/class_2540;)V	class blocked: new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/NetworkContext	M	finishTask	(Lnet/minecraft/class_8605$class_8606;)V	new-mc-type: net/minecraft/class_8605$class_8606
+net/minecraftforge/network/NetworkDirection	M	<init>	(Lnet/minecraftforge/network/NetworkProtocol;Lnet/minecraft/class_2598;)V	enum ctor
+net/minecraftforge/network/NetworkDirection	M	equals	(Ljava/lang/Object;)Z	enum-final-method: Enum.equals is final
+net/minecraftforge/network/NetworkDirection	M	hashCode	()I	enum-final-method: Enum.hashCode is final
+net/minecraftforge/network/PayloadChannel	M	encode	(Lnet/minecraft/class_2540;Lnet/minecraft/class_8710;)V	new-mc-type: net/minecraft/class_8710
+net/minecraftforge/network/PayloadChannel$Builder$Flow	M	add	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/PayloadChannel$Builder$Flow;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/PayloadChannel$Builder$HandlerFlow	M	add	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;)Lnet/minecraftforge/network/payload/handler/PayloadHandlerFlow;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/PayloadChannel$Builder$HandlerFlow	M	add	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/payload/handler/PayloadHandlerFlow;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/PayloadChannel$Builder$HandlerFlow	M	addMain	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;)Lnet/minecraftforge/network/payload/handler/PayloadHandlerFlow;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/PayloadChannel$Message	M	codec	()Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/PayloadChannel$Message	M	type	()Lnet/minecraft/class_8710$class_9154;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/ServerStatusPing$ChannelData	M	version	()I	return-type-conflict / existing same-params member
+net/minecraftforge/network/SimpleChannel$Flow	M	add	(Ljava/lang/Class;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/SimpleChannel$Flow;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/SimpleChannel$HandlerFlow	M	add	(Ljava/lang/Class;Lnet/minecraft/class_9139;)Lnet/minecraftforge/network/simple/handler/SimpleHandlerFlow;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/SimpleChannel$HandlerFlow	M	add	(Ljava/lang/Class;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/simple/handler/SimpleHandlerFlow;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/SimpleChannel$HandlerFlow	M	addMain	(Ljava/lang/Class;Lnet/minecraft/class_9139;)Lnet/minecraftforge/network/simple/handler/SimpleHandlerFlow;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/SimpleChannel$MessageBuilder	M	codec	(Lnet/minecraft/class_9139;)Lnet/minecraftforge/network/SimpleChannel$MessageBuilder;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/SimpleChannel$MessageBuilder	M	consumerMainThread	(Lio/netty/util/AttributeKey;Lorg/apache/commons/lang3/function/TriConsumer;)Lnet/minecraftforge/network/SimpleChannel$MessageBuilder;	unresolvable type: org/apache/commons/lang3/function/TriConsumer
+net/minecraftforge/network/SimpleChannel$MessageBuilder	M	consumerNetworkThread	(Lio/netty/util/AttributeKey;Lorg/apache/commons/lang3/function/TriConsumer;)Lnet/minecraftforge/network/SimpleChannel$MessageBuilder;	unresolvable type: org/apache/commons/lang3/function/TriConsumer
+net/minecraftforge/network/config/ConfigurationTaskContext	M	finish	(Lnet/minecraft/class_8605$class_8606;)V	new-mc-type: net/minecraft/class_8605$class_8606
+net/minecraftforge/network/config/SimpleConfigurationTask	M	<init>	(Lnet/minecraft/class_8605$class_8606;Ljava/lang/Runnable;)V	new-mc-type: net/minecraft/class_8605$class_8606
+net/minecraftforge/network/config/SimpleConfigurationTask	M	<init>	(Lnet/minecraft/class_8605$class_8606;Ljava/util/function/Consumer;)V	new-mc-type: net/minecraft/class_8605$class_8606
+net/minecraftforge/network/config/SimpleConfigurationTask	M	type	()Lnet/minecraft/class_8605$class_8606;	new-mc-type: net/minecraft/class_8605$class_8606
+net/minecraftforge/network/packets/Acknowledge	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/packets/ChannelVersions	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/packets/ConfigData	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/packets/LoginWrapper	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/packets/MismatchData	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/packets/ModVersions	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/packets/OpenContainer	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/packets/RegistryData	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/packets/RegistryList	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/packets/SpawnEntity	F	STREAM_CODEC	Lnet/minecraft/class_9139;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/payload/PayloadFlow	M	add	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/payload/PayloadFlow;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/payload/PayloadFlow	M	addMain	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/payload/PayloadFlow;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/payload/handler/PayloadHandlerFlow	M	add	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;)Lnet/minecraftforge/network/payload/handler/PayloadHandlerFlow;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/payload/handler/PayloadHandlerFlow	M	add	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/payload/handler/PayloadHandlerFlow;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/payload/handler/PayloadHandlerFlow	M	addMain	(Lnet/minecraft/class_8710$class_9154;Lnet/minecraft/class_9139;)Lnet/minecraftforge/network/payload/handler/PayloadHandlerFlow;	new-mc-type: net/minecraft/class_8710$class_9154
+net/minecraftforge/network/simple/SimpleFlow	M	add	(Ljava/lang/Class;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/simple/SimpleFlow;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/simple/SimpleFlow	M	addMain	(Ljava/lang/Class;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/simple/SimpleFlow;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/simple/handler/SimpleHandlerFlow	M	add	(Ljava/lang/Class;Lnet/minecraft/class_9139;)Lnet/minecraftforge/network/simple/handler/SimpleHandlerFlow;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/simple/handler/SimpleHandlerFlow	M	add	(Ljava/lang/Class;Lnet/minecraft/class_9139;Ljava/util/function/BiConsumer;)Lnet/minecraftforge/network/simple/handler/SimpleHandlerFlow;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/simple/handler/SimpleHandlerFlow	M	addMain	(Ljava/lang/Class;Lnet/minecraft/class_9139;)Lnet/minecraftforge/network/simple/handler/SimpleHandlerFlow;	new-mc-type: net/minecraft/class_9139
+net/minecraftforge/network/tasks/ChannelVersionsTask	F	TYPE	Lnet/minecraft/class_8605$class_8606;	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ChannelVersionsTask	M	<init>	()V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ChannelVersionsTask	M	start	(Ljava/util/function/Consumer;)V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ChannelVersionsTask	M	start	(Lnet/minecraftforge/network/config/ConfigurationTaskContext;)V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ChannelVersionsTask	M	type	()Lnet/minecraft/class_8605$class_8606;	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ModVersionsTask	F	TYPE	Lnet/minecraft/class_8605$class_8606;	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ModVersionsTask	M	<init>	()V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ModVersionsTask	M	start	(Ljava/util/function/Consumer;)V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ModVersionsTask	M	start	(Lnet/minecraftforge/network/config/ConfigurationTaskContext;)V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/ModVersionsTask	M	type	()Lnet/minecraft/class_8605$class_8606;	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/RegisterChannelsTask	M	start	(Ljava/util/function/Consumer;)V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/RegisterChannelsTask	M	start	(Lnet/minecraftforge/network/config/ConfigurationTaskContext;)V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/RegisterChannelsTask	M	type	()Lnet/minecraft/class_8605$class_8606;	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/SyncRegistriesTask	F	TYPE	Lnet/minecraft/class_8605$class_8606;	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/SyncRegistriesTask	M	<init>	()V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/SyncRegistriesTask	M	start	(Ljava/util/function/Consumer;)V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/SyncRegistriesTask	M	start	(Lnet/minecraftforge/network/config/ConfigurationTaskContext;)V	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/network/tasks/SyncRegistriesTask	M	type	()Lnet/minecraft/class_8605$class_8606;	class blocked: new-mc-type: net/minecraft/class_8605
+net/minecraftforge/registries/DeferredRegister	M	makeRegistry	(Ljava/util/function/Supplier;)Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;	return-type-conflict / existing same-params member
+net/minecraftforge/registries/ForgeRegistries	F	BIOME_MODIFIER_SERIALIZERS	Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;	field name conflict
+net/minecraftforge/registries/ForgeRegistries	F	DISPLAY_CONTEXTS	Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;	field name conflict
+net/minecraftforge/registries/ForgeRegistries	F	ENTITY_DATA_SERIALIZERS	Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;	field name conflict
+net/minecraftforge/registries/ForgeRegistries	F	FLUID_TYPES	Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;	field name conflict
+net/minecraftforge/registries/ForgeRegistries	F	GLOBAL_LOOT_MODIFIER_SERIALIZERS	Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;	field name conflict
+net/minecraftforge/registries/ForgeRegistries	F	HOLDER_SET_TYPES	Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;	field name conflict
+net/minecraftforge/registries/ForgeRegistries	F	STRUCTURE_MODIFIER_SERIALIZERS	Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;	field name conflict
+net/minecraftforge/registries/NamespacedWrapper	M	register	(Lnet/minecraft/class_5321;Ljava/lang/Object;Lnet/minecraft/class_9248;)Lnet/minecraft/class_6880$class_6883;	new-mc-type: net/minecraft/class_9248
+net/minecraftforge/registries/NamespacedWrapper$1	M	get	(Lnet/minecraft/class_5321;)Ljava/util/Optional;	anonymous/synthetic class name
+net/minecraftforge/registries/NamespacedWrapper$1	M	get	(Lnet/minecraft/class_6862;)Ljava/util/Optional;	anonymous/synthetic class name
+net/minecraftforge/registries/NamespacedWrapper$1	M	getOrThrow	(Lnet/minecraft/class_5321;)Lnet/minecraft/class_6880$class_6883;	anonymous/synthetic class name
+net/minecraftforge/registries/NamespacedWrapper$1	M	getOrThrow	(Lnet/minecraft/class_6862;)Lnet/minecraft/class_6885$class_6888;	anonymous/synthetic class name
+net/minecraftforge/registries/holdersets/AndHolderSet	M	codec	(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;Z)Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/registries/holdersets/AnyHolderSet	M	codec	(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;Z)Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/registries/holdersets/HolderSetType	M	makeCodec	(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;Z)Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/registries/holdersets/NotHolderSet	M	codec	(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;Z)Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/registries/holdersets/OrHolderSet	M	codec	(Lnet/minecraft/class_5321;Lcom/mojang/serialization/Codec;Z)Lcom/mojang/serialization/MapCodec;	return-type-conflict / existing same-params member
+net/minecraftforge/resource/DelegatingPackResources	M	<init>	(Lnet/minecraft/class_9224;Lnet/minecraft/class_3272;Ljava/util/List;)V	new-mc-type: net/minecraft/class_9224
+net/minecraftforge/resource/DelegatingPackResources$Supplier	M	openFull	(Lnet/minecraft/class_9224;Lnet/minecraft/class_3288$class_7679;)Lnet/minecraft/class_3262;	new-mc-type: net/minecraft/class_9224
+net/minecraftforge/resource/DelegatingPackResources$Supplier	M	openPrimary	(Lnet/minecraft/class_9224;)Lnet/minecraft/class_3262;	new-mc-type: net/minecraft/class_9224
+net/minecraftforge/securemodules/SecureModuleClassLoader$1	M	hasMoreElements	()Z	class blocked: anonymous/synthetic class name
+net/minecraftforge/securemodules/SecureModuleClassLoader$1	M	nextElement	()Ljava/net/URL;	class blocked: anonymous/synthetic class name
+net/minecraftforge/securemodules/SecureModuleClassLoader$2	M	close	()V	class blocked: anonymous/synthetic class name
+net/minecraftforge/securemodules/SecureModuleClassLoader$2	M	find	(Ljava/lang/String;)Ljava/util/Optional;	class blocked: anonymous/synthetic class name
+net/minecraftforge/securemodules/SecureModuleClassLoader$2	M	list	()Ljava/util/stream/Stream;	class blocked: anonymous/synthetic class name

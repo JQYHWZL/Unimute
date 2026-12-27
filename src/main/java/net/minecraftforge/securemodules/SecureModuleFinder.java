@@ -14,7 +14,7 @@ public class SecureModuleFinder implements java.lang.module.ModuleFinder {
     public  static net.minecraftforge.securemodules.SecureModuleFinder of(cpw.mods.jarhandling.SecureJar[] a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.securemodules.SecureModuleFinder#of([Lcpw/mods/jarhandling/SecureJar;)Lnet/minecraftforge/securemodules/SecureModuleFinder;");
     }
-    public class Reader implements java.lang.module.ModuleReader {
+    public static class Reader implements java.lang.module.ModuleReader {
         public void close() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.securemodules.SecureModuleFinder.Reader#close()V");
         }
@@ -40,4 +40,21 @@ public class SecureModuleFinder implements java.lang.module.ModuleFinder {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.securemodules.SecureModuleFinder.Reader#toString()Ljava/lang/String;");
         }
     }
+public static class Reference extends net.minecraftforge.securemodules.SecureModuleReference {
+    public java.security.CodeSigner[] getCodeSigners(java.lang.String a0, byte[] a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.securemodules.SecureModuleFinder.Reference#getCodeSigners(Ljava/lang/String;[B)[Ljava/security/CodeSigner;");
+    }
+    public java.util.jar.Attributes getMainAttributes() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.securemodules.SecureModuleFinder.Reference#getMainAttributes()Ljava/util/jar/Attributes;");
+    }
+    public java.util.jar.Attributes getTrustedAttributes(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.securemodules.SecureModuleFinder.Reference#getTrustedAttributes(Ljava/lang/String;)Ljava/util/jar/Attributes;");
+    }
+    public java.lang.module.ModuleReader open() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.securemodules.SecureModuleFinder.Reference#open()Ljava/lang/module/ModuleReader;");
+    }
+    public Reference() {
+        super();
+    }
+}
 }

@@ -770,4 +770,9 @@ public interface IForgeBlock {
         }
         return false;
     }
+    // region forge1211gen2 net/minecraftforge/common/extensions/IForgeBlock
+    default net.minecraft.class_1799 getCloneItemStack(net.minecraft.class_2680 a0, net.minecraft.class_239 a1, net.minecraft.class_4538 a2, net.minecraft.class_2338 a3, net.minecraft.class_1657 a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeBlock#getCloneItemStack(Lnet/minecraft/class_2680;Lnet/minecraft/class_239;Lnet/minecraft/class_4538;Lnet/minecraft/class_2338;Lnet/minecraft/class_1657;)Lnet/minecraft/class_1799;");
+    }
+    // endregion forge1211gen2
 }

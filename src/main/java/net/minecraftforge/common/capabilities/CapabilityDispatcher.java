@@ -123,4 +123,12 @@ public final class CapabilityDispatcher implements INBTSerializable<class_2487>,
     public void invalidate() {
         this.listeners.forEach(Runnable::run);
     }
+    // region forge1211gen2 net/minecraftforge/common/capabilities/CapabilityDispatcher
+    public void deserializeNBT(net.minecraft.class_7225.class_7874 a0, net.minecraft.class_2487 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityDispatcher#deserializeNBT(Lnet/minecraft/class_7225$class_7874;Lnet/minecraft/class_2487;)V");
+    }
+    public net.minecraft.class_2487 serializeNBT(net.minecraft.class_7225.class_7874 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityDispatcher#serializeNBT(Lnet/minecraft/class_7225$class_7874;)Lnet/minecraft/class_2487;");
+    }
+    // endregion forge1211gen2
 }

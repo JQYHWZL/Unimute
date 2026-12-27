@@ -112,4 +112,9 @@ public enum NetworkDirection {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkDirection#toString()Ljava/lang/String;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/network/NetworkDirection
+    public net.minecraft.class_2596 buildPacket(net.minecraftforge.network.Channel a0, java.lang.Object a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkDirection#buildPacket(Lnet/minecraftforge/network/Channel;Ljava/lang/Object;)Lnet/minecraft/class_2596;");
+    }
+    // endregion forge1211gen2
 }

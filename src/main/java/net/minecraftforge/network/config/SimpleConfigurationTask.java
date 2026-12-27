@@ -8,12 +8,17 @@ package net.minecraftforge.network.config;
  * <p>本类承载注入点面引用的 0 个成员；语义尚未实现，调用即抛
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */
-public final class SimpleConfigurationTask {
-    private SimpleConfigurationTask() {
+public class SimpleConfigurationTask {
+    protected SimpleConfigurationTask() {
     }
     // region forge1211gen net/minecraftforge/network/config/SimpleConfigurationTask
     public void start(java.util.function.Consumer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.config.SimpleConfigurationTask#start(Ljava/util/function/Consumer;)V");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/network/config/SimpleConfigurationTask
+    public void start(net.minecraftforge.network.config.ConfigurationTaskContext a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.config.SimpleConfigurationTask#start(Lnet/minecraftforge/network/config/ConfigurationTaskContext;)V");
+    }
+    // endregion forge1211gen2
 }

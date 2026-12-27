@@ -50,4 +50,9 @@ public interface IForgeDimensionSpecialEffects {
             float blockLightRedFlicker, float skyLight, int pixelX, int pixelY, Vector3f colors) {}
 
 
+    // region forge1211gen2 net/minecraftforge/client/extensions/IForgeDimensionSpecialEffects
+    default boolean renderSky(net.minecraft.class_638 a0, int a1, float a2, net.minecraft.class_4184 a3, org.joml.Matrix4f a4, boolean a5, java.lang.Runnable a6) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.extensions.IForgeDimensionSpecialEffects#renderSky(Lnet/minecraft/class_638;IFLnet/minecraft/class_4184;Lorg/joml/Matrix4f;ZLjava/lang/Runnable;)Z");
+    }
+    // endregion forge1211gen2
 }

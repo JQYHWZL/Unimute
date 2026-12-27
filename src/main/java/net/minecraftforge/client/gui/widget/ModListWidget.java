@@ -100,5 +100,18 @@ extends class_4280<ModListWidget.ModEntry> {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ModListWidget.ModEntry#render(Lnet/minecraft/class_332;IIIIIIIZF)V");
         }
         // endregion forge1211gen
+            // region forge1211gen2 net/minecraftforge/client/gui/widget/ModListWidget$ModEntry
+        public net.minecraft.class_2561 getNarration() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ModListWidget.ModEntry#getNarration()Lnet/minecraft/class_2561;");
+        }
+        public boolean mouseClicked(double a0, double a1, int a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ModListWidget.ModEntry#mouseClicked(DDI)Z");
+        }
+        // endregion forge1211gen2
     }
+    // region forge1211gen2 net/minecraftforge/client/gui/widget/ModListWidget
+    public int getRowWidth() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ModListWidget#getRowWidth()I");
+    }
+    // endregion forge1211gen2
 }

@@ -1,22 +1,23 @@
 # 全族 API 面扫：上游 public 面 vs 我们的垫片面（2026-12-28 快照）
 
-逐行数据：`libs/shim-surface/family-sweep-20261228.tsv`（53,858 行，含表头注释；上一版
+逐行数据：`libs/shim-surface/family-sweep-20261228.tsv`（53,694 行，含表头注释；上一版
 `family-sweep-20261226.tsv` 留档不再引用）。口径：上游 = `D:/Minecraft/meta/libraries` 与
 `~/.capy/work` 下 pin 住的上游 jar（sha256 见 TSV 每行 `source_sha256`，缺件见 `# jar_missing` 行）；
 我们 = 当前 `src/main/java` 的 javac 编译产物（不跑 gradle、不起 daemon；编译步骤见下方「复算命令」）。
 
-**结论（2026-12-28 全量复算）**：上游有、我们缺的 public 成员共 **1,075** 条。
+**结论（2026-12-28 全量复算）**：上游有、我们缺的 public 成员共 **86** 条。
 `net/minecraftforge/` **0**、`org/apache/logging/` **0**、`com/llamalad7/` **0**、`org/apache/maven/` **0**、
 `org/apache/tools/` **0**、`com/lmax/disruptor/` **0**、`javax/jms/` **0**、`javax/mail/` **0**、
-`org/apache/commons/csv/` **0**、`net/minecraft/launchwrapper/` **0**、`org/spongepowered/` **0**、`cpw/mods/` **0**。
-剩余 1,075 条只来自 2 族且都有归属：`net/fabricmc/` 39（全不可声明）、
-`com/electronwill/` 1,036（night-config core+toml 尚未实现）。
+`org/apache/commons/csv/` **0**、`net/minecraft/launchwrapper/` **0**、`com/electronwill/` **0**。
+剩余 86 条只来自 2 族且都有归属：`net/fabricmc/` 39（全不可声明）、
+`org/spongepowered/` 46 + `cpw/mods/` 1（垫片已对齐 1.21.1 的 mixin 0.8.7 / modlauncher 10.2.4，
+与 1.20.1 扫描钉的 0.8.5 / 10.0.9 是版本线差，不是 1.20.1 缺实现）。
 
 「缺成员数」= 上游 public 成员在我们同名类里没有同名同描述符的 public 声明；我们根本没有的那个类，其全部
 public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员数」= 我们的 public 成员，上游该类的 public
 面上没有（同名类里被记成 extra 的，以及我们独有类的全部 public 成员）。
 
-> **2026-12-28 更新要点（本轮为 forge 收尾）**
+> **2026-12-28 更新要点（forge 收尾 + night-config 补齐）**
 >
 > 1. **之前记的「forge 缺 67」是复算编译不完整造成的假缺口。** `family-sweep.sh` 的 classpath 缺了
 >    compileOnly 依赖（`lzma-java:1.3`、`commons-io:2.11.0`、`nashorn-core:15.4`、`lwjgl:3.3.1`、
@@ -31,20 +32,10 @@ public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员�
 >    （参数类型跨包 package-private，源码无法构造），逐条登记在
 >    `libs/shim-surface/fabricmc-in-registry-classes.tsv`。
 > 4. **logging 维持 0**（2.22.1 对照面）；日志源与对照面均为 2.22.1。
->
-> **2026-12-28 补 0.8.5 / 10.0.9 版本线（本轮）**
->
-> 1. 1.20.1 扫描钉的 mixin 0.8.5 / modlauncher 10.0.9 的 47 条缺成员已补齐（`org/spongepowered/` 46 + `cpw/mods/` 1），
->    两族缺成员均 46→0、1→0；实现按 0.8.5/10.0.9 上游真实签名与语义（非空壳）。
-> 2. **版本线冲突**：`InjectionNodes.replace(AbstractInsnNode, AbstractInsnNode)` 与 `remove(AbstractInsnNode)`
->    在 0.8.5 返回 `void`、在 0.8.7 返回 `InjectionNodes$InjectionNode`——JVM 描述符只差返回类型，
->    Java 源码不能同时声明两条。按目标版本 1.20.1 取 0.8.5 的 `void` 签名；1.21.1 对齐线若要同一类
->    同时具备两条描述符，只能在构建后用 ASM 后处理（或分版本垫片 jar），不能靠单份 Java 源码。
-> 3. `ModuleLayerHandler$LayerInfo#cl()` 改回 record component `ModuleClassLoader` 并实现接口的
->    `ClassLoader cl()`，由 javac 生成协变 bridge，同时满足 0.8.5（ModuleClassLoader）与 10.2.4（ClassLoader）
->    两个描述符（javap 已核）。
-> 4. `RuntimeDecompiler` 的两条 `writeMessage(String, Severity[, Throwable])` 与 `RuntimeDecompiler$1#getBytecode`
->    按上游语义落地；本机无 fernflower jar，补了最小 `org.jetbrains.java.decompiler.main.extern` 类型桩。
+> 5. **`com/electronwill/` 1,036 → 0**：night-config core/toml 3.6.4 按上游 sources jar 整族真实现
+>    （113 个源文件落 `src/main/java/com/electronwill/nightconfig/**`，含 `upstream:` 凭据行），
+>    146 个同名类 / 1,036 个 public 成员全对上、0 多余；余下 6 条 `absent-class` 是旧版 javac
+>    为 enum switch 生成的合成 `$N` 内部类（无公开成员，源码不可声明）。
 
 ## 每族一行
 
@@ -53,13 +44,13 @@ public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员�
 | `net/fabricmc/` | 1976 | 7520 | 1937 | 8316 | **39** | 2411 | 39 | 376 | 0 |
 | `net/minecraftforge/` | 1744 | 9554 | 1701 | 10485 | **0** | 1560 | 43 | 143 | 0 |
 | `net/neoforged/` | 0 | 0 | 0 | 0 | 0 | 1769 | 0 | 1119 | 无 jar（本机未取到；1.21.1 线另表） |
-| `org/spongepowered/` | 612 | 3587 | 611 | 3708 | **0** | 357 | 1 | 43 | 0 |
-| `cpw/mods/` | 131 | 607 | 131 | 643 | **0** | 51 | 0 | 11 | 0 |
+| `org/spongepowered/` | 612 | 3587 | 607 | 3664 | **46** | 340 | 5 | 39 | 0 |
+| `cpw/mods/` | 131 | 607 | 131 | 643 | **1** | 51 | 0 | 10 | 0 |
 | `org/apache/logging/` | 1416 | 7964 | 1273 | 7972 | **0** | 28 | 143 | 18 | 0 |
 | `com/llamalad7/` | 127 | 498 | 125 | 1192 | **0** | 3369 | 2 | 328 | 0 |
 | `org/apache/maven/` | 34 | 352 | 33 | 352 | **0** | 0 | 1 | 0 | 0 |
 | `org/apache/tools/` | 1173 | 8815 | 1146 | 8815 | **0** | 22 | 27 | 4 | 0 |
-| `com/electronwill/` | 152 | 1036 | 0 | 0 | **1036** | 0 | 152 | 0 | 0 |
+| `com/electronwill/` | 152 | 1036 | 146 | 1036 | **0** | 0 | 6 | 0 | 0 |
 | `net/minecraft/launchwrapper/` | 15 | 69 | 15 | 77 | **0** | 8 | 0 | 0 | 0 |
 | `com/lmax/disruptor/` | 82 | 383 | 81 | 383 | **0** | 0 | 1 | 0 | 0 |
 | `javax/jms/` | 58 | 316 | 58 | 316 | **0** | 0 | 0 | 0 | 0 |
@@ -69,17 +60,19 @@ public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员�
 上游类数与 public 成员数「0」且本机无上游 jar 的行（`net/neoforged/`），**不代表上游没有**：那只是这一轮
 扫描源里没有对应 jar（1.21.1 线见 `docs/family-sweep-api-1.21.1.md`）。
 
-### 非零两族的归因
+### 非零二族的归因
 
 - **`net/fabricmc/` 39 条（全不可声明）**：38 个匿名 `$N` 类（字节里 `InnerClasses` 的 `inner_name=0`，
   源码无法声明该二进制名）＋ 1 条 `EnumRuleType#<init>`（参数类型在 1.20.1 intermediary 中 package-private，
   跨包源码无法构造）；逐条登记在 `libs/shim-surface/fabricmc-in-registry-classes.tsv`。
   39 条 `absent-class` 中 26 个匿名 / 13 个 `package-info`（无公开成员）。
-- **`org/spongepowered/` 46 + `cpw/mods/` 1（已清零）**：1.20.1 扫描钉的 mixin 0.8.5 / modlauncher 10.0.9
-  版本线差已在本轮补齐，两族缺成员归零；`InjectionNodes` 两条与 0.8.7 的返回类型冲突按 0.8.5 `void` 落盘，
-  详见上方「2026-12-28 补 0.8.5 / 10.0.9 版本线」。
-- **`com/electronwill/` 1,036**：night-config `core` + `toml`（152 类）整个未实现，是真实未补的成员债
-  （不是 undeclarable，也不是可选依赖；上游 jar 两只、sha256 已对齐）。
+- **`org/spongepowered/` 46 + `cpw/mods/` 1**：垫片面已按 1.21.1 线对齐到 mixin 0.8.7 / modlauncher 10.2.4
+  （`5e0877c48`），而 1.20.1 扫描钉的上游 jar 是 mixin 0.8.5 / modlauncher 10.0.9；差集是版本线差
+  （例：0.8.5 的 `InjectionPoint$Selector` 在 0.8.7 已重构掉）。这些改属 1.21.1 对齐的代价，
+  不在 1.20.1 forge 缺口的修复范围。
+- **`com/electronwill/` 0**：night-config `core` + `toml` 3.6.4 已按上游 sources jar 真实现；6 条
+  `absent-class` 是旧版 javac 合成类（`ConfigSpec$1`、`ObjectBinder$1`、`FileWatcher$1`、
+  `WriteAsyncFileConfig$1`、`FakeCommentedConfig$1`、`FakeUnmodifiableCommentedConfig$1`），无公开成员。
 - **缺类数（absent-class）**：forge 43 = 28 匿名 `$N` + 13 `package-info` + 2 个无 public 成员的
   package-private 内部类（`ForgeRenderTypes$CustomizableTextureState`、`NetworkEvent$PacketDispatcher$NetworkManagerDispatcher`）；
   logging 143 = 86 匿名 + 57 `package-info`；com/llamalad7 2、maven 1、tools 27 等同样全是匿名 /
@@ -203,8 +196,8 @@ python tools/shim-surface/family-sweep.py --repo . --classes-from <compiled main
 
 ## 已知边界
 
-- **`com/electronwill/` 1,036 条**是真实未补的垫片缺口（night-config core+toml 152 类），本表如实计入，
-  不属于 undeclarable / 可选依赖。
+- **`com/electronwill/` 已清零**：night-config core+toml 3.6.4 已按上游 sources jar 真实现，
+  缺成员 0 / 缺类 6（全是旧版 javac 合成、无公开成员的 `$N`）。
 - **`org/spongepowered/` 46 与 `cpw/mods/` 1**：垫片按 1.21.1 线对齐后的版本线差（mixin 0.8.7 / modlauncher 10.2.4
   vs 1.20.1 扫描钉的 0.8.5 / 10.0.9）；1.20.1 的 `--strict` 不依赖这 46 条新增面。
 - **`net/neoforged/`**：`D:/Minecraft/meta/libraries` 下没有 `net/neoforged` jar，该族数字全 0 是「未取到上游」，
