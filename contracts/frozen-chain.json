@@ -5046,5 +5046,17 @@
     "changed" : [ ],
     "removed" : [ ],
     "reason" : "探针 新增 0 项、变更 0 项、移除 0 项 CLS-016"
+  }, {
+    "seq" : 452,
+    "version" : "1.2.479",
+    "manifestSha256" : "169465826eec3a9209012f87b7f6f868db94566f1a4be55d689300e7bc4e5a6d",
+    "anchorSha256" : "c6d994ac7bfe5dcfb0ea1f462d95c090242693337c5111e3b5144f86d425a873",
+    "previousEntrySha256" : "77ee038dd916b6d8dcfd33843117e142bc605fd89505a1b686018e70de2fcc9e",
+    "commit" : "370c745d72b417d077f44be377000d783fb3e52a",
+    "parentCommit" : "65677f3602cb8332b15739a3e32caf125cf292c1",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/compat.json 的 loader 项 sha256 重算为 build.gradle 现值（7b1afacd…），冻结链同步追加；依据 CLS-016"
   } ]
 }

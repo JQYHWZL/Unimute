@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "6261edac516d7222ce89d83a0f799f5b6f8ab89d55ef6521a4ddb919a77c0472",
+  "sha256" : "169465826eec3a9209012f87b7f6f868db94566f1a4be55d689300e7bc4e5a6d",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "探针 新增 0 项、变更 0 项、移除 0 项 CLS-016",
-  "chainVersion" : "1.2.478"
+  "lastChangeReason" : "新增 0 项、变更 1 项、移除 0 项：contracts/compat.json 的 loader 项 sha256 重算为 build.gradle 现值（7b1afacd…），冻结链同步追加；依据 CLS-016",
+  "chainVersion" : "1.2.479"
 }
