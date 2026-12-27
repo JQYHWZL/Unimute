@@ -25,7 +25,17 @@ import net.minecraftforge.registries.holdersets.ICustomHolderSet;
 public record AnyHolderSet<T>(class_7225.class_7226<T> registryLookup) implements ICustomHolderSet<T>
 {
     public static <T> Codec<? extends ICustomHolderSet<T>> codec(class_5321<? extends class_2378<T>> registryKey, Codec<class_6880<T>> holderCodec, boolean forceList) {
-        return class_6903.method_46636(registryKey).xmap((class_7871<T> getter) -> new AnyHolderSet<T>((class_7225.class_7226<T>) getter), AnyHolderSet::registryLookup).codec();
+        return class_6903.method_46636(registryKey).xmap(
+                (class_7871<T> getter) -> new AnyHolderSet<T>(asRegistryLookup(getter)),
+                (AnyHolderSet<T> set) -> (class_7871<T>) (Object) set.registryLookup()).codec();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> class_7225.class_7226<T> asRegistryLookup(class_7871<T> getter) {
+        if (getter instanceof class_7225.class_7226<?> lookup) {
+            return (class_7225.class_7226<T>) lookup;
+        }
+        throw new IllegalStateException("RegistryOps 取到的 HolderGetter 不是 RegistryLookup");
     }
 
     @Override

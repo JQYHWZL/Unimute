@@ -227,7 +227,7 @@ extends class_437 {
                 class_1011 logo = null;
                 class_7367<InputStream> logoResource = resourcePack.method_14410((String)logoFile);
                 if (logoResource != null) {
-                    logo = class_1011.method_4309((InputStream)((InputStream)logoResource.method_14482()));
+                    logo = class_1011.method_4309(logoResource.get());
                 }
                 if (logo != null) {
                     return Pair.of((Object)tm.method_4617("modlogo", new class_1043(logo){
@@ -318,7 +318,6 @@ extends class_437 {
 
         class_4185 button;
 
-        @Override
         protected int compare(String name1, String name2) {
             return 0;
         }
@@ -342,7 +341,7 @@ extends class_437 {
         private List<class_5481> lines;
 
         InfoPanel(class_310 mcIn, int widthIn, int heightIn, int topIn) {
-            super(mcIn, widthIn, heightIn, topIn, ModListScreen.this.modList.getRight() + 6);
+            super(mcIn, widthIn, heightIn, topIn, ModListScreen.this.modList.method_31383() + 6);
             this.logoDims = new Size2i(0, 0);
             this.lines = Collections.emptyList();
         }

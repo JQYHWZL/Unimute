@@ -60,16 +60,21 @@ public class ConnectionData {
         private static java.util.Map<net.minecraft.class_2960, String> enhanceWithModVersion(
                 java.util.Map<net.minecraft.class_2960, String> mismatchedChannels, ConnectionData connectionData,
                 boolean mismatchedDataFromServer) {
-            java.util.Map<String, String> mismatchedModVersions = mismatchedDataFromServer
-                    ? (connectionData != null ? connectionData.getModData().entrySet().stream()
-                            .collect(java.util.stream.Collectors.toMap(
-                                    e -> e.getKey().toString(),
-                                    e -> ((org.apache.commons.lang3.tuple.Pair<String, String>) e.getValue()).getRight()))
-                            : java.util.Map.of())
-                    : net.minecraftforge.fml.ModList.get().getMods().stream()
-                            .map(info -> org.apache.commons.lang3.tuple.Pair.of(info.getModId(), info.getVersion().toString()))
-                            .collect(java.util.stream.Collectors.toMap(
-                                    org.apache.commons.lang3.tuple.Pair::getLeft, org.apache.commons.lang3.tuple.Pair::getRight));
+            java.util.Map<String, String> mismatchedModVersions;
+            if (mismatchedDataFromServer) {
+                mismatchedModVersions = new java.util.HashMap<>();
+                if (connectionData != null) {
+                    for (java.util.Map.Entry<?, ?> e : ((java.util.Map<?, ?>) connectionData.getModData()).entrySet()) {
+                        mismatchedModVersions.put(String.valueOf(e.getKey()),
+                                ((org.apache.commons.lang3.tuple.Pair<String, String>) e.getValue()).getRight());
+                    }
+                }
+            } else {
+                mismatchedModVersions = new java.util.HashMap<>();
+                for (net.minecraftforge.fml.ModContainer container : net.minecraftforge.fml.ModList.get().getMods()) {
+                    mismatchedModVersions.put(container.getModInfo().getModId(), container.getModInfo().getVersion().toString());
+                }
+            }
             return mismatchedChannels.keySet().stream()
                     .map(channel -> org.apache.commons.lang3.tuple.Pair.of(channel,
                             mismatchedChannels.get(channel).equals(NetworkRegistry.ABSENT.version())

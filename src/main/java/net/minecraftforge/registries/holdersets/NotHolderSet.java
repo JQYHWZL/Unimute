@@ -35,7 +35,20 @@ implements ICustomHolderSet<T> {
     private List<class_6880<T>> list = null;
 
     public static <T> Codec<? extends ICustomHolderSet<T>> codec(class_5321<? extends class_2378<T>> registryKey, Codec<class_6880<T>> holderCodec, boolean forceList) {
-        return RecordCodecBuilder.create(builder -> builder.group((App)class_6903.method_46636((class_5321)registryKey).forGetter((NotHolderSet<T> set) -> (class_7871)set.registryLookup()), (App)class_6898.method_40388((class_5321)registryKey, (Codec)holderCodec, (boolean)forceList).fieldOf("value").forGetter(NotHolderSet::value)).apply((Applicative)builder, NotHolderSet::new));
+        return RecordCodecBuilder.create(builder -> builder.group(
+                (App) class_6903.method_46636((class_5321) registryKey)
+                        .forGetter((NotHolderSet<T> set) -> (class_7871<T>) (Object) set.registryLookup()),
+                (App) class_6898.method_40388((class_5321) registryKey, (Codec) holderCodec, (boolean) forceList)
+                        .fieldOf("value").forGetter(NotHolderSet::value))
+                .apply((Applicative) builder, (getter, value) -> new NotHolderSet<T>(asRegistryLookup(getter), value)));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> class_7225.class_7226<T> asRegistryLookup(class_7871<T> getter) {
+        if (getter instanceof class_7225.class_7226<?> lookup) {
+            return (class_7225.class_7226<T>) lookup;
+        }
+        throw new IllegalStateException("RegistryOps 取到的 HolderGetter 不是 RegistryLookup");
     }
 
     public class_7225.class_7226<T> registryLookup() {

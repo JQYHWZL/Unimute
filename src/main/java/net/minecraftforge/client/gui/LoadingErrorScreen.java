@@ -76,30 +76,25 @@ extends class_421 {
 
     private void drawMultiLineCenteredString(class_332 guiGraphics, class_327 fr, class_2561 str, int x, int y) {
         for (class_5481 s : fr.method_1728((class_5348)str, this.field_22789)) {
-            guiGraphics.drawString(fr, s, (float)((double)x - (double)fr.method_30880(s) / 2.0), (float)y, 0xFFFFFF, true);
+            guiGraphics.method_51430(fr, s, (int)((double)x - (double)fr.method_30880(s) / 2.0), y, 0xFFFFFF, true);
             Objects.requireNonNull(fr);
             y += 9;
         }
     }
 
     public static class LoadingEntryList
-    extends class_4280<LoadingMessageEntry> {
+    extends class_4280<LoadingErrorScreen.LoadingEntryList.LoadingMessageEntry> {
         LoadingEntryList(LoadingErrorScreen parent, List<ModLoadingException> errors, List<ModLoadingWarning> warnings) {
-            boolean both;
-            int n = parent.field_22789;
-            int n2 = parent.field_22790;
-            int n3 = parent.field_22790 - 50;
-            int n4 = Math.max(errors.stream().mapToInt(error -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(error.getMessage() != null ? error.getMessage() : "")), parent.field_22789 - 20).size()).max().orElse(0), warnings.stream().mapToInt(warning -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(warning.formatToString() != null ? warning.formatToString() : "")), parent.field_22789 - 20).size()).max().orElse(0));
-            Objects.requireNonNull(((LoadingErrorScreen)parent).field_22787.field_1772);
-            super(Objects.requireNonNull(parent.field_22787), n, n2, 35, n3, n4 * 9 + 8);
-            boolean bl = both = !errors.isEmpty() && !warnings.isEmpty();
+            super(parent.field_22787, parent.field_22789, parent.field_22790, 35, parent.field_22790 - 50,
+                    Math.max(errors.stream().mapToInt(error -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(error.getMessage() != null ? error.getMessage() : "")), parent.field_22789 - 20).size()).max().orElse(0), warnings.stream().mapToInt(warning -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(warning.formatToString() != null ? warning.formatToString() : "")), parent.field_22789 - 20).size()).max().orElse(0)) * 9 + 8);
+            boolean both = !errors.isEmpty() && !warnings.isEmpty();
             List<LoadingMessageEntry> entries = new java.util.ArrayList<>();
             if (both) {
                 entries.add(new LoadingMessageEntry(parent.errorHeader, true));
             }
             errors.forEach(e -> entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)e.formatToString()))));
             if (both) {
-                int maxChars = (this.field_22742 - 10) / ((LoadingErrorScreen)parent).field_22787.field_1772.method_1727("-");
+                int maxChars = (this.field_22742 - 10) / parent.field_22787.field_1772.method_1727("-");
                 entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)("\n" + Strings.repeat((String)"-", (int)maxChars) + "\n"))));
                 entries.add(new LoadingMessageEntry(parent.warningHeader, true));
             }
@@ -135,11 +130,11 @@ extends class_421 {
 
             public void method_25343(class_332 guiGraphics, int entryIdx, int top, int left, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean p_194999_5_, float partialTick) {
                 class_327 font = class_310.method_1551().field_1772;
-                List strings = font.method_1728((class_5348)this.message, LoadingEntryList.this.field_22742 - 20);
+                List<class_5481> strings = font.method_1728((class_5348)this.message, LoadingEntryList.this.field_22742 - 20);
                 int y = top + 2;
                 for (class_5481 string : strings) {
                     if (this.center) {
-                        guiGraphics.drawString(font, string, (float)left + (float)LoadingEntryList.this.field_22742 / 2.0f - (float)font.method_30880(string) / 2.0f, (float)y, 0xFFFFFF, false);
+                        guiGraphics.method_51430(font, string, (int)((float)left + (float)LoadingEntryList.this.field_22742 / 2.0f - (float)font.method_30880(string) / 2.0f), y, 0xFFFFFF, false);
                     } else {
                         guiGraphics.method_51430(font, string, left + 5, y, 0xFFFFFF, false);
                     }

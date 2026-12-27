@@ -306,8 +306,8 @@ extends SimpleUnbakedGeometry {
         } else {
             quadBaker.setShade(this.shadeQuads);
         }
-        boolean hasTransform = !transform.isIdentity();
-        class_4590 transformation = hasTransform ? transform.blockCenterToCorner() : transform;
+        boolean hasTransform = !((net.minecraftforge.common.extensions.IForgeTransformation) (Object) transform).isIdentity();
+        class_4590 transformation = hasTransform ? ((net.minecraftforge.common.extensions.IForgeTransformation) (Object) transform).blockCenterToCorner() : transform;
         Vector4f[] pos = new Vector4f[4];
         Vector3f[] norm = new Vector3f[4];
         for (int i = 0; i < 4; ++i) {
@@ -320,8 +320,8 @@ extends SimpleUnbakedGeometry {
             Vector4f vector4f = color = index.length >= 4 && this.colors.size() > 0 ? this.colors.get(index[3]) : COLOR_WHITE;
             if (hasTransform) {
                 normal = new Vector3f((Vector3fc)norm0);
-                transformation.transformPosition(position);
-                transformation.transformNormal(normal);
+                ((net.minecraftforge.common.extensions.IForgeTransformation) (Object) transformation).transformPosition(position);
+                ((net.minecraftforge.common.extensions.IForgeTransformation) (Object) transformation).transformNormal(normal);
             }
             Vector4f tintedColor = new Vector4f(color.x() * colorTint.x(), color.y() * colorTint.y(), color.z() * colorTint.z(), color.w() * colorTint.w());
             quadBaker.method_22912(position.x(), position.y(), position.z());
@@ -388,7 +388,7 @@ extends SimpleUnbakedGeometry {
             int tintIndex = this.mat.diffuseTintIndex;
             Vector4f colorTint = this.mat.diffuseColor;
             class_4590 rootTransform = owner.getRootTransform();
-            class_4590 transform = rootTransform.isIdentity() ? modelTransform.method_3509() : modelTransform.method_3509().method_22933(rootTransform);
+            class_4590 transform = ((net.minecraftforge.common.extensions.IForgeTransformation) (Object) rootTransform).isIdentity() ? modelTransform.method_3509() : modelTransform.method_3509().method_22933(rootTransform);
             for (int[][] face : this.faces) {
                 Pair<class_777, class_2350> quad = ObjModel.this.makeQuad(face, tintIndex, colorTint, this.mat.ambientColor, texture, transform);
                 if (quad.getRight() == null) {

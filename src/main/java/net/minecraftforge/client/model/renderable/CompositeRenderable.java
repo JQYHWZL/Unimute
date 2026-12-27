@@ -59,7 +59,7 @@ implements IRenderable {
     }
 
     public static class Transforms {
-        public static final Transforms EMPTY = new Transforms((ImmutableMap<String, Matrix4f>)ImmutableMap.of());
+        public static final Transforms EMPTY = new Transforms(ImmutableMap.<String, Matrix4f>of());
         private final ImmutableMap<String, Matrix4f> parts;
 
         public static Transforms of(ImmutableMap<String, Matrix4f> parts) {
@@ -131,7 +131,7 @@ implements IRenderable {
         public void render(class_4587 poseStack, class_4597 bufferSource, ITextureRenderTypeLookup textureRenderTypeLookup, int lightmap, int overlay) {
             class_4588 consumer = bufferSource.getBuffer(textureRenderTypeLookup.get(this.texture));
             for (class_777 quad : this.quads) {
-                consumer.putBulkData(poseStack.method_23760(), quad, 1.0f, 1.0f, 1.0f, 1.0f, lightmap, overlay, true);
+                consumer.method_22919(poseStack.method_23760(), quad, 1.0f, 1.0f, 1.0f, lightmap, overlay);
             }
         }
     }

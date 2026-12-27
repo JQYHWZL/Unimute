@@ -44,7 +44,7 @@ extends SimpleUnbakedGeometry {
         private static final class_4730 MISSING_TEXTURE = new class_4730(class_1059.field_5275, class_1047.method_4539());
 
         public Baked() {
-            super(List.of(), Map.of(), false, false, false, (class_1058)UnitTextureAtlasSprite.INSTANCE, class_809.field_4301, class_806.field_4292, RenderTypeGroup.EMPTY, RenderTypeGroup.EMPTY);
+            super(List.of(), Map.of(), false, false, false, (class_1058)UnitTextureAtlasSprite.INSTANCE, class_809.field_4301, class_806.field_4292);
         }
 
         public class_1058 method_4711() {

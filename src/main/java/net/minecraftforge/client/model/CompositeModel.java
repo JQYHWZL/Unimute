@@ -63,7 +63,7 @@ implements IUnbakedGeometry {
         class_4730 particleLocation = context.getMaterial("particle");
         class_1058 particle = spriteGetter.apply(particleLocation);
         class_4590 rootTransform = context.getRootTransform();
-        if (!rootTransform.isIdentity()) {
+        if (!((net.minecraftforge.common.extensions.IForgeTransformation) (Object) rootTransform).isIdentity()) {
             modelState = UnbakedGeometryHelper.composeRootTransformIntoModelState(modelState, rootTransform);
         }
         ImmutableMap.Builder bakedPartsBuilder = ImmutableMap.builder();
@@ -120,7 +120,7 @@ implements IUnbakedGeometry {
         @Override
         @NotNull
         public List<class_777> getQuads(@Nullable class_2680 state, @Nullable class_2350 side, @NotNull class_5819 rand, @NotNull ModelData data, @Nullable class_1921 renderType) {
-            ArrayList<List> quadLists = new ArrayList<List>();
+            ArrayList<List<class_777>> quadLists = new ArrayList<>();
             for (Map.Entry entry : this.children.entrySet()) {
                 if (renderType != null && (state == null || !((class_1087)entry.getValue()).getRenderTypes(state, rand, data).contains(renderType))) continue;
                 quadLists.add(((class_1087)entry.getValue()).getQuads(state, side, rand, Data.resolve(data, (String)entry.getKey()), renderType));
@@ -316,9 +316,9 @@ implements IUnbakedGeometry {
                 return;
             }
             JsonObject childrenJsonObject = jsonObject.getAsJsonObject(name);
-            for (Map.Entry entry : childrenJsonObject.entrySet()) {
-                children.put((Object)((String)entry.getKey()), (Object)((class_793)deserializationContext.deserialize((JsonElement)entry.getValue(), class_793.class)));
-                itemPasses.add((String)entry.getKey());
+            for (Map.Entry<String, JsonElement> entry : childrenJsonObject.entrySet()) {
+                children.put(entry.getKey(), (class_793)deserializationContext.deserialize(entry.getValue(), class_793.class));
+                itemPasses.add(entry.getKey());
             }
         }
     }
