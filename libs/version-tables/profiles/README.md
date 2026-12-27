@@ -12,7 +12,16 @@
 | 档案 | 状态 | 进索引还缺什么 |
 | --- | --- | --- |
 | `1.21.1.json` | 数据完整、形状可加载（`MappingProfile.load` 的全部不变量通过） | 见下 |
+| `26.3-snapshot-2.json` | 去混淆版本声明旧命名空间制品（fabric→intermediary、forge/neoforge→srg），sources 指到 1.26.1 分区跨版本链表 | 还没进正式索引；见 `docs/26x-mod-name-chain.md` |
 | `26.4.json` | 占位（去混淆版本，无客户端映射） | 该版本还没有符号表；`sources`/`formats` 为空是如实的，不是没填 |
+
+### 26.x 跨版本链（`docs/26x-mod-name-chain.md`）
+
+26.1 起没有 `intermediary`：旧命名空间制品到 26.x 官方名走「旧版本自己的映射表 + 两张 mojmap
+符号表的跨版本证据」，产物在 `libs/version-tables/1.26.1/maps/`（1.20.1 与 1.21.1 两条链，
+各 3 张 tiny v2 表），生成器 `tools/version-table/chain-to-official.py`，读者
+`preflight/host/OfficialNameChain`。纯改名类的候选清单（待签字）在
+`libs/version-tables/1.26.1/identity/renames-needing-signature.tsv`。
 
 ### `1.21.1.json` 的缺口（照实写，不许含糊）
 

@@ -1097,7 +1097,6 @@
       "version": "1.19.2",
       "namespace": "mojmap",
       "path": "1.19.2-mojmap-35a2c13d.tsv.gz",
-      "absent": "not-shipped: 表未入库随仓（本仓只随仓 26.3 一张，生成记录见 build-report.json）",
       "sha256": "35a2c13d3dc4a37eb7de28ee55c13ef86a274389fb5e606cb180156de9a8fffe",
       "rows": 120684,
       "classes": 32080,
@@ -1124,17 +1123,22 @@
         "mappings.note": "names from the mapping table",
         "classes.mapped": "6811",
         "classes.identity": "48",
+        "classes.identity.reasons": "already-named=48 no-official-row=0",
         "members.mapped": "87436",
         "members.identity": "1168",
+        "generator.args": "python tools/version-table/gen.py --version 1.19.2 --namespace mojmap --jar <client.jar> --tiny <client-mappings.txt> --client-name 1.19.2-client.jar --coverage net/minecraft/ --out-dir <out-dir>",
+        "counts.selfcheck": "classes 6811+48=6859;members 87436+1168=88604",
         "libraries.count": "25221",
         "libraries.absent": "0",
+        "libraries.record": "provenance/1.19.2-mojmap.libraries.tsv",
+        "libraries.record.sha256": "80b460d6b9e2cadc26c1f3e5cb37ee6d861e3210457214a6c04affd8e482a1f2",
         "names.authority": "official",
         "member.judgeable": "true",
-        "generated.at": "2026-12-02T14:57:27Z",
-        "generator.sha256": "3da44d227e04c87bcb77fe5ac6693fef16a94a64e89791eb2eb651d9dd5cd88e"
+        "generated.at": "2026-12-27T15:14:24Z",
+        "generator.sha256": "9e7ab5df4fae4fcdb9c300cee5dd40ae86451d312b802d1ebfa51f7d03baa0e4"
       },
       "generator": "tools/version-table/gen.py",
-      "generator.version": "3da44d227e04"
+      "generator.version": "9e7ab5df4fae"
     },
     {
       "version": "1.19.3",
@@ -2374,6 +2378,100 @@
       "generator": "tools/version-table/gen.py",
       "generator.version": "266a05de31d3",
       "absent": "not-shipped: 26.4/mojmap 表未随仓（.gitignore:25-28 约定，表字节由 manifest 的复算链路现场重算）；机器上跑 tools/version-table/gen.py 即可重建"
+    },
+    {
+      "version": "1.19.2",
+      "namespace": "intermediary",
+      "path": "1.19.2-intermediary-4565a8a6.tsv.gz",
+      "sha256": "4565a8a64232c29760c686a8029c4661c04e5d79cc11643fe06ca8a6ce179d5f",
+      "rows": 120684,
+      "classes": 32080,
+      "members": 88604,
+      "hierarchy": true,
+      "coverage": [
+        {
+          "prefix": "net/minecraft/",
+          "members": true
+        }
+      ],
+      "source": {
+        "client.jar": "1.19.2-client.jar",
+        "client.classes": "6859",
+        "client.jar.sha256": "e1ac65de9b471b6916cc457fdcff00c1bafac17027aa79100c4df893b3d956db",
+        "client.jar.sha1": "055b30d860ead928cba3849ba920c88b6950b654",
+        "client.jar.url": "https://piston-data.mojang.com/v1/objects/055b30d860ead928cba3849ba920c88b6950b654/client.jar",
+        "version.url": "https://piston-meta.mojang.com/v1/packages/9ffd2bd611f007a11d9f1429f74b3d01bb8e84eb/1.19.2.json",
+        "mappings": "mappings.tiny",
+        "mappings.sha256": "159792e0d60fc8131b4676fbac180ce0992de182da46cd4a7cf1dcbbcb9be271",
+        "mappings.sha1": "1302384527ba8522c0c7b4c02a2094606caa3a20",
+        "mappings.url": "https://maven.fabricmc.net/net/fabricmc/intermediary/1.19.2/intermediary-1.19.2-v2.jar",
+        "mappings.format": "tiny:6851c/62597m",
+        "mappings.note": "names from the mapping table",
+        "classes.mapped": "6836",
+        "classes.identity": "23",
+        "classes.identity.reasons": "already-named=0 no-official-row=23",
+        "members.mapped": "62597",
+        "members.identity": "26007",
+        "generator.args": "python tools/version-table/gen.py --version 1.19.2 --namespace intermediary --jar <client.jar> --tiny <mappings.tiny> --client-name 1.19.2-client.jar --coverage net/minecraft/ --out-dir <out-dir>",
+        "counts.selfcheck": "classes 6836+23=6859;members 62597+26007=88604",
+        "libraries.count": "25221",
+        "libraries.absent": "0",
+        "libraries.record": "provenance/1.19.2-intermediary.libraries.tsv",
+        "libraries.record.sha256": "80b460d6b9e2cadc26c1f3e5cb37ee6d861e3210457214a6c04affd8e482a1f2",
+        "names.authority": "official",
+        "member.judgeable": "true",
+        "generated.at": "2026-12-27T15:52:53Z",
+        "generator.sha256": "9e7ab5df4fae4fcdb9c300cee5dd40ae86451d312b802d1ebfa51f7d03baa0e4"
+      },
+      "generator": "tools/version-table/gen.py",
+      "generator.version": "9e7ab5df4fae"
+    },
+    {
+      "version": "1.19.2",
+      "namespace": "srg",
+      "path": "1.19.2-srg-8416bbe0.tsv.gz",
+      "sha256": "8416bbe0d664bab59658dc54d5080329739a1878d52029f2b697f964c786ddae",
+      "rows": 120684,
+      "classes": 32080,
+      "members": 88604,
+      "hierarchy": true,
+      "coverage": [
+        {
+          "prefix": "net/minecraft/",
+          "members": true
+        }
+      ],
+      "source": {
+        "client.jar": "1.19.2-client.jar",
+        "client.classes": "6859",
+        "client.jar.sha256": "e1ac65de9b471b6916cc457fdcff00c1bafac17027aa79100c4df893b3d956db",
+        "client.jar.sha1": "055b30d860ead928cba3849ba920c88b6950b654",
+        "client.jar.url": "https://piston-data.mojang.com/v1/objects/055b30d860ead928cba3849ba920c88b6950b654/client.jar",
+        "version.url": "https://piston-meta.mojang.com/v1/packages/9ffd2bd611f007a11d9f1429f74b3d01bb8e84eb/1.19.2.json",
+        "mappings": "official-srg-7f9fc5a9.tiny",
+        "mappings.sha256": "7f9fc5a9491991e5663b8b77e254d941e54bea166c80d67f1c4436381b306c0c",
+        "mappings.sha1": "x",
+        "mappings.url": "https://maven.minecraftforge.net/de/oceanlabs/mcp/mcp_config/1.19.2-20220805.130853/mcp_config-1.19.2-20220805.130853.zip",
+        "mappings.format": "tiny:6859c/74552m",
+        "mappings.note": "names from the mapping table",
+        "classes.mapped": "6811",
+        "classes.identity": "48",
+        "classes.identity.reasons": "already-named=48 no-official-row=0",
+        "members.mapped": "73544",
+        "members.identity": "15060",
+        "generator.args": "python tools/version-table/gen.py --version 1.19.2 --namespace srg --jar <client.jar> --tiny <official-srg-7f9fc5a9.tiny> --client-name 1.19.2-client.jar --coverage net/minecraft/ --out-dir <out-dir>",
+        "counts.selfcheck": "classes 6811+48=6859;members 73544+15060=88604",
+        "libraries.count": "25221",
+        "libraries.absent": "0",
+        "libraries.record": "provenance/1.19.2-srg.libraries.tsv",
+        "libraries.record.sha256": "80b460d6b9e2cadc26c1f3e5cb37ee6d861e3210457214a6c04affd8e482a1f2",
+        "names.authority": "official",
+        "member.judgeable": "true",
+        "generated.at": "2026-12-27T15:52:52Z",
+        "generator.sha256": "9e7ab5df4fae4fcdb9c300cee5dd40ae86451d312b802d1ebfa51f7d03baa0e4"
+      },
+      "generator": "tools/version-table/gen.py",
+      "generator.version": "9e7ab5df4fae"
     }
   ]
 }
