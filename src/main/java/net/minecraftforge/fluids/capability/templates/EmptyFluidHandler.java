@@ -34,4 +34,18 @@ implements IFluidHandler {
 
     @Override
     public int fill(FluidStack resource, IFluidHandler.FluidAction action) {
-        r
+        return 0;
+    }
+
+    @Override
+    @NotNull
+    public FluidStack drain(FluidStack resource, IFluidHandler.FluidAction action) {
+        return FluidStack.EMPTY;
+    }
+
+    @Override
+    @NotNull
+    public FluidStack drain(int maxDrain, IFluidHandler.FluidAction action) {
+        return FluidStack.EMPTY;
+    }
+}

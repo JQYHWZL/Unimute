@@ -15,7 +15,7 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * NeoForge 1.21.1 双栈网络工具垫片。
  *
- * upstream: NeoForge 1.21.1 net.neoforged.neoforge.network.DualStackUtils —— checkIPv6(String) 对 InetAddress.getByName 的 UnknownHostException 返回 false（无法解析为 IPv6 即按非 IPv6 处理）；getLocalAddress() 对 localhost 解析的 UnknownHostException 返回 null（本类 checkIPv6(InetAddress) 对非 Inet4/Inet6 含 null 走兜底偏好分支，不抛 NPE，调用方安全）。两处 catch 返回值即上游原逻辑。
+ * upstream: NeoForge 1.21.1 net.neoforged.neoforge.network.DualStackUtils（官方 1.21.1 分支源码 47-54、113-122 行逐行核对）——上游 checkIPv6(String) 经 ServerNameResolver.resolveAddress 解析，hostAddr 为 Optional.empty（解析失败）时 else 分支返回 false，本实现以 InetAddress.getByName 解析并在 UnknownHostException 时返回 false，返回值与上游失败分支一致（仅底层解析器入口不同）；getLocalAddress() 上游对 InetAddress.getByName("localhost") 的 catch (final UnknownHostException e) { return null; } 与本实现逐字相同，且上游 checkIPv6(InetAddress) 对 null 走 else 分支（inetAddress == null ? "null" : ...）不抛 NPE。
  */
 public class DualStackUtils {
     private static final String INITIAL_PREFER_IPv4_STACK = System.getProperty("java.net.preferIPv4Stack") == null ? "false" : System.getProperty("java.net.preferIPv4Stack");
