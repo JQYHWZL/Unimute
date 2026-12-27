@@ -89,6 +89,12 @@ public class ImmediateWindowHandler {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ImmediateWindowHandler#<init>()V");
     }
     public static class Wrapper implements net.minecraftforge.fml.loading.ImmediateWindowProvider {
+
+        private final net.minecraftforge.fml.loading.ImmediateWindowProvider delegate;
+
+        public Wrapper(net.minecraftforge.fml.loading.ImmediateWindowProvider delegate) {
+            this.delegate = delegate;
+        }
         public java.lang.String getGLVersion() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ImmediateWindowHandler.Wrapper#getGLVersion()Ljava/lang/String;");
         }

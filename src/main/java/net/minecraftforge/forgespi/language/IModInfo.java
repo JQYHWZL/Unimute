@@ -136,7 +136,9 @@ public interface IModInfo {
             if (this == BOTH) {
                 return true;
             }
-            Dist side = this == CLIENT ? Dist.CLIENT : Dist.DEDICATED_SERVER;
+            net.minecraftforge.api.distmarker.Dist side = this == CLIENT
+                    ? net.minecraftforge.api.distmarker.Dist.CLIENT
+                    : net.minecraftforge.api.distmarker.Dist.DEDICATED_SERVER;
             net.minecraftforge.forgespi.Environment environment = net.minecraftforge.forgespi.Environment.get();
             if (environment == null) {
                 throw new IllegalStateException("Environment 尚未建立：读不到当前侧别");

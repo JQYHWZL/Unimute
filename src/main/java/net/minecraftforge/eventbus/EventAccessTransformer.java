@@ -22,11 +22,11 @@ public class EventAccessTransformer {
                 continue;
             }
             if (Modifier.isPrivate(method.access)) {
-                LOGGER.error(LogMarkers.EVENTBUS, "Illegal private member annotated as @SubscribeEvent : {}.{}",
+                LOGGER.error("Illegal private member annotated as @SubscribeEvent : {}.{}",
                         classNode.name, method.name);
                 throw new RuntimeException("Illegal private member with @SubscribeEvent annotation");
             }
-            LOGGER.debug(LogMarkers.EVENTBUS, "Transforming @SubscribeEvent method to public {}.{}",
+            LOGGER.debug("Transforming @SubscribeEvent method to public {}.{}",
                     classNode.name, method.name);
             int access = classNode.access & 0xFFFFFFF9 | 1;
             if (classNode.access != access) {

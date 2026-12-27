@@ -16,10 +16,14 @@ public class ModLauncherFactory extends ClassLoaderFactory {
     private Optional<ClassLoader> gameClassLoader = null;
 
     @Override
-    protected Class<?> createWrapper(Method callback) throws ClassNotFoundException {
+    protected Class<?> createWrapper(Method callback) {
         this.enqueueWrapper(callback);
         String name = this.getUniqueName(callback);
-        return Class.forName(name, true, this.getClassLoader());
+        try {
+            return Class.forName(name, true, this.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private void enqueueWrapper(Method callback) {

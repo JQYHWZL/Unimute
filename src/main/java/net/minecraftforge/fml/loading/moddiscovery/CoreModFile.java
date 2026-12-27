@@ -2,6 +2,7 @@ package net.minecraftforge.fml.loading.moddiscovery;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraftforge.forgespi.coremod.ICoreModFile;
@@ -21,16 +22,24 @@ public class CoreModFile implements ICoreModFile {
         this.file = file;
     }
 
-    public Reader readCoreMod() throws IOException {
-        return Files.newBufferedReader(this.internalPath);
+    public Reader readCoreMod() {
+        try {
+            return Files.newBufferedReader(this.internalPath);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public Path getPath() {
         return this.internalPath;
     }
 
-    public Reader getAdditionalFile(String fileName) throws IOException {
-        return Files.newBufferedReader(this.file.findResource(fileName));
+    public Reader getAdditionalFile(String fileName) {
+        try {
+            return Files.newBufferedReader(this.file.findResource(fileName));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public String getOwnerId() {

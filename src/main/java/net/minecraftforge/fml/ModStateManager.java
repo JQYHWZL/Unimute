@@ -28,12 +28,13 @@ public class ModStateManager {
     public ModStateManager() {
         INSTANCE = this;
         ServiceLoader<IModStateProvider> sp = ServiceLoader.load(FMLLoader.getGameLayer(), IModStateProvider.class);
-        this.stateMap = ServiceLoaderUtils.streamWithErrorHandling(sp, sce -> {
+        EnumMap<ModLoadingPhase, List<IModLoadingState>> byPhase = new EnumMap<>(ModLoadingPhase.class);
+        ServiceLoaderUtils.streamWithErrorHandling(sp, sce -> {
         }).map(IModStateProvider::getAllStates)
                 .flatMap(Collection::stream)
-                .collect(Collectors.groupingBy(IModLoadingState::phase,
-                        () -> new EnumMap<ModLoadingPhase, List<IModLoadingState>>(ModLoadingPhase.class),
-                        Collectors.toUnmodifiableList()));
+                .forEach(state -> byPhase.computeIfAbsent(state.phase(), p -> new java.util.ArrayList<>())
+                        .add(state));
+        this.stateMap = byPhase;
     }
 
     public List<IModLoadingState> getStates(ModLoadingPhase phase) {
