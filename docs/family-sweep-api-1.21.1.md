@@ -28,8 +28,8 @@
 | `net/fabricmc/` | 2147 | 8620 | 2147 | 9326 | **202** | 1476 | 0 | 166 | 0 |
 | `net/minecraftforge/` | 1771 | 9740 | 1696 | 10566 | **286** | 2571 | **75** | 260 | 0 |
 | `net/neoforged/` | 1309 | —（源码类级） | 1309 | — | 0 类 | — | 0 | 17 | 0（无 jar，源码对照） |
-| `org/spongepowered/` | 634 | 3804 | 633 | 3802 | **3** | 80 | 1 | 13 | 0 |
-| `cpw/mods/` | 128 | 595 | 128 | 602 | **0** | 62 | 0 | 13 | 0 |
+| `org/spongepowered/` | 634 | 3804 | 634 | 3836 | **0** | 140 | 0 | 20 | 0 |
+| `cpw/mods/` | 128 | 595 | 128 | 602 | **0** | 63 | 0 | 14 | 0 |
 | `org/apache/logging/` | 1416 | 7964 | 1273 | 7972 | **0** | 28 | 143 | 18 | 0 |
 | `com/llamalad7/` | 127 | 498 | 125 | 1192 | **0** | 3369 | 2 | 328 | 0 |
 | `org/apache/maven/` | 34 | 352 | 33 | 352 | **0** | 0 | 1 | 0 | 0 |
@@ -76,10 +76,9 @@
   （`jackson-dataformat-xml` / `jackson-dataformat-yaml` / `kafka-clients` / `jeromq` / `org.osgi.core`，传递
   `snakeyaml` / `stax2-api`）已在 `build.gradle` 的 compileOnly 上，本地把 `~/.capy/work/optlibs/*.jar` 接进编译后
   读数与 2.22.1 口径一致（见 `docs/log4j-shim-surface.md` §7）。
-- **`org/spongepowered/`：缺 3 成员 / 1 缺类（`spongepowered-remaining.tsv` 4 行）**
-  `RuntimeDecompiler` 的两个 `writeMessage` + `RuntimeDecompiler$1#getBytecode`：签名引用 Fernflower
-  （`org.jetbrains.java.decompiler.main.extern.IFernflowerLogger`、`IBytecodeProvider`），已核 1.20.1 编译视图
-  与 62 个 jar 里 0 命中；另 1 条是匿名 `$1` 本身。
+- **`org/spongepowered/`：0 缺成员 / 0 缺类**（`spongepowered-remaining.tsv` 现为空）：
+  `RuntimeDecompiler` 的 Fernflower 依赖由另一线程补进仓；`InjectionNodes.remove/replace` 按 mixin 0.8.7 改成返回 `InjectionNode`。
+- **`cpw/mods/`：0 缺成员**：`ModuleLayerHandler$LayerInfo` 的 record 分量 `cl` 改回 `ClassLoader`（上游 10.2.4 形状）。
 - **`net/neoforged/`：类级 0 / 0；hook backlog 35（`neoforged-remaining.tsv` 35 行）**
   上游取 `~/.capy/work/neoforge-src/NeoForge-1.21.1/src/main/java`；1.21.1 的 110 个 `package-info.java`
   被 `neoforged-shells.py` 误生成为 `public class package-info`（CI 红因）已删且生成器已跳过 package-info。

@@ -5,8 +5,8 @@
 # net/fabricmc/	2147	8620	2147	9326	202	1476	0	166	0	2	0
 # net/minecraftforge/	1771	9740	1696	10566	286	2571	75	260	0	26	0
 # net/neoforged/	1309	0	1309	0	0	0	0	17	0	0	0
-# org/spongepowered/	634	3804	634	3836	2	142	0	20	0	1	0
-# cpw/mods/	128	595	128	602	1	64	0	14	0	4	0
+# org/spongepowered/	634	3804	634	3836	0	140	0	20	0	1	0
+# cpw/mods/	128	595	128	602	0	63	0	14	0	4	0
 # org/apache/logging/	1416	7964	1273	7972	0	28	143	18	0	3	0
 # com/llamalad7/	127	498	125	1192	0	3369	2	328	0	2	0
 # org/apache/maven/	34	352	33	352	0	0	1	0	0	1	0
@@ -25612,10 +25612,8 @@ org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M
 org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M	add	(Lorg/objectweb/asm/tree/AbstractInsnNode;)Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;	present	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
 org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M	contains	(Lorg/objectweb/asm/tree/AbstractInsnNode;)Z	present	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
 org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M	get	(Lorg/objectweb/asm/tree/AbstractInsnNode;)Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;	present	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
-org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M	remove	(Lorg/objectweb/asm/tree/AbstractInsnNode;)Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;	missing	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
-org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M	replace	(Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;)Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;	missing	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
-org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M	remove	(Lorg/objectweb/asm/tree/AbstractInsnNode;)V	extra	-	-
-org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M	replace	(Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;)V	extra	-	-
+org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M	remove	(Lorg/objectweb/asm/tree/AbstractInsnNode;)Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;	present	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
+org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes	M	replace	(Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;)Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;	present	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
 org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode	M	<init>	(Lorg/objectweb/asm/tree/AbstractInsnNode;)V	present	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
 org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode	M	compareTo	(Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;)I	present	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
 org/spongepowered/	org/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode	M	decorate	(Ljava/lang/String;Ljava/lang/Object;)Lorg/spongepowered/asm/mixin/injection/struct/InjectionNodes$InjectionNode;	present	org.spongepowered:mixin:0.8.7	87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0
@@ -28419,12 +28417,11 @@ cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler	M	buildLayer	(Lcpw/mods/modlau
 cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler	M	getLayer	(Lcpw/mods/modlauncher/api/IModuleLayerManager$Layer;)Ljava/util/Optional;	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
 cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler	M	updateLayer	(Lcpw/mods/modlauncher/api/IModuleLayerManager$Layer;Ljava/util/function/Consumer;)V	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
 cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler$ClassLoaderFactory	M	create	(Ljava/lang/module/Configuration;Ljava/util/List;Ljava/util/List;)Ljava/lang/ClassLoader;	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
-cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler$LayerInfo	M	cl	()Ljava/lang/ClassLoader;	missing	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
+cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler$LayerInfo	M	cl	()Ljava/lang/ClassLoader;	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
 cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler$LayerInfo	M	equals	(Ljava/lang/Object;)Z	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
 cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler$LayerInfo	M	hashCode	()I	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
 cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler$LayerInfo	M	layer	()Ljava/lang/ModuleLayer;	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
 cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler$LayerInfo	M	toString	()Ljava/lang/String;	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
-cpw/mods/	cpw/mods/modlauncher/ModuleLayerHandler$LayerInfo	M	cl	()Lcpw/mods/cl/ModuleClassLoader;	extra	-	-
 cpw/mods/	cpw/mods/modlauncher/NameMappingServiceHandler	M	<init>	(Lcpw/mods/modlauncher/ModuleLayerHandler;)V	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
 cpw/mods/	cpw/mods/modlauncher/NameMappingServiceHandler	M	bindNamingServices	(Ljava/lang/String;)V	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
 cpw/mods/	cpw/mods/modlauncher/NameMappingServiceHandler	M	findNameTranslator	(Ljava/lang/String;)Ljava/util/Optional;	present	net.minecraftforge:modlauncher:10.2.4	fd5b1bec9c1700052959dd2a3a934496c68cd7c0ecb18aed4d1fba784122a134
