@@ -56,7 +56,7 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 | `net/minecraftforge/fart/` | 228 | FML Auto-Renaming Tool（安装期重命名器） |
 | `net/minecraftforge/installertools/` | 182 | Forge 安装期工具（下载/合并/版本 json） |
 | `net/minecraftforge/jarjar/` | 204 | Jar-in-Jar 安装期/打包期工具 |
-| `net/minecraftforge/fml/earlydisplay/` | 137 | 启动早期窗口（OpenGL 显示层），宿主不使用 |
+| `net/minecraftforge/fml/earlydisplay/` | 131 | 启动早期窗口（OpenGL 显示层），宿主不使用 |
 | `net/minecraftforge/binarypatcher/` | 37 | Forge 安装期的二进制补丁工具（Patch/Generator/Patcher/ConsoleTool），宿主运行期不跑 |
 | `net/minecraftforge/coremod/`（不含 `coremod/api/`，ASMAPI 106 条已实现） | 28 | CoreMod JS 引擎：需要 Nashorn/GraalJS 沙箱 + CoreModEngine，JDK 21 无 Nashorn；1.20.1 模组注入走 Mixin（L4），不做 |
 | `net/minecraftforge/client/loading/ForgeLoadingOverlay` | 3 | 签名里带 `net.minecraftforge.fml.earlydisplay.DisplayWindow`（已 deferred，仓里没有该类），连签名都无法声明 |
@@ -68,22 +68,22 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 >
 > | 子族 | 原缺成员数 | 现状 | 实现依据 |
 > | --- | ---: | --- | --- |
-> | `net/minecraftforge/srgutils/` | 179 | **已实现**（记入已补） | `srgutils:0.5.6` sources jar，`MappingFile`/`NamedMappingFile`/`InternalUtils`/`MinecraftVersion` 全部移植 |
+> | `net/minecraftforge/srgutils/` | 179 | **已实现**（记入已补，复算余 1 条 `MappingFile$Cls#getMethod` 返回类型已修，下一次复算归零） | `srgutils:0.5.6` sources jar，`MappingFile`/`NamedMappingFile`/`InternalUtils`/`MinecraftVersion` 全部移植 |
 > | `net/minecraftforge/jarjar/` | 204 | **已实现**（记入已补） | `JarJar{Metadata,Selector,FileSystems}:0.3.19` sources jar（`Metadata` 编解码、`JarSelector` 版本选择、NIO pathfs/layzip 全部移植） |
 > | `net/minecraftforge/fart/` | 228 | **已实现**（记入已补） | `ForgeAutoRenamingTool:0.1.22` sources jar（`Renamer`/`Inheritance`/`SourceFixer`/`IdentifierFixer`/`SignatureStripper` 等全部移植） |
 > | `net/minecraftforge/installertools/` | 182 | **已实现**（记入已补） | `installertools:1.4.1` sources jar（`SrgMcpRenamer` 的 fastcsv 依赖改为本仓自带 RFC4180 解析，其余逐类移植） |
 > | **已清合计** | **793** | **已入已补** | |
 >
-> **剩余 deferred = 438 条**（4 组已实现 → 1,231 − 793）：
+> **剩余 deferred = 432 条**（4 组已实现 → 1,231 − 793 − 6：earlydisplay 的 `ColourScheme` 枚举/record 已按上游补成完整枚举，137 → 131）：
 >
 > | 剩余 deferred 子族 | 条数 | 卡在哪 |
 > | --- | ---: | --- |
 > | `net/minecraftforge/client/model/generators/` | 233 | 上游 `forge-1.20.1-47.4.28-sources.jar` 是 mojmap 名，本仓编译视图是 intermediary，需整批把 MC 类型/成员投影到 intermediary 才能落盘（尚未投影）；DataGen 宿主运行期不跑 |
-> | `net/minecraftforge/fml/earlydisplay/` | 137 | 需要 LWJGL 3.3.1（glfw/opengl/stb/tinyfd）在编译期 classpath；`build.gradle` 是冻结文件（`contracts/frozen-files.json` 登记），本线程不得改；需由主加 `compileOnly` lwjgl 坐标后落盘（上游 `fmlearlydisplay-1.20.1-47.4.28-sources.jar` 已取到，逐类移植已就绪） |
+> | `net/minecraftforge/fml/earlydisplay/` | 131 | 需要 LWJGL 3.3.1（glfw/opengl/stb/tinyfd）在编译期 classpath；`build.gradle` 是冻结文件（`contracts/frozen-files.json` 登记），本线程不得改；需由主加 `compileOnly` lwjgl 坐标后落盘（上游 `fmlearlydisplay-1.20.1-47.4.28-sources.jar` 已取到，逐类移植已就绪） |
 > | `net/minecraftforge/binarypatcher/` | 37 | 需要 `lzma-java`、`com.nothome:delta`、`commons-io`、jopt-simple 5（含 `joptsimple.internal.Strings`）进编译期 classpath；同属冻结的 `build.gradle` |
 > | `net/minecraftforge/coremod/`（不含 `coremod/api/`） | 28 | `CoreModEngine` 依赖 `org.openjdk.nashorn.api.scripting.*`；同属冻结的 `build.gradle`，且 JDK 21 无内置 Nashorn |
 > | `net/minecraftforge/client/loading/ForgeLoadingOverlay` | 3 | 签名里带 `DisplayWindow`（earlydisplay 未落地） |
-> | **剩余合计** | **438** | |
+> | **剩余合计** | **432** | |
 
 ## 上游来源 jar（sha256 前 12 位；全量 sha 见 TSV）
 

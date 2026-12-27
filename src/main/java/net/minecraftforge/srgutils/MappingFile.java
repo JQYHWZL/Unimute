@@ -256,7 +256,7 @@ implements IMappingFile {
                 }
             });
             cls.getMethods().forEach(mtd -> {
-                Cls.Method existingMtd = existingCls.getMethod(mtd.getOriginal(), mtd.getDescriptor());
+                Cls.Method existingMtd = (Cls.Method) existingCls.getMethod(mtd.getOriginal(), mtd.getDescriptor());
                 if (existingMtd == null) {
                     MappingFile.copyMethod(newCls, mtd);
                     return;
@@ -371,7 +371,7 @@ implements IMappingFile {
 
         @Override
         @Nullable
-        public Method getMethod(String name, String desc) {
+        public IMappingFile.IMethod getMethod(String name, String desc) {
             return this.methods.get(name + desc);
         }
 

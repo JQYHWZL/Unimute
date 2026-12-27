@@ -66,62 +66,6 @@ public class VersionRange {
     }
 
     /** 范围内的各段；{@code null} 表示这一段根本没有下界。 */
-    /** 两个范围的交集（Maven 3.8.5 {@code VersionRange.restrict} 的语义）。 */
-    public VersionRange restrict(VersionRange restriction) {
-        Objects.requireNonNull(restriction, "restriction");
-        List<Restriction> left = this.restrictions;
-        List<Restriction> right = restriction.restrictions;
-        List<Restriction> restricted;
-        if (left == null || left.isEmpty()) {
-            restricted = right;
-        } else if (right == null || right.isEmpty()) {
-            restricted = left;
-        } else {
-            List<Restriction> intersected = new ArrayList<>();
-            for (Restriction a : left) {
-                for (Restriction b : right) {
-                    Restriction merged = intersect(a, b);
-                    if (merged != null) {
-                        intersected.add(merged);
-                    }
-                }
-            }
-            restricted = intersected;
-        }
-        return new VersionRange(this.recommendedVersion, restricted);
-    }
-
-    private static Restriction intersect(Restriction a, Restriction b) {
-        ArtifactVersion lower = a.getLowerBound();
-        boolean lowerInclusive = a.isLowerBoundInclusive();
-        if (b.getLowerBound() != null) {
-            int cmp = lower == null ? 1 : lower.compareTo(b.getLowerBound());
-            if (cmp < 0) {
-                lower = b.getLowerBound();
-                lowerInclusive = b.isLowerBoundInclusive();
-            } else if (cmp == 0) {
-                lowerInclusive = lowerInclusive && b.isLowerBoundInclusive();
-            }
-        }
-        ArtifactVersion upper = a.getUpperBound();
-        boolean upperInclusive = a.isUpperBoundInclusive();
-        if (b.getUpperBound() != null) {
-            int cmp = upper == null ? -1 : upper.compareTo(b.getUpperBound());
-            if (cmp > 0) {
-                upper = b.getUpperBound();
-                upperInclusive = b.isUpperBoundInclusive();
-            } else if (cmp == 0) {
-                upperInclusive = upperInclusive && b.isUpperBoundInclusive();
-            }
-        }
-        if (lower != null && upper != null) {
-            int cmp = lower.compareTo(upper);
-            if (cmp > 0 || (cmp == 0 && !(lowerInclusive && upperInclusive))) {
-                return null;
-            }
-        }
-        return new Restriction(lower, lowerInclusive, upper, upperInclusive);
-    }
 
     public List<Restriction> getRestrictions() {
         return restrictions == null ? null : Collections.unmodifiableList(restrictions);
