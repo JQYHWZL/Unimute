@@ -14,6 +14,10 @@
  * See the license for the specific language governing permissions and
  * limitations under the license.
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 /**
  * SLF4J support. Note that this does indeed share the same package namespace as the one found in log4j-to-slf4j;
  * this is intentional. The two JARs should <em>not</em> be used at the same time! Thus, in an OSGi environment

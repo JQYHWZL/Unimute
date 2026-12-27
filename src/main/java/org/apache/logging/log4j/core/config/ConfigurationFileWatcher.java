@@ -7,6 +7,10 @@ package org.apache.logging.log4j.core.config;
  * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public class ConfigurationFileWatcher extends org.apache.logging.log4j.core.util.AbstractWatcher implements org.apache.logging.log4j.core.util.FileWatcher {
     public void fileModified(java.io.File a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.ConfigurationFileWatcher#fileModified(Ljava/io/File;)V");

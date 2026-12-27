@@ -14,6 +14,10 @@
  * See the license for the specific language governing permissions and
  * limitations under the license.
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 /**
  * The JDBC Appender supports writing log events to a relational database using standard JDBC connections. You will need
  * a JDBC driver on your classpath for the database you wish to log to.

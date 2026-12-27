@@ -1,19 +1,47 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
+
 package org.apache.logging.log4j.util;
 
 /**
- * 上游 log4j2 2.19.0 的 {@code org.apache.logging.log4j.util.Supplier}（interface）。
+ * <em>Consider this class private.</em>
+ * Classes implementing this interface know how to supply a value.
  *
- * <p>它和 {@code java.util.function.Supplier} 是两个类型：{@code LogBuilder#log(Supplier[])} 与
- * {@code log(Supplier)} 用的是这一个（延迟求值）。存在理由就是那两条签名。
+ * <p>This is a <a href="https://docs.oracle.com/javase/8/docs/api/java/util/function/package-summary.html">functional
+ * interface</a> intended to support lambda expressions in log4j 2.
  *
- * <p>上游还带一个 {@code getDeclaringClass()}（2.19 里是 default 方法）；这里不声明它——
- * 我们不给默认实现，因为「谁声明了这个 supplier」只有真实现答得出。
+ * <p>Implementors are free to cache values or return a new or distinct value each time the supplier is invoked.
  *
- * @param <T> 值的类型
+ * <p><strong>DEPRECATED:</strong> this class will be removed in 3.0 to be replaced with the Java 8 interface.</p>
+ *
+ * @param <T> the type of values returned by this supplier
+ *
+ * @since 2.4
  */
-@FunctionalInterface
 public interface Supplier<T> {
 
-    /** 取值（只在真的要写这一行时才被调用）。 */
+    /**
+     * Gets a value.
+     *
+     * @return a value
+     */
     T get();
 }

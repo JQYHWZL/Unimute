@@ -10,6 +10,10 @@ import java.nio.ByteBuffer;
  * <p>上游 {@code javap -p} 原文四个成员：{@code getByteBuffer()}、{@code drain(ByteBuffer)}、
  * {@code writeBytes(ByteBuffer)}、{@code write(byte[], int, int)}。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public interface ByteBufferDestination {
 
     ByteBuffer getByteBuffer();

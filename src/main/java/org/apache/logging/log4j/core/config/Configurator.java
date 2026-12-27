@@ -25,6 +25,10 @@ import org.apache.logging.log4j.core.LoggerContext;
  * 这里**抛 {@link UnsupportedOperationException}** 并说明原因：返回 {@code null} 会被当成「初始化失败」，
  * 返回一个空 {@link LoggerContext} 会被当成「初始化成功但没配置」——两种都比明说更糟。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public final class Configurator {
 
     private Configurator() {

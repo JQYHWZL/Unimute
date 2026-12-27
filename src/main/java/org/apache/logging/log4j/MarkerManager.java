@@ -22,6 +22,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>与上游的差别只有一处且写在这里：我们没有 log4j 的过滤器（{@code Filter}）体系，
  * 因此 {@code Marker} 上的过滤器相关成员上游本来也没有，不存在缺口。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public final class MarkerManager {
 
     private static final Map<String, Marker> MARKERS = new ConcurrentHashMap<>();

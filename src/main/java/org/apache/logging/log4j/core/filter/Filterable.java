@@ -12,6 +12,10 @@ import org.apache.logging.log4j.core.LogEvent;
  * 五个成员 {@code addFilter}/{@code removeFilter}/{@code getFilter}/{@code hasFilter}/
  * {@code isFiltered(LogEvent)}。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public interface Filterable extends LifeCycle {
 
     void addFilter(Filter filter);

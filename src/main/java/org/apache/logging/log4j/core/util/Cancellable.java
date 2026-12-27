@@ -18,6 +18,10 @@ package org.apache.logging.log4j.core.util;
  * <p>存在理由：它是 {@link ShutdownCallbackRegistry#addShutdownCallback(Runnable)} 的返回类型，
  * 少了它那个方法声明不出来。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public interface Cancellable extends Runnable {
 
     boolean cancel();

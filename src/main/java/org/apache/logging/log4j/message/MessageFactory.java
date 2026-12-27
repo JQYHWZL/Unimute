@@ -22,6 +22,10 @@ package org.apache.logging.log4j.message;
  * <p><b>实现了</b>：接口本身（三条抽象方法，形状与上游一致）。<b>没实现</b>：无——接口没有默认体；
  * 具体实现由使用方给（我们自己的 {@code LogBuilder} 一族不经它，走 {@link ParameterizedMessage}）。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public interface MessageFactory {
 
     Message newMessage(Object message);

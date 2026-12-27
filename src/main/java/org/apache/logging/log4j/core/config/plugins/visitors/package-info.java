@@ -15,6 +15,10 @@
  * limitations under the license.
  */
 
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
+
 /**
  * Visitor classes for extracting values from a Configuration or Node corresponding to a plugin annotation.
  * Visitor implementations must implement {@link org.apache.logging.log4j.core.config.plugins.visitors.PluginVisitor},

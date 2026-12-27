@@ -7,6 +7,10 @@ package org.apache.logging.log4j.core.appender.mom.jeromq;
  * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public class JeroMqManager extends org.apache.logging.log4j.core.appender.AbstractManager {
     public static final java.lang.String SYS_PROPERTY_ENABLE_SHUTDOWN_HOOK = "log4j.jeromq.enableShutdownHook";
     public static final java.lang.String SYS_PROPERTY_IO_THREADS = "log4j.jeromq.ioThreads";

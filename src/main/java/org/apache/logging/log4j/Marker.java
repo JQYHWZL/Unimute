@@ -19,6 +19,10 @@ import java.io.Serializable;
  * <p>语义按上游：marker 有 parent 层次，{@code isInstanceOf} 沿父链判定（自己也算自己的实例），
  * 相等按名字。实现在 {@link MarkerManager} 里。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public interface Marker extends Serializable {
 
     /** 追加父 marker 并返回自身（上游语义：同一父重复追加只保留一次）。 */
