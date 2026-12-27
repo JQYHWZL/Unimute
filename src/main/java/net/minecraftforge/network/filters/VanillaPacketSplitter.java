@@ -107,7 +107,7 @@ public class VanillaPacketSplitter {
     }
 
     private static <T extends class_2547> void genericsFtw(class_2596<T> pkt, Object listener) {
-        pkt.method_11054((class_2547)listener);
+        pkt.method_11054((T) listener);
     }
 
     public static RemoteCompatibility getRemoteCompatibility(class_2535 manager) {

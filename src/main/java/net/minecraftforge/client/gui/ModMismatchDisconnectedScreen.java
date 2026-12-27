@@ -67,7 +67,7 @@ extends class_437 {
         this.missingModData = modMismatchData.mismatchedModData().entrySet().stream().filter(e -> ((String)e.getValue()).equals(NetworkRegistry.ABSENT.version())).map(Map.Entry::getKey).collect(Collectors.toList());
         this.mismatchedModData = modMismatchData.mismatchedModData().entrySet().stream().filter(e -> !((String)e.getValue()).equals(NetworkRegistry.ABSENT.version())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         this.allModIds = this.presentModData.keySet().stream().map(class_2960::method_12836).distinct().collect(Collectors.toList());
-        this.presentModUrls = ModList.get().getMods().stream().filter(info -> this.allModIds.contains(info.getModId())).map(info -> Pair.of((Object)info.getModId(), (Object)info.getConfig().getConfigElement(new String[]{"displayURL"}).orElse(""))).collect(Collectors.toMap(Pair::getLeft, Pair::getRight));
+        this.presentModUrls = ModList.get().getMods().stream().filter(info -> this.allModIds.contains(info.getModId())).map(info -> Pair.of(info.getModId(), (String) info.getConfig().getConfigElement(new String[]{"displayURL"}).orElse(""))).collect(Collectors.toMap(Pair::getLeft, Pair::getRight));
     }
 
     protected void method_25426() {

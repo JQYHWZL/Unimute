@@ -262,7 +262,7 @@ public class SimpleChannel {
 
         private BiConsumer<MSG, Integer> loginIndexSetter;
 
-        private Function<Boolean, java.util.List<com.mojang.datafixers.util.Pair<String, MSG>>> loginPacketGenerators;
+        private Function<Boolean, java.util.List<org.apache.commons.lang3.tuple.Pair<String, MSG>>> loginPacketGenerators;
 
         private boolean needsResponse = true;
 
@@ -306,7 +306,7 @@ public class SimpleChannel {
         }
 
         public MessageBuilder<MSG> buildLoginPacketList(
-                Function<Boolean, java.util.List<com.mojang.datafixers.util.Pair<String, MSG>>> generators) {
+                Function<Boolean, java.util.List<org.apache.commons.lang3.tuple.Pair<String, MSG>>> generators) {
             this.loginPacketGenerators = generators;
             return this;
         }
@@ -314,7 +314,7 @@ public class SimpleChannel {
         public MessageBuilder<MSG> markAsLoginPacket() {
             this.loginPacketGenerators = isLocal -> {
                 try {
-                    return java.util.Collections.singletonList(com.mojang.datafixers.util.Pair.of(this.type.getName(),
+                    return java.util.Collections.singletonList(org.apache.commons.lang3.tuple.Pair.of(this.type.getName(),
                             this.type.getDeclaredConstructor().newInstance()));
                 } catch (ReflectiveOperationException e) {
                     throw new RuntimeException("Inaccessible no-arg constructor for message " + this.type.getName(), e);

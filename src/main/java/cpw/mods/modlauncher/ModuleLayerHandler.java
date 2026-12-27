@@ -31,7 +31,11 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 public final class ModuleLayerHandler implements IModuleLayerManager {
-    record LayerInfo(ModuleLayer layer, ModuleClassLoader cl) {}
+    record LayerInfo(ModuleLayer layer, ClassLoader cl) {}
+
+    interface ClassLoaderFactory {
+        ClassLoader create(Configuration configuration, List<ModuleLayer> parentLayers, List<ClassLoader> parentClassLoaders);
+    }
 
     private record PathOrJar(NamedPath path, SecureJar jar) {
         static PathOrJar from(SecureJar jar) {

@@ -49,7 +49,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class CompositeModel
-implements IUnbakedGeometry {
+implements IUnbakedGeometry<CompositeModel> {
     private final ImmutableMap<String, class_793> children;
     private final ImmutableList<String> itemPasses;
 
@@ -283,7 +283,7 @@ implements IUnbakedGeometry {
     }
 
     public static final class Loader
-    implements IGeometryLoader {
+    implements IGeometryLoader<CompositeModel> {
         public static final Loader INSTANCE = new Loader();
 
         private Loader() {

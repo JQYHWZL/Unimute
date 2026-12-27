@@ -69,6 +69,37 @@ public class Restriction {
     }
 
     @Override
+    public int hashCode() {
+        int result = 13;
+        result += lowerBound == null ? 1 : lowerBound.hashCode();
+        result *= lowerBoundInclusive ? 1 : 2;
+        result -= upperBound == null ? 3 : upperBound.hashCode();
+        result *= upperBoundInclusive ? 2 : 3;
+        return result;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof Restriction)) {
+            return false;
+        }
+        Restriction restriction = (Restriction) other;
+        if (!Objects.equals(lowerBound, restriction.lowerBound)) {
+            return false;
+        }
+        if (lowerBoundInclusive != restriction.lowerBoundInclusive) {
+            return false;
+        }
+        if (!Objects.equals(upperBound, restriction.upperBound)) {
+            return false;
+        }
+        return upperBoundInclusive == restriction.upperBoundInclusive;
+    }
+
+    @Override
     public String toString() {
         return (lowerBoundInclusive ? "[" : "(")
                 + (lowerBound == null ? "" : lowerBound.toString())

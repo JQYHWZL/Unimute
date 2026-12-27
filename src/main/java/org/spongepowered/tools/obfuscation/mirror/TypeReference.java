@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -27,10 +27,9 @@
  */
 package org.spongepowered.tools.obfuscation.mirror;
 
-import java.io.Serializable;
+import org.spongepowered.tools.obfuscation.interfaces.ITypeHandleProvider;
 
-import javax.annotation.processing.ProcessingEnvironment;
-import javax.lang.model.element.TypeElement;
+import java.io.Serializable;
 
 /**
  * Soft wrapper for a {@link TypeHandle} so that we can serialise it
@@ -85,15 +84,14 @@ public class TypeReference implements Serializable, Comparable<TypeReference> {
     /**
      * Fetch or attempt to generate the type handle
      * 
-     * @param processingEnv environment to create handle if it needs to be
+     * @param typeHandleProvider provider to create handle if it needs to be
      *      regenerated
      * @return type handle
      */
-    public TypeHandle getHandle(ProcessingEnvironment processingEnv) {
+    public TypeHandle getHandle(ITypeHandleProvider typeHandleProvider) {
         if (this.handle == null) {
-            TypeElement element = processingEnv.getElementUtils().getTypeElement(this.getClassName());
             try {
-                this.handle = new TypeHandle(element);
+                this.handle = typeHandleProvider.getTypeHandle(this.name);
             } catch (Exception ex) {
                 // Class probably doesn't exist in scope :/
                 ex.printStackTrace();

@@ -205,19 +205,23 @@ python tools/version-table/verify-symbols.py --table libs/version-tables/<表>.t
 
 ## 存储形态
 
-- 表存成 `.tsv.gz`：全长构建那一次 53 张表从 768MB 降到 **53.9MB**（一张 21.6MB 的表解压 0.075 秒；随仓的只有 3 张）。文件名与 `sha256` 始终是
+- 表存成 `.tsv.gz`：全长构建那一次 53 张表从 768MB 降到 **53.9MB**（一张 21.6MB 的表解压 0.075 秒；随仓的只有 12 张）。文件名与 `sha256` 始终是
   **未压缩内容**的指纹——内容寻址讲的是内容，不是压缩产物。读的一方按扩展名（或 gzip 头）解压后再算哈希。
 - **内容相同的两张表只存一份**：`1.16`/`1.16.1`、`1.20.3`/`1.20.4`、`26.1`/`26.1.1` 的符号面一字不差，
   manifest 里两条自述指向同一个文件，但各自保留自己的 provenance（客户端 jar 的 sha1 不同）。这不是合并版本。
 
-## 现状：54 条登记，3 张随仓（`absent` 标记）
+## 现状：60 条登记，12 张随仓（`absent` 标记）
 
-2026-12-19 实测：`manifest.json` 登记 54 条（53 个版本，其中 1.20.1 有 `mojmap` 与 `srg` 两个命名空间各一条），
-磁盘上随仓 3 张——`1.20.1-mojmap-fc1c18e0.tsv.gz`、`1.21.1-mojmap-058c9c6a.tsv.gz`、
-`26.3-snapshot-2-mojmap-43673019.tsv.gz`；其余 51 条带 `absent`。
+2026-12-27 实测：`manifest.json` 登记 60 条（53 个版本；1.20.1 有 `mojmap` 与 `srg` 各一条；
+1.19.2 / 1.16.5 / 1.14.4 各有 `mojmap` / `intermediary` / `srg` 各一条）。磁盘上随仓 12 张——
+`1.20.1-mojmap-fc1c18e0.tsv.gz`、`1.21.1-mojmap-058c9c6a.tsv.gz`、`26.3-snapshot-2-mojmap-43673019.tsv.gz`，
+以及老版本线三个代表版本的三张一组：1.19.2（`35a2c13d` / `4565a8a6` / `8416bbe0`）、
+1.16.5（`1f4ba9f7` / `646d6606` / `f20755f5`）、1.14.4（`09699e04` / `9a37c6ce` / `dc9ce40f`），
+见 `docs/version-line-1.19.2.md`、`docs/version-line-1.16.5.md`、`docs/version-line-1.14.4.md`；其余 48 条带 `absent`。
 
-三张表与 `contracts/version-identity.json` 的 `knownVersions` 一一对应（1.20.1 / 1.21.1 / 26.1 / 26.3-snapshot-2，
-其中 26.1 只为「已知版本」登记，没有表、也没有产物，那边写着 `basis=unverified`）。
+1.20.1 / 1.21.1 / 26.3-snapshot-2 三张与 `contracts/version-identity.json` 的 `knownVersions` 对应（1.20.1 / 1.21.1 / 26.1 / 26.3-snapshot-2，
+其中 26.1 只为「已知版本」登记，没有表、也没有产物，那边写着 `basis=unverified`）。1.19.2 / 1.16.5 / 1.14.4 的表已随仓，
+但 `version-identity.json` 的 `knownVersions` 与 `versionLines` 还没有这三行——那是 `主` 的契约变更，尚未做。
 此前 `VersionTables.load` 逐条急切读文件，第一张缺文件就中止，于是跨版本判定整条门打不开，
 而症状看起来像「这一版没有表」——那会把我们的缺席说成上游的缺席。
 

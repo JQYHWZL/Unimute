@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -83,5 +86,11 @@ public interface ISelectorContext {
      *      not return null!
      */
     public abstract String remap(String reference);
+    
+    /**
+     * Get a human-readable description of the annotation on the method for use
+     * in error messages
+     */
+    public abstract String getElementDescription();
 
 }

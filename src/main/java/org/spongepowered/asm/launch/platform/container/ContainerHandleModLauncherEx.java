@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -45,6 +48,21 @@ public class ContainerHandleModLauncherEx extends ContainerHandleModLauncher {
             this.jar = resource;
         }
         
+        @Override
+        public String getId() {
+            String name = this.jar.name();
+            int lastDotPos = name.lastIndexOf('.');
+            if (lastDotPos > 0) {
+                name = name.substring(0, lastDotPos);
+            }
+            return name;
+        }
+        
+        @Override
+        public String getDescription() {
+            return this.jar.getRootPath().toAbsolutePath().toString();
+        }
+
         public String getName() {
             return this.jar.name();
         }

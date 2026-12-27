@@ -1,0 +1,17 @@
+mc_version	loader	family	upstream_classes	shim_classes	missing_classes
+1.19.2	forge	net/minecraftforge/client/event	134	48	86
+1.19.2	forge	net/minecraftforge/common/capabilities	1	1	0
+1.19.2	forge	net/minecraftforge/data/event	2	1	1
+1.19.2	forge	net/minecraftforge/event	39	22	17
+1.19.2	forge	net/minecraftforge/event/brewing	4	2	2
+1.19.2	forge	net/minecraftforge/event/enchanting	1	1	0
+1.19.2	forge	net/minecraftforge/event/entity	128	65	63
+1.19.2	forge	net/minecraftforge/event/furnace	1	1	0
+1.19.2	forge	net/minecraftforge/event/level	44	12	32
+1.19.2	forge	net/minecraftforge/event/server	6	6	0
+1.19.2	forge	net/minecraftforge/event/village	3	3	0
+1.19.2	forge	net/minecraftforge/fml/event	12	10	2
+1.19.2	forge	net/minecraftforge/network	12	1	11
+1.19.2	forge	net/minecraftforge/network/event	1	1	0
+1.19.2	forge	net/minecraftforge/registries	11	4	7
+1.19.2	forge	net/minecraftforge/server/permission	3	1	2

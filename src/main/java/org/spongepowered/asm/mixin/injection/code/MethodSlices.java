@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -81,6 +84,16 @@ public final class MethodSlices {
     public MethodSlice get(String id) {
         return this.slices.get(id);
     }
+    
+    /**
+     * Called to do post-injection validation/debug logging for slices
+     */
+    public void postInject() {
+        for (MethodSlice slice : this.slices.values()) {
+            slice.postInject();
+        }
+    }
+
     
     /* (non-Javadoc)
      * @see java.lang.Object#toString()

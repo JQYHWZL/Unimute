@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -25,14 +28,10 @@
 package org.spongepowered.asm.launch;
 
 import cpw.mods.modlauncher.api.IEnvironment;
-import cpw.mods.modlauncher.api.ITransformationService;
-import java.util.List;
 
 public class MixinTransformationServiceLegacy extends MixinTransformationServiceAbstract {
     
-    @Override
-    public List<ITransformationService.Resource> beginScanning(IEnvironment environment) {
-        return List.of();
+    public void beginScanning(IEnvironment environment) {
     }
 
 }

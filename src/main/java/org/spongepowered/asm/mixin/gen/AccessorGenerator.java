@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -44,13 +47,19 @@ public abstract class AccessorGenerator {
     protected final AccessorInfo info;
 
     /**
-     * True for static field, false for instance field 
+     * True for static target, false for instance target 
      */
     protected final boolean targetIsStatic;
+    
+    /**
+     * True if the target is in an interface
+     */
+    protected final boolean targetIsInterface;
 
     public AccessorGenerator(AccessorInfo info, boolean isStatic) {
         this.info = info;
         this.targetIsStatic = isStatic;
+        this.targetIsInterface = info.getTargetClassInfo().isInterface();
     }
 
     protected void checkModifiers() {

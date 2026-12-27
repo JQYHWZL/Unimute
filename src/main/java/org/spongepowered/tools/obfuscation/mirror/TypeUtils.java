@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -40,6 +40,7 @@ import javax.lang.model.element.TypeParameterElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.IntersectionType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.type.TypeVariable;
@@ -277,6 +278,9 @@ public abstract class TypeUtils {
      * @return java signature
      */
     public static String getJavaSignature(String descriptor) {
+        if (!descriptor.contains("(")) {
+            return SignaturePrinter.getTypeName(org.objectweb.asm.Type.getType(descriptor), false, true);
+        }
         return new SignaturePrinter("", descriptor).setFullyQualified(true).toDescriptor();
     }
 
@@ -450,6 +454,10 @@ public abstract class TypeUtils {
         if (depth == 0) {
             throw new IllegalStateException("Generic symbol \"" + type + "\" is too complex, exceeded "
                     + TypeUtils.MAX_GENERIC_RECURSION_DEPTH + " iterations attempting to determine upper bound");
+        }
+        if (type instanceof IntersectionType) {
+            TypeMirror first = ((IntersectionType) type).getBounds().get(0);
+            return TypeUtils.getUpperBound0(first, --depth);
         }
         if (type instanceof DeclaredType) {
             return (DeclaredType)type;

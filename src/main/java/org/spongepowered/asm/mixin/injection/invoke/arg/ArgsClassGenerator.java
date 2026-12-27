@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -64,8 +64,10 @@ public final class ArgsClassGenerator implements IClassGenerator {
     public static final String ARGS_REF = ArgsClassGenerator.ARGS_NAME.replace('.', '/');
     
     public static final String GETTER_PREFIX = "$";
+    
+    public static final String SYNTHETIC_PACKAGE = Constants.SYNTHETIC_PACKAGE + ".args";
 
-    private static final String CLASS_NAME_BASE = Constants.SYNTHETIC_PACKAGE + ".args.Args$";
+    private static final String CLASS_NAME_BASE = ArgsClassGenerator.SYNTHETIC_PACKAGE + ".Args$";
 
     private static final String OBJECT = "java/lang/Object";
     private static final String OBJECT_ARRAY = "[L" + ArgsClassGenerator.OBJECT + ";";

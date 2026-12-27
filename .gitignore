@@ -37,6 +37,27 @@ libs/version-tables/*.properties
 # ⇒ 「1.20.1 ↔ 任意版本」的判定中止在「本机没有这份字节」，而不是判出结果。
 !libs/version-tables/1.20.1-mojmap-fc1c18e0.tsv.gz
 !libs/version-tables/1.20.1-mojmap-fc1c18e0.properties
+# 1.19.2 的三张表随仓：老版本线（1.13.1–1.19）第一个打通代表版本，按 1.20.1 同一套路径产出。
+# sha256 与 libs/version-tables/manifest.json 一致；映射表在 libs/version-tables/1.19.2/maps/。
+!libs/version-tables/1.19.2-mojmap-35a2c13d.tsv.gz
+!libs/version-tables/1.19.2-mojmap-35a2c13d.properties
+!libs/version-tables/1.19.2-intermediary-4565a8a6.tsv.gz
+!libs/version-tables/1.19.2-intermediary-4565a8a6.properties
+!libs/version-tables/1.19.2-srg-8416bbe0.tsv.gz
+!libs/version-tables/1.19.2-srg-8416bbe0.properties
+# 1.16.5 与 1.14.4 同 1.19.2：老版本线第二、三个代表版本的三张一组随仓。
+!libs/version-tables/1.16.5-mojmap-1f4ba9f7.tsv.gz
+!libs/version-tables/1.16.5-mojmap-1f4ba9f7.properties
+!libs/version-tables/1.16.5-intermediary-646d6606.tsv.gz
+!libs/version-tables/1.16.5-intermediary-646d6606.properties
+!libs/version-tables/1.16.5-srg-f20755f5.tsv.gz
+!libs/version-tables/1.16.5-srg-f20755f5.properties
+!libs/version-tables/1.14.4-mojmap-09699e04.tsv.gz
+!libs/version-tables/1.14.4-mojmap-09699e04.properties
+!libs/version-tables/1.14.4-intermediary-9a37c6ce.tsv.gz
+!libs/version-tables/1.14.4-intermediary-9a37c6ce.properties
+!libs/version-tables/1.14.4-srg-dc9ce40f.tsv.gz
+!libs/version-tables/1.14.4-srg-dc9ce40f.properties
 
 # 对外码表全文是内容派生产物：仓库只跟踪 docs/codes-contract.sha256 指纹，全文由 CI/发布件产出。
 docs/codes-contract.json

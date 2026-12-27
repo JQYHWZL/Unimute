@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -30,7 +30,7 @@ package org.spongepowered.tools.agent;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.spongepowered.asm.logging.ILogger;
+import org.spongepowered.asm.logging.Level;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
@@ -38,6 +38,7 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.service.MixinService;
+import org.spongepowered.asm.service.ServiceNotAvailableError;
 import org.spongepowered.asm.util.Constants;
 
 /**
@@ -45,8 +46,6 @@ import org.spongepowered.asm.util.Constants;
  * re-defined.
  */
 class MixinAgentClassLoader extends ClassLoader {
-
-    private static final ILogger logger = MixinService.getService().getLogger("mixin.agent");
 
     /**
      * Mapping of mixin mixin classes to their fake classes
@@ -65,7 +64,7 @@ class MixinAgentClassLoader extends ClassLoader {
      * @param name Name of the fake class
      */
     void addMixinClass(String name) {
-        MixinAgentClassLoader.logger.debug("Mixin class {} added to class loader", name);
+        MixinAgentClassLoader.log(Level.DEBUG, "Mixin class {} added to class loader", name);
         try {
             byte[] bytes = this.materialise(name);
             Class<?> clazz = this.defineClass(name, bytes, 0, bytes.length);
@@ -74,7 +73,7 @@ class MixinAgentClassLoader extends ClassLoader {
             clazz.getDeclaredConstructor().newInstance();
             this.mixins.put(clazz, bytes);
         } catch (Throwable e) {
-            MixinAgentClassLoader.logger.catching(e);
+            MixinAgentClassLoader.log(Level.ERROR, "Catching {}", e);
         }
     }
 
@@ -94,9 +93,9 @@ class MixinAgentClassLoader extends ClassLoader {
                 classNode.accept(cw);
                 this.targets.put(name, cw.toByteArray());
             } catch (Exception ex) {
-                MixinAgentClassLoader.logger.error("Error storing original class bytecode for {} in mixin hotswap agent. {}: {}",
+                MixinAgentClassLoader.log(Level.ERROR, "Error storing original class bytecode for {} in mixin hotswap agent. {}: {}",
                         name, ex.getClass().getName(), ex.getMessage());
-                MixinAgentClassLoader.logger.debug(ex.toString());
+                MixinAgentClassLoader.log(Level.DEBUG, ex.toString());
             }
         }
     }
@@ -145,6 +144,21 @@ class MixinAgentClassLoader extends ClassLoader {
 
         cw.visitEnd();
         return cw.toByteArray();
+    }
+
+    /**
+     * Wrapper for logger since we can't access the log abstraction in premain
+     * 
+     * @param level the logging level
+     * @param message the message to log
+     * @param params parameters to the message
+     */
+    public static void log(Level level, String message, Object... params) {
+        try {
+            MixinService.getService().getLogger("mixin.agent").log(level, message, params);
+        } catch (ServiceNotAvailableError err) {
+            System.err.printf("MixinAgent: %s: %s", level.name(), String.format(message, params));
+        }
     }
 
 }

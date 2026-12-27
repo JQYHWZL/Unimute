@@ -172,6 +172,8 @@ public interface ILaunchPluginService {
      */
     default void addResources(List<SecureJar> resources) {}
 
+    default void initializeLaunch(ITransformerLoader transformerLoader) {}
+
     default void initializeLaunch(ITransformerLoader transformerLoader,  NamedPath[] specialPaths) {}
     /**
      * Get a plugin specific extension object from the plugin. This can be used to expose proprietary interfaces

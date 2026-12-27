@@ -1,169 +1,378 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
+/*
+ * This file is part of Mixin, licensed under the MIT License (MIT).
+ *
+ * Copyright (c) SpongePowered <https://www.spongepowered.org>
+ * Copyright (c) contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 package org.spongepowered.asm.mixin.injection.selectors;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Set;
+
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.MixinEnvironment.Option;
+import org.spongepowered.asm.mixin.injection.selectors.ITargetSelector.Configure;
+import org.spongepowered.asm.mixin.injection.selectors.TargetSelector.Result;
+import org.spongepowered.asm.mixin.injection.selectors.throwables.SelectorConstraintException;
+import org.spongepowered.asm.mixin.injection.struct.InvalidMemberDescriptorException;
+import org.spongepowered.asm.mixin.injection.struct.TargetNotSupportedException;
+import org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException;
+import org.spongepowered.asm.mixin.refmap.IMixinContext;
+import org.spongepowered.asm.mixin.struct.AnnotatedMethodInfo;
+import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
+import org.spongepowered.asm.util.Annotations;
+import org.spongepowered.asm.util.Bytecode;
 
-/**
- * 上游 Mixin <b>0.8.7</b> 的 {@code org.spongepowered.asm.mixin.injection.selectors.TargetSelectors}：
- * 一组选择器 + 「在这一批目标里找到它们」的入口。
- *
- * <h2>版本来源（这里必须单独说明）</h2>
- *
- * <p>本类在 **Mixin 0.8.5 里不存在**（`javap` 报找不到），引用它的制品带的是更新的 mixin。
- * 因此本垫片按 **0.8.7** 的 `javap` 原文对齐，而不是拿 0.8.5 的形状硬凑。
- *
- * <h2>对齐情况（{@code javap} 原文，0.8.7，我们声明的那一段）</h2>
- *
- * <pre>
- * public class TargetSelectors implements Iterable&lt;TargetSelectors.SelectedMethod&gt; {
- *   public TargetSelectors(ISelectorContext, ClassNode);
- *   public void parse(Set&lt;ITargetSelector&gt;);
- *   public TargetSelectors addSelector(ITargetSelector);
- *   public int size();
- *   public void clear();
- *   public Iterator&lt;SelectedMethod&gt; iterator();
- *   public void remove(SelectedMethod);
- *   public boolean isPermissivePassEnabled();
- *   public TargetSelectors setPermissivePass(boolean);
- *   public void validate(int, int);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：容器语义（构造、{@code parse}/{@code addSelector}/{@code size}/{@code clear}/
- * {@code iterator}/{@code remove}、permissive 开关）——都是真数据，选中的方法表可读可改。
- *
- * <p><b>没实现</b>：{@code find()} 与 {@code validate(int,int)} 的**匹配**部分。
- * 匹配引擎在我们自己的注入层（{@code dev.unimute.inject} 的解析器），这里：
- * <ul>
- *   <li>{@code find()} 不声明——上游它会真的去遍历目标类匹配选择器；我们声明一个空体会让调用方
- *       以为「找过了、没找到」；</li>
- *   <li>{@code validate(int,int)} 已实现：按上游语义用 min/max 判已选方法的条数，不满足就抛
- *       {@link InvalidSelectorException}（不返回布尔、不静默）。</li>
- * </ul>
- */
 public class TargetSelectors implements Iterable<TargetSelectors.SelectedMethod> {
+    
+    /**
+     * Selected target method, paired with the selector which identified it
+     */
+    public static class SelectedMethod {
+        
+        /**
+         * The parent target of this target. If this target is a lambda then
+         * this will be the selector for the enclosing method. Parent is null
+         * for the outermost method.
+         */
+        private final SelectedMethod parent;
+        
+        /**
+         * The target selector which selected this target
+         */
+        private final ITargetSelector selector;
+        
+        /**
+         * The selected target method
+         */
+        private final MethodNode method;
 
+        SelectedMethod(SelectedMethod parent, ITargetSelector selector, MethodNode method) {
+            this.parent = parent;
+            this.selector = selector;
+            this.method = method;
+        }
+        
+        SelectedMethod(ITargetSelector selector, MethodNode method) {
+            this(null, selector, method);
+        }
+        
+        @Override
+        public String toString() {
+            return this.method.name + this.method.desc;
+        }
+        
+        public SelectedMethod getParent() {
+            return this.parent;
+        }
+        
+        public ITargetSelector next() {
+            return this.selector.next();
+        }
+
+        public MethodNode getMethod() {
+            return this.method;
+        }
+
+    }
+    
+    /**
+     * The selector context for these selectors, for example the injector which
+     * is running the selectors
+     */
     private final ISelectorContext context;
+    
+    /**
+     * The target class node within which targets can be resolved
+     */
+    private final ClassNode targetClassNode;
+    
+    /**
+     * The mixin
+     */
+    private final IMixinContext mixin;
+    
+    /**
+     * Annotated method, as MethodNode at runtime, or IAnnotatedElement during
+     * compile
+     */
+    private final Object method;
 
-    private final ClassNode targetClass;
+    /**
+     * Whether the annotated method is static
+     */
+    private final boolean isStatic;
+    
+    /**
+     * Root selectors
+     */
+    private final Set<ITargetSelector> selectors = new LinkedHashSet<ITargetSelector>();
+    
+    /**
+     * Selected targets
+     */
+    private final List<SelectedMethod> targets = new ArrayList<SelectedMethod>();
+    
+    private boolean doPermissivePass;
 
-    private final List<ITargetSelector> selectors = new ArrayList<>();
-
-    private final Set<SelectedMethod> selected = new LinkedHashSet<>();
-
-    private boolean permissivePass;
-
-    public TargetSelectors(ISelectorContext context, ClassNode targetClass) {
+    public TargetSelectors(ISelectorContext context, ClassNode classNode) {
         this.context = context;
-        this.targetClass = targetClass;
+        this.targetClassNode = classNode; 
+        this.mixin = context.getMixin();
+        this.method = context.getMethod();       
+        this.isStatic = this.method instanceof MethodNode && Bytecode.isStatic((MethodNode)this.method);
     }
 
-    public void parse(Set<ITargetSelector> parsed) {
-        selectors.clear();
-        selected.clear();
-        if (parsed != null) {
-            selectors.addAll(parsed);
+    public void parse(Set<ITargetSelector> selectors) {
+        // Validate and attach the parsed selectors
+        for (ITargetSelector selector : selectors) {
+            try {
+                this.addSelector(selector.validate().attach(this.context));
+            } catch (InvalidMemberDescriptorException ex) {
+                throw new InvalidInjectionException(this.context, String.format("%s, has invalid target descriptor: %s. %s",
+                        this.context.getElementDescription(), ex.getMessage(), this.mixin.getReferenceMapper().getStatus()));
+            } catch (TargetNotSupportedException ex) {
+                throw new InvalidInjectionException(this.context, String.format("%s specifies a target class '%s', which is not supported",
+                        this.context.getElementDescription(), ex.getMessage()));
+            } catch (InvalidSelectorException ex) {
+                throw new InvalidInjectionException(this.context, String.format("%s is decorated with an invalid selector: %s",
+                        this.context.getElementDescription(), ex.getMessage()));
+            }
         }
     }
 
     public TargetSelectors addSelector(ITargetSelector selector) {
-        if (selector == null) {
-            throw new IllegalArgumentException("选择器不得为空：上游把 null 当成调用方算错了");
-        }
-        selectors.add(selector);
+        this.selectors.add(selector);
         return this;
     }
-
+    
     public int size() {
-        return selectors.size();
+        return this.targets.size();
     }
-
+    
     public void clear() {
-        selectors.clear();
-        selected.clear();
+        this.targets.clear();
     }
 
     @Override
     public Iterator<SelectedMethod> iterator() {
-        return Collections.unmodifiableSet(selected).iterator();
+        return this.targets.iterator();
     }
-
-    public void remove(SelectedMethod method) {
-        selected.remove(method);
+    
+    public void remove(SelectedMethod target) {
+        this.targets.remove(target);
     }
 
     public boolean isPermissivePassEnabled() {
-        return permissivePass;
+        return this.doPermissivePass;
     }
 
-    public TargetSelectors setPermissivePass(boolean permissivePass) {
-        this.permissivePass = permissivePass;
+    public TargetSelectors setPermissivePass(boolean enabled) {
+        this.doPermissivePass = enabled;
         return this;
     }
 
-    /** 上游语义：已选条数必须落在 {@code [min, max]}（{@code -1} 表示该端不限），否则抛。 */
-    public void validate(int min, int max) {
-        int count = selected.size();
-        if ((min >= 0 && count < min) || (max >= 0 && count > max)) {
-            throw new InvalidSelectorException("选择器命中 " + count + " 条，要求 "
-                    + (min >= 0 ? min : 0) + "–" + (max >= 0 ? max : "不限")
-                    + "（目标类 " + (targetClass == null ? "?" : targetClass.name) + "）");
+    /**
+     * Find methods in the target class which match the parsed selectors
+     */
+    public void find() {
+        this.findRootTargets();
+        // this.findNestedTargets();
+    }
+
+    /**
+     * Evaluate the root selectors parsed from this injector, find the root
+     * targets and store them in the {@link #targets} collection.
+     */
+    private void findRootTargets() {
+        int passes = this.doPermissivePass ? 2 : 1;
+        
+        for (ITargetSelector selector : this.selectors) {
+            selector = selector.configure(Configure.SELECT_MEMBER);
+            
+            int matchCount = 0;
+            int maxCount = selector.getMaxMatchCount();
+            
+            // Second pass ignores descriptor
+            ITargetSelector permissiveSelector = selector.configure(Configure.PERMISSIVE);
+            int selectorPasses = (permissiveSelector == selector) ? 1 : passes;
+
+            scan: for (int pass = 0; pass < selectorPasses && matchCount < 1; pass++) {
+                ITargetSelector passSelector = pass == 0 ? selector : permissiveSelector;
+                for (MethodNode target : this.targetClassNode.methods) {
+                    if (passSelector.match(ElementNode.of(this.targetClassNode, target)).isExactMatch()) {
+                        matchCount++;
+
+                        boolean isMixinMethod = Annotations.getVisible(target, MixinMerged.class) != null;
+                        if (maxCount <= 1 || ((this.isStatic || !Bytecode.isStatic(target)) && target != this.method && !isMixinMethod)) {
+                            this.checkTarget(target);
+                            this.targets.add(new SelectedMethod(passSelector, target));
+                        }
+
+                        if (matchCount >= maxCount) {
+                            break scan;
+                        }
+                    }
+                }
+            }
+            
+            if (matchCount < selector.getMinMatchCount()) {
+                throw new InvalidInjectionException(this.context, new SelectorConstraintException(selector, String.format(
+                        "Injection validation failed: %s for %s did not match the required number of targets (required=%d, matched=%d). %s%s",
+                        selector, this.context.getElementDescription(), selector.getMinMatchCount(), matchCount,
+                        this.mixin.getReferenceMapper().getStatus(), AnnotatedMethodInfo.getDynamicInfo(this.method))));
+            }
         }
     }
 
-    /** 供实现方登记一次「选中」：{@code find()} 缺席时，外部匹配结果从这里进来。 */
-    public void select(SelectedMethod method) {
-        selected.add(method);
+    /**
+     * For each root target, resolve the nested targets from the target
+     * descriptor
+     */
+    protected void findNestedTargets() {
+        boolean recursed = false;
+        do {
+            recursed = false;
+            for (ListIterator<SelectedMethod> iter = this.targets.listIterator(); iter.hasNext();) {
+                SelectedMethod target = iter.next();
+                ITargetSelector next = target.next();
+                if (next == null) {
+                    continue;
+                }
+                
+                recursed = true;
+                Result<AbstractInsnNode> result = TargetSelector.run(next, ElementNode.dynamicInsnList(target.getMethod().instructions));
+                iter.remove();
+                for (ElementNode<AbstractInsnNode> candidate : result.candidates) {
+                    if (candidate.getInsn().getOpcode() != Opcodes.INVOKEDYNAMIC) {
+                        continue;
+                    }
+                    
+                    if (!candidate.getOwner().equals(this.mixin.getTargetClassRef())) {
+                        throw new InvalidInjectionException(this.context, String.format(
+                                "%s, failed to select into child. Cannot select foreign method: %s. %s",
+                                this.context.getElementDescription(), candidate, this.mixin.getReferenceMapper().getStatus()));
+                    }
+                    
+                    MethodNode method = this.findMethod(candidate);
+                    if (method == null) {
+                        throw new InvalidInjectionException(this.context, String.format(
+                                "%s, failed to select into child. %s%s was not found in the target class.",
+                                this.context.getElementDescription(), candidate.getName(), candidate.getDesc()));
+                    }
+
+                    iter.add(new SelectedMethod(target, next, method));
+                }
+            }
+        }
+        while (recursed);
     }
 
-    /** 上游的「选中的方法」：名字 + 描述符 + 是否精确匹配。 */
-    public static final class SelectedMethod {
-
-        private final String name;
-
-        private final String descriptor;
-
-        private final boolean exactMatch;
-
-        public SelectedMethod(String name, String descriptor, boolean exactMatch) {
-            this.name = name;
-            this.descriptor = descriptor;
-            this.exactMatch = exactMatch;
+    private void checkTarget(MethodNode target) {
+        AnnotationNode merged = Annotations.getVisible(target, MixinMerged.class);
+        if (merged == null) {
+            return;
         }
-
-        public String getName() {
-            return name;
-        }
-
-        public String getDescriptor() {
-            return descriptor;
-        }
-
-        public boolean isExactMatch() {
-            return exactMatch;
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof SelectedMethod that
-                    && that.exactMatch == exactMatch
-                    && that.name.equals(name)
-                    && that.descriptor.equals(descriptor);
-        }
-
-        @Override
-        public int hashCode() {
-            return (name.hashCode() * 31 + descriptor.hashCode()) * 31 + (exactMatch ? 1 : 0);
-        }
-
-        @Override
-        public String toString() {
-            return name + descriptor + (exactMatch ? " (exact)" : "");
+        
+        if (Annotations.getVisible(target, Final.class) != null) {
+            throw new InvalidInjectionException(this.context, String.format("%s cannot inject into @Final method %s::%s%s merged by %s", this,
+                    this.mixin.getTargetClassName(), target.name, target.desc, Annotations.<String>getValue(merged, "mixin")));
         }
     }
+
+    /**
+     * Finds a method in the target class
+     * 
+     * @return Target method matching searchFor, or null if not found
+     */
+    private MethodNode findMethod(ElementNode<AbstractInsnNode> searchFor) {
+        for (MethodNode target : this.targetClassNode.methods) {
+            if (target.name.equals(searchFor.getSyntheticName()) && target.desc.equals(searchFor.getDesc())) {
+                return target;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Post-search validation that some targets were found, we can fail-fast if
+     * no targets were actually identified or if the specified limits are
+     * exceeded.
+     * 
+     * @param expectedCallbackCount Number of callbacks specified by expect
+     * @param requiredCallbackCount Number of callbacks specified by require
+     */
+    public void validate(int expectedCallbackCount, int requiredCallbackCount) {
+        int targetCount = this.targets.size(); 
+        if (targetCount > 0) {
+            return;
+        }
+        
+        if ((this.mixin.getOption(Option.DEBUG_INJECTORS) && expectedCallbackCount > 0)) {
+            throw new InvalidInjectionException(this.context,
+                    String.format("Injection validation failed: %s could not find any targets matching %s in %s. %s%s", 
+                            this.context.getElementDescription(), TargetSelectors.namesOf(this.selectors), this.mixin.getTargetClassRef(),
+                            this.mixin.getReferenceMapper().getStatus(), AnnotatedMethodInfo.getDynamicInfo(this.method)));
+        } else if (requiredCallbackCount > 0) {
+            throw new InvalidInjectionException(this.context,
+                    String.format("Critical injection failure: %s could not find any targets matching %s in %s. %s%s", 
+                            this.context.getElementDescription(), TargetSelectors.namesOf(this.selectors), this.mixin.getTargetClassRef(),
+                            this.mixin.getReferenceMapper().getStatus(), AnnotatedMethodInfo.getDynamicInfo(this.method)));
+        }
+    }
+
+    /**
+     * Print the names of the specified members as a human-readable list 
+     * 
+     * @param selectors members to print
+     * @return human-readable list of member names
+     */
+    private static String namesOf(Collection<ITargetSelector> selectors) {
+        int index = 0, count = selectors.size();
+        StringBuilder sb = new StringBuilder();
+        for (ITargetSelector selector : selectors) {
+            if (index > 0) {
+                if (index == (count - 1)) {
+                    sb.append(" or ");
+                } else {
+                    sb.append(", ");
+                }
+            }
+            sb.append('\'').append(selector.toString()).append('\'');
+            index++;
+        }
+        return sb.toString();
+    }
+
 }

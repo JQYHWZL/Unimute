@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -96,6 +99,21 @@ public abstract class JavaVersion {
      * Version number for Java 18
      */
     public static final double JAVA_18 = 18.0;
+    
+    /**
+     * Version number for Java 19
+     */
+    public static final double JAVA_19 = 19.0;
+    
+    /**
+     * Version number for Java 20
+     */
+    public static final double JAVA_20 = 20.0;
+    
+    /**
+     * Version number for Java 21
+     */
+    public static final double JAVA_21 = 21.0;
     
     private static double current = 0.0;
     

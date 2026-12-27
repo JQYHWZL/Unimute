@@ -38,7 +38,7 @@ extends CompositeHolderSet<T> {
         if (components.size() == 1) {
             return components.get(0).method_40239().collect(Collectors.toSet());
         }
-        List remainingComponents = components.subList(1, components.size());
+        List<class_6885<T>> remainingComponents = components.subList(1, components.size());
         return components.get(0).method_40239().filter(holder -> remainingComponents.stream().allMatch(holderset -> holderset.method_40241(holder))).collect(Collectors.toSet());
     }
 

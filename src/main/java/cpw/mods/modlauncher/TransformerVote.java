@@ -36,4 +36,29 @@ class TransformerVote<T> {
     ITransformer<T> getTransformer() {
         return transformer;
     }
+
+    public TransformerVoteResult result() {
+        return result;
+    }
+
+    public ITransformer<T> transformer() {
+        return transformer;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TransformerVote<?> other)) return false;
+        return java.util.Objects.equals(result, other.result) && java.util.Objects.equals(transformer, other.transformer);
+    }
+
+    @Override
+    public int hashCode() {
+        return java.util.Objects.hash(result, transformer);
+    }
+
+    @Override
+    public String toString() {
+        return "TransformerVote[result=" + result + ", transformer=" + transformer + "]";
+    }
 }

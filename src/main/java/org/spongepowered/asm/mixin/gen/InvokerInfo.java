@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -109,7 +112,7 @@ class InvokerInfo extends AccessorInfo {
         try {
             return result.getSingleResult(true);
         } catch (IllegalStateException ex) {
-            String message = ex.getMessage() + " matching " + this.target + " in " + this.classNode.name + " for " + this;
+            String message = String.format("%s matching %s in %s for %s", ex.getMessage(), this.target, this.classNode.name, this);
             if (this.type == AccessorType.METHOD_PROXY && this.specifiedName != null && this.target instanceof ITargetSelectorByName) {
                 String name = ((ITargetSelectorByName)this.target).getName();
                 if (name != null && (name.contains(".") || name.contains("/"))) {

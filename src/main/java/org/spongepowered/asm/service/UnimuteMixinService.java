@@ -311,13 +311,18 @@ public final class UnimuteMixinService implements IMixinService {
 
         @Override
         public ClassNode getClassNode(String name, boolean runTransformers) throws ClassNotFoundException, IOException {
+            return getClassNode(name, runTransformers, 0);
+        }
+
+        @Override
+        public ClassNode getClassNode(String name, boolean runTransformers, int readerFlags) throws ClassNotFoundException, IOException {
             String resource = name.replace('.', '/') + ".class";
             try (InputStream in = hostLoader().getResourceAsStream(resource)) {
                 if (in == null) {
                     throw new ClassNotFoundException(name + "：宿主类加载器里没有这份字节（我们没有「先查后建」的反向链）");
                 }
                 ClassNode node = new ClassNode();
-                new org.objectweb.asm.ClassReader(in.readAllBytes()).accept(node, 0);
+                new org.objectweb.asm.ClassReader(in.readAllBytes()).accept(node, readerFlags);
                 return node;
             }
         }

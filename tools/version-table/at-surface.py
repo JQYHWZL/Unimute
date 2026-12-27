@@ -105,7 +105,7 @@ def main(argv=None) -> int:
             member_rules += 1
             descriptor = descriptor_of(member)
             name = member.split("(", 1)[0] if "(" in member else member
-            is_srg_named = bool(re.fullmatch(r"[fm]_\d+_", name))
+            is_srg_named = bool(re.fullmatch(r"(?:[fm]_\d+_|func_\d+_[a-zA-Z]|field_\d+_[a-zA-Z])", name))
             if is_srg_named:
                 srg_named += 1
             if name in ("<init>", "<clinit>"):

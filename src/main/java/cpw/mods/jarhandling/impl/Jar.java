@@ -78,6 +78,33 @@ public class Jar implements SecureJar {
         }
     }
 
+    public Jar(final Function<SecureJar, JarMetadata> metadataFunction, final BiPredicate<String, String> pathfilter, final Path... paths) {
+        this(null, metadataFunction, pathfilter, paths);
+    }
+
+    public static Provider getProvider(final Path path, final BiPredicate<String, String> pkgFilter) {
+        final var sname = path.getFileName().toString();
+        final var entries = new ArrayList<String>();
+        try {
+            for (String line : Files.readAllLines(path)) {
+                int hash = line.indexOf('#');
+                if (hash != -1) {
+                    line = line.substring(0, hash);
+                }
+                line = line.trim();
+                if (line.isEmpty()) {
+                    continue;
+                }
+                if (pkgFilter == null || pkgFilter.test(line.replace('.', '/'), "")) {
+                    entries.add(line);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return new Provider(sname, entries);
+    }
+
     @SuppressWarnings("unchecked")
     public Jar(final Supplier<Manifest> defaultManifest, final Function<SecureJar, JarMetadata> metadataFunction, final BiPredicate<String, String> pathfilter, final Path... paths) {
         var validPaths = Arrays.stream(paths).filter(Files::exists).toArray(Path[]::new);

@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -85,7 +88,7 @@ public class Blackboard implements IGlobalPropertyService {
      */
     @SuppressWarnings("unchecked")
     @Override
-    public void setProperty(IPropertyKey key, Object value) {
+    public void setProperty(IPropertyKey key, final Object value) {
         this.blackboard.computeIfAbsent(((Key<Object>)key).key, k -> value);
     }
 
