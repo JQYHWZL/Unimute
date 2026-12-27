@@ -8,25 +8,66 @@ package net.fabricmc.loader.impl.lib.tinyremapper;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class TinyRemapper {
-    public void apply(java.util.function.BiConsumer a0, net.fabricmc.loader.impl.lib.tinyremapper.InputTag[] a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#apply(Ljava/util/function/BiConsumer;[Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;)V");
+    public void finish() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#finish()V");
     }
-    public net.fabricmc.loader.impl.lib.tinyremapper.InputTag createInputTag() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#createInputTag()Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;");
+    public static net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder newRemapper() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#newRemapper()Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
     }
-    public java.util.concurrent.CompletableFuture readInputsAsync(net.fabricmc.loader.impl.lib.tinyremapper.InputTag a0, java.nio.file.Path[] a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#readInputsAsync(Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;[Ljava/nio/file/Path;)Ljava/util/concurrent/CompletableFuture;");
+    public java.util.concurrent.CompletableFuture readClassPathAsync(java.nio.file.Path[] a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#readClassPathAsync([Ljava/nio/file/Path;)Ljava/util/concurrent/CompletableFuture;");
     }
     public static interface AnalyzeVisitorProvider {
-        default org.objectweb.asm.ClassVisitor insertAnalyzeVisitor(int a0, java.lang.String a1, org.objectweb.asm.ClassVisitor a2, net.fabricmc.loader.impl.lib.tinyremapper.InputTag[] a3) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.AnalyzeVisitorProvider#insertAnalyzeVisitor(ILjava/lang/String;Lorg/objectweb/asm/ClassVisitor;[Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;)Lorg/objectweb/asm/ClassVisitor;");
+        org.objectweb.asm.ClassVisitor insertAnalyzeVisitor(int a0, java.lang.String a1, org.objectweb.asm.ClassVisitor a2);
+    }
+    public static class Builder {
+        public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper build() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#build()Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper;");
         }
-        default org.objectweb.asm.ClassVisitor insertAnalyzeVisitor(boolean a0, int a1, java.lang.String a2, org.objectweb.asm.ClassVisitor a3, net.fabricmc.loader.impl.lib.tinyremapper.InputTag[] a4) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.AnalyzeVisitorProvider#insertAnalyzeVisitor(ZILjava/lang/String;Lorg/objectweb/asm/ClassVisitor;[Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;)Lorg/objectweb/asm/ClassVisitor;");
+        public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder extension(net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Extension a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#extension(Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Extension;)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
+        }
+        public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder extraAnalyzeVisitor(net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.AnalyzeVisitorProvider a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#extraAnalyzeVisitor(Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$AnalyzeVisitorProvider;)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
+        }
+        public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder extraPreApplyVisitor(net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.ApplyVisitorProvider a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#extraPreApplyVisitor(Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$ApplyVisitorProvider;)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
+        }
+        public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder extraStateProcessor(net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.StateProcessor a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#extraStateProcessor(Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$StateProcessor;)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
+        }
+        public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder rebuildSourceFilenames(boolean a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#rebuildSourceFilenames(Z)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
+        }
+        public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder renameInvalidLocals(boolean a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#renameInvalidLocals(Z)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
         }
     }
-
-    public interface Extension {}
-
-    public interface ApplyVisitorProvider {}
+    public static enum Direction {
+        ANY, DOWN, UP;
+        private Direction() {
+        }
+    }
+    public static interface Extension {
+        void attach(net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder a0);
+    }
+    public static enum LinkedMethodPropagation {
+        COMPATIBLE, DISABLED, ENABLED;
+        private LinkedMethodPropagation() {
+        }
+    }
+    public static abstract class MrjState implements net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment {
+        public int getMrjVersion() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.MrjState#getMrjVersion()I");
+        }
+    }
+    public static class Propagation implements java.lang.Runnable {
+        public void run() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Propagation#run()V");
+        }
+    }
+    public static interface StateProcessor {
+    }
+    public static interface ApplyVisitorProvider {
+    }
 }

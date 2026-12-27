@@ -25,6 +25,12 @@ public final class FabricStatusTree {
     public java.lang.String mainText;
     public java.util.List tabs;
     public java.lang.String title;
+    public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusTab addTab(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree#addTab(Ljava/lang/String;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusTab;");
+    }
+    public void writeTo(java.io.DataOutputStream a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree#writeTo(Ljava/io/DataOutputStream;)V");
+    }
     public FabricStatusTree(java.io.DataInputStream a0) {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree#<init>(Ljava/io/DataInputStream;)V");
@@ -33,35 +39,90 @@ public final class FabricStatusTree {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree#<init>(Ljava/lang/String;Ljava/lang/String;)V");
     }
-    public static final class FabricStatusButton {
-        public java.lang.String clipboard;
-        public boolean shouldClose;
-        public boolean shouldContinue;
-        public java.lang.String text;
-        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricBasicButtonType type;
-        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton makeClose() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton#makeClose()Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton;");
+    public static final class FabricStatusNode {
+        public java.util.List children;
+        public java.lang.String details;
+        public boolean expandByDefault;
+        public java.lang.String iconType;
+        public java.lang.String name;
+        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode addCleanedException(java.lang.Throwable a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#addCleanedException(Ljava/lang/Throwable;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;");
         }
-        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton makeContinue() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton#makeContinue()Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton;");
+        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode addException(java.lang.Throwable a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#addException(Ljava/lang/Throwable;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;");
         }
-        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton withClipboard(java.lang.String a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton#withClipboard(Ljava/lang/String;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton;");
+        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode addMessage(java.lang.String a0, net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#addMessage(Ljava/lang/String;Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;");
+        }
+        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode getFileNode(java.lang.String a0, java.lang.String a1, java.lang.String a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#getFileNode(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;");
+        }
+        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel getMaximumWarningLevel() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#getMaximumWarningLevel()Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;");
+        }
+        public void mergeChildFilePaths(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#mergeChildFilePaths(Ljava/lang/String;)V");
+        }
+        public void mergeSingleChildFilePath(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#mergeSingleChildFilePath(Ljava/lang/String;)V");
+        }
+        public void mergeWithSingleChild(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#mergeWithSingleChild(Ljava/lang/String;)V");
+        }
+        public void moveTo(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#moveTo(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;)V");
+        }
+        public void setError() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#setError()V");
+        }
+        public void setInfo() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#setInfo()V");
+        }
+        public void setWarning() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#setWarning()V");
+        }
+        public void setWarningLevel(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#setWarningLevel(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;)V");
         }
         public void writeTo(java.io.DataOutputStream a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton#writeTo(Ljava/io/DataOutputStream;)V");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#writeTo(Ljava/io/DataOutputStream;)V");
         }
-        public FabricStatusButton(java.io.DataInputStream a0) {
+        public FabricStatusNode(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode a0, java.io.DataInputStream a1) {
             super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton#<init>(Ljava/io/DataInputStream;)V");
-        }
-        public FabricStatusButton(java.lang.String a0, net.fabricmc.loader.impl.gui.FabricStatusTree.FabricBasicButtonType a1) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton#<init>(Ljava/lang/String;Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricBasicButtonType;)V");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode#<init>(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;Ljava/io/DataInputStream;)V");
         }
     }
-
-    public static class FabricStatusNode {}
-
-    public enum FabricBasicButtonType {}
+    public static final class FabricStatusTab {
+        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel filterLevel;
+        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode node;
+        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode addChild(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusTab#addChild(Ljava/lang/String;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;");
+        }
+        public void writeTo(java.io.DataOutputStream a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusTab#writeTo(Ljava/io/DataOutputStream;)V");
+        }
+        public FabricStatusTab(java.io.DataInputStream a0) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusTab#<init>(Ljava/io/DataInputStream;)V");
+        }
+        public FabricStatusTab(java.lang.String a0) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusTab#<init>(Ljava/lang/String;)V");
+        }
+    }
+    public static enum FabricTreeWarningLevel {
+        ERROR, INFO, NONE, WARN;
+        private FabricTreeWarningLevel() {
+        }
+        public java.lang.String lowerCaseName;
+        public static net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel getHighest(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel a0, net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel#getHighest(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;");
+        }
+        public boolean isAtLeast(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel#isAtLeast(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;)Z");
+        }
+        public boolean isHigherThan(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel#isHigherThan(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;)Z");
+        }
+    }
 }

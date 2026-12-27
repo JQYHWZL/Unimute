@@ -8,11 +8,38 @@ package net.fabricmc.loader.impl.lib.sat4j.specs;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class SearchListenerAdapter implements net.fabricmc.loader.impl.lib.sat4j.specs.SearchListener {
-    public void end(net.fabricmc.loader.impl.lib.sat4j.specs.Lbool a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#end(Lnet/fabricmc/loader/impl/lib/sat4j/specs/Lbool;)V");
+    public void adding(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#adding(I)V");
     }
-    public void init(net.fabricmc.loader.impl.lib.sat4j.specs.ISolverService a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#init(Lnet/fabricmc/loader/impl/lib/sat4j/specs/ISolverService;)V");
+    public void assuming(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#assuming(I)V");
+    }
+    public void backjump(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#backjump(I)V");
+    }
+    public void backtracking(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#backtracking(I)V");
+    }
+    public void beginLoop() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#beginLoop()V");
+    }
+    public void cleaning() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#cleaning()V");
+    }
+    public void conflictFound(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#conflictFound(I)V");
+    }
+    public void learnUnit(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#learnUnit(I)V");
+    }
+    public void propagating(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#propagating(I)V");
+    }
+    public void restarting() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#restarting()V");
+    }
+    public void start() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.specs.SearchListenerAdapter#start()V");
     }
     public SearchListenerAdapter() {
         super();
