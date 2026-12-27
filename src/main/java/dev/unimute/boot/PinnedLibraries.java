@@ -13,18 +13,16 @@ import java.util.List;
 /**
  * 第三方普通库：运行时 classpath 必须带上它们，但它们一个字节都不进我们的 jar。
  *
- * <p>为什么需要有这一栏：Forge 的补丁面（{@code net/minecraftforge/fml/config/IConfigSpec}）直接
- * {@code import com.electronwill.nightconfig.core.UnmodifiableConfig}。nightconfig 是 Forge 的<b>普通第三方依赖</b>，
- * 不是加载器，所以正确的补法是把它当库装进运行期 classpath，<b>不是</b>我们写一份配置解析垫片——
- * 写那种垫片等于替模组编造配置值。
+ * <p>为什么需要有这一栏：Forge 的补丁面（{@code cpw.mods.modlauncher.api.ITransformationService$OptionResult}）
+ * 公开签名里带着 {@code joptsimple.OptionSpec}。jopt-simple 是 Forge 的<b>普通第三方依赖</b>，不是加载器，
+ * 所以正确的补法是把它当库装进运行期 classpath（它和 vanilla 的库一样住在 {@code <libraries>} 下，由启动计划拼进
+ * {@code -cp}）。night-config 已按上游 3.6.4 源码整族落 {@code src/main/java/com/electronwill/nightconfig/**}，
+ * 由我们自己的 jar 提供，不再在这一栏里另发一份（同一 FQN 两份定义）。
  *
- * <p>为什么不打进 {@code unimute-loader.jar}：那是别人的库，打进去等于我们再分发一份，许可证也不是我们的。
- * 它和 vanilla 的库一样住在 {@code <libraries>} 下，由启动计划拼进 {@code -cp}。
- *
- * <p>版本从 {@code meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json} 读出（Forge 47.4.28 钉的是 3.6.4，
- * 本机 {@code meta/libraries} 下还有一份更新的 3.7.4——按目录取「较新那个」是错的），
- * 并且逐个核 sha256 与字节数：版本错会让 {@code IConfigSpec} 的方法签名对不上，
- * 症状是运行期 {@code AbstractMethodError}，比缺件难查得多。
+ * <p>版本依据：{@code meta/versions/1.20.1-47.4.28/1.20.1-47.4.28.json} 的 libraries 段同时列了
+ * {@code net.sf.jopt-simple:jopt-simple:5.0.4} 与 {@code 6.0-alpha-3}；被 {@code cpw.mods:modlauncher:10.0.9}
+ * 实际使用的是 <b>6.0-alpha-3</b>，并且逐个核 sha256 与字节数：版本错会在运行期表现为签名/方法不对，
+ * 比缺件难查得多。
  */
 public final class PinnedLibraries {
 
@@ -38,19 +36,9 @@ public final class PinnedLibraries {
         }
     }
 
-    private static final String NIGHT_CONFIG_VERSION = "3.6.4";
-
     private static final String JOPT_SIMPLE_VERSION = "6.0-alpha-3";
 
     private static final List<Pinned> PINNED = List.of(
-            new Pinned("com.electronwill.night-config:core", NIGHT_CONFIG_VERSION,
-                    "com/electronwill/night-config/core/3.6.4/core-3.6.4.jar", 199_834L,
-                    "1bc71c67b54ba9c8e5030b3ddaef7dee16ae43fee6850368f76b0cffef819700",
-                    "com/electronwill/nightconfig/core"),
-            new Pinned("com.electronwill.night-config:toml", NIGHT_CONFIG_VERSION,
-                    "com/electronwill/night-config/toml/3.6.4/toml-3.6.4.jar", 31_816L,
-                    "3cb3d0ef3352e204cda68215fbe41afdc7f56425ef4fd8e84006964a656117d4",
-                    "com/electronwill/nightconfig/toml"),
             // jopt-simple：`cpw.mods.modlauncher.api.ITransformationService$OptionResult` 的公开签名里带着
             // `joptsimple.OptionSpec`。版本依据是 1.20.1-47.4.28 的 version json 里 modlauncher 10.0.9 实际用的那份
             // （同在 libraries 段的 5.0.4 不是它）；sha256 与字节数按本机那一份核过。
@@ -80,7 +68,7 @@ public final class PinnedLibraries {
             if (!Files.isRegularFile(jar)) {
                 // 这一栏只服务 Forge 补丁面：纯 vanilla 启动用不到它，所以缺件不该把每一次启动都判死。
                 // 但也绝不静默——缺的是哪一版、期望哪个 sha256 必须出现在启动日志里，
-                // 这样后面链接失败时能一眼对上号，而不是又回到「一个 com/electronwill 类都没有」那一格。
+                // 这样后面链接失败时能一眼对上号。
                 absent.add(pinned.coordinate() + ":" + pinned.version() + " expected.sha256=" + pinned.sha256());
                 continue;
             }
@@ -110,11 +98,11 @@ public final class PinnedLibraries {
                     + " sha256=" + actualSha.substring(0, 12));
         }
         if (!entries.isEmpty()) {
-            System.out.println("LIBRARY_SET nightconfig=" + NIGHT_CONFIG_VERSION + " added=" + entries.size()
+            System.out.println("LIBRARY_SET added=" + entries.size()
                     + " " + String.join(" ", present));
         }
         if (!absent.isEmpty()) {
-            System.out.println("LIBRARY_SET_MISSING nightconfig=" + NIGHT_CONFIG_VERSION + " absent=" + absent.size()
+            System.out.println("LIBRARY_SET_MISSING absent=" + absent.size()
                     + " " + String.join(" ", absent));
         }
         return entries;
@@ -123,7 +111,7 @@ public final class PinnedLibraries {
     /**
      * 某个加载不到的类是不是这一栏的库缺了——缺件情况下把「我们少装了一个库」说出来。
      *
-     * <p>留给宿主侧的消费点：出现 {@code NoClassDefFoundError: com/electronwill/**} 时，
+     * <p>留给宿主侧的消费点：出现 {@code NoClassDefFoundError: joptsimple/**} 时，
      * 归因行要能读出「缺的是哪一版、哪个坐标」，而不是让它作为一条无归属的链接错误消失在栈里。
      * 不归这几份库管就返回空——「不是这一栏的锅」同样要说得出口，不能一律套上这个理由。
      */
@@ -134,8 +122,8 @@ public final class PinnedLibraries {
         String normalized = internalClassName.replace('.', '/');
         for (Pinned pinned : PINNED) {
             if (normalized.startsWith(pinned.packagePrefix())) {
-                return java.util.Optional.of("LIBRARY_SET_MISSING nightconfig=" + NIGHT_CONFIG_VERSION
-                        + " coordinate=" + pinned.coordinate() + " expected.sha256=" + pinned.sha256()
+                return java.util.Optional.of("LIBRARY_SET_MISSING coordinate=" + pinned.coordinate()
+                        + " version=" + pinned.version() + " expected.sha256=" + pinned.sha256()
                         + " internalName=" + internalClassName);
             }
         }

@@ -75,7 +75,7 @@ else
     fail "missing-tinyremapper：缺发行件硬依赖却通过了 —— $(printf '%s' "$OUT" | head -3 | tr '\n' ' ')"
 fi
 
-# 4) night-config 反过来：它必须由 MC 侧运行期提供，**不许**进打包集合（同一个 FQN 两份定义）。
+# 4) night-config 反过来：它已由我们自己的源码提供，**不许**外部坐标再进打包集合（同一个 FQN 两份定义）。
 #    造一个缓存布局里的假 jar，喂进去看脚本是否带话拒绝。
 NC_ROOT=$(mktemp -d)
 NC="$NC_ROOT/files-2.1/com.electronwill.night-config/core/3.6.4/deadbeef/core-3.6.4.jar"
