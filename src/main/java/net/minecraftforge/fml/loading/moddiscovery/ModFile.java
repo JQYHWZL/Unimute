@@ -501,6 +501,11 @@ public class ModFile implements IModFile {
     }
 
     /** 上游：让定位器扫描这个文件里的路径。 */
+    /** 上游 {@code compileContent}：扫这个文件的类与注解。 */
+    public ModFileScanData compileContent() {
+        return new Scanner(this).scan();
+    }
+
     public void scanFile(java.util.function.Consumer<Path> pathConsumer) {
         if (provider == null) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED

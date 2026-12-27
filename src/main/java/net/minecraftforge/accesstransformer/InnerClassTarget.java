@@ -3,7 +3,7 @@ package net.minecraftforge.accesstransformer;
 /**
  * 上游 Forge 47.4.28 的 {@code InnerClassTarget}：一条 AT 规则指向某个内部类（改其 InnerClasses 条目）。
  */
-public class InnerClassTarget extends Target {
+public class InnerClassTarget extends Target<org.objectweb.asm.tree.ClassNode> {
 
     private final String innerName;
 
@@ -38,14 +38,12 @@ public class InnerClassTarget extends Target {
     }
 
     @Override
-    public void apply(Object node, AccessTransformer.Modifier targetAccess,
+    public void apply(org.objectweb.asm.tree.ClassNode classNode, AccessTransformer.Modifier targetAccess,
             AccessTransformer.FinalState targetFinalState, java.util.Set<String> privateChanged) {
-        if (node instanceof org.objectweb.asm.tree.ClassNode classNode) {
-            for (org.objectweb.asm.tree.InnerClassNode inner : classNode.innerClasses) {
-                if (inner.name.equals(innerName)) {
-                    inner.access = targetAccess.mergeWith(inner.access);
-                    inner.access = targetFinalState.mergeWith(inner.access);
-                }
+        for (org.objectweb.asm.tree.InnerClassNode inner : classNode.innerClasses) {
+            if (inner.name.equals(innerName)) {
+                inner.access = targetAccess.mergeWith(inner.access);
+                inner.access = targetFinalState.mergeWith(inner.access);
             }
         }
     }

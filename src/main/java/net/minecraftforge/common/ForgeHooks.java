@@ -716,8 +716,25 @@ public class ForgeHooks {
     public static boolean shouldSuppressEnderManAnger(net.minecraft.class_1560 a0, net.minecraft.class_1657 a1, net.minecraft.class_1799 a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#shouldSuppressEnderManAnger(Lnet/minecraft/world/entity/monster/EnderMan;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)Z");
     }
-    public static net.minecraft.class_7225.class_7226 wrapRegistryLookup(net.minecraft.class_7225.class_7226 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#wrapRegistryLookup(Lnet/minecraft/core/HolderLookup$RegistryLookup;)Lnet/minecraft/core/HolderLookup$RegistryLookup;");
+    public static <T> net.minecraft.class_7225.class_7226<T> wrapRegistryLookup(
+            final net.minecraft.class_7225.class_7226<T> lookup) {
+        return new net.minecraft.class_7225.class_7226.class_7875<T>() {
+            @Override
+            protected net.minecraft.class_7225.class_7226<T> method_46725() {
+                return lookup;
+            }
+
+            @Override
+            public java.util.stream.Stream<net.minecraft.class_6885.class_6888<T>> method_42020() {
+                return java.util.stream.Stream.empty();
+            }
+
+            @Override
+            public java.util.Optional<net.minecraft.class_6885.class_6888<T>> method_46733(
+                    net.minecraft.class_6862<T> key) {
+                return java.util.Optional.of(net.minecraft.class_6885.method_45924(lookup, key));
+            }
+        };
     }
     public static void writeAdditionalLevelSaveData(net.minecraft.class_5219 a0, net.minecraft.class_2487 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#writeAdditionalLevelSaveData(Lnet/minecraft/world/level/storage/WorldData;Lnet/minecraft/nbt/CompoundTag;)V");

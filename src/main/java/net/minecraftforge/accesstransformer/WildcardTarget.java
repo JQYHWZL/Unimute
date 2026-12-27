@@ -3,7 +3,7 @@ package net.minecraftforge.accesstransformer;
 /**
  * 上游 Forge 47.4.28 的 {@code WildcardTarget}：类级别通配（{@code *}）——把属性作用到类里所有字段或所有方法。
  */
-public class WildcardTarget extends Target {
+public class WildcardTarget extends Target<org.objectweb.asm.tree.ClassNode> {
 
     private final TargetType wildType;
 
@@ -41,11 +41,8 @@ public class WildcardTarget extends Target {
     }
 
     @Override
-    public void apply(Object node, AccessTransformer.Modifier targetAccess,
+    public void apply(org.objectweb.asm.tree.ClassNode classNode, AccessTransformer.Modifier targetAccess,
             AccessTransformer.FinalState targetFinalState, java.util.Set<String> privateChanged) {
-        if (!(node instanceof org.objectweb.asm.tree.ClassNode classNode)) {
-            return;
-        }
         if (wildType == TargetType.FIELD) {
             for (org.objectweb.asm.tree.FieldNode fn : classNode.fields) {
                 fn.access = targetAccess.mergeWith(fn.access);

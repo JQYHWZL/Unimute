@@ -137,7 +137,7 @@ public class FakePlayer extends class_3222 {
 
         private static final class_2535 DUMMY_CONNECTION = new class_2535(class_2598.field_11942);
 
-        FakePlayerNetHandler(MinecraftServer server, class_3222 player) {
+        public FakePlayerNetHandler(MinecraftServer server, class_3222 player) {
             super(server, DUMMY_CONNECTION, player);
         }
 

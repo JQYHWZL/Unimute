@@ -9,6 +9,7 @@ package net.minecraftforge.client.model.geometry;
  */
 public class BlockGeometryBakingContext implements net.minecraftforge.client.model.geometry.IGeometryBakingContext {
     public net.minecraft.class_793 owner;
+    private net.minecraftforge.client.model.geometry.IUnbakedGeometry<?> customGeometry;
     public net.minecraftforge.client.model.geometry.BlockGeometryBakingContext.VisibilityData visibilityData;
     public net.minecraft.class_1087 bake(net.minecraft.class_7775 a0, java.util.function.Function a1, net.minecraft.class_3665 a2, net.minecraft.class_806 a3, net.minecraft.class_2960 a4) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.BlockGeometryBakingContext#bake(Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/client/renderer/block/model/ItemOverrides;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel;");
@@ -46,8 +47,13 @@ public class BlockGeometryBakingContext implements net.minecraftforge.client.mod
     public boolean isGui3d() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.BlockGeometryBakingContext#isGui3d()Z");
     }
-    public void setCustomGeometry(net.minecraftforge.client.model.geometry.IUnbakedGeometry a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.BlockGeometryBakingContext#setCustomGeometry(Lnet/minecraftforge/client/model/geometry/IUnbakedGeometry;)V");
+    /** 上游 {@code getCustomGeometry}：取自定义几何（未设置时返回 null）。 */
+    public net.minecraftforge.client.model.geometry.IUnbakedGeometry<?> getCustomGeometry() {
+        return this.customGeometry;
+    }
+
+    public void setCustomGeometry(net.minecraftforge.client.model.geometry.IUnbakedGeometry<?> geometry) {
+        this.customGeometry = geometry;
     }
     public void setGui3d(boolean a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.BlockGeometryBakingContext#setGui3d(Z)V");

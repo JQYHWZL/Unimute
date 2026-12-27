@@ -65,4 +65,10 @@ public abstract class VertexConsumerWrapper implements class_4588 {
     public void method_35666() {
         parent.method_35666();
     }
+
+    /** 上游 {@code misc(VertexFormatElement, int...)}：父类没有这条注入面，按既定口径拒绝。 */
+    public class_4588 misc(class_296 element, int... values) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " VertexConsumerWrapper.misc：父类 VertexConsumer 在本视图里没有 misc 注入面");
+    }
 }

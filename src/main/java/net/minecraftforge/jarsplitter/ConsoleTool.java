@@ -6,6 +6,12 @@ package net.minecraftforge.jarsplitter;
  */
 public class ConsoleTool {
 
+    private static final java.io.OutputStream NULL_OUTPUT = new java.io.OutputStream() {
+        @Override
+        public void write(int b) throws java.io.IOException {
+        }
+    };
+
     public ConsoleTool() {
     }
 

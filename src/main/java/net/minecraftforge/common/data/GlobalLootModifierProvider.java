@@ -20,6 +20,15 @@ public abstract class GlobalLootModifierProvider implements net.minecraft.class_
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.GlobalLootModifierProvider#<init>(Lnet/minecraft/data/PackOutput;Ljava/lang/String;)V");
     }
 
+    /**
+     * 上游 {@code run(CachedOutput)}（{@code method_10319}）：数据生成器写文件。
+     * 本宿主不跑 DataGen 写盘链，按既定口径带码拒绝。
+     */
+    public java.util.concurrent.CompletableFuture<?> method_10319(net.minecraft.class_7403 cache) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " GlobalLootModifierProvider：DataGen 写盘链未承载");
+    }
+
     public String method_10321() {
         return "Global Loot Modifiers";
     }

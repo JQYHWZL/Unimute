@@ -63,5 +63,14 @@ public class CanToolPerformAction implements class_5341 {
         public CanToolPerformAction method_517(JsonObject json, JsonDeserializationContext context) {
             return new CanToolPerformAction(ToolAction.get(json.get("action").getAsString()));
         }
+
+        public void serialize(JsonObject json, CanToolPerformAction itemCondition,
+                JsonSerializationContext context) {
+            method_516(json, itemCondition, context);
+        }
+
+        public CanToolPerformAction deserialize(JsonObject json, JsonDeserializationContext context) {
+            return method_517(json, context);
+        }
     }
 }
