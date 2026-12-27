@@ -95,4 +95,44 @@ public class PathPackResources implements Closeable {
     public String toString() {
         return "PathPackResources[" + name + (builtin ? ", builtin" : "") + " @ " + source + "]";
     }
+
+    /** 上游 {@code PathPackResources#getPathFromLocation}。 */
+    private static String[] getPathFromLocation(net.minecraft.class_3264 type, net.minecraft.class_2960 location) {
+        String[] parts = location.method_12832().split("/");
+        String[] result = new String[parts.length + 2];
+        result[0] = type.method_14413();
+        result[1] = location.method_12836();
+        System.arraycopy(parts, 0, result, 2, parts.length);
+        return result;
+    }
+
+    public net.minecraft.class_7367<java.io.InputStream> method_14405(net.minecraft.class_3264 type,
+            net.minecraft.class_2960 location) {
+        return method_14410(getPathFromLocation(location.method_12832().startsWith("lang/")
+                ? net.minecraft.class_3264.field_14188
+                : type, location));
+    }
+
+    public java.util.Set<String> method_14406(net.minecraft.class_3264 type) {
+        Path root = resolve(type.method_14413());
+        try (java.util.stream.Stream<Path> walker = java.nio.file.Files.walk(root, 1)) {
+            return walker.filter(x -> java.nio.file.Files.isDirectory(x))
+                    .map(root::relativize)
+                    .filter(p -> p.getNameCount() > 0)
+                    .map(p -> p.toString().replaceAll("/$", ""))
+                    .filter(s -> !s.isEmpty())
+                    .collect(java.util.stream.Collectors.toSet());
+        } catch (java.io.IOException e) {
+            if (type == net.minecraft.class_3264.field_14188) {
+                return java.util.Set.of();
+            }
+            return method_14406(net.minecraft.class_3264.field_14190);
+        }
+    }
+
+    public void method_14408(net.minecraft.class_3264 type, String namespace, String path,
+            net.minecraft.class_3262.class_7664 resourceOutput) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " PathPackResources.method_14408：本仓资源包装载不走 Forge 的这条 ResourceOutput 路径");
+    }
 }
