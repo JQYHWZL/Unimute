@@ -34,13 +34,16 @@ implements ICustomHolderSet<T> {
     @Nullable
     private List<class_6880<T>> list = null;
 
+    @SuppressWarnings("unchecked")
     public static <T> Codec<? extends ICustomHolderSet<T>> codec(class_5321<? extends class_2378<T>> registryKey, Codec<class_6880<T>> holderCodec, boolean forceList) {
-        return RecordCodecBuilder.create(builder -> builder.group(
-                (App) class_6903.method_46636((class_5321) registryKey)
-                        .forGetter((NotHolderSet<T> set) -> (class_7871<T>) (Object) set.registryLookup()),
-                (App) class_6898.method_40388((class_5321) registryKey, (Codec) holderCodec, (boolean) forceList)
-                        .fieldOf("value").forGetter(NotHolderSet::value))
-                .apply((Applicative) builder, (getter, value) -> new NotHolderSet<T>(asRegistryLookup(getter), value)));
+        Codec<class_6885<T>> valueCodec = (Codec<class_6885<T>>) (Codec<?>)
+                class_6898.method_40388(registryKey, holderCodec, forceList);
+        RecordCodecBuilder<NotHolderSet<T>, class_7871<T>> lookup = class_6903.method_46636(registryKey);
+        Codec<NotHolderSet<T>> result = RecordCodecBuilder.create(instance -> instance.group(
+                lookup,
+                valueCodec.fieldOf("value").forGetter((NotHolderSet<T> set) -> set.value()))
+                .apply(instance, (getter, value) -> new NotHolderSet<T>(asRegistryLookup(getter), value)));
+        return (Codec<? extends ICustomHolderSet<T>>) (Codec<?>) result;
     }
 
     @SuppressWarnings("unchecked")

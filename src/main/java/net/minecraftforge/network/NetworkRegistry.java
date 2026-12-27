@@ -202,6 +202,15 @@ public class NetworkRegistry {
             return newSimpleChannel(channelName, networkProtocolVersion, clientAcceptedVersions, serverAcceptedVersions);
         }
 
+        /** 建一条事件式通道（上游 {@code ChannelBuilder.eventNetworkChannel()}）。 */
+        public EventNetworkChannel eventNetworkChannel() {
+            requirePresent(channelName, "named(...)");
+            requirePresent(networkProtocolVersion, "networkProtocolVersion(...)");
+            requirePresent(clientAcceptedVersions, "clientAcceptedVersions(...)");
+            requirePresent(serverAcceptedVersions, "serverAcceptedVersions(...)");
+            return newEventChannel(channelName, () -> null, clientAcceptedVersions, serverAcceptedVersions);
+        }
+
         private static void requirePresent(Object value, String step) {
             if (value == null) {
                 throw new IllegalStateException(Refusals.NETWORK_BUILDER_INCOMPLETE + ": NetworkRegistry.ChannelBuilder 少了 "

@@ -2,6 +2,7 @@ package net.minecraftforge.fluids.capability.wrappers;
 
 import net.minecraft.class_2338;
 import net.minecraft.class_1755;
+import net.minecraft.class_3611;
 import net.minecraft.class_1792;
 import net.minecraft.class_1799;
 import net.minecraft.class_1937;
@@ -58,6 +59,17 @@ implements IFluidHandler {
         return 0;
     }
 
+
+    private static class_3611 bucketFluid(class_1755 bucket) {
+        try {
+            java.lang.reflect.Field field = class_1755.class.getDeclaredField("field_7905");
+            field.setAccessible(true);
+            return (class_3611) field.get(bucket);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("BucketItem 的 fluid 字段不可读", e);
+        }
+    }
+
     @Override
     @NotNull
     public FluidStack drain(FluidStack resource, IFluidHandler.FluidAction action) {
@@ -68,9 +80,9 @@ implements IFluidHandler {
                 class_1799 itemStack = this.bucketPickupHandler.method_9700((class_1936)this.world, this.blockPos, this.world.method_8320(this.blockPos));
                 if (itemStack != class_1799.field_8037 && (item = itemStack.method_7909()) instanceof class_1755) {
                     class_1755 bucket = (class_1755)item;
-                    FluidStack extracted = new FluidStack(bucket.getFluid(), 1000);
+                    FluidStack extracted = new FluidStack(bucketFluid(bucket), 1000);
                     if (!resource.isFluidEqual(extracted)) {
-                        LOGGER.error("Fluid removed without successfully being picked up. Fluid {} at {} in {} matched requested type, but after performing pickup was {}.", (Object)ForgeRegistries.FLUIDS.getKey(fluidState.method_15772()), (Object)this.blockPos, (Object)this.world.method_27983().method_29177(), (Object)ForgeRegistries.FLUIDS.getKey(bucket.getFluid()));
+                        LOGGER.error("Fluid removed without successfully being picked up. Fluid {} at {} in {} matched requested type, but after performing pickup was {}.", (Object)ForgeRegistries.FLUIDS.getKey(fluidState.method_15772()), (Object)this.blockPos, (Object)this.world.method_27983().method_29177(), (Object)ForgeRegistries.FLUIDS.getKey(bucketFluid(bucket)));
                         return FluidStack.EMPTY;
                     }
                     return extracted;
@@ -97,7 +109,7 @@ implements IFluidHandler {
             class_1799 itemStack = this.bucketPickupHandler.method_9700((class_1936)this.world, this.blockPos, this.world.method_8320(this.blockPos));
             if (itemStack != class_1799.field_8037 && (item = itemStack.method_7909()) instanceof class_1755) {
                 class_1755 bucket = (class_1755)item;
-                return new FluidStack(bucket.getFluid(), 1000);
+                return new FluidStack(bucketFluid(bucket), 1000);
             }
         }
         return FluidStack.EMPTY;

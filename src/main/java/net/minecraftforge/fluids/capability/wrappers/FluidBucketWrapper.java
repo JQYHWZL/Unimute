@@ -2,6 +2,7 @@ package net.minecraftforge.fluids.capability.wrappers;
 
 import net.minecraft.class_2350;
 import net.minecraft.class_1755;
+import net.minecraft.class_3611;
 import net.minecraft.class_1792;
 import net.minecraft.class_1799;
 import net.minecraft.class_1802;
@@ -49,10 +50,10 @@ ICapabilityProvider {
     public FluidStack getFluid() {
         class_1792 item = this.container.method_7909();
         if (item instanceof class_1755) {
-            return new FluidStack(((class_1755)item).getFluid(), 1000);
+            return new FluidStack(bucketFluid((class_1755)item), 1000);
         }
         if (item instanceof class_1805 && ForgeMod.MILK.isPresent()) {
-            return new FluidStack(ForgeMod.MILK.get(), 1000);
+            return new FluidStack((class_3611) ForgeMod.MILK.get(), 1000);
         }
         return FluidStack.EMPTY;
     }
@@ -68,6 +69,8 @@ ICapabilityProvider {
 
     @Override
     @NotNull
+
+
     public FluidStack getFluidInTank(int tank) {
         return this.getFluid();
     }
@@ -129,5 +132,15 @@ ICapabilityProvider {
     @NotNull
     public <T> LazyOptional<T> getCapability(@NotNull Capability<T> capability, @Nullable class_2350 facing) {
         return ForgeCapabilities.FLUID_HANDLER_ITEM.orEmpty(capability, this.holder);
+    }
+
+    private static class_3611 bucketFluid(class_1755 bucket) {
+        try {
+            java.lang.reflect.Field field = class_1755.class.getDeclaredField("field_7905");
+            field.setAccessible(true);
+            return (class_3611) field.get(bucket);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("BucketItem 的 fluid 字段不可读", e);
+        }
     }
 }

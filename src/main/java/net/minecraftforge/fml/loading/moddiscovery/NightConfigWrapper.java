@@ -50,7 +50,7 @@ public class NightConfigWrapper implements IConfigurable {
         }
         Collection<?> nestedConfigs = (Collection<?>) config.getOrElse(path, ArrayList::new);
         return nestedConfigs.stream()
-                .map(NightConfigWrapper::new)
+                .map(c -> new NightConfigWrapper((UnmodifiableConfig) c))
                 .map(cw -> cw.setFile(file))
                 .map(cw -> (Object) cw)
                 .collect(Collectors.toList());

@@ -198,7 +198,6 @@ public class HandshakeMessages {
 
         public S2CModData() {
             this.mods = ModList.get().getMods().stream()
-                    .map(net.minecraftforge.fml.ModContainer::getModInfo)
                     .collect(Collectors.toMap(IModInfo::getModId,
                             info -> Pair.of(info.getDisplayName(), info.getVersion().toString())));
         }
@@ -313,7 +312,6 @@ public class HandshakeMessages {
 
     private static List<String> currentModIds() {
         return ModList.get().getMods().stream()
-                .map(net.minecraftforge.fml.ModContainer::getModInfo)
                 .map(IModInfo::getModId)
                 .collect(Collectors.toList());
     }

@@ -35,7 +35,7 @@ public class VanillaPacketSplitter {
 
     public static void register() {
         Predicate<String> versionCheck = NetworkRegistry.acceptMissingOr(VERSION);
-        EventNetworkChannel channel = NetworkRegistry.newEventChannel(CHANNEL, () -> VERSION, versionCheck, versionCheck);
+        EventNetworkChannel channel = NetworkRegistry.newEventChannel(CHANNEL, () -> null, versionCheck, versionCheck);
         channel.addListener(VanillaPacketSplitter::onClientPacket);
     }
 
@@ -107,7 +107,7 @@ public class VanillaPacketSplitter {
     }
 
     private static <T extends class_2547> void genericsFtw(class_2596<T> pkt, Object listener) {
-        pkt.method_11054((class_2547)listener);
+        ((class_2596) pkt).method_11054((class_2547) listener);
     }
 
     public static RemoteCompatibility getRemoteCompatibility(class_2535 manager) {

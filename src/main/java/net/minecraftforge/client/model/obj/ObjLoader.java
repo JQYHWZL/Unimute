@@ -5,6 +5,7 @@ import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.Map;
 import net.minecraft.class_310;
 import net.minecraft.class_2960;
@@ -18,7 +19,7 @@ import net.minecraftforge.client.model.obj.ObjModel;
 import net.minecraftforge.client.model.obj.ObjTokenizer;
 
 public class ObjLoader
-implements IGeometryLoader,
+implements IGeometryLoader<ObjModel>,
 class_4013 {
     public static ObjLoader INSTANCE = new ObjLoader();
     private final Map<ObjModel.ModelSettings, ObjModel> modelCache = Maps.newConcurrentMap();
@@ -47,61 +48,23 @@ class_4013 {
 
     public ObjModel loadModel(ObjModel.ModelSettings settings) {
         return this.modelCache.computeIfAbsent(settings, data -> {
-            ObjModel objModel;
-            class_3298 resource = (class_3298)this.manager.method_14486(settings.modelLocation()).orElseThrow();
-            ObjTokenizer tokenizer = new ObjTokenizer(resource.method_14482());
-            try {
-                objModel = ObjModel.parse(tokenizer, settings);
+            class_3298 resource = (class_3298) this.manager.method_14486(settings.modelLocation()).orElseThrow();
+            try (ObjTokenizer tokenizer = new ObjTokenizer(resource.method_14482())) {
+                return ObjModel.parse(tokenizer, settings);
+            } catch (IOException e) {
+                throw new RuntimeException("Could not read OBJ model", e);
             }
-            catch (Throwable throwable) {
-                try {
-                    try {
-                        tokenizer.close();
-                    }
-                    catch (Throwable throwable2) {
-                        throwable.addSuppressed(throwable2);
-                    }
-                    throw throwable;
-                }
-                catch (FileNotFoundException e) {
-                    throw new RuntimeException("Could not find OBJ model", e);
-                }
-                catch (Exception e) {
-                    throw new RuntimeException("Could not read OBJ model", e);
-                }
-            }
-            tokenizer.close();
-            return objModel;
         });
     }
 
     public ObjMaterialLibrary loadMaterialLibrary(class_2960 materialLocation) {
         return this.materialCache.computeIfAbsent(materialLocation, location -> {
-            ObjMaterialLibrary objMaterialLibrary;
-            class_3298 resource = (class_3298)this.manager.method_14486(location).orElseThrow();
-            ObjTokenizer rdr = new ObjTokenizer(resource.method_14482());
-            try {
-                objMaterialLibrary = new ObjMaterialLibrary(rdr);
+            class_3298 resource = (class_3298) this.manager.method_14486(location).orElseThrow();
+            try (ObjTokenizer reader = new ObjTokenizer(resource.method_14482())) {
+                return new ObjMaterialLibrary(reader);
+            } catch (IOException e) {
+                throw new RuntimeException("Could not read OBJ material library", e);
             }
-            catch (Throwable throwable) {
-                try {
-                    try {
-                        rdr.close();
-                    }
-                    catch (Throwable throwable2) {
-                        throwable.addSuppressed(throwable2);
-                    }
-                    throw throwable;
-                }
-                catch (FileNotFoundException e) {
-                    throw new RuntimeException("Could not find OBJ material library", e);
-                }
-                catch (Exception e) {
-                    throw new RuntimeException("Could not read OBJ material library", e);
-                }
-            }
-            rdr.close();
-            return objMaterialLibrary;
         });
     }
 }
