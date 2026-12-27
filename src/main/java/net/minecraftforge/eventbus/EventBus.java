@@ -68,6 +68,9 @@ public class EventBus implements IEventExceptionHandler, IEventBus {
      * <p>要拿游戏总线仍然走 {@code MinecraftForge.EVENT_BUS}；{@code forInstance(...)} 那条入口也照旧。
      */
     public EventBus() {
+        record Key(String name, Class<?>[] args) {
+        }
+        Objects.requireNonNull(new Key("eventbus", new Class<?>[0]));
         this.delegate = dev.unimute.host.shims.ForgeEventBus.independentBus();
     }
 
