@@ -16,7 +16,7 @@ public final class ClientHooks {
     private ClientHooks() {
     }
 
-    /** 上游成员 {@code addAdditionalGeometry(Ljava/util/List;Ljava/util/function/Function;Lnet/minecraft/class_853;Lnet/minecraft/class_4587;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code addAdditionalGeometry(Ljava/util/List;Ljava/util/function/Function;Lnet/minecraft/class_853;Lnet/minecraft/class_4587;)V}；按上游语义实现。 */
     public static void addAdditionalGeometry(java.util.List p0, java.util.function.Function p1, net.minecraft.class_853 p2, net.minecraft.class_4587 p3) {
         if (p0.isEmpty()) {
             return;
