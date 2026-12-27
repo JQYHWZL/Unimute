@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -264,10 +264,10 @@ public final class MixinService {
                 IGlobalPropertyService service = iter.next();
                 return service;
             } catch (ServiceConfigurationError serviceError) {
-                java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated ServiceConfigurationError at MixinService.java:266", serviceError);
-                } catch (Throwable th) {
-                java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Throwable at MixinService.java:268", th);
-                }
+//                serviceError.printStackTrace();
+            } catch (Throwable th) {
+//                th.printStackTrace();
+            }
         }
         throw new ServiceNotAvailableError("No mixin global property service is available");
     }

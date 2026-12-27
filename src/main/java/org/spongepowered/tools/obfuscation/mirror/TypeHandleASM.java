@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -79,12 +79,6 @@ public class TypeHandleASM extends TypeHandle {
      * ClassNode used for accessing information when not accessible via mirror
      */
     private final ClassNode classNode;
-    
-    /**
-     * Type handle provider, we need this since we have to resolve type handles
-     * for related classes (eg. superclass) without using mirror
-     */
-    private final ITypeHandleProvider typeProvider;
 
     /**
      * Ctor for imaginary elements, require the enclosing package and the FQ
@@ -94,9 +88,8 @@ public class TypeHandleASM extends TypeHandle {
      * @param name FQ class name
      */
     protected TypeHandleASM(PackageElement pkg, String name, ClassNode classNode, ITypeHandleProvider typeProvider) {
-        super(pkg, name);
+        super(pkg, name, typeProvider);
         this.classNode = classNode;
-        this.typeProvider = typeProvider;
     }
 
     /* (non-Javadoc)
@@ -149,8 +142,10 @@ public class TypeHandleASM extends TypeHandle {
      */
     @Override
     public TypeHandle getSuperclass() {
-        TypeHandle superClass = this.typeProvider.getTypeHandle(this.classNode.superName);
-        return superClass;
+        if (this.classNode.superName == null) {
+            return null;
+        }
+        return this.typeProvider.getTypeHandle(this.classNode.superName);
     }
 
     /* (non-Javadoc)
@@ -197,6 +192,14 @@ public class TypeHandleASM extends TypeHandle {
     @Override
     public boolean isImaginary() {
         return false;
+    }
+
+    /* (non-Javadoc)
+     * @see org.spongepowered.tools.obfuscation.mirror.TypeHandle#isInterface()
+     */
+    @Override
+    public boolean isNotInterface() {
+        return (this.classNode.access & Opcodes.ACC_INTERFACE) == 0;
     }
 
     /* (non-Javadoc)
@@ -275,7 +278,11 @@ public class TypeHandleASM extends TypeHandle {
         InputStream is = null;
         try {
             Filer filer = ap.getProcessingEnvironment().getFiler();
-            is = filer.getResource(StandardLocation.CLASS_PATH, pkg.getQualifiedName(), name + ".class").openInputStream();
+            try {
+                is = filer.getResource(StandardLocation.CLASS_PATH, pkg.getQualifiedName(), name + ".class").openInputStream();
+            } catch (FileNotFoundException ignored) {
+                is = filer.getResource(StandardLocation.PLATFORM_CLASS_PATH, pkg.getQualifiedName(), name + ".class").openInputStream();
+            }
             ClassNode classNode = new ClassNode();
             new ClassReader(is).accept(classNode, 0);
             TypeHandleASM typeHandle = new TypeHandleASM(pkg, fqName, classNode, ap.getTypeProvider());
@@ -285,8 +292,8 @@ public class TypeHandleASM extends TypeHandle {
             // This is expected if the resource doesn't exist
             TypeHandleASM.cache.put(fqName, null);
         } catch (Exception ex) {
-            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at TypeHandleASM.java:287", ex);
-            } finally {
+            // This isn't expected but there's not a lot we can do about it, so just give up
+        } finally {
             if (is != null) {
                 try {
                     is.close();

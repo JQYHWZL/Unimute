@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -29,8 +32,6 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.spongepowered.asm.mixin.transformer.ClassInfo;
 import org.spongepowered.asm.mixin.transformer.MixinTargetContext;
-import org.spongepowered.asm.util.Annotations;
-import org.spongepowered.asm.util.asm.MethodNodeEx;
 
 /**
  * Information about a special mixin method such as an injector or accessor
@@ -38,19 +39,9 @@ import org.spongepowered.asm.util.asm.MethodNodeEx;
 public class SpecialMethodInfo extends AnnotatedMethodInfo {
     
     /**
-     * Human-readable annotation type 
-     */
-    protected final String annotationType;
-    
-    /**
-     * Class
+     * Target class node
      */
     protected final ClassNode classNode;
-    
-    /**
-     * Original name of the method, if available 
-     */
-    protected final String methodName;
 
     /**
      * Mixin data
@@ -60,20 +51,36 @@ public class SpecialMethodInfo extends AnnotatedMethodInfo {
     public SpecialMethodInfo(MixinTargetContext mixin, MethodNode method, AnnotationNode annotation) {
         super(mixin, method, annotation);
         this.mixin = mixin;
-        this.annotationType = this.annotation != null ? "@" + Annotations.getSimpleName(this.annotation) : "Undecorated injector";
         this.classNode = mixin.getTargetClassNode();
-        this.methodName = MethodNodeEx.getName(method);
     }
 
     /**
      * Get the class node for this injection
      * 
      * @return the class containing the injector and the target
+     * @deprecated use getTargetClassNode instead
      */
+    @Deprecated
     public final ClassNode getClassNode() {
         return this.classNode;
     }
+
+    /**
+     * Get the target class node for this injection
+     * 
+     * @return the class containing the injector and the target
+     */
+    public final ClassNode getTargetClassNode() {
+        return this.classNode;
+    }
     
+    /**
+     * Get the class metadata for the target class
+     */
+    public final ClassInfo getTargetClassInfo() {
+        return this.mixin.getTargetClassInfo();
+    }
+
     /**
      * Get the class metadata for the mixin
      */

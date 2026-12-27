@@ -133,7 +133,7 @@ public interface ITransformer<T> {
          * @param targetType        The {@link TargetType} for this target - it should match the ITransformer
          *                          type variable T
          */
-        Target(String className, String elementName, String elementDescriptor, TargetType targetType) {
+        public Target(String className, String elementName, String elementDescriptor, TargetType targetType) {
             Objects.requireNonNull(className, "Class Name cannot be null");
             Objects.requireNonNull(elementName, "Element Name cannot be null");
             Objects.requireNonNull(elementDescriptor, "Element Descriptor cannot be null");
@@ -216,6 +216,43 @@ public interface ITransformer<T> {
          */
         public TargetType getTargetType() {
             return targetType;
+        }
+
+        public String className() {
+            return className;
+        }
+
+        public String elementName() {
+            return elementName;
+        }
+
+        public String elementDescriptor() {
+            return elementDescriptor;
+        }
+
+        public TargetType targetType() {
+            return targetType;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Target other)) return false;
+            return Objects.equals(className, other.className)
+                    && Objects.equals(elementName, other.elementName)
+                    && Objects.equals(elementDescriptor, other.elementDescriptor)
+                    && targetType == other.targetType;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(className, elementName, elementDescriptor, targetType);
+        }
+
+        @Override
+        public String toString() {
+            return "Target[className=" + className + ", elementName=" + elementName
+                    + ", elementDescriptor=" + elementDescriptor + ", targetType=" + targetType + "]";
         }
     }
 }

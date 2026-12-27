@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -280,8 +280,8 @@ public class MixinPlatformAgentFMLLegacy extends MixinPlatformAgentAbstract impl
                 }
             }
         } catch (Exception ex) {
-            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at MixinPlatformAgentFMLLegacy.java:282", ex);
-            }
+//            ex.printStackTrace();
+        }
 
         return false;
     }
@@ -506,7 +506,7 @@ public class MixinPlatformAgentFMLLegacy extends MixinPlatformAgentAbstract impl
         
         MixinPlatformAgentFMLLegacy.appender = new MixinAppender(delegate);
         MixinPlatformAgentFMLLegacy.appender.start();
-        invokeLoggerAppender(MixinPlatformAgentFMLLegacy.log, "addAppender", MixinPlatformAgentFMLLegacy.appender);
+        MixinPlatformAgentFMLLegacy.log.addAppender(MixinPlatformAgentFMLLegacy.appender);
         
         MixinPlatformAgentFMLLegacy.log.setLevel(Level.ALL);
     }
@@ -514,22 +514,8 @@ public class MixinPlatformAgentFMLLegacy extends MixinPlatformAgentAbstract impl
     static void end() {
         if (MixinPlatformAgentFMLLegacy.log != null) {
             // remove appender, we're done watching for messages
-            invokeLoggerAppender(MixinPlatformAgentFMLLegacy.log, "removeAppender", MixinPlatformAgentFMLLegacy.appender);
+            MixinPlatformAgentFMLLegacy.log.removeAppender(MixinPlatformAgentFMLLegacy.appender);
         }
-    }
-    
-    private static void invokeLoggerAppender(Logger log, String methodName, Object appender) {
-        for (Method method : log.getClass().getMethods()) {
-            if (method.getName().equals(methodName) && method.getParameterCount() == 1) {
-                try {
-                    method.invoke(log, appender);
-                    return;
-                } catch (ReflectiveOperationException ex) {
-                    throw new IllegalStateException("Failed to invoke Logger#" + methodName, ex);
-                }
-            }
-        }
-        throw new IllegalStateException("Logger#" + methodName + " is not available on " + log.getClass().getName());
     }
 
     /**

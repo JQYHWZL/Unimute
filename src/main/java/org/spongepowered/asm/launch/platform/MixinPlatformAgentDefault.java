@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -43,7 +46,7 @@ public class MixinPlatformAgentDefault extends MixinPlatformAgentAbstract {
         String mixinConfigs = this.handle.getAttribute(ManifestAttributes.MIXINCONFIGS);
         if (mixinConfigs != null) {
             for (String config : mixinConfigs.split(",")) {
-                this.manager.addConfig(config.trim());
+                this.manager.addConfig(config.trim(), this.handle);
             }
         }
         

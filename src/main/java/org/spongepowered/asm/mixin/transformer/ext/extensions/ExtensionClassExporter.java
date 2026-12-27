@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -47,8 +47,6 @@ import org.spongepowered.asm.util.perf.Profiler;
 import org.spongepowered.asm.util.perf.Profiler.Section;
 
 import com.google.common.io.Files;
-import com.google.common.io.MoreFiles;
-import com.google.common.io.RecursiveDeleteOption;
 
 /**
  * Debug exporter
@@ -79,7 +77,7 @@ public class ExtensionClassExporter implements IExtension {
         this.decompiler = this.initDecompiler(env, new File(Constants.DEBUG_OUTPUT_DIR, ExtensionClassExporter.EXPORT_JAVA_DIR));
 
         try {
-            MoreFiles.deleteRecursively(this.classExportDir.toPath(), RecursiveDeleteOption.ALLOW_INSECURE);
+            org.spongepowered.asm.util.Files.deleteRecursively(this.classExportDir);
         } catch (IOException ex) {
             ExtensionClassExporter.logger.debug("Error cleaning class output directory: {}", ex.getMessage());
         }
@@ -167,8 +165,8 @@ public class ExtensionClassExporter implements IExtension {
                 Files.write(bytecode, outputFile);
             }
         } catch (IOException ex) {
-            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated IOException at ExtensionClassExporter.java:169", ex);
-            }
+            // don't care
+        }
         return outputFile;
     }
 

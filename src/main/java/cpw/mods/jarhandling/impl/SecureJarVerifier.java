@@ -56,6 +56,10 @@ public class SecureJarVerifier {
     public static Object getJarVerifier(Object inst) {
         return ACCESSOR.getJarVerifier(inst);
     }
+
+    public static Object getJarVerifier(JarInputStream inst) {
+        return ACCESSOR.getJarVerifier(inst);
+    }
     public static boolean isParsingMeta(Object inst) { return ACCESSOR.isParsingMeta(inst); }
     public static boolean hasSignatures(Object inst) { return ACCESSOR.hasSignatures(inst); }
     public static Map<String, CodeSigner[]> getVerifiedSigners(Object inst){ return ACCESSOR.getVerifiedSigners(inst); }

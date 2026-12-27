@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -99,7 +102,7 @@ public class BeforeStringInvoke extends BeforeInvoke {
 
     public BeforeStringInvoke(InjectionPointData data) {
         super(data);
-        this.ldcValue = data.get("ldc", null);
+        this.ldcValue = data.get("ldc", (String)null);
         
         if (this.ldcValue == null) {
             throw new IllegalArgumentException(this.getClass().getSimpleName() + " requires named argument \"ldc\" to specify the desired target");

@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -52,7 +55,7 @@ public class AccessorGeneratorObjectFactory extends AccessorGeneratorMethodProxy
         int size = Bytecode.getArgsSize(this.argTypes) + (returnSize * 2);
         MethodNode method = this.createMethod(size, size);
         
-        String className = this.info.getClassNode().name;
+        String className = this.info.getTargetClassNode().name;
         method.instructions.add(new TypeInsnNode(Opcodes.NEW, className));
         method.instructions.add(new InsnNode(returnSize == 1 ? Opcodes.DUP : Opcodes.DUP2));
         Bytecode.loadArgs(this.argTypes, method.instructions, 0);

@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -28,6 +31,7 @@ import java.util.Map.Entry;
 
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.spongepowered.asm.mixin.MixinEnvironment.Feature;
 import org.spongepowered.asm.mixin.injection.struct.InjectionInfo;
 import org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException;
 import org.spongepowered.asm.mixin.transformer.ClassInfo.Field;
@@ -96,7 +100,11 @@ class MixinApplicatorInterface extends MixinApplicatorStandard {
      */
     @Override
     protected void prepareInjections(MixinTargetContext mixin) {
-        // disabled for interface mixins
+        if (Feature.INJECTORS_IN_INTERFACE_MIXINS.isEnabled()) {
+            super.prepareInjections(mixin);
+            return;
+        }
+        
         for (MethodNode method : this.targetClass.methods) {
             try {
                 InjectionInfo injectInfo = InjectionInfo.parse(mixin, method);
@@ -112,12 +120,28 @@ class MixinApplicatorInterface extends MixinApplicatorStandard {
     
     /* (non-Javadoc)
      * @see org.spongepowered.asm.mixin.transformer.MixinApplicator
-     *      #applyInjections(
+     *      #applyPreInjections(
      *      org.spongepowered.asm.mixin.transformer.MixinTargetContext)
      */
     @Override
-    protected void applyInjections(MixinTargetContext mixin) {
-        // Do nothing
+    protected void applyPreInjections(MixinTargetContext mixin) {
+        if (Feature.INJECTORS_IN_INTERFACE_MIXINS.isEnabled()) {
+            super.applyPreInjections(mixin);
+            return;
+        }
+    }
+    
+    /* (non-Javadoc)
+     * @see org.spongepowered.asm.mixin.transformer.MixinApplicator
+     *      #applyInjections(
+     *      org.spongepowered.asm.mixin.transformer.MixinTargetContext, int)
+     */
+    @Override
+    protected void applyInjections(MixinTargetContext mixin, int injectorOrder) {
+        if (Feature.INJECTORS_IN_INTERFACE_MIXINS.isEnabled()) {
+            super.applyInjections(mixin, injectorOrder);
+            return;
+        }
     }
 
 }

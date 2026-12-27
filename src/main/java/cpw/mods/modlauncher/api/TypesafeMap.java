@@ -55,6 +55,11 @@ public final class TypesafeMap {
         return (V) map.computeIfAbsent((C1) key, (Function<? super C1, ? extends C2>) valueFunction);
     }
 
+    @SuppressWarnings("unchecked")
+    public <V> V putIfAbsent(Key<V> key, V value) {
+        return (V) this.map.putIfAbsent((Key<Object>) key, value);
+    }
+
     private ConcurrentHashMap<String, Key<Object>> getKeyIdentifiers() {
         return keys;
     }

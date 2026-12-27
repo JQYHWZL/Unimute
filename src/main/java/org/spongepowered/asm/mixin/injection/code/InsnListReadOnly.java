@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -34,7 +37,7 @@ import org.objectweb.asm.tree.InsnList;
  * instances so that custom InjectionPoint implementations cannot modify the
  * insn list whilst inspecting it.
  */
-public class InsnListReadOnly extends InsnList {
+public abstract class InsnListReadOnly extends InsnList {
 
     private InsnList insnList;
 
@@ -218,6 +221,9 @@ public class InsnListReadOnly extends InsnList {
      */
     @Override
     public boolean contains(AbstractInsnNode insn) {
+        if (insn == null) {
+            return false;
+        }
         return this.insnList.contains(insn);
     }
 
