@@ -23,7 +23,13 @@ public final class AccessWidenerReader {
         ACCESSIBLE, EXTENDABLE, MUTABLE;
         private AccessType() {
         }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader$AccessType#toString()Ljava/lang/String;");
+        }
     }
     public static class Header {
+    }
+    public net.fabricmc.loader.impl.lib.accesswidener.AccessWidenerReader.Header readHeader(java.io.BufferedReader a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader#readHeader(Ljava/io/BufferedReader;)Lnet/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader$Header;");
     }
 }

@@ -42,6 +42,9 @@ public final class EntrypointStorage {
         public boolean isOptional() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.entrypoint.EntrypointStorage.NewEntry#isOptional()Z");
         }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/entrypoint/EntrypointStorage$NewEntry#toString()Ljava/lang/String;");
+        }
     }
     public static class OldEntry implements net.fabricmc.loader.impl.entrypoint.EntrypointStorage.Entry {
         public net.fabricmc.loader.impl.ModContainerImpl getModContainer() {
@@ -52,6 +55,9 @@ public final class EntrypointStorage {
         }
         public boolean isOptional() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.entrypoint.EntrypointStorage.OldEntry#isOptional()Z");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/entrypoint/EntrypointStorage$OldEntry#toString()Ljava/lang/String;");
         }
     }
 }

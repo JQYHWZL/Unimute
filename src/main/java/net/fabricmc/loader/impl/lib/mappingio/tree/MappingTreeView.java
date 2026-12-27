@@ -37,6 +37,18 @@ public interface MappingTreeView {
     public static interface ClassMappingView extends net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.ElementMappingView {
         java.util.Collection getFields();
         java.util.Collection getMethods();
+        default net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.FieldMappingView getField(java.lang.String a0, java.lang.String a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$ClassMappingView#getField(Ljava/lang/String;Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$FieldMappingView;");
+        }
+        default net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.FieldMappingView getField(java.lang.String a0, java.lang.String a1, int a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$ClassMappingView#getField(Ljava/lang/String;Ljava/lang/String;I)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$FieldMappingView;");
+        }
+        default net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.MethodMappingView getMethod(java.lang.String a0, java.lang.String a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$ClassMappingView#getMethod(Ljava/lang/String;Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$MethodMappingView;");
+        }
+        default net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.MethodMappingView getMethod(java.lang.String a0, java.lang.String a1, int a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$ClassMappingView#getMethod(Ljava/lang/String;Ljava/lang/String;I)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$MethodMappingView;");
+        }
     }
     public static interface ElementMappingView {
         java.lang.String getComment();
@@ -74,5 +86,11 @@ public interface MappingTreeView {
         int getLvIndex();
         int getLvtRowIndex();
         int getStartOpIdx();
+    }
+    default net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.FieldMappingView getField(java.lang.String a0, java.lang.String a1, java.lang.String a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView#getField(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$FieldMappingView;");
+    }
+    default net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.MethodMappingView getMethod(java.lang.String a0, java.lang.String a1, java.lang.String a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView#getMethod(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$MethodMappingView;");
     }
 }

@@ -13,5 +13,23 @@ public final class WeightedPicker {
     }
 
     public static final class WeightedEntry {
+        public java.lang.Object entry() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/WeightedPicker$WeightedEntry#entry()Ljava/lang/Object;");
+        }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/WeightedPicker$WeightedEntry#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/WeightedPicker$WeightedEntry#hashCode()I");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/WeightedPicker$WeightedEntry#toString()Ljava/lang/String;");
+        }
+        public double upperWeightBound() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/WeightedPicker$WeightedEntry#upperWeightBound()D");
+        }
+        public double weight() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/WeightedPicker$WeightedEntry#weight()D");
+        }
     }
 }

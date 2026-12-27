@@ -2,6 +2,9 @@ package net.fabricmc.loader.impl.lib.sat4j.pb.tools;
 
 public abstract class DependencyHelper extends java.lang.Object {
     public abstract class Negation extends java.lang.Object {
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper$Negation#toString()Ljava/lang/String;");
+        }
     }
     public void clause(java.lang.Object a0, java.lang.Object[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#clause(Ljava/lang/Object;[Ljava/lang/Object;)V");
@@ -41,5 +44,13 @@ public abstract class DependencyHelper extends java.lang.Object {
 
     public java.util.Set why() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#why()Ljava/util/Set;");
+    }
+    public net.fabricmc.loader.impl.lib.sat4j.pb.tools.INegator BASIC_NEGATION;
+    public net.fabricmc.loader.impl.lib.sat4j.pb.tools.INegator NO_NEGATION;
+    public net.fabricmc.loader.impl.lib.sat4j.pb.tools.ImplicationNamer atMost(int a0, java.lang.Object[] a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#atMost(I[Ljava/lang/Object;)Lnet/fabricmc/loader/impl/lib/sat4j/pb/tools/ImplicationNamer;");
+    }
+    public boolean hasASolution() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#hasASolution()Z");
     }
 }
