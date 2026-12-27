@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "note": "1.13.1 的映射表清单（自动汇总；自述见同名 .properties）",
+  "tables": [
+    {
+      "file": "obf-mcp-srg-bd8fbbf3.tiny",
+      "sha256": "bd8fbbf30704ad41832c533df19ffd94d613f324f3d1d87faf6db567cdabfe97",
+      "namespaces": [
+        "obf",
+        "srg"
+      ],
+      "rows": {}
+    }
+  ]
+}

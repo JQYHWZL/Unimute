@@ -1,162 +1,60 @@
 {
   "formatVersion": 1,
-  "note": "1.26.1 分区（26.x 去混淆线）的跨版本映射链：旧命名空间 → 26.x 官方名（mojmap）。26.x 起没有 intermediary，上游也不再发布 client_mappings：每张表由旧版本自己的映射表（official/mojmap/intermediary 与 mojmap/srg）接上两张 mojmap 符号表的跨版本对上得到。同一张 manifest 可登记多个旧版本（sourceVersion）的链；按 (sourceVersion, from) 唯一。目标匹配不到的行不进表，不猜名字。重算：tools/version-table/chain-to-official.py。",
+  "note": "1.26.1 的映射表清单（自动汇总；自述见同名 .properties）",
   "tables": [
     {
       "file": "1.20.1-intermediary-mojmap-b3743209.tiny",
       "sha256": "b3743209b6d5bc16f929f242307a69d34e38130bd9c52083bd97e85e59b41fa7",
-      "properties": "1.20.1-intermediary-mojmap-b3743209.properties",
-      "version": "26.3-snapshot-2",
-      "sourceVersion": "1.20.1",
       "namespaces": [
         "intermediary",
         "mojmap"
       ],
-      "from": "intermediary",
-      "to": "mojmap",
-      "rows": {
-        "classes": 6202,
-        "members": 44995
-      },
-      "source": {
-        "oldMojmapTable": "1.20.1-mojmap-fc1c18e0.tsv.gz",
-        "oldMojmapTableSha256": "fc1c18e07292855cee0531de2cc3df4d86e26e6e9eaa6b961793f0c97659766d",
-        "newMojmapTable": "26.3-snapshot-2-mojmap-43673019.tsv.gz",
-        "newMojmapTableSha256": "43673019dd18506aa27312da8046853df3b667c9497925d7e0cb3249c36bca54",
-        "oldNamespacedTable": "official-mojmap-intermediary-d725f882.tiny",
-        "oldNamespacedTableSha256": "d725f882fa627d7353354fe208ba577b11edb6dd306a3f5c1f9c22b96f010176",
-        "generator": "tools/version-table/chain-to-official.py"
-      }
+      "rows": {}
     },
     {
       "file": "1.20.1-official-mojmap-fb12298b.tiny",
       "sha256": "fb12298b862c08062319361508ff94e393b7eb939c504867e1e512cb86b20fe7",
-      "properties": "1.20.1-official-mojmap-fb12298b.properties",
-      "version": "26.3-snapshot-2",
-      "sourceVersion": "1.20.1",
       "namespaces": [
         "official",
         "mojmap"
       ],
-      "from": "official",
-      "to": "mojmap",
-      "rows": {
-        "classes": 6202,
-        "members": 44995
-      },
-      "source": {
-        "oldMojmapTable": "1.20.1-mojmap-fc1c18e0.tsv.gz",
-        "oldMojmapTableSha256": "fc1c18e07292855cee0531de2cc3df4d86e26e6e9eaa6b961793f0c97659766d",
-        "newMojmapTable": "26.3-snapshot-2-mojmap-43673019.tsv.gz",
-        "newMojmapTableSha256": "43673019dd18506aa27312da8046853df3b667c9497925d7e0cb3249c36bca54",
-        "oldNamespacedTable": "official-mojmap-intermediary-d725f882.tiny",
-        "oldNamespacedTableSha256": "d725f882fa627d7353354fe208ba577b11edb6dd306a3f5c1f9c22b96f010176",
-        "generator": "tools/version-table/chain-to-official.py"
-      }
+      "rows": {}
     },
     {
       "file": "1.20.1-srg-mojmap-c8e97016.tiny",
       "sha256": "c8e9701657f3b8444994d86ef9a53b417e11d6180a48a7d9d2b0b75a7020c642",
-      "properties": "1.20.1-srg-mojmap-c8e97016.properties",
-      "version": "26.3-snapshot-2",
-      "sourceVersion": "1.20.1",
       "namespaces": [
         "srg",
         "mojmap"
       ],
-      "from": "srg",
-      "to": "mojmap",
-      "rows": {
-        "classes": 6214,
-        "members": 55305
-      },
-      "source": {
-        "oldMojmapTable": "1.20.1-mojmap-fc1c18e0.tsv.gz",
-        "oldMojmapTableSha256": "fc1c18e07292855cee0531de2cc3df4d86e26e6e9eaa6b961793f0c97659766d",
-        "newMojmapTable": "26.3-snapshot-2-mojmap-43673019.tsv.gz",
-        "newMojmapTableSha256": "43673019dd18506aa27312da8046853df3b667c9497925d7e0cb3249c36bca54",
-        "oldNamespacedTable": "mojmap-srg-780bea7c.tiny",
-        "oldNamespacedTableSha256": "780bea7c8ea83bc11fe3f61bf89627b8dfd9d52c7820ab0648c555c1c8772658",
-        "generator": "tools/version-table/chain-to-official.py"
-      }
+      "rows": {}
     },
     {
       "file": "1.21.1-intermediary-mojmap-bacf0c93.tiny",
       "sha256": "bacf0c9390223774234f352adc67c60ae9003f9590940fcd357107d67104b08c",
-      "properties": "1.21.1-intermediary-mojmap-bacf0c93.properties",
-      "version": "26.3-snapshot-2",
-      "sourceVersion": "1.21.1",
       "namespaces": [
         "intermediary",
         "mojmap"
       ],
-      "from": "intermediary",
-      "to": "mojmap",
-      "rows": {
-        "classes": 7315,
-        "members": 55887
-      },
-      "source": {
-        "oldMojmapTable": "1.21.1-mojmap-058c9c6a.tsv.gz",
-        "oldMojmapTableSha256": "058c9c6a67968b08cecc12936c1b132211f10bcd99778af8893998f6fb75cf6f",
-        "newMojmapTable": "26.3-snapshot-2-mojmap-43673019.tsv.gz",
-        "newMojmapTableSha256": "43673019dd18506aa27312da8046853df3b667c9497925d7e0cb3249c36bca54",
-        "oldNamespacedTable": "official-mojmap-intermediary-33d365d0.tiny",
-        "oldNamespacedTableSha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b",
-        "generator": "tools/version-table/chain-to-official.py"
-      }
+      "rows": {}
     },
     {
       "file": "1.21.1-official-mojmap-470ac28f.tiny",
       "sha256": "470ac28fd62cba95d80b234b8ff70b2714a932c2939d6f5fa01379caf9e5323b",
-      "properties": "1.21.1-official-mojmap-470ac28f.properties",
-      "version": "26.3-snapshot-2",
-      "sourceVersion": "1.21.1",
       "namespaces": [
         "official",
         "mojmap"
       ],
-      "from": "official",
-      "to": "mojmap",
-      "rows": {
-        "classes": 7315,
-        "members": 55887
-      },
-      "source": {
-        "oldMojmapTable": "1.21.1-mojmap-058c9c6a.tsv.gz",
-        "oldMojmapTableSha256": "058c9c6a67968b08cecc12936c1b132211f10bcd99778af8893998f6fb75cf6f",
-        "newMojmapTable": "26.3-snapshot-2-mojmap-43673019.tsv.gz",
-        "newMojmapTableSha256": "43673019dd18506aa27312da8046853df3b667c9497925d7e0cb3249c36bca54",
-        "oldNamespacedTable": "official-mojmap-intermediary-33d365d0.tiny",
-        "oldNamespacedTableSha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b",
-        "generator": "tools/version-table/chain-to-official.py"
-      }
+      "rows": {}
     },
     {
       "file": "1.21.1-srg-mojmap-20e3dd8e.tiny",
       "sha256": "20e3dd8e29cc970e39a818c8612d584b5542623381f0a3dad3e04694effe6228",
-      "properties": "1.21.1-srg-mojmap-20e3dd8e.properties",
-      "version": "26.3-snapshot-2",
-      "sourceVersion": "1.21.1",
       "namespaces": [
         "srg",
         "mojmap"
       ],
-      "from": "srg",
-      "to": "mojmap",
-      "rows": {
-        "classes": 7329,
-        "members": 81766
-      },
-      "source": {
-        "oldMojmapTable": "1.21.1-mojmap-058c9c6a.tsv.gz",
-        "oldMojmapTableSha256": "058c9c6a67968b08cecc12936c1b132211f10bcd99778af8893998f6fb75cf6f",
-        "newMojmapTable": "26.3-snapshot-2-mojmap-43673019.tsv.gz",
-        "newMojmapTableSha256": "43673019dd18506aa27312da8046853df3b667c9497925d7e0cb3249c36bca54",
-        "oldNamespacedTable": "mojmap-srg-4273cfaa.tiny",
-        "oldNamespacedTableSha256": "4273cfaa1ae4136ed25f56a1c79260f21fd144d1df4bf8289d24ef63ab4ed68e",
-        "generator": "tools/version-table/chain-to-official.py"
-      }
+      "rows": {}
     }
   ]
 }

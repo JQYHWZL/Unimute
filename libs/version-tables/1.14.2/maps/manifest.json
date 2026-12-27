@@ -1,0 +1,36 @@
+{
+  "formatVersion": 1,
+  "note": "1.14.2 的映射表清单（自动汇总；自述见同名 .properties）",
+  "tables": [
+    {
+      "file": "mcp-srg-3575790a.tiny",
+      "sha256": "3575790a240d8a7ce548a17ca6255981c531389373d66846726b08a02f22da23",
+      "namespaces": [
+        "mcp",
+        "srg"
+      ],
+      "rows": {}
+    },
+    {
+      "file": "obf-mcp-srg-d15ed59e.tiny",
+      "sha256": "d15ed59ee8657d1f86eb40268701e3d9e2e76b007568e2bc2a179cf5ffa58a09",
+      "namespaces": [
+        "obf",
+        "srg"
+      ],
+      "rows": {}
+    },
+    {
+      "file": "srg-intermediary-1db0c1b8.tiny",
+      "sha256": "1db0c1b8d39569cbb2e627ffaed2d89e9b9222b14177b5e500f94cb48e2a52ac",
+      "namespaces": [
+        "srg",
+        "intermediary"
+      ],
+      "rows": {
+        "classes": 4688,
+        "members": 26938
+      }
+    }
+  ]
+}
