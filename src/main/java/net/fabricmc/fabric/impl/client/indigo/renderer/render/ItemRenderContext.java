@@ -25,4 +25,7 @@ public abstract class ItemRenderContext extends net.fabricmc.fabric.impl.client.
     public void renderModel(net.minecraft.class_1799 a0, net.minecraft.class_811 a1, boolean a2, net.minecraft.class_4587 a3, net.minecraft.class_4597 a4, int a5, int a6, net.minecraft.class_1087 a7) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/indigo/renderer/render/ItemRenderContext#renderModel(Lnet/minecraft/class_1799;Lnet/minecraft/class_811;ZLnet/minecraft/class_4587;Lnet/minecraft/class_4597;IILnet/minecraft/class_1087;)V");
     }
+    public ItemRenderContext(net.minecraft.class_325 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/fabric/impl/client/indigo/renderer/render/ItemRenderContext#<init>(Lnet/minecraft/class_325;)V");
+    }
 }

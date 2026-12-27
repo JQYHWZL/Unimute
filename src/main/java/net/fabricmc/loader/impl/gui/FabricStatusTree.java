@@ -150,7 +150,13 @@ public final class FabricStatusTree {
         public void writeTo(java.io.DataOutputStream a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton#writeTo(Ljava/io/DataOutputStream;)V");
         }
+        public FabricStatusButton(java.io.DataInputStream a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton#<init>(Ljava/io/DataInputStream;)V");
     }
+    public FabricStatusButton(java.lang.String a0, net.fabricmc.loader.impl.gui.FabricStatusTree.FabricBasicButtonType a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton#<init>(Ljava/lang/String;Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricBasicButtonType;)V");
+    }
+}
     public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton addButton(java.lang.String a0, net.fabricmc.loader.impl.gui.FabricStatusTree.FabricBasicButtonType a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/gui/FabricStatusTree#addButton(Ljava/lang/String;Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricBasicButtonType;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton;");
     }

@@ -132,6 +132,10 @@ public abstract class Target {
         };
     }
 
+    /** 上游：把这条规则写到 ASM 节点（类/字段/方法）上；类型不匹配就什么都不做。 */
+    public abstract void apply(Object node, AccessTransformer.Modifier targetAccess,
+            AccessTransformer.FinalState targetFinalState, java.util.Set<String> privateChanged);
+
     /** 本仓的具体目标：解析结果就在基类字段里，{@code targetName()} 把它答出来（上游由三个子类各答一格）。 */
     private static final class Parsed extends Target {
 
@@ -142,6 +146,51 @@ public abstract class Target {
         @Override
         public String targetName() {
             return nameOf(this);
+        }
+
+        @Override
+        public void apply(Object node, AccessTransformer.Modifier targetAccess,
+                AccessTransformer.FinalState targetFinalState, java.util.Set<String> privateChanged) {
+            if (node instanceof org.objectweb.asm.tree.ClassNode classNode) {
+                switch (getType()) {
+                    case CLASS -> {
+                        classNode.access = targetAccess.mergeWith(classNode.access);
+                        classNode.access = targetFinalState.mergeWith(classNode.access);
+                        for (org.objectweb.asm.tree.InnerClassNode inner : classNode.innerClasses) {
+                            if (inner.name.equals(classNode.name)) {
+                                inner.access = targetAccess.mergeWith(inner.access);
+                                inner.access = targetFinalState.mergeWith(inner.access);
+                            }
+                        }
+                    }
+                    case FIELD -> {
+                        for (org.objectweb.asm.tree.FieldNode fieldNode : classNode.fields) {
+                            if (fieldNode.name.equals(nameOf(this))) {
+                                fieldNode.access = targetAccess.mergeWith(fieldNode.access);
+                                fieldNode.access = targetFinalState.mergeWith(fieldNode.access);
+                            }
+                        }
+                    }
+                    case METHOD -> {
+                        for (org.objectweb.asm.tree.MethodNode methodNode : classNode.methods) {
+                            if (methodNode.name.equals(nameOf(this))) {
+                                methodNode.access = targetAccess.mergeWith(methodNode.access);
+                                methodNode.access = targetFinalState.mergeWith(methodNode.access);
+                            }
+                        }
+                    }
+                }
+            } else if (node instanceof org.objectweb.asm.tree.FieldNode fieldNode) {
+                fieldNode.access = targetAccess.mergeWith(fieldNode.access);
+                fieldNode.access = targetFinalState.mergeWith(fieldNode.access);
+            } else if (node instanceof org.objectweb.asm.tree.MethodNode methodNode) {
+                boolean wasPrivate = (methodNode.access & 2) == 2;
+                methodNode.access = targetAccess.mergeWith(methodNode.access);
+                methodNode.access = targetFinalState.mergeWith(methodNode.access);
+                if (wasPrivate && !"<init>".equals(methodNode.name) && (methodNode.access & 2) != 2) {
+                    privateChanged.add(methodNode.name + methodNode.desc);
+                }
+            }
         }
     }
 

@@ -9,4 +9,7 @@ public abstract class InvokerAnnotationVisitor {
     public void visitEnd() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/InvokerAnnotationVisitor#visitEnd()V");
     }
+    public InvokerAnnotationVisitor(net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.data.CommonData a0, org.objectweb.asm.AnnotationVisitor a1, net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.data.MxMember a2, boolean a3, java.util.List a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/InvokerAnnotationVisitor#<init>(Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/data/CommonData;Lorg/objectweb/asm/AnnotationVisitor;Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/data/MxMember;ZLjava/util/List;)V");
+    }
 }

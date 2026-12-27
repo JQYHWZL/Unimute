@@ -53,4 +53,13 @@ public abstract class DependencyHelper extends java.lang.Object {
     public boolean hasASolution() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#hasASolution()Z");
     }
+    public DependencyHelper(net.fabricmc.loader.impl.lib.sat4j.pb.IPBSolver a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/pb/IPBSolver;)V");
+    }
+    public DependencyHelper(net.fabricmc.loader.impl.lib.sat4j.pb.IPBSolver a0, boolean a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/pb/IPBSolver;Z)V");
+    }
+    public DependencyHelper(net.fabricmc.loader.impl.lib.sat4j.pb.IPBSolver a0, boolean a1, boolean a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/pb/IPBSolver;ZZ)V");
+    }
 }
