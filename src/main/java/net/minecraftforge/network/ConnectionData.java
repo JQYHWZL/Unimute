@@ -17,7 +17,115 @@ public class ConnectionData {
     public com.google.common.collect.ImmutableList getModList() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.ConnectionData#getModList()Lcom/google/common/collect/ImmutableList;");
     }
-    /** 上游 {@code ConnectionData.ModMismatchData} 壳：只声明类型，无成员实现。 */
-    public static class ModMismatchData {
+    /**
+     * 上游 Forge 47.4.28 {@code ConnectionData.ModMismatchData}：连接上的模组/通道不匹配快照。
+     */
+    public record ModMismatchData(
+            java.util.Map<net.minecraft.class_2960, String> mismatchedModData,
+            java.util.Map<net.minecraft.class_2960, org.apache.commons.lang3.tuple.Pair<String, String>> presentModData,
+            boolean mismatchedDataFromServer) {
+
+        public static ModMismatchData channel(java.util.Map<net.minecraft.class_2960, String> mismatchedChannels,
+                ConnectionData connectionData, boolean mismatchedDataFromServer) {
+            java.util.Map<net.minecraft.class_2960, String> mismatchedChannelData =
+                    enhanceWithModVersion(mismatchedChannels, connectionData, mismatchedDataFromServer);
+            java.util.Map<net.minecraft.class_2960, org.apache.commons.lang3.tuple.Pair<String, String>> presentChannelData =
+                    getPresentChannelData(mismatchedChannels.keySet(), connectionData, mismatchedDataFromServer);
+            return new ModMismatchData(mismatchedChannelData, presentChannelData, mismatchedDataFromServer);
+        }
+
+        public static ModMismatchData registry(
+                com.google.common.collect.Multimap<net.minecraft.class_2960, net.minecraft.class_2960> mismatchedRegistryData,
+                ConnectionData connectionData) {
+            java.util.List<net.minecraft.class_2960> mismatchedRegistryMods = mismatchedRegistryData.values().stream()
+                    .map(net.minecraft.class_2960::method_12836)
+                    .distinct()
+                    .map(id -> new net.minecraft.class_2960(id, ""))
+                    .toList();
+            java.util.Map<net.minecraft.class_2960, String> mismatchedRegistryModData = mismatchedRegistryMods.stream()
+                    .map(id -> net.minecraftforge.fml.ModList.get().getModContainerById(id.method_12836())
+                            .map(c -> org.apache.commons.lang3.tuple.Pair.of(id, c.getModInfo().getVersion().toString()))
+                            .orElse(org.apache.commons.lang3.tuple.Pair.of(id, NetworkRegistry.ABSENT.version())))
+                    .collect(java.util.stream.Collectors.toMap(
+                            org.apache.commons.lang3.tuple.Pair::getLeft, org.apache.commons.lang3.tuple.Pair::getRight));
+            java.util.Map<net.minecraft.class_2960, org.apache.commons.lang3.tuple.Pair<String, String>> presentModData =
+                    getServerSidePresentModData(mismatchedRegistryModData.keySet(), connectionData);
+            return new ModMismatchData(mismatchedRegistryModData, presentModData, false);
+        }
+
+        public boolean containsMismatches() {
+            return mismatchedModData != null && !mismatchedModData.isEmpty();
+        }
+
+        private static java.util.Map<net.minecraft.class_2960, String> enhanceWithModVersion(
+                java.util.Map<net.minecraft.class_2960, String> mismatchedChannels, ConnectionData connectionData,
+                boolean mismatchedDataFromServer) {
+            java.util.Map<String, String> mismatchedModVersions = mismatchedDataFromServer
+                    ? (connectionData != null ? connectionData.getModData().entrySet().stream()
+                            .collect(java.util.stream.Collectors.toMap(
+                                    e -> e.getKey().toString(),
+                                    e -> ((org.apache.commons.lang3.tuple.Pair<String, String>) e.getValue()).getRight()))
+                            : java.util.Map.of())
+                    : net.minecraftforge.fml.ModList.get().getMods().stream()
+                            .map(info -> org.apache.commons.lang3.tuple.Pair.of(info.getModId(), info.getVersion().toString()))
+                            .collect(java.util.stream.Collectors.toMap(
+                                    org.apache.commons.lang3.tuple.Pair::getLeft, org.apache.commons.lang3.tuple.Pair::getRight));
+            return mismatchedChannels.keySet().stream()
+                    .map(channel -> org.apache.commons.lang3.tuple.Pair.of(channel,
+                            mismatchedChannels.get(channel).equals(NetworkRegistry.ABSENT.version())
+                                    ? NetworkRegistry.ABSENT.version()
+                                    : mismatchedModVersions.getOrDefault(channel.method_12836(),
+                                            NetworkRegistry.ABSENT.version())))
+                    .collect(java.util.stream.Collectors.toMap(
+                            org.apache.commons.lang3.tuple.Pair::getLeft, org.apache.commons.lang3.tuple.Pair::getRight));
+        }
+
+        private static java.util.Map<net.minecraft.class_2960, org.apache.commons.lang3.tuple.Pair<String, String>> getPresentChannelData(
+                java.util.Set<net.minecraft.class_2960> mismatchedChannelsFilter, ConnectionData connectionData,
+                boolean mismatchedDataFromServer) {
+            java.util.Map<?, ?> channelData = connectionData != null
+                    ? connectionData.getChannels()
+                    : java.util.Map.of();
+            return channelData.keySet().stream()
+                    .map(k -> (net.minecraft.class_2960) k)
+                    .filter(mismatchedChannelsFilter::contains)
+                    .map(id -> getPresentModDataFromChannel(id, connectionData, mismatchedDataFromServer))
+                    .collect(java.util.stream.Collectors.toMap(
+                            org.apache.commons.lang3.tuple.Pair::getLeft, org.apache.commons.lang3.tuple.Pair::getRight));
+        }
+
+        private static org.apache.commons.lang3.tuple.Pair<net.minecraft.class_2960,
+                org.apache.commons.lang3.tuple.Pair<String, String>> getPresentModDataFromChannel(
+                net.minecraft.class_2960 channel, ConnectionData connectionData, boolean mismatchedDataFromServer) {
+            if (mismatchedDataFromServer) {
+                return net.minecraftforge.fml.ModList.get().getModContainerById(channel.method_12836())
+                        .map(c -> org.apache.commons.lang3.tuple.Pair.of(channel, org.apache.commons.lang3.tuple.Pair.of(
+                                c.getModInfo().getDisplayName(), c.getModInfo().getVersion().toString())))
+                        .orElse(org.apache.commons.lang3.tuple.Pair.of(channel,
+                                org.apache.commons.lang3.tuple.Pair.of(channel.method_12836(), "")));
+            }
+            java.util.Map<String, org.apache.commons.lang3.tuple.Pair<String, String>> modData =
+                    connectionData != null ? connectionData.getModData() : java.util.Map.of();
+            org.apache.commons.lang3.tuple.Pair<String, String> modDataFromChannel = modData.getOrDefault(
+                    channel.method_12836(), org.apache.commons.lang3.tuple.Pair.of(channel.method_12836(), ""));
+            return org.apache.commons.lang3.tuple.Pair.of(channel,
+                    modDataFromChannel.getLeft().isEmpty()
+                            ? org.apache.commons.lang3.tuple.Pair.of(channel.method_12836(), modDataFromChannel.getRight())
+                            : modDataFromChannel);
+        }
+
+        private static java.util.Map<net.minecraft.class_2960, org.apache.commons.lang3.tuple.Pair<String, String>> getServerSidePresentModData(
+                java.util.Set<net.minecraft.class_2960> mismatchedModsFilter, ConnectionData connectionData) {
+            java.util.Map<String, org.apache.commons.lang3.tuple.Pair<String, String>> serverModData =
+                    connectionData != null ? connectionData.getModData() : java.util.Map.of();
+            java.util.Set<String> modIdFilter = mismatchedModsFilter.stream()
+                    .map(net.minecraft.class_2960::method_12836)
+                    .collect(java.util.stream.Collectors.toSet());
+            return serverModData.entrySet().stream()
+                    .filter(e -> modIdFilter.contains(e.getKey()))
+                    .collect(java.util.stream.Collectors.toMap(
+                            e -> new net.minecraft.class_2960(e.getKey(), ""),
+                            java.util.Map.Entry::getValue));
+        }
     }
 }
