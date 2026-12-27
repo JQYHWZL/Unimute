@@ -26,7 +26,7 @@ extends CompositeHolderSet<T> {
 
     @Override
     public HolderSetType type() {
-        return ForgeMod.AND_HOLDER_SET.get();
+        return (net.minecraftforge.registries.holdersets.HolderSetType) ForgeMod.AND_HOLDER_SET.get();
     }
 
     @Override

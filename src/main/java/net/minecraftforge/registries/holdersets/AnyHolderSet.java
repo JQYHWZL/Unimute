@@ -29,7 +29,7 @@ public record AnyHolderSet<T>(class_7225.RegistryLookup<T> registryLookup) imple
 
     @Override
     public HolderSetType type() {
-        return ForgeMod.ANY_HOLDER_SET.get();
+        return (net.minecraftforge.registries.holdersets.HolderSetType) ForgeMod.ANY_HOLDER_SET.get();
     }
 
     public Iterator<class_6880<T>> iterator() {

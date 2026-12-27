@@ -184,7 +184,7 @@ public class NetworkHooks {
      * 上游：服务端登录通道登记（写版本旗标 + 装配握手）。
      * 本宿主没有 HandshakeHandler.registerHandshake，按能力缺口带码拒绝。
      */
-    public static void registerServerLoginChannel(net.minecraft.class_2535 manager, net.minecraft.class_2890 packet) {
+    public static void registerServerLoginChannel(net.minecraft.class_2535 manager, net.minecraft.class_2889 packet) {
         throw new UnsupportedOperationException(HostCodes.NETWORK_TRANSPORT_UNSUPPORTED
                 + ": NetworkHooks.registerServerLoginChannel —— 需要 HandshakeHandler.registerHandshake，本宿主没有握手层");
     }
