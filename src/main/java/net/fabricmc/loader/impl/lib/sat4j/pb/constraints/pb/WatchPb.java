@@ -32,4 +32,52 @@ public abstract class WatchPb extends java.lang.Object implements java.io.Serial
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#toString()Ljava/lang/String;");
     }
+    public void calcReason(int a0, net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#calcReason(ILnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;)V");
+    }
+    public boolean canBePropagatedMultipleTimes() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#canBePropagatedMultipleTimes()Z");
+    }
+    public boolean canBeSatisfiedByCountingLiterals() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#canBeSatisfiedByCountingLiterals()Z");
+    }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#equals(Ljava/lang/Object;)Z");
+    }
+    public int get(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#get(I)I");
+    }
+    public double getActivity() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#getActivity()D");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#hashCode()I");
+    }
+    public void incActivity(double a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#incActivity(D)V");
+    }
+    public boolean isSatisfied() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#isSatisfied()Z");
+    }
+    public boolean learnt() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#learnt()Z");
+    }
+    public boolean locked() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#locked()Z");
+    }
+    public int requiredNumberOfSatisfiedLiterals() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#requiredNumberOfSatisfiedLiterals()I");
+    }
+    public void rescaleBy(double a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#rescaleBy(D)V");
+    }
+    public void setActivity(double a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#setActivity(D)V");
+    }
+    public boolean simplify() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#simplify()Z");
+    }
+    public int size() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#size()I");
+    }
 }

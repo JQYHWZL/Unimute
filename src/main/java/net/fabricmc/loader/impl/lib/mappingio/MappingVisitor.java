@@ -35,4 +35,13 @@ public interface MappingVisitor {
     default void visitComment(net.fabricmc.loader.impl.lib.mappingio.MappedElementKind a0, java.lang.String a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/MappingVisitor#visitComment(Lnet/fabricmc/loader/impl/lib/mappingio/MappedElementKind;Ljava/lang/String;)V");
     }
+    default void visitDstDesc(net.fabricmc.loader.impl.lib.mappingio.MappedElementKind a0, int a1, java.lang.String a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/MappingVisitor#visitDstDesc(Lnet/fabricmc/loader/impl/lib/mappingio/MappedElementKind;ILjava/lang/String;)V");
+    }
+    default void visitDstName(net.fabricmc.loader.impl.lib.mappingio.MappedElementKind a0, int a1, java.lang.String a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/MappingVisitor#visitDstName(Lnet/fabricmc/loader/impl/lib/mappingio/MappedElementKind;ILjava/lang/String;)V");
+    }
+    default boolean visitElementContent(net.fabricmc.loader.impl.lib.mappingio.MappedElementKind a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/MappingVisitor#visitElementContent(Lnet/fabricmc/loader/impl/lib/mappingio/MappedElementKind;)Z");
+    }
 }

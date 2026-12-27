@@ -39,4 +39,7 @@ public final class MemberInfo {
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/data/MemberInfo#toString()Ljava/lang/String;");
     }
+    public net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember.MemberType getType() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/data/MemberInfo#getType()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember$MemberType;");
+    }
 }

@@ -21,4 +21,7 @@ public final class PackageAccessChecker {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.PackageAccessChecker#<init>()V");
     }
+    public static void checkMember(java.lang.String a0, java.lang.String a1, java.lang.String a2, java.lang.String a3, net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember.MemberType a4, java.lang.String a5, net.fabricmc.loader.impl.lib.tinyremapper.AsmRemapper a6) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/PackageAccessChecker#checkMember(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember$MemberType;Ljava/lang/String;Lnet/fabricmc/loader/impl/lib/tinyremapper/AsmRemapper;)V");
+    }
 }

@@ -32,4 +32,10 @@ public final class SoftInterface {
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/data/SoftInterface#toString()Ljava/lang/String;");
     }
+    public net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.hard.data.SoftInterface.Remap getRemap() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/data/SoftInterface#getRemap()Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/data/SoftInterface$Remap;");
+    }
+    public void setRemap(net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.hard.data.SoftInterface.Remap a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/data/SoftInterface#setRemap(Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/data/SoftInterface$Remap;)V");
+    }
 }

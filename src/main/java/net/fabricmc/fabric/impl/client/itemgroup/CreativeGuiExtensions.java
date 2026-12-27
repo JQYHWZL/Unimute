@@ -11,4 +11,10 @@ public interface CreativeGuiExtensions {
     int fabric_currentPage();
     void fabric_nextPage();
     void fabric_previousPage();
+    default boolean fabric_isButtonEnabled(net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.Type a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/itemgroup/CreativeGuiExtensions#fabric_isButtonEnabled(Lnet/fabricmc/fabric/impl/client/itemgroup/FabricCreativeGuiComponents$Type;)Z");
+    }
+    default boolean fabric_isButtonVisible(net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.Type a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/itemgroup/CreativeGuiExtensions#fabric_isButtonVisible(Lnet/fabricmc/fabric/impl/client/itemgroup/FabricCreativeGuiComponents$Type;)Z");
+    }
 }

@@ -28,4 +28,7 @@ public interface Transaction extends java.lang.AutoCloseable, net.fabricmc.fabri
         private Lifecycle() {
         }
     }
+    public static net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.Lifecycle getLifecycle() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/transfer/v1/transaction/Transaction#getLifecycle()Lnet/fabricmc/fabric/api/transfer/v1/transaction/Transaction$Lifecycle;");
+    }
 }

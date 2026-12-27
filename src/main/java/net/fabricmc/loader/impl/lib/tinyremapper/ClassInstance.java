@@ -68,4 +68,10 @@ public final class ClassInstance implements net.fabricmc.loader.impl.lib.tinyrem
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/ClassInstance#toString()Ljava/lang/String;");
     }
+    public net.fabricmc.loader.impl.lib.tinyremapper.MemberInstance getMember(net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember.MemberType a0, java.lang.String a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/ClassInstance#getMember(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember$MemberType;Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/tinyremapper/MemberInstance;");
+    }
+    public net.fabricmc.loader.impl.lib.tinyremapper.MemberInstance resolve(net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember.MemberType a0, java.lang.String a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/ClassInstance#resolve(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember$MemberType;Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/tinyremapper/MemberInstance;");
+    }
 }
