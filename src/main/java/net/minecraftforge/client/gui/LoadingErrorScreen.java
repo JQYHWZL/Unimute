@@ -55,16 +55,16 @@ extends class_421 {
         this.errorHeader = class_2561.method_43470((String)(String.valueOf(class_124.field_1061) + ForgeI18n.parseMessage("fml.loadingerrorscreen.errorheader", this.modLoadErrors.size()) + String.valueOf(class_124.field_1070)));
         this.warningHeader = class_2561.method_43470((String)(String.valueOf(class_124.field_1054) + ForgeI18n.parseMessage("fml.loadingerrorscreen.warningheader", this.modLoadErrors.size()) + String.valueOf(class_124.field_1070)));
         int yOffset = 46;
-        this.method_37063((class_364)new ExtendedButton(50, this.field_22790 - yOffset, this.field_22789 / 2 - 55, 20, (class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.mods.folder", new Object[0])), b -> class_156.method_668().method_672(this.modsDir.toFile())));
-        this.method_37063((class_364)new ExtendedButton(this.field_22789 / 2 + 5, this.field_22790 - yOffset, this.field_22789 / 2 - 55, 20, (class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.file", this.logFile.getFileName())), b -> class_156.method_668().method_672(this.logFile.toFile())));
+        this.method_37063(new ExtendedButton(50, this.field_22790 - yOffset, this.field_22789 / 2 - 55, 20, (class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.mods.folder", new Object[0])), b -> class_156.method_668().method_672(this.modsDir.toFile())));
+        this.method_37063(new ExtendedButton(this.field_22789 / 2 + 5, this.field_22790 - yOffset, this.field_22789 / 2 - 55, 20, (class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.file", this.logFile.getFileName())), b -> class_156.method_668().method_672(this.logFile.toFile())));
         if (this.modLoadErrors.isEmpty()) {
-            this.method_37063((class_364)new ExtendedButton(this.field_22789 / 4, this.field_22790 - 24, this.field_22789 / 2, 20, (class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.continue.launch", new Object[0])), b -> this.field_22787.method_1507(null)));
+            this.method_37063(new ExtendedButton(this.field_22789 / 4, this.field_22790 - 24, this.field_22789 / 2, 20, (class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.continue.launch", new Object[0])), b -> this.field_22787.method_1507(null)));
         } else {
-            this.method_37063((class_364)new ExtendedButton(this.field_22789 / 4, this.field_22790 - 24, this.field_22789 / 2, 20, (class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.file", this.dumpedLocation.getFileName())), b -> class_156.method_668().method_672(this.dumpedLocation.toFile())));
+            this.method_37063(new ExtendedButton(this.field_22789 / 4, this.field_22790 - 24, this.field_22789 / 2, 20, (class_2561)class_2561.method_43470((String)ForgeI18n.parseMessage("fml.button.open.file", this.dumpedLocation.getFileName())), b -> class_156.method_668().method_672(this.dumpedLocation.toFile())));
         }
         this.entryList = new LoadingEntryList(this, this.modLoadErrors, this.modLoadWarnings);
-        this.method_25429((class_364)this.entryList);
-        this.method_25395((class_364)this.entryList);
+        this.method_25429(this.entryList);
+        this.method_25395(this.entryList);
     }
 
     public void method_25394(class_332 guiGraphics, int mouseX, int mouseY, float partialTick) {
@@ -93,20 +93,22 @@ extends class_421 {
             Objects.requireNonNull(((LoadingErrorScreen)parent).field_22787.field_1772);
             super(Objects.requireNonNull(parent.field_22787), n, n2, 35, n3, n4 * 9 + 8);
             boolean bl = both = !errors.isEmpty() && !warnings.isEmpty();
+            List<LoadingMessageEntry> entries = new java.util.ArrayList<>();
             if (both) {
-                this.method_25491((class_350.class_351)new LoadingMessageEntry(parent.errorHeader, true));
+                entries.add(new LoadingMessageEntry(parent.errorHeader, true));
             }
-            errors.forEach(e -> this.method_25491((class_350.class_351)new LoadingMessageEntry((class_2561)class_2561.method_43470((String)e.formatToString()))));
+            errors.forEach(e -> entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)e.formatToString()))));
             if (both) {
                 int maxChars = (this.field_22742 - 10) / ((LoadingErrorScreen)parent).field_22787.field_1772.method_1727("-");
-                this.method_25491((class_350.class_351)new LoadingMessageEntry((class_2561)class_2561.method_43470((String)("\n" + Strings.repeat((String)"-", (int)maxChars) + "\n"))));
-                this.method_25491((class_350.class_351)new LoadingMessageEntry(parent.warningHeader, true));
+                entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)("\n" + Strings.repeat((String)"-", (int)maxChars) + "\n"))));
+                entries.add(new LoadingMessageEntry(parent.warningHeader, true));
             }
-            warnings.forEach(w -> this.method_25491((class_350.class_351)new LoadingMessageEntry((class_2561)class_2561.method_43470((String)w.formatToString()))));
+            warnings.forEach(w -> entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)w.formatToString()))));
+            this.method_25314(entries);
         }
 
         protected int method_25329() {
-            return this.getRight() - 6;
+            return this.method_31383() - 6;
         }
 
         public int method_25322() {

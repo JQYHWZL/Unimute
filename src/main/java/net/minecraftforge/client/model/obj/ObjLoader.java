@@ -18,7 +18,7 @@ import net.minecraftforge.client.model.obj.ObjModel;
 import net.minecraftforge.client.model.obj.ObjTokenizer;
 
 public class ObjLoader
-implements IGeometryLoader<ObjModel>,
+implements IGeometryLoader,
 class_4013 {
     public static ObjLoader INSTANCE = new ObjLoader();
     private final Map<ObjModel.ModelSettings, ObjModel> modelCache = Maps.newConcurrentMap();

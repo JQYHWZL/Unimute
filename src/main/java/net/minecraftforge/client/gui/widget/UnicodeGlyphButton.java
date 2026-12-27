@@ -37,9 +37,9 @@ extends ExtendedButton {
             totalWidth = glyphWidth + strWidth;
             guiGraphics.method_51448().method_22903();
             guiGraphics.method_51448().method_22905(this.glyphScale, this.glyphScale, 1.0f);
-            guiGraphics.method_27534(mc.field_1772, (class_2561)class_2561.method_43470((String)this.glyph), (int)((float)(this.method_46426() + this.field_22758 / 2 - strWidth / 2) / this.glyphScale - (float)glyphWidth / (2.0f * this.glyphScale) + 2.0f), (int)(((float)this.method_46427() + (float)(this.field_22759 - 8) / this.glyphScale / 2.0f - 1.0f) / this.glyphScale), this.getFGColor());
+            guiGraphics.method_27534(mc.field_1772, (class_2561)class_2561.method_43470((String)this.glyph), (int)((float)(this.method_46426() + this.field_22758 / 2 - strWidth / 2) / this.glyphScale - (float)glyphWidth / (2.0f * this.glyphScale) + 2.0f), (int)(((float)this.method_46427() + (float)(this.field_22759 - 8) / this.glyphScale / 2.0f - 1.0f) / this.glyphScale), 0xFFFFFF);
             guiGraphics.method_51448().method_22909();
-            guiGraphics.method_27534(mc.field_1772, (class_2561)buttonText, (int)((float)(this.method_46426() + this.field_22758 / 2) + (float)glyphWidth / this.glyphScale), this.method_46427() + (this.field_22759 - 8) / 2, this.getFGColor());
+            guiGraphics.method_27534(mc.field_1772, (class_2561)buttonText, (int)((float)(this.method_46426() + this.field_22758 / 2) + (float)glyphWidth / this.glyphScale), this.method_46427() + (this.field_22759 - 8) / 2, 0xFFFFFF);
         }
     }
 }

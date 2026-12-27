@@ -46,7 +46,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public class DynamicFluidContainerModel
-implements IUnbakedGeometry<DynamicFluidContainerModel> {
+implements IUnbakedGeometry {
     private static final class_4590 FLUID_TRANSFORM = new class_4590(new Vector3f(), new Quaternionf(), new Vector3f(1.0f, 1.0f, 1.002f), new Quaternionf());
     private static final class_4590 COVER_TRANSFORM = new class_4590(new Vector3f(), new Quaternionf(), new Vector3f(1.0f, 1.0f, 1.004f), new Quaternionf());
     private final class_3611 fluid;
@@ -174,7 +174,7 @@ implements IUnbakedGeometry<DynamicFluidContainerModel> {
     }
 
     public static final class Loader
-    implements IGeometryLoader<DynamicFluidContainerModel> {
+    implements IGeometryLoader {
         public static final Loader INSTANCE = new Loader();
 
         private Loader() {

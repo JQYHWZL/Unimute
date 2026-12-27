@@ -30,7 +30,7 @@ public class ConditionContext implements ICondition.IContext {
     @Override
     public <T> Map<class_2960, Collection<class_6880<T>>> getAllTags(class_5321<? extends class_2378<T>> registry) {
         if (loadedTags == null) {
-            List<class_3505.class_6863> tags = tagManager.method_40096();
+            List<class_3505.class_6863<?>> tags = tagManager.method_40096();
             if (tags.isEmpty()) {
                 throw new IllegalStateException("Tags have not been loaded yet.");
             }

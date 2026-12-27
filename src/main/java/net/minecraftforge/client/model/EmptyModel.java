@@ -22,10 +22,10 @@ import net.minecraftforge.client.model.geometry.SimpleUnbakedGeometry;
 import net.minecraftforge.client.textures.UnitTextureAtlasSprite;
 
 public class EmptyModel
-extends SimpleUnbakedGeometry<EmptyModel> {
+extends SimpleUnbakedGeometry {
     public static final class_1087 BAKED = new Baked();
     public static final EmptyModel INSTANCE = new EmptyModel();
-    public static final IGeometryLoader<EmptyModel> LOADER = (json, ctx) -> INSTANCE;
+    public static final IGeometryLoader LOADER = (json, ctx) -> INSTANCE;
 
     private EmptyModel() {
     }

@@ -46,7 +46,11 @@ public class StrictNBTIngredient extends AbstractIngredient {
     }
 
     @Override
-    public IIngredientSerializer<? extends class_1856> getSerializer() {
+    public IIngredientSerializer<? extends class_1856> serializer() {
+        return Serializer.INSTANCE;
+    }
+
+    public net.minecraftforge.common.crafting.IIngredientSerializer getSerializer() {
         return Serializer.INSTANCE;
     }
 

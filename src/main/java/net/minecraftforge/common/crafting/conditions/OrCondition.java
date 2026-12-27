@@ -1,5 +1,10 @@
 package net.minecraftforge.common.crafting.conditions;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonSyntaxException;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.class_3518;
 import net.minecraftforge.common.crafting.CraftingHelper;
 

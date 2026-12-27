@@ -47,7 +47,7 @@ import org.joml.Vector3fc;
 import org.joml.Vector4f;
 
 public class ObjModel
-extends SimpleUnbakedGeometry<ObjModel> {
+extends SimpleUnbakedGeometry {
     private static final Vector4f COLOR_WHITE = new Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
     private static final class_241[] DEFAULT_COORDS = new class_241[]{new class_241(0.0f, 0.0f), new class_241(0.0f, 1.0f), new class_241(1.0f, 1.0f), new class_241(1.0f, 0.0f)};
     private final Map<String, ModelGroup> parts = Maps.newLinkedHashMap();

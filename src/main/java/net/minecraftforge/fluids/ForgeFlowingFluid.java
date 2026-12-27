@@ -187,7 +187,7 @@ extends class_3609 {
             this.method_15781((class_3610)((class_3610)this.method_15783().method_11664()).method_11657((class_2769)field_15900, (Comparable)Integer.valueOf(7)));
         }
 
-        protected void method_15775(class_2689.Builder<class_3611, class_3610> builder) {
+        protected void method_15775(class_2689.class_2690<class_3611, class_3610> builder) {
             super.method_15775(builder);
             builder.method_11667(new class_2769[]{field_15900});
         }

@@ -76,7 +76,11 @@ public class PartialNBTIngredient extends AbstractIngredient {
     }
 
     @Override
-    public IIngredientSerializer<? extends class_1856> getSerializer() {
+    public IIngredientSerializer<? extends class_1856> serializer() {
+        return Serializer.INSTANCE;
+    }
+
+    public net.minecraftforge.common.crafting.IIngredientSerializer getSerializer() {
         return Serializer.INSTANCE;
     }
 
@@ -126,7 +130,7 @@ public class PartialNBTIngredient extends AbstractIngredient {
         @Override
         public PartialNBTIngredient parse(class_2540 buffer) {
             Set<class_1792> items = Stream.generate(
-                            () -> ((IForgeFriendlyByteBuf) (Object) buffer).readRegistryIdUnsafe(ForgeRegistries.ITEMS))
+                            () -> (class_1792) ((IForgeFriendlyByteBuf) (Object) buffer).readRegistryIdUnsafe(ForgeRegistries.ITEMS))
                     .limit(buffer.method_10816())
                     .collect(Collectors.toSet());
             class_2487 nbt = buffer.method_10798();

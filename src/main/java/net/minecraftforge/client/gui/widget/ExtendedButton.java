@@ -17,15 +17,11 @@ extends class_4185 {
         super(xPos, yPos, width, height, displayString, handler, createNarration);
     }
 
-    public ExtendedButton(class_4185.class_7840 builder) {
-        super(builder);
-    }
-
     public void method_48579(class_332 guiGraphics, int mouseX, int mouseY, float partialTick) {
         class_310 mc = class_310.method_1551();
         int k = !this.field_22763 ? 0 : (this.method_25367() ? 2 : 1);
         guiGraphics.blitWithBorder(field_22757, this.method_46426(), this.method_46427(), 0, 46 + k * 20, this.field_22758, this.field_22759, 200, 20, 2, 3, 2, 2);
         class_5348 buttonText = mc.field_1772.ellipsize((class_5348)this.method_25369(), this.field_22758 - 6);
-        guiGraphics.method_35719(mc.field_1772, class_2477.method_10517().method_30934(buttonText), this.method_46426() + this.field_22758 / 2, this.method_46427() + (this.field_22759 - 8) / 2, this.getFGColor());
+        guiGraphics.method_35719(mc.field_1772, class_2477.method_10517().method_30934(buttonText), this.method_46426() + this.field_22758 / 2, this.method_46427() + (this.field_22759 - 8) / 2, 0xFFFFFF);
     }
 }
