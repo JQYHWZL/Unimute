@@ -25,9 +25,9 @@ public class NamespacedWrapper<T> {
         return java.util.Optional.empty();
     }
 
-    /** 上游 {@code NamespacedWrapper#getHolderOrThrow(ResourceKey)}：按 key 取 Holder 引用。 */
+    /** 按 key 取 Holder 引用（{@code NamespacedWrapper$1#method_46747} 用的内部助手）。 */
     @SuppressWarnings("unchecked")
-    public net.minecraft.class_6880.class_6883<T> getHolderOrThrow(net.minecraft.class_5321<T> key) {
+    net.minecraft.class_6880.class_6883<T> getHolderOrThrow(net.minecraft.class_5321<T> key) {
         net.minecraft.class_6880<T> holder = underlying().flatMap(registry -> registry.method_40264(key))
                 .orElseThrow(() -> new IllegalStateException("No holder for key " + key));
         if (holder instanceof net.minecraft.class_6880.class_6883<?> reference) {
@@ -36,8 +36,8 @@ public class NamespacedWrapper<T> {
         throw new IllegalStateException("No holder reference for key " + key);
     }
 
-    /** 上游 {@code NamespacedWrapper#getTagOrThrow(TagKey)}：按标签键取命名的标签集。 */
-    public net.minecraft.class_6885.class_6888<T> getTagOrThrow(net.minecraft.class_6862<T> tag) {
+    /** 按标签键取命名的标签集（{@code NamespacedWrapper$1#method_46735} 用的内部助手）。 */
+    net.minecraft.class_6885.class_6888<T> getTagOrThrow(net.minecraft.class_6862<T> tag) {
         return underlying().map(registry -> registry.method_40260(tag))
                 .orElseThrow(() -> new IllegalStateException("No tag " + tag));
     }

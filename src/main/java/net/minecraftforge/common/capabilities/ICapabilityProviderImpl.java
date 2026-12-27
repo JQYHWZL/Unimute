@@ -30,26 +30,24 @@ public interface ICapabilityProviderImpl<B extends ICapabilityProviderImpl<B>> e
     /**
      * 不只 {@link CapabilityProvider} 的子类会被注入本接口：{@code LevelChunk}（{@code class_2818}）
      * 也是直接实现方，而它并不继承 {@code CapabilityProvider}。上游给区块补了 {@code capProvider} 字段；
-     * 本宿主没有那个字段，所以下面五个成员给出 default：区块的能力状态按实例挂在
+     * 本宿主没有那个字段，所以下面三个上游成员（{@code areCapsCompatible}/{@code invalidateCaps}/
+     * {@code reviveCaps}）给出 default：区块的能力状态按实例挂在
      * {@link dev.unimute.host.patch.CapabilityMemberState#forLevelChunk(Object)} 上
      * （{@code CapabilityProvider} 自己的实现仍优先——它实现了这些方法）。
+     *
+     * <p>{@code getCapability} 不在这里再声明一次：上游 {@code ICapabilityProviderImpl} 没有它
+     * （继承自 {@link ICapabilityProvider}），本宿主把那条 default 放在父接口上，成员面与上游同形。
      */
-
-    /** 区块能力的查询（{@code CapabilityProvider} 有自己的实现，直接走它）。 */
-    @Override
-    default <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-            Capability<T> capability, net.minecraft.class_2350 facing) {
-        return dev.unimute.host.patch.CapabilityMemberState.forLevelChunk(this)
-                .getCapability(capability, facing);
-    }
 
     /**
      * 两份容器承载的能力集合是否能互相替代（上游用于区块/实体的能力比对）。
      * 比较口径是本接口挂着的提供者与对方挂着的提供者逐个实例同一（空集对空集为真）。
      */
     default boolean areCapsCompatible(CapabilityProvider<B> other) {
+        java.util.Map<net.minecraft.class_2960, ICapabilityProvider> theirs =
+                other.attached == null ? java.util.Map.of() : other.attached;
         return dev.unimute.host.patch.CapabilityMemberState.levelChunkCompatible(
-                this, other.attachedProviders());
+                this, theirs.values());
     }
 
     /** 让所有承载的能力失效：之后 {@code getCapability} 一律给空，直到 {@code reviveCaps()}。 */

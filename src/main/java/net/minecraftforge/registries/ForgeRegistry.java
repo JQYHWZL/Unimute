@@ -130,19 +130,23 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
      */
     protected ForgeRegistry(String registryName) {
         this.registryName = Objects.requireNonNull(registryName, "registryName");
-        this.codec = new RegistryCodec();
+        this.codec = new RegistryCodec<>(new ForgeRegistryCodec<>(registryName, this, this::getValue, this::getID));
     }
 
     /**
      * 上游 {@code ForgeRegistry$RegistryCodec}：本表的编解码器。
      *
-     * <p>语义与 {@link ForgeRegistryCodec} 同源（共享同一份编解码判据），这里只是上游内嵌类的形态。
+     * <p>判据只有一份：{@link ForgeRegistryCodec}——在 {@link ForgeRegistry} 构造器里建好交进来，
+     * 这里只是上游内嵌类的形态。上游该类只声明 {@code decode}/{@code encode} 两个成员，
+     * 所以这里不覆盖 {@code toString}（那会多出一个模组看得到的可见成员）。
      */
-    private class RegistryCodec implements Codec<T> {
+    private static final class RegistryCodec<T> implements Codec<T> {
 
-        private final Codec<T> delegate =
-                new ForgeRegistryCodec<>(registryName, ForgeRegistry.this, ForgeRegistry.this::getValue,
-                        ForgeRegistry.this::getID);
+        private final Codec<T> delegate;
+
+        RegistryCodec(Codec<T> delegate) {
+            this.delegate = delegate;
+        }
 
         @Override
         public <O> DataResult<Pair<T, O>> decode(DynamicOps<O> ops, O input) {
@@ -152,11 +156,6 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
         @Override
         public <O> DataResult<O> encode(T input, DynamicOps<O> ops, O prefix) {
             return delegate.encode(input, ops, prefix);
-        }
-
-        @Override
-        public String toString() {
-            return delegate.toString();
         }
     }
 

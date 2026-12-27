@@ -18,8 +18,8 @@ class GameData$BlockCallbacks$1 extends GameData.ClearableObjectIntIdentityMap<c
         this.outer = outer;
     }
 
-    @Override
-    public int method_10206(class_2680 state) {
+    /** 上游成员名是 {@code getId(BlockState)}（不是原版 {@code IdMapper#method_10206} 的覆盖）。 */
+    public int getId(class_2680 state) {
         return super.method_10206(state);
     }
 }

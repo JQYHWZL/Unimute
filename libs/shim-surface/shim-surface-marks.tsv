@@ -120,3 +120,10 @@ org/spongepowered/asm/mixin/transformer/ClassContext	upgradeMethodRef	(Lorg/obje
 net/minecraftforge/client/event/RenderLevelStageEvent$Stage$1			own-class	CLASS_NOT_UPSTREAM	unassigned	枚举常量体的匿名子类（必然存在）	与上游 Stage$1 同名不同源
 net/minecraftforge/common/loot/LootTableIdCondition$PatchHandle			own-class	CLASS_NOT_UPSTREAM	unassigned	补丁成员句柄的惰性持有者	上游没有这一格
 org/spongepowered/asm/util/asm/AnnotationHandle			own-class	CLASS_NOT_UPSTREAM	unassigned	IAnnotationHandle 的实现（基线还没含这一族）	基线重生后转正
+net/minecraftforge/client/event/ForgeEventFactoryClient			own-class	CLASS_NOT_UPSTREAM	unassigned	1.21.1 注入点面的跨版本垫片，1.20.1 上游没有这个类型	1.21.1 模组按该名字链接；1.20.1 Forge 47.4.28 里没有同名类，基线里只能记 own-class
+net/minecraftforge/common/crafting/conditions/ConditionCodec			own-class	CLASS_NOT_UPSTREAM	unassigned	1.21.1 注入点面的跨版本垫片，1.20.1 上游没有这个类型	1.21.1 模组按该名字链接；1.20.1 Forge 47.4.28 里没有同名类，基线里只能记 own-class
+net/minecraftforge/common/util/ClearableLazy			own-class	CLASS_NOT_UPSTREAM	unassigned	1.21.1 注入点面的跨版本垫片，1.20.1 上游没有这个类型	1.21.1 模组按该名字链接；1.20.1 Forge 47.4.28 里没有同名类，基线里只能记 own-class
+net/minecraftforge/common/util/PacketLogger			own-class	CLASS_NOT_UPSTREAM	unassigned	1.21.1 注入点面的跨版本垫片，1.20.1 上游没有这个类型	1.21.1 模组按该名字链接；1.20.1 Forge 47.4.28 里没有同名类，基线里只能记 own-class
+net/minecraftforge/network/config/SimpleConfigurationTask			own-class	CLASS_NOT_UPSTREAM	unassigned	1.21.1 注入点面的跨版本垫片，1.20.1 上游没有这个类型	1.21.1 模组按该名字链接；1.20.1 Forge 47.4.28 里没有同名类，基线里只能记 own-class
+net/minecraftforge/registries/holdersets/AnyHolderSet$1			own-class	CLASS_NOT_UPSTREAM	unassigned	匿名内部类（AnyHolderSet 的列表视图，必然存在）	上游由别的形态实现，1.20.1 基线里没有这一格
+net/minecraftforge/common/extensions/IForgeItemStack	deserializeNBT	(Lnet/minecraft/class_2487;)V	keep	SHIM_MEMBER_EXTRA	unassigned	上游把 deserializeNBT 声明在被补丁的 ItemStack 类上；我们没有补丁面，由接口注入的 default 承接	模组按 ItemStack 链接该描述符；接口上的 default 是让注入后的 ItemStack 能答这一条的唯一途径

@@ -17,8 +17,18 @@ import net.minecraftforge.common.util.LazyOptional;
  */
 public interface ICapabilityProvider {
 
-    /** 查这个提供者身上的能力；{@code facing} 为 {@code null} 表示「不分面」。 */
-    <T> LazyOptional<T> getCapability(Capability<T> capability, class_2350 facing);
+    /**
+     * 查这个提供者身上的能力；{@code facing} 为 {@code null} 表示「不分面」。
+     *
+     * <p>上游声明为抽象；本宿主给成 default 是为了让被注入 {@code ICapabilityProviderImpl} 的原版类
+     * （{@code LevelChunk}，{@code class_2818}）有一个落点：它没有补丁面的 {@code capProvider} 字段，
+     * 能力状态按实例挂在 {@link dev.unimute.host.patch.CapabilityMemberState#forLevelChunk(Object)} 上。
+     * 成员面与上游同形（名字 + 描述符不变），只是修饰符由 abstract 变 default。
+     */
+    default <T> LazyOptional<T> getCapability(Capability<T> capability, class_2350 facing) {
+        return dev.unimute.host.patch.CapabilityMemberState.forLevelChunk(this)
+                .getCapability(capability, facing);
+    }
 
     /** 不分面查询（上游默认实现：把 {@code null} 交给带方向的那一次）。 */
     default <T> LazyOptional<T> getCapability(Capability<T> capability) {

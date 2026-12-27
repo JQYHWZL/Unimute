@@ -71,8 +71,14 @@ public abstract class CapabilityProvider<B extends ICapabilityProviderImpl<B>> i
     /** 构造期没给基础类型时用它：运行期类在构造期就已是最终类型。 */
     private final Class<?> baseClass;
 
-    /** 挂载 key → 提供者。{@code null} 表示还没 gather 过（与「gather 了但一个都没有」不是一回事）。 */
-    private Map<class_2960, ICapabilityProvider> attached;
+    /**
+     * 挂载 key → 提供者。{@code null} 表示还没 gather 过（与「gather 了但一个都没有」不是一回事）。
+     *
+     * <p>包内可见：{@link ICapabilityProviderImpl#areCapsCompatible(CapabilityProvider)} 的 default
+     * 要读对方的这一份来做区块/容器比对。上游的这条判据读 {@code CapabilityDispatcher}；我们这里直接读
+     * 挂载表。它不是公开成员，所以垫片面（只看 public/protected）上没有多出来的那一行。
+     */
+    Map<class_2960, ICapabilityProvider> attached;
 
     /** 上游语义：失效之后 {@code getCapability} 一律给空，直到复活。 */
     private boolean valid = true;
@@ -264,12 +270,6 @@ public abstract class CapabilityProvider<B extends ICapabilityProviderImpl<B>> i
             }
         }
         valid = true;
-    }
-
-    /** 本容器挂着的提供者（{@code ICapabilityProviderImpl} 的比较口径用；首次调用会触发一次收集）。 */
-    java.util.Collection<ICapabilityProvider> attachedProviders() {
-        Map<class_2960, ICapabilityProvider> current = attached == null ? Map.of() : attached;
-        return current.values();
     }
 
     /**

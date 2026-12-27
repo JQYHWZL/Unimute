@@ -76,7 +76,8 @@ public final class NeoForgeModsToml {
     public static final String PATH = "META-INF/neoforge.mods.toml";
     public static final String COMPONENT = "neoforge-dependency-mapper";
     public static final String PLATFORM_SPEC = "neoforge.mods.toml ([[dependencies.<modid>]] 子集)";
-    public static final String SOURCE_LOADER = "NEOFORGE";
+    /** 唯一来源是 {@link dev.unimute.host.EventDispatch#BUS_NEOFORGE}：同一个词不在两处各写一份字面量。 */
+    public static final String SOURCE_LOADER = dev.unimute.host.EventDispatch.BUS_NEOFORGE;
 
     private static final String HEADER_PREFIX = "dependencies.";
 
