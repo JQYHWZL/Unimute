@@ -1,52 +1,148 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
 package org.apache.logging.log4j.message;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.message.ParameterizedMessageFactory}
- * （{@code final class}，{@code newMessage(String, Object…)} 一族 + {@code INSTANCE}）。
- *
- * <p>这是 {@code Logger} 的默认消息工厂：{@code {}} 占位符那一套。{@code Logger#getMessageFactory()}
- * 答的就是 {@link #INSTANCE}，所以模组自己造消息（{@code logger.info(factory.newMessage("x {}", a))}）
- * 与我们内部造消息走的是同一份实现。
- *
- * <p><b>三种入参的分工按上游</b>：给 {@code String} 的直接是纯文本（{@link SimpleMessage}，
- * <b>不做</b> {@code {}} 替换——上游就是这样，字符串里带花括号不会被当成模板）；给
- * {@code (String, Object…)} 的进 {@link ParameterizedMessage}（替换、转义、末位异常四条规则都在那里）；
- * 给任意对象的按 {@code String.valueOf} 落成文本。
+ * Creates {@link FormattedMessage} instances for {@link MessageFactory2} methods (and {@link MessageFactory} by
+ * extension.)
+ * <p>
+ * Enables the use of <code>{}</code> parameter markers in message strings.
+ * </p>
+ * <p>
+ * Creates {@link ParameterizedMessage} instances for {@link #newMessage(String, Object...)}.
+ * </p>
+ * <p>
+ * This class is immutable.
+ * </p>
+ * 
+ * <h4>Note to implementors</h4>
+ * <p>
+ * This class implements all {@link MessageFactory2} methods.
+ * </p>
  */
-public final class ParameterizedMessageFactory implements MessageFactory {
-
-    /** 无状态的单例（上游同名字段）。 */
+public final class ParameterizedMessageFactory extends AbstractMessageFactory {
+    /**
+     * Instance of ParameterizedMessageFactory.
+     */
     public static final ParameterizedMessageFactory INSTANCE = new ParameterizedMessageFactory();
 
-    /** 上游允许直接 new，语义与 {@link #INSTANCE} 相同。 */
+    private static final long serialVersionUID = -8970940216592525651L;
+
+    /**
+     * Constructs a message factory.
+     */
     public ParameterizedMessageFactory() {
     }
 
+    /**
+     * Creates {@link ParameterizedMessage} instances.
+     *
+     * @param message The message pattern.
+     * @param params The message parameters.
+     * @return The Message.
+     *
+     * @see MessageFactory#newMessage(String, Object...)
+     */
     @Override
-    public Message newMessage(final Object message) {
-        if (message instanceof Message already) {
-            return already;
-        }
-        return new ParameterizedMessage(String.valueOf(message));
+    public Message newMessage(final String message, final Object... params) {
+        return new ParameterizedMessage(message, params);
     }
 
+    /**
+     * @since 2.6.1
+     */
     @Override
-    public Message newMessage(final String message) {
-        return new SimpleMessage(message);
-    }
-
-    @Override
-    public Message newMessage(final String message, final Object... parameters) {
-        return new ParameterizedMessage(message, parameters);
-    }
-
-    /** 上游的定长便捷重载：少一次装箱，语义与可变参那条相同。 */
     public Message newMessage(final String message, final Object p0) {
-        return new ParameterizedMessage(message, new Object[] {p0});
+        return new ParameterizedMessage(message, p0);
     }
 
-    /** 上游的定长便捷重载。 */
+    /**
+     * @since 2.6.1
+     */
+    @Override
     public Message newMessage(final String message, final Object p0, final Object p1) {
-        return new ParameterizedMessage(message, new Object[] {p0, p1});
+        return new ParameterizedMessage(message, p0, p1);
+    }
+
+    /**
+     * @since 2.6.1
+     */
+    @Override
+    public Message newMessage(final String message, final Object p0, final Object p1, final Object p2) {
+        return new ParameterizedMessage(message, p0, p1, p2);
+    }
+
+    /**
+     * @since 2.6.1
+     */
+    @Override
+    public Message newMessage(final String message, final Object p0, final Object p1, final Object p2, final Object p3) {
+        return new ParameterizedMessage(message, p0, p1, p2, p3);
+    }
+
+    /**
+     * @since 2.6.1
+     */
+    @Override
+    public Message newMessage(final String message, final Object p0, final Object p1, final Object p2, final Object p3, final Object p4) {
+        return new ParameterizedMessage(message, p0, p1, p2, p3, p4);
+    }
+
+    /**
+     * @since 2.6.1
+     */
+    @Override
+    public Message newMessage(final String message, final Object p0, final Object p1, final Object p2, final Object p3, final Object p4, final Object p5) {
+        return new ParameterizedMessage(message, p0, p1, p2, p3, p4, p5);
+    }
+
+    /**
+     * @since 2.6.1
+     */
+    @Override
+    public Message newMessage(final String message, final Object p0, final Object p1, final Object p2, final Object p3, final Object p4, final Object p5,
+            final Object p6) {
+        return new ParameterizedMessage(message, p0, p1, p2, p3, p4, p5, p6);
+    }
+
+    /**
+     * @since 2.6.1
+     */
+    @Override
+    public Message newMessage(final String message, final Object p0, final Object p1, final Object p2, final Object p3, final Object p4, final Object p5,
+            final Object p6, final Object p7) {
+        return new ParameterizedMessage(message, p0, p1, p2, p3, p4, p5, p6, p7);
+    }
+
+    /**
+     * @since 2.6.1
+     */
+    @Override
+    public Message newMessage(final String message, final Object p0, final Object p1, final Object p2, final Object p3, final Object p4, final Object p5,
+            final Object p6, final Object p7, final Object p8) {
+        return new ParameterizedMessage(message, p0, p1, p2, p3, p4, p5, p6, p7, p8);
+    }
+
+    /**
+     * @since 2.6.1
+     */
+    @Override
+    public Message newMessage(final String message, final Object p0, final Object p1, final Object p2, final Object p3, final Object p4, final Object p5,
+            final Object p6, final Object p7, final Object p8, final Object p9) {
+        return new ParameterizedMessage(message, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
     }
 }
