@@ -23,6 +23,8 @@ import net.minecraft.class_2535;
 public class HandshakeHandler {
 
     /** 上游把这个构造器定成 {@code private}：握手处理器由加载器自己装配，模组不 new 它。 */
+    private final java.util.List<Integer> sentMessages = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     private HandshakeHandler() {
     }
 
@@ -35,9 +37,36 @@ public class HandshakeHandler {
     }
     // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
 
-    /** 上游成员 {@code biConsumerFor(Lnet/minecraftforge/network/HandshakeHandler$HandshakeConsumer;)Ljava/util/function/BiConsumer;}；未实现，调用即抛。 */
-    public static java.util.function.BiConsumer biConsumerFor(net.minecraftforge.network.HandshakeHandler.HandshakeConsumer a0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.HandshakeHandler member=biConsumerFor capability=stub");
+    /** 上游 {@code biConsumerFor}：把握手消费者包成「消息 + 上下文」的双消费器。 */
+    public static java.util.function.BiConsumer biConsumerFor(net.minecraftforge.network.HandshakeHandler.HandshakeConsumer consumer) {
+        return (msg, ctx) -> consumer.accept(getHandshake((java.util.function.Supplier<NetworkEvent.Context>) ctx),
+                (java.util.function.IntSupplier) msg, (java.util.function.Supplier<NetworkEvent.Context>) ctx);
+    }
+
+    /** 上游 {@code indexFirst}：先处理登录序号（记过一次握手回执），再交给下一个握手消费者。 */
+    public static java.util.function.BiConsumer indexFirst(net.minecraftforge.network.HandshakeHandler.HandshakeConsumer next) {
+        java.util.function.BiConsumer first = biConsumerFor((handshake, message, ctx) ->
+                handshake.handleIndexedMessage((java.util.function.IntSupplier) message,
+                        (java.util.function.Supplier<NetworkEvent.Context>) ctx));
+        return first.andThen(biConsumerFor(next));
+    }
+
+    void handleIndexedMessage(java.util.function.IntSupplier message,
+            java.util.function.Supplier<NetworkEvent.Context> c) {
+        boolean removed = this.sentMessages.removeIf(i -> i.intValue() == message.getAsInt());
+        if (!removed) {
+            throw new IllegalStateException("收到未登记的握手回执序号 " + message.getAsInt());
+        }
+    }
+
+    private static HandshakeHandler getHandshake(java.util.function.Supplier<NetworkEvent.Context> contextSupplier) {
+        io.netty.util.Attribute<HandshakeHandler> attr =
+                contextSupplier.get().attr(NetworkConstants.FML_HANDSHAKE_HANDLER);
+        HandshakeHandler handler = attr.get();
+        if (handler == null) {
+            throw new IllegalStateException("连接上没有 FML 握手处理器（握手通道未接入）");
+        }
+        return handler;
     }
 
     /** 上游成员 {@code tickServer()Z}；未实现，调用即抛。 */

@@ -23,6 +23,24 @@ import net.minecraft.class_2960;
  */
 public class ServerStatusPing {
 
+    /** 上游 {@code CODEC}：按 {@code fmlNetworkVersion}/{@code channels}/{@code mods}/{@code truncated} 编解码。 */
+    public static final com.mojang.serialization.Codec<ServerStatusPing> CODEC =
+            com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
+                    com.mojang.serialization.Codec.INT.fieldOf("fmlNetworkVersion")
+                            .forGetter(ServerStatusPing::getFMLNetworkVersion),
+                    ChannelData.CODEC.listOf().optionalFieldOf("channels", java.util.List.of())
+                            .forGetter(ping -> java.util.List.copyOf(ping.channels.values())),
+                    ModInfo.CODEC.listOf().optionalFieldOf("mods", java.util.List.of())
+                            .forGetter(ping -> ping.mods.entrySet().stream()
+                                    .map(e -> new ModInfo(e.getKey(), e.getValue()))
+                                    .collect(java.util.stream.Collectors.toList())),
+                    com.mojang.serialization.Codec.BOOL.optionalFieldOf("truncated", false)
+                            .forGetter(ServerStatusPing::isTruncated))
+                    .apply(instance, (fmlVer, channels, mods, truncated) -> new ServerStatusPing(
+                            channels.stream().collect(java.util.stream.Collectors.toMap(ChannelData::res, c -> c)),
+                            mods.stream().collect(java.util.stream.Collectors.toMap(ModInfo::modId, ModInfo::modmarker)),
+                            fmlVer, truncated)));
+
     private final Map<class_2960, ChannelData> channels;
 
     private final Map<String, String> mods;
@@ -87,6 +105,63 @@ public class ServerStatusPing {
     @Override
     public int hashCode() {
         return ((channels.hashCode() * 31 + mods.hashCode()) * 31 + fmlNetworkVersion) * 31 + (truncated ? 1 : 0);
+    }
+
+    /** 上游 {@code toBuf}：把这份信息按 FML 的服务器列表二进制格式写进 ByteBuf（与 {@code deserializeOptimized} 对偶）。 */
+    public io.netty.buffer.ByteBuf toBuf() {
+        boolean reachedSizeLimit = false;
+        net.minecraft.class_2540 buf = new net.minecraft.class_2540(io.netty.buffer.Unpooled.buffer());
+        buf.writeBoolean(false);
+        buf.writeShort(this.mods.size());
+        int writtenCount = 0;
+        java.util.HashMap<String, java.util.List<java.util.Map.Entry<class_2960, ChannelData>>> channelsByMod =
+                new java.util.HashMap<>();
+        for (java.util.Map.Entry<class_2960, ChannelData> channel : this.channels.entrySet()) {
+            String namespace = channel.getKey().method_12836();
+            channelsByMod.computeIfAbsent(namespace, k -> new java.util.ArrayList<>()).add(channel);
+        }
+        for (java.util.Map.Entry<String, String> modEntry : this.mods.entrySet()) {
+            boolean isIgnoreServerOnly = modEntry.getValue().equals(NetworkConstants.IGNORESERVERONLY);
+            java.util.List<java.util.Map.Entry<class_2960, ChannelData>> channelsForMod =
+                    channelsByMod.getOrDefault(modEntry.getKey(), java.util.List.of());
+            int channelSizeAndVersionFlag = channelsForMod.size() << 1;
+            if (isIgnoreServerOnly) {
+                channelSizeAndVersionFlag |= 1;
+            }
+            buf.method_10804(channelSizeAndVersionFlag);
+            buf.method_10814(modEntry.getKey());
+            if (!isIgnoreServerOnly) {
+                buf.method_10814(modEntry.getValue());
+            }
+            for (java.util.Map.Entry<class_2960, ChannelData> entry : channelsForMod) {
+                buf.method_10814(entry.getKey().method_12832());
+                buf.method_10814(entry.getValue().version());
+                buf.writeBoolean(entry.getValue().required());
+            }
+            writtenCount++;
+            if (buf.readableBytes() < 60000) {
+                continue;
+            }
+            reachedSizeLimit = true;
+            break;
+        }
+        if (!reachedSizeLimit) {
+            java.util.List<java.util.Map.Entry<class_2960, ChannelData>> nonModChannels =
+                    this.channels.entrySet().stream()
+                            .filter(c -> !this.mods.containsKey(c.getKey().method_12836()))
+                            .collect(java.util.stream.Collectors.toList());
+            buf.method_10804(nonModChannels.size());
+            for (java.util.Map.Entry<class_2960, ChannelData> entry : nonModChannels) {
+                buf.method_10812(entry.getKey());
+                buf.method_10814(entry.getValue().version());
+                buf.writeBoolean(entry.getValue().required());
+            }
+        } else {
+            buf.setShort(1, writtenCount);
+            buf.method_10804(0);
+        }
+        buf.setBoolean(0, reachedSizeLimit);
+        return buf;
     }
 
     @Override

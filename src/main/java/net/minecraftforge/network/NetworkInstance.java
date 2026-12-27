@@ -8,6 +8,20 @@ package net.minecraftforge.network;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class NetworkInstance {
+    private net.minecraft.class_2960 channelName;
+
+    /**
+     * 上游 {@code isRemotePresent}：连接数据里报过本通道，或注册表通道列表里对端登记过本通道。
+     */
+    public boolean isRemotePresent(net.minecraft.class_2535 manager) {
+        net.minecraftforge.network.ConnectionData connectionData =
+                net.minecraftforge.network.NetworkHooks.getConnectionData(manager);
+        net.minecraftforge.network.MCRegisterPacketHandler.ChannelList channelList =
+                net.minecraftforge.network.NetworkHooks.getChannelList(manager);
+        return connectionData != null && connectionData.getChannels().containsKey(this.channelName)
+                || channelList != null && channelList.getRemoteLocations().contains(this.channelName);
+    }
+
     public void addGatherListener(java.util.function.Consumer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkInstance#addGatherListener(Ljava/util/function/Consumer;)V");
     }

@@ -144,6 +144,22 @@ public class IndexedMessageCodec {
 
         private final Optional<NetworkDirection> networkDirection;
 
+        private Optional<BiConsumer<MSG, Integer>> loginIndexSetter = Optional.empty();
+
+        private Optional<Function<MSG, Integer>> loginIndexGetter = Optional.empty();
+
+        /** 上游（内部类）构造器在字节码里带外部实例：参数表与上游一致。 */
+        public MessageHandler(
+                IndexedMessageCodec outer,
+                int index,
+                Class<MSG> messageType,
+                BiConsumer<MSG, class_2540> encoder,
+                Function<class_2540, MSG> decoder,
+                BiConsumer<MSG, Supplier<NetworkEvent.Context>> messageConsumer,
+                Optional<NetworkDirection> networkDirection) {
+            this(index, messageType, encoder, decoder, messageConsumer, networkDirection);
+        }
+
         /** 上游构造器把消费者与方向一起收。 */
         public MessageHandler(
                 int index,
@@ -182,6 +198,23 @@ public class IndexedMessageCodec {
 
         Optional<NetworkDirection> getDirection() {
             return networkDirection;
+        }
+
+        /** 上游 {@code getLoginIndexGetter()}：登录序号读取器。 */
+        public Optional<Function<MSG, Integer>> getLoginIndexGetter() {
+            return this.loginIndexGetter;
+        }
+
+        void setLoginIndexGetter(Function<MSG, Integer> getter) {
+            this.loginIndexGetter = Optional.of(getter);
+        }
+
+        Optional<BiConsumer<MSG, Integer>> getLoginIndexSetter() {
+            return this.loginIndexSetter;
+        }
+
+        void setLoginIndexSetter(BiConsumer<MSG, Integer> setter) {
+            this.loginIndexSetter = Optional.of(setter);
         }
 
         /** 解码并把消息交给模组的处理器（入站路径的唯一出口）。 */

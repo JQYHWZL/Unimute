@@ -32,6 +32,20 @@ public class NetworkConstants {
     /** 上游：对端没报版本时的取值。 */
     public static final String NOVERSION = "NONE";
 
+    /** 上游包内的 netty 属性键：握手处理器。 */
+    static final io.netty.util.AttributeKey<HandshakeHandler> FML_HANDSHAKE_HANDLER =
+            io.netty.util.AttributeKey.valueOf("fml:handshake");
+
+    /** 上游包内的 netty 属性键：注册表通道列表。 */
+    static final io.netty.util.AttributeKey<MCRegisterPacketHandler.ChannelList> FML_MC_REGISTRY =
+            io.netty.util.AttributeKey.valueOf("minecraft:netregistry");
+
+    /** 上游包内的通道标识：FML 握手通道。 */
+    static final net.minecraft.class_2960 FML_HANDSHAKE_RESOURCE = new net.minecraft.class_2960("fml:handshake");
+
+    /** 上游包内的通道标识：原版 register 通道。 */
+    static final net.minecraft.class_2960 MC_REGISTER_RESOURCE = new net.minecraft.class_2960("minecraft:register");
+
 
     /**
      * 上游 {@code init()}：初始化网络常量并返回协议版本串。

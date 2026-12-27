@@ -72,6 +72,16 @@ public enum NetworkDirection {
                         + "造不出同时是原版包又实现 ICustomPacket 的对象；这一条是能力缺口，不是模组的问题");
     }
 
+    /** 上游 {@code getEvent}：按方向把入站包包成对应的网络事件子类。 */
+    public NetworkEvent getEvent(ICustomPacket<?> buffer, java.util.function.Supplier<NetworkEvent.Context> manager) {
+        return switch (this) {
+            case PLAY_TO_CLIENT -> new NetworkEvent.ClientCustomPayloadEvent(buffer, manager);
+            case PLAY_TO_SERVER -> new NetworkEvent.ServerCustomPayloadEvent(buffer, manager);
+            case LOGIN_TO_CLIENT -> new NetworkEvent.ClientCustomPayloadLoginEvent(buffer, manager);
+            case LOGIN_TO_SERVER -> new NetworkEvent.ServerCustomPayloadLoginEvent(buffer, manager);
+        };
+    }
+
     /** 这个方向从哪一侧发出。 */
     public LogicalSide getOriginationSide() {
         return origination;
