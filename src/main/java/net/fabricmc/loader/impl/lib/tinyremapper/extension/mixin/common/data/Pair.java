@@ -17,4 +17,10 @@ public final class Pair {
     public java.lang.Object second() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.data.Pair#second()Ljava/lang/Object;");
     }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/data/Pair#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/data/Pair#hashCode()I");
+    }
 }

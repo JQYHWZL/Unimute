@@ -33,4 +33,7 @@ public abstract class SimpleRegistryMixin implements net.minecraft.class_2385, n
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.registry.sync.SimpleRegistryMixin#<init>()V");
     }
+    public void remap(java.lang.String a0, it.unimi.dsi.fastutil.objects.Object2IntMap a1, net.fabricmc.fabric.impl.registry.sync.RemappableRegistry.RemapMode a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/mixin/registry/sync/SimpleRegistryMixin#remap(Ljava/lang/String;Lit/unimi/dsi/fastutil/objects/Object2IntMap;Lnet/fabricmc/fabric/impl/registry/sync/RemappableRegistry$RemapMode;)V");
+    }
 }

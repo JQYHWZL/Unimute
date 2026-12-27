@@ -39,4 +39,7 @@ public interface TrMember {
         private MemberType() {
         }
     }
+    default net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember.MemberType getType() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/api/TrMember#getType()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember$MemberType;");
+    }
 }

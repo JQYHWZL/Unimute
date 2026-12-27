@@ -14,4 +14,7 @@ public interface RemappableRegistry {
         private RemapMode() {
         }
     }
+    default void remap(java.lang.String a0, it.unimi.dsi.fastutil.objects.Object2IntMap a1, net.fabricmc.fabric.impl.registry.sync.RemappableRegistry.RemapMode a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/registry/sync/RemappableRegistry#remap(Ljava/lang/String;Lit/unimi/dsi/fastutil/objects/Object2IntMap;Lnet/fabricmc/fabric/impl/registry/sync/RemappableRegistry$RemapMode;)V");
+    }
 }

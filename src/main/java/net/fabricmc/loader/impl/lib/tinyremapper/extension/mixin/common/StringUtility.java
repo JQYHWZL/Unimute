@@ -41,4 +41,7 @@ public final class StringUtility {
     public static java.lang.String removePrefix(java.lang.String a0, java.lang.String a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.StringUtility#removePrefix(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
     }
+    public static net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember.MemberType getTypeByDesc(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/StringUtility#getTypeByDesc(Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember$MemberType;");
+    }
 }

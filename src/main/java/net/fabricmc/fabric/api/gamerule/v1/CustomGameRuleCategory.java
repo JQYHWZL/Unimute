@@ -21,4 +21,10 @@ public final class CustomGameRuleCategory {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.gamerule.v1.CustomGameRuleCategory#<init>(Lnet/minecraft/class_2960;Lnet/minecraft/class_2561;)V");
     }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/gamerule/v1/CustomGameRuleCategory#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/gamerule/v1/CustomGameRuleCategory#hashCode()I");
+    }
 }

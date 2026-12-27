@@ -77,4 +77,13 @@ public final class AccessWidener implements net.fabricmc.loader.impl.lib.accessw
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.accesswidener.AccessWidener.MethodAccess#makeMutable()Lnet/fabricmc/loader/impl/lib/accesswidener/AccessWidener$Access;");
         }
     }
+    public void visitClass(java.lang.String a0, net.fabricmc.loader.impl.lib.accesswidener.AccessWidenerReader.AccessType a1, boolean a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/accesswidener/AccessWidener#visitClass(Ljava/lang/String;Lnet/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader$AccessType;Z)V");
+    }
+    public void visitField(java.lang.String a0, java.lang.String a1, java.lang.String a2, net.fabricmc.loader.impl.lib.accesswidener.AccessWidenerReader.AccessType a3, boolean a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/accesswidener/AccessWidener#visitField(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader$AccessType;Z)V");
+    }
+    public void visitMethod(java.lang.String a0, java.lang.String a1, java.lang.String a2, net.fabricmc.loader.impl.lib.accesswidener.AccessWidenerReader.AccessType a3, boolean a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/accesswidener/AccessWidener#visitMethod(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader$AccessType;Z)V");
+    }
 }

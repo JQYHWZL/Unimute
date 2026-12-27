@@ -60,4 +60,13 @@ public abstract class SearchListenerAdapter implements net.fabricmc.loader.impl.
     public void learn(net.fabricmc.loader.impl.lib.sat4j.specs.IConstr a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/specs/SearchListenerAdapter#learn(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;)V");
     }
+    public void conflictFound(net.fabricmc.loader.impl.lib.sat4j.specs.IConstr a0, int a1, int a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/specs/SearchListenerAdapter#conflictFound(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;II)V");
+    }
+    public void enqueueing(int a0, net.fabricmc.loader.impl.lib.sat4j.specs.IConstr a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/specs/SearchListenerAdapter#enqueueing(ILnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;)V");
+    }
+    public void solutionFound(int[] a0, net.fabricmc.loader.impl.lib.sat4j.specs.RandomAccessModel a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/specs/SearchListenerAdapter#solutionFound([ILnet/fabricmc/loader/impl/lib/sat4j/specs/RandomAccessModel;)V");
+    }
 }

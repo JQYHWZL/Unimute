@@ -9,4 +9,7 @@ public abstract class RegistryAttributeImpl extends java.lang.Object implements 
     public net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder addAttribute(net.fabricmc.fabric.api.event.registry.RegistryAttribute a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/registry/sync/RegistryAttributeImpl#addAttribute(Lnet/fabricmc/fabric/api/event/registry/RegistryAttribute;)Lnet/fabricmc/fabric/api/event/registry/RegistryAttributeHolder;");
     }
+    public boolean hasAttribute(net.fabricmc.fabric.api.event.registry.RegistryAttribute a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/registry/sync/RegistryAttributeImpl#hasAttribute(Lnet/fabricmc/fabric/api/event/registry/RegistryAttribute;)Z");
+    }
 }
