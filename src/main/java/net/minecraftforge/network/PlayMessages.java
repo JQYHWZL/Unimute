@@ -6,6 +6,9 @@ import java.util.function.Supplier;
 import io.netty.buffer.Unpooled;
 import net.minecraft.class_1297;
 import net.minecraft.class_2540;
+import net.minecraft.class_2561;
+import net.minecraft.class_3917;
+import net.minecraft.class_7923;
 
 /**
  * 上游 Forge 的内建游玩期消息族（对标 Forge 1.20.1 / 47.4.28 的
@@ -215,6 +218,74 @@ public class PlayMessages {
 
         public class_2540 getAdditionalData() {
             return buf;
+        }
+    }
+
+    /**
+     * 上游 {@code PlayMessages.OpenContainer}：服务端请客户端打开一个容器界面（可带额外数据）。
+     *
+     * <p>{@code encode}/{@code decode} 按上游字节码读写：两个 varint（菜单类型 id、窗口 id）、
+     * 一个 Component（标题）与一段长度上限 32600 的字节数组（额外数据）。
+     * {@code handle} 的界面打开步骤依赖 Forge 补丁给 {@code MenuScreens} 加的
+     * {@code getScreenFactory}，本宿主没有那条补丁成员，因此带码拒绝而不是静默丢弃。
+     */
+    public static class OpenContainer {
+        private final int id;
+        private final int windowId;
+        private final class_2561 name;
+        private final class_2540 additionalData;
+
+        OpenContainer(class_3917<?> id, int windowId, class_2561 name, class_2540 additionalData) {
+            this(class_7923.field_41187.method_46774(id), windowId, name, additionalData);
+        }
+
+        private OpenContainer(int id, int windowId, class_2561 name, class_2540 additionalData) {
+            this.id = id;
+            this.windowId = windowId;
+            this.name = name;
+            this.additionalData = additionalData;
+        }
+
+        public static void encode(OpenContainer msg, class_2540 buf) {
+            buf.method_10804(msg.id);
+            buf.method_10804(msg.windowId);
+            buf.method_10805(msg.name);
+            buf.method_10813(msg.additionalData.method_10795());
+        }
+
+        public static OpenContainer decode(class_2540 buf) {
+            return new OpenContainer(buf.method_10816(), buf.method_10816(), buf.method_10808(),
+                    new class_2540(Unpooled.wrappedBuffer(buf.method_10803(32600))));
+        }
+
+        public static void handle(OpenContainer msg, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                try {
+                    throw new UnsupportedOperationException(
+                            dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                                    + " PlayMessages$OpenContainer.handle：上游经 MenuScreens.getScreenFactory 打开自定义容器界面，"
+                                    + "本宿主没有该补丁成员");
+                } finally {
+                    msg.getAdditionalData().release();
+                }
+            });
+            ctx.get().setPacketHandled(true);
+        }
+
+        public final class_3917<?> getType() {
+            return (class_3917<?>) class_7923.field_41187.method_46775(this.id);
+        }
+
+        public int getWindowId() {
+            return windowId;
+        }
+
+        public class_2561 getName() {
+            return name;
+        }
+
+        public class_2540 getAdditionalData() {
+            return additionalData;
         }
     }
 }
