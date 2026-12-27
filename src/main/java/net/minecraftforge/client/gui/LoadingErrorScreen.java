@@ -83,23 +83,29 @@ extends class_421 {
     }
 
     public static class LoadingEntryList
-    extends class_4280<LoadingErrorScreen.LoadingEntryList.LoadingMessageEntry> {
+    extends class_4280<LoadingEntryList.LoadingMessageEntry> {
         LoadingEntryList(LoadingErrorScreen parent, List<ModLoadingException> errors, List<ModLoadingWarning> warnings) {
-            super(parent.field_22787, parent.field_22789, parent.field_22790, 35, parent.field_22790 - 50,
-                    Math.max(errors.stream().mapToInt(error -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(error.getMessage() != null ? error.getMessage() : "")), parent.field_22789 - 20).size()).max().orElse(0), warnings.stream().mapToInt(warning -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(warning.formatToString() != null ? warning.formatToString() : "")), parent.field_22789 - 20).size()).max().orElse(0)) * 9 + 8);
-            boolean both = !errors.isEmpty() && !warnings.isEmpty();
+            super(Objects.requireNonNull(parent.field_22787), parent.field_22789, parent.field_22790, 35,
+                    parent.field_22790 - 50, contentHeight(parent, errors, warnings));
+            boolean both;
+            boolean bl = both = !errors.isEmpty() && !warnings.isEmpty();
             List<LoadingMessageEntry> entries = new java.util.ArrayList<>();
             if (both) {
                 entries.add(new LoadingMessageEntry(parent.errorHeader, true));
             }
             errors.forEach(e -> entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)e.formatToString()))));
             if (both) {
-                int maxChars = (this.field_22742 - 10) / parent.field_22787.field_1772.method_1727("-");
+                int maxChars = (this.field_22742 - 10) / ((LoadingErrorScreen)parent).field_22787.field_1772.method_1727("-");
                 entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)("\n" + Strings.repeat((String)"-", (int)maxChars) + "\n"))));
                 entries.add(new LoadingMessageEntry(parent.warningHeader, true));
             }
             warnings.forEach(w -> entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)w.formatToString()))));
             this.method_25314(entries);
+        }
+
+        private static int contentHeight(LoadingErrorScreen parent, List<ModLoadingException> errors, List<ModLoadingWarning> warnings) {
+            int n4 = Math.max(errors.stream().mapToInt(error -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(error.getMessage() != null ? error.getMessage() : "")), parent.field_22789 - 20).size()).max().orElse(0), warnings.stream().mapToInt(warning -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(warning.formatToString() != null ? warning.formatToString() : "")), parent.field_22789 - 20).size()).max().orElse(0));
+            return n4 * 9 + 8;
         }
 
         protected int method_25329() {

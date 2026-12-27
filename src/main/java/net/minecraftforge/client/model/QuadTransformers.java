@@ -11,13 +11,7 @@ import org.joml.Vector4f;
 
 public final class QuadTransformers {
     private static final IQuadTransformer EMPTY = quad -> {};
-    private static final IQuadTransformer[] EMISSIVE_TRANSFORMERS = makeEmissiveTransformers();
-
-    private static IQuadTransformer[] makeEmissiveTransformers() {
-        IQuadTransformer[] out = new IQuadTransformer[16];
-        for (int i = 0; i < 16; i++) out[i] = applyingLightmap(class_765.method_23687(i, i));
-        return out;
-    }
+    private static final IQuadTransformer[] EMISSIVE_TRANSFORMERS = (IQuadTransformer[])class_156.method_654(new IQuadTransformer[16], array -> Arrays.setAll(array, i -> QuadTransformers.applyingLightmap(class_765.method_23687((int)i, (int)i))));
 
     public static IQuadTransformer empty() {
         return EMPTY;

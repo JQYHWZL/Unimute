@@ -227,7 +227,7 @@ extends class_437 {
                 class_1011 logo = null;
                 class_7367<InputStream> logoResource = resourcePack.method_14410((String)logoFile);
                 if (logoResource != null) {
-                    logo = class_1011.method_4309(logoResource.get());
+                    logo = class_1011.method_4309((InputStream)((InputStream)logoResource.get()));
                 }
                 if (logo != null) {
                     return Pair.of((Object)tm.method_4617("modlogo", new class_1043(logo){
@@ -302,7 +302,6 @@ extends class_437 {
         NORMAL,
         A_TO_Z{
 
-            @Override
             protected int compare(String name1, String name2) {
                 return name1.compareTo(name2);
             }
@@ -310,7 +309,6 @@ extends class_437 {
         ,
         Z_TO_A{
 
-            @Override
             protected int compare(String name1, String name2) {
                 return name2.compareTo(name1);
             }

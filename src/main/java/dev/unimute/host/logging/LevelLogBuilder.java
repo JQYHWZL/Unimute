@@ -187,7 +187,7 @@ public final class LevelLogBuilder implements LogBuilder {
     }
 
     @Override
-    public void log(Supplier<Message> messageSupplier) {
+    public void log(Supplier<org.apache.logging.log4j.message.Message> messageSupplier) {
         Objects.requireNonNull(messageSupplier, "messageSupplier");
         // 延迟求值照上游：包成 logger 认识的 java.util.function.Supplier，而不是在这里立刻 get()。
         java.util.function.Supplier<Object> deferred = messageSupplier::get;

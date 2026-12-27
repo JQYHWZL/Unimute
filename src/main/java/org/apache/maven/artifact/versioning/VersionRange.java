@@ -2,6 +2,7 @@ package org.apache.maven.artifact.versioning;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 
@@ -126,6 +127,147 @@ public class VersionRange {
         return restrictions == null ? null : Collections.unmodifiableList(restrictions);
     }
 
+    /** 上游 {@code VersionRange#cloneOf()}：复制一份 Restrictions 列表。 */
+    @Deprecated
+    public VersionRange cloneOf() {
+        List<Restriction> copiedRestrictions = null;
+        if (restrictions != null) {
+            copiedRestrictions = new ArrayList<>();
+            if (!restrictions.isEmpty()) {
+                copiedRestrictions.addAll(restrictions);
+            }
+        }
+        return new VersionRange(recommendedVersion, copiedRestrictions);
+    }
+
+    /** 上游 {@code VersionRange#restrict(VersionRange)}：两段范围的交集。 */
+    @Deprecated
+    public VersionRange restrict(VersionRange restriction) {
+        List<Restriction> r1 = restrictions == null ? Collections.emptyList() : restrictions;
+        List<Restriction> r2 = restriction.restrictions == null
+                ? Collections.emptyList() : restriction.restrictions;
+        List<Restriction> restricted;
+        if (r1.isEmpty() || r2.isEmpty()) {
+            restricted = Collections.emptyList();
+        } else {
+            restricted = Collections.unmodifiableList(intersection(r1, r2));
+        }
+        ArtifactVersion version = null;
+        if (!restricted.isEmpty()) {
+            for (Restriction r : restricted) {
+                if (recommendedVersion != null && r.containsVersion(recommendedVersion)) {
+                    version = recommendedVersion;
+                    break;
+                } else if (version == null && restriction.getRecommendedVersion() != null
+                        && r.containsVersion(restriction.getRecommendedVersion())) {
+                    version = restriction.getRecommendedVersion();
+                }
+            }
+        } else if (recommendedVersion != null) {
+            version = recommendedVersion;
+        } else if (restriction.recommendedVersion != null) {
+            version = restriction.recommendedVersion;
+        }
+        return new VersionRange(version, restricted);
+    }
+
+    private List<Restriction> intersection(List<Restriction> r1, List<Restriction> r2) {
+        List<Restriction> result = new ArrayList<>(r1.size() + r2.size());
+        Iterator<Restriction> i1 = r1.iterator();
+        Iterator<Restriction> i2 = r2.iterator();
+        Restriction res1 = i1.next();
+        Restriction res2 = i2.next();
+        boolean done = false;
+        while (!done) {
+            if (res1.getLowerBound() == null || res2.getUpperBound() == null
+                    || res1.getLowerBound().compareTo(res2.getUpperBound()) <= 0) {
+                if (res1.getUpperBound() == null || res2.getLowerBound() == null
+                        || res1.getUpperBound().compareTo(res2.getLowerBound()) >= 0) {
+                    ArtifactVersion lower;
+                    ArtifactVersion upper;
+                    boolean lowerInclusive;
+                    boolean upperInclusive;
+                    if (res1.getLowerBound() == null) {
+                        lower = res2.getLowerBound();
+                        lowerInclusive = res2.isLowerBoundInclusive();
+                    } else if (res2.getLowerBound() == null) {
+                        lower = res1.getLowerBound();
+                        lowerInclusive = res1.isLowerBoundInclusive();
+                    } else {
+                        int comparison = res1.getLowerBound().compareTo(res2.getLowerBound());
+                        if (comparison < 0) {
+                            lower = res2.getLowerBound();
+                            lowerInclusive = res2.isLowerBoundInclusive();
+                        } else if (comparison == 0) {
+                            lower = res1.getLowerBound();
+                            lowerInclusive = res1.isLowerBoundInclusive() && res2.isLowerBoundInclusive();
+                        } else {
+                            lower = res1.getLowerBound();
+                            lowerInclusive = res1.isLowerBoundInclusive();
+                        }
+                    }
+                    if (res1.getUpperBound() == null) {
+                        upper = res2.getUpperBound();
+                        upperInclusive = res2.isUpperBoundInclusive();
+                    } else if (res2.getUpperBound() == null) {
+                        upper = res1.getUpperBound();
+                        upperInclusive = res1.isUpperBoundInclusive();
+                    } else {
+                        int comparison = res1.getUpperBound().compareTo(res2.getUpperBound());
+                        if (comparison < 0) {
+                            upper = res1.getUpperBound();
+                            upperInclusive = res1.isUpperBoundInclusive();
+                        } else if (comparison == 0) {
+                            upper = res1.getUpperBound();
+                            upperInclusive = res1.isUpperBoundInclusive() && res2.isUpperBoundInclusive();
+                        } else {
+                            upper = res2.getUpperBound();
+                            upperInclusive = res2.isUpperBoundInclusive();
+                        }
+                    }
+                    if (lower == null || upper == null || lower.compareTo(upper) != 0) {
+                        result.add(new Restriction(lower, lowerInclusive, upper, upperInclusive));
+                    } else if (lowerInclusive && upperInclusive) {
+                        result.add(new Restriction(lower, lowerInclusive, upper, upperInclusive));
+                    }
+                    if (upper == res2.getUpperBound()) {
+                        if (i2.hasNext()) {
+                            res2 = i2.next();
+                        } else {
+                            done = true;
+                        }
+                    } else if (i1.hasNext()) {
+                        res1 = i1.next();
+                    } else {
+                        done = true;
+                    }
+                } else if (i1.hasNext()) {
+                    res1 = i1.next();
+                } else {
+                    done = true;
+                }
+            } else if (i2.hasNext()) {
+                res2 = i2.next();
+            } else {
+                done = true;
+            }
+        }
+        return result;
+    }
+
+    /** 上游 {@code VersionRange#matchVersion(List)}：在给定版本里挑满足本范围的最大者。 */
+    public ArtifactVersion matchVersion(List<ArtifactVersion> versions) {
+        ArtifactVersion matched = null;
+        for (ArtifactVersion version : versions) {
+            if (containsVersion(version)) {
+                if (matched == null || version.compareTo(matched) > 0) {
+                    matched = version;
+                }
+            }
+        }
+        return matched;
+    }
+
     /** 有没有上下界限制。空规格串答 {@code false}。 */
     public boolean hasRestrictions() {
         return restrictions != null && !restrictions.isEmpty();
@@ -191,6 +333,27 @@ public class VersionRange {
             text.append(restrictions.get(index));
         }
         return text.toString();
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof VersionRange)) {
+            return false;
+        }
+        VersionRange other = (VersionRange) obj;
+        return Objects.equals(recommendedVersion, other.recommendedVersion)
+                && Objects.equals(restrictions, other.restrictions);
+    }
+
+    @Override
+    public int hashCode() {
+        int hash = 7;
+        hash = 31 * hash + (recommendedVersion == null ? 0 : recommendedVersion.hashCode());
+        hash = 31 * hash + (restrictions == null ? 0 : restrictions.hashCode());
+        return hash;
     }
 
     private static List<String> splitOnTopLevelCommas(String spec) {
