@@ -36,6 +36,7 @@ import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.MethodNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfig;
 import org.spongepowered.asm.mixin.injection.InjectionPoint;
+import org.spongepowered.asm.mixin.injection.selectors.ITargetSelector;
 import org.spongepowered.asm.mixin.injection.selectors.TargetSelectors.SelectedMethod;
 import org.spongepowered.asm.mixin.injection.struct.Target;
 import org.spongepowered.asm.mixin.injection.struct.InjectionNodes.InjectionNode;
@@ -67,6 +68,11 @@ public class InjectorTarget {
      * Selected method identified by the target selector
      */
     private final SelectedMethod selectedMethod;
+
+    /**
+     * Selector which selected this method (0.8.5 signature)
+     */
+    private final ITargetSelector selector;
     
     /**
      * Name of the mixin which merged the target, if any
@@ -88,6 +94,25 @@ public class InjectorTarget {
         this.context = context;
         this.target = target;
         this.selectedMethod = selectedMethod;
+        this.selector = selectedMethod != null ? selectedMethod.getSelector() : null;
+        
+        AnnotationNode merged = Annotations.getVisible(target.method, MixinMerged.class);
+        this.mergedBy = Annotations.<String>getValue(merged, "mixin");
+        this.mergedPriority = Annotations.<Integer>getValue(merged, "priority", IMixinConfig.DEFAULT_PRIORITY);
+    }
+    
+    /**
+     * ctor (0.8.5 signature, selector instead of selected method)
+     * 
+     * @param context owner
+     * @param target target
+     * @param selector selector which selected the target
+     */
+    public InjectorTarget(ISliceContext context, Target target, ITargetSelector selector) {
+        this.context = context;
+        this.target = target;
+        this.selectedMethod = null;
+        this.selector = selector;
         
         AnnotationNode merged = Annotations.getVisible(target.method, MixinMerged.class);
         this.mergedBy = Annotations.<String>getValue(merged, "mixin");
@@ -161,6 +186,13 @@ public class InjectorTarget {
      */
     public SelectedMethod getSelectedMethod() {
         return this.selectedMethod;
+    }
+    
+    /**
+     * Get the selector which selected this target (0.8.5 signature)
+     */
+    public ITargetSelector getSelector() {
+        return this.selector;
     }
     
     /**

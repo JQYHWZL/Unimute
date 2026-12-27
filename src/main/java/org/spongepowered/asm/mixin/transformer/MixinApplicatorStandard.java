@@ -121,8 +121,73 @@ class MixinApplicatorStandard {
         /**
          * Apply injectors from previous pass 
          */
-        INJECT_APPLY
+        INJECT_APPLY,
+        
+        /**
+         * Apply preinject steps (0.8.5 enum constant)
+         */
+        PREINJECT,
+        
+        /**
+         * Apply injectors (0.8.5 enum constant)
+         */
+        INJECT
 
+    }
+    
+    /**
+     * Strategy for injecting initialiser insns (0.8.5 enum)
+     */
+    enum InitialiserInjectionMode {
+
+        /**
+         * Default mode, attempts to place initialisers after all other
+         * competing initialisers in the target ctor
+         */
+        DEFAULT,
+        
+        /**
+         * Safe mode, only injects initialiser directly after the super-ctor
+         * invocation 
+         */
+        SAFE
+
+    }
+    
+    /**
+     * Internal struct for representing a range (0.8.5 helper)
+     */
+    class Range {
+        
+        final int start;
+        
+        final int end;
+        
+        final int marker;
+        
+        Range(int start, int end, int marker) {
+            this.start = start;
+            this.end = end;
+            this.marker = marker;
+        }
+        
+        boolean isValid() {
+            return (this.start != 0 && this.end != 0 && this.end >= this.start);
+        }
+        
+        boolean contains(int value) {
+            return value >= this.start && value <= this.end;
+        }
+        
+        boolean excludes(int value) {
+            return value < this.start || value > this.end;
+        }
+        
+        @Override
+        public String toString() {
+            return String.format("Range[%d-%d,%d,valid=%s)", this.start, this.end, this.marker, this.isValid());
+        }
+        
     }
     
     /**
@@ -226,7 +291,8 @@ class MixinApplicatorStandard {
             }
             preApplyActivity.end();
             
-            for (ApplicatorPass pass : ApplicatorPass.values()) {
+            for (ApplicatorPass pass : new ApplicatorPass[] { ApplicatorPass.MAIN, ApplicatorPass.INJECT_PREPARE,
+                    ApplicatorPass.ACCESSOR, ApplicatorPass.INJECT_PREINJECT, ApplicatorPass.INJECT_APPLY }) {
                 activity.next("%s Applicator Phase", pass);
                 Section timer = this.profiler.begin("pass", pass.name().toLowerCase(Locale.ROOT));
                 IActivity applyActivity = this.activities.begin("Mixin");
@@ -327,6 +393,16 @@ class MixinApplicatorStandard {
                 break;
                 
             case INJECT_APPLY:
+                activity.next("Apply Injections");
+                this.applyInjections(mixin, injectorOrder);
+                break;
+                
+            case PREINJECT:
+                activity.next("Apply PreInjections");
+                this.applyPreInjections(mixin);
+                break;
+                
+            case INJECT:
                 activity.next("Apply Injections");
                 this.applyInjections(mixin, injectorOrder);
                 break;

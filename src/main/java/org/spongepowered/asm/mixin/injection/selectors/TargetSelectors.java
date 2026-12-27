@@ -105,6 +105,10 @@ public class TargetSelectors implements Iterable<TargetSelectors.SelectedMethod>
             return this.method;
         }
 
+        public ITargetSelector getSelector() {
+            return this.selector;
+        }
+
     }
     
     /**

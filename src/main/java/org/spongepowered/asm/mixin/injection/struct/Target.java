@@ -45,6 +45,7 @@ import org.spongepowered.asm.mixin.injection.points.BeforeNew;
 import org.spongepowered.asm.mixin.injection.struct.InjectionNodes.InjectionNode;
 import org.spongepowered.asm.mixin.transformer.ClassInfo;
 import org.spongepowered.asm.util.Bytecode;
+import org.spongepowered.asm.util.Bytecode.DelegateInitialiser;
 import org.spongepowered.asm.util.Constants;
 import org.spongepowered.asm.util.Locals.SyntheticLocalVariableNode;
 
@@ -186,6 +187,11 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
     public final boolean isStatic;
     
     /**
+     * True if the method is a constructor (0.8.5 field)
+     */
+    public final boolean isCtor;
+    
+    /**
      * Method arguments
      */
     public final Type[] arguments;
@@ -234,6 +240,11 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
      * Labels for LVT ranges, generated as needed 
      */
     private LabelNode start, end;
+    
+    /**
+     * Cached delegate initialiser call (0.8.5 field)
+     */
+    private DelegateInitialiser delegateInitialiser;
 
     /**
      * Make a new Target for the supplied method
@@ -246,11 +257,22 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
         this.method = method;
         this.insns = method.instructions;
         this.isStatic = Bytecode.isStatic(method);
+        this.isCtor = method.name.equals(Constants.CTOR);
         this.arguments = Type.getArgumentTypes(method.desc);
 
         this.returnType = Type.getReturnType(method.desc);
         this.maxStack = method.maxStack;
         this.maxLocals = method.maxLocals;
+    }
+    
+    /**
+     * Make a new Target for the supplied method (0.8.5 public constructor)
+     * 
+     * @param classNode target class
+     * @param method target method
+     */
+    public Target(ClassNode classNode, MethodNode method) {
+        this(ClassInfo.forName(classNode.name), classNode, method);
     }
     
     /**
@@ -674,6 +696,28 @@ public class Target implements Comparable<Target>, Iterable<AbstractInsnNode> {
      */
     public MethodInsnNode findInitNodeFor(TypeInsnNode newNode, String desc) {
         return BeforeNew.findInitNodeFor(this.insns, newNode, desc);
+    }
+    
+    /**
+     * Find the call to <tt>super()</tt> or <tt>this()</tt> in a constructor.
+     * This attempts to locate the first call to <tt>&lt;init&gt;</tt> which
+     * isn't an inline call to another object ctor being passed into the super
+     * invocation (0.8.5 signature).
+     * 
+     * @return Call to <tt>super()</tt>, <tt>this()</tt> or
+     *      <tt>DelegateInitialiser.NONE</tt> if not found
+     */
+    public DelegateInitialiser findDelegateInitNode() {
+        if (!this.isCtor) {
+            return null;
+        }
+        
+        if (this.delegateInitialiser == null) {
+            String superName = this.classInfo.getSuperName();
+            this.delegateInitialiser = Bytecode.findDelegateInit(this.method, superName, this.classNode.name);
+        }
+        
+        return this.delegateInitialiser;
     }
     
     /**

@@ -89,6 +89,11 @@ import com.google.common.collect.ImmutableSet;
 public abstract class InjectionInfo extends SpecialMethodInfo implements ISliceContext {
     
     /**
+     * Default prefix for injector handler methods (0.8.5 public field)
+     */
+    public static final String DEFAULT_PREFIX = "handler";
+    
+    /**
      * Decoration for subclasses which indicates the injector annotation that
      * the subclass handles
      */
@@ -114,7 +119,7 @@ public abstract class InjectionInfo extends SpecialMethodInfo implements ISliceC
         /**
          * Default conform prefix for handler methods 
          */
-        public static final String DEFAULT = "handler";
+        public static final String DEFAULT = InjectionInfo.DEFAULT_PREFIX;
 
         /**
          * String prefix for conforming handler methods
@@ -699,7 +704,7 @@ public abstract class InjectionInfo extends SpecialMethodInfo implements ISliceC
      */
     public static String getInjectorPrefix(AnnotationNode annotation) {
         if (annotation == null) {
-            return HandlerPrefix.DEFAULT;
+            return InjectionInfo.DEFAULT_PREFIX;
         }
         
         for (InjectorEntry injector : InjectionInfo.registry.values()) {
@@ -708,7 +713,7 @@ public abstract class InjectionInfo extends SpecialMethodInfo implements ISliceC
             }
         }
         
-        return HandlerPrefix.DEFAULT;
+        return InjectionInfo.DEFAULT_PREFIX;
     }
 
     static String describeInjector(IMixinContext mixin, AnnotationNode annotation, MethodNode method) {

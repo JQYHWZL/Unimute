@@ -40,6 +40,7 @@ import org.objectweb.asm.tree.MethodNode;
 import org.spongepowered.asm.mixin.MixinEnvironment.Option;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.InjectionPoint;
+import org.spongepowered.asm.mixin.injection.InjectionPoint.Selector;
 import org.spongepowered.asm.mixin.injection.InjectionPoint.Specifier;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.struct.InjectionPointAnnotationContext;
@@ -363,6 +364,189 @@ public final class MethodSlice {
      */
     public String getId() {
         return this.id;
+    }
+    
+    /**
+     * Get a sliced insn list based on the parameters specified in this slice
+     * (0.8.5 signature)
+     * 
+     * @param method method to slice
+     * @return read only slice
+     */
+    public InsnListReadOnly getSlice(MethodNode method) {
+        int max = method.instructions.size() - 1;
+        int start = this.find(method, this.from, 0, 0, this.name + "(from)");
+        int end = this.find(method, this.to, max, start, this.name + "(to)");
+        
+        if (start > end) {
+            throw new InvalidSliceException(this.owner, String.format("%s is negative size. Range(%d -> %d)", this.describe(), start, end));
+        }
+        
+        if (start < 0 || end < 0 || start > max || end > max) {
+            throw new InjectionError("Unexpected critical error in " + this + ": out of bounds start=" + start + " end=" + end + " lim=" + max);
+        }
+        
+        if (start == 0 && end == max) {
+            return new ReadOnlyInsnList(method.instructions);
+        }
+        
+        return new LegacyInsnListSlice(method.instructions, start, end);
+    }
+    
+    private int find(MethodNode method, InjectionPoint injectionPoint, int defaultValue, int failValue, String description) {
+        if (injectionPoint == null) {
+            return defaultValue;
+        }
+        
+        Deque<AbstractInsnNode> nodes = new LinkedList<AbstractInsnNode>();
+        InsnListReadOnly insns = new ReadOnlyInsnList(method.instructions);
+        boolean result = injectionPoint.find(method.desc, insns, nodes);
+        Selector select = injectionPoint.getSelector();
+        if (nodes.size() != 1 && select == Selector.ONE) {
+            throw new InvalidSliceException(this.owner, String.format("%s requires 1 result but found %d", this.describe(description), nodes.size()));
+        }
+        
+        if (!result) {
+            if (this.owner.getMixin().getOption(Option.DEBUG_VERBOSE)) {
+                MethodSlice.logger.warn("{} did not match any instructions", this.describe(description));
+            }
+            return failValue;
+        }
+        
+        return method.instructions.indexOf(select == Selector.FIRST ? nodes.getFirst() : nodes.getLast());
+    }
+    
+    static final class ReadOnlyInsnList extends InsnListReadOnly {
+        ReadOnlyInsnList(InsnList inner) {
+            super(inner);
+        }
+    }
+    
+    /**
+     * Legacy read-only slice over a raw InsnList (0.8.5 behaviour)
+     */
+    static final class LegacyInsnListSlice extends InsnListReadOnly {
+        
+        private final int start, end;
+        
+        LegacyInsnListSlice(InsnList inner, int start, int end) {
+            super(inner);
+            this.start = start;
+            this.end = end;
+        }
+        
+        @Override
+        public ListIterator<AbstractInsnNode> iterator() {
+            return this.iterator(0);
+        }
+        
+        @Override
+        public ListIterator<AbstractInsnNode> iterator(int index) {
+            return new ListIterator<AbstractInsnNode>() {
+                private final ListIterator<AbstractInsnNode> iter = LegacyInsnListSlice.super.iterator(LegacyInsnListSlice.this.start + index);
+                private int cursor = LegacyInsnListSlice.this.start + index;
+                
+                @Override
+                public boolean hasNext() {
+                    return this.cursor <= LegacyInsnListSlice.this.end && this.iter.hasNext();
+                }
+                
+                @Override
+                public AbstractInsnNode next() {
+                    if (this.cursor > LegacyInsnListSlice.this.end) {
+                        throw new NoSuchElementException();
+                    }
+                    this.cursor++;
+                    return this.iter.next();
+                }
+                
+                @Override
+                public boolean hasPrevious() {
+                    return this.cursor > LegacyInsnListSlice.this.start;
+                }
+                
+                @Override
+                public AbstractInsnNode previous() {
+                    if (this.cursor <= LegacyInsnListSlice.this.start) {
+                        throw new NoSuchElementException();
+                    }
+                    this.cursor--;
+                    return this.iter.previous();
+                }
+                
+                @Override
+                public int nextIndex() {
+                    return this.cursor - LegacyInsnListSlice.this.start;
+                }
+                
+                @Override
+                public int previousIndex() {
+                    return this.cursor - LegacyInsnListSlice.this.start - 1;
+                }
+                
+                @Override
+                public void remove() {
+                    throw new UnsupportedOperationException("Cannot remove insn from slice");
+                }
+                
+                @Override
+                public void set(AbstractInsnNode e) {
+                    throw new UnsupportedOperationException("Cannot set insn using slice");
+                }
+                
+                @Override
+                public void add(AbstractInsnNode e) {
+                    throw new UnsupportedOperationException("Cannot add insn using slice");
+                }
+            };
+        }
+        
+        @Override
+        public AbstractInsnNode[] toArray() {
+            AbstractInsnNode[] all = super.toArray();
+            AbstractInsnNode[] subset = new AbstractInsnNode[this.size()];
+            System.arraycopy(all, this.start, subset, 0, subset.length);
+            return subset;
+        }
+        
+        @Override
+        public int size() {
+            return (this.end - this.start) + 1;
+        }
+        
+        @Override
+        public AbstractInsnNode getFirst() {
+            return super.get(this.start);
+        }
+        
+        @Override
+        public AbstractInsnNode getLast() {
+            return super.get(this.end);
+        }
+        
+        @Override
+        public AbstractInsnNode get(int index) {
+            return super.get(this.start + index);
+        }
+        
+        @Override
+        public boolean contains(AbstractInsnNode insn) {
+            if (insn == null) {
+                return false;
+            }
+            for (AbstractInsnNode node : this.toArray()) {
+                if (node == insn) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        @Override
+        public int indexOf(AbstractInsnNode insn) {
+            int idx = super.indexOf(insn);
+            return idx >= this.start && idx <= this.end ? idx - this.start : -1;
+        }
     }
     
     /**

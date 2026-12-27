@@ -70,14 +70,14 @@ public final class Mixins {
     
     private Mixins() {}
     
-//    /**
-//     * Add multiple configurations
-//     * 
-//     * @param configFiles config resources to add
-//     */
-//    public static void addConfigurations(String... configFiles) {
-//        Mixins.addConfigurations(configFiles, null);
-//    }
+    /**
+     * Add multiple configurations (0.8.5 signature)
+     * 
+     * @param configFiles config resources to add
+     */
+    public static void addConfigurations(String... configFiles) {
+        Mixins.addConfigurations(configFiles, null);
+    }
     
     /**
      * Add multiple configurations

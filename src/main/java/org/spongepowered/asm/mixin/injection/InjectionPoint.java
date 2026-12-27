@@ -202,6 +202,41 @@ public abstract class InjectionPoint {
         DEFAULT;
         
     }
+    
+    /**
+     * Selector type for slice delimiters (0.8.5 signature).
+     * <tt>Selectors</tt> can be supplied in {@link At} annotations by including
+     * a colon (<tt>:</tt>) character followed by the selector type
+     * (case-sensitive), eg:
+     * 
+     * <blockquote><pre>&#064;At(value = "INVOKE:LAST", ... )</pre></blockquote>
+     */
+    public enum Selector {
+        
+        /**
+         * Use the <em>first</em> instruction from the query result.
+         */
+        FIRST,
+        
+        /**
+         * Use the <em>last</em> instruction from the query result.
+         */
+        LAST,
+        
+        /**
+         * The query <b>must return exactly one</b> instruction, if it returns
+         * more than one instruction this should be considered a fail-fast error
+         * state and a runtime exception will be thrown.
+         */
+        ONE;
+        
+        /**
+         * Default selector type used if no selector is explicitly specified.
+         * <em>For internal use only. Currently {@link #FIRST}</em>
+         */
+        public static final Selector DEFAULT = Selector.FIRST;
+        
+    }
 
     /**
      * Target restriction level for different injection point types when used
@@ -343,12 +378,41 @@ public abstract class InjectionPoint {
         this.targetRestriction = targetRestriction;
     }
     
+    public InjectionPoint(String slice, Selector selector, String id) {
+        this(slice, selector, id, null);
+    }
+    
+    public InjectionPoint(String slice, Selector selector, String id, IMessageSink messageSink) {
+        this(slice, InjectionPoint.toSpecifier(selector), id, messageSink);
+    }
+    
+    private static Specifier toSpecifier(Selector selector) {
+        if (selector == Selector.LAST) {
+            return Specifier.LAST;
+        }
+        if (selector == Selector.ONE) {
+            return Specifier.ONE;
+        }
+        return Specifier.FIRST;
+    }
+    
     public String getSlice() {
         return this.slice;
     }
     
     public Specifier getSpecifier(Specifier defaultSpecifier) {
         return this.specifier == Specifier.DEFAULT ? defaultSpecifier : this.specifier;
+    }
+    
+    public Selector getSelector() {
+        switch (this.specifier) {
+            case LAST:
+                return Selector.LAST;
+            case ONE:
+                return Selector.ONE;
+            default:
+                return Selector.DEFAULT;
+        }
     }
     
     public String getId() {
@@ -805,6 +869,11 @@ public abstract class InjectionPoint {
         return InjectionPoint.parse(new AnnotatedMethodInfo(context, method, parent), at, shift, by, args, target, slice, ordinal, opcode, id, flags);
     }
     
+    public static InjectionPoint parse(IMixinContext context, MethodNode method, AnnotationNode parent, String at, At.Shift shift, int by,
+            List<String> args, String target, String slice, int ordinal, int opcode, String id) {
+        return InjectionPoint.parse(context, method, parent, at, shift, by, args, target, slice, ordinal, opcode, id, 0);
+    }
+    
     /**
      * Parse and instantiate an InjectionPoint from the supplied information.
      * Returns null if an InjectionPoint could not be created.
@@ -830,6 +899,11 @@ public abstract class InjectionPoint {
         Class<? extends InjectionPoint> ipClass = InjectionPoint.findClass(context.getMixin(), data);
         InjectionPoint point = InjectionPoint.create(context.getMixin(), data, ipClass);
         return InjectionPoint.shift(context, point, shift, by);
+    }
+    
+    public static InjectionPoint parse(IInjectionPointContext context, String at, At.Shift shift, int by,
+            List<String> args, String target, String slice, int ordinal, int opcode, String id) {
+        return InjectionPoint.parse(context, at, shift, by, args, target, slice, ordinal, opcode, id, 0);
     }
     
     @SuppressWarnings("unchecked")
