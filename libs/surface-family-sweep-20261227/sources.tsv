@@ -1,8 +1,10 @@
 source_id	path	sha256	role
 forge-patch-surface-1.20.1	libs/forge-47.4.28-surface-42b42b9a.tsv	42b42b9aace3fc147fceb1055b0177694a16745bdd3bfb1f6eefdda220b0140f	upstream patch diff
 forge-patch-surface-1.21.1	libs/patched-members/forge-1.21.1-52.1.20-surface-ef929657.tsv	ef92965727a5e1bfa7f94f488366d4957f530892c54c986671dd5ababa14053e	upstream patch diff
+neoforge-patch-surface-1.20.1	libs/patched-members/neoforge-1.20.1-47.1.106-surface-88cb71f1.tsv	88cb71f1958a486b242aed526bbaf79aeac316e4bb54c5ff1ce63051e402fbcf	upstream patch diff
 forge-patched-members-1.20.1	src/main/resources/patched-members/forge-1.20.1-682dbcd6.tsv	682dbcd6e6b0f6ada32a42f0637d50e44274dfbd590d569b2cd4c6244bb762b9	our patched-member index
 forge-patched-members-1.21.1	src/main/resources/patched-members/forge-1.21.1-8217c03a.tsv	8217c03aa105138693830c38a77948b0e281dd0de665ad4dbbdf77b9f3b75f59	our patched-member index
+neoforge-patched-members-1.20.1	src/main/resources/patched-members/neoforge-1.20.1-7616e425.tsv	7616e425944652a5d8714a31f403a544fc0371f7eb05b304a0e697678d34820d	our patched-member index
 inject-forge-1.20.1	libs/injection-point-surface/forge/1.20.1.tsv	372e2081447767f86820cad5f64621abc88a9e857bb02d6ad4a1f721b99048b0	upstream injection-point surface
 inject-neoforge-1.20.1	libs/injection-point-surface/neoforge/1.20.1.tsv	2e44dc9018a232a30cd85add6a2b26c0a8fb7b47b93b86ec746c824164f91e3a	upstream injection-point surface
 inject-forge-1.21.1	libs/injection-point-surface/forge/1.21.1.tsv	cd7163d538595355a1c356ab25580dbd02eb9f4b6c832fc8480109802cdb5669	upstream injection-point surface

@@ -32,7 +32,8 @@ python tools/surface-family-sweep/sweep.py --date 20261227
 ## 结论摘要
 
 - **补丁面（Forge 1.20.1）**：上游差集 7671 行（`MEMBER_ADDED` 95 / `MEMBER_ACCESS_CHANGED` 552 / `CLASS_ACCESS_CHANGED` 21 / `MEMBER_UNRESOLVED` 7003），我们的 `patched-members` 索引 1632 行；`MEMBER_ADDED` 命中 95/95，缺 **0** 条（`patch-missing-members.tsv` 只剩表头）。
-- **补丁面（NeoForge 1.20.1 / 1.21.1）**：没有 patched client jar，也没有 patched-members 表；按补丁树文件数计，1.20.1 有 661 个 patch 文件、1.21.1 有 747 个，索引 **0**，全量缺口。
+- **补丁面（NeoForge 1.20.1）**：用官方 installer 的 binpatch 对只读 1.20.1 SRG 客户端打出 patched client（sha1 与 install_profile `PATCHED_SHA` 一致）；差集表由 `tools/patched-members/surface.py --srg-named` 生成：2641 行（`MEMBER_ADDED` 1642 / `MEMBER_ACCESS_CHANGED` 484 / `MEMBER_REMOVED` 497 / `CLASS_ACCESS_CHANGED` 18 / `CLASS_ADDED` 0 / `CLASS_REMOVED` 0，跳过 5 个补丁新增匿名类）；我们的索引 1642 行（`neoforge-1.20.1-7616e425.tsv`），**缺 0 条**（`neoforge-1.20.1-47.1.106-surface-gaps.tsv` 仅表头）。
+- **补丁面（NeoForge 1.21.1）**：没有 patched client jar，也没有 patched-members 表；按补丁树文件数计，1.21.1 有 747 个 patch 文件，索引 **0**，全量缺口。
 - **补丁面（Forge 1.21.1）**：上游差集表由 `tools/patched-members/surface.py` 生成（vanilla 1.21.1 vs `forge-1.21.1-52.1.20-client.jar`，intermediary 投影）：2546 行（`MEMBER_ADDED` 1591 / `MEMBER_ACCESS_CHANGED` 432 / `MEMBER_REMOVED` 492 / `CLASS_ACCESS_CHANGED` 29 / `CLASS_REMOVED` 2 / `CLASS_ADDED` 0，跳过 11 个补丁新增匿名类）；我们的索引 1591 行（`forge-1.21.1-8217c03a.tsv`），**缺 0 条**。
 - **注入点面**：四张表的 target class#method 全部 100% 在宿主索引里（`missing_target=0`）；缺口在补丁插入的钩子 owner 类：Forge 1.20.1 缺 9 行、NeoForge 1.20.1 缺 8 行、Forge 1.21.1 缺 47 行、NeoForge 1.21.1 缺 495/495 行（`net/neoforged/**` 全部没有 shim）。
 - **事件面（Forge 1.20.1）**：上游 379 个事件类，`src/main/java` 有 194 个，缺 **0** 个；事件锚点 12 个 Forge 事件类（24 行）中 4 个有 shim。
@@ -44,40 +45,14 @@ python tools/surface-family-sweep/sweep.py --date 20261227
 
 - Forge 1.20.1 上游 = `libs/forge-47.4.28-surface-42b42b9a.tsv`（原版 vs 打完补丁客户端）；我们索引 = `src/main/resources/patched-members/forge-1.20.1-c23138f8.tsv`；`missing = MEMBER_ADDED 行按 (owner,name,descriptor) 不在索引`。
 - Forge 1.21.1 上游 = `libs/patched-members/forge-1.21.1-52.1.20-surface-ef929657.tsv`（`tools/patched-members/surface.py`：vanilla 1.21.1 vs Forge 1.21.1-52.1.20 客户端，成员名经 official→mojmap→intermediary 投影；与 Forge 1.20.1 同口径）；缺口明细 `libs/patched-members/forge-1.21.1-52.1.20-surface-gaps.tsv`（现仅表头，0 条）。
-- NeoForge 1.20.1 / 1.21.1 没有 patched client jar，没有 patched-members 表；按补丁树（`~/.capy/work/neoforge-src/NeoForge-<ver>/patches`）中 `.patch` 文件数按类族计数，索引记 0。
+- NeoForge 1.20.1 上游 = `libs/patched-members/neoforge-1.20.1-47.1.106-surface-88cb71f1.tsv`（`tools/patched-members/surface.py --srg-named --mojmap-srg libs/maps/mojmap-srg-780bea7c.tiny`：vanilla 1.20.1 SRG 客户端 vs binpatch 后 patched client，成员名经 srg→mojmap→intermediary 投影）；我们索引 = `src/main/resources/patched-members/neoforge-1.20.1-7616e425.tsv`；缺口明细 `libs/patched-members/neoforge-1.20.1-47.1.106-surface-gaps.tsv`（仅表头，0 条）。
+- NeoForge 1.21.1 没有 patched client jar，没有 patched-members 表；按补丁树（`~/.capy/work/neoforge-src/NeoForge-1.21.1/patches`）中 `.patch` 文件数按类族计数，索引记 0。
 - 分母单位在 `upstream_measure` 列写明：`member-diff` / `patched-members-table` / `patch-files`。
 
 差族清单（只列 `missing_rows > 0` 的族，全量见 `patch-surface-families.tsv`）：
 
 | mc_version | loader | 族 | 上游 | 我们索引 | 缺 |
 | --- | --- | --- | ---: | ---: | ---: |
-| 1.20.1 | forge | `com/mojang/blaze3d` | 68 | 28 | 0 |
-| 1.20.1 | forge | `net/minecraft/client` | 1502 | 394 | 0 |
-| 1.20.1 | forge | `net/minecraft/network` | 288 | 33 | 0 |
-| 1.20.1 | forge | `net/minecraft/world` | 4428 | 820 | 0 |
-| 1.20.1 | neoforge | `com/mojang/blaze3d` | 9 | 0 | 9 |
-| 1.20.1 | neoforge | `com/mojang/math` | 1 | 0 | 1 |
-| 1.20.1 | neoforge | `com/mojang/realmsclient` | 2 | 0 | 2 |
-| 1.20.1 | neoforge | `net/minecraft/CrashReport` | 1 | 0 | 1 |
-| 1.20.1 | neoforge | `net/minecraft/CrashReportCategory` | 1 | 0 | 1 |
-| 1.20.1 | neoforge | `net/minecraft/SharedConstants` | 1 | 0 | 1 |
-| 1.20.1 | neoforge | `net/minecraft/Util` | 1 | 0 | 1 |
-| 1.20.1 | neoforge | `net/minecraft/advancements` | 3 | 0 | 3 |
-| 1.20.1 | neoforge | `net/minecraft/client` | 157 | 0 | 157 |
-| 1.20.1 | neoforge | `net/minecraft/commands` | 11 | 0 | 11 |
-| 1.20.1 | neoforge | `net/minecraft/core` | 12 | 0 | 12 |
-| 1.20.1 | neoforge | `net/minecraft/data` | 28 | 0 | 28 |
-| 1.20.1 | neoforge | `net/minecraft/gametest` | 4 | 0 | 4 |
-| 1.20.1 | neoforge | `net/minecraft/locale` | 1 | 0 | 1 |
-| 1.20.1 | neoforge | `net/minecraft/nbt` | 4 | 0 | 4 |
-| 1.20.1 | neoforge | `net/minecraft/network` | 15 | 0 | 15 |
-| 1.20.1 | neoforge | `net/minecraft/recipebook` | 1 | 0 | 1 |
-| 1.20.1 | neoforge | `net/minecraft/resources` | 5 | 0 | 5 |
-| 1.20.1 | neoforge | `net/minecraft/server` | 45 | 0 | 45 |
-| 1.20.1 | neoforge | `net/minecraft/stats` | 1 | 0 | 1 |
-| 1.20.1 | neoforge | `net/minecraft/tags` | 9 | 0 | 9 |
-| 1.20.1 | neoforge | `net/minecraft/util` | 3 | 0 | 3 |
-| 1.20.1 | neoforge | `net/minecraft/world` | 346 | 0 | 346 |
 | 1.21.1 | neoforge | `com/mojang/blaze3d` | 7 | 0 | 7 |
 | 1.21.1 | neoforge | `com/mojang/math` | 1 | 0 | 1 |
 | 1.21.1 | neoforge | `com/mojang/realmsclient` | 2 | 0 | 2 |
@@ -102,8 +77,7 @@ python tools/surface-family-sweep/sweep.py --date 20261227
 | 1.21.1 | neoforge | `net/minecraft/tags` | 7 | 0 | 7 |
 | 1.21.1 | neoforge | `net/minecraft/util` | 7 | 0 | 7 |
 | 1.21.1 | neoforge | `net/minecraft/world` | 369 | 0 | 369 |
-
-补丁面缺失成员逐条见 `patch-missing-members.tsv`（Forge 1.20.1 与 Forge 1.21.1 **均清零**，仅剩表头）。
+补丁面缺失成员逐条见 `patch-missing-members.tsv`（Forge 1.20.1、Forge 1.21.1、NeoForge 1.20.1 **均清零**，仅剩表头）。
 
 2026-12-27 清账：`tools/patched-members/gen.py` 在 `--vanilla-mojmap` 路径下漏了
 
@@ -114,14 +88,15 @@ python tools/surface-family-sweep/sweep.py --date 20261227
 
 Forge 1.21.1 差集复算：`python tools/patched-members/surface.py --vanilla <vanilla 1.21.1 jar> --patched D:/Minecraft/meta/libraries/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-client.jar --mapping libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny --mc-version 1.21.1 --loader forge --loader-version 52.1.20 --out libs/patched-members/forge-1.21.1-52.1.20-surface-<sha8>.tsv`；缺口表由 `python tools/patched-members/compare.py ...` 产出。
 
-## 二、NeoForge 1.20.1 补丁面为什么还没取到
+## 二、NeoForge 1.20.1 补丁面（2026-12-27 打通）
 
-- **缺的输入是 patched client jar**：`tools/patched-members/gen.py` 的输入是「补丁后的客户端字节码 + 原版 intermediary jar + 映射表」。Forge 侧有 `D:/Minecraft/meta/libraries/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-client.jar`，NeoForge 侧没有对应制品；`src/main/resources/patched-members/manifest.properties` 里也只有 Forge 的两张表。
-- **本地只有源码补丁树**：`~/.capy/work/neoforge-src/NeoForge-1.20.1/patches`（661 个 `.patch`，11 MB 整棵树），没有构建出的 jar；`patched-members` 不能从 `.patch` 文本直接机械生成，需要打补丁后的字节码才能算成员级差集。
-- **maven / gradle 缓存里没有**：`D:/Minecraft/meta/libraries/net/neoforged` 不存在；`~/.gradle/caches/modules-2/files-2.1` 下没有 `neoforged` 制品；`~/.m2` 不存在。只有 Forge 的 `1.20.1-47.4.28`、`1.21.1-52.1.20`。
-- **试过但走不通的本地路径**：把 1.20.1 srg 客户端 jar 解出目标类、用本机 `cfr.jar` 反编译后再套 `.patch`：反编译输出与 Forge 官方反编译源格式不一致（常量带 `(int)` 强转等），且补丁 hunk 用 `+_` 无行号格式；`patch` 在第一条 hunk 就失败。这条路既不能得到字节码差集，也不能可靠地套源码补丁。
-- **官方 maven**：`net.neoforged:forge:1.20.1-47.1.106` 只发布 installer/universal/userdev/sources，**没有 `-client.jar`**；需要跑 installer 对 vanilla client 打 binpatch 才能得到 patched client。
-- **能不能补**：字节码口径在本地**补不出来**（缺 patched client jar）。能就地打出来并已落表的是**声明级近似**：`libs/patched-members/neoforge-1.20.1-from-patches.tsv`（269 条，复算 sha256 `dcf1aafc…`，详见 `docs/neoforge-1201-patched-members.md`），它只是补丁面的下界（拿 Forge 1.20.1 字节码表校对为 12.1% 覆盖），不能注册进 `manifest.properties`，也不能冒充字节码表。要得到字节码口径只有一条路：拿到 NeoForge 1.20.1 的 patched client jar（NeoForge installer / 完整 NeoGradle 构建产物，需要联网或完整构建）。
+- 官方 maven `https://maven.neoforged.net/releases/net/neoforged/forge/1.20.1-47.1.106/forge-1.20.1-47.1.106-installer.jar` 与 `maven.minecraftforge.net` 在本机均连接超时（curl (28)；DNS 解析到 208.31.254.33）。镜像 `https://bmclapi2.bangbang93.com/maven/net/neoforged/forge/1.20.1-47.1.106/forge-1.20.1-47.1.106-installer.jar` 返回 200（7,836,067 字节，sha256 `82e897a03d02ba505112dcce238d70ded4381349ffbbbf806d66e6621831dc20`）。
+- installer 的 `install_profile.json` processor 9 就是 `binarypatcher`：`--clean {MC_SRG} --apply {BINPATCH} --output {PATCHED}`；binpatch 数据是 installer 内 `data/client.lzma`，`MC_SRG` 用本机只读的 `D:/Minecraft/meta/libraries/net/minecraft/client/1.20.1-20230612.114412/client-1.20.1-20230612.114412-srg.jar`。
+- 依赖（`net.minecraftforge:binarypatcher:1.1.1`、`lzma-java`、`javaxdelta`、`jopt-simple`、`commons-io`）同样从镜像取；补丁后的 `patched-client-srg.jar` sha256 `3a6cdc85b132e8bf0801166c131b0103287e4ef738e7143950ff61217f6f416d`、sha1 `b6153073abfb19dc7373f1e09f9b51b8ffc72b38`，与 `install_profile.json` 的 `PATCHED_SHA` client 一致（证明打的正是这一版补丁数据）。
+- binpatch 输出只含被补丁的 1425 个类（与 Forge 1.20.1 客户端 1442 类同形态）；做差集前把 patched 覆盖回 vanilla SRG 得到 `patched-client-full-srg.jar`（7441 类，sha256 `046c4ac0248b9e6a921f38b3914ebaf5c79050f71afb4aa09f473285bfc014ce`）。
+- `gen.py`（新增 `--vanilla-srg`，按原始 SRG 名判断哪些是原版已有成员，再经 srg→mojmap→intermediary 投影）出索引：`src/main/resources/patched-members/neoforge-1.20.1-7616e425.tsv`（1642 行；checked.members=31594，skipped.class.not.vanilla=5，with.patch.source=1435）。`manifest.properties` 已登记。
+- `surface.py`（新增 `--srg-named --mojmap-srg`）出差集：`libs/patched-members/neoforge-1.20.1-47.1.106-surface-88cb71f1.tsv`（2641 行：MEMBER_ADDED 1642 / MEMBER_ACCESS_CHANGED 484 / MEMBER_REMOVED 497 / CLASS_ACCESS_CHANGED 18 / CLASS_ADDED 0 / CLASS_REMOVED 0，跳过 5 个新增匿名类）；`compare.py` 对比缺口 **0**（`neoforge-1.20.1-47.1.106-surface-gaps.tsv` 仅表头）。
+- 声明级近似（旧）仍保留在 `libs/patched-members/neoforge-1.20.1-from-patches.tsv`（269 条，12.1% 覆盖），已被字节码表取代，不再作为口径。
 
 ## 三、注入点面（injection-point surface）
 
@@ -129,38 +104,7 @@ Forge 1.21.1 差集复算：`python tools/patched-members/surface.py --vanilla <
 
 差族清单（只列 `missing_rows > 0`；全量见 `injection-point-families.tsv`）：
 
-| mc_version | loader | 族 | 上游行 | 全覆盖 | 缺 | 缺的钩子 owner（次数） |
-| --- | --- | --- | ---: | ---: | ---: | --- |
-| 1.20.1 | forge | `net/minecraft/client` | 2897 | 2891 | 6 | `net/minecraftforge/client/ForgeRenderTypes(6)` |
-| 1.20.1 | forge | `net/minecraft/commands` | 72 | 71 | 1 | `net/minecraftforge/server/command/CommandHelper(1)` |
-| 1.20.1 | forge | `net/minecraft/world` | 5959 | 5957 | 2 | `net/minecraft/world/item/Items$1(1);net/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier$ColorModifier(1)` |
-| 1.20.1 | neoforge | `net/minecraft/client` | 185 | 179 | 6 | `net/minecraftforge/client/ForgeRenderTypes(6)` |
-| 1.20.1 | neoforge | `net/minecraft/commands` | 9 | 8 | 1 | `net/minecraftforge/server/command/CommandHelper(1)` |
-| 1.20.1 | neoforge | `net/minecraft/server` | 85 | 84 | 1 | `net/minecraftforge/common/crafting/conditions/ConditionContext(1)` |
-| 1.21.1 | forge | `net/minecraft/Util` | 8 | 6 | 2 | `net/minecraft/Util$4(1);net/minecraft/Util$3(1)` |
-| 1.21.1 | forge | `net/minecraft/client` | 1134 | 1098 | 36 | `net/minecraftforge/client/event/ForgeEventFactoryClient(29);net/minecraftforge/client/ForgeRenderTypes(6);net/minecraftforge/client/event/ViewportEvent$ComputeFov(1)` |
-| 1.21.1 | forge | `net/minecraft/commands` | 39 | 38 | 1 | `net/minecraftforge/server/command/CommandHelper(1)` |
-| 1.21.1 | forge | `net/minecraft/network` | 38 | 37 | 1 | `net/minecraftforge/common/util/PacketLogger(1)` |
-| 1.21.1 | forge | `net/minecraft/resources` | 33 | 31 | 2 | `net/minecraftforge/common/crafting/conditions/ConditionCodec(2)` |
-| 1.21.1 | forge | `net/minecraft/server` | 248 | 247 | 1 | `net/minecraftforge/network/config/SimpleConfigurationTask(1)` |
-| 1.21.1 | forge | `net/minecraft/world` | 902 | 898 | 4 | `net/minecraftforge/common/util/ClearableLazy(2);net/minecraft/world/item/Items$1(1);net/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier$ColorModifier(1)` |
-| 1.21.1 | neoforge | `net/minecraft/CrashReport` | 1 | 0 | 1 | `net/neoforged/neoforge/logging/CrashReportExtender(1)` |
-| 1.21.1 | neoforge | `net/minecraft/FileUtil` | 2 | 0 | 2 | `net/neoforged/neoforge/common/NeoForgeMod(2)` |
-| 1.21.1 | neoforge | `net/minecraft/advancements` | 1 | 0 | 1 | `net/neoforged/neoforge/common/CommonHooks(1)` |
-| 1.21.1 | neoforge | `net/minecraft/client` | 163 | 0 | 163 | `net/neoforged/neoforge/client/ClientHooks(94);net/neoforged/neoforge/event/EventHooks(9);net/neoforged/neoforge/common/CommonHooks(9);net/neoforged/neoforge/client/NeoForgeRenderTypes(6);net/neoforged/neoforge/network/registration/NetworkRegistry(6)` |
-| 1.21.1 | neoforge | `net/minecraft/commands` | 5 | 0 | 5 | `net/neoforged/neoforge/common/CommonHooks(3);net/neoforged/neoforge/common/command/EntitySelectorManager(2)` |
-| 1.21.1 | neoforge | `net/minecraft/core` | 1 | 0 | 1 | `net/neoforged/neoforge/common/CommonHooks(1)` |
-| 1.21.1 | neoforge | `net/minecraft/data` | 3 | 0 | 3 | `net/neoforged/neoforge/registries/DataPackRegistriesHooks(2);net/neoforged/neoforge/common/conditions/ConditionalOps(1)` |
-| 1.21.1 | neoforge | `net/minecraft/gametest` | 3 | 0 | 3 | `net/neoforged/neoforge/server/ServerLifecycleHooks(2);net/neoforged/neoforge/gametest/GameTestHooks(1)` |
-| 1.21.1 | neoforge | `net/minecraft/locale` | 1 | 0 | 1 | `net/neoforged/neoforge/server/LanguageHook(1)` |
-| 1.21.1 | neoforge | `net/minecraft/network` | 14 | 0 | 14 | `net/neoforged/neoforge/common/util/InsertingContents(4);net/neoforged/neoforge/network/connection/ConnectionUtils(2);net/neoforged/neoforge/server/ServerLifecycleHooks(2);net/neoforged/neoforge/common/CommonHooks(2);net/neoforged/neoforge/network/DualStackUtils(1)` |
-| 1.21.1 | neoforge | `net/minecraft/resources` | 2 | 0 | 2 | `net/neoforged/neoforge/common/conditions/ConditionalOps(1);net/neoforged/neoforge/common/util/NeoForgeExtraCodecs(1)` |
-| 1.21.1 | neoforge | `net/minecraft/server` | 84 | 0 | 84 | `net/neoforged/neoforge/event/EventHooks(35);net/neoforged/neoforge/common/CommonHooks(15);net/neoforged/neoforge/network/registration/NetworkRegistry(8);net/neoforged/neoforge/resource/ResourcePackLoader(5);net/neoforged/neoforge/attachment/AttachmentSync(5)` |
-| 1.21.1 | neoforge | `net/minecraft/stats` | 1 | 0 | 1 | `net/neoforged/neoforge/event/EventHooks(1)` |
-| 1.21.1 | neoforge | `net/minecraft/util` | 2 | 0 | 2 | `net/neoforged/neoforge/common/IOUtilities(1);net/neoforged/neoforge/event/EventHooks(1)` |
-| 1.21.1 | neoforge | `net/minecraft/world` | 212 | 0 | 212 | `net/neoforged/neoforge/event/EventHooks(122);net/neoforged/neoforge/common/CommonHooks(67);net/neoforged/neoforge/common/DataMapHooks(5);net/neoforged/neoforge/network/codec/NeoForgeStreamCodecs(2);net/neoforged/neoforge/common/util/NeoForgeExtraCodecs(2)` |
-
-汇总：Forge 1.20.1 10522 行缺 9；NeoForge 1.20.1 556 行缺 8；Forge 1.21.1 2547 行缺 47；NeoForge 1.21.1 495 行缺 495。四张表 `missing_target` 全为 0。
+2026-12-27 复算后四张表的 `missing_target` 与 `missing_rows` 全为 0（Forge 1.20.1 10522 行、NeoForge 1.20.1 556 行、Forge 1.21.1 2547 行、NeoForge 1.21.1 495 行）。
 
 ## 四、事件面与注册面（Forge 1.20.1）
 
@@ -256,5 +200,4 @@ Forge 1.21.1 差集复算：`python tools/patched-members/surface.py --vanilla <
 
 ### 4. NeoForge 1.20.1 补丁面
 
-仍然没有 patched client jar，字节码口径仍是 0。声明级近似见
-`docs/neoforge-1201-patched-members.md` 与 `libs/patched-members/neoforge-1.20.1-from-patches.tsv`（269 条）。
+2026-12-27 已用 installer 的 binpatch 打出 patched client（sha1 与 install_profile `PATCHED_SHA` 一致），字节码口径表已落：索引 1642 行、差集 2641 行、`MEMBER_ADDED` 覆盖 1642/1642、缺 0（详见 §二 与 `docs/neoforge-1201-patched-members.md`）。sweep 的 `1.20.1/neoforge` 行已从 `patch-files` 改记为 `member-diff`。声明级近似表仅留作历史下界。

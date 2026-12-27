@@ -164,7 +164,7 @@ public class LaunchClassLoader extends URLClassLoader {
     }
 
     @Override
-    protected Class<?> findClass(String name) throws ClassNotFoundException {
+    public Class<?> findClass(String name) throws ClassNotFoundException {
         if (isExcluded(this.classLoaderExclusions, name)) {
             throw new ClassNotFoundException(name + "（命中 classLoaderExclusion，交父加载器）");
         }
@@ -240,5 +240,11 @@ public class LaunchClassLoader extends URLClassLoader {
         throw new UnsupportedOperationException(
                 "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraft.launchwrapper.LaunchClassLoader"
                         + " member=isClassLoaded(Ljava/lang/String;)Z capability=no-loaded-index");
+    }
+    /**
+     * 上游 {@code clearNegativeEntries}：把一批类名从「确认不存在」记账里移除，使它们下次可重新加载。
+     */
+    public void clearNegativeEntries(Set<String> classNames) {
+        this.invalidClasses.removeAll(classNames);
     }
 }
