@@ -20,7 +20,7 @@ import net.minecraftforge.fml.VersionChecker;
 import net.minecraftforge.forgespi.language.IModInfo;
 
 public class ModListWidget
-extends class_4280<ModEntry> {
+extends class_4280<ModListWidget.ModEntry> {
     private static final class_2960 VERSION_CHECK_ICONS = new class_2960("forge", "textures/gui/version_check_icons.png");
     private final int listWidth;
     private final ModListScreen parent;
@@ -30,10 +30,7 @@ extends class_4280<ModEntry> {
     }
 
     public ModListWidget(ModListScreen parent, int listWidth, int top, int bottom) {
-        class_310 minecraft = parent.getMinecraftInstance();
-        int n = parent.field_22790;
-        Objects.requireNonNull(parent.getFontRenderer());
-        super(minecraft, listWidth, n, top, bottom, 9 * 2 + 8);
+        super(parent.getMinecraftInstance(), listWidth, parent.field_22790, top, bottom, 9 * 2 + 8);
         this.parent = parent;
         this.listWidth = listWidth;
         this.refreshList();
@@ -49,7 +46,7 @@ extends class_4280<ModEntry> {
 
     public void refreshList() {
         this.method_25339();
-        this.parent.buildModList(x$0 -> this.method_25491((class_350.class_351)x$0), mod -> new ModEntry((IModInfo)mod, this.parent));
+        this.parent.buildModList(x$0 -> this.method_25321(x$0), mod -> new ModEntry(mod, this.parent));
     }
 
     protected void method_25325(class_332 guiGraphics) {
@@ -82,14 +79,14 @@ extends class_4280<ModEntry> {
             if (vercheck.status().shouldDraw()) {
                 RenderSystem.setShaderColor((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
                 guiGraphics.method_51448().method_22903();
-                guiGraphics.method_25290(VERSION_CHECK_ICONS, ModListWidget.this.getLeft() + ModListWidget.this.field_22742 - 12, top + entryHeight / 4, (float)(vercheck.status().getSheetOffset() * 8), vercheck.status().isAnimated() && (System.currentTimeMillis() / 800L & 1L) == 1L ? 8.0f : 0.0f, 8, 8, 64, 16);
+                guiGraphics.method_25290(VERSION_CHECK_ICONS, ModListWidget.this.method_25342() + ModListWidget.this.field_22742 - 12, top + entryHeight / 4, (float)(vercheck.status().getSheetOffset() * 8), vercheck.status().isAnimated() && (System.currentTimeMillis() / 800L & 1L) == 1L ? 8.0f : 0.0f, 8, 8, 64, 16);
                 guiGraphics.method_51448().method_22909();
             }
         }
 
         public boolean method_25402(double p_mouseClicked_1_, double p_mouseClicked_3_, int p_mouseClicked_5_) {
             this.parent.setSelected(this);
-            ModListWidget.this.method_20157((class_350.class_351)this);
+            ModListWidget.this.method_25313(this);
             return false;
         }
 

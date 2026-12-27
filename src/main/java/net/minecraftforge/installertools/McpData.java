@@ -1,0 +1,151 @@
+/*
+ * Copyright (c) Forge Development LLC
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
+package net.minecraftforge.installertools;
+
+
+/**
+ * <p>upstream: net.minecraftforge:installertools:1.4.1（Forge 1.20.1 生态固定版本，见 tools/shim-surface/upstream-src.manifest）——
+ * 由上游 sources jar 移植；只做本仓编译期所需的最小改写。
+ */
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.Enumeration;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+import joptsimple.OptionException;
+import joptsimple.OptionParser;
+import joptsimple.OptionSet;
+import joptsimple.OptionSpec;
+
+public class McpData extends Task {
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public void process(String[] args) throws IOException {
+
+        OptionParser parser = new OptionParser();
+        OptionSpec<File> inputO = parser.accepts("input").withRequiredArg().ofType(File.class).required();
+        OptionSpec<File> outputO = parser.accepts("output").withRequiredArg().ofType(File.class).required();
+        OptionSpec<String> keyO = parser.accepts("key").withRequiredArg().ofType(String.class).required();
+
+        try {
+            OptionSet options = parser.parse(args);
+
+            File input = options.valueOf(inputO);
+            File output = options.valueOf(outputO);
+            String key = options.valueOf(keyO);
+
+            log("Input:  " + input);
+            log("Output: " + output);
+            log("Key:    " + key);
+
+            if (output.exists() && !delete(output))
+                error("Could not delete output file: " + output);
+
+            if (!output.getParentFile().exists() && !output.getParentFile().mkdirs())
+                error("Could not make output folders: " + output.getParentFile());
+
+            if (!input.exists())
+                error("Input does not exist: " + input);
+
+            try (ZipFile zip = new ZipFile(input)) {
+                ZipEntry config = zip.getEntry("config.json");
+                if (config == null)
+                    error("Input zip file invalid, missing 'config.json' entry");
+
+                try (InputStream cfgStream = zip.getInputStream(config)) {
+                    McpConfig cfg = ConsoleTool.GSON.fromJson(new InputStreamReader(zip.getInputStream(config)), McpConfig.class);
+                    if (cfg.data == null)
+                        error("Invalid mcp config, missing data map");
+
+                    String[] pts = key.split("\\.");
+                    Map<String, Object> level = cfg.data;
+                    for (int x = 0; x < pts.length - 1; x++) {
+                        Object entry = level.get(pts[x]);
+                        if (!(entry instanceof Map))
+                            error("Config missing " + key + " data entry");
+                        level = (Map<String, Object>)entry;
+                    }
+
+                    Object value = level.get(pts[pts.length - 1]);
+                    if (!(value instanceof String))
+                        error("Config missing " + key + " data entry");
+
+                    String name = (String)value;
+                    if (name.endsWith("/")) {
+                        if (!output.mkdirs())
+                            error("Failed to create output directory: " + output);
+
+                        Enumeration<? extends ZipEntry> entries = zip.entries();
+                        while (entries.hasMoreElements()) {
+                            ZipEntry entry = entries.nextElement();
+                            if (!entry.getName().startsWith(name) || entry.isDirectory())
+                                continue;
+
+                            File target = new File(output, entry.getName().substring(name.length()));
+                            if (!target.getParentFile().exists() && !target.getParentFile().mkdirs())
+                                error("Failed to create output directory: " + output);
+
+
+                            log("Extracting: " + entry.getName());
+                            try (FileOutputStream _output = new FileOutputStream(target);
+                                InputStream _input = zip.getInputStream(entry)) {
+                                copy(_input, _output);
+                            }
+                        }
+
+                    } else {
+                        ZipEntry entry = zip.getEntry((String)value);
+                        if (entry == null)
+                            error("Invalid zip, missing " + value + " entry");
+                        log("Extracting: " + entry.getName());
+                        try (FileOutputStream _output = new FileOutputStream(output);
+                            InputStream _input = zip.getInputStream(entry)) {
+                            copy(_input, _output);
+                        }
+                    }
+
+                }
+            }
+
+
+        } catch (OptionException e) {
+            parser.printHelpOn(System.out);
+            e.printStackTrace();
+        }
+    }
+
+    private boolean delete(File path) throws IOException {
+        if (path.isDirectory()) {
+            return Files.walk(path.toPath())
+            .sorted(Comparator.reverseOrder())
+            .map(Path::toFile)
+            .map(File::delete)
+            .anyMatch(v -> !v);
+        }
+        return path.delete();
+    }
+
+    private void copy(InputStream source, OutputStream sink) throws IOException {
+        byte[] buf = new byte[1024];
+        int n;
+        while ((n = source.read(buf)) > 0)
+            sink.write(buf, 0, n);
+    }
+
+    public static class McpConfig {
+        public int spec;
+        public Map<String, Object> data;
+    }
+}

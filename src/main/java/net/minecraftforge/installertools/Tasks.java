@@ -1,0 +1,37 @@
+/*
+ * Copyright (c) Forge Development LLC
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
+package net.minecraftforge.installertools;
+
+
+/**
+ * <p>upstream: net.minecraftforge:installertools:1.4.1（Forge 1.20.1 生态固定版本，见 tools/shim-surface/upstream-src.manifest）——
+ * 由上游 sources jar 移植；只做本仓编译期所需的最小改写。
+ */
+import java.util.function.Supplier;
+
+public enum Tasks {
+    MCP_DATA(McpData::new),
+    CREATE_DIR(CreateDirectory::new),
+    CREATE_PARENTS(CreateParents::new),
+    SRG_TO_MCP(SrgMcpRenamer::new),
+    EXTRACT_INHERITANCE(ExtractInheritance::new),
+    CHAIN_MAPPING(ChainMappings::new),
+    MERGE_MAPPING(MergeMappings::new),
+    DOWNLOAD_MOJMAPS(DownloadMojmaps::new),
+    EXTRACT_FILES(ExtractFiles::new),
+    BUNDLER_EXTRACT(BundlerExtract::new),
+    ;
+
+    private Supplier<? extends Task> supplier;
+
+    private Tasks(Supplier<? extends Task> supplier) {
+        this.supplier = supplier;
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T extends Task> T get() {
+        return (T)supplier.get();
+    }
+}

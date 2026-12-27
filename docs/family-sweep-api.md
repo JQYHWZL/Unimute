@@ -63,6 +63,27 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 | **合计** | **1,231** | |
 
 > 2026-12-27 追加裁定：`binarypatcher` 与 `coremod` 余下 28 条同样单列 deferred，不计入「已补」；`coremod/api/`（ASMAPI 及 4 个嵌套枚举）已实现，仍算已补。「剩余」要先扣掉这 **1,228** 条。
+>
+> **2026-12-27 实现进度（deferred 清账）**：本轮把 4 个子族按上游 sources jar 逐类真实现（不是空壳；上游源码移植后在本仓编译视图下编译通过），并从 deferred 里划掉：
+>
+> | 子族 | 原缺成员数 | 现状 | 实现依据 |
+> | --- | ---: | --- | --- |
+> | `net/minecraftforge/srgutils/` | 179 | **已实现**（记入已补） | `srgutils:0.5.6` sources jar，`MappingFile`/`NamedMappingFile`/`InternalUtils`/`MinecraftVersion` 全部移植 |
+> | `net/minecraftforge/jarjar/` | 204 | **已实现**（记入已补） | `JarJar{Metadata,Selector,FileSystems}:0.3.19` sources jar（`Metadata` 编解码、`JarSelector` 版本选择、NIO pathfs/layzip 全部移植） |
+> | `net/minecraftforge/fart/` | 228 | **已实现**（记入已补） | `ForgeAutoRenamingTool:0.1.22` sources jar（`Renamer`/`Inheritance`/`SourceFixer`/`IdentifierFixer`/`SignatureStripper` 等全部移植） |
+> | `net/minecraftforge/installertools/` | 182 | **已实现**（记入已补） | `installertools:1.4.1` sources jar（`SrgMcpRenamer` 的 fastcsv 依赖改为本仓自带 RFC4180 解析，其余逐类移植） |
+> | **已清合计** | **793** | **已入已补** | |
+>
+> **剩余 deferred = 438 条**（4 组已实现 → 1,231 − 793）：
+>
+> | 剩余 deferred 子族 | 条数 | 卡在哪 |
+> | --- | ---: | --- |
+> | `net/minecraftforge/client/model/generators/` | 233 | 上游 `forge-1.20.1-47.4.28-sources.jar` 是 mojmap 名，本仓编译视图是 intermediary，需整批把 MC 类型/成员投影到 intermediary 才能落盘（尚未投影）；DataGen 宿主运行期不跑 |
+> | `net/minecraftforge/fml/earlydisplay/` | 137 | 需要 LWJGL 3.3.1（glfw/opengl/stb/tinyfd）在编译期 classpath；`build.gradle` 是冻结文件（`contracts/frozen-files.json` 登记），本线程不得改；需由主加 `compileOnly` lwjgl 坐标后落盘（上游 `fmlearlydisplay-1.20.1-47.4.28-sources.jar` 已取到，逐类移植已就绪） |
+> | `net/minecraftforge/binarypatcher/` | 37 | 需要 `lzma-java`、`com.nothome:delta`、`commons-io`、jopt-simple 5（含 `joptsimple.internal.Strings`）进编译期 classpath；同属冻结的 `build.gradle` |
+> | `net/minecraftforge/coremod/`（不含 `coremod/api/`） | 28 | `CoreModEngine` 依赖 `org.openjdk.nashorn.api.scripting.*`；同属冻结的 `build.gradle`，且 JDK 21 无内置 Nashorn |
+> | `net/minecraftforge/client/loading/ForgeLoadingOverlay` | 3 | 签名里带 `DisplayWindow`（earlydisplay 未落地） |
+> | **剩余合计** | **438** | |
 
 ## 上游来源 jar（sha256 前 12 位；全量 sha 见 TSV）
 

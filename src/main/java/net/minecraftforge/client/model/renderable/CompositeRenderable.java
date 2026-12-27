@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 public class CompositeRenderable
-implements IRenderable<Transforms> {
+implements IRenderable {
     private final List<Component> components = new ArrayList<Component>();
 
     private CompositeRenderable() {

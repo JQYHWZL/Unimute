@@ -3,6 +3,7 @@ package net.minecraftforge.registries;
 import net.minecraft.class_2248;
 import net.minecraft.class_2361;
 import net.minecraft.class_2680;
+import net.minecraft.class_2960;
 
 /**
  * Forge 对原版注册数据的旁路访问（对标 Forge 1.20.1-47.4.28 的 {@code net.minecraftforge.registries.GameData}）。
