@@ -296,6 +296,9 @@ def main():
     ap.add_argument("--vanilla-intermediary", default=None)
     ap.add_argument("--vanilla-mojmap", default=None,
                     help="optional vanilla client jar in mojmap namespace; when given the diff is exact in mojmap space")
+    ap.add_argument("--vanilla-srg", default=None,
+                    help="optional vanilla client jar in the same srg-named namespace as the patched jar; "
+                         "used to tell vanilla members from patch-added overloads that keep an srg name")
     ap.add_argument("--mapping", required=True, help="tiny v2 mapping table containing mojmap + intermediary")
     ap.add_argument("--mojmap-srg", default=None, help="optional mojmap->srg tiny table (for SRG-named patched jars)")
     ap.add_argument("--patches", default=None, help="upstream patches/ directory")
@@ -384,6 +387,16 @@ def main():
             for acc, name, desc in facts["fields"]:
                 fields.add(name + ":" + desc)
             vanilla_mojmap[cls] = (methods, fields)
+    vanilla_srg = {}
+    if args.vanilla_srg:
+        for cls, facts in read_jar_classes(args.vanilla_srg).items():
+            methods = set()
+            fields = set()
+            for acc, name, desc in facts["methods"]:
+                methods.add(name + desc)
+            for acc, name, desc in facts["fields"]:
+                fields.add(name + ":" + desc)
+            vanilla_srg[cls] = (methods, fields)
     if not vanilla_members and not vanilla_mojmap:
         raise SystemExit("need --vanilla-intermediary or --vanilla-mojmap")
 
@@ -418,14 +431,20 @@ def main():
             ("method", facts["methods"], v_methods),
             ("field", facts["fields"], v_fields),
         ):
+            raw_vanilla = vanilla_srg.get(cls_moj, (set(), set()))[0 if kind == "method" else 1] if vanilla_srg else None
             for acc, name, desc in member_list:
                 checked += 1
                 # Public/protected additions are the mod-facing surface; private additions are kept
                 # as well because @Accessor/@Invoker mixins legitimately target them (e.g.
                 # Item#renderProperties, FenceGateBlock#openSound).  The access column tells them apart.
-                if args.srg_named and re.match(r"^[mf]_\d+_$", name):
-                    # Vanilla members carry their SRG id (m_/f_); they are never loader additions.
+                if args.srg_named and raw_vanilla is None and re.match(r"^[mf]_\d+_$", name):
+                    # Vanilla members carry their SRG id (m_/f_); without the vanilla srg jar we
+                    # can only assume they are never loader additions.
                     continue
+                if raw_vanilla is not None:
+                    raw_key = (name + desc) if kind == "method" else (name + ":" + desc)
+                    if raw_key in raw_vanilla:
+                        continue
                 if srg_reverse:
                     name_moj = srg_reverse.get((cls_moj, desc, name))
                     if name_moj is None:
@@ -443,14 +462,19 @@ def main():
                 else:
                     if name_int is None:
                         fallback = int_names.get(name_moj)
-                        fallback_key = (
-                            (fallback + desc_int) if kind == "method" else (fallback + ":" + desc_int)
-                        ) if fallback is not None else None
-                        # The global fallback name is for overrides whose mapping row lives on a
-                        # supertype.  A patch-added overload with the same name as a vanilla member
-                        # keeps its own (unmapped) name, so only accept the fallback when it points
-                        # at a vanilla member with this exact descriptor.
-                        name_int = fallback if fallback_key in v_set else name_moj
+                        if args.srg_named and re.match(r"^[mf]_\d+_$", name):
+                            # The bytecode keeps the SRG name; project it to intermediary even when the
+                            # patch added a new descriptor overload under that same name.
+                            name_int = fallback if fallback is not None else name_moj
+                        else:
+                            fallback_key = (
+                                (fallback + desc_int) if kind == "method" else (fallback + ":" + desc_int)
+                            ) if fallback is not None else None
+                            # The global fallback name is for overrides whose mapping row lives on a
+                            # supertype.  A patch-added overload with the same name as a vanilla member
+                            # keeps its own (unmapped) name, so only accept the fallback when it points
+                            # at a vanilla member with this exact descriptor.
+                            name_int = fallback if fallback_key in v_set else name_moj
                     key = (name_int + desc_int) if kind == "method" else (name_int + ":" + desc_int)
                     if key in v_set:
                         continue

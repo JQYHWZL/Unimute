@@ -190,12 +190,39 @@ def main():
     ap.add_argument("--loader-version", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--sidecar", default=None)
+    ap.add_argument("--srg-named", action="store_true",
+                    help="jars name vanilla members in SRG (m_/f_); patch-added members keep plain names")
+    ap.add_argument("--mojmap-srg", default=None,
+                    help="mojmap->srg tiny v2 table (required with --srg-named)")
     args = ap.parse_args()
 
     cmap, member_map = read_tiny(args.mapping)
     name_fallback = unique_name_fallback(member_map)
 
-    def member_name(cls_moj, desc_moj, name_moj):
+    srg_reverse = {}
+    srg_name_to_mojmap = {}
+    if args.srg_named:
+        if not args.mojmap_srg:
+            raise SystemExit("--srg-named requires --mojmap-srg")
+        _srg_cmap, srg_map = read_tiny(args.mojmap_srg, "mojmap", "srg")
+        srg_ambiguous = set()
+        for (cls, desc, name_moj), name_srg in srg_map.items():
+            srg_reverse[(cls, desc, name_srg)] = name_moj
+            prev = srg_name_to_mojmap.get(name_srg)
+            if prev is None:
+                srg_name_to_mojmap[name_srg] = name_moj
+            elif prev != name_moj and name_srg not in ("<init>", "<clinit>"):
+                srg_ambiguous.add(name_srg)
+        for name in srg_ambiguous:
+            srg_name_to_mojmap.pop(name, None)
+
+    def member_name(cls_moj, desc_moj, name_raw):
+        if args.srg_named and not re.match(r"^[mf]_\d+_$", name_raw):
+            mapped = member_map.get((cls_moj, desc_moj, name_raw))
+            return mapped if mapped is not None else name_raw
+        name_moj = name_raw
+        if args.srg_named:
+            name_moj = srg_reverse.get((cls_moj, desc_moj, name_raw)) or srg_name_to_mojmap.get(name_raw, name_raw)
         mapped = member_map.get((cls_moj, desc_moj, name_moj))
         if mapped is not None:
             return mapped
@@ -300,6 +327,8 @@ def main():
         fh.write("source.patched.classes=" + str(len(patched)) + "\n")
         fh.write("source.mappings.path=" + os.path.abspath(args.mapping) + "\n")
         fh.write("source.mappings.sha256=" + sha256_file(args.mapping) + "\n")
+        if args.mojmap_srg:
+            fh.write("source.mojmap.srg.sha256=" + sha256_file(args.mojmap_srg) + "\n")
         fh.write("generator=tools/patched-members/surface.py\n")
         fh.write("surface.classes.added=%d\n" % counts["class_added"])
         fh.write("surface.classes.removed=%d\n" % counts["class_removed"])
