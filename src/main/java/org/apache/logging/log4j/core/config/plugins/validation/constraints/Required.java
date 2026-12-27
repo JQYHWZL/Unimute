@@ -1,3 +1,24 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
+
 package org.apache.logging.log4j.core.config.plugins.validation.constraints;
 
 import java.lang.annotation.Documented;
@@ -5,22 +26,14 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+
 import org.apache.logging.log4j.core.config.plugins.validation.Constraint;
 import org.apache.logging.log4j.core.config.plugins.validation.validators.RequiredValidator;
 
 /**
- * 必填校验注解（对标 log4j-core 2.19.0 的
- * {@code org.apache.logging.log4j.core.config.plugins.validation.constraints.Required}）。
+ * Marks a plugin builder field or plugin factory parameter as required.
  *
- * <p>上游原文：{@code @Documented @Retention(RUNTIME) @Target({FIELD, PARAMETER})
- * @Constraint(RequiredValidator.class)}，{@code message() default "The parameter is null: {}"}。
- *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。
- */
-
-/*
- * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ * @since 2.1
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
@@ -28,5 +41,9 @@ import org.apache.logging.log4j.core.config.plugins.validation.validators.Requir
 @Constraint(RequiredValidator.class)
 public @interface Required {
 
+    /**
+     * The message to be logged if this constraint is violated. This should normally
+     * be overridden. It may contain a {} placeholder for the field's name.
+     */
     String message() default "The parameter is null: {}";
 }

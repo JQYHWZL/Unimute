@@ -1,43 +1,53 @@
-package org.apache.logging.log4j.core.config.plugins.visitors;
-
-import java.util.Map;
-import org.apache.logging.log4j.core.LogEvent;
-import org.apache.logging.log4j.core.config.Configuration;
-import org.apache.logging.log4j.core.config.Node;
-import org.apache.logging.log4j.core.config.plugins.PluginAttribute;
-
-/**
- * {@code @PluginAttribute} 的访问器（对标 log4j-core 2.19.0 的
- * {@code org.apache.logging.log4j.core.config.plugins.visitors.PluginAttributeVisitor}）。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <p>行为与上游一致：从 {@code node} 的属性表里按注解名（及别名）取原文、展开变量、按转化类型套默认值并转换；
- * 敏感字段在调试行里以 {@code *****} 替代。
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
-public class PluginAttributeVisitor extends AbstractPluginVisitor<PluginAttribute> {
 
+package org.apache.logging.log4j.core.config.plugins.visitors;
+
+import java.util.Map;
+
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.Node;
+import org.apache.logging.log4j.core.config.plugins.PluginAttribute;
+import org.apache.logging.log4j.util.StringBuilders;
+
+/**
+ * PluginVisitor implementation for {@link PluginAttribute}.
+ */
+public class PluginAttributeVisitor extends AbstractPluginVisitor<PluginAttribute> {
     public PluginAttributeVisitor() {
         super(PluginAttribute.class);
     }
 
     @Override
-    @SuppressWarnings({"rawtypes", "unchecked"})
     public Object visit(final Configuration configuration, final Node node, final LogEvent event,
-            final StringBuilder log) {
+                        final StringBuilder log) {
         final String name = this.annotation.value();
-        final Map attributes = node.getAttributes();
+        final Map<String, String> attributes = node.getAttributes();
         final String rawValue = removeAttributeValue(attributes, name, this.aliases);
-        final String replacedValue = replace(event, rawValue);
+        final String replacedValue = this.substitutor.replace(event, rawValue);
         final Object defaultValue = findDefaultValue(event);
         final Object value = convert(replacedValue, defaultValue);
         final Object debugValue = this.annotation.sensitive() ? "*****" : value;
-        appendKeyDqValue(log, name, debugValue);
+        StringBuilders.appendKeyDqValue(log, name, debugValue);
         return value;
     }
 
@@ -69,6 +79,6 @@ public class PluginAttributeVisitor extends AbstractPluginVisitor<PluginAttribut
         if (this.conversionType == Class.class) {
             return this.annotation.defaultClass();
         }
-        return replace(event, this.annotation.defaultString());
+        return this.substitutor.replace(event, this.annotation.defaultString());
     }
 }

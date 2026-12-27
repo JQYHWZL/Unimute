@@ -18,8 +18,8 @@ public final class YamlLayout extends org.apache.logging.log4j.core.layout.Abstr
     public static org.apache.logging.log4j.core.layout.AbstractJacksonLayout createLayout(org.apache.logging.log4j.core.config.Configuration a0, boolean a1, boolean a2, java.lang.String a3, java.lang.String a4, java.nio.charset.Charset a5, boolean a6) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.YamlLayout#createLayout(Lorg/apache/logging/log4j/core/config/Configuration;ZZLjava/lang/String;Ljava/lang/String;Ljava/nio/charset/Charset;Z)Lorg/apache/logging/log4j/core/layout/AbstractJacksonLayout;");
     }
-    public void encode(java.lang.Object a0, org.apache.logging.log4j.core.layout.ByteBufferDestination a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.YamlLayout#encode(Ljava/lang/Object;Lorg/apache/logging/log4j/core/layout/ByteBufferDestination;)V");
+    public void encode(org.apache.logging.log4j.core.LogEvent a0, org.apache.logging.log4j.core.layout.ByteBufferDestination a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.YamlLayout#encode(Lorg/apache/logging/log4j/core/LogEvent;Lorg/apache/logging/log4j/core/layout/ByteBufferDestination;)V");
     }
     public java.util.Map getContentFormat() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.YamlLayout#getContentFormat()Ljava/util/Map;");

@@ -1,23 +1,40 @@
-package org.apache.logging.log4j.core.config.plugins.visitors;
-
-import java.util.Map;
-import org.apache.logging.log4j.core.LogEvent;
-import org.apache.logging.log4j.core.config.Configuration;
-import org.apache.logging.log4j.core.config.Node;
-import org.apache.logging.log4j.core.config.plugins.PluginBuilderAttribute;
-
-/**
- * {@code @PluginBuilderAttribute} 的访问器（对标 log4j-core 2.19.0 的
- * {@code org.apache.logging.log4j.core.config.plugins.visitors.PluginBuilderAttributeVisitor}）。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <p>行为与上游一致：属性名取注解 {@code value()}，为空时回退到成员名；取值、展开、转换同上游。
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
+
+package org.apache.logging.log4j.core.config.plugins.visitors;
+
+import java.util.Map;
+
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.Node;
+import org.apache.logging.log4j.core.config.plugins.PluginBuilderAttribute;
+import org.apache.logging.log4j.util.StringBuilders;
+
+/**
+ * PluginVisitor for PluginBuilderAttribute. If {@code null} is returned for the
+ * {@link #visit(org.apache.logging.log4j.core.config.Configuration, org.apache.logging.log4j.core.config.Node, org.apache.logging.log4j.core.LogEvent, StringBuilder)}
+ * method, then the default value of the field should remain untouched.
+ *
+ * @see org.apache.logging.log4j.core.config.plugins.util.PluginBuilder
  */
 public class PluginBuilderAttributeVisitor extends AbstractPluginVisitor<PluginBuilderAttribute> {
 
@@ -26,17 +43,16 @@ public class PluginBuilderAttributeVisitor extends AbstractPluginVisitor<PluginB
     }
 
     @Override
-    @SuppressWarnings({"rawtypes", "unchecked"})
     public Object visit(final Configuration configuration, final Node node, final LogEvent event,
-            final StringBuilder log) {
+                        final StringBuilder log) {
         final String overridden = this.annotation.value();
         final String name = overridden.isEmpty() ? this.member.getName() : overridden;
-        final Map attributes = node.getAttributes();
+        final Map<String, String> attributes = node.getAttributes();
         final String rawValue = removeAttributeValue(attributes, name, this.aliases);
-        final String replacedValue = replace(event, rawValue);
+        final String replacedValue = this.substitutor.replace(event, rawValue);
         final Object value = convert(replacedValue, null);
         final Object debugValue = this.annotation.sensitive() ? "*****" : value;
-        appendKeyDqValue(log, name, debugValue);
+        StringBuilders.appendKeyDqValue(log, name, debugValue);
         return value;
     }
 }

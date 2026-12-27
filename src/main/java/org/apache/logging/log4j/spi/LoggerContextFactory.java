@@ -1,4 +1,21 @@
 /*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
 package org.apache.logging.log4j.spi;
@@ -6,79 +23,84 @@ package org.apache.logging.log4j.spi;
 import java.net.URI;
 
 /**
- * 上游 log4j-api 2.19.0 的 {@code org.apache.logging.log4j.spi.LoggerContextFactory}：
- * 「按名字 + 类加载器造/取一个 {@link LoggerContext}」的工厂。
- *
- * <h2>谁会踩到它</h2>
- *
- * <p>真实制品里 {@code LogManager.getFactory()} 的返回类型就是本接口
- * （{@code org/apache/logging/log4j/LogManager.getFactory()Lorg/apache/logging/log4j/spi/LoggerContextFactory;}）。
- * 45 件语料里这一条被 15 件制品调用过 102 次，是「缺哪个成员」的第一名，所以这层必须是<b>能用的</b>，
- * 不是只把描述符挂上去。
- *
- * <h2>对齐情况（{@code javap -p} 原文，2.19.0）</h2>
- *
- * <pre>
- * public interface org.apache.logging.log4j.spi.LoggerContextFactory {
- *   public default void shutdown(java.lang.String, java.lang.ClassLoader, boolean, boolean);
- *   public default boolean hasContext(java.lang.String, java.lang.ClassLoader, boolean);
- *   public abstract org.apache.logging.log4j.spi.LoggerContext getContext(java.lang.String, java.lang.ClassLoader,
- *       java.lang.Object, boolean);
- *   public abstract org.apache.logging.log4j.spi.LoggerContext getContext(java.lang.String, java.lang.ClassLoader,
- *       java.lang.Object, boolean, java.net.URI, java.lang.String);
- *   public abstract void removeContext(org.apache.logging.log4j.spi.LoggerContext);
- *   public default boolean isClassLoaderDependent();
- * }
- * </pre>
- *
- * <p><b>实现了</b>：四条 default 与两条抽象方法全部声明；{@code shutdown} 的 default 体逐字节照上游语义
- * （{@code hasContext} 为真就取上下文、是 {@link Terminable} 就 {@code terminate}），
- * {@code hasContext} 答 {@code false}、{@code isClassLoaderDependent} 答 {@code true}——
- * 这两个常量不是我们编的，是上游 {@code javap -c} 里 {@code iconst_0}/{@code iconst_1} 的原文。
- *
- * <p><b>没实现</b>：这里没有「没实现」的成员（接口没有方法体可缺）；具体行为由实现方
- * {@code org.apache.logging.log4j.core.impl.Log4jContextFactory} 提供，见那个类的 javadoc。
+ * Implemented by factories that create {@link LoggerContext} objects.
  */
 public interface LoggerContextFactory {
 
     /**
-     * 上游 default 体：这个工厂里已经有上下文（{@code hasContext} 为真）时，取出来终止掉。
-     *
-     * <p>逐条照上游：{@code hasContext(fqcn, loader, currentContext)} 为假就<b>什么也不做</b>；
-     * 为真则 {@code getContext(...)}，若该上下文实现了 {@link Terminable} 就 {@code terminate()}。
-     * {@code allContexts} 在上游这个 default 里没有参与（它只是给实现方留的口子），这里同样不用它。
+     * Shuts down the LoggerContext.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param currentContext If true shuts down the current Context, if false shuts down the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @param allContexts if true all LoggerContexts that can be located will be shutdown.
+     * @since 2.13.0
      */
     default void shutdown(String fqcn, ClassLoader loader, boolean currentContext, boolean allContexts) {
         if (hasContext(fqcn, loader, currentContext)) {
-            LoggerContext context = getContext(fqcn, loader, null, currentContext);
-            if (context instanceof Terminable terminable) {
-                terminable.terminate();
+            LoggerContext ctx = getContext(fqcn, loader, null, currentContext);
+            if (ctx instanceof Terminable) {
+                ((Terminable) ctx).terminate();
             }
         }
     }
 
     /**
-     * 这个工厂里有没有「现在就能拿到」的上下文。上游 default 答 {@code false}（表示实现方不缓存上下文）。
-     *
-     * <p>我们的实现方答 {@code true}：只有一个进程级上下文，它随时都在。
+     * Checks to see if a LoggerContext is installed. The default implementation returns false.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @return true if a LoggerContext has been installed, false otherwise.
+     * @since 2.13.0
      */
     default boolean hasContext(String fqcn, ClassLoader loader, boolean currentContext) {
         return false;
     }
 
+    /**
+     * Creates a {@link LoggerContext}.
+     *
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @param externalContext An external context (such as a ServletContext) to be associated with the LoggerContext.
+     * @return The LoggerContext.
+     */
     LoggerContext getContext(String fqcn, ClassLoader loader, Object externalContext, boolean currentContext);
 
+    /**
+     * Creates a {@link LoggerContext}.
+     *
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @param configLocation The location of the configuration for the LoggerContext.
+     * @param externalContext An external context (such as a ServletContext) to be associated with the LoggerContext.
+     * @param name The name of the context or null.
+     * @return The LoggerContext.
+     */
     LoggerContext getContext(String fqcn, ClassLoader loader, Object externalContext, boolean currentContext,
-            URI configLocation, String name);
+                             URI configLocation, String name);
 
     /**
-     * 把某个上下文从工厂里摘掉。上游实现方（{@code Log4jContextFactory}）用它做自建上下文的回收。
+     * Removes knowledge of a LoggerContext.
      *
-     * <p>只传上下文对象、不传名字：上游就是这么设计的（名字在上下文里），所以实现方按对象身份找。
+     * @param context The context to remove.
      */
     void removeContext(LoggerContext context);
 
-    /** 上游 default 答 {@code true}：上下文与类加载器有关，取上下文时要带上调用方的加载器。 */
+    /**
+     * Determines whether or not this factory and perhaps the underlying
+     * ContextSelector behavior depend on the callers classloader.
+     *
+     * This method should be overridden by implementations, however a default method is provided which always
+     * returns {@code true} to preserve the old behavior.
+     *
+     * @since 2.15.0
+     */
     default boolean isClassLoaderDependent() {
         return true;
     }

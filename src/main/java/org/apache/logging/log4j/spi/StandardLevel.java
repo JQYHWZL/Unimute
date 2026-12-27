@@ -1,57 +1,103 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.spi;
 
+import java.util.EnumSet;
+
 /**
- * upstream: log4j2 2.19.0 {@code org.apache.logging.log4j.spi.StandardLevel}
- *
- * <p>八个标准级别的枚举。存在的理由是**签名**：{@code org.apache.logging.log4j.Level#getStandardLevel()}
- * 在上游返回本类型，模组的字节码里写着这个描述符；不提供它，调用点就是 {@code NoSuchMethodError}。
- *
- * <p>语义按上游：{@link #intLevel()} 的数值与 {@code Level} 常量同向（{@code OFF} 最小、{@code ALL} 最大），
- * {@link #getStandardLevel(int)} 按数值找最接近的一档（数值比 {@code OFF} 小给 {@code OFF}、
- * 比 {@code ALL} 大给 {@code ALL}），{@code LEVELSET} 是八档的枚举集合。
+ * Standard Logging Levels as an enumeration for use internally. This enum is used as a parameter in any public APIs.
  */
 public enum StandardLevel {
 
+    /**
+     * No events will be logged.
+     */
     OFF(0),
+
+    /**
+     * A severe error that will prevent the application from continuing.
+     */
     FATAL(100),
+
+    /**
+     * An error in the application, possibly recoverable.
+     */
     ERROR(200),
+
+    /**
+     * An event that might possible lead to an error.
+     */
     WARN(300),
+
+    /**
+     * An event for informational purposes.
+     */
     INFO(400),
+
+    /**
+     * A general debugging event.
+     */
     DEBUG(500),
+
+    /**
+     * A fine-grained debug message, typically capturing the flow through the application.
+     */
     TRACE(600),
+
+    /**
+     * All events should be logged.
+     */
     ALL(Integer.MAX_VALUE);
 
-    /** 上游的 {@code LEVELSET}：八档的枚举集合（配置层按它做区间判断）。 */
-    public static final java.util.EnumSet<StandardLevel> LEVELSET = java.util.EnumSet.allOf(StandardLevel.class);
+    private static final EnumSet<StandardLevel> LEVELSET = EnumSet.allOf(StandardLevel.class);
 
     private final int intLevel;
 
-    StandardLevel(final int level) {
-        this.intLevel = level;
+    StandardLevel(final int val) {
+        intLevel = val;
     }
 
-    /** 数值：越大越详细，与 {@code Level} 常量同向。 */
+    /**
+     * Returns the integer value of the Level.
+     * 
+     * @return the integer value of the Level.
+     */
     public int intLevel() {
         return intLevel;
     }
 
     /**
-     * 按数值取标准级别。
-     *
-     * <p>上游按「最近的档」作答：用 {@code LEVELSET} 求不小于给定值的最近一档，越界时取端点。
+     * Method to convert custom Levels into a StandardLevel for conversion to other systems.
+     * 
+     * @param intLevel The integer value of the Level.
+     * @return The StandardLevel.
      */
     public static StandardLevel getStandardLevel(final int intLevel) {
-        StandardLevel best = OFF;
-        for (StandardLevel level : values()) {
-            if (level.intLevel <= intLevel && level.intLevel >= best.intLevel) {
-                best = level;
+        StandardLevel level = StandardLevel.OFF;
+        for (final StandardLevel lvl : LEVELSET) {
+            if (lvl.intLevel() > intLevel) {
+                break;
             }
+            level = lvl;
         }
-        return best;
-    }
-
-    /** 数值是否落在 {@code [minLevel, maxLevel]} 内（上游同一判据，闭区间）。 */
-    public boolean isInRange(final StandardLevel minLevel, final StandardLevel maxLevel) {
-        return intLevel >= minLevel.intLevel && intLevel <= maxLevel.intLevel;
+        return level;
     }
 }

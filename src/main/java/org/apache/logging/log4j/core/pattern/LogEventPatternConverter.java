@@ -1,57 +1,75 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.core.pattern;
 
+import org.apache.logging.log4j.core.LogEvent;
+
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.core.pattern.LogEventPatternConverter}：
- * 只处理 {@code LogEvent} 的 converter 基类。
- *
- * <h2>对齐情况（{@code javap -p} 原文，2.19.0）</h2>
- *
- * <pre>
- * public abstract class LogEventPatternConverter extends AbstractPatternConverter {
- *   protected LogEventPatternConverter(String name, String style);
- *   public abstract void format(org.apache.logging.log4j.core.LogEvent, StringBuilder);
- *   public void format(Object, StringBuilder);      // 只在 obj 是 LogEvent 时转发
- *   public boolean handlesThrowable();              // false
- *   public boolean isVariable();                    // false
- * }
- * </pre>
- *
- * <p><b>实现了</b>：构造器、{@link #format(Object, StringBuilder)}（上游语义：{@code Object} 是
- * {@code LogEvent} 才转给 {@link #format(org.apache.logging.log4j.core.LogEvent, StringBuilder)}，
- * 否则什么也不做——上游这里就是 {@code if (obj instanceof LogEvent)}），
- * {@link #handlesThrowable()} 与 {@link #isVariable()} 都答 {@code false}（上游默认）。
- *
- * <p><b>没实现</b>：{@code format(LogEvent, StringBuilder)} 是抽象方法，由子类（如
- * {@code ThrowablePatternConverter}、{@code MessagePatternConverter}）实现。
+ * LoggingEventPatternConverter is a base class for pattern converters
+ * that can format information from instances of LoggingEvent.
  */
 public abstract class LogEventPatternConverter extends AbstractPatternConverter {
 
-    protected LogEventPatternConverter(String name, String style) {
+    /**
+     * Constructs an instance of LoggingEventPatternConverter.
+     *
+     * @param name  name of converter.
+     * @param style CSS style for output.
+     */
+    protected LogEventPatternConverter(final String name, final String style) {
         super(name, style);
     }
 
-    public abstract void format(org.apache.logging.log4j.core.LogEvent event, StringBuilder toAppendTo);
+    /**
+     * Formats an event into a string buffer.
+     *
+     * @param event      event to format, may not be null.
+     * @param toAppendTo string buffer to which the formatted event will be appended.  May not be null.
+     */
+    public abstract void format(final LogEvent event, final StringBuilder toAppendTo);
 
     /**
-     * 上游语义：传进来的对象确实是 {@code LogEvent} 时才转发。
-     *
-     * <p>不是 {@code LogEvent} 的对象在这里被忽略——这是上游的行为（pattern 链里只有 LogEvent 会走到这里），
-     * 不是我们吞掉了什么。
+     * {@inheritDoc}
      */
     @Override
-    public void format(Object obj, StringBuilder output) {
-        if (obj instanceof org.apache.logging.log4j.core.LogEvent) {
-            format((org.apache.logging.log4j.core.LogEvent) obj, output);
+    public void format(final Object obj, final StringBuilder output) {
+        if (obj instanceof LogEvent) {
+            format((LogEvent) obj, output);
         }
     }
 
-    /** 上游默认 {@code false}：本类不处理 throwable。 */
+    /**
+     * Normally pattern converters are not meant to handle Exceptions although few pattern converters might.
+     * <p>
+     * By examining the return values for this method, the containing layout will determine whether it handles
+     * throwables or not.
+     * </p>
+     *
+     * @return true if this PatternConverter handles throwables
+     */
     public boolean handlesThrowable() {
         return false;
     }
 
-    /** 上游默认 {@code false}：本类不是变量。 */
     public boolean isVariable() {
-        return false;
+        return true;
     }
 }

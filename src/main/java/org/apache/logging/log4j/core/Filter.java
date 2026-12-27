@@ -1,76 +1,326 @@
 /*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
+
 package org.apache.logging.log4j.core;
 
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.Marker;
+import org.apache.logging.log4j.message.Message;
+import org.apache.logging.log4j.util.Constants;
+import org.apache.logging.log4j.util.EnglishEnums;
 
 /**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.Filter}：日志事件在写出前过的一道闸。
+ * Interface that must be implemented to allow custom event filtering. It is highly recommended that
+ * applications make use of the Filters provided with this implementation before creating their own.
  *
- * <h2>谁在引用它</h2>
- *
- * <p>语料里 {@code core/Filter$Result.NEUTRAL} 被真实调用（`Fieldref Filter$Result NEUTRAL`），
- * {@code core/Filter} 本身出现在过滤器的字段/参数描述符里。那一轮的逐条扫描记录不入仓；本节的成员表就是它的结论。
- *
- * <h2>对齐情况（{@code javap} 原文，2.19.0，我们声明的那一段）</h2>
- *
- * <pre>
- * public interface org.apache.logging.log4j.core.Filter extends org.apache.logging.log4j.core.LifeCycle {
- *   public static final org.apache.logging.log4j.core.Filter[] EMPTY_ARRAY;
- *   public abstract org.apache.logging.log4j.core.Filter$Result getOnMismatch();
- *   public abstract org.apache.logging.log4j.core.Filter$Result getOnMatch();
- *   public abstract org.apache.logging.log4j.core.Filter$Result filter(LogEvent);
- *   public enum Result { ACCEPT, NEUTRAL, DENY }   （内嵌，见 {@link Result}）
- * }
- * </pre>
- *
- * <p><b>实现了</b>：{@link Result}（含 {@code NEUTRAL} 这一格——语料直接读它）与三个抽象方法
- * {@code getOnMismatch} / {@code getOnMatch} / {@code filter(LogEvent)}。
- *
- * <p><b>没实现的 13 个 {@code filter(Logger, Level, Marker, …)} 重载</b>：它们的第一个参数是
- * {@code org.apache.logging.log4j.core.Logger}，而上游那个类继承 {@code spi.AbstractLogger}（一个上百条
- * 方法的抽象类）。本批不声明 {@code core.Logger}，所以这 13 个重载也一并缺席——**一起缺席好过半个**：
- * 只声明其中不依赖它的两条，会让模组按上游写的 {@code Filter} 实现「看起来实现完了、运行期缺四个重载」。
- *
- * <p><b>没实现</b>：{@code extends LifeCycle}。上游的 {@code LifeCycle} 带
- * {@code start/stop/isStarted/isStopped/getState} 与 {@code State} 枚举，语料零引用；不声明它，
- * 模组调 {@code filter.stop()} 会拿到 {@code NoSuchMethodError}——**响亮地缺**，而不是让一次
- * 「停止过滤器」静默成功。
+ * <p>This interface supports "global" filters (i.e. - all events must pass through them first), attached to
+ * specific loggers and associated with Appenders. It is recommended that, where possible, Filter implementations
+ * create a generic filtering method that can be called from any of the filter methods.</p>
  */
 public interface Filter extends LifeCycle {
 
-    Filter[] EMPTY_ARRAY = new Filter[0];
+    /**
+     * The empty array.
+     */
+    Filter[] EMPTY_ARRAY = {};
 
+    /**
+     * Main {@linkplain org.apache.logging.log4j.core.config.plugins.Plugin#elementType() plugin element type} for
+     * Filter plugins.
+     *
+     * @since 2.1
+     */
     String ELEMENT_TYPE = "filter";
 
-    Result getOnMismatch();
-
-    Result getOnMatch();
-
-    Result filter(LogEvent event);
-
-    /** 上游的判定结果。**语料直接读 {@link #NEUTRAL}**，所以这三格的顺序与名字都是契约。 */
-    enum Result {
+    /**
+     * The result that can returned from a filter method call.
+     */
+     enum Result {
+        /**
+         * The event will be processed without further filtering based on the log Level.
+         */
         ACCEPT,
+        /**
+         * No decision could be made, further filtering should occur.
+         */
         NEUTRAL,
+        /**
+         * The event should not be processed.
+         */
         DENY;
 
-        /** 上游的字符串解析：大小写不敏感，无法识别时返回 {@code null}（上游如此，不是空串）。 */
-        public static Result toResult(String name) {
+        /**
+         * Returns the Result for the given string.
+         *
+         * @param name The Result enum name, case-insensitive. If null, returns, null
+         * @return a Result enum value or null if name is null
+         */
+        public static Result toResult(final String name) {
             return toResult(name, null);
         }
 
-        /** 上游语义：解析不了就用调用方给的缺省（缺省也可以为 {@code null}）。 */
-        public static Result toResult(String name, Result defaultResult) {
-            if (name == null) {
-                return defaultResult;
-            }
-            for (Result candidate : values()) {
-                if (candidate.name().equalsIgnoreCase(name.trim())) {
-                    return candidate;
-                }
-            }
-            return defaultResult;
+        /**
+         * Returns the Result for the given string.
+         *
+         * @param name The Result enum name, case-insensitive. If null, returns, defaultResult
+         * @param defaultResult the Result to return if name is null
+         * @return a Result enum value or null if name is null
+         */
+        public static Result toResult(final String name, final Result defaultResult) {
+            return EnglishEnums.valueOf(Result.class, name, defaultResult);
         }
+}
+
+    /**
+     * Returns the result that should be returned when the filter does not match the event.
+     * @return the Result that should be returned when the filter does not match the event.
+     */
+    Result getOnMismatch();
+    /**
+     * Returns the result that should be returned when the filter matches the event.
+     * @return the Result that should be returned when the filter matches the event.
+     */
+    Result getOnMatch();
+
+    /**
+     * Filter an event.
+     * @param logger The Logger.
+     * @param level The event logging Level.
+     * @param marker The Marker for the event or null.
+     * @param msg String text to filter on.
+     * @param params An array of parameters or null.
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String msg, Object... params);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0, Object p1);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0, Object p1, Object p2);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @param p7 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6, Object p7);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @param p7 the message parameters
+     * @param p8 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6, Object p7, Object p8);
+
+    /**
+     * Filter an event.
+     *
+     * @param logger The Logger.
+     * @param level the event logging level.
+     * @param marker The Marker for the event or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @param p7 the message parameters
+     * @param p8 the message parameters
+     * @param p9 the message parameters
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6, Object p7, Object p8, Object p9);
+
+    /**
+     * Filter an event.
+     * @param logger The Logger.
+     * @param level The event logging Level.
+     * @param marker The Marker for the event or null.
+     * @param msg Any Object.
+     * @param t A Throwable or null.
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, Object msg, Throwable t);
+
+    /**
+     * Filter an event.
+     * @param logger The Logger.
+     * @param level The event logging Level.
+     * @param marker The Marker for the event or null.
+     * @param msg The Message
+     * @param t A Throwable or null.
+     * @return the Result.
+     */
+    Result filter(Logger logger, Level level, Marker marker, Message msg, Throwable t);
+
+    /**
+     * Filter an event.
+     * @param logger The Logger.
+     * @param level The event logging Level.
+     * @param marker The Marker for the event or null.
+     * @param msg The Message
+     * @return the Result.
+     */
+    default Result filter(Logger logger, Level level, Marker marker, String msg) {
+        return filter(logger, level, marker, msg, Constants.EMPTY_OBJECT_ARRAY);
     }
+
+    /**
+     * Filter an event.
+     * @param event The Event to filter on.
+     * @return the Result.
+     */
+    Result filter(LogEvent event);
+
 }

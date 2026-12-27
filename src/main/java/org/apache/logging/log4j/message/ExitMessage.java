@@ -1,14 +1,30 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.message;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.message.ExitMessage}
- * （{@code interface}，{@code extends FlowMessage}，自身不声明任何成员）。
- *
- * <p>与 {@link EntryMessage} 成对：{@code traceExit} 交给写出点的那一行。上游把两个方向分成两个类型，
- * 是为了让 {@code FlowMessageFactory} 的四个方法能按方向收窄返回值（进去的进去、出来的出来），
- * 而不是靠一个泛泛的 {@link FlowMessage} 让调用方自己记方向。
- *
- * <p>本接口是空的，与上游一致。
+ * Exit flow messages
+ * 
+ * @since 2.6
  */
 public interface ExitMessage extends FlowMessage {
+    // empty
 }

@@ -1,36 +1,101 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.message;
 
 import java.io.Serializable;
+import org.apache.logging.log4j.util.StringBuilderFormattable;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.message.Message}
- * （{@code interface}，{@code extends Serializable}，四条成员）。
+ * An interface for various Message implementations that can be logged. Messages can act as wrappers
+ * around Objects so that user can have control over converting Objects to Strings when necessary without
+ * requiring complicated formatters and as a way to manipulate the message based on information available
+ * at runtime such as the locale of the system.
+ * <p>
+ * Custom Message implementations should consider implementing the {@link StringBuilderFormattable}
+ * interface for more efficient processing. Garbage-free Layouts will call
+ * {@link StringBuilderFormattable#formatTo(StringBuilder) formatTo(StringBuilder)} instead of
+ * {@link Message#getFormattedMessage()} if the Message implements StringBuilderFormattable.
+ * </p>
+ * <p>
+ * Note: Message objects should not be considered to be thread safe nor should they be assumed to be
+ * safely reusable even on the same thread. The logging system may provide information to the Message
+ * objects and the Messages might be queued for asynchronous delivery. Thus, any modifications to a
+ * Message object by an application should by avoided after the Message has been passed as a parameter on
+ * a Logger method.
+ * </p>
  *
- * <h2>成员面按上游，一条不多</h2>
- *
- * <p>上游只有这四条：格式化后的正文、原始模板、参数数组、异常。早先这里多声明了一条
- * {@code String getMessage()}——上游<b>没有</b>它，而 {@code FlowMessage} 恰好要求
- * {@code Message getMessage()}（返回类型不同），两条一起声明就是编译期的返回类型冲突。
- * 少声明一条上游没有的成员，比让两个上游类型互相打架便宜。
- *
- * <h2>谁会实现它</h2>
- *
- * <p>我们自己的三份：{@link SimpleMessage}（纯文本）、{@link ParameterizedMessage}（{@code {}} 占位符）、
- * {@link StringFormattedMessage}（{@code %s} 占位符），加上 {@link FlowMessage} 家族的流程消息。
- * {@code Logger} 的每一族重载都先造一条它，再由唯一写出点读 {@link #getFormattedMessage()} 与
- * {@link #getThrowable()}。
+ * @see StringBuilderFormattable
+ */
+/*
+ * Implementation note: this interface extends Serializable since LogEvents must be serializable.
  */
 public interface Message extends Serializable {
 
-    /** 已经格式化好的那一段（写出时用的就是它）。 */
+    /**
+     * Gets the Message formatted as a String. Each Message implementation determines the
+     * appropriate way to format the data encapsulated in the Message. Messages that provide
+     * more than one way of formatting the Message will implement MultiformatMessage.
+     * <p>
+     * When configured to log asynchronously, this method is called before the Message is queued, unless this
+     * message implements {@link ReusableMessage} or is annotated with {@link AsynchronouslyFormattable}.
+     * This gives the Message implementation class a chance to create a formatted message String with the current value
+     * of any mutable objects.
+     * The intention is that the Message implementation caches this formatted message and returns it on subsequent
+     * calls. (See <a href="https://issues.apache.org/jira/browse/LOG4J2-763">LOG4J2-763</a>.)
+     * </p>
+     * <p>
+     * When logging synchronously, this method will not be called for Messages that implement the
+     * {@link StringBuilderFormattable} interface: instead, the
+     * {@link StringBuilderFormattable#formatTo(StringBuilder) formatTo(StringBuilder)} method will be called so the
+     * Message can format its contents without creating intermediate String objects.
+     * </p>
+     *
+     * @return The message String.
+     */
     String getFormattedMessage();
 
-    /** 未格式化的原始模板（与 {@link #getFormattedMessage()} 的差别就是「参数有没有填进去」）。 */
+    /**
+     * Gets the format portion of the Message.
+     *
+     * @return The message format. Some implementations, such as ParameterizedMessage, will use this as
+     * the message "pattern". Other Messages may simply return an empty String.
+     * TODO Do all messages have a format?  What syntax?  Using a Formatter object could be cleaner.
+     * (RG) In SimpleMessage the format is identical to the formatted message. In ParameterizedMessage and
+     * StructuredDataMessage it is not. It is up to the Message implementer to determine what this
+     * method will return. A Formatter is inappropriate as this is very specific to the Message
+     * implementation so it isn't clear to me how having a Formatter separate from the Message would be cleaner.
+     */
     String getFormat();
 
-    /** 参数数组；没有参数时是空数组，不是 {@code null}。 */
+    /**
+     * Gets parameter values, if any.
+     *
+     * @return An array of parameter values or null.
+     */
     Object[] getParameters();
 
-    /** 这条消息携带的异常（没有则 {@code null}——上游明确用 null 表示「没有」）。 */
+    /**
+     * Gets the throwable, if any.
+     *
+     * @return the throwable or null.
+     */
     Throwable getThrowable();
 }

@@ -1,21 +1,33 @@
-package org.apache.logging.log4j.spi;
-
-import java.util.List;
-
-/**
- * 上游 log4j-api 2.19.0 的 {@code org.apache.logging.log4j.spi.LoggerContextShutdownEnabled}：
- * 上下文关停通知的登记处。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <p>上游 {@code javap} 原文两个成员：{@code addShutdownListener(LoggerContextShutdownAware)} 与
- * {@code List<LoggerContextShutdownAware> getListeners()}。
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
+package org.apache.logging.log4j.spi;
+
+import java.util.List;
+
+/**
+ * LoggerContexts implementing this are able register LoggerContextShutdownAware classes.
+ */
 public interface LoggerContextShutdownEnabled {
 
     void addShutdownListener(LoggerContextShutdownAware listener);
 
-    List<LoggerContextShutdownAware> getListeners();
+     List<LoggerContextShutdownAware> getListeners();
 }

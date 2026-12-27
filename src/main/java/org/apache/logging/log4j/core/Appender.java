@@ -1,50 +1,101 @@
 /*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
 package org.apache.logging.log4j.core;
 
+import java.io.Serializable;
+
 /**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.Appender}：日志的落点（文件、控制台……）。
+ * Appends {@link LogEvent}s. An Appender can contain a {@link Layout} if applicable as well
+ * as an {@link ErrorHandler}. Typical Appender implementations coordinate with an
+ * implementation of {@link org.apache.logging.log4j.core.appender.AbstractManager} to handle external resources
+ * such as streams, connections, and other shared state. As Appenders are plugins, concrete implementations need to
+ * be annotated with {@link org.apache.logging.log4j.core.config.plugins.Plugin} and need to provide a static
+ * factory method annotated with {@link org.apache.logging.log4j.core.config.plugins.PluginFactory}.
  *
- * <h2>对齐情况（{@code javap} 原文，2.19.0，我们声明的那一段）</h2>
+ * <p>Most core plugins are written using a related Manager class that handle the actual task of serializing a
+ * {@link LogEvent} to some output location. For instance, many Appenders can take
+ * advantage of the {@link org.apache.logging.log4j.core.appender.OutputStreamManager} class.</p>
  *
- * <pre>
- * public interface org.apache.logging.log4j.core.Appender extends org.apache.logging.log4j.core.LifeCycle {
- *   public static final org.apache.logging.log4j.core.Appender[] EMPTY_ARRAY;
- *   public abstract void append(org.apache.logging.log4j.core.LogEvent);
- *   public abstract java.lang.String getName();
- *   public abstract org.apache.logging.log4j.core.Layout&lt;? extends java.io.Serializable&gt; getLayout();
- *   public abstract boolean ignoreExceptions();
- *   public abstract org.apache.logging.log4j.core.ErrorHandler getHandler();
- *   public abstract void setHandler(org.apache.logging.log4j.core.ErrorHandler);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：{@code append}/{@code getName}/{@code getLayout}/{@code ignoreExceptions} 与
- * {@code EMPTY_ARRAY}。
- *
- * <p><b>已声明</b>：{@code extends LifeCycle}——上游就是这样（{@code javap}: {@code extends
- * org.apache.logging.log4j.core.LifeCycle}）。模组写 {@code ((LifeCycle) appender).getState()} 或
- * {@code instanceof LifeCycle} 时判的是这个名字，少一条声明那次判型就永远为假。
- *
- * <p><b>没实现</b>：{@code getHandler}/{@code setHandler}（参数类型 {@code core.ErrorHandler} 在语料里零引用）。
- * **本宿主没有 appender 链**：我们把模组日志送到标准输出，`append` 由使用方实现，这层只提供类型契约。
+ * <p>It is recommended that Appenders don't do any heavy lifting since there can be many instances of the class
+ * being used at any given time. When resources require locking (e.g., through {@link java.nio.channels.FileLock}),
+ * it is important to isolate synchronized code to prevent concurrency issues.</p>
  */
 public interface Appender extends LifeCycle {
 
-    Appender[] EMPTY_ARRAY = new Appender[0];
-
+    /**
+     * Main {@linkplain org.apache.logging.log4j.core.config.plugins.Plugin#elementType() plugin element type} for
+     * Appender plugins.
+     *
+     * @since 2.6
+     */
     String ELEMENT_TYPE = "appender";
+    
+    /**
+     * Empty array.
+     */
+    Appender[] EMPTY_ARRAY = {};
 
+    /**
+     * Logs a LogEvent using whatever logic this Appender wishes to use. It is typically recommended to use a
+     * bridge pattern not only for the benefits from decoupling an Appender from its implementation, but it is also
+     * handy for sharing resources which may require some form of locking.
+     *
+     * @param event The LogEvent.
+     */
     void append(LogEvent event);
 
+
+    /**
+     * Gets the name of this Appender.
+     *
+     * @return name, may be null.
+     */
     String getName();
 
-    Layout<? extends java.io.Serializable> getLayout();
+    /**
+     * Returns the Layout used by this Appender if applicable.
+     *
+     * @return the Layout for this Appender or {@code null} if none is configured.
+     */
+    Layout<? extends Serializable> getLayout();
 
+    /**
+     * Some Appenders need to propagate exceptions back to the application. When {@code ignoreExceptions} is
+     * {@code false} the AppenderControl will allow the exception to percolate.
+     *
+     * @return {@code true} if exceptions will be logged but not thrown, {@code false} otherwise.
+     */
     boolean ignoreExceptions();
-    // region generated by tools/shim-gen from org.apache.logging.log4j:log4j-core:2.19.0 sha256=b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4；不要手改，改请改生成器
-    org.apache.logging.log4j.core.ErrorHandler getHandler();
-    void setHandler(org.apache.logging.log4j.core.ErrorHandler a0);
-    // endregion generated by tools/shim-gen
+
+    /**
+     * Gets the {@link ErrorHandler} used for handling exceptions.
+     *
+     * @return the ErrorHandler for handling exceptions.
+     */
+    ErrorHandler getHandler();
+
+    /**
+     * Sets the {@link ErrorHandler} used for handling exceptions.
+     *
+     * @param handler the ErrorHandler to use for handling exceptions.
+     */
+    void setHandler(ErrorHandler handler);
 }

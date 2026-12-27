@@ -1,96 +1,149 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.status;
+
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.io.Serializable;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.message.Message;
 
-/**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.status.StatusData}：一条「状态事件」
- * （发生在日志系统可用之前的消息、它的级别、调用点、线程与异常）。
- *
- * <h2>为什么这一版是手写而不是生成</h2>
- *
- * <p>它是个数据载体，语义就是「存五个字段、按上游格式拼一行」；生成器会给它一个抛异常的构造器，
- * 而 {@code StatusLogger} 每写一行状态都要造一个实例——那等于状态日志整个不可用。手写的成本比桩还低。
- *
- * <h2>对齐情况（{@code javap -p} 原文，2.19.0）</h2>
- *
- * <pre>
- * public class StatusData implements Serializable {
- *   public StatusData(StackTraceElement, Level, Message, Throwable, String);
- *   public long getTimestamp();  public StackTraceElement getStackTraceElement();  public Level getLevel();
- *   public Message getMessage();  public String getThreadName();  public Throwable getThrowable();
- *   public String getFormattedStatus();
- * }
- * </pre>
- *
- * <p><b>实现了</b>：上面全部成员。{@code getFormattedStatus()} 按上游形态回答：
- * {@code <时间戳> <级别> <消息>（调用点）}，异常存在时附一行类型与消息。
- *
- * <p><b>没实现</b>：无。
- */
-public class StatusData implements java.io.Serializable {
+import static org.apache.logging.log4j.util.Chars.*;
 
-    private static final long serialVersionUID = 1L;
+/**
+ * The Status data.
+ */
+public class StatusData implements Serializable {
+
+    private static final long serialVersionUID = -4341916115118014017L;
 
     private final long timestamp;
-
     private final StackTraceElement caller;
-
     private final Level level;
-
     private final Message msg;
-
-    private final String threadName;
-
+    private String threadName;
     private final Throwable throwable;
 
-    public StatusData(StackTraceElement caller, Level level, Message msg, Throwable throwable, String threadName) {
+    /**
+     * Creates the StatusData object.
+     * 
+     * @param caller The method that created the event.
+     * @param level The logging level.
+     * @param msg The message String.
+     * @param t The Error or Exception that occurred.
+     * @param threadName The thread name
+     */
+    public StatusData(final StackTraceElement caller, final Level level, final Message msg, final Throwable t,
+            final String threadName) {
         this.timestamp = System.currentTimeMillis();
         this.caller = caller;
         this.level = level;
         this.msg = msg;
-        this.throwable = throwable;
+        this.throwable = t;
         this.threadName = threadName;
     }
 
+    /**
+     * Returns the event's timestamp.
+     * 
+     * @return The event's timestamp.
+     */
     public long getTimestamp() {
         return timestamp;
     }
 
+    /**
+     * Returns the StackTraceElement for the method that created the event.
+     * 
+     * @return The StackTraceElement.
+     */
     public StackTraceElement getStackTraceElement() {
         return caller;
     }
 
+    /**
+     * Returns the logging level for the event.
+     * 
+     * @return The logging level.
+     */
     public Level getLevel() {
         return level;
     }
 
+    /**
+     * Returns the message associated with the event.
+     * 
+     * @return The message associated with the event.
+     */
     public Message getMessage() {
         return msg;
     }
 
     public String getThreadName() {
+        if (threadName == null) {
+            threadName = Thread.currentThread().getName();
+        }
         return threadName;
     }
 
+    /**
+     * Returns the Throwable associated with the event.
+     * 
+     * @return The Throwable associated with the event.
+     */
     public Throwable getThrowable() {
         return throwable;
     }
 
-    /** 上游形态：{@code <毫秒时间戳> <级别> <消息> [<调用点>]}，有异常再附一段。 */
+    /**
+     * Formats the StatusData for viewing.
+     * 
+     * @return The formatted status data as a String.
+     */
     public String getFormattedStatus() {
-        StringBuilder text = new StringBuilder();
-        text.append(timestamp).append(' ').append(level == null ? "?" : level.name()).append(' ');
-        text.append(msg == null ? "" : msg.getFormattedMessage());
-        if (caller != null) {
-            text.append(" [").append(caller).append(']');
+        final StringBuilder sb = new StringBuilder();
+        final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss,SSS");
+        sb.append(format.format(new Date(timestamp)));
+        sb.append(SPACE);
+        sb.append(getThreadName());
+        sb.append(SPACE);
+        sb.append(level.toString());
+        sb.append(SPACE);
+        sb.append(msg.getFormattedMessage());
+        final Object[] params = msg.getParameters();
+        Throwable t;
+        if (throwable == null && params != null && params[params.length - 1] instanceof Throwable) {
+            t = (Throwable) params[params.length - 1];
+        } else {
+            t = throwable;
         }
-        if (throwable != null) {
-            text.append(' ').append(throwable.getClass().getName());
-            if (throwable.getMessage() != null) {
-                text.append(": ").append(throwable.getMessage());
-            }
+        if (t != null) {
+            sb.append(SPACE);
+            final ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            t.printStackTrace(new PrintStream(baos));
+            sb.append(baos.toString());
         }
-        return text.toString();
+        return sb.toString();
     }
 }

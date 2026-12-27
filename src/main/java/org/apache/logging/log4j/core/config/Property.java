@@ -1,98 +1,158 @@
-package org.apache.logging.log4j.core.config;
-
-import java.util.Objects;
-
-/**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.config.Property}：
- * 配置里声明的一条「键 → 值」属性（供 {@code ${name}} 插值用）。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <p>上游 {@code javap -p} 原文：两个静态常量（{@code EMPTY_ARRAY}/{@code NULL_PROPERTY_NAME}）、
- * 三个字段（{@code name}/{@code value}/{@code isValue}）、{@code newProperty} 两个重载、
- * {@code getName}/{@code getValue}/{@code isValue}/{@code equals}/{@code hashCode}/{@code toString}。
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
- * <p><b>已实现</b>：全部。{@code isValue} 区分「值是字面量」与「值要再插值」两档——
- * 上游的语义就是这一个 boolean，没有别的隐藏状态。
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
-public class Property {
+package org.apache.logging.log4j.core.config;
 
-    /** 上游: 空数组常量（配置里没有属性时用它，避免每次造空表）。 */
-    public static final Property[] EMPTY_ARRAY = new Property[0];
+import java.util.Objects;
 
-    /** 上游: 「没有名字」的哨兵名。 */
-    public static final String NULL_PROPERTY_NAME = "\0null\0";
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.core.config.plugins.Plugin;
+import org.apache.logging.log4j.core.config.plugins.PluginAttribute;
+import org.apache.logging.log4j.core.config.plugins.PluginConfiguration;
+import org.apache.logging.log4j.core.config.plugins.PluginFactory;
+import org.apache.logging.log4j.core.config.plugins.PluginValue;
+import org.apache.logging.log4j.core.lookup.StrSubstitutor;
+import org.apache.logging.log4j.status.StatusLogger;
+import org.apache.logging.log4j.util.Strings;
+
+/**
+ * Represents a key/value pair in the configuration.
+ */
+@Plugin(name = "property", category = Node.CATEGORY, printObject = true)
+public final class Property {
+
+    /**
+     * @since 2.11.2
+     */
+    public static final Property[] EMPTY_ARRAY = {};
+
+    private static final Logger LOGGER = StatusLogger.getLogger();
 
     private final String name;
-
+    private final String rawValue;
     private final String value;
+    private final boolean valueNeedsLookup;
 
-    private final boolean isValue;
-
-    public static Property createProperty(String name, String value) {
-        return createProperty(name, value, false);
+    private Property(final String name, final String rawValue, final String value) {
+        this.name = name;
+        this.rawValue = rawValue;
+        this.value = value;
+        this.valueNeedsLookup = value != null && value.contains("${");
     }
 
-    public static Property createProperty(String name, String value, boolean isValue) {
-        return new Property(name, value, isValue);
-    }
-
-    /** 上游的别名（{@code newProperty} 与 {@code createProperty} 是同一件事）。 */
-    public static Property newProperty(String name, String value) {
-        return createProperty(name, value, false);
-    }
-
-    /** 上游的别名。 */
-    public static Property newProperty(String name, String value, boolean isValue) {
-        return createProperty(name, value, isValue);
-    }
-
-    private Property(String name, String value, boolean isValue) {
-        this.name = Objects.requireNonNull(name, "name");
-        this.value = Objects.requireNonNull(value, "value");
-        this.isValue = isValue;
-    }
-
+    /**
+     * Returns the property name.
+     * @return the property name.
+     */
     public String getName() {
-        return this.name;
+        return name;
     }
 
+    /**
+     * Returns the original raw property value without substitution.
+     * @return the raw value of the property, or empty string if it is not set.
+     */
+    public String getRawValue() {
+        return Objects.toString(rawValue, Strings.EMPTY);
+    }
+
+    /**
+     * Returns the property value.
+     * @return the value of the property.
+     */
     public String getValue() {
-        return this.value;
+        return Objects.toString(value, Strings.EMPTY); // LOG4J2-1313 null would be same as Property not existing
     }
 
-    public boolean isValue() {
-        return this.isValue;
+    /**
+     * Returns {@code true} if the value contains a substitutable property that requires a lookup to be resolved.
+     * @return {@code true} if the value contains {@code "${"}, {@code false} otherwise
+     */
+    public boolean isValueNeedsLookup() {
+        return valueNeedsLookup;
     }
 
-    @Override
-    public boolean equals(Object other) {
-        if (this == other) {
-            return true;
+    /**
+     * Evaluate this property with the provided substitutor. If {@link #isValueNeedsLookup()} is {@code false},
+     * the {@link #getValue() value} is returned, otherwise the {@link #getRawValue() raw value} is evaluated
+     * with the given substitutor.
+     */
+    public String evaluate(StrSubstitutor substitutor) {
+        return valueNeedsLookup
+                // Unescape the raw value first, handling '$${ctx:foo}' -> '${ctx:foo}'
+                ? substitutor.replace(PropertiesPlugin.unescape(getRawValue()))
+                : getValue();
+    }
+
+    /**
+     * Creates a Property.
+     *
+     * @param name The key.
+     * @param value The value.
+     * @return A Property.
+     */
+    public static Property createProperty(final String name, final String value) {
+        return createProperty(name, value, value);
+    }
+
+    /**
+     * Creates a Property.
+     *
+     * @param name The key.
+     * @param rawValue The value without any substitution applied.
+     * @param value The value.
+     * @return A Property.
+     */
+    public static Property createProperty(
+            final String name,
+            final String rawValue,
+            final String value) {
+        if (name == null) {
+            throw new IllegalArgumentException("Property name cannot be null");
         }
-        if (!(other instanceof Property that)) {
-            return false;
-        }
-        return this.isValue == that.isValue && this.name.equals(that.name) && this.value.equals(that.value);
+        return new Property(name, rawValue, value);
     }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(this.name, this.value, this.isValue);
+    /**
+     * Creates a Property.
+     *
+     * @param name The key.
+     * @param rawValue The value without any substitution applied.
+     * @param configuration configuration used to resolve the property value from the rawValue
+     * @return A Property.
+     */
+    @PluginFactory
+    public static Property createProperty(
+            @PluginAttribute("name") final String name,
+            @PluginValue(value = "value", substitute = false) final String rawValue,
+            @PluginConfiguration final Configuration configuration) {
+        return createProperty(
+                name,
+                rawValue,
+                configuration == null
+                        ? rawValue
+                        : configuration.getStrSubstitutor().replace(rawValue));
     }
 
     @Override
     public String toString() {
-        return this.name + "=" + this.value;
+        return name + '=' + getValue();
     }
-    // region generated by tools/shim-gen from org.apache.logging.log4j:log4j-core:2.19.0 sha256=b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4；不要手改，改请改生成器
-    public java.lang.String getRawValue() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.Property#getRawValue()Ljava/lang/String;");
-    }
-    public boolean isValueNeedsLookup() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.config.Property#isValueNeedsLookup()Z");
-    }
-    // endregion generated by tools/shim-gen
 }
