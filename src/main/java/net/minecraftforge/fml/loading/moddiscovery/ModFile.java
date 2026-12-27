@@ -71,6 +71,25 @@ public class ModFile implements IModFile {
     private ModFileScanData scanResult;
     private FileSystem jarFileSystem;
     private SecureJar secureJar;
+    private IModProvider provider;
+    private ModFileFactory.ModFileInfoParser parser;
+    private Type modFileType;
+    private String jarVersion;
+    private Path accessTransformer;
+    private List<Path> accessTransformers = java.util.Collections.emptyList();
+    private List<CoreModFile> coreMods;
+    private Map<String, Object> fileProperties;
+    private java.util.concurrent.CompletableFuture<ModFileScanData> futureScanResult;
+    private Throwable scanError;
+
+    /** 上游 {@code DEFAULTMANIFEST}：缺省清单（只有 {@code FMLModType: MOD} 一条）。 */
+    public static final java.util.jar.Manifest DEFAULTMANIFEST = defaultManifest();
+
+    private static java.util.jar.Manifest defaultManifest() {
+        java.util.jar.Manifest manifest = new java.util.jar.Manifest();
+        manifest.getMainAttributes().putValue("FMLModType", "MOD");
+        return manifest;
+    }
 
     /**
      * 只由 {@link net.minecraftforge.fml.loading.LoadingModList} 构造：路径与模组表都来自装载台账，
@@ -94,7 +113,7 @@ public class ModFile implements IModFile {
 
     @Override
     public Type getType() {
-        return Type.MOD;
+        return modFileType == null ? Type.MOD : modFileType;
     }
 
     @Override
@@ -426,5 +445,90 @@ public class ModFile implements IModFile {
             throw new UncheckedIOException("读不了服务声明条目 " + entry.getName(), unreadable);
         }
         return List.copyOf(implementations);
+    }
+
+    /** 上游构造器：从 {@code SecureJar} 建（类型取自清单的 FMLModType，缺省 MOD）。 */
+    public ModFile(SecureJar jar, IModProvider provider, ModFileFactory.ModFileInfoParser parser) {
+        this(jar, provider, parser, "MOD");
+    }
+
+    /** 上游构造器：显式给类型。 */
+    public ModFile(SecureJar jar, IModProvider provider, ModFileFactory.ModFileInfoParser parser, String type) {
+        this(jar.getPrimaryPath(), List.of());
+        this.secureJar = jar;
+        this.provider = provider;
+        this.parser = parser;
+        this.modFileType = IModFile.Type.valueOf(type);
+        java.util.jar.Manifest manifest = jar.moduleDataProvider().getManifest();
+        this.jarVersion = java.util.Optional.ofNullable(
+                manifest.getMainAttributes().getValue(java.util.jar.Attributes.Name.IMPLEMENTATION_VERSION))
+                .orElse("0.0NONE");
+    }
+
+    /** 上游：AT 单文件形态（{@code META-INF/accesstransformer.cfg}）。 */
+    public java.util.Optional<Path> getAccessTransformer() {
+        return java.util.Optional.ofNullable(accessTransformer);
+    }
+
+    /** 上游：AT 列表形态（{@code accessTransformers = [...]}）。 */
+    public List<Path> getAccessTransformers() {
+        return accessTransformers;
+    }
+
+    /** 上游：这个文件里的 coremod 列表（JS coremod 引擎未实现时为空表）。 */
+    public List<CoreModFile> getCoreMods() {
+        return coreMods;
+    }
+
+    /** 上游：清单元数据里的实现版本。 */
+    public org.apache.maven.artifact.versioning.ArtifactVersion getJarVersion() {
+        return new org.apache.maven.artifact.versioning.DefaultArtifactVersion(
+                jarVersion == null ? "0.0NONE" : jarVersion);
+    }
+
+    /** 上游：识别 mods.toml 里的语言加载器（本宿主没有加载器实例）。 */
+    public void identifyLanguage() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ModFile.identifyLanguage：本宿主没有 IModLanguageProvider 实体");
+    }
+
+    /** 上游：读 mods.toml 解析出模组与 AT 列表。 */
+    public boolean identifyMods() {
+        this.fileInfo = null;
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ModFile.identifyMods：ModFileParser.readModList 尚未实现");
+    }
+
+    /** 上游：让定位器扫描这个文件里的路径。 */
+    public void scanFile(java.util.function.Consumer<Path> pathConsumer) {
+        if (provider == null) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " ModFile.scanFile：本实例没有 IModProvider（不是从 SecureJar 构造的）");
+        }
+        provider.scanFile(this, pathConsumer);
+    }
+
+    /** 上游：文件属性表（替换表用）。 */
+    public void setFileProperties(Map<String, Object> fileProperties) {
+        this.fileProperties = fileProperties;
+    }
+
+    /** 上游：把异步扫描结果挂上。 */
+    public void setFutureScanResult(java.util.concurrent.CompletableFuture<ModFileScanData> future) {
+        this.futureScanResult = future;
+    }
+
+    /** 上游：写入扫描结果与错误。 */
+    public void setScanResult(ModFileScanData data, Throwable throwable) {
+        this.futureScanResult = null;
+        this.scanResult = data;
+        if (throwable != null) {
+            this.scanError = throwable;
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "Mod File: " + path;
     }
 }
