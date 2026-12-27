@@ -85,7 +85,7 @@ extends class_437 {
     public ModListScreen(class_437 parentScreen) {
         super((class_2561)class_2561.method_43471((String)"fml.menu.mods.title"));
         this.parentScreen = parentScreen;
-        this.mods = ModList.get().getMods().stream().map(ModContainer::getModInfo).collect(Collectors.toList());
+        this.mods = ModList.get().getMods();
         this.unsortedMods = List.copyOf(this.mods);
     }
 

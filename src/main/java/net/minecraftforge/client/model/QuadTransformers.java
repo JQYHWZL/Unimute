@@ -18,7 +18,7 @@ public final class QuadTransformers {
     }
 
     public static IQuadTransformer applying(class_4590 transform) {
-        if (transform.isIdentity()) {
+        if (TransformUtil.isIdentity(transform)) {
             return QuadTransformers.empty();
         }
         return quad -> {
@@ -31,7 +31,7 @@ public final class QuadTransformers {
                 float y = Float.intBitsToFloat(vertices[offset + 1]);
                 float z = Float.intBitsToFloat(vertices[offset + 2]);
                 Vector4f pos = new Vector4f(x, y, z, 1.0f);
-                transform.transformPosition(pos);
+                TransformUtil.transformPosition(transform, pos);
                 pos.div(pos.w);
                 vertices[offset] = Float.floatToRawIntBits(pos.x());
                 vertices[offset + 1] = Float.floatToRawIntBits(pos.y());
@@ -45,7 +45,7 @@ public final class QuadTransformers {
                 float y = (float)((byte)(normalIn >> 8 & 0xFF)) / 127.0f;
                 float z = (float)((byte)(normalIn >> 16 & 0xFF)) / 127.0f;
                 Vector3f pos = new Vector3f(x, y, z);
-                transform.transformNormal(pos);
+                TransformUtil.transformNormal(transform, pos);
                 vertices[offset] = (byte)(pos.x() * 127.0f) & 0xFF | ((byte)(pos.y() * 127.0f) & 0xFF) << 8 | ((byte)(pos.z() * 127.0f) & 0xFF) << 16 | normalIn & 0xFF000000;
             }
         };

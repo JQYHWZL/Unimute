@@ -62,8 +62,13 @@ public class ModList {
         return net.minecraftforge.fml.loading.LoadingModList.get().getModFileById(modId);
     }
 
-    /** 本次加载的全部容器，顺序即装配顺序。 */
-    public List<ModContainer> getMods() {
+    /** 本次加载的全部模组元数据（上游 {@code List<IModInfo>}），顺序即装配顺序。 */
+    public List<net.minecraftforge.forgespi.language.IModInfo> getMods() {
+        return getContainers().stream().map(ModContainer::getModInfo).toList();
+    }
+
+    /** 本次加载的全部容器（本仓内部用；上游 {@code getMods()} 只给元数据视图）。 */
+    public List<ModContainer> getContainers() {
         List<ModContainer> containers = new ArrayList<>();
         dev.unimute.host.FabricModIndex.containers()
                 .ifPresent(all -> all.forEach(each -> containers.add(ForgeContainers.wrap(each))));
@@ -77,7 +82,7 @@ public class ModList {
      * 与 {@link #getMods()} 一一对应——两个成员对不上比多一个或少一个更坏。
      */
     public int size() {
-        return getMods().size();
+        return getContainers().size();
     }
 
     /**
@@ -142,7 +147,7 @@ public class ModList {
     public <T> java.util.stream.Stream<T> applyForEachModContainer(
             java.util.function.Function<? super ModContainer, ? extends T> function) {
         java.util.Objects.requireNonNull(function, "function");
-        return getMods().stream().map(function);
+        return getContainers().stream().map(function);
     }
 
     /** 上游 {@code forEachModFile(Consumer)}：按文件顺序把每个 {@code IModFileInfo} 交给调用方。 */
@@ -162,7 +167,7 @@ public class ModList {
      */
     public Optional<ModContainer> getModContainerByObject(Object modObject) {
         java.util.Objects.requireNonNull(modObject, "modObject");
-        return getMods().stream().filter(container -> container.getMod() == modObject).findFirst();
+        return getContainers().stream().filter(container -> container.getMod() == modObject).findFirst();
     }
 
     /** 上游 {@code getModObjectById(String)}：modId → 那个模组实例（不在本次加载里给空）。 */

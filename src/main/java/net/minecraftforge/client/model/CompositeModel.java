@@ -59,11 +59,11 @@ implements IUnbakedGeometry {
     }
 
     @Override
-    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
+    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
         class_4730 particleLocation = context.getMaterial("particle");
-        class_1058 particle = spriteGetter.apply(particleLocation);
+        class_1058 particle = (class_1058) spriteGetter.apply(particleLocation);
         class_4590 rootTransform = context.getRootTransform();
-        if (!rootTransform.isIdentity()) {
+        if (!TransformUtil.isIdentity(rootTransform)) {
             modelState = UnbakedGeometryHelper.composeRootTransformIntoModelState(modelState, rootTransform);
         }
         ImmutableMap.Builder bakedPartsBuilder = ImmutableMap.builder();
@@ -86,7 +86,7 @@ implements IUnbakedGeometry {
     }
 
     @Override
-    public void resolveParents(Function<class_2960, class_1100> modelGetter, IGeometryBakingContext context) {
+    public void resolveParents(Function modelGetter, IGeometryBakingContext context) {
         this.children.values().forEach(child -> child.method_45785(modelGetter));
     }
 
@@ -120,7 +120,7 @@ implements IUnbakedGeometry {
         @Override
         @NotNull
         public List<class_777> getQuads(@Nullable class_2680 state, @Nullable class_2350 side, @NotNull class_5819 rand, @NotNull ModelData data, @Nullable class_1921 renderType) {
-            ArrayList<List> quadLists = new ArrayList<List>();
+            ArrayList<List<class_777>> quadLists = new ArrayList<>();
             for (Map.Entry entry : this.children.entrySet()) {
                 if (renderType != null && (state == null || !((class_1087)entry.getValue()).getRenderTypes(state, rand, data).contains(renderType))) continue;
                 quadLists.add(((class_1087)entry.getValue()).getQuads(state, side, rand, Data.resolve(data, (String)entry.getKey()), renderType));
@@ -317,7 +317,7 @@ implements IUnbakedGeometry {
             }
             JsonObject childrenJsonObject = jsonObject.getAsJsonObject(name);
             for (Map.Entry entry : childrenJsonObject.entrySet()) {
-                children.put((Object)((String)entry.getKey()), (Object)((class_793)deserializationContext.deserialize((JsonElement)entry.getValue(), class_793.class)));
+                children.put((String)entry.getKey(), (class_793)deserializationContext.deserialize((JsonElement)entry.getValue(), class_793.class));
                 itemPasses.add((String)entry.getKey());
             }
         }

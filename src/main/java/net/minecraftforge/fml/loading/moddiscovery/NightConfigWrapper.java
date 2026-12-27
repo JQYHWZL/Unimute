@@ -28,22 +28,21 @@ public class NightConfigWrapper implements IConfigurable {
         return this;
     }
 
-    @SuppressWarnings("unchecked")
-    public <T> Optional<T> getConfigElement(String... key) {
+    public Optional<Object> getConfigElement(String... key) {
         List<String> path = Arrays.asList(key);
         return config.getOptional(path).map(value -> {
             if (value instanceof UnmodifiableConfig sub) {
-                return (T) sub.valueMap();
+                return sub.valueMap();
             }
             if (value instanceof ArrayList<?> al && !al.isEmpty() && al.get(0) instanceof UnmodifiableConfig) {
                 throw new InvalidModFileException("The configuration path " + path
                         + " is invalid. I wasn't expecting a multi-object list - remove one of the [[ ]]", file);
             }
-            return (T) value;
+            return (Object) value;
         });
     }
 
-    public List<? extends IConfigurable> getConfigList(String... key) {
+    public List<Object> getConfigList(String... key) {
         List<String> path = Arrays.asList(key);
         if (config.contains(path) && !(config.get(path) instanceof Collection)) {
             throw new InvalidModFileException("The configuration path " + path
@@ -53,6 +52,7 @@ public class NightConfigWrapper implements IConfigurable {
         return nestedConfigs.stream()
                 .map(NightConfigWrapper::new)
                 .map(cw -> cw.setFile(file))
+                .map(cw -> (Object) cw)
                 .collect(Collectors.toList());
     }
 }

@@ -70,7 +70,7 @@ implements IUnbakedGeometry {
     }
 
     @Override
-    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
+    public class_1087 bake(IGeometryBakingContext context, class_7775 baker, Function spriteGetter, class_3665 modelState, class_806 overrides, class_2960 modelLocation) {
         List<class_777> quads;
         List<class_785> unbaked;
         SimpleModelState transformedState;
@@ -165,7 +165,7 @@ implements IUnbakedGeometry {
 
     public static class Colors
     implements class_326 {
-        public int m_92671_(@NotNull class_1799 stack, int tintIndex) {
+        public int getColor(@NotNull class_1799 stack, int tintIndex) {
             if (tintIndex != 1) {
                 return -1;
             }
@@ -186,7 +186,7 @@ implements IUnbakedGeometry {
                 throw new RuntimeException("Bucket model requires 'fluid' value.");
             }
             class_2960 fluidName = new class_2960(jsonObject.get("fluid").getAsString());
-            class_3611 fluid = ForgeRegistries.FLUIDS.getValue(fluidName);
+            class_3611 fluid = (class_3611) ForgeRegistries.FLUIDS.getValue(fluidName);
             boolean flip = class_3518.method_15258((JsonObject)jsonObject, (String)"flip_gas", (boolean)false);
             boolean coverIsMask = class_3518.method_15258((JsonObject)jsonObject, (String)"cover_is_mask", (boolean)true);
             boolean applyFluidLuminosity = class_3518.method_15258((JsonObject)jsonObject, (String)"apply_fluid_luminosity", (boolean)true);

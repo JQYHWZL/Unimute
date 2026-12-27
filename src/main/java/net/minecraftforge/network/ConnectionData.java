@@ -11,6 +11,11 @@ public class ConnectionData {
     public com.google.common.collect.ImmutableMap getChannels() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.ConnectionData#getChannels()Lcom/google/common/collect/ImmutableMap;");
     }
+    @SuppressWarnings("unchecked")
+    static <K, V> java.util.Map<K, V> typed(java.util.Map raw) {
+        return (java.util.Map<K, V>) raw;
+    }
+
     public com.google.common.collect.ImmutableMap getModData() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.ConnectionData#getModData()Lcom/google/common/collect/ImmutableMap;");
     }
@@ -61,10 +66,10 @@ public class ConnectionData {
                 java.util.Map<net.minecraft.class_2960, String> mismatchedChannels, ConnectionData connectionData,
                 boolean mismatchedDataFromServer) {
             java.util.Map<String, String> mismatchedModVersions = mismatchedDataFromServer
-                    ? (connectionData != null ? connectionData.getModData().entrySet().stream()
+                    ? (connectionData != null ? ConnectionData.<String, org.apache.commons.lang3.tuple.Pair<String, String>>typed(connectionData.getModData()).entrySet().stream()
                             .collect(java.util.stream.Collectors.toMap(
                                     e -> e.getKey().toString(),
-                                    e -> ((org.apache.commons.lang3.tuple.Pair<String, String>) e.getValue()).getRight()))
+                                    e -> e.getValue().getRight()))
                             : java.util.Map.of())
                     : net.minecraftforge.fml.ModList.get().getMods().stream()
                             .map(info -> org.apache.commons.lang3.tuple.Pair.of(info.getModId(), info.getVersion().toString()))
