@@ -10,59 +10,64 @@ import java.util.function.Supplier;
  * 「只算一次」。create 拿它装了上百处（`registrate` 的 {@code NonNullSupplier#lazy}、方块实体缓存字段），
  * 所以这个类型缺席时停在链接期，报错指向模组。
  *
- * <p><b>上游 javap 原文只有两个静态工厂</b>：{@code of(Supplier)} 与 {@code concurrentOf(Supplier)}；
- * {@code get()} 来自父接口 {@link Supplier}。**语义是求值一次并缓存**——缓存之后原 supplier 不再被调用，
- * 两个工厂的差别只在并发下是否安全：
- * <ul>
- *   <li>{@link #of} 不保证并发安全（上游同）：单线程初始化路径用它；</li>
- *   <li>{@link #concurrentOf} 并发安全（上游同）：两条线程同时 {@code get()} 只算一次。</li>
- * </ul>
- *
- * <p>两边都**缓存 {@code null} 结果**：上游把「算出来是 null」也当结果记住，
- * 否则每次 {@code get()} 都会重算一次，症状是「有的字段神秘地每次都是新对象」。
+ * <p>上游形态：工厂返回两个具名嵌套类 {@link Fast}（不保证并发安全）与 {@link Concurrent}（双检锁只算一次）；
+ * 两个类都在求值一次后把 supplier 置空，因此原 supplier 不再被调用，且**缓存 {@code null} 结果**。
  */
 @FunctionalInterface
 public interface Lazy<T> extends Supplier<T> {
 
     /** 惰性包装：求值一次并缓存，不保证并发安全（上游 {@code of} 同）。 */
     static <T> Lazy<T> of(Supplier<T> supplier) {
-        Objects.requireNonNull(supplier, "supplier");
-        return new Lazy<>() {
-            private boolean resolved;
-
-            private T value;
-
-            @Override
-            public T get() {
-                if (!resolved) {
-                    value = supplier.get();
-                    resolved = true;
-                }
-                return value;
-            }
-        };
+        return new Fast<>(supplier);
     }
 
     /** 惰性包装：并发下也只求值一次（上游 {@code concurrentOf} 同）。 */
     static <T> Lazy<T> concurrentOf(Supplier<T> supplier) {
-        Objects.requireNonNull(supplier, "supplier");
-        return new Lazy<>() {
-            private volatile boolean resolved;
+        return new Concurrent<>(supplier);
+    }
 
-            private volatile T value;
+    /** 上游 {@code Lazy.Fast}：单线程路径用的惰性包装（求值一次后丢弃 supplier）。 */
+    final class Fast<T> implements Lazy<T> {
+        private Supplier<T> supplier;
+        private T instance;
 
-            @Override
-            public T get() {
-                if (!resolved) {
-                    synchronized (this) {
-                        if (!resolved) {
-                            value = supplier.get();
-                            resolved = true;
-                        }
+        private Fast(Supplier<T> supplier) {
+            this.supplier = Objects.requireNonNull(supplier, "supplier");
+        }
+
+        @Override
+        public T get() {
+            if (supplier != null) {
+                instance = supplier.get();
+                supplier = null;
+            }
+            return instance;
+        }
+    }
+
+    /** 上游 {@code Lazy.Concurrent}：双检锁的惰性包装（并发下也只求值一次，缓存 null 结果）。 */
+    final class Concurrent<T> implements Lazy<T> {
+        private volatile Object lock = new Object();
+        private volatile Supplier<T> supplier;
+        private volatile T instance;
+
+        private Concurrent(Supplier<T> supplier) {
+            this.supplier = Objects.requireNonNull(supplier, "supplier");
+        }
+
+        @Override
+        public T get() {
+            Object localLock = lock;
+            if (supplier != null) {
+                synchronized (localLock) {
+                    if (supplier != null) {
+                        instance = supplier.get();
+                        supplier = null;
+                        lock = null;
                     }
                 }
-                return value;
             }
-        };
+            return instance;
+        }
     }
 }
