@@ -465,4 +465,20 @@ public class ForgeGui extends class_329 {
     public void m_93091_() {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.gui.overlay.ForgeGui member=m_93091_ capability=stub");
     }
+
+    /** 上游 {@code ForgeGui.ForgeDebugScreenOverlay}：F3 调试屏（update 更新射线目标）。 */
+    private static class ForgeDebugScreenOverlay extends net.minecraft.class_340 {
+        private final net.minecraft.class_310 mc;
+
+        private ForgeDebugScreenOverlay(net.minecraft.class_310 mc) {
+            super(mc);
+            this.mc = mc;
+        }
+
+        public void update() {
+            net.minecraft.class_1297 entity = this.mc.method_1560();
+            this.field_2082 = entity.method_5745(rayTraceDistance, 0.0f, false);
+            this.field_2083 = entity.method_5745(rayTraceDistance, 0.0f, true);
+        }
+    }
 }
