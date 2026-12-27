@@ -283,7 +283,7 @@ def main():
     add_source("forge-patch-surface-1.20.1", os.path.join(ROOT, "libs", "forge-47.4.28-surface-42b42b9a.tsv"), "upstream patch diff")
     add_source("forge-patch-surface-1.21.1", os.path.join(ROOT, "libs", "patched-members", "forge-1.21.1-52.1.20-surface-ef929657.tsv"), "upstream patch diff")
     add_source("forge-patched-members-1.20.1", os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.20.1-682dbcd6.tsv"), "our patched-member index")
-    add_source("forge-patched-members-1.21.1", os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.21.1-eefd4286.tsv"), "our patched-member index")
+    add_source("forge-patched-members-1.21.1", os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.21.1-8217c03a.tsv"), "our patched-member index")
     for ver in ["1.20.1", "1.21.1"]:
         for loader in ["forge", "neoforge"]:
             add_source("inject-%s-%s" % (loader, ver), os.path.join(ROOT, "libs", "injection-point-surface", loader, ver + ".tsv"), "upstream injection-point surface")
@@ -313,7 +313,7 @@ def main():
     }
     forge_indexes = {
         "1.20.1": os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.20.1-682dbcd6.tsv"),
-        "1.21.1": os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.21.1-eefd4286.tsv"),
+        "1.21.1": os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.21.1-8217c03a.tsv"),
     }
     for ver in ["1.20.1", "1.21.1"]:
         surf_path = forge_surfaces[ver]
