@@ -31,7 +31,22 @@ public final class KafkaAppender extends org.apache.logging.log4j.core.appender.
         super((java.lang.String) null, (org.apache.logging.log4j.core.Filter) null, (org.apache.logging.log4j.core.Layout) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender#<init>()V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender#toString()Ljava/lang/String;");
+    }
     public static class Builder extends org.apache.logging.log4j.core.appender.AbstractAppender.Builder implements org.apache.logging.log4j.core.util.Builder {
+        public boolean isSendEventTimestamp() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender.Builder#isSendEventTimestamp()Z");
+        }
+        public org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender.Builder setRetryCount(int a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender.Builder#setRetryCount(I)Lorg/apache/logging/log4j/core/appender/mom/kafka/KafkaAppender$Builder;");
+        }
+        public org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender.Builder setRetryCount(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender.Builder#setRetryCount(Ljava/lang/String;)Lorg/apache/logging/log4j/core/appender/mom/kafka/KafkaAppender$Builder;");
+        }
+        public org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender.Builder setSendEventTimestamp(boolean a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender.Builder#setSendEventTimestamp(Z)Lorg/apache/logging/log4j/core/appender/mom/kafka/KafkaAppender$Builder;");
+        }
         public org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender build() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaAppender.Builder#build()Lorg/apache/logging/log4j/core/appender/mom/kafka/KafkaAppender;");
         }

@@ -51,6 +51,12 @@ import com.llamalad7.mixinextras.lib.apache.commons.time.DurationUtils;
 // because it is part of the signature of deprecated methods
 public class ObjectUtils {
 
+    /** 上游 mixinextras 0.4.1 里 {@code ObjectUtils} 覆写的 {@code toString()}：原样转发 {@code Object#toString()}。 */
+    @Override
+    public String toString() {
+        return super.toString();
+    }
+
     // Null
     //-----------------------------------------------------------------------
     /**
