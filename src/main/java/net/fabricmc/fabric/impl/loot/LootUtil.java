@@ -15,4 +15,8 @@ public final class LootUtil {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.loot.LootUtil#<init>()V");
     }
+        public static final java.lang.ThreadLocal SOURCES = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/loot/LootUtil#SOURCES");
+        public static net.fabricmc.fabric.api.loot.v3.LootTableSource determineSource(net.minecraft.class_3298 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.loot.LootUtil#determineSource(Lnet/minecraft/class_3298;)Lnet/fabricmc/fabric/api/loot/v3/LootTableSource;");
+        }
 }

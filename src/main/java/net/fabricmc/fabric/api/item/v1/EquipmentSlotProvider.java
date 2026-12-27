@@ -9,4 +9,7 @@ package net.fabricmc.fabric.api.item.v1;
  */
 public interface EquipmentSlotProvider {
     net.minecraft.class_1304 getPreferredEquipmentSlot(net.minecraft.class_1799 a0);
+        default net.minecraft.class_1304 getPreferredEquipmentSlot(net.minecraft.class_1309 a0, net.minecraft.class_1799 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.item.v1.EquipmentSlotProvider#getPreferredEquipmentSlot(Lnet/minecraft/class_1309;Lnet/minecraft/class_1799;)Lnet/minecraft/class_1304;");
+        }
 }

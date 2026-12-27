@@ -27,4 +27,7 @@ public interface ResourceManagerHelper {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.resource.ResourceManagerHelper#registerBuiltinResourcePack(Lnet/minecraft/class_2960;Lnet/fabricmc/loader/api/ModContainer;Lnet/minecraft/class_2561;Lnet/fabricmc/fabric/api/resource/ResourcePackActivationType;)Z");
     }
     void registerReloadListener(net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener a0);
+        default void registerReloadListener(net.minecraft.class_2960 a0, java.util.function.Function a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.resource.ResourceManagerHelper#registerReloadListener(Lnet/minecraft/class_2960;Ljava/util/function/Function;)V");
+        }
 }

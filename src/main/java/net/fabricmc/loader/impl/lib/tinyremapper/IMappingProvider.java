@@ -13,7 +13,13 @@ public interface IMappingProvider {
         void acceptClass(java.lang.String a0, java.lang.String a1);
         void acceptField(net.fabricmc.loader.impl.lib.tinyremapper.IMappingProvider.Member a0, java.lang.String a1);
         void acceptMethod(net.fabricmc.loader.impl.lib.tinyremapper.IMappingProvider.Member a0, java.lang.String a1);
-    }
+            default void acceptMethodArg(net.fabricmc.loader.impl.lib.tinyremapper.IMappingProvider.Member a0, int a1, java.lang.String a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.IMappingProvider.MappingAcceptor#acceptMethodArg(Lnet/fabricmc/loader/impl/lib/tinyremapper/IMappingProvider$Member;ILjava/lang/String;)V");
+        }
+        default void acceptMethodVar(net.fabricmc.loader.impl.lib.tinyremapper.IMappingProvider.Member a0, int a1, int a2, int a3, java.lang.String a4) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.IMappingProvider.MappingAcceptor#acceptMethodVar(Lnet/fabricmc/loader/impl/lib/tinyremapper/IMappingProvider$Member;IIILjava/lang/String;)V");
+        }
+}
     public static final class Member {
         public java.lang.String desc;
         public java.lang.String name;

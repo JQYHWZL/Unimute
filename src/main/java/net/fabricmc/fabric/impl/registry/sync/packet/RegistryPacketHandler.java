@@ -30,4 +30,12 @@ public abstract class RegistryPacketHandler {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler#<init>()V");
     }
+    public interface RegistrySyncPayload {
+    }
+        public void receivePayload(net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler.RegistrySyncPayload a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler#receivePayload(Lnet/fabricmc/fabric/impl/registry/sync/packet/RegistryPacketHandler$RegistrySyncPayload;)V");
+        }
+        public void sendPacket(java.util.function.Consumer a0, java.util.Map a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler#sendPacket(Ljava/util/function/Consumer;Ljava/util/Map;)V");
+        }
 }

@@ -17,4 +17,10 @@ public class ModResourcePackCreator implements net.minecraft.class_3285 {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackCreator#<init>(Lnet/minecraft/class_3264;)V");
     }
+        public static final java.util.function.Predicate BASE_PARENT = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/resource/loader/ModResourcePackCreator#BASE_PARENT");
+        public static final java.lang.String FABRIC = "fabric";
+        public static final java.util.function.Predicate HIGH_CONTRAST_PARENT = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/resource/loader/ModResourcePackCreator#HIGH_CONTRAST_PARENT");
+        public static final int MAX_KNOWN_PACKS = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/resource/loader/ModResourcePackCreator#MAX_KNOWN_PACKS");
+        public static final java.util.Set POST_CHANGE_HANDLE_REQUIRED = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/resource/loader/ModResourcePackCreator#POST_CHANGE_HANDLE_REQUIRED");
+        public static final java.util.function.Predicate PROGRAMMER_ART_PARENT = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/resource/loader/ModResourcePackCreator#PROGRAMMER_ART_PARENT");
 }

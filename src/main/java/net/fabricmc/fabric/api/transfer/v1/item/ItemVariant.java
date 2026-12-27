@@ -38,4 +38,8 @@ public interface ItemVariant extends net.fabricmc.fabric.api.transfer.v1.storage
     default net.minecraft.class_1799 toStack(int a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.item.ItemVariant#toStack(I)Lnet/minecraft/class_1799;");
     }
+        public static final com.mojang.serialization.Codec CODEC = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/transfer/v1/item/ItemVariant#CODEC");
+        default net.minecraft.class_6880 getRegistryEntry() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.item.ItemVariant#getRegistryEntry()Lnet/minecraft/class_6880;");
+        }
 }

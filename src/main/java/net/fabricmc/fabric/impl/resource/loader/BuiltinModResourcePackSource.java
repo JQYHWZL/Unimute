@@ -18,4 +18,16 @@ public class BuiltinModResourcePackSource implements net.minecraft.class_5352 {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.BuiltinModResourcePackSource#<init>(Ljava/lang/String;)V");
     }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.BuiltinModResourcePackSource#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.BuiltinModResourcePackSource#hashCode()I");
+        }
+        public java.lang.String modId() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.BuiltinModResourcePackSource#modId()Ljava/lang/String;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.BuiltinModResourcePackSource#toString()Ljava/lang/String;");
+        }
 }

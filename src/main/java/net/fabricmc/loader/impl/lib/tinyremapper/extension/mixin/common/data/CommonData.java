@@ -11,4 +11,11 @@ public abstract class CommonData extends java.lang.Object {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/data/CommonData#<init>(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrEnvironment;Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/Logger;)V");
     }
+        public CommonData(net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment a0) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.data.CommonData#<init>(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrEnvironment;)V");
+        }
+        public net.fabricmc.loader.impl.lib.tinyremapper.api.TrLogger getLogger() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.data.CommonData#getLogger()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrLogger;");
+        }
 }

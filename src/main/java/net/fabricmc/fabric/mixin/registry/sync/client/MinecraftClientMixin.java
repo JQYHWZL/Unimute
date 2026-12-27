@@ -15,4 +15,7 @@ public class MinecraftClientMixin {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.registry.sync.client.MinecraftClientMixin#<init>()V");
     }
+        public void disconnectAfter(net.minecraft.class_437 a0, boolean a1, org.spongepowered.asm.mixin.injection.callback.CallbackInfo a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.registry.sync.client.MinecraftClientMixin#disconnectAfter(Lnet/minecraft/class_437;ZLorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V");
+        }
 }

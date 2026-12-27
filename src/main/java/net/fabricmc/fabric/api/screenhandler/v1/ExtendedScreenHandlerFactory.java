@@ -9,4 +9,7 @@ package net.fabricmc.fabric.api.screenhandler.v1;
  */
 public interface ExtendedScreenHandlerFactory extends net.minecraft.class_3908 {
     void writeScreenOpeningData(net.minecraft.class_3222 a0, net.minecraft.class_2540 a1);
+        default java.lang.Object getScreenOpeningData(net.minecraft.class_3222 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory#getScreenOpeningData(Lnet/minecraft/class_3222;)Ljava/lang/Object;");
+        }
 }

@@ -20,4 +20,8 @@ public abstract class SimpleFabricLootTableProvider implements net.fabricmc.fabr
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.SimpleFabricLootTableProvider#<init>(Lnet/fabricmc/fabric/api/datagen/v1/FabricDataOutput;Lnet/minecraft/class_176;)V");
     }
+        public SimpleFabricLootTableProvider(net.fabricmc.fabric.api.datagen.v1.FabricDataOutput a0, java.util.concurrent.CompletableFuture a1, net.minecraft.class_176 a2) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.SimpleFabricLootTableProvider#<init>(Lnet/fabricmc/fabric/api/datagen/v1/FabricDataOutput;Ljava/util/concurrent/CompletableFuture;Lnet/minecraft/class_176;)V");
+        }
 }

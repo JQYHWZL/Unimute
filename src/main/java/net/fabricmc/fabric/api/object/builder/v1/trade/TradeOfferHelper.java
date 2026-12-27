@@ -17,4 +17,32 @@ public final class TradeOfferHelper {
     public static void registerWanderingTraderOffers(int a0, java.util.function.Consumer a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper#registerWanderingTraderOffers(ILjava/util/function/Consumer;)V");
     }
+    public interface VillagerOffersAdder {
+        void onRegister(java.util.List a0, boolean a1);
+    }
+    public interface WanderingTraderOffersBuilder {
+        public static final net.minecraft.class_2960 BUY_ITEMS_POOL = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/object/builder/v1/trade/TradeOfferHelper$WanderingTraderOffersBuilder#BUY_ITEMS_POOL");
+        public static final net.minecraft.class_2960 SELL_COMMON_ITEMS_POOL = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/object/builder/v1/trade/TradeOfferHelper$WanderingTraderOffersBuilder#SELL_COMMON_ITEMS_POOL");
+        public static final net.minecraft.class_2960 SELL_SPECIAL_ITEMS_POOL = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/object/builder/v1/trade/TradeOfferHelper$WanderingTraderOffersBuilder#SELL_SPECIAL_ITEMS_POOL");
+        default net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder addAll(net.minecraft.class_2960 a0, java.util.Collection a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder#addAll(Lnet/minecraft/class_2960;Ljava/util/Collection;)Lnet/fabricmc/fabric/api/object/builder/v1/trade/TradeOfferHelper$WanderingTraderOffersBuilder;");
+        }
+        default net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder addAll(net.minecraft.class_2960 a0, net.minecraft.class_3853.class_1652[] a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder#addAll(Lnet/minecraft/class_2960;[Lnet/minecraft/class_3853$class_1652;)Lnet/fabricmc/fabric/api/object/builder/v1/trade/TradeOfferHelper$WanderingTraderOffersBuilder;");
+        }
+        default net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder addOffersToPool(net.minecraft.class_2960 a0, java.util.Collection a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder#addOffersToPool(Lnet/minecraft/class_2960;Ljava/util/Collection;)Lnet/fabricmc/fabric/api/object/builder/v1/trade/TradeOfferHelper$WanderingTraderOffersBuilder;");
+        }
+        net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder addOffersToPool(net.minecraft.class_2960 a0, net.minecraft.class_3853.class_1652[] a1);
+        default net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder pool(net.minecraft.class_2960 a0, int a1, java.util.Collection a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder#pool(Lnet/minecraft/class_2960;ILjava/util/Collection;)Lnet/fabricmc/fabric/api/object/builder/v1/trade/TradeOfferHelper$WanderingTraderOffersBuilder;");
+        }
+        net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.WanderingTraderOffersBuilder pool(net.minecraft.class_2960 a0, int a1, net.minecraft.class_3853.class_1652[] a2);
+    }
+        public static void registerRebalancedWanderingTraderOffers(java.util.function.Consumer a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper#registerRebalancedWanderingTraderOffers(Ljava/util/function/Consumer;)V");
+        }
+        public static void registerVillagerOffers(net.minecraft.class_3852 a0, int a1, net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper.VillagerOffersAdder a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.trade.TradeOfferHelper#registerVillagerOffers(Lnet/minecraft/class_3852;ILnet/fabricmc/fabric/api/object/builder/v1/trade/TradeOfferHelper$VillagerOffersAdder;)V");
+        }
 }

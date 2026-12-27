@@ -36,4 +36,7 @@ public abstract class ModDiscoverer extends java.lang.Object {
     public ModDiscoverer(net.fabricmc.loader.impl.metadata.VersionOverrides a0, net.fabricmc.loader.impl.metadata.DependencyOverrides a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/discovery/ModDiscoverer#<init>(Lnet/fabricmc/loader/impl/metadata/VersionOverrides;Lnet/fabricmc/loader/impl/metadata/DependencyOverrides;)V");
     }
+        public java.util.List getNonFabricMods() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.discovery.ModDiscoverer#getNonFabricMods()Ljava/util/List;");
+        }
 }

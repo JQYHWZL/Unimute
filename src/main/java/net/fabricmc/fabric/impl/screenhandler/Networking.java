@@ -16,4 +16,31 @@ public final class Networking {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.screenhandler.Networking#<init>()V");
     }
+    public static final class OpenScreenPayload {
+        public java.lang.Object data() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.screenhandler.Networking.OpenScreenPayload#data()Ljava/lang/Object;");
+        }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.screenhandler.Networking.OpenScreenPayload#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.screenhandler.Networking.OpenScreenPayload#hashCode()I");
+        }
+        public net.minecraft.class_2960 identifier() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.screenhandler.Networking.OpenScreenPayload#identifier()Lnet/minecraft/class_2960;");
+        }
+        public int syncId() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.screenhandler.Networking.OpenScreenPayload#syncId()I");
+        }
+        public net.minecraft.class_2561 title() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.screenhandler.Networking.OpenScreenPayload#title()Lnet/minecraft/class_2561;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.screenhandler.Networking.OpenScreenPayload#toString()Ljava/lang/String;");
+        }
+    }
+        public static final java.util.Map CODEC_BY_ID = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/screenhandler/Networking#CODEC_BY_ID");
+        public void onInitialize() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.screenhandler.Networking#onInitialize()V");
+        }
 }

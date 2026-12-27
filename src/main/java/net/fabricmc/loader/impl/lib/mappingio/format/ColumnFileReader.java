@@ -42,4 +42,26 @@ public final class ColumnFileReader implements java.io.Closeable {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.format.ColumnFileReader#<init>(Ljava/io/Reader;C)V");
     }
+        public ColumnFileReader(java.io.Reader a0, char a1, char a2) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.format.ColumnFileReader#<init>(Ljava/io/Reader;CC)V");
+        }
+        public void discardMark() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.format.ColumnFileReader#discardMark()V");
+        }
+        public boolean hasExtraIndents() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.format.ColumnFileReader#hasExtraIndents()Z");
+        }
+        public boolean isAtEof() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.format.ColumnFileReader#isAtEof()Z");
+        }
+        public boolean isAtEol() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.format.ColumnFileReader#isAtEol()Z");
+        }
+        public java.lang.String nextCols(boolean a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.format.ColumnFileReader#nextCols(Z)Ljava/lang/String;");
+        }
+        public void reset(int a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.format.ColumnFileReader#reset(I)V");
+        }
 }

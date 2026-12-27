@@ -21,7 +21,13 @@ public final class ModelModifier {
             net.minecraft.class_3665 settings();
             net.minecraft.class_1100 sourceModel();
             java.util.function.Function textureGetter();
+                default net.minecraft.class_2960 resourceId() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier.AfterBake.Context#resourceId()Lnet/minecraft/class_2960;");
         }
+        default net.minecraft.class_1091 topLevelId() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier.AfterBake.Context#topLevelId()Lnet/minecraft/class_1091;");
+        }
+}
     }
     public static interface BeforeBake {
         net.minecraft.class_1100 modifyModelBeforeBake(net.minecraft.class_1100 a0, net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier.BeforeBake.Context a1);
@@ -31,7 +37,13 @@ public final class ModelModifier {
             net.minecraft.class_1088 loader();
             net.minecraft.class_3665 settings();
             java.util.function.Function textureGetter();
+                default net.minecraft.class_2960 resourceId() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier.BeforeBake.Context#resourceId()Lnet/minecraft/class_2960;");
         }
+        default net.minecraft.class_1091 topLevelId() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier.BeforeBake.Context#topLevelId()Lnet/minecraft/class_1091;");
+        }
+}
     }
     public static interface OnLoad {
         net.minecraft.class_1100 modifyModelOnLoad(net.minecraft.class_1100 a0, net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier.OnLoad.Context a1);
@@ -39,6 +51,12 @@ public final class ModelModifier {
             net.minecraft.class_1100 getOrLoadModel(net.minecraft.class_2960 a0);
             net.minecraft.class_2960 id();
             net.minecraft.class_1088 loader();
+                default net.minecraft.class_2960 resourceId() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier.OnLoad.Context#resourceId()Lnet/minecraft/class_2960;");
         }
+        default net.minecraft.class_1091 topLevelId() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier.OnLoad.Context#topLevelId()Lnet/minecraft/class_1091;");
+        }
+}
     }
 }

@@ -68,4 +68,11 @@ public final class ClientPlayNetworking {
     public static interface PlayPacketHandler {
         void receive(net.fabricmc.fabric.api.networking.v1.FabricPacket a0, net.minecraft.class_746 a1, net.fabricmc.fabric.api.networking.v1.PacketSender a2);
     }
+    public interface Context {
+        net.minecraft.class_310 client();
+        net.minecraft.class_746 player();
+        net.fabricmc.fabric.api.networking.v1.PacketSender responseSender();
+    }
+    public interface PlayPayloadHandler {
+    }
 }

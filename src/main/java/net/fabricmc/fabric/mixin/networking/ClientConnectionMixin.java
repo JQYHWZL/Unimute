@@ -13,4 +13,7 @@ public abstract class ClientConnectionMixin implements net.fabricmc.fabric.impl.
     }
     public abstract void method_10747(net.minecraft.class_2561 a0);
     public abstract void method_10752(net.minecraft.class_2596 a0, net.minecraft.class_7648 a1);
+        public java.util.Collection fabric_getPendingChannelsNames(net.minecraft.class_2539 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.networking.ClientConnectionMixin#fabric_getPendingChannelsNames(Lnet/minecraft/class_2539;)Ljava/util/Collection;");
+        }
 }

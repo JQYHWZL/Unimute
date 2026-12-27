@@ -40,4 +40,17 @@ public final class SystemProperties {
 
     private SystemProperties() {
     }
+        public static final java.lang.String DEFAULT_MIXIN_REMAP_TYPE = "fabric.defaultMixinRemapType";
+        public static final java.lang.String DEFAULT_MOD_DISTRIBUTION_NAMESPACE = "fabric.defaultModDistributionNamespace";
+        public static final java.lang.String DISABLE_ENVIRONMENT_STRIP = "fabric.disableEnvironmentStrip";
+        public static final java.lang.String FIX_PACKAGE_ACCESS = "fabric.fixPackageAccess";
+        public static final java.lang.String GAME_LIBRARIES = "fabric.gameLibraries";
+        public static final java.lang.String GAME_MAPPING_NAMESPACE = "fabric.gameMappingNamespace";
+        public static final java.lang.String MAPPING_PATH = "fabric.mappingPath";
+        public static final java.lang.String NO_GUI = "fabric.noGui";
+        public static final java.lang.String RUNTIME_MAPPING_NAMESPACE = "fabric.runtimeMappingNamespace";
+        public static final java.lang.String USE_COMPAT_CL = "fabric.loader.useCompatibilityClassLoader";
+        public static boolean isSet(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.util.SystemProperties#isSet(Ljava/lang/String;)Z");
+        }
 }

@@ -11,4 +11,7 @@ public interface FabricItemStack {
     default net.minecraft.class_1799 getRecipeRemainder() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.item.v1.FabricItemStack#getRecipeRemainder()Lnet/minecraft/class_1799;");
     }
+        default boolean canBeEnchantedWith(net.minecraft.class_6880 a0, net.fabricmc.fabric.api.item.v1.EnchantingContext a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.item.v1.FabricItemStack#canBeEnchantedWith(Lnet/minecraft/class_6880;Lnet/fabricmc/fabric/api/item/v1/EnchantingContext;)Z");
+        }
 }

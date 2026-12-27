@@ -52,4 +52,19 @@ public abstract class AbstractChanneledNetworkAddon extends net.fabricmc.fabric.
         super((net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractChanneledNetworkAddon#<init>(Lnet/fabricmc/fabric/impl/networking/GlobalReceiverRegistry;Lnet/minecraft/class_2535;Ljava/util/Set;Ljava/lang/String;)V");
     }
+        public net.fabricmc.fabric.impl.networking.CommonRegisterPayload createRegisterPayload() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractChanneledNetworkAddon#createRegisterPayload()Lnet/fabricmc/fabric/impl/networking/CommonRegisterPayload;");
+        }
+        public void disconnect(net.minecraft.class_2561 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractChanneledNetworkAddon#disconnect(Lnet/minecraft/class_2561;)V");
+        }
+        public int getNegotiatedVersion() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractChanneledNetworkAddon#getNegotiatedVersion()I");
+        }
+        public void onCommonRegisterPacket(net.fabricmc.fabric.impl.networking.CommonRegisterPayload a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractChanneledNetworkAddon#onCommonRegisterPacket(Lnet/fabricmc/fabric/impl/networking/CommonRegisterPayload;)V");
+        }
+        public void onCommonVersionPacket(int a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractChanneledNetworkAddon#onCommonVersionPacket(I)V");
+        }
 }

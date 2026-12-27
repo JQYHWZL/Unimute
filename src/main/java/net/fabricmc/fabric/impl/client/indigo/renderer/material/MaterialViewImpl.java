@@ -56,4 +56,7 @@ public class MaterialViewImpl implements net.fabricmc.fabric.api.renderer.v1.mat
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.material.MaterialViewImpl#<init>(I)V");
     }
+        public net.fabricmc.fabric.api.renderer.v1.material.ShadeMode shadeMode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.material.MaterialViewImpl#shadeMode()Lnet/fabricmc/fabric/api/renderer/v1/material/ShadeMode;");
+        }
 }

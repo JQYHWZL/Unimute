@@ -18,4 +18,7 @@ public class VanillaModelEncoder {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.renderer.VanillaModelEncoder#<init>()V");
     }
+        public static void emitBlockQuads(net.minecraft.class_1087 a0, net.minecraft.class_2680 a1, java.util.function.Supplier a2, net.fabricmc.fabric.api.renderer.v1.render.RenderContext a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.renderer.VanillaModelEncoder#emitBlockQuads(Lnet/minecraft/class_1087;Lnet/minecraft/class_2680;Ljava/util/function/Supplier;Lnet/fabricmc/fabric/api/renderer/v1/render/RenderContext;)V");
+        }
 }

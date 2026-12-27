@@ -30,4 +30,28 @@ public class DirectRegistryPacketHandler extends net.fabricmc.fabric.impl.regist
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler#<init>()V");
     }
+    public static final class Payload implements net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler.RegistrySyncPayload {
+        public Payload(byte[] a0) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler.Payload#<init>([B)V");
+        }
+        public byte[] data() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler.Payload#data()[B");
+        }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler.Payload#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler.Payload#hashCode()I");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler.Payload#toString()Ljava/lang/String;");
+        }
+    }
+        public void receivePayload(net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler.Payload a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler#receivePayload(Lnet/fabricmc/fabric/impl/registry/sync/packet/DirectRegistryPacketHandler$Payload;)V");
+        }
+        public void sendPacket(java.util.function.Consumer a0, java.util.Map a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler#sendPacket(Ljava/util/function/Consumer;Ljava/util/Map;)V");
+        }
 }

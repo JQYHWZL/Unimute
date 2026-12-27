@@ -39,4 +39,10 @@ public class FluidRendererMixin {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.client.rendering.fluid.FluidRendererMixin#<init>()V");
     }
+        public int modTintColor(int a0, net.minecraft.class_1920 a1, net.minecraft.class_2338 a2, net.minecraft.class_4588 a3, net.minecraft.class_2680 a4, net.minecraft.class_3610 a5) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.client.rendering.fluid.FluidRendererMixin#modTintColor(ILnet/minecraft/class_1920;Lnet/minecraft/class_2338;Lnet/minecraft/class_4588;Lnet/minecraft/class_2680;Lnet/minecraft/class_3610;)I");
+        }
+        public void onHeadRender(net.minecraft.class_1920 a0, net.minecraft.class_2338 a1, net.minecraft.class_4588 a2, net.minecraft.class_2680 a3, net.minecraft.class_3610 a4, org.spongepowered.asm.mixin.injection.callback.CallbackInfo a5) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.client.rendering.fluid.FluidRendererMixin#onHeadRender(Lnet/minecraft/class_1920;Lnet/minecraft/class_2338;Lnet/minecraft/class_4588;Lnet/minecraft/class_2680;Lnet/minecraft/class_3610;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V");
+        }
 }

@@ -63,4 +63,13 @@ public interface MutableQuadView extends net.fabricmc.fabric.api.renderer.v1.mes
     default net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView uv(int a0, org.joml.Vector2f a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView#uv(ILorg/joml/Vector2f;)Lnet/fabricmc/fabric/api/renderer/v1/mesh/MutableQuadView;");
     }
+        default net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView normal(int a0, org.joml.Vector3fc a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView#normal(ILorg/joml/Vector3fc;)Lnet/fabricmc/fabric/api/renderer/v1/mesh/MutableQuadView;");
+        }
+        default net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView pos(int a0, org.joml.Vector3fc a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView#pos(ILorg/joml/Vector3fc;)Lnet/fabricmc/fabric/api/renderer/v1/mesh/MutableQuadView;");
+        }
+        default net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView uv(int a0, org.joml.Vector2fc a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView#uv(ILorg/joml/Vector2fc;)Lnet/fabricmc/fabric/api/renderer/v1/mesh/MutableQuadView;");
+        }
 }

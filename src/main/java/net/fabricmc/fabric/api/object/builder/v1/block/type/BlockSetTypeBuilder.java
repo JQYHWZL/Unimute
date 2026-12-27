@@ -54,4 +54,10 @@ public final class BlockSetTypeBuilder {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.block.type.BlockSetTypeBuilder#<init>()V");
     }
+        public net.fabricmc.fabric.api.object.builder.v1.block.type.BlockSetTypeBuilder buttonActivatedByArrows(boolean a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.block.type.BlockSetTypeBuilder#buttonActivatedByArrows(Z)Lnet/fabricmc/fabric/api/object/builder/v1/block/type/BlockSetTypeBuilder;");
+        }
+        public net.fabricmc.fabric.api.object.builder.v1.block.type.BlockSetTypeBuilder openableByWindCharge(boolean a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.block.type.BlockSetTypeBuilder#openableByWindCharge(Z)Lnet/fabricmc/fabric/api/object/builder/v1/block/type/BlockSetTypeBuilder;");
+        }
 }

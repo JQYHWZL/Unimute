@@ -26,4 +26,15 @@ public final class FileSystemUtil {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.util.FileSystemUtil.FileSystemDelegate#<init>(Ljava/nio/file/FileSystem;Z)V");
         }
     }
+    public enum AccessMode {
+        READ_ONLY, READ_WRITE, READ_WRITE_CREATE;
+        private AccessMode() {
+        }
+    }
+        public static net.fabricmc.loader.impl.util.FileSystemUtil.FileSystemDelegate getJarFileSystem(java.net.URI a0, net.fabricmc.loader.impl.util.FileSystemUtil.AccessMode a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.util.FileSystemUtil#getJarFileSystem(Ljava/net/URI;Lnet/fabricmc/loader/impl/util/FileSystemUtil$AccessMode;)Lnet/fabricmc/loader/impl/util/FileSystemUtil$FileSystemDelegate;");
+        }
+        public static net.fabricmc.loader.impl.util.FileSystemUtil.FileSystemDelegate getJarFileSystem(java.nio.file.Path a0, net.fabricmc.loader.impl.util.FileSystemUtil.AccessMode a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.util.FileSystemUtil#getJarFileSystem(Ljava/nio/file/Path;Lnet/fabricmc/loader/impl/util/FileSystemUtil$AccessMode;)Lnet/fabricmc/loader/impl/util/FileSystemUtil$FileSystemDelegate;");
+        }
 }

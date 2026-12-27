@@ -19,4 +19,7 @@ public abstract class ItemStackMixin implements net.fabricmc.fabric.api.item.v1.
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.item.ItemStackMixin#<init>()V");
     }
+        public void method_7934(int a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.item.ItemStackMixin#method_7934(I)V");
+        }
 }

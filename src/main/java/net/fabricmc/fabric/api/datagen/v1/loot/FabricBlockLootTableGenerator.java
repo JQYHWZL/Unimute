@@ -11,4 +11,7 @@ public interface FabricBlockLootTableGenerator {
     default net.minecraft.class_7788 withConditions(net.fabricmc.fabric.api.resource.conditions.v1.ConditionJsonProvider[] a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.loot.FabricBlockLootTableGenerator#withConditions([Lnet/fabricmc/fabric/api/resource/conditions/v1/ConditionJsonProvider;)Lnet/minecraft/class_7788;");
     }
+        default net.minecraft.class_7788 withConditions(net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition[] a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.loot.FabricBlockLootTableGenerator#withConditions([Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;)Lnet/minecraft/class_7788;");
+        }
 }

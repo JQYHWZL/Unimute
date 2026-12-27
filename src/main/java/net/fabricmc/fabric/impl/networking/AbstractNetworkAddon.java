@@ -33,4 +33,13 @@ public abstract class AbstractNetworkAddon {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractNetworkAddon#<init>(Lnet/fabricmc/fabric/impl/networking/GlobalReceiverRegistry;Ljava/lang/String;)V");
     }
+        public void endSession() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractNetworkAddon#endSession()V");
+        }
+        public void lateInit() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractNetworkAddon#lateInit()V");
+        }
+        public void registerChannels(java.util.Map a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractNetworkAddon#registerChannels(Ljava/util/Map;)V");
+        }
 }

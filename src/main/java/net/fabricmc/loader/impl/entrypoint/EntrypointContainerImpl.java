@@ -22,4 +22,7 @@ public final class EntrypointContainerImpl implements net.fabricmc.loader.api.en
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.entrypoint.EntrypointContainerImpl#<init>(Lnet/fabricmc/loader/impl/entrypoint/EntrypointStorage$Entry;Ljava/lang/Object;)V");
     }
+        public java.lang.String getDefinition() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.entrypoint.EntrypointContainerImpl#getDefinition()Ljava/lang/String;");
+        }
 }

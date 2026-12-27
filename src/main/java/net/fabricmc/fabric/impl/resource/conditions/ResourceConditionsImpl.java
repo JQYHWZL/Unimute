@@ -49,4 +49,26 @@ public final class ResourceConditionsImpl {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl#<init>()V");
     }
+        public static net.minecraft.class_7699 currentFeatures;
+        public static boolean applyResourceConditions(com.google.gson.JsonObject a0, java.lang.String a1, net.minecraft.class_2960 a2, net.minecraft.class_7225.class_7874 a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl#applyResourceConditions(Lcom/google/gson/JsonObject;Ljava/lang/String;Lnet/minecraft/class_2960;Lnet/minecraft/class_7225$class_7874;)Z");
+        }
+        public static boolean conditionsMet(java.util.List a0, net.minecraft.class_7225.class_7874 a1, boolean a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl#conditionsMet(Ljava/util/List;Lnet/minecraft/class_7225$class_7874;Z)Z");
+        }
+        public static boolean featuresEnabled(java.util.Collection a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl#featuresEnabled(Ljava/util/Collection;)Z");
+        }
+        public static boolean modsLoaded(java.util.List a0, boolean a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl#modsLoaded(Ljava/util/List;Z)Z");
+        }
+        public void onInitialize() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl#onInitialize()V");
+        }
+        public static boolean registryContains(net.minecraft.class_7225.class_7874 a0, net.minecraft.class_2960 a1, java.util.List a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl#registryContains(Lnet/minecraft/class_7225$class_7874;Lnet/minecraft/class_2960;Ljava/util/List;)Z");
+        }
+        public static boolean tagsPopulated(net.minecraft.class_2960 a0, java.util.List a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl#tagsPopulated(Lnet/minecraft/class_2960;Ljava/util/List;)Z");
+        }
 }

@@ -78,7 +78,10 @@ public class TinyRemapper {
         public void propagate(net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember a0, java.lang.String a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$MrjState#propagate(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember;Ljava/lang/String;)V");
         }
-    }
+            public net.fabricmc.loader.impl.lib.tinyremapper.api.TrLogger getLogger() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.MrjState#getLogger()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrLogger;");
+        }
+}
     public static class Propagation implements java.lang.Runnable {
         public void run() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Propagation#run()V");
@@ -116,4 +119,10 @@ public class TinyRemapper {
     public java.util.concurrent.CompletableFuture readInputsAsync(net.fabricmc.loader.impl.lib.tinyremapper.InputTag a0, java.nio.file.Path[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#readInputsAsync(Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;[Ljava/nio/file/Path;)Ljava/util/concurrent/CompletableFuture;");
     }
+        public net.fabricmc.loader.impl.lib.tinyremapper.api.TrLogger getLogger() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#getLogger()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrLogger;");
+        }
+        public static net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder newRemapper(net.fabricmc.loader.impl.lib.tinyremapper.api.TrLogger a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#newRemapper(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrLogger;)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
+        }
 }

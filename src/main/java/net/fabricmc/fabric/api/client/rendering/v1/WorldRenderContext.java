@@ -31,4 +31,7 @@ public interface WorldRenderContext {
         net.minecraft.class_1297 entity();
         net.minecraft.class_4588 vertexConsumer();
     }
+        default org.joml.Matrix4f positionMatrix() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext#positionMatrix()Lorg/joml/Matrix4f;");
+        }
 }

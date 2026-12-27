@@ -85,4 +85,10 @@ public final class WorldRenderContextImpl implements net.fabricmc.fabric.api.cli
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.WorldRenderContextImpl#<init>()V");
     }
+        public org.joml.Matrix4f positionMatrix() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.WorldRenderContextImpl#positionMatrix()Lorg/joml/Matrix4f;");
+        }
+        public void setMatrixStack(net.minecraft.class_4587 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.WorldRenderContextImpl#setMatrixStack(Lnet/minecraft/class_4587;)V");
+        }
 }

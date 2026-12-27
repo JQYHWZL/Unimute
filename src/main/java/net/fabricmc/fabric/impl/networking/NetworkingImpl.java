@@ -23,4 +23,7 @@ public final class NetworkingImpl {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.NetworkingImpl#<init>()V");
     }
+        public static boolean isReservedCommonChannel(net.minecraft.class_2960 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.NetworkingImpl#isReservedCommonChannel(Lnet/minecraft/class_2960;)Z");
+        }
 }

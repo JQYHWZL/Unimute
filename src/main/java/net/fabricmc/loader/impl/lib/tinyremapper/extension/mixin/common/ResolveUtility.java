@@ -30,4 +30,8 @@ public abstract class ResolveUtility extends java.lang.Object {
     public java.util.Optional resolveMethod(net.fabricmc.loader.impl.lib.tinyremapper.api.TrClass a0, java.lang.String a1, java.lang.String a2, int a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/ResolveUtility#resolveMethod(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrClass;Ljava/lang/String;Ljava/lang/String;I)Ljava/util/Optional;");
     }
+        public ResolveUtility(net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment a0) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.ResolveUtility#<init>(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrEnvironment;)V");
+        }
 }

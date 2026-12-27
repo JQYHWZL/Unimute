@@ -21,4 +21,10 @@ public class AttachmentSerializingImpl {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.attachment.AttachmentSerializingImpl#<init>()V");
     }
+        public static java.util.IdentityHashMap deserializeAttachmentData(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.attachment.AttachmentSerializingImpl#deserializeAttachmentData(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)Ljava/util/IdentityHashMap;");
+        }
+        public static void serializeAttachmentData(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1, java.util.IdentityHashMap a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.attachment.AttachmentSerializingImpl#serializeAttachmentData(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;Ljava/util/IdentityHashMap;)V");
+        }
 }

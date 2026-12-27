@@ -17,4 +17,10 @@ public abstract class ItemGroupMixin implements net.fabricmc.fabric.impl.itemgro
     public void setPage(int a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.ItemGroupMixin#setPage(I)V");
     }
+        public int fabric_getPage() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.ItemGroupMixin#fabric_getPage()I");
+        }
+        public void fabric_setPage(int a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.ItemGroupMixin#fabric_setPage(I)V");
+        }
 }
