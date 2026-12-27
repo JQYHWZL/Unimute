@@ -177,19 +177,24 @@ def read_tiny_v2(path: Path):
 
 
 def read_tsrg2(path: Path):
-    """MCP joined.tsrg（tsrg2）。返回 (classmap, methodmap, fieldmap)。
+    """MCP joined.tsrg（tsrg2 或 tsrg1）。返回 (classmap, methodmap, fieldmap)。
 
-    classmap: obf → srg 类名；methodmap: (obf owner, obf name, obf desc) → srg 名；
-    fieldmap: (obf owner, obf name, '') → srg 名（tsrg 不带字段描述符）。
+    classmap: obf → 目标类名；methodmap: (obf owner, obf name, obf desc) → 目标名；
+    fieldmap: (obf owner, obf name, '') → 目标名（tsrg 不带字段描述符）。
+
+    tsrg1（1.16.5 及更早的 `joined.tsrg`：无头行、类行 `obf 目标`、成员行 `名 描述符 srg名` /
+    `名 srg名`）与 tsrg2（头 `tsrg2 obf srg id` + 行尾 id 列）同形于「第二列是不是以 `(` 开头」这条判据；
+    两者只差一个头行与行尾多出来的一列静态 id。
     """
     classmap: dict[str, str] = {}
     methodmap: dict[tuple[str, str, str], str] = {}
     fieldmap: dict[tuple[str, str, str], str] = {}
     owner = None
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    if not lines or not lines[0].startswith("tsrg2"):
-        raise SystemExit("%s: 不是 tsrg2（首行 %r）" % (path, lines[0] if lines else ""))
-    for line in lines[1:]:
+    if not lines:
+        raise SystemExit("%s: 空文件" % path)
+    is_tsrg2 = lines[0].startswith("tsrg2")
+    for line in (lines[1:] if is_tsrg2 else lines):
         if not line.strip():
             continue
         if line.startswith("\t\t"):
@@ -423,9 +428,10 @@ def compose_srg_intermediary(tsrg: Path, intermediary: Path, out_dir: Path) -> d
     srg_methods: dict[str, dict[str, set[str]]] = {}
     owner = None
     lines = tsrg.read_text(encoding="utf-8", errors="replace").splitlines()
-    if not lines or not lines[0].startswith("tsrg2"):
-        raise SystemExit("%s: 不是 tsrg2" % tsrg)
-    for raw in lines[1:]:
+    if not lines:
+        raise SystemExit("%s: 空文件" % tsrg)
+    is_tsrg2 = lines[0].startswith("tsrg2")
+    for raw in (lines[1:] if is_tsrg2 else lines):
         if not raw.strip():
             continue
         if raw.startswith("\t\t"):
@@ -434,13 +440,19 @@ def compose_srg_intermediary(tsrg: Path, intermediary: Path, out_dir: Path) -> d
         if raw.startswith("\t"):
             if owner is None:
                 raise SystemExit("%s: tsrg 成员行出现在任何类行之前：%r" % (tsrg, raw))
-            if len(cells) < 3:
-                continue
-            srg_name = cells[-2]
-            if len(cells) == 3:
-                srg_fields.setdefault(owner, {}).setdefault(cells[0], set()).add(srg_name)
+            if is_tsrg2:
+                if len(cells) < 3:
+                    continue
+                srg_name = cells[-2]
+                if len(cells) == 3:
+                    srg_fields.setdefault(owner, {}).setdefault(cells[0], set()).add(srg_name)
+                else:
+                    srg_methods.setdefault(owner, {}).setdefault(cells[0] + "\t" + cells[1], set()).add(srg_name)
             else:
-                srg_methods.setdefault(owner, {}).setdefault(cells[0] + "\t" + cells[1], set()).add(srg_name)
+                if len(cells) >= 3 and cells[1].startswith("("):
+                    srg_methods.setdefault(owner, {}).setdefault(cells[0] + "\t" + cells[1], set()).add(cells[2])
+                elif len(cells) >= 2:
+                    srg_fields.setdefault(owner, {}).setdefault(cells[0], set()).add(cells[1])
             continue
         owner = cells[0]
         if len(cells) >= 2:
