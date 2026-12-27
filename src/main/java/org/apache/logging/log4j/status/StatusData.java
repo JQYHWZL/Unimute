@@ -1,35 +1,33 @@
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
- * contributor license agreements. See the NOTICE file distributed with
+ * contributor license agreements.  See the NOTICE file distributed with
  * this work for additional information regarding copyright ownership.
- * The ASF licenses this file to You under the Apache license, Version 2.0
+ * The ASF licenses this file to you under the Apache License, Version 2.0
  * (the "License"); you may not use this file except in compliance with
- * the License. You may obtain a copy of the License at
+ * the License.  You may obtain a copy of the License at
  *
  *      http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the license for the specific language governing permissions and
- * limitations under the license.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 /*
- * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ * upstream: Apache Log4j 2.22.1（log4j-api）；本文件按该版本对标。
  */
 package org.apache.logging.log4j.status;
+
+import static org.apache.logging.log4j.util.Chars.SPACE;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.io.Serializable;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.message.Message;
-
-import static org.apache.logging.log4j.util.Chars.*;
 
 /**
  * The Status data.
@@ -47,14 +45,18 @@ public class StatusData implements Serializable {
 
     /**
      * Creates the StatusData object.
-     * 
+     *
      * @param caller The method that created the event.
      * @param level The logging level.
      * @param msg The message String.
      * @param t The Error or Exception that occurred.
      * @param threadName The thread name
      */
-    public StatusData(final StackTraceElement caller, final Level level, final Message msg, final Throwable t,
+    public StatusData(
+            final StackTraceElement caller,
+            final Level level,
+            final Message msg,
+            final Throwable t,
             final String threadName) {
         this.timestamp = System.currentTimeMillis();
         this.caller = caller;
@@ -66,7 +68,7 @@ public class StatusData implements Serializable {
 
     /**
      * Returns the event's timestamp.
-     * 
+     *
      * @return The event's timestamp.
      */
     public long getTimestamp() {
@@ -75,7 +77,7 @@ public class StatusData implements Serializable {
 
     /**
      * Returns the StackTraceElement for the method that created the event.
-     * 
+     *
      * @return The StackTraceElement.
      */
     public StackTraceElement getStackTraceElement() {
@@ -84,7 +86,7 @@ public class StatusData implements Serializable {
 
     /**
      * Returns the logging level for the event.
-     * 
+     *
      * @return The logging level.
      */
     public Level getLevel() {
@@ -93,7 +95,7 @@ public class StatusData implements Serializable {
 
     /**
      * Returns the message associated with the event.
-     * 
+     *
      * @return The message associated with the event.
      */
     public Message getMessage() {
@@ -109,7 +111,7 @@ public class StatusData implements Serializable {
 
     /**
      * Returns the Throwable associated with the event.
-     * 
+     *
      * @return The Throwable associated with the event.
      */
     public Throwable getThrowable() {
@@ -118,9 +120,10 @@ public class StatusData implements Serializable {
 
     /**
      * Formats the StatusData for viewing.
-     * 
+     *
      * @return The formatted status data as a String.
      */
+    @SuppressWarnings("DefaultCharset")
     public String getFormattedStatus() {
         final StringBuilder sb = new StringBuilder();
         final SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss,SSS");
@@ -142,8 +145,21 @@ public class StatusData implements Serializable {
             sb.append(SPACE);
             final ByteArrayOutputStream baos = new ByteArrayOutputStream();
             t.printStackTrace(new PrintStream(baos));
+            /*
+             * https://errorprone.info/bugpattern/DefaultCharset
+             *
+             * Since Java 9 we'll be able to provide a charset.
+             */
             sb.append(baos.toString());
         }
         return sb.toString();
+    }
+
+    /**
+     * Used in tests
+     */
+    @Override
+    public String toString() {
+        return getMessage().getFormattedMessage();
     }
 }

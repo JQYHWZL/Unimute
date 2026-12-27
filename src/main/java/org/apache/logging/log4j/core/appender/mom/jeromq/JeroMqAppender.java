@@ -25,4 +25,7 @@ public final class JeroMqAppender extends org.apache.logging.log4j.core.appender
         super((java.lang.String) null, (org.apache.logging.log4j.core.Filter) null, (org.apache.logging.log4j.core.Layout) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqAppender#<init>()V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqAppender#toString()Ljava/lang/String;");
+    }
 }

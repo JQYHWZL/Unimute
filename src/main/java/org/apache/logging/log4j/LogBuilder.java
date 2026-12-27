@@ -1,28 +1,26 @@
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
- * contributor license agreements. See the NOTICE file distributed with
+ * contributor license agreements.  See the NOTICE file distributed with
  * this work for additional information regarding copyright ownership.
- * The ASF licenses this file to You under the Apache license, Version 2.0
+ * The ASF licenses this file to you under the Apache License, Version 2.0
  * (the "License"); you may not use this file except in compliance with
- * the License. You may obtain a copy of the License at
+ * the License.  You may obtain a copy of the License at
  *
  *      http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the license for the specific language governing permissions and
- * limitations under the license.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 /*
- * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ * upstream: Apache Log4j 2.22.1（log4j-api）；本文件按该版本对标。
  */
 package org.apache.logging.log4j;
 
 import org.apache.logging.log4j.message.Message;
 import org.apache.logging.log4j.util.Supplier;
-
 
 /**
  * Interface for constructing log events before logging them. Instances of LogBuilders should only be created
@@ -30,7 +28,7 @@ import org.apache.logging.log4j.util.Supplier;
  */
 public interface LogBuilder {
     /** NOOP Logbuilder */
-    LogBuilder NOOP = new LogBuilder() { };
+    LogBuilder NOOP = new LogBuilder() {};
 
     /**
      * Includes a Marker in the log event. Interface default method does nothing.
@@ -72,15 +70,13 @@ public interface LogBuilder {
      * Causes all the data collected to be logged along with the message. Interface default method does nothing.
      * @param message The message to log.
      */
-    default void log(CharSequence message) {
-    }
+    default void log(CharSequence message) {}
 
     /**
      * Causes all the data collected to be logged along with the message. Interface default method does nothing.
      * @param message The message to log.
      */
-    default void log(String message) {
-    }
+    default void log(String message) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -90,8 +86,7 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object... params) {
-    }
+    default void log(String message, Object... params) {}
 
     /**
      * Causes all the data collected to be logged along with the message and parameters.
@@ -99,29 +94,39 @@ public interface LogBuilder {
      * @param message The message.
      * @param params Parameters to the message.
      */
-    default void log(String message, Supplier<?>... params) {
-    }
+    @SuppressWarnings("deprecation")
+    default void log(String message, Supplier<?>... params) {}
 
     /**
      * Causes all the data collected to be logged along with the message. Interface default method does nothing.
      * @param message The message to log.
      */
-    default void log(Message message) {
-    }
+    default void log(Message message) {}
 
     /**
      * Causes all the data collected to be logged along with the message. Interface default method does nothing.
      * @param messageSupplier The supplier of the message to log.
      */
-    default void log(Supplier<Message> messageSupplier) {
+    @SuppressWarnings("deprecation")
+    default void log(Supplier<Message> messageSupplier) {}
+
+    /**
+     * Causes all the data collected to be logged along with the message.
+     *
+     * @param messageSupplier The supplier of the message to log.
+     * @return the message logger or {@code null} if no logging occurred.
+     * @since 2.20
+     */
+    @SuppressWarnings("deprecation")
+    default Message logAndGet(final Supplier<Message> messageSupplier) {
+        return null;
     }
 
     /**
      * Causes all the data collected to be logged along with the message. Interface default method does nothing.
      * @param message The message to log.
      */
-    default void log(Object message) {
-    }
+    default void log(Object message) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -131,8 +136,7 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0) {
-    }
+    default void log(String message, Object p0) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -143,8 +147,7 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0, Object p1) {
-    }
+    default void log(String message, Object p0, Object p1) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -156,8 +159,7 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0, Object p1, Object p2) {
-    }
+    default void log(String message, Object p0, Object p1, Object p2) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -170,8 +172,7 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0, Object p1, Object p2, Object p3) {
-    }
+    default void log(String message, Object p0, Object p1, Object p2, Object p3) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -185,8 +186,7 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4) {
-    }
+    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -201,8 +201,7 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5) {
-    }
+    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5) {}
 
     /**
      * Logs a message with parameters.
@@ -218,8 +217,7 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6) {
-    }
+    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -236,9 +234,8 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6,
-            Object p7) {
-    }
+    default void log(
+            String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -256,9 +253,17 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6,
-            Object p7, Object p8) {
-    }
+    default void log(
+            String message,
+            Object p0,
+            Object p1,
+            Object p2,
+            Object p3,
+            Object p4,
+            Object p5,
+            Object p6,
+            Object p7,
+            Object p8) {}
 
     /**
      * Logs a message with parameters. Interface default method does nothing.
@@ -277,13 +282,21 @@ public interface LogBuilder {
      *
      * @see org.apache.logging.log4j.util.Unbox
      */
-    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6,
-            Object p7, Object p8, Object p9) {
-    }
+    default void log(
+            String message,
+            Object p0,
+            Object p1,
+            Object p2,
+            Object p3,
+            Object p4,
+            Object p5,
+            Object p6,
+            Object p7,
+            Object p8,
+            Object p9) {}
 
     /**
      * Causes all the data collected to be logged. Default implementatoin does nothing.
      */
-    default void log() {
-    }
+    default void log() {}
 }

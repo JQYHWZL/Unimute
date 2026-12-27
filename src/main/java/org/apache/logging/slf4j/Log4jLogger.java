@@ -1,22 +1,21 @@
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
- * contributor license agreements. See the NOTICE file distributed with
+ * contributor license agreements.  See the NOTICE file distributed with
  * this work for additional information regarding copyright ownership.
- * The ASF licenses this file to You under the Apache license, Version 2.0
+ * The ASF licenses this file to you under the Apache License, Version 2.0
  * (the "License"); you may not use this file except in compliance with
- * the License. You may obtain a copy of the License at
+ * the License.  You may obtain a copy of the License at
  *
  *      http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the license for the specific language governing permissions and
- * limitations under the license.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
-
 /*
- * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ * upstream: Apache Log4j 2.22.1（log4j-slf4j2-impl）；本文件按该版本对标。
  */
 package org.apache.logging.slf4j;
 
@@ -24,7 +23,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.message.Message;
@@ -34,7 +32,6 @@ import org.apache.logging.log4j.spi.ExtendedLogger;
 import org.slf4j.Marker;
 import org.slf4j.spi.LocationAwareLogger;
 import org.slf4j.spi.LoggingEventBuilder;
-import org.slf4j.spi.NOPLoggingEventBuilder;
 
 /**
  * SLF4J logger implementation that uses Log4j.
@@ -355,7 +352,13 @@ public class Log4jLogger implements LocationAwareLogger, Serializable {
     }
 
     @Override
-    public void log(final Marker marker, final String fqcn, final int level, final String message, final Object[] params, final Throwable throwable) {
+    public void log(
+            final Marker marker,
+            final String fqcn,
+            final int level,
+            final String message,
+            final Object[] params,
+            final Throwable throwable) {
         final Level log4jLevel = getLevel(level);
         final org.apache.logging.log4j.Marker log4jMarker = markerFactory.getLog4jMarker(marker);
 
@@ -400,73 +403,28 @@ public class Log4jLogger implements LocationAwareLogger, Serializable {
 
     private static Level getLevel(final int i) {
         switch (i) {
-        case TRACE_INT:
-            return Level.TRACE;
-        case DEBUG_INT:
-            return Level.DEBUG;
-        case INFO_INT:
-            return Level.INFO;
-        case WARN_INT:
-            return Level.WARN;
-        case ERROR_INT:
-            return Level.ERROR;
+            case TRACE_INT:
+                return Level.TRACE;
+            case DEBUG_INT:
+                return Level.DEBUG;
+            case INFO_INT:
+                return Level.INFO;
+            case WARN_INT:
+                return Level.WARN;
+            case ERROR_INT:
+                return Level.ERROR;
         }
         return Level.ERROR;
     }
 
     @Override
-    public LoggingEventBuilder makeLoggingEventBuilder(org.slf4j.event.Level level) {
+    public LoggingEventBuilder makeLoggingEventBuilder(final org.slf4j.event.Level level) {
         final Level log4jLevel = getLevel(level.toInt());
-        if (logger.isEnabled(log4jLevel)) {
-            return new Log4jEventBuilder(markerFactory, logger.atLevel(log4jLevel));
-        }
-        return NOPLoggingEventBuilder.singleton();
+        return new Log4jEventBuilder(markerFactory, logger, log4jLevel);
     }
 
     @Override
-    public LoggingEventBuilder atTrace() {
-        if (logger.isTraceEnabled()) {
-            return new Log4jEventBuilder(markerFactory, logger.atTrace());
-        }
-        return NOPLoggingEventBuilder.singleton();
-    }
-
-    @Override
-    public LoggingEventBuilder atDebug() {
-        if (logger.isDebugEnabled()) {
-            return new Log4jEventBuilder(markerFactory, logger.atDebug());
-        }
-        return NOPLoggingEventBuilder.singleton();
-    }
-
-    @Override
-    public LoggingEventBuilder atInfo() {
-        if (logger.isInfoEnabled()) {
-            return new Log4jEventBuilder(markerFactory, logger.atInfo());
-        }
-        return NOPLoggingEventBuilder.singleton();
-    }
-
-    @Override
-    public LoggingEventBuilder atWarn() {
-        if (logger.isWarnEnabled()) {
-            return new Log4jEventBuilder(markerFactory, logger.atWarn());
-        }
-        return NOPLoggingEventBuilder.singleton();
-    }
-
-    @Override
-    public LoggingEventBuilder atError() {
-        if (logger.isErrorEnabled()) {
-            return new Log4jEventBuilder(markerFactory, logger.atError());
-        }
-        return NOPLoggingEventBuilder.singleton();
-    }
-
-    @Override
-    public boolean isEnabledForLevel(org.slf4j.event.Level level) {
+    public boolean isEnabledForLevel(final org.slf4j.event.Level level) {
         return logger.isEnabled(getLevel(level.toInt()));
     }
-
-    
 }
