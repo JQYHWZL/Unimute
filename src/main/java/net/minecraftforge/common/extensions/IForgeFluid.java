@@ -52,9 +52,7 @@ public interface IForgeFluid {
      * 所以这里带码拒绝，而不是返回一个编出来的 {@code FluidType}。
      */
     default FluidType getFluidType() {
-        throw new UnsupportedOperationException(
-                dev.unimute.failure.HostCodes.FORGE_PATCH_MEMBER_ABSENT + ": IForgeFluid#getFluidType —— "
-                        + "上游由补丁后的 Fluid 读 forgeFluidType / ForgeHooks.getVanillaFluidType，本宿主两者都没有");
+        return net.minecraftforge.common.ForgeHooks.getVanillaFluidType((net.minecraft.class_3611) (Object) this);
     }
 
     /** 上游：这份流体能否从源头无限取用。 */

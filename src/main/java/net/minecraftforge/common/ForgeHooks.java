@@ -387,8 +387,34 @@ public class ForgeHooks {
     public static net.minecraft.class_6862 getTagFromVanillaTier(net.minecraft.class_1834 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#getTagFromVanillaTier(Lnet/minecraft/world/item/Tiers;)Lnet/minecraft/tags/TagKey;");
     }
-    public static net.minecraftforge.fluids.FluidType getVanillaFluidType(net.minecraft.class_3611 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#getVanillaFluidType(Lnet/minecraft/world/level/material/Fluid;)Lnet/minecraftforge/fluids/FluidType;");
+    public static net.minecraftforge.fluids.FluidType getVanillaFluidType(net.minecraft.class_3611 fluid) {
+        java.util.Optional<net.minecraftforge.fluids.FluidType> known =
+                net.minecraftforge.fluids.FluidTypeRegistry.get(fluid);
+        if (known.isPresent()) {
+            return known.get();
+        }
+        net.minecraftforge.fluids.FluidType created = vanillaDefaultType(fluid);
+        if (created != null) {
+            net.minecraftforge.fluids.FluidTypeRegistry.register(created, fluid);
+            return created;
+        }
+        throw new RuntimeException("Mod fluids must override getFluidType.");
+    }
+
+    private static net.minecraftforge.fluids.FluidType vanillaDefaultType(net.minecraft.class_3611 fluid) {
+        if (fluid == net.minecraft.class_3612.field_15906) {
+            return new net.minecraftforge.fluids.FluidType(net.minecraftforge.fluids.FluidType.Properties.create()
+                    .descriptionId("block.minecraft.empty"));
+        }
+        if (fluid == net.minecraft.class_3612.field_15910 || fluid == net.minecraft.class_3612.field_15909) {
+            return new net.minecraftforge.fluids.FluidType(net.minecraftforge.fluids.FluidType.Properties.create()
+                    .descriptionId("block.minecraft.water"));
+        }
+        if (fluid == net.minecraft.class_3612.field_15908 || fluid == net.minecraft.class_3612.field_15907) {
+            return new net.minecraftforge.fluids.FluidType(net.minecraftforge.fluids.FluidType.Properties.create()
+                    .descriptionId("block.minecraft.lava").lightLevel(15).density(3000).viscosity(6000).temperature(1300));
+        }
+        return null;
     }
     public static boolean hasNoElements(net.minecraft.class_1856 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#hasNoElements(Lnet/minecraft/world/item/crafting/Ingredient;)Z");

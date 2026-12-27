@@ -169,8 +169,8 @@ public class ForgeMod {
     public static final net.minecraftforge.registries.RegistryObject BUCKET_EMPTY_MILK = null;
     public static final net.minecraftforge.registries.RegistryObject BUCKET_FILL_MILK = null;
     public static final net.minecraftforge.registries.RegistryObject EMPTY_TYPE = null;
-    public static final net.minecraftforge.registries.RegistryObject FLOWING_MILK = null;
-    public static final net.minecraftforge.registries.RegistryObject MILK = null;
+    public static final net.minecraftforge.registries.RegistryObject FLOWING_MILK = RegistryObject.create(new net.minecraft.class_2960("flowing_milk"), ForgeRegistries.FLUIDS);
+    public static final net.minecraftforge.registries.RegistryObject MILK = RegistryObject.create(new net.minecraft.class_2960("milk"), ForgeRegistries.FLUIDS);
     public static final net.minecraftforge.registries.RegistryObject MILK_TYPE = null;
     public static final net.minecraftforge.registries.RegistryObject NONE_BIOME_MODIFIER_TYPE = null;
     public static final net.minecraftforge.registries.RegistryObject NONE_STRUCTURE_MODIFIER_TYPE = null;
