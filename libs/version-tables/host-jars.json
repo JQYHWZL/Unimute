@@ -1,40 +1,60 @@
 {
-  "formatVersion": 1,
-  "hostJars": [
-    {
-      "version": "1.21.1",
-      "jar": "1.21.1-52.1.20-intermediary-40f892d0.jar",
-      "sha256": "40f892d03d741f6d983e1bdc5bf61f19d612052bd905b415972b86ecaeeed23d",
-      "bytes": 4700928,
-      "source.jar.sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
-      "source.classes": "8269",
-      "index.kind": "SKELETON",
-      "generator": "unimute-host-index/2",
-      "source.jar": "1.21.1-52.1.20.jar",
-      "generator.class.sha256": "daee6f76ba4a10c6436a423b6bb33c1ab3ccd7cc5f72adaca41efd61a498904b",
-      "source.interfaces": "1140",
-      "source.classes.with.fields": "5969",
-      "namespace": "intermediary",
-      "mapping.table": "official-mojmap-intermediary-33d365d0.tiny",
-      "mapping.table.sha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b",
-      "mapping.table.path": "libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny"
-    },
-    {
-      "version": "1.21.1",
-      "jar": "1.21.1-52.1.20-mojmap-c5f39228.jar",
-      "sha256": "c5f392289dbc6c24210e82e5018db3d6e89898d1fa21b83cd305acc82d1be0ad",
-      "bytes": 5997538,
-      "source.jar.sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
-      "source.classes": "8269",
-      "index.kind": "SKELETON",
-      "generator": "unimute-host-index/2",
-      "source.jar": "1.21.1-52.1.20.jar",
-      "generator.class.sha256": "daee6f76ba4a10c6436a423b6bb33c1ab3ccd7cc5f72adaca41efd61a498904b",
-      "source.interfaces": "1140",
-      "source.classes.with.fields": "5969",
-      "namespace": "mojmap",
-      "mapping.table": "client-mappings.txt",
-      "mapping.table.sha256": "140c47931cccc8fc9e4c22d7603e2d714d1a953a146f51ea7397d95c955536ec"
-    }
-  ]
+ "formatVersion": 1,
+ "hostJars": [
+  {
+   "version": "1.21.1",
+   "jar": "1.21.1-52.1.20-intermediary-40f892d0.jar",
+   "sha256": "40f892d03d741f6d983e1bdc5bf61f19d612052bd905b415972b86ecaeeed23d",
+   "bytes": 4700928,
+   "source.jar.sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
+   "source.classes": "8269",
+   "index.kind": "SKELETON",
+   "generator": "unimute-host-index/2",
+   "source.jar": "1.21.1-52.1.20.jar",
+   "generator.class.sha256": "daee6f76ba4a10c6436a423b6bb33c1ab3ccd7cc5f72adaca41efd61a498904b",
+   "source.interfaces": "1140",
+   "source.classes.with.fields": "5969",
+   "namespace": "intermediary",
+   "mapping.table": "official-mojmap-intermediary-33d365d0.tiny",
+   "mapping.table.sha256": "33d365d0d8dacd733be0052261ce869778541b6db5a68e457ff12b59dd4fcf3b",
+   "mapping.table.path": "libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny"
+  },
+  {
+   "version": "1.21.1",
+   "jar": "1.21.1-52.1.20-mojmap-c5f39228.jar",
+   "sha256": "c5f392289dbc6c24210e82e5018db3d6e89898d1fa21b83cd305acc82d1be0ad",
+   "bytes": 5997538,
+   "source.jar.sha256": "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99",
+   "source.classes": "8269",
+   "index.kind": "SKELETON",
+   "generator": "unimute-host-index/2",
+   "source.jar": "1.21.1-52.1.20.jar",
+   "generator.class.sha256": "daee6f76ba4a10c6436a423b6bb33c1ab3ccd7cc5f72adaca41efd61a498904b",
+   "source.interfaces": "1140",
+   "source.classes.with.fields": "5969",
+   "namespace": "mojmap",
+   "mapping.table": "client-mappings.txt",
+   "mapping.table.sha256": "140c47931cccc8fc9e4c22d7603e2d714d1a953a146f51ea7397d95c955536ec"
+  },
+  {
+   "version": "26.3-snapshot-2",
+   "jar": "26.3-snapshot-2-mojmap-712829c4.jar",
+   "sha256": "712829c44b4dbcf5f57cf854d17472be38577178ed2b4ff99684772a33cc85c3",
+   "bytes": 7862969,
+   "source.jar.sha256": "df36db5e99d3d58d541af105d6066d6185fe841523a04955c8884521e86af59e",
+   "source.classes": "11028",
+   "index.kind": "SKELETON",
+   "generator": "unimute-host-index/2",
+   "source.jar": "26.3-snapshot-2.jar",
+   "generator.class.sha256": "21f486a98a25071ccedcd6dd83edee2f22569687a5c7b329b1186316840b10de",
+   "source.interfaces": "1702",
+   "source.classes.with.fields": "8102",
+   "namespace": "mojmap",
+   "mapping.table": "26.3-snapshot-2-identity.proguard.txt",
+   "mapping.table.sha256": "d662f55145983edcc28a82aa597f3e4017aac6becb646e6079f76d873fdb7b38",
+   "mapping.table.path": "libs/version-tables/1.26.1/identity/26.3-snapshot-2-identity.proguard.txt",
+   "artifact.path": "~/.capy/work/host-jar-263/26.3-snapshot-2-mojmap-712829c4.jar",
+   "note": "去混淆版本的宿主索引：客户端 jar 自带官方名（source.mappings.format=identity），身份映射不换名。"
+  }
+ ]
 }

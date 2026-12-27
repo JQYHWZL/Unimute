@@ -233,6 +233,36 @@ public final class HostMemberProjection {
         return join(mojmapSide, intermediarySide, Optional.empty());
     }
 
+    /**
+     * 26.x（无 intermediary）的链式投影：把 {@link OfficialNameChain} 的一张源表（{@code <源> → mojmap}）
+     * 接成双向成员投影。
+     *
+     * <p>与 {@link #join} 的两个「侧」对应关系：{@code mojmapSide} 是 {@code <源> → mojmap}（源列当键，
+     * 目标是官方名），{@code intermediarySide} 是它的反向 {@code mojmap → <源>}；于是
+     * {@code projectClass(源, …)} 走到官方名、反向也成立。成员查询要「owner + 名字 + 描述符」，
+     * 描述符写源命名空间那一版（模组 jar 编译时的写法）。
+     *
+     * @param chain           {@link OfficialNameChain#load(Path)} 读出来的链
+     * @param sourceVersion   旧版本键（例如 {@code 1.21.1}）
+     * @param sourceNamespace 源命名空间（{@code intermediary} / {@code srg} / {@code official}）
+     */
+    public static HostMemberProjection fromChain(
+            OfficialNameChain chain, String sourceVersion, String sourceNamespace) {
+        Objects.requireNonNull(chain, "映射链不得为空");
+        HostNameMappings.NamespaceViews views = chain.views(sourceVersion, sourceNamespace);
+        HostNameMappings toOfficial = views
+                .pair(sourceNamespace, OfficialNameChain.OFFICIAL_NAMESPACE)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "映射链表里没有 " + sourceNamespace + " → " + OfficialNameChain.OFFICIAL_NAMESPACE
+                                + " 这一对"));
+        HostNameMappings toSource = views
+                .pair(OfficialNameChain.OFFICIAL_NAMESPACE, sourceNamespace)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "映射链表里没有 " + OfficialNameChain.OFFICIAL_NAMESPACE + " → " + sourceNamespace
+                                + " 这一对（反向缺列）"));
+        return join(toOfficial, toSource);
+    }
+
     /** 随包那张 {@code official → mojmap → intermediary} 表的文件名前缀（内容寻址，只有一份）。 */
     public static final String BUNDLED_TABLE_PREFIX = "official-mojmap-intermediary-";
 

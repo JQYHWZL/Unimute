@@ -206,6 +206,16 @@ public final class OfficialNameChain {
                 .projectMethod(OFFICIAL_NAMESPACE, sourceNamespace, officialOwner, officialMemberName, officialDescriptor);
     }
 
+    /**
+     * 某个源的命名空间对视图（正反两向都在里面）。
+     *
+     * <p>给 {@code HostMemberProjection.fromChain} 这类消费方取同一份表——它们不该自己再解析一遍
+     * 这些 tiny 文件，否则「投影认得、链认得」会分成两份判断。
+     */
+    public HostNameMappings.NamespaceViews views(String sourceVersion, String sourceNamespace) {
+        return views(new SourceKey(sourceVersion, sourceNamespace));
+    }
+
     private HostNameMappings.NamespaceViews views(SourceKey key) {
         HostNameMappings.NamespaceViews views = tables.get(key.label());
         if (views == null) {

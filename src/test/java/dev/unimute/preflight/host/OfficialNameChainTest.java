@@ -64,6 +64,27 @@ class OfficialNameChainTest {
     }
 
     @Test
+    void hostMemberProjectionCanBeBuiltFromTheChain(@TempDir Path dir) throws IOException {
+        writeTable(dir, "1.21.1", "intermediary", "net/minecraft/class_310", "net/minecraft/client/Minecraft",
+                "method_1550", "()V", "tick");
+        OfficialNameChain chain = OfficialNameChain.load(dir);
+        HostMemberProjection projection = HostMemberProjection.fromChain(chain, "1.21.1", "intermediary");
+
+        assertEquals("net/minecraft/client/Minecraft",
+                projection.projectClass("intermediary", "net/minecraft/class_310"),
+                "链式投影：intermediary → 26.x 官方名");
+        assertEquals("net/minecraft/class_310",
+                projection.projectClass("mojmap", "net/minecraft/client/Minecraft"),
+                "反向：官方名 → intermediary");
+        assertEquals("net/minecraft/client/Minecraft",
+                projection.projectClassTo("mojmap", "net/minecraft/class_310"));
+        assertEquals("intermediary", projection.intermediaryNamespace(),
+                "26.x 链的「另一侧」命名空间是源命名空间（intermediary）");
+        assertTrue(projection.mojmapToIntermediaryCount() > 0 || projection.intermediaryToMojmapCount() > 0,
+                "成员表必须真的联结出至少一条（否则投影只翻类名不翻成员）");
+    }
+
+    @Test
     void refusesUnknownSourceAndWrongDirection(@TempDir Path dir) throws IOException {
         writeTable(dir, "1.21.1", "intermediary", "net/minecraft/class_310", "net/minecraft/client/Minecraft",
                 null, null, null);

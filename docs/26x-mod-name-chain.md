@@ -71,11 +71,31 @@ source.members.identity=145697
   forge/neoforge→srg、runtime mojmap、`clientMappings=absent`、`runtimeRemap=required`、
   sources 指到 1.21.1 链的三张表）。
 
-仍缺（不在本次范围）：
+现在已补上的两处（2026-12-28）：
 
-- **26.x 的宿主索引 jar 没有**（`host-jars.json` 只有 1.21.1 的两条），去混淆版本可以直接用官方名建索引，
-  但还没有产物；`HostMemberProjection` / `ModProjectionTables` 仍按 `mojmap ↔ intermediary` 组表，
-  在 26.x 上要么走 26.x 的 `OfficialNameChain`，要么等 26.x 的索引出来再接。
+- **26.3-snapshot-2 宿主索引 jar**：`~/.capy/work/host-jar-263/26.3-snapshot-2-mojmap-712829c4.jar`
+  （sha256 `712829c44b4dbcf5f57cf854d17472be38577178ed2b4ff99684772a33cc85c3`，7,862,969 字节，
+  `index.classes=11028`）；清单登记在 `libs/version-tables/host-jars.json`。
+  源 jar 是 `D:/Minecraft/meta/versions/26.3-snapshot-2/26.3-snapshot-2.jar`，sha256 与符号表自述一致
+  （`df36db5e99d3d58d541af105d6066d6185fe841523a04955c8884521e86af59e`）。
+  去混淆版本没有 `client_mappings`，索引生成走 identity 映射：
+  `tools/version-table/identity-proguard.py` 从 26.3 mojmap 符号表现生
+  `libs/version-tables/1.26.1/identity/26.3-snapshot-2-identity.proguard.txt`（11,726 行类头，
+  sha256 `d662f55145983edcc28a82aa597f3e4017aac6becb646e6079f76d873fdb7b38`），
+  再 `HostIndexJarMain <client.jar> mojmap <identity.proguard> <out-dir>`。
+  `mapped.classes=0 / mapped.members=0`、`namespace=mojmap` 是正确读数（身份映射不该改任何名字）。
+- **`HostMemberProjection` 接 `OfficialNameChain`**：
+  `HostMemberProjection.fromChain(chain, sourceVersion, sourceNamespace)` 用链表的
+  `<源>→mojmap` 与反向 `mojmap→<源>` 两对视图建双向成员投影（`run`/`projectClassTo`/成员坐标都走同一份表）。
+  26.x 上的装配点用 `OfficialNameChain.load(mapsDir)` + `fromChain(...)` 即可，不再需要
+  `mojmap ↔ intermediary` 那一对。
+
+仍缺：
+
+- `HostMemberProjection` 的现有装配点仍在读 `HostMemberProjection.fromMappings/join`（1.20.1/1.21.1 形态）——
+  26.x 的分支要在装配点选 `fromChain`；`HostIndexJarMain` 的 `mojmap` 入口仍要求一个 ProGuard 文本
+  （identity 文本由上面那个脚本生成，尚没做成 `identity` 关键字直通）。
+- 26.1–26.4 的 mojmap 表不在仓（见 §4）；`ModProjectionTables` 仍按 `mojmap ↔ intermediary` 组表。
 
 ## 2. 这条链怎么映射
 
@@ -193,10 +213,10 @@ chain.memberToOfficial("1.21.1", "intermediary", "net/minecraft/class_310", "met
 
 ## 3. 这版缺什么（按优先级）
 
-1. **26.x 的宿主索引没有**（`host-jars.json` 只有 1.21.1 的两条；`known-gaps` 也记着
-   `26.1 / 26.3-snapshot-2 无宿主 jar`）。去混淆版本的宿主索引本可以直接用官方名，
-   但目前没有产物；`HostMemberProjection` / `ModProjectionTables` 仍按 `mojmap ↔ intermediary` 组表。
-2. **26.4 及 26.1/26.2/26.3 的 mojmap 表不在仓**：manifest 登记了它们但文件 `absent`
+1. **26.x 装配点还没切到 `fromChain`**：`HostMemberProjection` 已提供 `fromChain`，但现有装配点
+   （`LoaderMain` 等）仍按版本走 `fromMappings/join`（`mojmap ↔ intermediary`）；26.x 要实现服务面还得在
+   装配点接 `OfficialNameChain`。
+2. **26.4 及 26.1/26.2/26.3 的 mojmap 表不在仓**（详见 §4）：manifest 登记了它们但文件 `absent`
    （随仓只有 26.3-snapshot-2 一张）。链的目标版本实际是 `26.3-snapshot-2`，`26.4`
    需重新用它的表跑一次生成器。
 3. **`official` 源只覆盖 1.20.1 / 1.21.1 的混淆名**：更老版本（1.13–1.14.3）的 `obf` 表只有类行、
@@ -245,3 +265,35 @@ python tools/version-table/renames-needing-signature.py \
 
 候选只是给签字人排疑的线索（同名/近形/成员重合），未签字的行**不许**被当作映射写进任何表。
 `--check` 会重算并核对落盘内容是否过期。
+
+
+## 4. 26.1 / 26.1.1 / 26.1.2 / 26.2 / 26.3 / 26.4 的 mojmap 表：仓里缺什么
+
+`libs/version-tables/manifest.json` 里 26.x 的条目都在（含 sha256、类/成员数、源 jar sha256），
+但**随仓实际只有 `26.3-snapshot-2-mojmap-43673019.tsv.gz` 一张**。其余六张 `absent`：
+
+| 版本 | manifest 登记的路径 | 登记 sha256（前 12 位） | 登记行数 | 缺什么 |
+| --- | --- | --- | --- | --- |
+| 26.1 | `26.1-mojmap-0efbf29e.tsv.gz` | `0efbf29e4979` | 177659 | 表文件不在仓（`not-shipped`） |
+| 26.1.1 | `26.1-mojmap-0efbf29e.tsv.gz`（与 26.1 同表） | `0efbf29e4979` | 177659 | 同上 |
+| 26.1.2 | `26.1.2-mojmap-d6dd03b2.tsv.gz` | `d6dd03b24420` | 177661 | 同上 |
+| 26.2 | `26.2-mojmap-29072678.tsv.gz` | `29072678991f` | 186433 | 同上 |
+| 26.3 | `26.3-mojmap-e102f17a.tsv.gz` | `e102f17a7791` | 193485 | 同上 |
+| 26.4 | `26.4-mojmap-3fea2e11.tsv.gz` | `3fea2e1123ac` | 199638 | 不在仓（manifest 的 absent 指向 `.gitignore:25-28` 的大文件规则 + 只发 26.3 一张） |
+
+每一条都有官方的客户端 jar sha256（`source.client.jar.sha256`）与 `source.mappings.format=identity`：
+26.x 是去混淆版本，**不需要任何映射表**，表本身只是「这一版有哪些符号」的清单。
+
+要补一张表（以 26.4 为例）：
+
+1. 按 `tools/version-table/sources.json` 里的官方 URL + sha1 取回客户端 jar（下载物不进仓库）；
+2. `python tools/version-table/gen.py ...`（或 `build-all.py --versions 26.4`）从 jar 现生
+   `26.4-mojmap-<sha8>.tsv.gz` 与 `.properties`，放进 `libs/version-tables/`；
+3. 用同一脚本把链重新生成一次（`--new-mojmap libs/version-tables/26.4-mojmap-*.tsv.gz`），
+   得到新的 `<旧版本>-<源>-mojmap-<sha8>.tiny`（生成器会按 `(sourceVersion, from)` 合并 manifest）；
+4. 需要 26.4 的宿主索引时，重复 §1.3 的 identity 映射 + `HostIndexJarMain` 流程，并在
+   `host-jars.json` 增一条 `version=26.4 / namespace=mojmap`。
+
+在表不在仓期间：**26.4 及 26.1–26.3 的正常量版本没有可用的 mojmap 符号表**，
+链的目标只能是 `26.3-snapshot-2`；`libs/version-tables/1.26.1/identity/renames-needing-signature.tsv`
+与宿主索引也都只对 26.3-snapshot-2 成立。
