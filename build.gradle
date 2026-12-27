@@ -136,7 +136,7 @@ dependencies {
     //
     // 红线：**绝不给这两个包写垫片**。运行期已有真包，再垫一份就是同一个 FQN 两份定义——正是 IEventBus
     // 那个错的翻版（父子加载器各一份，跨模组登记直接 IllegalAccessError）。
-    compileOnly 'org.apache.commons:commons-lang3:3.12.0'
+    compileOnly 'org.apache.commons:commons-lang3:3.14.0'
     compileOnly 'org.apache.maven:maven-artifact:3.8.5'
 
     // night-config 3.6.4（core + toml）已按上游源码整族落 `src/main/java/com/electronwill/nightconfig/**`，
@@ -276,7 +276,7 @@ dependencies {
     //   io/netty/util       → net/minecraft/class_155#<clinit>（io.netty.util.ResourceLeakDetector$Level）
     //   com/google/common   → 已有（guava testImplementation），但其 failureaccess 不在 guava jar 里
     testRuntimeOnly files('libs/authlib-4.0.43.jar')
-    testRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'
+    testRuntimeOnly 'org.apache.commons:commons-lang3:3.14.0'
     // netty：`class_155#<clinit>` 只要 netty-common；但 `class_2540`(FriendlyByteBuf) 的父类型是
     // `io.netty.buffer.ByteBuf`、`FutureListeners` 的签名里有 `Channel`/`ChannelFutureListener`，
     // 一旦用例碰到就解析得到 —— 按 gameTest 那块同一条理由一次加全（版本同 main 的 compileOnly 4.1.82.Final，
@@ -407,7 +407,7 @@ dependencies {
             'libs/logging-1.1.1.jar', 'libs/slf4j-api-2.0.1.jar', 'libs/mojang-math-1.20.1.jar',
             'libs/antlr4-runtime-4.9.1.jar')
     neoforge1211Implementation 'com.mojang:brigadier:1.1.8'
-    neoforge1211Implementation 'org.apache.commons:commons-lang3:3.12.0'
+    neoforge1211Implementation 'org.apache.commons:commons-lang3:3.14.0'
     neoforge1211Implementation 'org.lwjgl:lwjgl-glfw:3.3.3'
     neoforge1211Implementation 'org.jetbrains:annotations:24.1.0'
     neoforge1211Implementation 'io.netty:netty-buffer:4.1.82.Final'
@@ -977,7 +977,7 @@ dependencies {
     // gameTest 是**跑**的用例，运行期缺它就会在类初始化时炸（MC 自己也用它）。所以这里补一份 runtimeOnly。
     // `org.apache.maven:maven-artifact` **刻意不加**：main 真正 import 的正是我们自有的 5 个
     // `org.apache.maven.artifact.versioning.*` 垫片，再把真 jar 放进运行期就是同一个 FQN 两份定义。
-    gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.12.0'
+    gameTestRuntimeOnly 'org.apache.commons:commons-lang3:3.14.0'
     // netty-common：`class_155`（bootstrap 基类）的 `<clinit>` 要 `io.netty.util.ResourceLeakDetector$Level`，
     // 而 main 里 netty 全是 compileOnly、运行期一份都没有。我们**没有** `io/netty/**` 的自有垫片，
     // 所以可以放进真 jar（有垫片的话就是同一个 FQN 两份定义，那一条与 maven-artifact 同理）。
