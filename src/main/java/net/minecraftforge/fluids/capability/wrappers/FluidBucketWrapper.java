@@ -8,6 +8,7 @@ import net.minecraft.class_1802;
 import net.minecraft.class_1805;
 import net.minecraft.class_1935;
 import net.minecraft.class_3612;
+import net.minecraft.class_3611;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;

@@ -82,8 +82,8 @@ implements IUnbakedGeometry {
         class_4730 coverLocation = context.hasMaterial("cover") ? context.getMaterial("cover") : null;
         class_1058 baseSprite = baseLocation != null ? (class_1058) spriteGetter.apply(baseLocation) : null;
         class_1058 fluidSprite = this.fluid != class_3612.field_15906 ? (class_1058) spriteGetter.apply(ForgeHooksClient.getBlockMaterial(IClientFluidTypeExtensions.of(this.fluid).getStillTexture())) : null;
-        class_1058 coverSprite = coverLocation != null && (!this.coverIsMask || baseLocation != null) ? spriteGetter.apply(coverLocation) : null;
-        class_1058 textureAtlasSprite = particleSprite = particleLocation != null ? spriteGetter.apply(particleLocation) : null;
+        class_1058 coverSprite = coverLocation != null && (!this.coverIsMask || baseLocation != null) ? (class_1058) spriteGetter.apply(coverLocation) : null;
+        class_1058 textureAtlasSprite = particleSprite = particleLocation != null ? (class_1058) spriteGetter.apply(particleLocation) : null;
         if (particleSprite == null) {
             particleSprite = fluidSprite;
         }

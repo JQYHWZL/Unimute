@@ -2,6 +2,7 @@ package net.minecraftforge.registries.holdersets;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -25,7 +26,9 @@ import net.minecraftforge.registries.holdersets.ICustomHolderSet;
 public record AnyHolderSet<T>(class_7225.class_7226<T> registryLookup) implements ICustomHolderSet<T>
 {
     public static <T> Codec<? extends ICustomHolderSet<T>> codec(class_5321<? extends class_2378<T>> registryKey, Codec<class_6880<T>> holderCodec, boolean forceList) {
-        return class_6903.method_46636(registryKey).xmap((class_7871<T> getter) -> new AnyHolderSet<T>((class_7225.class_7226<T>) getter), AnyHolderSet::registryLookup).codec();
+        return RecordCodecBuilder.create(instance -> instance.map(
+                (class_7871<T> getter) -> new AnyHolderSet<T>((class_7225.class_7226<T>) getter),
+                class_6903.method_46636(registryKey)));
     }
 
     @Override

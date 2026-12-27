@@ -35,7 +35,13 @@ implements ICustomHolderSet<T> {
     private List<class_6880<T>> list = null;
 
     public static <T> Codec<? extends ICustomHolderSet<T>> codec(class_5321<? extends class_2378<T>> registryKey, Codec<class_6880<T>> holderCodec, boolean forceList) {
-        return RecordCodecBuilder.create(builder -> builder.group((App)class_6903.method_46636((class_5321)registryKey).forGetter((NotHolderSet<T> set) -> (class_7871)set.registryLookup()), (App)class_6898.method_40388((class_5321)registryKey, (Codec)holderCodec, (boolean)forceList).fieldOf("value").forGetter(NotHolderSet::value)).apply((Applicative)builder, NotHolderSet::new));
+        return RecordCodecBuilder.create(instance -> instance.ap2(
+                instance.point((java.util.function.BiFunction<class_7871<T>, class_6885<T>, NotHolderSet<T>>) (lookup, value) ->
+                        new NotHolderSet<T>((class_7225.class_7226<T>) lookup, value)),
+                class_6903.method_46636(registryKey),
+                RecordCodecBuilder.of((java.util.function.Function<NotHolderSet<T>, class_6885<T>>) NotHolderSet::value,
+                        "value",
+                        class_6898.method_40388(registryKey, holderCodec, forceList))));
     }
 
     public class_7225.class_7226<T> registryLookup() {
