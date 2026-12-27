@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.479",
+  "frozenVersion" : "1.2.480",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/compat.json 的 loader 项 sha256 重算为 build.gradle 现值（7b1afacd…），冻结链同步追加；依据 CLS-016",
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 加 compileOnly 依赖（jackson-dataformat、kafka-clients、jeromq、osgi.core、lwjgl、lzma-java、commons-io、jopt-simple、nashorn-core）供垫片面与工具链编译；依据 CLS-016",
     "added" : [ ],
-    "changed" : [ "contracts/compat.json（cf83a86f1c20677d9035914fecf5c233bd826776749fc22108eb89f8962c6805 → 3b908e4e992b54e57f4fcb21218b9067c92dd0dabc56a82dcaa5b6d340b6caec）" ],
+    "changed" : [ "build.gradle（dbb033a68afbd169edac07b49d20fe592bbdddb3cd41a26da5abd91fbe033f46 → a084e418dc9f5e6ab1149049e2933368970f99b2bf24851a1160174e8651e7ef）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2308,6 +2308,11 @@
     "added" : [ ],
     "changed" : [ "contracts/compat.json（cf83a86f1c20677d9035914fecf5c233bd826776749fc22108eb89f8962c6805 → 3b908e4e992b54e57f4fcb21218b9067c92dd0dabc56a82dcaa5b6d340b6caec）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 加 compileOnly 依赖（jackson-dataformat、kafka-clients、jeromq、osgi.core、lwjgl、lzma-java、commons-io、jopt-simple、nashorn-core）供垫片面与工具链编译；依据 CLS-016",
+    "added" : [ ],
+    "changed" : [ "build.gradle（dbb033a68afbd169edac07b49d20fe592bbdddb3cd41a26da5abd91fbe033f46 → a084e418dc9f5e6ab1149049e2933368970f99b2bf24851a1160174e8651e7ef）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2868,6 +2873,7 @@
     "src/test/java/dev/unimute/host/MissingDependencySectionTest.java" : [ "emptyListStillWritesTheSection", "emptyPlanHasNothingToRenderButIsNotSilent", "nonEmptyPlanPrintsEveryNeedAndFillsTheSnapshot", "reportFileCarriesEveryInstallableField" ],
     "src/test/java/dev/unimute/host/MixinClassBytesAbsentTest.java" : [ "bytesAbsentIsReportedAsTheRegisteredGapWithClassAndConfig", "conversionRefusesTheSameArtifactFirstSoTheHostGapNeverFires" ],
     "src/test/java/dev/unimute/host/ModArchiveReadFailureTest.java" : [ "aDeliveredArtifactIsNotTurnedIntoARefusal", "aReadableJarStillGetsItsHash", "anAlreadyRefusedArtifactIsNotRefusedTwice", "anUnclaimedUnreadableJarBecomesAnArtifactLevelRefusal", "anUnreadableJarNeverEscapesAsAnIoException", "clearLedger" ],
+    "src/test/java/dev/unimute/host/ModByteProjectionTargetNamespaceTest.java" : [ "mojmapTargetRecognisesTheChainTableAsAProjectionTable", "restore", "theDefaultTargetStaysIntermediary", "unknownTargetNamespaceIsRefused" ],
     "src/test/java/dev/unimute/host/ModByteProjectionWalkMissScopeTest.java" : [ "modOwnedMemberReferenceDoesNotPrintWalkMiss", "reset" ],
     "src/test/java/dev/unimute/host/ModByteResidueGateTest.java" : [ "aCleanProjectedClassIsPassedWithoutAnyRecord", "aMappedResidueIsRefusedWithClassMemberAndByteOffset", "aResidueIsNotPassedSilently", "aResidueTheTableDoesNotCoverIsNeverRefused", "anUncoveredSrgResidueIsRecordedAsAGapAndLoadingContinues", "describe", "reset", "theGateRefusesAnUnprojectedMappedNameWithEvidence", "theSameSrgResidueIsNotGappedOnceItsTableIsInstalled" ],
     "src/test/java/dev/unimute/host/ModClassLoaderAbsenceReasonTest.java" : [ "bothLayersReasonsSurviveInOneCry" ],
@@ -3362,6 +3368,7 @@
     "src/test/java/dev/unimute/preflight/host/MappingProfileAbsentTest.java" : [ "requestingAVersionWithoutAProfileIsRefusedWithItsOwnCode", "theExistingProfileStillResolvesOnTheDefaultPath", "theNewCodeHasAPlayerFacingLabel", "theOptionalAccessorDoesNotFallBackToTheDefaultVersion" ],
     "src/test/java/dev/unimute/preflight/host/MappingProfileClientMappingsTest.java" : [ "absentCarryingMappingTablesIsRejected", "absentProfileIsAcceptedAndForbidsProjection", "absentWithRequiredRemapIsRejected", "jsonForAnUnmappedVersionLoadsAndAnswersItsVersion", "presentWithIdentityRemapIsRejected", "profileJsonWithoutClientMappingsIsRejected" ],
     "src/test/java/dev/unimute/preflight/host/MappingProfileForVersionTest.java" : [ "knownVersionReturnsItsProfile", "supportedSetSaysExactlyWhatWeHave", "unknownVersionReturnsEmptyInsteadOfFallingBack" ],
+    "src/test/java/dev/unimute/preflight/host/MappingProfileLegacyArtifactsTest.java" : [ "legacyArtifactsWithChainTablesAreAllowed", "legacyArtifactsWithIdentityRemapAreRefused", "legacyArtifactsWithoutASourceTableAreRefused" ],
     "src/test/java/dev/unimute/preflight/host/MappingProfileTest.java" : [ "artifactNamespaceIsPerFormatNotOneString", "disabledProfileCarryingMappingTablesIsRejected", "everyContractKeyExistsInTheContractVersionTable", "formatWithoutANamespaceIsRejectedAtConstruction", "loaderAnnotationNamesAreNotTheFormatPackagePrefixes", "namespaceWithoutATableToReachItIsRejected", "numberTableThatNeverLandsOnThisProfilesMinecraftVersionIsRejected", "placeholderRefusesToBuildAProjectionAndNamesWhatItHasNotFilled", "profileJsonLoadsIntoTheSameProfileTheFactoryBuilds", "realProfileIsFilledAndTheProjectionGatePasses", "sourceDirectionWithoutTheArrowIsRejected", "twoVersionLinesForTheSameLoaderAreRejected", "versionLinesAreContractKeysAndCarryTheNumberToMinecraftTable" ],
     "src/test/java/dev/unimute/preflight/host/MappingProfileUnmappedTest.java" : [ "placeholderStaysConstructibleAndNamesWhatItStillLacks", "unmappedProfileAnsweringItsOwnVersionIsAccepted", "unmappedProfileCarryingAMappingTableIsRejected", "unmappedProfileWhoseVersionLineLandsOnAnotherMinecraftVersionIsRejected", "unmappedProfileWithoutMinecraftIdentityLineIsRejected" ],
     "src/test/java/dev/unimute/preflight/host/MemberPairProjectionTest.java" : [ "descriptorSpaceIsTheSourceNamespaceNotTheFirstColumn", "threeColumnTableProjectsEveryPair", "twoColumnTableProjectsBothDirectionsWithDescriptors" ],
@@ -3374,6 +3381,7 @@
     "src/test/java/dev/unimute/preflight/host/NameQueryContractTest.java" : [ "aDirectionWithNoTableIsUnavailableAndSaysWhatIsCovered", "theThreeAnswersCannotBeConfusedWithEachOther", "twoTablesForOneDirectionAreInconsistentNotGuessed" ],
     "src/test/java/dev/unimute/preflight/host/NamespaceNarrowsSameNameTest.java" : [ "aFieldSelectorIsUniqueEvenWhenAMethodSharesTheName", "aMethodSelectorIsUniqueEvenWhenAFieldSharesTheName", "theSameNameLedgerCountsOnlyTheNarrowedKind", "withoutANamespaceTheSameNameIsStillAmbiguous" ],
     "src/test/java/dev/unimute/preflight/host/OfficialMojmapIntermediaryTableTest.java" : [ "theTableCarriesClassesAndMembersInThreeNamespaces" ],
+    "src/test/java/dev/unimute/preflight/host/OfficialNameChainTest.java" : [ "hostMemberProjectionCanBeBuiltFromTheChain", "keepsTablesOfDifferentSourceVersionsApart", "refusesManifestWhoseShaDoesNotMatchTheBytes", "refusesUnknownSourceAndWrongDirection", "translatesBothWaysFromAChainTable", "writeTable" ],
     "src/test/java/dev/unimute/preflight/host/OfficialNameTargetProjectionTest.java" : [ "officialNameTargetIsStillRefusedWhenTheTableCarriesNoMojmapColumn", "officialNameTargetResolvesWhenTheTableHasAMojmapColumn" ],
     "src/test/java/dev/unimute/preflight/host/PatchProvenanceTest.java" : [ "aContainerThatIsNotEvenAGzipStreamIsRefusedWithTheProvenanceCode", "aMissingBundleLeavesACodedLineAndFallsBackInsteadOfStayingSilent", "aTableWhoseBytesDoNotMatchTheManifestIsRefusedWithTheProvenanceCode", "aVerifiedBundleAnswersBySourceAndSaysWhenNobodyDeclaresTheMember", "assertSource", "attributionFollowsTheTableWhenItCanAnswerAndFallsBackWhenItCannot", "codeOf", "writeYarnAlias" ],
     "src/test/java/dev/unimute/preflight/host/PatchProvenanceUnlabeledTest.java" : [ "memberAbsentFromEverySourceStaysAbsent", "patchSurfaceMemberWithoutSourceIsUnknownNotAbsent", "surfaceWithOnlyDeclaredRows", "surfaceWithUnlabeledRow", "surfaceWithoutThatClass", "unpatchedBytesAloneCannotProveAbsence" ],
@@ -3511,7 +3519,7 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "dbb033a68afbd169edac07b49d20fe592bbdddb3cd41a26da5abd91fbe033f46"
+    "sha256" : "a084e418dc9f5e6ab1149049e2933368970f99b2bf24851a1160174e8651e7ef"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "00baf1a5a79f0f2766916f0431e09c3a8c4bb41c0e549718bcd600ee6fc93689"

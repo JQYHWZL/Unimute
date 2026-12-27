@@ -5058,5 +5058,17 @@
     "changed" : [ "contracts/compat.json", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/compat.json 的 loader 项 sha256 重算为 build.gradle 现值（7b1afacd…），冻结链同步追加；依据 CLS-016"
+  }, {
+    "seq" : 453,
+    "version" : "1.2.480",
+    "manifestSha256" : "f46f15698a47d1e9d3d1386c1ce70c2faf2f27c1403d5f0b69597938cdb4c68f",
+    "anchorSha256" : "ab0b29fc3dc86b7304ccf0747cf9b9d9c536e257706ad5c2709b66bf65dafea7",
+    "previousEntrySha256" : "ec3576e605a88a5810a9b94930529b2295ca17ce86f385c5e7b7353d938b0cd1",
+    "commit" : "9f5e36ef064d6c516de8609bd702770677d9d28b",
+    "parentCommit" : "f79e550d62cfd24a62796ff55412c8b674987dee",
+    "added" : [ ],
+    "changed" : [ "build.gradle" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 加 compileOnly 依赖（jackson-dataformat、kafka-clients、jeromq、osgi.core、lwjgl、lzma-java、commons-io、jopt-simple、nashorn-core）供垫片面与工具链编译；依据 CLS-016"
   } ]
 }
