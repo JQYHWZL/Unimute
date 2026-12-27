@@ -223,9 +223,14 @@ class Renderer:
                 return None
             return "%s%sstatic final %s %s = %s;\n" % (indent, visibility, type_name, member.name, literal)
         if emission.kind == "static-field":
+            if in_interface or (member.access & classfile.ACC_FINAL):
+                # 接口字段隐式 public static final，Java 要求初始化器；类里的 static final 也一样。
+                # 没有 `ConstantValue` 时不写默认值（那是假值），改成带码拒绝的取值函数——初始化期即抛
+                # SHIM_MEMBER_UNIMPLEMENTED。
+                return "%s%sstatic final %s %s = dev.unimute.host.ShimSurface.unsupported(\"%s#%s\");\n" % (
+                    indent, visibility, type_name, member.name, plan.model.name, member.name)
             # A5：没有 `ConstantValue` 的静态字段——声明出来（Java 默认值），不跑上游的 `<clinit>`
-            final = " final" if member.access & classfile.ACC_FINAL else ""
-            return "%s%sstatic%s %s %s;\n" % (indent, visibility, final, type_name, member.name)
+            return "%s%sstatic %s %s;\n" % (indent, visibility, type_name, member.name)
         return "%s%s%s %s;\n" % (indent, visibility, type_name, member.name)
 
     def constant_literal(self, member: classfile.Member) -> str | None:
