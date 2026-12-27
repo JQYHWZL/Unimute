@@ -35,4 +35,7 @@ public class SidedInventorySlotWrapper implements net.fabricmc.fabric.api.transf
     public boolean isResourceBlank() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.transfer.item.SidedInventorySlotWrapper#isResourceBlank()Z");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/transfer/item/SidedInventorySlotWrapper#toString()Ljava/lang/String;");
+    }
 }

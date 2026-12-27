@@ -14,4 +14,7 @@ public interface RegistryAttributeHolder {
     static net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder get(net.minecraft.class_5321 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder#get(Lnet/minecraft/class_5321;)Lnet/fabricmc/fabric/api/event/registry/RegistryAttributeHolder;");
     }
+    default net.fabricmc.fabric.api.event.registry.RegistryAttributeHolder addAttribute(net.fabricmc.fabric.api.event.registry.RegistryAttribute a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/event/registry/RegistryAttributeHolder#addAttribute(Lnet/fabricmc/fabric/api/event/registry/RegistryAttribute;)Lnet/fabricmc/fabric/api/event/registry/RegistryAttributeHolder;");
+    }
 }

@@ -69,4 +69,11 @@ public class JsonReader implements java.io.Closeable {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.gson.JsonReader#<init>(Ljava/io/Reader;)V");
     }
+    public net.fabricmc.loader.impl.lib.gson.JsonToken peek() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/gson/JsonReader#peek()Lnet/fabricmc/loader/impl/lib/gson/JsonToken;");
+    }
+
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/gson/JsonReader#toString()Ljava/lang/String;");
+    }
 }

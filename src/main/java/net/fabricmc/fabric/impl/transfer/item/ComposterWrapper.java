@@ -7,4 +7,7 @@ public abstract class ComposterWrapper extends net.fabricmc.fabric.api.transfer.
     }
     public abstract class WorldLocation {
     }
+    public net.fabricmc.fabric.api.transfer.v1.storage.Storage get(net.minecraft.class_1937 a0, net.minecraft.class_2338 a1, net.minecraft.class_2350 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/transfer/item/ComposterWrapper#get(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_2350;)Lnet/fabricmc/fabric/api/transfer/v1/storage/Storage;");
+    }
 }

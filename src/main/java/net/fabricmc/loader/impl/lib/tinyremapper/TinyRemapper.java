@@ -70,4 +70,23 @@ public class TinyRemapper {
     }
     public static interface ApplyVisitorProvider {
     }
+    public void apply(java.util.function.BiConsumer a0, net.fabricmc.loader.impl.lib.tinyremapper.InputTag[] a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#apply(Ljava/util/function/BiConsumer;[Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;)V");
+    }
+
+    public net.fabricmc.loader.impl.lib.tinyremapper.InputTag createInputTag() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#createInputTag()Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;");
+    }
+
+    public net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment getEnvironment() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#getEnvironment()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrEnvironment;");
+    }
+
+    public net.fabricmc.loader.impl.lib.tinyremapper.AsmRemapper getRemapper() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#getRemapper()Lnet/fabricmc/loader/impl/lib/tinyremapper/AsmRemapper;");
+    }
+
+    public java.util.concurrent.CompletableFuture readInputsAsync(net.fabricmc.loader.impl.lib.tinyremapper.InputTag a0, java.nio.file.Path[] a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#readInputsAsync(Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;[Ljava/nio/file/Path;)Ljava/util/concurrent/CompletableFuture;");
+    }
 }

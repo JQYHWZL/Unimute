@@ -32,4 +32,7 @@ public interface MappingVisitor {
     boolean visitMethodArg(int a0, int a1, java.lang.String a2);
     boolean visitMethodVar(int a0, int a1, int a2, int a3, java.lang.String a4);
     void visitNamespaces(java.lang.String a0, java.util.List a1);
+    default void visitComment(net.fabricmc.loader.impl.lib.mappingio.MappedElementKind a0, java.lang.String a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/MappingVisitor#visitComment(Lnet/fabricmc/loader/impl/lib/mappingio/MappedElementKind;Ljava/lang/String;)V");
+    }
 }

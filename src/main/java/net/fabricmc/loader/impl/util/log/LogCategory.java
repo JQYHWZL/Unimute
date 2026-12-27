@@ -33,4 +33,7 @@ public final class LogCategory {
     public static net.fabricmc.loader.impl.util.log.LogCategory createCustom(java.lang.String a0, java.lang.String[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.util.log.LogCategory#createCustom(Ljava/lang/String;[Ljava/lang/String;)Lnet/fabricmc/loader/impl/util/log/LogCategory;");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/util/log/LogCategory#toString()Ljava/lang/String;");
+    }
 }

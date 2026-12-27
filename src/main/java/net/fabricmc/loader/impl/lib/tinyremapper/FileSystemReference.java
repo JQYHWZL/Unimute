@@ -26,4 +26,7 @@ public final class FileSystemReference implements java.io.Closeable {
     public static net.fabricmc.loader.impl.lib.tinyremapper.FileSystemReference openJar(java.nio.file.Path a0, boolean a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.FileSystemReference#openJar(Ljava/nio/file/Path;Z)Lnet/fabricmc/loader/impl/lib/tinyremapper/FileSystemReference;");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/FileSystemReference#toString()Ljava/lang/String;");
+    }
 }

@@ -18,4 +18,7 @@ public class FilteringMappingVisitor extends net.fabricmc.loader.impl.lib.mappin
         super((net.fabricmc.loader.impl.lib.mappingio.MappingVisitor) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.util.mappings.FilteringMappingVisitor#<init>(Lnet/fabricmc/loader/impl/lib/mappingio/MappingVisitor;)V");
     }
+    public void visitComment(net.fabricmc.loader.impl.lib.mappingio.MappedElementKind a0, java.lang.String a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/util/mappings/FilteringMappingVisitor#visitComment(Lnet/fabricmc/loader/impl/lib/mappingio/MappedElementKind;Ljava/lang/String;)V");
+    }
 }

@@ -26,4 +26,7 @@ public final class FabricRegistryBuilder {
     public static net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder from(net.minecraft.class_2385 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder#from(Lnet/minecraft/class_2385;)Lnet/fabricmc/fabric/api/event/registry/FabricRegistryBuilder;");
     }
+    public net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder attribute(net.fabricmc.fabric.api.event.registry.RegistryAttribute a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/event/registry/FabricRegistryBuilder#attribute(Lnet/fabricmc/fabric/api/event/registry/RegistryAttribute;)Lnet/fabricmc/fabric/api/event/registry/FabricRegistryBuilder;");
+    }
 }

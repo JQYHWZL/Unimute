@@ -65,4 +65,7 @@ public final class ClassInstance implements net.fabricmc.loader.impl.lib.tinyrem
     public java.util.Collection resolveMethods(java.lang.String a0, java.lang.String a1, boolean a2, java.util.function.Predicate a3, java.util.Collection a4) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.ClassInstance#resolveMethods(Ljava/lang/String;Ljava/lang/String;ZLjava/util/function/Predicate;Ljava/util/Collection;)Ljava/util/Collection;");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/ClassInstance#toString()Ljava/lang/String;");
+    }
 }

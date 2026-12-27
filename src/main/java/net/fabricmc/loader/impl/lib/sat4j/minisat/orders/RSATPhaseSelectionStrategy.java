@@ -21,4 +21,7 @@ public final class RSATPhaseSelectionStrategy extends net.fabricmc.loader.impl.l
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.orders.RSATPhaseSelectionStrategy#<init>()V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/orders/RSATPhaseSelectionStrategy#toString()Ljava/lang/String;");
+    }
 }

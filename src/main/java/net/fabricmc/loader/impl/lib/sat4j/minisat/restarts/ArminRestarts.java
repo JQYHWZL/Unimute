@@ -33,4 +33,7 @@ public final class ArminRestarts implements net.fabricmc.loader.impl.lib.sat4j.m
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.restarts.ArminRestarts#<init>()V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/restarts/ArminRestarts#toString()Ljava/lang/String;");
+    }
 }

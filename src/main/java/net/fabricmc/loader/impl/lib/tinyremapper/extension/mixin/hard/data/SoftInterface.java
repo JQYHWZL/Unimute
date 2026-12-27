@@ -29,4 +29,7 @@ public final class SoftInterface {
         private Remap() {
         }
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/data/SoftInterface#toString()Ljava/lang/String;");
+    }
 }

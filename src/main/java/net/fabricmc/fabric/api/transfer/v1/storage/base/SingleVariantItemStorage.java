@@ -47,4 +47,7 @@ public abstract class SingleVariantItemStorage implements net.fabricmc.fabric.ap
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantItemStorage#<init>(Lnet/fabricmc/fabric/api/transfer/v1/context/ContainerItemContext;)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/transfer/v1/storage/base/SingleVariantItemStorage#toString()Ljava/lang/String;");
+    }
 }

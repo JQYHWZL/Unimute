@@ -53,4 +53,7 @@ public final class McVersion {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.minecraft.McVersion.Builder#<init>()V");
         }
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/game/minecraft/McVersion#toString()Ljava/lang/String;");
+    }
 }

@@ -65,4 +65,7 @@ public abstract class HTClause implements java.io.Serializable, net.fabricmc.loa
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.cnf.HTClause#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/ILits;)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/HTClause#toString()Ljava/lang/String;");
+    }
 }

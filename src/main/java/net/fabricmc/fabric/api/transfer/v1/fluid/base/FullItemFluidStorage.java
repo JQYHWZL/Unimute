@@ -34,4 +34,7 @@ public final class FullItemFluidStorage implements net.fabricmc.fabric.api.trans
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.fluid.base.FullItemFluidStorage#<init>(Lnet/fabricmc/fabric/api/transfer/v1/context/ContainerItemContext;Lnet/minecraft/class_1792;Lnet/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant;J)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/transfer/v1/fluid/base/FullItemFluidStorage#toString()Ljava/lang/String;");
+    }
 }

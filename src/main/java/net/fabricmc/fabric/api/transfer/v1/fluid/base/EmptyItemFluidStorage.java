@@ -25,4 +25,7 @@ public final class EmptyItemFluidStorage implements net.fabricmc.fabric.api.tran
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.fluid.base.EmptyItemFluidStorage#<init>(Lnet/fabricmc/fabric/api/transfer/v1/context/ContainerItemContext;Lnet/minecraft/class_1792;Lnet/minecraft/class_3611;J)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/transfer/v1/fluid/base/EmptyItemFluidStorage#toString()Ljava/lang/String;");
+    }
 }

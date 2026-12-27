@@ -20,4 +20,11 @@ public class BiomeModificationImpl {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.biome.modification.BiomeModificationImpl.ModifierRecord#setOrder(I)V");
         }
     }
+    public void addModifier(net.minecraft.class_2960 a0, net.fabricmc.fabric.api.biome.v1.ModificationPhase a1, java.util.function.Predicate a2, java.util.function.BiConsumer a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/modification/BiomeModificationImpl#addModifier(Lnet/minecraft/class_2960;Lnet/fabricmc/fabric/api/biome/v1/ModificationPhase;Ljava/util/function/Predicate;Ljava/util/function/BiConsumer;)V");
+    }
+
+    public void addModifier(net.minecraft.class_2960 a0, net.fabricmc.fabric.api.biome.v1.ModificationPhase a1, java.util.function.Predicate a2, java.util.function.Consumer a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/modification/BiomeModificationImpl#addModifier(Lnet/minecraft/class_2960;Lnet/fabricmc/fabric/api/biome/v1/ModificationPhase;Ljava/util/function/Predicate;Ljava/util/function/Consumer;)V");
+    }
 }
