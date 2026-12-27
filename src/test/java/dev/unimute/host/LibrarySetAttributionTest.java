@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test;
  * 缺类时「是不是我们这一栏钉住的库少了」这条归因，两个方向都要钉住。
  *
  * <p>背景：真机产出过 {@code HOST_CLASS_ABSENT: com/electronwill/nightconfig/core/UnmodifiableConfig}，
- * 而读的人只有一句链接失败，看不出**我们少装了一个库**。L6 的
+ * 而读的人只有一句链接失败，看不出**我们少装了一个库**。night-config 现已改由我们自己的源码族提供
+ * （不再走这一栏），本栏只剩 jopt-simple；L6 的
  * {@code PinnedLibraries.attributionFor} 按包前缀把类对回钉住的坐标，宿主侧把它并进归因行。
  *
  * <p>两条判据互为反证，缺一条都不算做完：
@@ -24,9 +25,9 @@ import org.junit.jupiter.api.Test;
 class LibrarySetAttributionTest {
 
     /** JVM 在 {@code NoClassDefFoundError} 里给的是内部名（斜杠），归因行里印的是点分名——两边都要认。 */
-    private static final String PINNED_CLASS_INTERNAL = "com/electronwill/nightconfig/core/UnmodifiableConfig";
+    private static final String PINNED_CLASS_INTERNAL = "joptsimple/OptionSpec";
 
-    private static final String PINNED_CLASS_DOTTED = "com.electronwill.nightconfig.core.UnmodifiableConfig";
+    private static final String PINNED_CLASS_DOTTED = "joptsimple.OptionSpec";
 
     private static final String NOT_PINNED_CLASS = "com/example/NotInAnyPinnedLibrary";
 
@@ -42,9 +43,9 @@ class LibrarySetAttributionTest {
 
         String detail = failure.detail();
         assertTrue(detail.contains("LIBRARY_SET_MISSING"), "命中时必须写出「库少了」这一行：" + detail);
-        assertTrue(detail.contains("nightconfig=3.6.4"), "版本要写出来，读的人才知道该装哪一版：" + detail);
+        assertTrue(detail.contains("version=6.0-alpha-3"), "版本要写出来，读的人才知道该装哪一版：" + detail);
         assertTrue(
-                detail.contains("coordinate=com.electronwill.night-config:core"),
+                detail.contains("coordinate=net.sf.jopt-simple:jopt-simple"),
                 "坐标要写出来，玩家才能照着装：" + detail);
         assertTrue(detail.contains("expected.sha256="), "期望 sha256 要写出来，才能分辨装错版本：" + detail);
         assertTrue(detail.contains(PINNED_CLASS_DOTTED), "缺的是哪个类要写出来（归因行里用点分名）：" + detail);

@@ -139,17 +139,10 @@ dependencies {
     compileOnly 'org.apache.commons:commons-lang3:3.12.0'
     compileOnly 'org.apache.maven:maven-artifact:3.8.5'
 
-    // night-config **必须随入口 jar 发**，不能像上面两个那样指望运行期已有：Forge config 垫片一族引用了 13 个
-    // night-config 类型，`IConfigSpec` 甚至 extends 真库的 `UnmodifiableConfig`；而 vanilla 1.20.1 的
-    // meta libraries 里 `*night*` 命中 0 条——「由 MC 侧运行期提供」那个前提只在装了 Forge 的客户端成立，
-    // 在我们自己的启动器里不成立（199 在真实启动上验过）。所以这两个坐标进打包集合，由宿主加载器暴露给模组。
-    //
-    // 版本照 1.20.1 的 version json 取，不另挑。同一 FQN 两份定义的风险在这里由「只发这一份」承担：
-    // scripts/runtime-libs.sh 会把这两个坐标当硬要求核对，缺一即失败。
-    implementation 'com.electronwill.night-config:core:3.6.4'
-    implementation 'com.electronwill.night-config:toml:3.6.4'
+    // night-config 3.6.4（core + toml）已按上游源码整族落 `src/main/java/com/electronwill/nightconfig/**`，
+    // 由我们自己的 jar 提供；不再声明外部坐标（同一 FQN 两份定义）。
 
-    // jopt-simple：与 night-config 同一套办法（主导者 2026-12-23 裁定）——它是 Forge 运行期的**真实第三方依赖**，
+    // jopt-simple：Forge 运行期的**真实第三方依赖**（主导者 2026-12-23 裁定），
     // `cpw.mods.modlauncher.api.ITransformationService$OptionResult` 的公开签名里就有 `joptsimple.OptionSpec`，
     // 所以按随发真库进面，**不给它写垫片**（写垫片等于替模组编造参数解析结果）。
     //
@@ -326,19 +319,6 @@ dependencies {
     // 用仓里同一份 jar（sha256 9578bf2a…，与上面 compileOnly 那一行同源）。
     testImplementation files('libs/fastutil-8.5.9.jar')
 
-    // night-config：主源里是 `compileOnly`（运行期由入口 jar 的 bundled 坐标提供，
-    // 见上面 `com.electronwill.night-config:core:3.6.4` 那一行）。现在 `ForgeConfigSpec`
-    // 按上游 `extends UnmodifiableConfigWrapper<UnmodifiableConfig>`，**加载这个类本身就要有父类**：
-    // 测试运行期缺它时报的是 `NoClassDefFoundError: com/electronwill/nightconfig/core/utils/UnmodifiableConfigWrapper`，
-    // 被测的根本不是缺口行为而是类加载失败。坐标与版本跟主源那一行完全一致，不引入新版本。
-    testImplementation 'com.electronwill.night-config:core:3.6.4'
-    // toml 后端：core 那行不含 TOML 解析器，而 Forge 的配置读取面按上游要能读 `.toml`。
-    // 坐标与版本跟主源 `com.electronwill.night-config:core:3.6.4` 一致，**不引入新版本、不加 vendored
-    // `files(libs/night-config-…)`**——`scripts/runtime-libs.sh` 对 night-config 是**正判据**：core 与 toml
-    // 两个坐标必须都出现在打包集合里，缺一即失败（vanilla 1.20.1 的 meta libraries 里 *night* 命中 0 条，
-    // 「运行期由 MC 侧提供」这条前提不成立，缺了就是启动时的 NoClassDefFoundError）。
-    // 坐标由构建解析链给出，版本与主源 `compileOnly` 那一行同源——两处不许各写一个版本。
-    testImplementation 'com.electronwill.night-config:toml:3.6.4'
 
 }
 
@@ -865,9 +845,6 @@ configurations {
     atgenImplementation.extendsFrom implementation
 }
 dependencies {
-    // night-config 在 main 里是 compileOnly（不打进产物），但生成器的闭包里有人引用它，得单独给一份。
-    atgenImplementation 'com.electronwill.night-config:core:3.6.4'
-    atgenImplementation 'com.electronwill.night-config:toml:3.6.4'
     // 上游 Mixin 源码（`org/spongepowered/asm/**`）引用 Guava / Gson；atgen 闭包会经 sourcepath 拉到那些源文件，
     // 而 atgen 不继承 main 的 compileOnly 文件依赖。两份都在 1.20.1 version json 的 libraries 里。
     atgenImplementation files('libs/guava-31.1-jre.jar', 'libs/gson-2.10.1.jar')
@@ -995,8 +972,6 @@ dependencies {
             // 同一处 classpath 的第三个缺口：`LogUtils` 自己返回 `org.slf4j.Logger`，补上 logging 之后
             // 立刻露出 `org.slf4j.MarkerFactory`（build.gradle 上面那条 compileOnly 的注释早就预告过）。
             'libs/slf4j-api-2.0.1.jar')
-    gameTestImplementation 'com.electronwill.night-config:core:3.6.4'
-    gameTestImplementation 'com.electronwill.night-config:toml:3.6.4'
     gameTestImplementation 'com.mojang:brigadier:1.1.8'
     // commons-lang3 在 main 里是 compileOnly（运行期由游戏侧坐标提供），我们**没有**它的垫片；
     // gameTest 是**跑**的用例，运行期缺它就会在类初始化时炸（MC 自己也用它）。所以这里补一份 runtimeOnly。
