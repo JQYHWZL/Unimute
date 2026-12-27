@@ -11,12 +11,6 @@ public class TinyRemapper {
     public void finish() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#finish()V");
     }
-    public net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment getEnvironment() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#getEnvironment()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrEnvironment;");
-    }
-    public net.fabricmc.loader.impl.lib.tinyremapper.AsmRemapper getRemapper() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#getRemapper()Lnet/fabricmc/loader/impl/lib/tinyremapper/AsmRemapper;");
-    }
     public static net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder newRemapper() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper#newRemapper()Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
     }
@@ -25,9 +19,6 @@ public class TinyRemapper {
     }
     public static interface AnalyzeVisitorProvider {
         org.objectweb.asm.ClassVisitor insertAnalyzeVisitor(int a0, java.lang.String a1, org.objectweb.asm.ClassVisitor a2);
-    }
-    public static interface ApplyVisitorProvider {
-        org.objectweb.asm.ClassVisitor insertApplyVisitor(net.fabricmc.loader.impl.lib.tinyremapper.api.TrClass a0, org.objectweb.asm.ClassVisitor a1);
     }
     public static class Builder {
         public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper build() {
@@ -51,9 +42,6 @@ public class TinyRemapper {
         public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder renameInvalidLocals(boolean a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#renameInvalidLocals(Z)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
         }
-        public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder withMappings(net.fabricmc.loader.impl.lib.tinyremapper.IMappingProvider a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#withMappings(Lnet/fabricmc/loader/impl/lib/tinyremapper/IMappingProvider;)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
-        }
     }
     public static enum Direction {
         ANY, DOWN, UP;
@@ -68,18 +56,9 @@ public class TinyRemapper {
         private LinkedMethodPropagation() {
         }
     }
-    public static final class MrjState implements net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment {
-        public net.fabricmc.loader.impl.lib.tinyremapper.ClassInstance getClass(java.lang.String a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.MrjState#getClass(Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/tinyremapper/ClassInstance;");
-        }
+    public static abstract class MrjState implements net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment {
         public int getMrjVersion() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.MrjState#getMrjVersion()I");
-        }
-        public net.fabricmc.loader.impl.lib.tinyremapper.AsmRemapper getRemapper() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.MrjState#getRemapper()Lnet/fabricmc/loader/impl/lib/tinyremapper/AsmRemapper;");
-        }
-        public void propagate(net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember a0, java.lang.String a1) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.MrjState#propagate(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember;Ljava/lang/String;)V");
         }
     }
     public static class Propagation implements java.lang.Runnable {
@@ -88,6 +67,26 @@ public class TinyRemapper {
         }
     }
     public static interface StateProcessor {
-        void process(net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment a0);
+    }
+    public static interface ApplyVisitorProvider {
+    }
+    public void apply(java.util.function.BiConsumer a0, net.fabricmc.loader.impl.lib.tinyremapper.InputTag[] a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#apply(Ljava/util/function/BiConsumer;[Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;)V");
+    }
+
+    public net.fabricmc.loader.impl.lib.tinyremapper.InputTag createInputTag() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#createInputTag()Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;");
+    }
+
+    public net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment getEnvironment() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#getEnvironment()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrEnvironment;");
+    }
+
+    public net.fabricmc.loader.impl.lib.tinyremapper.AsmRemapper getRemapper() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#getRemapper()Lnet/fabricmc/loader/impl/lib/tinyremapper/AsmRemapper;");
+    }
+
+    public java.util.concurrent.CompletableFuture readInputsAsync(net.fabricmc.loader.impl.lib.tinyremapper.InputTag a0, java.nio.file.Path[] a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#readInputsAsync(Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;[Ljava/nio/file/Path;)Ljava/util/concurrent/CompletableFuture;");
     }
 }

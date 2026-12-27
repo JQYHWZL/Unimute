@@ -53,4 +53,7 @@ public class VarOrderHeap implements java.io.Serializable, net.fabricmc.loader.i
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.orders.VarOrderHeap#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/IPhaseSelectionStrategy;)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/orders/VarOrderHeap#toString()Ljava/lang/String;");
+    }
 }

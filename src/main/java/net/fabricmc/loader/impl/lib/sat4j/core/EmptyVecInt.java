@@ -89,4 +89,7 @@ public final class EmptyVecInt implements net.fabricmc.loader.impl.lib.sat4j.spe
     public void unsafePush(int a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.core.EmptyVecInt#unsafePush(I)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/core/EmptyVecInt#toString()Ljava/lang/String;");
+    }
 }

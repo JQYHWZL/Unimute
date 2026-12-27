@@ -13,4 +13,7 @@ public class MixinStringPropertyKey implements org.spongepowered.asm.service.IPr
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.knot.MixinStringPropertyKey#<init>(Ljava/lang/String;)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/launch/knot/MixinStringPropertyKey#toString()Ljava/lang/String;");
+    }
 }

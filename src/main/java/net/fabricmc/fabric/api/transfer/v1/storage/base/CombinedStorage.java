@@ -36,4 +36,7 @@ public class CombinedStorage implements net.fabricmc.fabric.api.transfer.v1.stor
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage.CombinedIterator#next()Lnet/fabricmc/fabric/api/transfer/v1/storage/StorageView;");
         }
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/transfer/v1/storage/base/CombinedStorage#toString()Ljava/lang/String;");
+    }
 }

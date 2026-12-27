@@ -1330,3 +1330,8 @@ G-31 状态格里引的 `resource-reload point=CLIENT_RESOURCES …` 是改格�
 `net.minecraftforge.common.extensions.IForgeBlock#canSustainPlant`：上游是 **abstract**，真正的实现在 Forge 对 `Block` 的补丁里（我们没有成员补丁面），所以「按上游语义实现」要先裁定「vanilla `Block#canSustainPlant` 该返回什么」。在此之前保持带码抛，不返回 `false` 冒充「这个方块不养植物」。
 
 状态：**待补**（本批按裁定不做；引用数 0 的那 21 条不是通过率的障碍，排在 `IMixinConfigPlugin` 之后）。
+
+## CoreMod 引擎整块 deferred（2026-12-27 主导者裁定）
+
+- 结论：Forge 1.20.1 的 coremod 引擎（`CoreModEngine` / `CoreModTracker` 这一整块）**不做实现**，只保留壳与签名，调用按既有带码拒绝路径返回（`SHIM_MEMBER_UNIMPLEMENTED`），不返回假值。
+- 原因：Forge 1.20.1 的 coremod 默认依赖 Nashorn 执行 JavaScript（JDK 15 起已移除，本机与 CI 均为 JDK 21），而 1.20.1 生态实际走的是 Mixin；单独引入 JS 引擎的收益低于维护成本。

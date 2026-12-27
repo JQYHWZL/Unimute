@@ -1,0 +1,4 @@
+package net.fabricmc.fabric.api.resource;
+
+public interface SimpleSynchronousResourceReloadListener extends net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener, net.minecraft.class_4013 {
+}

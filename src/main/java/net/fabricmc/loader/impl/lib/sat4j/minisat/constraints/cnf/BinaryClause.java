@@ -69,4 +69,7 @@ public abstract class BinaryClause implements java.io.Serializable, net.fabricmc
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.cnf.BinaryClause#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/ILits;)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/constraints/cnf/BinaryClause#toString()Ljava/lang/String;");
+    }
 }

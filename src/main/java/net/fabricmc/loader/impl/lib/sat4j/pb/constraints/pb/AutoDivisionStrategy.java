@@ -11,4 +11,7 @@ public enum AutoDivisionStrategy {
     DISABLED, ENABLED;
     private AutoDivisionStrategy() {
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/AutoDivisionStrategy#toString()Ljava/lang/String;");
+    }
 }

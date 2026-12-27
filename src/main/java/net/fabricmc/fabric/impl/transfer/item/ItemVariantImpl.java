@@ -39,4 +39,7 @@ public class ItemVariantImpl implements net.fabricmc.fabric.api.transfer.v1.item
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.transfer.item.ItemVariantImpl#<init>(Lnet/minecraft/class_1792;Lnet/minecraft/class_2487;)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/transfer/item/ItemVariantImpl#toString()Ljava/lang/String;");
+    }
 }

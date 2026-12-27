@@ -61,4 +61,7 @@ public final class EnumRule extends net.minecraft.class_1928.class_4315 {
         super((net.minecraft.class_1928.class_4314) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.gamerule.v1.rule.EnumRule#<init>(Lnet/minecraft/class_1928$class_4314;Ljava/lang/Enum;[Ljava/lang/Enum;)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/gamerule/v1/rule/EnumRule#toString()Ljava/lang/String;");
+    }
 }

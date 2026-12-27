@@ -1,0 +1,19 @@
+package net.fabricmc.loader.impl.lib.sat4j.pb.core;
+
+public abstract class PBSolver extends net.fabricmc.loader.impl.lib.sat4j.minisat.core.Solver implements net.fabricmc.loader.impl.lib.sat4j.pb.IPBSolverService, net.fabricmc.loader.impl.lib.sat4j.pb.core.IPBCDCLSolver {
+    public net.fabricmc.loader.impl.lib.sat4j.specs.IConstr addAtLeast(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0, net.fabricmc.loader.impl.lib.sat4j.specs.IVec a1, java.math.BigInteger a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver#addAtLeast(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVec;Ljava/math/BigInteger;)Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;");
+    }
+
+    public net.fabricmc.loader.impl.lib.sat4j.specs.IConstr addAtMost(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0, net.fabricmc.loader.impl.lib.sat4j.specs.IVec a1, java.math.BigInteger a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver#addAtMost(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVec;Ljava/math/BigInteger;)Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;");
+    }
+
+    public net.fabricmc.loader.impl.lib.sat4j.pb.ObjectiveFunction getObjectiveFunction() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver#getObjectiveFunction()Lnet/fabricmc/loader/impl/lib/sat4j/pb/ObjectiveFunction;");
+    }
+
+    public void setObjectiveFunction(net.fabricmc.loader.impl.lib.sat4j.pb.ObjectiveFunction a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver#setObjectiveFunction(Lnet/fabricmc/loader/impl/lib/sat4j/pb/ObjectiveFunction;)V");
+    }
+}

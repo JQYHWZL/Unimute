@@ -11,4 +11,7 @@ public final class WeightedPicker {
     public java.lang.Object pickFromNoise(net.minecraft.class_3756 a0, double a1, double a2, double a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.biome.WeightedPicker#pickFromNoise(Lnet/minecraft/class_3756;DDD)Ljava/lang/Object;");
     }
+
+    public static final class WeightedEntry {
+    }
 }

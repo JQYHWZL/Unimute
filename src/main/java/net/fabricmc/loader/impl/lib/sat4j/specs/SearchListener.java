@@ -23,4 +23,11 @@ public interface SearchListener extends java.io.Serializable, net.fabricmc.loade
     void restarting();
     void solutionFound(int[] a0, net.fabricmc.loader.impl.lib.sat4j.specs.RandomAccessModel a1);
     void start();
+    default void end(net.fabricmc.loader.impl.lib.sat4j.specs.Lbool a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/specs/SearchListener#end(Lnet/fabricmc/loader/impl/lib/sat4j/specs/Lbool;)V");
+    }
+
+    default void init(net.fabricmc.loader.impl.lib.sat4j.specs.ISolverService a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/specs/SearchListener#init(Lnet/fabricmc/loader/impl/lib/sat4j/specs/ISolverService;)V");
+    }
 }

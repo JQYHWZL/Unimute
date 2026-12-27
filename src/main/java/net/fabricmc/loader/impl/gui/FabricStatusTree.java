@@ -39,21 +39,6 @@ public final class FabricStatusTree {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree#<init>(Ljava/lang/String;Ljava/lang/String;)V");
     }
-    public static enum FabricBasicButtonType {
-        CLICK_MANY, CLICK_ONCE;
-        private FabricBasicButtonType() {
-        }
-    }
-    public static final class FabricStatusButton {
-        public FabricStatusButton(java.io.DataInputStream a0) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton#<init>(Ljava/io/DataInputStream;)V");
-        }
-        public FabricStatusButton(java.lang.String a0, net.fabricmc.loader.impl.gui.FabricStatusTree.FabricBasicButtonType a1) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton#<init>(Ljava/lang/String;Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricBasicButtonType;)V");
-        }
-    }
     public static final class FabricStatusNode {
         public java.util.List children;
         public java.lang.String details;
@@ -139,5 +124,11 @@ public final class FabricStatusTree {
         public boolean isHigherThan(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel#isHigherThan(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;)Z");
         }
+    }
+
+    public enum FabricBasicButtonType {
+    }
+
+    public static class FabricStatusButton {
     }
 }

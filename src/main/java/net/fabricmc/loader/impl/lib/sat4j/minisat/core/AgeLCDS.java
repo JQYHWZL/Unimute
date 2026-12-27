@@ -26,4 +26,7 @@ public final class AgeLCDS implements net.fabricmc.loader.impl.lib.sat4j.minisat
     public void reduce(net.fabricmc.loader.impl.lib.sat4j.specs.IVec a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.core.AgeLCDS#reduce(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVec;)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/AgeLCDS#toString()Ljava/lang/String;");
+    }
 }

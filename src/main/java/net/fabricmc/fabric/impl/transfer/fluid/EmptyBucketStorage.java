@@ -21,4 +21,7 @@ public class EmptyBucketStorage implements net.fabricmc.fabric.api.transfer.v1.s
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.transfer.fluid.EmptyBucketStorage#<init>(Lnet/fabricmc/fabric/api/transfer/v1/context/ContainerItemContext;)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/transfer/fluid/EmptyBucketStorage#toString()Ljava/lang/String;");
+    }
 }

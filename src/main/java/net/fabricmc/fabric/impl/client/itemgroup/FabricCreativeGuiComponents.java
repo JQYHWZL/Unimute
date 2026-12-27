@@ -14,14 +14,16 @@ public class FabricCreativeGuiComponents {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents#<init>()V");
     }
     public static class ItemGroupButtonWidget extends net.minecraft.class_4185 {
+        public void method_25394(net.minecraft.class_332 a0, int a1, int a2, float a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.ItemGroupButtonWidget#method_25394(Lnet/minecraft/class_332;IIF)V");
+        }
         public ItemGroupButtonWidget(int a0, int a1, net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.Type a2, net.fabricmc.fabric.impl.client.itemgroup.CreativeGuiExtensions a3) {
             super(0, 0, 0, 0, (net.minecraft.class_2561) null, (net.minecraft.class_4185.class_4241) null, (net.minecraft.class_4185.class_7841) null);
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.ItemGroupButtonWidget#<init>(IILnet/fabricmc/fabric/impl/client/itemgroup/FabricCreativeGuiComponents$Type;Lnet/fabricmc/fabric/impl/client/itemgroup/CreativeGuiExtensions;)V");
         }
     }
-    public static enum Type {
-        NEXT, PREVIOUS;
-        private Type() {
-        }
-    }
+
+    public enum Type {}
+
+    public static class CreativeGuiExtensions {}
 }

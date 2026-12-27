@@ -42,4 +42,7 @@ public final class VersionIntervalImpl implements net.fabricmc.loader.api.metada
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.util.version.VersionIntervalImpl#<init>(Lnet/fabricmc/loader/api/Version;ZLnet/fabricmc/loader/api/Version;Z)V");
     }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/util/version/VersionIntervalImpl#toString()Ljava/lang/String;");
+    }
 }
