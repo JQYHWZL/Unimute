@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.480",
+  "frozenVersion" : "1.2.481",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 加 compileOnly 依赖（jackson-dataformat、kafka-clients、jeromq、osgi.core、lwjgl、lzma-java、commons-io、jopt-simple、nashorn-core）供垫片面与工具链编译；依据 CLS-016",
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/version-identity.json 补入 1.13.1–1.19.2 的 knownVersions、minecraftVersions.rows 与 versionLines.rows（随仓符号表已具备）；依据 CLS-016",
     "added" : [ ],
-    "changed" : [ "build.gradle（dbb033a68afbd169edac07b49d20fe592bbdddb3cd41a26da5abd91fbe033f46 → a084e418dc9f5e6ab1149049e2933368970f99b2bf24851a1160174e8651e7ef）" ],
+    "changed" : [ "contracts/version-identity.json（4f9afcc0931f25cb6fb0b4b924001b35a083e3dd7400887df9b4c51335e45781 → 46bf7c4618c5b1494cd76b2e5c1649a855ee1852b9c9d666d7b0dfd8a2c35d9c）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2313,6 +2313,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（dbb033a68afbd169edac07b49d20fe592bbdddb3cd41a26da5abd91fbe033f46 → a084e418dc9f5e6ab1149049e2933368970f99b2bf24851a1160174e8651e7ef）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/version-identity.json 补入 1.13.1–1.19.2 的 knownVersions、minecraftVersions.rows 与 versionLines.rows（随仓符号表已具备）；依据 CLS-016",
+    "added" : [ ],
+    "changed" : [ "contracts/version-identity.json（4f9afcc0931f25cb6fb0b4b924001b35a083e3dd7400887df9b4c51335e45781 → 46bf7c4618c5b1494cd76b2e5c1649a855ee1852b9c9d666d7b0dfd8a2c35d9c）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3537,7 +3542,7 @@
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
   }, {
     "path" : "contracts/version-identity.json",
-    "sha256" : "4f9afcc0931f25cb6fb0b4b924001b35a083e3dd7400887df9b4c51335e45781"
+    "sha256" : "46bf7c4618c5b1494cd76b2e5c1649a855ee1852b9c9d666d7b0dfd8a2c35d9c"
   }, {
     "path" : "docs/refusal-codes.json",
     "sha256" : "59d4b6a66ca42dc5f7e9b3e5e1db41f7e97a162109582562f2f29209a9785d19"

@@ -12,9 +12,31 @@
         "1.20.1",
         "1.21.1",
         "26.1",
-        "26.3-snapshot-2"
+        "26.3-snapshot-2",
+        "1.13.1",
+        "1.13.2",
+        "1.14",
+        "1.14.1",
+        "1.14.2",
+        "1.14.3",
+        "1.14.4",
+        "1.15",
+        "1.15.1",
+        "1.15.2",
+        "1.16",
+        "1.16.1",
+        "1.16.2",
+        "1.16.3",
+        "1.16.4",
+        "1.16.5",
+        "1.17",
+        "1.17.1",
+        "1.18",
+        "1.18.1",
+        "1.18.2",
+        "1.19.2"
       ],
-      "knownVersionsNote": "已知版本清单，指向 minecraftVersions 的行；这里只存号，不存形态。与磁盘上真实存在的符号表一一对应：1.20.1（libs/version-tables/1.20.1-mojmap-fc1c18e0.tsv.gz）、1.21.1（…-058c9c6a.tsv.gz）、26.3-snapshot-2（…-43673019.tsv.gz）；26.1 没有表也没有产物，行里 basis=unverified 并写明依据为空。"
+      "knownVersionsNote": "已知版本清单，指向 minecraftVersions 的行；这里只存号，不存形态。与磁盘上真实存在的符号表一一对应：1.20.1 / 1.21.1 / 26.3-snapshot-2 与 1.13.1–1.19.2 共 22 个老版本（libs/version-tables/<版本>-{mojmap|intermediary|srg}-*.tsv.gz）；26.1 与 26.4 没有表也没有产物，行里 basis=unverified 并写明依据为空。"
     },
     {
       "id": "forge",
@@ -146,6 +168,974 @@
             "tooHighMeans": "同上——偏高值会让模组认为那些类在、实际不在"
           }
         ]
+      },
+      {
+        "version": "1.13.1",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.13.1",
+            "basis": "符号表随仓 libs/version-tables/1.13.1 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "",
+            "versionLine": "",
+            "basis": "Forge 无此 MC 版本的发行（maven-metadata.xml 查无）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.13.2",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.13.2",
+            "basis": "符号表随仓 libs/version-tables/1.13.2 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "25.0.223",
+            "versionLine": "25.0.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.14",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.14",
+            "basis": "符号表随仓 libs/version-tables/1.14 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "",
+            "versionLine": "",
+            "basis": "Forge 无此 MC 版本的发行（maven-metadata.xml 查无）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.14.1",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.14.1",
+            "basis": "符号表随仓 libs/version-tables/1.14.1 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "",
+            "versionLine": "",
+            "basis": "Forge 无此 MC 版本的发行（maven-metadata.xml 查无）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.14.2",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.14.2",
+            "basis": "符号表随仓 libs/version-tables/1.14.2 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "26.0.63",
+            "versionLine": "26.0.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.14.3",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.14.3",
+            "basis": "符号表随仓 libs/version-tables/1.14.3 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "27.0.60",
+            "versionLine": "27.0.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.14.4",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.14.4",
+            "basis": "符号表随仓 libs/version-tables/1.14.4 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "28.2.26",
+            "versionLine": "28.2.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.15",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.15",
+            "basis": "符号表随仓 libs/version-tables/1.15 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "29.0.4",
+            "versionLine": "29.0.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.15.1",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.15.1",
+            "basis": "符号表随仓 libs/version-tables/1.15.1 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "30.0.51",
+            "versionLine": "30.0.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.15.2",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.15.2",
+            "basis": "符号表随仓 libs/version-tables/1.15.2 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "31.2.62",
+            "versionLine": "31.2.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.16",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.16",
+            "basis": "符号表随仓 libs/version-tables/1.16 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "",
+            "versionLine": "",
+            "basis": "Forge 无此 MC 版本的发行（maven-metadata.xml 查无）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.16.1",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.16.1",
+            "basis": "符号表随仓 libs/version-tables/1.16.1 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "32.0.108",
+            "versionLine": "32.0.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.16.2",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.16.2",
+            "basis": "符号表随仓 libs/version-tables/1.16.2 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "33.0.61",
+            "versionLine": "33.0.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.16.3",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.16.3",
+            "basis": "符号表随仓 libs/version-tables/1.16.3 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "34.1.42",
+            "versionLine": "34.1.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.16.4",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.16.4",
+            "basis": "符号表随仓 libs/version-tables/1.16.4 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "35.1.37",
+            "versionLine": "35.1.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.16.5",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.16.5",
+            "basis": "符号表随仓 libs/version-tables/1.16.5 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "36.2.42",
+            "versionLine": "36.2.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.17",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.17",
+            "basis": "符号表随仓 libs/version-tables/1.17 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "",
+            "versionLine": "",
+            "basis": "Forge 无此 MC 版本的发行（maven-metadata.xml 查无）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.17.1",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.17.1",
+            "basis": "符号表随仓 libs/version-tables/1.17.1 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "37.1.1",
+            "versionLine": "37.1.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.18",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.18",
+            "basis": "符号表随仓 libs/version-tables/1.18 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "38.0.17",
+            "versionLine": "38.0.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.18.1",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.18.1",
+            "basis": "符号表随仓 libs/version-tables/1.18.1 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "39.1.2",
+            "versionLine": "39.1.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.18.2",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.18.2",
+            "basis": "符号表随仓 libs/version-tables/1.18.2 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "40.3.12",
+            "versionLine": "40.3.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
+      },
+      {
+        "version": "1.19.2",
+        "identities": [
+          {
+            "id": "minecraft",
+            "version": "1.19.2",
+            "basis": "符号表随仓 libs/version-tables/1.19.2 的对应表；没有实测",
+            "tooLowMeans": "该版制品被我们判成不兼容（误杀）",
+            "tooHighMeans": "该版之后的制品被放上我们没实现的 API 面（后置崩溃）"
+          },
+          {
+            "id": "forge",
+            "version": "43.5.2",
+            "versionLine": "43.5.x",
+            "basis": "maven.minecraftforge.net 的 maven-metadata.xml 最新号",
+            "tooLowMeans": "声明下限高于此的制品会被误杀",
+            "tooHighMeans": "要求更高版本的制品被放行"
+          },
+          {
+            "id": "neoforge",
+            "version": "",
+            "versionLine": "",
+            "basis": "该 MC 版本不存在 NeoForge（1.20.1 起才有）",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabricloader",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 fabric-loader 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          },
+          {
+            "id": "fabric",
+            "version": "",
+            "versionLine": "",
+            "basis": "未验：没有核对该版 Fabric API 的版本号",
+            "tooLowMeans": "无数字",
+            "tooHighMeans": "无数字"
+          }
+        ]
       }
     ]
   },
@@ -203,6 +1193,292 @@
         "shimSurface": "未实现：我们没有任何 26.3 的垫片或宿主索引",
         "basis": "unverified",
         "basisDetail": "符号表在：libs/version-tables/26.3-snapshot-2-mojmap-43673019.tsv.gz（41999 类 / 145697 成员，mappings.format=identity）。客户端 jar 的 sha256 df36db5e… 与本机 D:/Minecraft/meta/versions/26.3-snapshot-2/26.3-snapshot-2.jar 实测一致，json 的 id 也是 \"26.3-snapshot-2\"。但这一版 0 件制品、0 类垫片、没有宿主索引，所以只登记形态，不当实测。"
+      },
+      {
+        "version": "1.13.1",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "identity",
+        "clientMappings": "absent",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：srg=1.13.1-srg-02d97ed7.tsv.gz）；面数据在 libs/version-tables/1.13.1/ 与 libs/injection-point-surface/forge/1.13.1.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.13.2",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "identity",
+        "clientMappings": "absent",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：srg=1.13.2-srg-1db4f3bc.tsv.gz）；面数据在 libs/version-tables/1.13.2/ 与 libs/injection-point-surface/forge/1.13.2.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.14",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "absent",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：intermediary=1.14-intermediary-43f8ea28.tsv.gz、srg=1.14-srg-e0f04325.tsv.gz）；面数据在 libs/version-tables/1.14/ 与 libs/injection-point-surface/forge/1.14.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.14.1",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "absent",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：intermediary=1.14.1-intermediary-2357a829.tsv.gz、srg=1.14.1-srg-9ca85cd5.tsv.gz）；面数据在 libs/version-tables/1.14.1/ 与 libs/injection-point-surface/forge/1.14.1.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.14.2",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "absent",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：intermediary=1.14.2-intermediary-e5000944.tsv.gz、srg=1.14.2-srg-2056558a.tsv.gz）；面数据在 libs/version-tables/1.14.2/ 与 libs/injection-point-surface/forge/1.14.2.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.14.3",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "absent",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：intermediary=1.14.3-intermediary-95698f2e.tsv.gz、srg=1.14.3-srg-6d7e3b42.tsv.gz）；面数据在 libs/version-tables/1.14.3/ 与 libs/injection-point-surface/forge/1.14.3.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.14.4",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.14.4-mojmap-09699e04.tsv.gz、intermediary=1.14.4-intermediary-9a37c6ce.tsv.gz、srg=1.14.4-srg-dc9ce40f.tsv.gz）；面数据在 libs/version-tables/1.14.4/ 与 libs/injection-point-surface/forge/1.14.4.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.15",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.15-mojmap-8b514e0d.tsv.gz、intermediary=1.15-intermediary-96d99c5a.tsv.gz、srg=1.15-srg-b3986980.tsv.gz）；面数据在 libs/version-tables/1.15/ 与 libs/injection-point-surface/forge/1.15.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.15.1",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.15.1-mojmap-fecdbb90.tsv.gz、intermediary=1.15.1-intermediary-1aaa24d7.tsv.gz、srg=1.15.1-srg-c96d15b9.tsv.gz）；面数据在 libs/version-tables/1.15.1/ 与 libs/injection-point-surface/forge/1.15.1.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.15.2",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.15.2-mojmap-348686cb.tsv.gz、intermediary=1.15.2-intermediary-ecad74c7.tsv.gz、srg=1.15.2-srg-5c1b8cba.tsv.gz）；面数据在 libs/version-tables/1.15.2/ 与 libs/injection-point-surface/forge/1.15.2.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.16",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.16-mojmap-ebbadd53.tsv.gz、intermediary=1.16-intermediary-b3e5e280.tsv.gz、srg=1.16-srg-f77f54cf.tsv.gz）；面数据在 libs/version-tables/1.16/ 与 libs/injection-point-surface/forge/1.16.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.16.1",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.16.1-mojmap-ebbadd53.tsv.gz、intermediary=1.16.1-intermediary-b3e5e280.tsv.gz、srg=1.16.1-srg-f77f54cf.tsv.gz）；面数据在 libs/version-tables/1.16.1/ 与 libs/injection-point-surface/forge/1.16.1.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.16.2",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.16.2-mojmap-3a3d6b68.tsv.gz、intermediary=1.16.2-intermediary-5233863a.tsv.gz、srg=1.16.2-srg-016b3cb3.tsv.gz）；面数据在 libs/version-tables/1.16.2/ 与 libs/injection-point-surface/forge/1.16.2.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.16.3",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.16.3-mojmap-91e7875c.tsv.gz、intermediary=1.16.3-intermediary-c2884dcb.tsv.gz、srg=1.16.3-srg-7da400e8.tsv.gz）；面数据在 libs/version-tables/1.16.3/ 与 libs/injection-point-surface/forge/1.16.3.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.16.4",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.16.4-mojmap-79d9a3b6.tsv.gz、intermediary=1.16.4-intermediary-40c4e372.tsv.gz、srg=1.16.4-srg-57658833.tsv.gz）；面数据在 libs/version-tables/1.16.4/ 与 libs/injection-point-surface/forge/1.16.4.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.16.5",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.16.5-mojmap-1f4ba9f7.tsv.gz、intermediary=1.16.5-intermediary-646d6606.tsv.gz、srg=1.16.5-srg-f20755f5.tsv.gz）；面数据在 libs/version-tables/1.16.5/ 与 libs/injection-point-surface/forge/1.16.5.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.17",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.17-mojmap-8877395d.tsv.gz、intermediary=1.17-intermediary-cdcdc307.tsv.gz、srg=1.17-srg-0fe7598e.tsv.gz）；面数据在 libs/version-tables/1.17/ 与 libs/injection-point-surface/forge/1.17.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.17.1",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.17.1-mojmap-f9e9cea9.tsv.gz、intermediary=1.17.1-intermediary-9708308f.tsv.gz、srg=1.17.1-srg-656fd699.tsv.gz）；面数据在 libs/version-tables/1.17.1/ 与 libs/injection-point-surface/forge/1.17.1.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.18",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.18-mojmap-14f714f3.tsv.gz、intermediary=1.18-intermediary-1ae7e5aa.tsv.gz、srg=1.18-srg-7f4fd7cd.tsv.gz）；面数据在 libs/version-tables/1.18/ 与 libs/injection-point-surface/forge/1.18.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.18.1",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.18.1-mojmap-2ed3d667.tsv.gz、intermediary=1.18.1-intermediary-7e0b4c6e.tsv.gz、srg=1.18.1-srg-80c258da.tsv.gz）；面数据在 libs/version-tables/1.18.1/ 与 libs/injection-point-surface/forge/1.18.1.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.18.2",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.18.2-mojmap-16bbbb4e.tsv.gz、intermediary=1.18.2-intermediary-107a81da.tsv.gz、srg=1.18.2-srg-9f73b4ed.tsv.gz）；面数据在 libs/version-tables/1.18.2/ 与 libs/injection-point-surface/forge/1.18.2.tsv；没有任何该版制品实测"
+      },
+      {
+        "version": "1.19.2",
+        "versionSyntax": "1.<minor>.<patch> 三段式（1.13–1.19 均为旧编号）",
+        "clientNamespace": "intermediary 类名 class_NNNN（1.13.1–1.13.2 无 Fabric intermediary；<1.17 的 Forge 制品用 MCP 类名）",
+        "memberNamespace": "intermediary 成员名 method_NNNNN/field_NNNNN（未登记成员保持混淆名；<1.17 的 Forge 成员名是 legacy SRG func_/field_）",
+        "identitySource": "Mojang version_manifest 的 id 与 client.jar 内 version.json 的 id 必须一致",
+        "remap": "required",
+        "clientMappings": "present",
+        "entrypointContracts": "入口描述符契约不变（fabric.mod.json / mods.toml / neoforge.mods.toml）",
+        "shimSurface": "未实现：只有版本表与面数据（AT/补丁/注入点/事件/注册/垫片基线），没有该版宿主索引或垫片实现",
+        "basis": "unverified",
+        "basisDetail": "符号表已随仓（libs/version-tables/：mojmap=1.19.2-mojmap-35a2c13d.tsv.gz、intermediary=1.19.2-intermediary-4565a8a6.tsv.gz、srg=1.19.2-srg-8416bbe0.tsv.gz）；面数据在 libs/version-tables/1.19.2/ 与 libs/injection-point-surface/forge/1.19.2.tsv；没有任何该版制品实测"
       }
     ]
   },

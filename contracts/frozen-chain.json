@@ -5070,5 +5070,17 @@
     "changed" : [ "build.gradle" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 加 compileOnly 依赖（jackson-dataformat、kafka-clients、jeromq、osgi.core、lwjgl、lzma-java、commons-io、jopt-simple、nashorn-core）供垫片面与工具链编译；依据 CLS-016"
+  }, {
+    "seq" : 454,
+    "version" : "1.2.481",
+    "manifestSha256" : "06b2e80a969b497c9747d8fd35aa6abdad23f64cb1f885f8cea1ecb2c47eea04",
+    "anchorSha256" : "d00e8313dfb5fdf2348bb7837c4af5f69d1558091c4b810051fb972c563d1c5d",
+    "previousEntrySha256" : "c1c47044d60b898497c94fff6599aba7c59490625914bd4a3c609975550d8cac",
+    "commit" : "95e6a684578ad959c3a70b83ec751babf5bc663b",
+    "parentCommit" : "3bb43e5a60c79fa8eaaa0c1c5e766cf8e32680e5",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/version-identity.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/version-identity.json 补入 1.13.1–1.19.2 的 knownVersions、minecraftVersions.rows 与 versionLines.rows（随仓符号表已具备）；依据 CLS-016"
   } ]
 }
