@@ -20,7 +20,7 @@ import net.minecraftforge.fml.VersionChecker;
 import net.minecraftforge.forgespi.language.IModInfo;
 
 public class ModListWidget
-extends class_4280<ModEntry> {
+extends class_4280<ModListWidget.ModEntry> {
     private static final class_2960 VERSION_CHECK_ICONS = new class_2960("forge", "textures/gui/version_check_icons.png");
     private final int listWidth;
     private final ModListScreen parent;

@@ -129,11 +129,11 @@ public class NetworkRegistry {
      */
     public static EventNetworkChannel newEventChannel(
             class_2960 name,
-            Supplier<NetworkEvent> eventSupplier,
+            Supplier<String> networkProtocolVersion,
             Predicate<String> clientAcceptedVersions,
             Predicate<String> serverAcceptedVersions) {
         Objects.requireNonNull(name, "通道名");
-        Objects.requireNonNull(eventSupplier, "通道 " + name + " 的事件供应者");
+        Objects.requireNonNull(networkProtocolVersion, "通道 " + name + " 的协议版本供应者");
         Objects.requireNonNull(clientAcceptedVersions, "通道 " + name + " 的客户端接受判据");
         Objects.requireNonNull(serverAcceptedVersions, "通道 " + name + " 的服务端接受判据");
         Optional<NetworkBridge.ChannelConflict> conflict = NetworkBridge.claimChannel(
@@ -141,7 +141,10 @@ public class NetworkRegistry {
         if (conflict.isPresent()) {
             throw new IllegalStateException(conflict.get().line());
         }
-        EventNetworkChannel channel = new EventNetworkChannel(name, eventSupplier);
+        EventNetworkChannel channel = new EventNetworkChannel(name, () -> {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " EventNetworkChannel：本宿主没有入站连接，事件式通道不构造入站事件");
+        });
         dev.unimute.host.RegistryBridge.shimMemberUnimplemented(name.method_12836(),
                 "NetworkRegistry#newEventChannel",
                 "事件通道的收发（没有入站连接，通道事件永远不会被派发；addListener 的处理器不会被执行）");
@@ -200,6 +203,15 @@ public class NetworkRegistry {
             requirePresent(clientAcceptedVersions, "clientAcceptedVersions(...)");
             requirePresent(serverAcceptedVersions, "serverAcceptedVersions(...)");
             return newSimpleChannel(channelName, networkProtocolVersion, clientAcceptedVersions, serverAcceptedVersions);
+        }
+
+        /** 上游 {@code ChannelBuilder#eventNetworkChannel}：事件式通道（与 {@link #simpleChannel()} 同一张判据）。 */
+        public EventNetworkChannel eventNetworkChannel() {
+            requirePresent(channelName, "named(...)");
+            requirePresent(networkProtocolVersion, "networkProtocolVersion(...)");
+            requirePresent(clientAcceptedVersions, "clientAcceptedVersions(...)");
+            requirePresent(serverAcceptedVersions, "serverAcceptedVersions(...)");
+            return NetworkRegistry.newEventChannel(channelName, networkProtocolVersion, clientAcceptedVersions, serverAcceptedVersions);
         }
 
         private static void requirePresent(Object value, String step) {

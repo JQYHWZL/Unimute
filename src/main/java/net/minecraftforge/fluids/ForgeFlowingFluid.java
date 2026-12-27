@@ -90,7 +90,7 @@ extends class_3609 {
     }
 
     protected boolean method_15777(class_3610 state, class_1922 level, class_2338 pos, class_3611 fluidIn, class_2350 direction) {
-        return direction == class_2350.DOWN && !this.method_15780(fluidIn);
+        return direction == class_2350.field_11033 && !this.method_15780(fluidIn);
     }
 
     public int method_15789(class_4538 level) {

@@ -49,10 +49,10 @@ ICapabilityProvider {
     public FluidStack getFluid() {
         class_1792 item = this.container.method_7909();
         if (item instanceof class_1755) {
-            return new FluidStack(((class_1755)item).getFluid(), 1000);
+            return new FluidStack(BucketFluids.fluidOf((class_1755) item), 1000);
         }
         if (item instanceof class_1805 && ForgeMod.MILK.isPresent()) {
-            return new FluidStack(ForgeMod.MILK.get(), 1000);
+            return new FluidStack((class_3611) ForgeMod.MILK.get(), 1000);
         }
         return FluidStack.EMPTY;
     }

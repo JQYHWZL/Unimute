@@ -80,8 +80,8 @@ implements IUnbakedGeometry {
         class_4730 baseLocation = context.hasMaterial("base") ? context.getMaterial("base") : null;
         class_4730 fluidMaskLocation = context.hasMaterial("fluid") ? context.getMaterial("fluid") : null;
         class_4730 coverLocation = context.hasMaterial("cover") ? context.getMaterial("cover") : null;
-        class_1058 baseSprite = baseLocation != null ? spriteGetter.apply(baseLocation) : null;
-        class_1058 fluidSprite = this.fluid != class_3612.field_15906 ? spriteGetter.apply(ForgeHooksClient.getBlockMaterial(IClientFluidTypeExtensions.of(this.fluid).getStillTexture())) : null;
+        class_1058 baseSprite = baseLocation != null ? (class_1058) spriteGetter.apply(baseLocation) : null;
+        class_1058 fluidSprite = this.fluid != class_3612.field_15906 ? (class_1058) spriteGetter.apply(ForgeHooksClient.getBlockMaterial(IClientFluidTypeExtensions.of(this.fluid).getStillTexture())) : null;
         class_1058 coverSprite = coverLocation != null && (!this.coverIsMask || baseLocation != null) ? spriteGetter.apply(coverLocation) : null;
         class_1058 textureAtlasSprite = particleSprite = particleLocation != null ? spriteGetter.apply(particleLocation) : null;
         if (particleSprite == null) {
@@ -104,7 +104,7 @@ implements IUnbakedGeometry {
             List<class_777> quads2 = UnbakedGeometryHelper.bakeElements(unbaked2, $ -> baseSprite, modelState, modelLocation);
             modelBuilder.addQuads(normalRenderTypes, quads2);
         }
-        if (fluidMaskLocation != null && fluidSprite != null && (templateSprite = spriteGetter.apply(fluidMaskLocation)) != null) {
+        if (fluidMaskLocation != null && fluidSprite != null && (templateSprite = (class_1058) spriteGetter.apply(fluidMaskLocation)) != null) {
             transformedState = new SimpleModelState(modelState.method_3509().method_22933(FLUID_TRANSFORM), modelState.method_3512());
             unbaked = UnbakedGeometryHelper.createUnbakedItemMaskElements(1, templateSprite.method_45851());
             quads = UnbakedGeometryHelper.bakeElements(unbaked, $ -> fluidSprite, transformedState, modelLocation);
@@ -154,7 +154,7 @@ implements IUnbakedGeometry {
                 String name = ForgeRegistries.FLUIDS.getKey(fluid).toString();
                 if (!this.cache.containsKey(name)) {
                     DynamicFluidContainerModel unbaked = this.parent.withFluid(fluid);
-                    class_1087 bakedModel = unbaked.bake(this.owner, this.baker, class_4730::method_24148, (class_3665)class_1086.field_5350, this, new class_2960("forge:bucket_override"));
+                    class_1087 bakedModel = unbaked.bake(this.owner, this.baker, (Function) (Object material) -> ((class_4730) material).method_24148(), (class_3665)class_1086.field_5350, this, new class_2960("forge:bucket_override"));
                     this.cache.put(name, bakedModel);
                     return bakedModel;
                 }
