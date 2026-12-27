@@ -11,4 +11,7 @@ public final class SculkSensorFrequencyRegistry {
     public static void register(net.minecraft.class_5712 a0, int a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.registry.SculkSensorFrequencyRegistry#register(Lnet/minecraft/class_5712;I)V");
     }
+        public static void register(net.minecraft.class_5321 a0, int a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.registry.SculkSensorFrequencyRegistry#register(Lnet/minecraft/class_5321;I)V");
+        }
 }

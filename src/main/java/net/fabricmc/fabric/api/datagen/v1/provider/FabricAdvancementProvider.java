@@ -23,4 +23,7 @@ public abstract class FabricAdvancementProvider implements net.minecraft.class_2
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricAdvancementProvider#<init>(Lnet/fabricmc/fabric/api/datagen/v1/FabricDataOutput;)V");
     }
+        public void generateAdvancement(net.minecraft.class_7225.class_7874 a0, java.util.function.Consumer a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricAdvancementProvider#generateAdvancement(Lnet/minecraft/class_7225$class_7874;Ljava/util/function/Consumer;)V");
+        }
 }

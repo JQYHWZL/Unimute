@@ -42,4 +42,8 @@ public class ModContainerImpl extends net.fabricmc.loader.ModContainer {
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/ModContainerImpl#toString()Ljava/lang/String;");
     }
+        public ModContainerImpl(net.fabricmc.loader.impl.discovery.ModCandidateImpl a0) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.ModContainerImpl#<init>(Lnet/fabricmc/loader/impl/discovery/ModCandidateImpl;)V");
+        }
 }

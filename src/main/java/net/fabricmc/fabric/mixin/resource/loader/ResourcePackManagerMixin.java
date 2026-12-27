@@ -15,4 +15,5 @@ public abstract class ResourcePackManagerMixin {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.resource.loader.ResourcePackManagerMixin#<init>()V");
     }
+        public java.util.Set field_14227;
 }

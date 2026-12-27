@@ -35,4 +35,11 @@ public final class ClientNetworkingImpl {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.client.ClientNetworkingImpl#<init>()V");
     }
+        public static final net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry CONFIGURATION = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/networking/client/ClientNetworkingImpl#CONFIGURATION");
+        public static net.fabricmc.fabric.impl.networking.client.ClientConfigurationNetworkAddon getClientConfigurationAddon() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.client.ClientNetworkingImpl#getClientConfigurationAddon()Lnet/fabricmc/fabric/impl/networking/client/ClientConfigurationNetworkAddon;");
+        }
+        public static void setClientConfigurationAddon(net.fabricmc.fabric.impl.networking.client.ClientConfigurationNetworkAddon a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.client.ClientNetworkingImpl#setClientConfigurationAddon(Lnet/fabricmc/fabric/impl/networking/client/ClientConfigurationNetworkAddon;)V");
+        }
 }

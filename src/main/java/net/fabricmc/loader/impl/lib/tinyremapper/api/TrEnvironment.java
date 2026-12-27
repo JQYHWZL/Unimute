@@ -12,4 +12,7 @@ public interface TrEnvironment {
     int getMrjVersion();
     net.fabricmc.loader.impl.lib.tinyremapper.api.TrRemapper getRemapper();
     void propagate(net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember a0, java.lang.String a1);
+        default net.fabricmc.loader.impl.lib.tinyremapper.api.TrLogger getLogger() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment#getLogger()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrLogger;");
+        }
 }

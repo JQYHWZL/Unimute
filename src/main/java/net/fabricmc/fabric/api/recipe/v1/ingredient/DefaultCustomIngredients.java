@@ -23,4 +23,13 @@ public final class DefaultCustomIngredients {
     public static net.minecraft.class_1856 nbt(net.minecraft.class_1856 a0, net.minecraft.class_2487 a1, boolean a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients#nbt(Lnet/minecraft/class_1856;Lnet/minecraft/class_2487;Z)Lnet/minecraft/class_1856;");
     }
+        public static net.minecraft.class_1856 components(net.minecraft.class_1799 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients#components(Lnet/minecraft/class_1799;)Lnet/minecraft/class_1856;");
+        }
+        public static net.minecraft.class_1856 components(net.minecraft.class_1856 a0, java.util.function.UnaryOperator a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients#components(Lnet/minecraft/class_1856;Ljava/util/function/UnaryOperator;)Lnet/minecraft/class_1856;");
+        }
+        public static net.minecraft.class_1856 customData(net.minecraft.class_1856 a0, net.minecraft.class_2487 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients#customData(Lnet/minecraft/class_1856;Lnet/minecraft/class_2487;)Lnet/minecraft/class_1856;");
+        }
 }

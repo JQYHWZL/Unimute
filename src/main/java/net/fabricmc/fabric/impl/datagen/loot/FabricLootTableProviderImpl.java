@@ -11,4 +11,7 @@ public final class FabricLootTableProviderImpl {
     public static java.util.concurrent.CompletableFuture run(net.minecraft.class_7403 a0, net.fabricmc.fabric.api.datagen.v1.provider.FabricLootTableProvider a1, net.minecraft.class_176 a2, net.fabricmc.fabric.api.datagen.v1.FabricDataOutput a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.datagen.loot.FabricLootTableProviderImpl#run(Lnet/minecraft/class_7403;Lnet/fabricmc/fabric/api/datagen/v1/provider/FabricLootTableProvider;Lnet/minecraft/class_176;Lnet/fabricmc/fabric/api/datagen/v1/FabricDataOutput;)Ljava/util/concurrent/CompletableFuture;");
     }
+        public static java.util.concurrent.CompletableFuture run(net.minecraft.class_7403 a0, net.fabricmc.fabric.api.datagen.v1.provider.FabricLootTableProvider a1, net.minecraft.class_176 a2, net.fabricmc.fabric.api.datagen.v1.FabricDataOutput a3, java.util.concurrent.CompletableFuture a4) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.datagen.loot.FabricLootTableProviderImpl#run(Lnet/minecraft/class_7403;Lnet/fabricmc/fabric/api/datagen/v1/provider/FabricLootTableProvider;Lnet/minecraft/class_176;Lnet/fabricmc/fabric/api/datagen/v1/FabricDataOutput;Ljava/util/concurrent/CompletableFuture;)Ljava/util/concurrent/CompletableFuture;");
+        }
 }

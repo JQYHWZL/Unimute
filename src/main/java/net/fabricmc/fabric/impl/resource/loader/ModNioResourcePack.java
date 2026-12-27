@@ -38,4 +38,10 @@ public class ModNioResourcePack implements net.minecraft.class_3262, net.fabricm
     public net.minecraft.class_7367 method_14410(java.lang.String[] a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModNioResourcePack#method_14410([Ljava/lang/String;)Lnet/minecraft/class_7367;");
     }
+        public static net.fabricmc.fabric.impl.resource.loader.ModNioResourcePack create(java.lang.String a0, net.fabricmc.loader.api.ModContainer a1, java.lang.String a2, net.minecraft.class_3264 a3, net.fabricmc.fabric.api.resource.ResourcePackActivationType a4, boolean a5) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModNioResourcePack#create(Ljava/lang/String;Lnet/fabricmc/loader/api/ModContainer;Ljava/lang/String;Lnet/minecraft/class_3264;Lnet/fabricmc/fabric/api/resource/ResourcePackActivationType;Z)Lnet/fabricmc/fabric/impl/resource/loader/ModNioResourcePack;");
+        }
+        public net.fabricmc.fabric.impl.resource.loader.ModNioResourcePack createOverlay(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModNioResourcePack#createOverlay(Ljava/lang/String;)Lnet/fabricmc/fabric/impl/resource/loader/ModNioResourcePack;");
+        }
 }

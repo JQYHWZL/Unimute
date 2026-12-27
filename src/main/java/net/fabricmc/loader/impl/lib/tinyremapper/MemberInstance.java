@@ -64,4 +64,10 @@ public abstract class MemberInstance extends java.lang.Object implements net.fab
     public boolean setNewName(java.lang.String a0, boolean a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/MemberInstance#setNewName(Ljava/lang/String;Z)Z");
     }
+        public net.fabricmc.loader.impl.lib.tinyremapper.api.TrLocal[] getLocals() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.MemberInstance#getLocals()[Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrLocal;");
+        }
+        public void setLocals(net.fabricmc.loader.impl.lib.tinyremapper.api.TrLocal[] a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.MemberInstance#setLocals([Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrLocal;)V");
+        }
 }

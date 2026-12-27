@@ -92,4 +92,7 @@ public class BuiltinMetadataWrapper extends net.fabricmc.loader.impl.metadata.Ab
     public void setVersion(net.fabricmc.loader.api.Version a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.discovery.BuiltinMetadataWrapper#setVersion(Lnet/fabricmc/loader/api/Version;)V");
     }
+        public java.lang.String getClassTweaker() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.discovery.BuiltinMetadataWrapper#getClassTweaker()Ljava/lang/String;");
+        }
 }

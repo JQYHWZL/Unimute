@@ -51,4 +51,31 @@ public final class ServerPlayNetworkAddon extends net.fabricmc.fabric.impl.netwo
         super((net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry) null, (net.minecraft.class_2535) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerPlayNetworkAddon#<init>(Lnet/minecraft/class_3244;Lnet/minecraft/server/MinecraftServer;)V");
     }
+    private static final class ContextImpl implements net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.Context {
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerPlayNetworkAddon.ContextImpl#equals(Ljava/lang/Object;)Z");
+        }
+        public net.minecraft.class_3244 handler() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerPlayNetworkAddon.ContextImpl#handler()Lnet/minecraft/class_3244;");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerPlayNetworkAddon.ContextImpl#hashCode()I");
+        }
+        public net.minecraft.class_3222 player() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerPlayNetworkAddon.ContextImpl#player()Lnet/minecraft/class_3222;");
+        }
+        public net.fabricmc.fabric.api.networking.v1.PacketSender responseSender() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerPlayNetworkAddon.ContextImpl#responseSender()Lnet/fabricmc/fabric/api/networking/v1/PacketSender;");
+        }
+        public net.minecraft.server.MinecraftServer server() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerPlayNetworkAddon.ContextImpl#server()Lnet/minecraft/server/MinecraftServer;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerPlayNetworkAddon.ContextImpl#toString()Ljava/lang/String;");
+        }
+    }
+        public ServerPlayNetworkAddon(net.minecraft.class_3244 a0, net.minecraft.class_2535 a1, net.minecraft.server.MinecraftServer a2) {
+            super((net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry) null, (net.minecraft.class_2535) null, (java.lang.String) null);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerPlayNetworkAddon#<init>(Lnet/minecraft/class_3244;Lnet/minecraft/class_2535;Lnet/minecraft/server/MinecraftServer;)V");
+        }
 }

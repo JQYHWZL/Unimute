@@ -30,4 +30,7 @@ public interface PacketSender {
     default void sendPacket(net.minecraft.class_2960 a0, net.minecraft.class_2540 a1, net.minecraft.class_7648 a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.networking.v1.PacketSender#sendPacket(Lnet/minecraft/class_2960;Lnet/minecraft/class_2540;Lnet/minecraft/class_7648;)V");
     }
+        default void disconnect(net.minecraft.class_2561 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.networking.v1.PacketSender#disconnect(Lnet/minecraft/class_2561;)V");
+        }
 }

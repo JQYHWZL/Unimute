@@ -23,4 +23,10 @@ public interface AttachmentTargetImpl extends net.fabricmc.fabric.api.attachment
     static void transfer(net.fabricmc.fabric.api.attachment.v1.AttachmentTarget a0, net.fabricmc.fabric.api.attachment.v1.AttachmentTarget a1, boolean a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.attachment.AttachmentTargetImpl#transfer(Lnet/fabricmc/fabric/api/attachment/v1/AttachmentTarget;Lnet/fabricmc/fabric/api/attachment/v1/AttachmentTarget;Z)V");
     }
+        default void fabric_readAttachmentsFromNbt(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.attachment.AttachmentTargetImpl#fabric_readAttachmentsFromNbt(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)V");
+        }
+        default void fabric_writeAttachmentsToNbt(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.attachment.AttachmentTargetImpl#fabric_writeAttachmentsToNbt(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)V");
+        }
 }

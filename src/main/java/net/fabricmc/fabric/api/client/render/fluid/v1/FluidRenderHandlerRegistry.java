@@ -16,4 +16,7 @@ public interface FluidRenderHandlerRegistry {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry#register(Lnet/minecraft/class_3611;Lnet/minecraft/class_3611;Lnet/fabricmc/fabric/api/client/render/fluid/v1/FluidRenderHandler;)V");
     }
     void setBlockTransparency(net.minecraft.class_2248 a0, boolean a1);
+        default net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler getOverride(net.minecraft.class_3611 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry#getOverride(Lnet/minecraft/class_3611;)Lnet/fabricmc/fabric/api/client/render/fluid/v1/FluidRenderHandler;");
+        }
 }

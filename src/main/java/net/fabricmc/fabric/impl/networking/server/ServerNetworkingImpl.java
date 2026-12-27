@@ -23,4 +23,5 @@ public final class ServerNetworkingImpl {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerNetworkingImpl#<init>()V");
     }
+        public static final net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry CONFIGURATION = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/networking/server/ServerNetworkingImpl#CONFIGURATION");
 }

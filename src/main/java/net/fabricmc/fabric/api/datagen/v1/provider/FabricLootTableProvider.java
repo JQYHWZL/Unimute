@@ -11,4 +11,7 @@ public interface FabricLootTableProvider extends net.minecraft.class_7791, net.m
     default java.util.function.BiConsumer withConditions(java.util.function.BiConsumer a0, net.fabricmc.fabric.api.resource.conditions.v1.ConditionJsonProvider[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricLootTableProvider#withConditions(Ljava/util/function/BiConsumer;[Lnet/fabricmc/fabric/api/resource/conditions/v1/ConditionJsonProvider;)Ljava/util/function/BiConsumer;");
     }
+        default java.util.function.BiConsumer withConditions(java.util.function.BiConsumer a0, net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition[] a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricLootTableProvider#withConditions(Ljava/util/function/BiConsumer;[Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;)Ljava/util/function/BiConsumer;");
+        }
 }

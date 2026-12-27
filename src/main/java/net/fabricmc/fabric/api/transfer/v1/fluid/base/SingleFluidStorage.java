@@ -21,4 +21,10 @@ public abstract class SingleFluidStorage extends net.fabricmc.fabric.api.transfe
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage#<init>()V");
     }
+        public void readNbt(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage#readNbt(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)V");
+        }
+        public void writeNbt(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage#writeNbt(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)V");
+        }
 }

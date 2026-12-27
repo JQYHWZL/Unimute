@@ -72,4 +72,7 @@ public class MinecraftGameProvider implements net.fabricmc.loader.impl.game.Game
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider#<init>()V");
     }
+        public java.util.Set getBuiltinTransforms(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider#getBuiltinTransforms(Ljava/lang/String;)Ljava/util/Set;");
+        }
 }

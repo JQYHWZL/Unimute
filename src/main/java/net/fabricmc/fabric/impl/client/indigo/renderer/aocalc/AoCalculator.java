@@ -26,4 +26,7 @@ public abstract class AoCalculator {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.aocalc.AoCalculator#<init>(Lnet/fabricmc/fabric/impl/client/indigo/renderer/render/BlockRenderInfo;)V");
     }
+        public void compute(net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl a0, boolean a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.aocalc.AoCalculator#compute(Lnet/fabricmc/fabric/impl/client/indigo/renderer/mesh/QuadViewImpl;Z)V");
+        }
 }

@@ -27,4 +27,10 @@ public abstract class FabricLauncherBase implements net.fabricmc.loader.impl.lau
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.FabricLauncherBase#<init>()V");
     }
+        public boolean isDevelopment() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.FabricLauncherBase#isDevelopment()Z");
+        }
+        public static void setLauncher(net.fabricmc.loader.impl.launch.FabricLauncher a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.FabricLauncherBase#setLauncher(Lnet/fabricmc/loader/impl/launch/FabricLauncher;)V");
+        }
 }

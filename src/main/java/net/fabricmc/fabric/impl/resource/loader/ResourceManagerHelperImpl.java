@@ -33,4 +33,51 @@ public class ResourceManagerHelperImpl implements net.fabricmc.fabric.api.resour
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl#<init>()V");
     }
+    private interface ListenerFactory {
+        net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener get(net.minecraft.class_7225.class_7874 a0);
+        net.minecraft.class_2960 id();
+    }
+    private static final class RegistryResourceReloaderFactory implements net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.ListenerFactory {
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.RegistryResourceReloaderFactory#equals(Ljava/lang/Object;)Z");
+        }
+        public net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener get(net.minecraft.class_7225.class_7874 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.RegistryResourceReloaderFactory#get(Lnet/minecraft/class_7225$class_7874;)Lnet/fabricmc/fabric/api/resource/IdentifiableResourceReloadListener;");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.RegistryResourceReloaderFactory#hashCode()I");
+        }
+        public net.minecraft.class_2960 id() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.RegistryResourceReloaderFactory#id()Lnet/minecraft/class_2960;");
+        }
+        public java.util.function.Function listenerFactory() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.RegistryResourceReloaderFactory#listenerFactory()Ljava/util/function/Function;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.RegistryResourceReloaderFactory#toString()Ljava/lang/String;");
+        }
+    }
+    private static final class SimpleResourceReloaderFactory implements net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.ListenerFactory {
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.SimpleResourceReloaderFactory#equals(Ljava/lang/Object;)Z");
+        }
+        public net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener get(net.minecraft.class_7225.class_7874 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.SimpleResourceReloaderFactory#get(Lnet/minecraft/class_7225$class_7874;)Lnet/fabricmc/fabric/api/resource/IdentifiableResourceReloadListener;");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.SimpleResourceReloaderFactory#hashCode()I");
+        }
+        public net.minecraft.class_2960 id() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.SimpleResourceReloaderFactory#id()Lnet/minecraft/class_2960;");
+        }
+        public net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener listener() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.SimpleResourceReloaderFactory#listener()Lnet/fabricmc/fabric/api/resource/IdentifiableResourceReloadListener;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl.SimpleResourceReloaderFactory#toString()Ljava/lang/String;");
+        }
+    }
+        public void registerReloadListener(net.minecraft.class_2960 a0, java.util.function.Function a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ResourceManagerHelperImpl#registerReloadListener(Lnet/minecraft/class_2960;Ljava/util/function/Function;)V");
+        }
 }

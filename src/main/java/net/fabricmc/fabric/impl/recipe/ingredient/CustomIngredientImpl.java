@@ -41,4 +41,5 @@ public abstract class CustomIngredientImpl {
     public boolean requiresTesting() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#requiresTesting()Z");
     }
+        public static final com.mojang.serialization.Codec CODEC = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#CODEC");
 }

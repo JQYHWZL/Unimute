@@ -42,4 +42,14 @@ public final class MemberInfo {
     public net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember.MemberType getType() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/data/MemberInfo#getType()Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember$MemberType;");
     }
+        public MemberInfo(java.lang.String a0, java.lang.String a1, java.lang.String a2, java.lang.String a3, java.lang.String a4, net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.data.MemberInfo a5) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.data.MemberInfo#<init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/data/MemberInfo;)V");
+        }
+        public net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.data.MemberInfo getNext() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.data.MemberInfo#getNext()Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/data/MemberInfo;");
+        }
+        public java.lang.String getNextDepth() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.data.MemberInfo#getNextDepth()Ljava/lang/String;");
+        }
 }

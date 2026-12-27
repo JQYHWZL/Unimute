@@ -15,4 +15,7 @@ public class SoftTargetMixinMethodVisitor extends org.objectweb.asm.MethodVisito
         super(0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.SoftTargetMixinMethodVisitor#<init>()V");
     }
+        public org.objectweb.asm.AnnotationVisitor visitParameterAnnotation(int a0, java.lang.String a1, boolean a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.SoftTargetMixinMethodVisitor#visitParameterAnnotation(ILjava/lang/String;Z)Lorg/objectweb/asm/AnnotationVisitor;");
+        }
 }

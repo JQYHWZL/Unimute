@@ -29,4 +29,10 @@ public abstract class AttachmentTargetsMixin implements net.fabricmc.fabric.impl
     public java.lang.Object setAttached(net.fabricmc.fabric.api.attachment.v1.AttachmentType a0, java.lang.Object a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.attachment.AttachmentTargetsMixin#setAttached(Lnet/fabricmc/fabric/api/attachment/v1/AttachmentType;Ljava/lang/Object;)Ljava/lang/Object;");
     }
+        public void fabric_readAttachmentsFromNbt(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.attachment.AttachmentTargetsMixin#fabric_readAttachmentsFromNbt(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)V");
+        }
+        public void fabric_writeAttachmentsToNbt(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.attachment.AttachmentTargetsMixin#fabric_writeAttachmentsToNbt(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)V");
+        }
 }

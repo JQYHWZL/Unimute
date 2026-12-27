@@ -66,4 +66,13 @@ public interface QuadEmitter extends net.fabricmc.fabric.api.renderer.v1.mesh.Mu
     default net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter uvUnitSquare() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter#uvUnitSquare()Lnet/fabricmc/fabric/api/renderer/v1/mesh/QuadEmitter;");
     }
+        default net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter normal(int a0, org.joml.Vector3fc a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter#normal(ILorg/joml/Vector3fc;)Lnet/fabricmc/fabric/api/renderer/v1/mesh/QuadEmitter;");
+        }
+        default net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter pos(int a0, org.joml.Vector3fc a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter#pos(ILorg/joml/Vector3fc;)Lnet/fabricmc/fabric/api/renderer/v1/mesh/QuadEmitter;");
+        }
+        default net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter uv(int a0, org.joml.Vector2fc a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter#uv(ILorg/joml/Vector2fc;)Lnet/fabricmc/fabric/api/renderer/v1/mesh/QuadEmitter;");
+        }
 }

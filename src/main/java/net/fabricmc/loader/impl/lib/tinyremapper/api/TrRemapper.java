@@ -15,4 +15,7 @@ public abstract class TrRemapper extends org.objectweb.asm.commons.Remapper {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.api.TrRemapper#<init>()V");
     }
+        public java.lang.String mapMethodArg(java.lang.String a0, java.lang.String a1, java.lang.String a2, int a3, java.lang.String a4) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.api.TrRemapper#mapMethodArg(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)Ljava/lang/String;");
+        }
 }

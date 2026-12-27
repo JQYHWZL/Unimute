@@ -52,4 +52,10 @@ public abstract class SingleVariantStorage extends net.fabricmc.fabric.api.trans
     public java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/transfer/v1/storage/base/SingleVariantStorage#toString()Ljava/lang/String;");
     }
+        public static void readNbt(net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage a0, com.mojang.serialization.Codec a1, java.util.function.Supplier a2, net.minecraft.class_2487 a3, net.minecraft.class_7225.class_7874 a4) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage#readNbt(Lnet/fabricmc/fabric/api/transfer/v1/storage/base/SingleVariantStorage;Lcom/mojang/serialization/Codec;Ljava/util/function/Supplier;Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)V");
+        }
+        public static void writeNbt(net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage a0, com.mojang.serialization.Codec a1, net.minecraft.class_2487 a2, net.minecraft.class_7225.class_7874 a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage#writeNbt(Lnet/fabricmc/fabric/api/transfer/v1/storage/base/SingleVariantStorage;Lcom/mojang/serialization/Codec;Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)V");
+        }
 }

@@ -18,4 +18,10 @@ public final class FabricDataGenHelper {
     public static void run() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.datagen.FabricDataGenHelper#run()V");
     }
+        public static void addConditions(com.google.gson.JsonObject a0, net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition[] a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.datagen.FabricDataGenHelper#addConditions(Lcom/google/gson/JsonObject;[Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;)V");
+        }
+        public static void addConditions(java.lang.Object a0, net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition[] a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.datagen.FabricDataGenHelper#addConditions(Ljava/lang/Object;[Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;)V");
+        }
 }

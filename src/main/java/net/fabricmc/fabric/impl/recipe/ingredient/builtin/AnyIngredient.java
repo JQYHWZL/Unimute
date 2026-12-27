@@ -22,4 +22,8 @@ public class AnyIngredient extends net.fabricmc.fabric.impl.recipe.ingredient.bu
         super((net.minecraft.class_1856[]) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.builtin.AnyIngredient#<init>([Lnet/minecraft/class_1856;)V");
     }
+        public AnyIngredient(java.util.List a0) {
+            super((net.minecraft.class_1856[]) null);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.builtin.AnyIngredient#<init>(Ljava/util/List;)V");
+        }
 }

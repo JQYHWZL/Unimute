@@ -12,4 +12,7 @@ public class ModelLoaderBakerImplMixin {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.client.model.loading.ModelLoaderBakerImplMixin#<init>()V");
     }
+        public java.util.function.Function fabric_getTextureGetter() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.client.model.loading.ModelLoaderBakerImplMixin#fabric_getTextureGetter()Ljava/util/function/Function;");
+        }
 }

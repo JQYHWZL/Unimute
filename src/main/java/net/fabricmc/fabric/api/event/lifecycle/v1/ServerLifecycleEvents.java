@@ -36,4 +36,12 @@ public final class ServerLifecycleEvents {
     public static interface SyncDataPackContents {
         void onSyncDataPackContents(net.minecraft.class_3222 a0, boolean a1);
     }
+    public interface AfterSave {
+        void onAfterSave(net.minecraft.server.MinecraftServer a0, boolean a1, boolean a2);
+    }
+    public interface BeforeSave {
+        void onBeforeSave(net.minecraft.server.MinecraftServer a0, boolean a1, boolean a2);
+    }
+        public static final net.fabricmc.fabric.api.event.Event AFTER_SAVE = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/event/lifecycle/v1/ServerLifecycleEvents#AFTER_SAVE");
+        public static final net.fabricmc.fabric.api.event.Event BEFORE_SAVE = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/event/lifecycle/v1/ServerLifecycleEvents#BEFORE_SAVE");
 }

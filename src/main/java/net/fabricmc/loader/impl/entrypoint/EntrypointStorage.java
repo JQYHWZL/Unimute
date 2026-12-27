@@ -31,7 +31,10 @@ public final class EntrypointStorage {
         net.fabricmc.loader.impl.ModContainerImpl getModContainer();
         java.lang.Object getOrCreate(java.lang.Class a0);
         boolean isOptional();
-    }
+            default java.lang.String getDefinition() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.entrypoint.EntrypointStorage.Entry#getDefinition()Ljava/lang/String;");
+        }
+}
     public static final class NewEntry implements net.fabricmc.loader.impl.entrypoint.EntrypointStorage.Entry {
         public net.fabricmc.loader.impl.ModContainerImpl getModContainer() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.entrypoint.EntrypointStorage.NewEntry#getModContainer()Lnet/fabricmc/loader/impl/ModContainerImpl;");
@@ -45,7 +48,10 @@ public final class EntrypointStorage {
         public java.lang.String toString() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/entrypoint/EntrypointStorage$NewEntry#toString()Ljava/lang/String;");
         }
-    }
+            public java.lang.String getDefinition() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.entrypoint.EntrypointStorage.NewEntry#getDefinition()Ljava/lang/String;");
+        }
+}
     public static class OldEntry implements net.fabricmc.loader.impl.entrypoint.EntrypointStorage.Entry {
         public net.fabricmc.loader.impl.ModContainerImpl getModContainer() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.entrypoint.EntrypointStorage.OldEntry#getModContainer()Lnet/fabricmc/loader/impl/ModContainerImpl;");
@@ -59,5 +65,8 @@ public final class EntrypointStorage {
         public java.lang.String toString() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/entrypoint/EntrypointStorage$OldEntry#toString()Ljava/lang/String;");
         }
-    }
+            public java.lang.String getDefinition() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.entrypoint.EntrypointStorage.OldEntry#getDefinition()Ljava/lang/String;");
+        }
+}
 }

@@ -23,4 +23,7 @@ public interface LoaderModMetadata extends net.fabricmc.loader.metadata.LoaderMo
     boolean loadsInEnvironment(net.fabricmc.api.EnvType a0);
     void setDependencies(java.util.Collection a0);
     void setVersion(net.fabricmc.loader.api.Version a0);
+        default java.lang.String getClassTweaker() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.metadata.LoaderModMetadata#getClassTweaker()Ljava/lang/String;");
+        }
 }

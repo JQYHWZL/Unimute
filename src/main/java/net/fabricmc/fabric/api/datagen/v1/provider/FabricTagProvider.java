@@ -125,4 +125,13 @@ public abstract class FabricTagProvider extends net.minecraft.class_2474 {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.ItemTagProvider#<init>(Lnet/fabricmc/fabric/api/datagen/v1/FabricDataOutput;Ljava/util/concurrent/CompletableFuture;Lnet/fabricmc/fabric/api/datagen/v1/provider/FabricTagProvider$BlockTagProvider;)V");
         }
     }
+    public static abstract class BlockEntityTypeTagProvider extends net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider {
+        public BlockEntityTypeTagProvider(net.fabricmc.fabric.api.datagen.v1.FabricDataOutput a0, java.util.concurrent.CompletableFuture a1) {
+            super((net.fabricmc.fabric.api.datagen.v1.FabricDataOutput) null, (net.minecraft.class_5321) null, (java.util.concurrent.CompletableFuture) null);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.BlockEntityTypeTagProvider#<init>(Lnet/fabricmc/fabric/api/datagen/v1/FabricDataOutput;Ljava/util/concurrent/CompletableFuture;)V");
+        }
+        public void method_10514(net.minecraft.class_7225.class_7874 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.BlockEntityTypeTagProvider#method_10514(Lnet/minecraft/class_7225$class_7874;)V");
+        }
+    }
 }

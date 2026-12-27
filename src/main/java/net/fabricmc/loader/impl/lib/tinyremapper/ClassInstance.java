@@ -74,4 +74,10 @@ public final class ClassInstance implements net.fabricmc.loader.impl.lib.tinyrem
     public net.fabricmc.loader.impl.lib.tinyremapper.MemberInstance resolve(net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember.MemberType a0, java.lang.String a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/ClassInstance#resolve(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember$MemberType;Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/tinyremapper/MemberInstance;");
     }
+        public net.fabricmc.loader.impl.lib.tinyremapper.MemberInstance getMethod(java.lang.String a0, java.lang.String a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.ClassInstance#getMethod(Ljava/lang/String;Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/tinyremapper/MemberInstance;");
+        }
+        public java.util.Collection getMethods() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.ClassInstance#getMethods()Ljava/util/Collection;");
+        }
 }
