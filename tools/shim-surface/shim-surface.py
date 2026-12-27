@@ -63,8 +63,8 @@ ACC_SYNTHETIC = 0x1000
 #                                           loader 垫片类一条都没进过闸门）
 #   org/spongepowered/**                 ← mixin-0.8.5.jar
 #                                           sha256 ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d
-#   org/apache/logging/**                ← log4j-api-2.19.0.jar  sha256 5ccb24ad9f92e768d0bc456d3061a737951262df803e004d2cad096b75a88d60
-#                                        ← log4j-core-2.19.0.jar sha256 b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4
+#   org/apache/logging/**                ← log4j-api-2.22.1.jar  sha256 5d7beae7ff15d8516d6517121d7f12a79a6ac180df64b5fcec55d5be21056e53
+#                                        ← log4j-core-2.22.1.jar sha256 46dccecac556623d8e2ce8648496824a82951d139062a4e61148aff1a25ed18d
 #                                           （2026-12-21 补：39 个垫片类此前完全在闸门外）
 #   org/apache/maven/**                  ← maven-artifact-3.8.5.jar
 #                                           sha256 91172bc294d6eab02fc9f45f4ea01fd0e418962d128cf489abea7b6957d988ee

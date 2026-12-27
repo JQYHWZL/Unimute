@@ -29,7 +29,7 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 | `net/neoforged/` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 无 jar（本机未取到） |
 | `org/spongepowered/` | 612 | 3587 | 605 | 3573 | **15** | 97 | 7 | 15 | 0 |
 | `cpw/mods/` | 131 | 607 | 131 | 606 | **1** | 0 | 0 | 0 | 0 |
-| `org/apache/logging/` | 1407 | 7874 | 1068 | 6321 | **2028** | 531 | 339 | 11 | 0 |
+| `org/apache/logging/` | 1416 | 7964 | 1273 | 7972 | **0** | 28 | 143 | 18 | 0 |
 | `com/llamalad7/` | 127 | 498 | 0 | 0 | **498** | 0 | 127 | 0 | 0 |
 | `org/apache/maven/` | 34 | 352 | 5 | 33 | **319** | 0 | 29 | 0 | 0 |
 | `org/apache/tools/` | 1173 | 8815 | 1146 | 8815 | **0** | 22 | 27 | 4 | 0 |
@@ -42,6 +42,15 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 
 上游类数与 public 成员数「0」且 jar 缺件 / 本机无上游 jar 的行，**不代表上游没有**：那只是这一轮
 扫描源里没有对应 jar（`# jar_missing` 行与上面最后一列都写了原因）。
+
+> **2026-12-28 更新（`org/apache/logging/` 对照面切到 2.22.1）**：日志源在 12-28 已按上游 2.22.1 同步，
+> 2.19.0 的对照面会把 2.22.1 新增的 9 条成员误报为缺件（`DefaultLogBuilder` 两个构造 + `reset(Level)`、
+> `Log4jEventBuilder` 构造、`Log4jLogger atDebug/atError/atInfo/atTrace/atWarn`）。本轮把
+> `tools/shim-surface/family-sweep.py` 的 logging 族（`FAMILY_JARS` / `EXTRA_JARS`）与
+> `tools/shim-surface/upstream-src.manifest` 一并切到 2.22.1（`log4j-api-2.22.1` 207 类、
+> `log4j-core-2.22.1` 1211 类、`log4j-slf4j2-impl-2.22.1` 12 类），并按 2.22.1 口径复算：
+> 缺成员 **0**、多出 28、缺类 143（全部是 `package-info` 与匿名 `$N`，无公开成员）、我们独有 18。
+> 该行的上述数值为 2.22.1 复算值；其它族仍为 2026-12-26 快照。
 
 ## deferred：非运行期 API（2026-12-27 主导者裁定）
 
@@ -90,7 +99,7 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 | `net/minecraftforge/` | 20 只 forge 47.4.28 族 jar：forge universal 9a6e4341cb5f、eventbus 6.2.33 c9c9aab0979e、fmlcore/fmlloader/fmlearlydisplay/javafmllanguage/lowcodelanguage/mclanguage 47.4.28、accesstransformers 8.0.4、forgespi 7.0.1、coremods 5.2.4、unsafe 0.2.0、mergetool 1.1.5:api、JarJar{Selector,Metadata,FileSystems} 0.3.19、binarypatcher 1.1.1、installertools 1.4.1、jarsplitter 1.1.4、ForgeAutoRenamingTool 0.1.22:all |
 | `org/spongepowered/` | `org.spongepowered:mixin:0.8.5` (ca15a907e4d1) |
 | `cpw/mods/` | modlauncher 10.0.9 (a9b3dcde1434)、securejarhandler 2.1.10 (7ec9207f47bc)、bootstraplauncher 1.1.2 (853b61fd165c) |
-| `org/apache/logging/` | log4j-api 2.19.0 (5ccb24ad9f92)、log4j-core 2.19.0 (b4a1796fab7b)、log4j-slf4j2-impl 2.19.0 (825605eacb2d) |
+| `org/apache/logging/` | log4j-api 2.22.1 (5d7beae7ff15)、log4j-core 2.22.1 (46dccecac556)、log4j-slf4j2-impl 2.22.1 (1920cd69d868) |
 | `com/llamalad7/` | `io.github.llamalad7:mixinextras-forge:0.5.4` (7922899a121a)、`mixinextras-common:0.4.1` (6a2c6f39f285) |
 | `org/apache/maven/` | maven-artifact 3.8.5 (91172bc294d6) |
 | `com/electronwill/` | night-config core 3.6.4 (1bc71c67b54b)、toml 3.6.4 (3cb3d0ef3352) |
