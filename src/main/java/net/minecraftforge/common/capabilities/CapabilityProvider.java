@@ -313,4 +313,41 @@ public abstract class CapabilityProvider<B extends ICapabilityProviderImpl<B>> i
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 CapabilityProvider#areCapsCompatible(CapabilityDispatcher)：本容器没有打包成 CapabilityDispatcher，返回 false 会让模组把两份等价的能力容器判成冲突");
     }
 
+
+    /**
+     * 上游 {@code CapabilityProvider.AsField}：作为字段挂在宿主（{@code owner}）上的能力容器。
+     *
+     * <p>与父类唯一的不同是 {@code getProvider} 答宿主对象本身，其余收集/序列化转调父类。
+     */
+    public static class AsField<B extends ICapabilityProviderImpl<B>> extends CapabilityProvider<B> {
+        private final B owner;
+
+        public AsField(Class<B> baseClass, B owner) {
+            super(baseClass);
+            this.owner = owner;
+        }
+
+        public AsField(Class<B> baseClass, B owner, boolean isLazy) {
+            super(baseClass);
+            this.owner = owner;
+        }
+
+        public void initInternal() {
+            gatherCapabilities();
+        }
+
+        @org.jetbrains.annotations.Nullable
+        public class_2487 serializeInternal() {
+            return serializeCaps();
+        }
+
+        public void deserializeInternal(class_2487 tag) {
+            deserializeCaps(tag);
+        }
+
+        @Override
+        B getProvider() {
+            return owner;
+        }
+    }
 }

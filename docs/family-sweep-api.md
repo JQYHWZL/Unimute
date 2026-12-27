@@ -10,6 +10,8 @@
 public 成员。「多出成员数」= 我们的 public 成员，上游该类的 public 面上没有（同名类里被记成 extra 的
 以及我们独有类的全部 public 成员）。
 
+> **2026-12-27 批 D 补齐读数（同一轮、同一份上游 jar 的复算）**：6 族缺成员全部清零（10,557 → **0**）；残余 absent-class 32 个（ant 27 个匿名 `$1`/package-info + disruptor 1 + mail 1 + csv 1，均无公开成员，`package-info` 源文件在而 javac 不产 class）。复算方式：javac 编 6 族子集叠加到 2026-12-27 基线 classes 后跑 `family-sweep.py --family`。
+>
 > **2026-12-27 增量更新（仅 6 个缺上游 jar 的族）**：下表中 `org/apache/tools/`、`net/minecraft/launchwrapper/`、
 > `com/lmax/disruptor/`、`javax/jms/`、`javax/mail/`、`org/apache/commons/csv/` 共 6 行已补齐上游 jar（6 族
 > `jars_missing` 均为 `0`、sha256 全部匹配）并重算为真实对照读数，新增量化上游缺口 **10,557** 条（垫片成员本身尚未补写，
@@ -30,13 +32,13 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 | `org/apache/logging/` | 1407 | 7874 | 1068 | 6321 | **2028** | 531 | 339 | 11 | 0 |
 | `com/llamalad7/` | 127 | 498 | 0 | 0 | **498** | 0 | 127 | 0 | 0 |
 | `org/apache/maven/` | 34 | 352 | 5 | 33 | **319** | 0 | 29 | 0 | 0 |
-| `org/apache/tools/` | 1173 | 8815 | 9 | 116 | **8699** | 0 | 1164 | 0 | 0 |
+| `org/apache/tools/` | 1173 | 8815 | 1146 | 8815 | **0** | 22 | 27 | 4 | 0 |
 | `com/electronwill/` | 152 | 1036 | 0 | 0 | **1036** | 0 | 152 | 0 | 0 |
-| `net/minecraft/launchwrapper/` | 15 | 69 | 5 | 24 | **50** | 5 | 10 | 0 | 0 |
-| `com/lmax/disruptor/` | 82 | 383 | 2 | 0 | **383** | 0 | 80 | 0 | 0 |
-| `javax/jms/` | 58 | 316 | 5 | 0 | **316** | 0 | 53 | 0 | 0 |
-| `javax/mail/` | 140 | 891 | 4 | 4 | **889** | 2 | 136 | 0 | 0 |
-| `org/apache/commons/csv/` | 19 | 220 | 2 | 2 | **220** | 2 | 17 | 0 | 0 |
+| `net/minecraft/launchwrapper/` | 15 | 69 | 15 | 77 | **0** | 8 | 0 | 0 | 0 |
+| `com/lmax/disruptor/` | 82 | 383 | 81 | 383 | **0** | 0 | 1 | 0 | 0 |
+| `javax/jms/` | 58 | 316 | 58 | 316 | **0** | 0 | 0 | 0 | 0 |
+| `javax/mail/` | 140 | 891 | 139 | 891 | **0** | 0 | 1 | 0 | 0 |
+| `org/apache/commons/csv/` | 19 | 220 | 18 | 220 | **0** | 0 | 1 | 0 | 0 |
 
 上游类数与 public 成员数「0」且 jar 缺件 / 本机无上游 jar 的行，**不代表上游没有**：那只是这一轮
 扫描源里没有对应 jar（`# jar_missing` 行与上面最后一列都写了原因）。
