@@ -26,4 +26,8 @@ public interface FluidVariant extends net.fabricmc.fabric.api.transfer.v1.storag
     static net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant of(net.minecraft.class_3611 a0, net.minecraft.class_2487 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant#of(Lnet/minecraft/class_3611;Lnet/minecraft/class_2487;)Lnet/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant;");
     }
+        public static final com.mojang.serialization.Codec CODEC = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant#CODEC");
+        default net.minecraft.class_6880 getRegistryEntry() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant#getRegistryEntry()Lnet/minecraft/class_6880;");
+        }
 }

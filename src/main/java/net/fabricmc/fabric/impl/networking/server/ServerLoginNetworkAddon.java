@@ -48,4 +48,7 @@ public final class ServerLoginNetworkAddon extends net.fabricmc.fabric.impl.netw
         super((net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerLoginNetworkAddon#<init>(Lnet/minecraft/class_3248;)V");
     }
+        public void disconnect(net.minecraft.class_2561 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.server.ServerLoginNetworkAddon#disconnect(Lnet/minecraft/class_2561;)V");
+        }
 }

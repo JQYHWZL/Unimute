@@ -47,5 +47,8 @@ public class DifferenceIngredient implements net.fabricmc.fabric.api.recipe.v1.i
         public void write(net.minecraft.class_2540 a0, net.fabricmc.fabric.impl.recipe.ingredient.builtin.DifferenceIngredient a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.builtin.DifferenceIngredient.Serializer#write(Lnet/minecraft/class_2540;Lnet/fabricmc/fabric/impl/recipe/ingredient/builtin/DifferenceIngredient;)V");
         }
-    }
+            public com.mojang.serialization.MapCodec getCodec(boolean a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.builtin.DifferenceIngredient.Serializer#getCodec(Z)Lcom/mojang/serialization/MapCodec;");
+        }
+}
 }

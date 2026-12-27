@@ -304,4 +304,7 @@ public class FabricBlockSettings extends class_4970.class_2251 {
         writeField("field_10664", this, collidable);
         return this;
     }
+        public net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings drops(net.minecraft.class_5321 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings#drops(Lnet/minecraft/class_5321;)Lnet/fabricmc/fabric/api/object/builder/v1/block/FabricBlockSettings;");
+        }
 }

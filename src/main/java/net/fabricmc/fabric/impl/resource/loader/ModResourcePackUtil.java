@@ -29,4 +29,26 @@ public final class ModResourcePackUtil {
     public static java.lang.String serializeMetadata(int a0, java.lang.String a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil#serializeMetadata(ILjava/lang/String;)Ljava/lang/String;");
     }
+        public static final com.google.gson.Gson GSON = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/resource/loader/ModResourcePackUtil#GSON");
+        public static boolean containsDefault(java.lang.String a0, boolean a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil#containsDefault(Ljava/lang/String;Z)Z");
+        }
+        public static net.minecraft.class_3283 createClientManager() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil#createClientManager()Lnet/minecraft/class_3283;");
+        }
+        public static java.io.InputStream getDefaultIcon() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil#getDefaultIcon()Ljava/io/InputStream;");
+        }
+        public static net.minecraft.class_3272 getMetadataPack(int a0, net.minecraft.class_2561 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil#getMetadataPack(ILnet/minecraft/class_2561;)Lnet/minecraft/class_3272;");
+        }
+        public static com.google.gson.JsonObject getMetadataPackJson(int a0, net.minecraft.class_2561 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil#getMetadataPackJson(ILnet/minecraft/class_2561;)Lcom/google/gson/JsonObject;");
+        }
+        public static java.io.InputStream openDefault(net.fabricmc.loader.api.ModContainer a0, net.minecraft.class_3264 a1, java.lang.String a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil#openDefault(Lnet/fabricmc/loader/api/ModContainer;Lnet/minecraft/class_3264;Ljava/lang/String;)Ljava/io/InputStream;");
+        }
+        public static void refreshAutoEnabledPacks(java.util.List a0, java.util.Map a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackUtil#refreshAutoEnabledPacks(Ljava/util/List;Ljava/util/Map;)V");
+        }
 }

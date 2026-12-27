@@ -37,4 +37,15 @@ public final class GlobalReceiverRegistry {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry#<init>(Ljava/util/Map;)V");
     }
+        public static final int DEFAULT_CHANNEL_NAME_MAX_LENGTH = 128;
+        public GlobalReceiverRegistry(net.minecraft.class_2598 a0, net.minecraft.class_2539 a1, net.fabricmc.fabric.impl.networking.PayloadTypeRegistryImpl a2) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry#<init>(Lnet/minecraft/class_2598;Lnet/minecraft/class_2539;Lnet/fabricmc/fabric/impl/networking/PayloadTypeRegistryImpl;)V");
+        }
+        public void assertPayloadType(net.minecraft.class_2960 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry#assertPayloadType(Lnet/minecraft/class_2960;)V");
+        }
+        public net.minecraft.class_2539 getPhase() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry#getPhase()Lnet/minecraft/class_2539;");
+        }
 }

@@ -17,6 +17,13 @@ extends class_4185 {
         super(xPos, yPos, width, height, displayString, handler, createNarration);
     }
 
+    /** 上游 {@code ExtendedButton(Button.Builder)}：本编译视图的 class_4185 没有 Builder 构造器，带码拒绝。 */
+    public ExtendedButton(class_4185.class_7840 builder) {
+        super(0, 0, 0, 0, class_2561.method_43470(""), null, null);
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ExtendedButton(Button.Builder)：本编译视图的 class_4185 没有 Builder 构造器");
+    }
+
     public void method_48579(class_332 guiGraphics, int mouseX, int mouseY, float partialTick) {
         class_310 mc = class_310.method_1551();
         int k = !this.field_22763 ? 0 : (this.method_25367() ? 2 : 1);

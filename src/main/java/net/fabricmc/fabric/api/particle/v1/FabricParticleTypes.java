@@ -20,4 +20,10 @@ public final class FabricParticleTypes {
     public static net.minecraft.class_2400 simple(boolean a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#simple(Z)Lnet/minecraft/class_2400;");
     }
+        public static net.minecraft.class_2396 complex(java.util.function.Function a0, java.util.function.Function a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#complex(Ljava/util/function/Function;Ljava/util/function/Function;)Lnet/minecraft/class_2396;");
+        }
+        public static net.minecraft.class_2396 complex(boolean a0, java.util.function.Function a1, java.util.function.Function a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#complex(ZLjava/util/function/Function;Ljava/util/function/Function;)Lnet/minecraft/class_2396;");
+        }
 }

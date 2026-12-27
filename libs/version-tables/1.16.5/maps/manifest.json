@@ -1,129 +1,75 @@
 {
   "formatVersion": 1,
-  "note": "1.16.5 的映射表清单（与 1.19.2 / 1.21.1 同形：按版本分目录，清单随版本走，文件名按内容 sha256 前 8 位寻址）。1.16.5 是 1.17 之前：Forge 制品用 MCP 类名 + legacy SRG 成员名（joined.tsrg 用 1.16.5-20210115.110354 的旧快照），所以比 1.19.2 多一张 mcp-srg（给 at-surface 的第一跳用）。",
+  "note": "1.16.5 的映射表清单（自动汇总；自述见同名 .properties）",
   "tables": [
     {
-      "file": "official-mojmap-intermediary-07fe3bb5.tiny",
-      "sha256": "07fe3bb5b632d226b6dfd632e06214d83a1ad09927e403d96bbfe4213b132851",
-      "version": "1.16.5",
-      "namespaces": ["official", "mojmap", "intermediary"],
-      "from": "official",
-      "to": "intermediary",
-      "coverage": ["com/mojang/", "net/minecraft/"],
-      "rows": {
-        "classes": 5445,
-        "members": 47235
-      },
-      "source": {
-        "properties": "official-mojmap-intermediary-07fe3bb5.properties",
-        "generator": "tools/version-table/compose-official-intermediary.py",
-        "upstream": {
-          "proguard": "client-mappings.txt",
-          "mojmap-intermediary": "mojmap-intermediary-e80f71d8.tiny"
-        }
-      }
+      "file": "mcp-srg-d9efd124.tiny",
+      "sha256": "d9efd124e2cd34e4394c809c4e9194a5a1e5b41a5dc11e2d1763efafc36bf864",
+      "namespaces": [
+        "mcp",
+        "srg"
+      ],
+      "rows": {}
     },
     {
       "file": "mojmap-intermediary-e80f71d8.tiny",
       "sha256": "e80f71d844c79269f50d443c4548842fc339105df2cc098d0c5dc9016b4d4af2",
-      "version": "1.16.5",
-      "namespaces": ["mojmap", "intermediary"],
-      "from": "mojmap",
-      "to": "intermediary",
-      "coverage": ["com/mojang/", "net/minecraft/"],
+      "namespaces": [
+        "mojmap",
+        "intermediary"
+      ],
       "rows": {
         "classes": 5445,
         "members": 48547
-      },
-      "source": {
-        "properties": "mojmap-intermediary-e80f71d8.properties",
-        "generator": "tools/version-table/compose-version-maps.py",
-        "upstream": {
-          "proguard": "client-mappings.txt",
-          "intermediary": "mappings.tiny"
-        }
       }
     },
     {
       "file": "mojmap-srg-2b224aa7.tiny",
       "sha256": "2b224aa75a4b67fdd2ecc2cf69c572ec9ad3a81448ee9b695db78f37e2d989f8",
-      "version": "1.16.5",
-      "namespaces": ["mojmap", "srg"],
-      "from": "mojmap",
-      "to": "srg",
-      "coverage": ["com/mojang/", "net/minecraft/"],
+      "namespaces": [
+        "mojmap",
+        "srg"
+      ],
       "rows": {
         "classes": 5447,
         "members": 59840
-      },
-      "source": {
-        "properties": "mojmap-srg-2b224aa7.properties",
-        "generator": "tools/version-table/compose-version-maps.py",
-        "upstream": {
-          "proguard": "client-mappings.txt",
-          "srg": "joined.tsrg (1.16.5-20210115.110354)"
-        }
       }
     },
     {
-      "file": "srg-intermediary-d67eea4b.tiny",
-      "sha256": "d67eea4b0cf0adc47d6b8a49ffc995cd67a62d25de9a492c919a7708aba372a2",
-      "version": "1.16.5",
-      "namespaces": ["srg", "intermediary"],
-      "from": "srg",
-      "to": "intermediary",
-      "coverage": ["com/mojang/", "net/minecraft/"],
+      "file": "official-mojmap-intermediary-07fe3bb5.tiny",
+      "sha256": "07fe3bb5b632d226b6dfd632e06214d83a1ad09927e403d96bbfe4213b132851",
+      "namespaces": [
+        "official",
+        "mojmap",
+        "intermediary"
+      ],
       "rows": {
         "classes": 5445,
-        "members": 35572
-      },
-      "source": {
-        "properties": "srg-intermediary-d67eea4b.properties",
-        "generator": "tools/version-table/compose-version-maps.py",
-        "upstream": {
-          "srg": "joined.tsrg (1.16.5-20210115.110354)",
-          "intermediary": "mappings.tiny"
-        }
+        "members": 47235
       }
     },
     {
       "file": "official-srg-49159666.tiny",
       "sha256": "49159666cad350e4376187269d6218cd25f95108d3f0c126d7bcce306e313759",
-      "version": "1.16.5",
-      "namespaces": ["official", "srg"],
-      "from": "official",
-      "to": "srg",
-      "coverage": ["com/mojang/", "net/minecraft/"],
+      "namespaces": [
+        "official",
+        "srg"
+      ],
       "rows": {
         "classes": 5747,
         "members": 59840
-      },
-      "source": {
-        "properties": "official-srg-49159666.properties",
-        "generator": "tools/version-table/compose-mapping.py",
-        "upstream": {
-          "proguard": "client-mappings.txt",
-          "mojmap-srg": "mojmap-srg-2b224aa7.tiny"
-        }
       }
     },
     {
-      "file": "mcp-srg-d9efd124.tiny",
-      "sha256": "d9efd124e2cd34e4394c809c4e9194a5a1e5b41a5dc11e2d1763efafc36bf864",
-      "version": "1.16.5",
-      "namespaces": ["mcp", "srg"],
-      "from": "mcp",
-      "to": "srg",
-      "coverage": ["com/mojang/", "net/minecraft/"],
+      "file": "srg-intermediary-d67eea4b.tiny",
+      "sha256": "d67eea4b0cf0adc47d6b8a49ffc995cd67a62d25de9a492c919a7708aba372a2",
+      "namespaces": [
+        "srg",
+        "intermediary"
+      ],
       "rows": {
         "classes": 5445,
         "members": 35572
-      },
-      "source": {
-        "generator": "derived from srg-intermediary-d67eea4b.tiny (class column = MCP names; member names kept)",
-        "upstream": {
-          "srg-intermediary": "srg-intermediary-d67eea4b.tiny"
-        }
       }
     }
   ]

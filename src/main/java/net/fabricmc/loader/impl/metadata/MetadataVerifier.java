@@ -15,4 +15,7 @@ public final class MetadataVerifier {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.metadata.MetadataVerifier#<init>()V");
     }
+        public static net.fabricmc.loader.impl.discovery.ModCandidateImpl verifyIndev(net.fabricmc.loader.impl.discovery.ModCandidateImpl a0, boolean a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.metadata.MetadataVerifier#verifyIndev(Lnet/fabricmc/loader/impl/discovery/ModCandidateImpl;Z)Lnet/fabricmc/loader/impl/discovery/ModCandidateImpl;");
+        }
 }

@@ -1,0 +1,247 @@
+patch_evidence	inserted_owner	inserted_name	status
+minecraft/net/minecraft/advancements/AdvancementList.java.patch:7	net/minecraftforge/common/AdvancementLoadFix	buildSortedTrees	missing
+minecraft/net/minecraft/advancements/AdvancementManager.java.patch:8	net/minecraftforge/common/crafting/ConditionalAdvancement	read	missing
+minecraft/net/minecraft/advancements/PlayerAdvancements.java.patch:7	net/minecraftforge/common/AdvancementLoadFix	loadVisibility	missing
+minecraft/net/minecraft/block/Block.java.patch:170	net/minecraftforge/common/Tags/Blocks/STONE	func_199685_a_	missing
+minecraft/net/minecraft/block/Block.java.patch:175	net/minecraftforge/common/Tags/Blocks/DIRT	func_199685_a_	missing
+minecraft/net/minecraft/block/NoteBlock.java.patch:27	net/minecraftforge/event/world/NoteBlockEvent/Play	<init>	missing
+minecraft/net/minecraft/block/NoteBlock.java.patch:27	net/minecraftforge/event/world/NoteBlockEvent	Play	missing
+minecraft/net/minecraft/block/NoteBlock.java.patch:28	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/block/PistonBlock.java.patch:7	net/minecraftforge/event/ForgeEventFactory	onPistonMovePre	missing
+minecraft/net/minecraft/block/PistonBlock.java.patch:15	net/minecraftforge/event/ForgeEventFactory	onPistonMovePre	missing
+minecraft/net/minecraft/block/PistonBlock.java.patch:32	net/minecraftforge/event/ForgeEventFactory	onPistonMovePost	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:32	net/minecraftforge/fml/loading/progress/EarlyProgressVisualization/INSTANCE	join	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:56	net/minecraftforge/client/event/ParticleFactoryRegisterEvent	<init>	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:84	net/minecraftforge/fml/client/ClientModLoader	completeModLoading	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:137	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:246	net/minecraftforge/event/world/WorldEvent/Unload	<init>	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:246	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:246	net/minecraftforge/event/world/WorldEvent	Unload	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:254	net/minecraftforge/fml/client/ClientHooks	firePlayerLogout	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:259	net/minecraftforge/event/world/WorldEvent/Unload	<init>	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:259	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/Minecraft.java.patch:259	net/minecraftforge/event/world/WorldEvent	Unload	missing
+minecraft/net/minecraft/client/MouseHelper.java.patch:7	net/minecraftforge/client/ForgeHooksClient	onRawMouseClicked	missing
+minecraft/net/minecraft/client/MouseHelper.java.patch:52	net/minecraftforge/client/ForgeHooksClient	onMouseScroll	missing
+minecraft/net/minecraft/client/audio/SoundEngine.java.patch:7	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/audio/SoundEngine.java.patch:15	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/audio/SoundEngine.java.patch:38	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/audio/SoundEngine.java.patch:46	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/entity/player/ClientPlayerEntity.java.patch:36	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/gui/DisplayEffectsScreen.java.patch:7	net/minecraftforge/client/event/GuiScreenEvent/PotionShiftEvent	<init>	missing
+minecraft/net/minecraft/client/gui/DisplayEffectsScreen.java.patch:7	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/gui/DisplayEffectsScreen.java.patch:7	net/minecraftforge/client/event/GuiScreenEvent	PotionShiftEvent	missing
+minecraft/net/minecraft/client/gui/screen/MainMenuScreen.java.patch:30	net/minecraftforge/client/gui/NotificationModUpdateScreen	init	arity-mismatch
+minecraft/net/minecraft/client/gui/screen/MainMenuScreen.java.patch:60	net/minecraftforge/fml/BrandingControl	forEachAboveCopyrightLine	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:46	net/minecraftforge/client/event/GuiScreenEvent/InitGuiEvent/Pre	<init>	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:46	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:46	net/minecraftforge/client/event/GuiScreenEvent/InitGuiEvent	Pre	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:52	net/minecraftforge/client/event/GuiScreenEvent/InitGuiEvent/Post	<init>	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:52	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:52	net/minecraftforge/client/event/GuiScreenEvent/InitGuiEvent	Post	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:60	net/minecraftforge/client/event/GuiScreenEvent/BackgroundDrawnEvent	<init>	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:60	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:60	net/minecraftforge/client/event/GuiScreenEvent	BackgroundDrawnEvent	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:68	net/minecraftforge/client/event/GuiScreenEvent/BackgroundDrawnEvent	<init>	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:68	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/gui/screen/Screen.java.patch:68	net/minecraftforge/client/event/GuiScreenEvent	BackgroundDrawnEvent	missing
+minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch:7	net/minecraftforge/client/event/GuiContainerEvent/DrawBackground	<init>	missing
+minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch:7	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch:7	net/minecraftforge/client/event/GuiContainerEvent	DrawBackground	missing
+minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch:25	net/minecraftforge/client/event/GuiContainerEvent/DrawForeground	<init>	missing
+minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch:25	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch:25	net/minecraftforge/client/event/GuiContainerEvent	DrawForeground	missing
+minecraft/net/minecraft/client/multiplayer/ClientChunkProvider.java.patch:7	net/minecraftforge/event/world/ChunkEvent/Unload	<init>	missing
+minecraft/net/minecraft/client/multiplayer/ClientChunkProvider.java.patch:7	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/multiplayer/ClientChunkProvider.java.patch:7	net/minecraftforge/event/world/ChunkEvent	Unload	missing
+minecraft/net/minecraft/client/multiplayer/ClientChunkProvider.java.patch:15	net/minecraftforge/event/world/ChunkEvent/Load	<init>	missing
+minecraft/net/minecraft/client/multiplayer/ClientChunkProvider.java.patch:15	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/multiplayer/ClientChunkProvider.java.patch:15	net/minecraftforge/event/world/ChunkEvent	Load	missing
+minecraft/net/minecraft/client/multiplayer/PlayerController.java.patch:143	net/minecraftforge/common/ForgeHooks	onInteractEntityAt	arity-mismatch
+minecraft/net/minecraft/client/network/play/ClientPlayNetHandler.java.patch:7	net/minecraftforge/fml/client/ClientHooks	firePlayerLogin	missing
+minecraft/net/minecraft/client/network/play/ClientPlayNetHandler.java.patch:15	net/minecraftforge/fml/network/NetworkHooks	sendMCRegistryPackets	missing
+minecraft/net/minecraft/client/network/play/ClientPlayNetHandler.java.patch:46	net/minecraftforge/fml/client/ClientHooks	firePlayerRespawn	missing
+minecraft/net/minecraft/client/network/play/ClientPlayNetHandler.java.patch:84	net/minecraftforge/event/TagsUpdatedEvent	<init>	missing
+minecraft/net/minecraft/client/network/play/ClientPlayNetHandler.java.patch:84	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/renderer/ActiveRenderInfo.java.patch:7	net/minecraftforge/client/ForgeHooksClient	onCameraSetup	missing
+minecraft/net/minecraft/client/renderer/BlockModelRenderer.java.patch:88	net/minecraftforge/client/model/pipeline/LightUtil	diffuseLight	arity-mismatch
+minecraft/net/minecraft/client/renderer/BlockModelRenderer.java.patch:102	net/minecraftforge/client/model/pipeline/LightUtil	diffuseLight	arity-mismatch
+minecraft/net/minecraft/client/renderer/BlockModelRenderer.java.patch:112	net/minecraftforge/client/model/pipeline/LightUtil	diffuseLight	arity-mismatch
+minecraft/net/minecraft/client/renderer/FluidBlockRenderer.java.patch:9	net/minecraftforge/client/ForgeHooksClient	getFluidSprites	missing
+minecraft/net/minecraft/client/renderer/FogRenderer.java.patch:25	net/minecraftforge/client/event/EntityViewRenderEvent/FogColors	<init>	missing
+minecraft/net/minecraft/client/renderer/FogRenderer.java.patch:25	net/minecraftforge/client/event/EntityViewRenderEvent	FogColors	missing
+minecraft/net/minecraft/client/renderer/FogRenderer.java.patch:26	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/renderer/chunk/ChunkRenderTask.java.patch:15	net/minecraftforge/client/model/ModelDataManager	getModelData	arity-mismatch
+minecraft/net/minecraft/client/renderer/entity/ItemFrameRenderer.java.patch:22	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/renderer/entity/LivingRenderer.java.patch:7	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/renderer/entity/LivingRenderer.java.patch:29	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/renderer/entity/LivingRenderer.java.patch:37	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/renderer/entity/LivingRenderer.java.patch:45	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/renderer/entity/PlayerRenderer.java.patch:7	net/minecraftforge/client/event/RenderPlayerEvent/Pre	<init>	missing
+minecraft/net/minecraft/client/renderer/entity/PlayerRenderer.java.patch:7	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/renderer/entity/PlayerRenderer.java.patch:7	net/minecraftforge/client/event/RenderPlayerEvent	Pre	missing
+minecraft/net/minecraft/client/renderer/entity/PlayerRenderer.java.patch:15	net/minecraftforge/client/event/RenderPlayerEvent/Post	<init>	missing
+minecraft/net/minecraft/client/renderer/entity/PlayerRenderer.java.patch:15	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/renderer/entity/PlayerRenderer.java.patch:15	net/minecraftforge/client/event/RenderPlayerEvent	Post	missing
+minecraft/net/minecraft/client/renderer/model/ModelBakery.java.patch:46	net/minecraftforge/client/ForgeHooksClient	gatherFluidTextures	missing
+minecraft/net/minecraft/client/renderer/texture/Stitcher.java.patch:16	net/minecraftforge/fml/loading/AdvancedLogMessageAdapter	<init>	missing
+minecraft/net/minecraft/client/world/ClientWorld.java.patch:8	net/minecraftforge/event/world/WorldEvent/Load	<init>	missing
+minecraft/net/minecraft/client/world/ClientWorld.java.patch:8	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/client/world/ClientWorld.java.patch:8	net/minecraftforge/event/world/WorldEvent	Load	missing
+minecraft/net/minecraft/client/world/ClientWorld.java.patch:32	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/command/Commands.java.patch:10	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/command/impl/LocateCommand.java.patch:11	net/minecraftforge/registries/GameData	getStructureFeatures	missing
+minecraft/net/minecraft/enchantment/FrostWalkerEnchantment.java.patch:12	net/minecraftforge/common/util/BlockSnapshot	<init>	arity-mismatch
+minecraft/net/minecraft/entity/Entity.java.patch:40	net/minecraftforge/event/entity/EntityEvent/EntityConstructing	<init>	missing
+minecraft/net/minecraft/entity/Entity.java.patch:40	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/Entity.java.patch:40	net/minecraftforge/event/entity/EntityEvent	EntityConstructing	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:69	net/minecraftforge/event/entity/living/PotionEvent/PotionExpiryEvent	<init>	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:69	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:69	net/minecraftforge/event/entity/living/PotionEvent	PotionExpiryEvent	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:80	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:92	net/minecraftforge/event/entity/living/PotionEvent/PotionRemoveEvent	<init>	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:92	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:92	net/minecraftforge/event/entity/living/PotionEvent	PotionRemoveEvent	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:102	net/minecraftforge/event/entity/living/PotionEvent/PotionAddedEvent	<init>	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:102	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:102	net/minecraftforge/event/entity/living/PotionEvent	PotionAddedEvent	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:110	net/minecraftforge/event/entity/living/PotionEvent/PotionApplicableEvent	<init>	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:110	net/minecraftforge/event/entity/living/PotionEvent	PotionApplicableEvent	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:111	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:120	net/minecraftforge/event/entity/living/PotionEvent/PotionRemoveEvent	<init>	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:120	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:120	net/minecraftforge/event/entity/living/PotionEvent	PotionRemoveEvent	missing
+minecraft/net/minecraft/entity/LivingEntity.java.patch:180	net/minecraftforge/common/ForgeHooks	getLootingLevel	arity-mismatch
+minecraft/net/minecraft/entity/LivingEntity.java.patch:348	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/ai/goal/BreakBlockGoal.java.patch:8	net/minecraftforge/common/ForgeHooks	canEntityDestroy	missing
+minecraft/net/minecraft/entity/ai/goal/BreakDoorGoal.java.patch:8	net/minecraftforge/common/ForgeHooks	canEntityDestroy	missing
+minecraft/net/minecraft/entity/ai/goal/BreedGoal.java.patch:8	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/boss/dragon/EnderDragonEntity.java.patch:10	net/minecraftforge/common/ForgeHooks	canEntityDestroy	missing
+minecraft/net/minecraft/entity/item/EnderPearlEntity.java.patch:8	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/item/ExperienceOrbEntity.java.patch:25	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/item/minecart/AbstractMinecartEntity.java.patch:73	net/minecraftforge/event/entity/minecart/MinecartUpdateEvent	<init>	missing
+minecraft/net/minecraft/entity/item/minecart/AbstractMinecartEntity.java.patch:73	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/item/minecart/AbstractMinecartEntity.java.patch:196	net/minecraftforge/event/entity/minecart/MinecartCollisionEvent	<init>	missing
+minecraft/net/minecraft/entity/item/minecart/AbstractMinecartEntity.java.patch:196	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/monster/EndermanEntity.java.patch:25	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/monster/EndermanEntity.java.patch:44	net/minecraftforge/common/util/BlockSnapshot	<init>	arity-mismatch
+minecraft/net/minecraft/entity/monster/ShulkerEntity.java.patch:16	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/monster/SpiderEntity.java.patch:9	net/minecraftforge/event/entity/living/PotionEvent/PotionApplicableEvent	<init>	missing
+minecraft/net/minecraft/entity/monster/SpiderEntity.java.patch:9	net/minecraftforge/event/entity/living/PotionEvent	PotionApplicableEvent	missing
+minecraft/net/minecraft/entity/monster/SpiderEntity.java.patch:10	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/player/PlayerEntity.java.patch:432	net/minecraftforge/event/entity/player/PlayerXpEvent/XpChange	<init>	missing
+minecraft/net/minecraft/entity/player/PlayerEntity.java.patch:432	net/minecraftforge/event/entity/player/PlayerXpEvent	XpChange	missing
+minecraft/net/minecraft/entity/player/PlayerEntity.java.patch:433	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/player/PlayerEntity.java.patch:452	net/minecraftforge/event/entity/player/PlayerXpEvent/LevelChange	<init>	missing
+minecraft/net/minecraft/entity/player/PlayerEntity.java.patch:452	net/minecraftforge/event/entity/player/PlayerXpEvent	LevelChange	missing
+minecraft/net/minecraft/entity/player/PlayerEntity.java.patch:453	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:41	net/minecraftforge/fml/network/NetworkHooks	sendDimensionDataPacket	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:96	net/minecraftforge/event/entity/player/PlayerContainerEvent/Open	<init>	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:96	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:96	net/minecraftforge/event/entity/player/PlayerContainerEvent	Open	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:104	net/minecraftforge/event/entity/player/PlayerContainerEvent/Open	<init>	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:104	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:104	net/minecraftforge/event/entity/player/PlayerContainerEvent	Open	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:112	net/minecraftforge/event/entity/player/PlayerContainerEvent/Close	<init>	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:112	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:112	net/minecraftforge/event/entity/player/PlayerContainerEvent	Close	missing
+minecraft/net/minecraft/entity/player/ServerPlayerEntity.java.patch:146	net/minecraftforge/fml/network/NetworkHooks	sendDimensionDataPacket	missing
+minecraft/net/minecraft/entity/projectile/AbstractArrowEntity.java.patch:17	net/minecraftforge/event/ForgeEventFactory	onProjectileImpact	arity-mismatch
+minecraft/net/minecraft/entity/projectile/DamagingProjectileEntity.java.patch:8	net/minecraftforge/event/ForgeEventFactory	onProjectileImpact	arity-mismatch
+minecraft/net/minecraft/entity/projectile/FishingBobberEntity.java.patch:48	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/entity/projectile/LlamaSpitEntity.java.patch:8	net/minecraftforge/event/ForgeEventFactory	onProjectileImpact	arity-mismatch
+minecraft/net/minecraft/entity/projectile/ShulkerBulletEntity.java.patch:8	net/minecraftforge/event/ForgeEventFactory	onProjectileImpact	arity-mismatch
+minecraft/net/minecraft/entity/projectile/ThrowableEntity.java.patch:8	net/minecraftforge/event/ForgeEventFactory	onProjectileImpact	arity-mismatch
+minecraft/net/minecraft/inventory/container/EnchantmentContainer.java.patch:8	net/minecraftforge/common/Tags/Items/GEMS_LAPIS	func_199685_a_	missing
+minecraft/net/minecraft/item/LilyPadItem.java.patch:9	net/minecraftforge/common/util/BlockSnapshot	getBlockSnapshot	arity-mismatch
+minecraft/net/minecraft/item/crafting/Ingredient.java.patch:73	net/minecraftforge/common/crafting/CraftingHelper	getIngredient	arity-mismatch
+minecraft/net/minecraft/item/crafting/Ingredient.java.patch:82	net/minecraftforge/common/crafting/CraftingHelper	getIngredient	arity-mismatch
+minecraft/net/minecraft/item/crafting/RecipeManager.java.patch:10	net/minecraftforge/common/crafting/CraftingHelper	processConditions	arity-mismatch
+minecraft/net/minecraft/network/ServerStatusResponse.java.patch:93	net/minecraftforge/fml/network/FMLStatusPing/Serializer	deserialize	missing
+minecraft/net/minecraft/network/ServerStatusResponse.java.patch:104	net/minecraftforge/fml/network/FMLStatusPing/Serializer	serialize	missing
+minecraft/net/minecraft/network/play/ServerPlayNetHandler.java.patch:31	net/minecraftforge/common/ForgeHooks	newChatWithLinks	arity-mismatch
+minecraft/net/minecraft/network/play/ServerPlayNetHandler.java.patch:41	net/minecraftforge/common/ForgeHooks	onInteractEntityAt	arity-mismatch
+minecraft/net/minecraft/network/play/server/SJoinGamePacket.java.patch:25	net/minecraftforge/fml/network/NetworkHooks	getDummyDimType	missing
+minecraft/net/minecraft/network/play/server/SRespawnPacket.java.patch:25	net/minecraftforge/fml/network/NetworkHooks	getDummyDimType	missing
+minecraft/net/minecraft/server/MinecraftServer.java.patch:48	net/minecraftforge/common/DimensionManager	fireRegister	missing
+minecraft/net/minecraft/server/MinecraftServer.java.patch:56	net/minecraftforge/event/world/WorldEvent/Load	<init>	missing
+minecraft/net/minecraft/server/MinecraftServer.java.patch:56	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/server/MinecraftServer.java.patch:56	net/minecraftforge/event/world/WorldEvent	Load	missing
+minecraft/net/minecraft/server/MinecraftServer.java.patch:64	net/minecraftforge/event/world/WorldEvent/Unload	<init>	missing
+minecraft/net/minecraft/server/MinecraftServer.java.patch:64	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/server/MinecraftServer.java.patch:64	net/minecraftforge/event/world/WorldEvent	Unload	missing
+minecraft/net/minecraft/server/dedicated/PropertyManager.java.patch:8	net/minecraftforge/common/util/SortedProperties	store	unknown-enclosing-method func_218970_c
+minecraft/net/minecraft/server/management/PlayerList.java.patch:30	net/minecraftforge/fml/network/NetworkHooks	sendMCRegistryPackets	missing
+minecraft/net/minecraft/server/management/PlayerList.java.patch:31	net/minecraftforge/fml/network/NetworkHooks	sendDimensionDataPacket	missing
+minecraft/net/minecraft/server/management/PlayerList.java.patch:67	net/minecraftforge/event/ForgeEventFactory	firePlayerLoadingEvent	arity-mismatch
+minecraft/net/minecraft/server/management/PlayerList.java.patch:141	net/minecraftforge/fml/network/NetworkHooks	sendDimensionDataPacket	missing
+minecraft/net/minecraft/tags/NetworkTagManager.java.patch:7	net/minecraftforge/event/TagsUpdatedEvent	<init>	missing
+minecraft/net/minecraft/tags/NetworkTagManager.java.patch:7	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/tileentity/AbstractFurnaceTileEntity.java.patch:102	net/minecraftforge/common/ForgeHooks	getBurnTime	missing
+minecraft/net/minecraft/tileentity/AbstractFurnaceTileEntity.java.patch:111	net/minecraftforge/common/ForgeHooks	getBurnTime	missing
+minecraft/net/minecraft/tileentity/ConduitTileEntity.java.patch:8	net/minecraftforge/common/Tags/Blocks/SUPPORTS_CONDUIT	func_199885_a	missing
+minecraft/net/minecraft/village/VillageSiege.java.patch:10	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/world/World.java.patch:51	net/minecraftforge/common/util/BlockSnapshot	getBlockSnapshot	arity-mismatch
+minecraft/net/minecraft/world/World.java.patch:270	net/minecraftforge/server/timings/TimeTracker/TILE_ENTITY_UPDATE	trackStart	missing
+minecraft/net/minecraft/world/World.java.patch:289	net/minecraftforge/server/timings/TimeTracker/TILE_ENTITY_UPDATE	trackEnd	missing
+minecraft/net/minecraft/world/World.java.patch:310	net/minecraftforge/server/timings/TimeTracker/ENTITY_UPDATE	trackStart	missing
+minecraft/net/minecraft/world/World.java.patch:318	net/minecraftforge/server/timings/TimeTracker/ENTITY_UPDATE	trackEnd	missing
+minecraft/net/minecraft/world/chunk/Chunk.java.patch:62	net/minecraftforge/event/entity/EntityEvent/EnteringChunk	<init>	missing
+minecraft/net/minecraft/world/chunk/Chunk.java.patch:62	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/world/chunk/Chunk.java.patch:62	net/minecraftforge/event/entity/EntityEvent	EnteringChunk	missing
+minecraft/net/minecraft/world/chunk/storage/ChunkSerializer.java.patch:15	net/minecraftforge/event/world/ChunkDataEvent/Load	<init>	missing
+minecraft/net/minecraft/world/chunk/storage/ChunkSerializer.java.patch:15	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/world/chunk/storage/ChunkSerializer.java.patch:15	net/minecraftforge/event/world/ChunkDataEvent	Load	missing
+minecraft/net/minecraft/world/chunk/storage/ChunkSerializer.java.patch:23	net/minecraftforge/event/world/ChunkDataEvent/Load	<init>	missing
+minecraft/net/minecraft/world/chunk/storage/ChunkSerializer.java.patch:23	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	missing
+minecraft/net/minecraft/world/chunk/storage/ChunkSerializer.java.patch:23	net/minecraftforge/event/world/ChunkDataEvent	Load	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:18	net/minecraftforge/common/BiomeManager/BiomeType	values	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:26	net/minecraftforge/common/BiomeManager/BiomeType/DESERT	ordinal	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:28	net/minecraftforge/common/BiomeManager/BiomeEntry	<init>	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:28	net/minecraftforge/common/BiomeManager	BiomeEntry	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:29	net/minecraftforge/common/BiomeManager/BiomeEntry	<init>	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:29	net/minecraftforge/common/BiomeManager	BiomeEntry	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:30	net/minecraftforge/common/BiomeManager/BiomeEntry	<init>	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:30	net/minecraftforge/common/BiomeManager	BiomeEntry	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:35	net/minecraftforge/common/BiomeManager/BiomeEntry	<init>	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:35	net/minecraftforge/common/BiomeManager	BiomeEntry	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:36	net/minecraftforge/common/BiomeManager/BiomeEntry	<init>	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:36	net/minecraftforge/common/BiomeManager	BiomeEntry	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:37	net/minecraftforge/common/BiomeManager/BiomeEntry	<init>	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:37	net/minecraftforge/common/BiomeManager	BiomeEntry	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:38	net/minecraftforge/common/BiomeManager/BiomeEntry	<init>	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:38	net/minecraftforge/common/BiomeManager	BiomeEntry	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:39	net/minecraftforge/common/BiomeManager/BiomeEntry	<init>	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:39	net/minecraftforge/common/BiomeManager	BiomeEntry	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:40	net/minecraftforge/common/BiomeManager/BiomeEntry	<init>	missing
+minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch:40	net/minecraftforge/common/BiomeManager	BiomeEntry	missing
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:7	net/minecraftforge/common/DimensionManager	unloadWorld	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:15	net/minecraftforge/event/world/ChunkEvent/Unload	<init>	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:15	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:15	net/minecraftforge/event/world/ChunkEvent	Unload	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:23	net/minecraftforge/event/world/ChunkEvent/Load	<init>	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:23	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:23	net/minecraftforge/event/world/ChunkEvent	Load	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:31	net/minecraftforge/event/world/ChunkEvent/Load	<init>	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:31	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:31	net/minecraftforge/event/world/ChunkEvent	Load	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:39	net/minecraftforge/event/world/ChunkDataEvent/Save	<init>	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:39	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:39	net/minecraftforge/event/world/ChunkDataEvent	Save	unknown-enclosing-method None
+minecraft/net/minecraft/world/server/ChunkManager.java.patch:47	net/minecraftforge/event/ForgeEventFactory	fireChunkWatch	unknown-enclosing-method func_219199_a
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:83	net/minecraftforge/event/ForgeEventFactory	onSleepFinished	unknown-enclosing-method func_72835_b
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:182	net/minecraftforge/event/ForgeEventFactory	onCreateWorldSpawn	unknown-enclosing-method func_175660_a
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:190	net/minecraftforge/event/world/WorldEvent/Save	<init>	unknown-enclosing-method func_175660_a
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:190	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	unknown-enclosing-method func_175660_a
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:190	net/minecraftforge/event/world/WorldEvent	Save	unknown-enclosing-method func_175660_a
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:207	net/minecraftforge/event/entity/EntityJoinWorldEvent	<init>	unknown-enclosing-method func_217448_f
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:207	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	unknown-enclosing-method func_217448_f
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:215	net/minecraftforge/event/entity/EntityJoinWorldEvent	<init>	unknown-enclosing-method func_217448_f
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:215	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	unknown-enclosing-method func_217448_f
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:223	net/minecraftforge/event/entity/EntityJoinWorldEvent	<init>	unknown-enclosing-method func_217448_f
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:223	net/minecraftforge/common/MinecraftForge/EVENT_BUS	post	unknown-enclosing-method func_217448_f
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:293	net/minecraftforge/event/ForgeEventFactory	onPlaySoundAtEntity	unknown-enclosing-method func_184148_a
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:302	net/minecraftforge/event/ForgeEventFactory	onPlaySoundAtEntity	unknown-enclosing-method func_217384_a
+minecraft/net/minecraft/world/server/ServerWorld.java.patch:314	net/minecraftforge/event/ForgeEventFactory	onExplosionStart	unknown-enclosing-method func_217401_a
+minecraft/net/minecraft/world/storage/SaveHandler.java.patch:41	net/minecraftforge/event/ForgeEventFactory	firePlayerLoadingEvent	arity-mismatch
+minecraft/net/minecraft/world/storage/loot/LootTable.java.patch:31	net/minecraftforge/common/ForgeHooks	modifyLoot	missing

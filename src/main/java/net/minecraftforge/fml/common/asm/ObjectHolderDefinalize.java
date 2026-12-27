@@ -8,6 +8,29 @@ package net.minecraftforge.fml.common.asm;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ObjectHolderDefinalize implements cpw.mods.modlauncher.serviceapi.ILaunchPluginService {
+    private static final String OBJECT_HOLDER = "Lnet/minecraftforge/registries/ObjectHolder;";
+
+    private static boolean hasHolder(java.util.List<org.objectweb.asm.tree.AnnotationNode> lst) {
+        return lst != null && lst.stream().anyMatch(n -> n.desc.equals(OBJECT_HOLDER));
+    }
+
+    /**
+     * 上游 {@code processClassWithFlags}：把带 {@code @ObjectHolder} 的 public static final 字段去 final 并标成合成。
+     */
+    public int processClassWithFlags(cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase phase,
+            org.objectweb.asm.tree.ClassNode classNode, org.objectweb.asm.Type classType, String reason) {
+        java.util.concurrent.atomic.AtomicBoolean changes = new java.util.concurrent.atomic.AtomicBoolean();
+        classNode.fields.stream()
+                .filter(f -> (f.access & 0x19) == 25 && f.desc.startsWith("L")
+                        && hasHolder(f.visibleAnnotations))
+                .forEach(f -> {
+                    int prev = f.access;
+                    f.access &= 0xFFFFFFEF;
+                    f.access |= 0x1000;
+                    changes.compareAndSet(false, prev != f.access);
+                });
+        return changes.get() ? 256 : 0;
+    }
     public java.util.EnumSet handlesClass(org.objectweb.asm.Type a0, boolean a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.common.asm.ObjectHolderDefinalize#handlesClass(Lorg/objectweb/asm/Type;Z)Ljava/util/EnumSet;");
     }
@@ -22,9 +45,4 @@ public class ObjectHolderDefinalize implements cpw.mods.modlauncher.serviceapi.I
     /** 上游 {@code ObjectHolderDefinalize.VanillaObjectHolderData}：原版 ObjectHolder 字段的归档记录。 */
     private record VanillaObjectHolderData(String holderClass, String registryName, String registryType) {
     }
-    // region forge1211gen net/minecraftforge/fml/common/asm/ObjectHolderDefinalize
-    public int processClassWithFlags(cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase a0, org.objectweb.asm.tree.ClassNode a1, org.objectweb.asm.Type a2, java.lang.String a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.common.asm.ObjectHolderDefinalize#processClassWithFlags(Lcpw/mods/modlauncher/serviceapi/ILaunchPluginService$Phase;Lorg/objectweb/asm/tree/ClassNode;Lorg/objectweb/asm/Type;Ljava/lang/String;)I");
-    }
-    // endregion forge1211gen
 }

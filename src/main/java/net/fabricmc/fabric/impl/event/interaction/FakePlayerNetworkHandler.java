@@ -15,4 +15,13 @@ public class FakePlayerNetworkHandler extends net.minecraft.class_3244 {
         super((net.minecraft.server.MinecraftServer) null, (net.minecraft.class_2535) null, (net.minecraft.class_3222) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.event.interaction.FakePlayerNetworkHandler#<init>(Lnet/minecraft/class_3222;)V");
     }
+    private static final class FakeClientConnection extends net.minecraft.class_2535 {
+        FakeClientConnection() {
+            super((net.minecraft.class_2598) null);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.event.interaction.FakePlayerNetworkHandler.FakeClientConnection#<init>()V");
+        }
+    }
+        public void method_52391(net.minecraft.class_2596 a0, net.minecraft.class_7648 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.event.interaction.FakePlayerNetworkHandler#method_52391(Lnet/minecraft/class_2596;Lnet/minecraft/class_7648;)V");
+        }
 }

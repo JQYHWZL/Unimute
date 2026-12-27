@@ -1,0 +1,76 @@
+{
+  "formatVersion": 1,
+  "note": "1.15 的映射表清单（自动汇总；自述见同名 .properties）",
+  "tables": [
+    {
+      "file": "mcp-srg-bd2ce262.tiny",
+      "sha256": "bd2ce262e11b66a823bb158516584d95d7d19dfb88ac52ecb6ae0753bcc4953a",
+      "namespaces": [
+        "mcp",
+        "srg"
+      ],
+      "rows": {}
+    },
+    {
+      "file": "mojmap-intermediary-8a888624.tiny",
+      "sha256": "8a888624caefedebed8e418e412f3364606c830dbede632aac234b0026ea8bf0",
+      "namespaces": [
+        "mojmap",
+        "intermediary"
+      ],
+      "rows": {
+        "classes": 5130,
+        "members": 42091
+      }
+    },
+    {
+      "file": "mojmap-srg-7c145f16.tiny",
+      "sha256": "7c145f16883066b0aedc3b563d25268b047188101d943fe484cbd988775b452c",
+      "namespaces": [
+        "mojmap",
+        "srg"
+      ],
+      "rows": {
+        "classes": 5131,
+        "members": 52889
+      }
+    },
+    {
+      "file": "official-mojmap-intermediary-796d1338.tiny",
+      "sha256": "796d1338e672b05c85c49ed3e9472d8f6e52e07cae9ed7f202834f9f2edcd035",
+      "namespaces": [
+        "official",
+        "mojmap",
+        "intermediary"
+      ],
+      "rows": {
+        "classes": 5130,
+        "members": 40920
+      }
+    },
+    {
+      "file": "official-srg-b7e586d9.tiny",
+      "sha256": "b7e586d92e2e3dd7c8473a96287f74a980ee4588bb7966662d797079cb1d447f",
+      "namespaces": [
+        "official",
+        "srg"
+      ],
+      "rows": {
+        "classes": 5417,
+        "members": 52889
+      }
+    },
+    {
+      "file": "srg-intermediary-770b0c99.tiny",
+      "sha256": "770b0c992a3b845465e7dcbcfdf0d110caf470f1185427802bb798d65b137fe2",
+      "namespaces": [
+        "srg",
+        "intermediary"
+      ],
+      "rows": {
+        "classes": 5130,
+        "members": 31048
+      }
+    }
+  ]
+}

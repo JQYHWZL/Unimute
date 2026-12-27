@@ -23,4 +23,18 @@ public interface FabricItem {
     default boolean isSuitableFor(net.minecraft.class_1799 a0, net.minecraft.class_2680 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.item.v1.FabricItem#isSuitableFor(Lnet/minecraft/class_1799;Lnet/minecraft/class_2680;)Z");
     }
+    public interface Settings {
+        default net.minecraft.class_1792.class_1793 customDamage(net.fabricmc.fabric.api.item.v1.CustomDamageHandler a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.item.v1.FabricItem.Settings#customDamage(Lnet/fabricmc/fabric/api/item/v1/CustomDamageHandler;)Lnet/minecraft/class_1792$class_1793;");
+        }
+        default net.minecraft.class_1792.class_1793 equipmentSlot(net.fabricmc.fabric.api.item.v1.EquipmentSlotProvider a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.item.v1.FabricItem.Settings#equipmentSlot(Lnet/fabricmc/fabric/api/item/v1/EquipmentSlotProvider;)Lnet/minecraft/class_1792$class_1793;");
+        }
+    }
+        default boolean allowComponentsUpdateAnimation(net.minecraft.class_1657 a0, net.minecraft.class_1268 a1, net.minecraft.class_1799 a2, net.minecraft.class_1799 a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.item.v1.FabricItem#allowComponentsUpdateAnimation(Lnet/minecraft/class_1657;Lnet/minecraft/class_1268;Lnet/minecraft/class_1799;Lnet/minecraft/class_1799;)Z");
+        }
+        default boolean canBeEnchantedWith(net.minecraft.class_1799 a0, net.minecraft.class_6880 a1, net.fabricmc.fabric.api.item.v1.EnchantingContext a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.item.v1.FabricItem#canBeEnchantedWith(Lnet/minecraft/class_1799;Lnet/minecraft/class_6880;Lnet/fabricmc/fabric/api/item/v1/EnchantingContext;)Z");
+        }
 }

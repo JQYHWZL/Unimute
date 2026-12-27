@@ -18,4 +18,8 @@ public class MixinAnnotationVisitor extends org.objectweb.asm.AnnotationVisitor 
         super(0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.hard.annotation.MixinAnnotationVisitor#<init>(Lorg/objectweb/asm/AnnotationVisitor;Ljava/util/concurrent/atomic/AtomicBoolean;Ljava/util/List;)V");
     }
+        public MixinAnnotationVisitor(org.objectweb.asm.AnnotationVisitor a0, java.util.List a1) {
+            super(0);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.hard.annotation.MixinAnnotationVisitor#<init>(Lorg/objectweb/asm/AnnotationVisitor;Ljava/util/List;)V");
+        }
 }

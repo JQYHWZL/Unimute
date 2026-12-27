@@ -41,13 +41,42 @@ public abstract class FabricDynamicRegistryProvider implements net.minecraft.cla
         public net.minecraft.class_6880 ref(net.minecraft.class_5321 a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.Entries#ref(Lnet/minecraft/class_5321;)Lnet/minecraft/class_6880;");
         }
-    }
+            public net.minecraft.class_6880 add(net.minecraft.class_5321 a0, java.lang.Object a1, net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition[] a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.Entries#add(Lnet/minecraft/class_5321;Ljava/lang/Object;[Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;)Lnet/minecraft/class_6880;");
+        }
+        public void add(net.minecraft.class_6880.class_6883 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.Entries#add(Lnet/minecraft/class_6880$class_6883;)V");
+        }
+        public void add(net.minecraft.class_6880.class_6883 a0, net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition[] a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.Entries#add(Lnet/minecraft/class_6880$class_6883;[Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;)V");
+        }
+        public net.minecraft.class_6880 add(net.minecraft.class_7225.class_7226 a0, net.minecraft.class_5321 a1, net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition[] a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.Entries#add(Lnet/minecraft/class_7225$class_7226;Lnet/minecraft/class_5321;[Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;)Lnet/minecraft/class_6880;");
+        }
+}
     public static class RegistryEntries {
         public net.minecraft.class_6880 add(net.minecraft.class_2960 a0, java.lang.Object a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.RegistryEntries#add(Lnet/minecraft/class_2960;Ljava/lang/Object;)Lnet/minecraft/class_6880;");
         }
         public net.minecraft.class_6880 add(net.minecraft.class_5321 a0, java.lang.Object a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.RegistryEntries#add(Lnet/minecraft/class_5321;Ljava/lang/Object;)Lnet/minecraft/class_6880;");
+        }
+    }
+    private static final class ConditionalEntry {
+        public net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition[] conditions() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.ConditionalEntry#conditions()[Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;");
+        }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.ConditionalEntry#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.ConditionalEntry#hashCode()I");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.ConditionalEntry#toString()Ljava/lang/String;");
+        }
+        public java.lang.Object value() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider.ConditionalEntry#value()Ljava/lang/Object;");
         }
     }
 }

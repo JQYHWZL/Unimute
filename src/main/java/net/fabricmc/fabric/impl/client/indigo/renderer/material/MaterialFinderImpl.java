@@ -39,4 +39,7 @@ public class MaterialFinderImpl extends net.fabricmc.fabric.impl.client.indigo.r
         super(0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.material.MaterialFinderImpl#<init>()V");
     }
+        public net.fabricmc.fabric.api.renderer.v1.material.MaterialFinder shadeMode(net.fabricmc.fabric.api.renderer.v1.material.ShadeMode a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.material.MaterialFinderImpl#shadeMode(Lnet/fabricmc/fabric/api/renderer/v1/material/ShadeMode;)Lnet/fabricmc/fabric/api/renderer/v1/material/MaterialFinder;");
+        }
 }

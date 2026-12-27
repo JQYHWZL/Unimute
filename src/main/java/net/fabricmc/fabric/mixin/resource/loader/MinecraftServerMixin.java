@@ -12,4 +12,7 @@ public class MinecraftServerMixin {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.resource.loader.MinecraftServerMixin#<init>()V");
     }
+        public java.util.List fabric_getOriginalKnownPacks() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.resource.loader.MinecraftServerMixin#fabric_getOriginalKnownPacks()Ljava/util/List;");
+        }
 }

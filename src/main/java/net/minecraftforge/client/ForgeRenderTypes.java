@@ -128,32 +128,32 @@ public enum ForgeRenderTypes {
 
     /** 上游 {@code ForgeRenderTypes.Internal}：每族 RenderType 工厂函数（本仓转发到同名静态方法）。 */
     private static class Internal {
-        static final java.util.function.Function<class_2960, class_1921> LAYERED_ITEM_SOLID =
+        public static java.util.function.Function<class_2960, class_1921> LAYERED_ITEM_SOLID =
                 ForgeRenderTypes::getItemLayeredSolid;
-        static final java.util.function.Function<class_2960, class_1921> LAYERED_ITEM_CUTOUT =
+        public static java.util.function.Function<class_2960, class_1921> LAYERED_ITEM_CUTOUT =
                 ForgeRenderTypes::getItemLayeredCutout;
-        static final java.util.function.Function<class_2960, class_1921> LAYERED_ITEM_CUTOUT_MIPPED =
+        public static java.util.function.Function<class_2960, class_1921> LAYERED_ITEM_CUTOUT_MIPPED =
                 ForgeRenderTypes::getItemLayeredCutoutMipped;
-        static final java.util.function.Function<class_2960, class_1921> LAYERED_ITEM_TRANSLUCENT =
+        public static java.util.function.Function<class_2960, class_1921> LAYERED_ITEM_TRANSLUCENT =
                 ForgeRenderTypes::getItemLayeredTranslucent;
-        static final java.util.function.Function<class_2960, class_1921> UNSORTED_TRANSLUCENT =
+        public static java.util.function.Function<class_2960, class_1921> UNSORTED_TRANSLUCENT =
                 ForgeRenderTypes::getUnsortedTranslucent;
-        static final java.util.function.Function<class_2960, class_1921> UNLIT_TRANSLUCENT_SORTED =
+        public static java.util.function.Function<class_2960, class_1921> UNLIT_TRANSLUCENT_SORTED =
                 tex -> ForgeRenderTypes.getUnlitTranslucent(tex, true);
-        static final java.util.function.Function<class_2960, class_1921> UNLIT_TRANSLUCENT_UNSORTED =
+        public static java.util.function.Function<class_2960, class_1921> UNLIT_TRANSLUCENT_UNSORTED =
                 tex -> ForgeRenderTypes.getUnlitTranslucent(tex, false);
-        static final java.util.function.Function<class_2960, class_1921> TEXT = ForgeRenderTypes::getText;
-        static final java.util.function.Function<class_2960, class_1921> TEXT_INTENSITY =
+        public static java.util.function.Function<class_2960, class_1921> TEXT = ForgeRenderTypes::getText;
+        public static java.util.function.Function<class_2960, class_1921> TEXT_INTENSITY =
                 ForgeRenderTypes::getTextIntensity;
-        static final java.util.function.Function<class_2960, class_1921> TEXT_POLYGON_OFFSET =
+        public static java.util.function.Function<class_2960, class_1921> TEXT_POLYGON_OFFSET =
                 ForgeRenderTypes::getTextPolygonOffset;
-        static final java.util.function.Function<class_2960, class_1921> TEXT_INTENSITY_POLYGON_OFFSET =
+        public static java.util.function.Function<class_2960, class_1921> TEXT_INTENSITY_POLYGON_OFFSET =
                 ForgeRenderTypes::getTextIntensityPolygonOffset;
-        static final java.util.function.Function<class_2960, class_1921> TEXT_SEETHROUGH =
+        public static java.util.function.Function<class_2960, class_1921> TEXT_SEETHROUGH =
                 ForgeRenderTypes::getTextSeeThrough;
-        static final java.util.function.Function<class_2960, class_1921> TEXT_INTENSITY_SEETHROUGH =
+        public static java.util.function.Function<class_2960, class_1921> TEXT_INTENSITY_SEETHROUGH =
                 ForgeRenderTypes::getTextIntensitySeeThrough;
-        static final java.util.function.Function<class_2960, class_1921> TRANSLUCENT_PARTICLES_TARGET =
+        public static java.util.function.Function<class_2960, class_1921> TRANSLUCENT_PARTICLES_TARGET =
                 ForgeRenderTypes::getTranslucentParticlesTarget;
     }
 }

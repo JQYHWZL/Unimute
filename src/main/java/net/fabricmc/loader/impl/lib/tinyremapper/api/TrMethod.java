@@ -17,4 +17,7 @@ public interface TrMethod extends net.fabricmc.loader.impl.lib.tinyremapper.api.
     default boolean isVirtual() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.api.TrMethod#isVirtual()Z");
     }
+        default net.fabricmc.loader.impl.lib.tinyremapper.api.TrLocal[] getLocals() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.api.TrMethod#getLocals()[Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrLocal;");
+        }
 }

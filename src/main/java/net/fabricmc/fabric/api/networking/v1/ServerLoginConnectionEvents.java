@@ -19,5 +19,8 @@ public final class ServerLoginConnectionEvents {
     }
     public static interface QueryStart {
         void onLoginStart(net.minecraft.class_3248 a0, net.minecraft.server.MinecraftServer a1, net.fabricmc.fabric.api.networking.v1.PacketSender a2, net.fabricmc.fabric.api.networking.v1.ServerLoginNetworking.LoginSynchronizer a3);
-    }
+            default void onLoginStart(net.minecraft.class_3248 a0, net.minecraft.server.MinecraftServer a1, net.fabricmc.fabric.api.networking.v1.LoginPacketSender a2, net.fabricmc.fabric.api.networking.v1.ServerLoginNetworking.LoginSynchronizer a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.networking.v1.ServerLoginConnectionEvents.QueryStart#onLoginStart(Lnet/minecraft/class_3248;Lnet/minecraft/server/MinecraftServer;Lnet/fabricmc/fabric/api/networking/v1/LoginPacketSender;Lnet/fabricmc/fabric/api/networking/v1/ServerLoginNetworking$LoginSynchronizer;)V");
+        }
+}
 }

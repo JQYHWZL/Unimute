@@ -68,6 +68,11 @@ public class EventBus implements IEventExceptionHandler, IEventBus {
      *
      * <p>要拿游戏总线仍然走 {@code MinecraftForge.EVENT_BUS}；{@code forInstance(...)} 那条入口也照旧。
      */
+    /** 上游 {@code EventBus(BusBuilderImpl)}：本类仍是转发到宿主独立总线的门面。 */
+    public EventBus(BusBuilderImpl busBuilder) {
+        this.delegate = dev.unimute.host.shims.ForgeEventBus.independentBus();
+    }
+
     public EventBus() {
         record Key(String name, Class<?>[] args) {
         }
@@ -166,9 +171,4 @@ public class EventBus implements IEventExceptionHandler, IEventBus {
                 + " error=" + throwable.getClass().getName() + ": " + throwable.getMessage());
         throw new RuntimeException(throwable);
     }
-    // region forge1211gen net/minecraftforge/eventbus/EventBus
-    public EventBus(net.minecraftforge.eventbus.BusBuilderImpl a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.EventBus#<init>(Lnet/minecraftforge/eventbus/BusBuilderImpl;)V");
-    }
-    // endregion forge1211gen
 }

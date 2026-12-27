@@ -55,4 +55,13 @@ public interface AbstractBlockSettingsAccessor {
     void setReplaceable(boolean a0);
     void setRequiredFeatures(net.minecraft.class_7699 a0);
     void setToolRequired(boolean a0);
+        default net.minecraft.class_5321 getLootTableKey() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.object.builder.AbstractBlockSettingsAccessor#getLootTableKey()Lnet/minecraft/class_5321;");
+        }
+        default void setLootTableKey(net.minecraft.class_5321 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.object.builder.AbstractBlockSettingsAccessor#setLootTableKey(Lnet/minecraft/class_5321;)V");
+        }
+        default void setOffsetter(net.minecraft.class_4970.class_8176 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.object.builder.AbstractBlockSettingsAccessor#setOffsetter(Lnet/minecraft/class_4970$class_8176;)V");
+        }
 }

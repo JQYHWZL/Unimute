@@ -40,7 +40,7 @@ import org.objectweb.asm.Type;
  * {@code Modifier}/{@code FinalState} 的合并语义与一个 ASM 节点，本仓的 AT 落地在
  * {@code dev.unimute.host.AccessTransformers}；这里不声明一个「什么都没改却返回成功」的方法。
  */
-public abstract class Target {
+public abstract class Target<T> {
 
     private final String className;
 
@@ -133,11 +133,11 @@ public abstract class Target {
     }
 
     /** 上游：把这条规则写到 ASM 节点（类/字段/方法）上；类型不匹配就什么都不做。 */
-    public abstract void apply(Object node, AccessTransformer.Modifier targetAccess,
+    public abstract void apply(T node, AccessTransformer.Modifier targetAccess,
             AccessTransformer.FinalState targetFinalState, java.util.Set<String> privateChanged);
 
     /** 本仓的具体目标：解析结果就在基类字段里，{@code targetName()} 把它答出来（上游由三个子类各答一格）。 */
-    private static final class Parsed extends Target {
+    private static final class Parsed extends Target<Object> {
 
         Parsed(String data) {
             super(data);

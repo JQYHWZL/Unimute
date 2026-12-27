@@ -24,4 +24,24 @@ public class CustomIngredientSync implements net.fabricmc.api.ModInitializer {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientSync#<init>()V");
     }
+    private static final class IngredientSyncTask {
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientSync.IngredientSyncTask#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientSync.IngredientSyncTask#hashCode()I");
+        }
+        public void method_52376(java.util.function.Consumer a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientSync.IngredientSyncTask#method_52376(Ljava/util/function/Consumer;)V");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientSync.IngredientSyncTask#toString()Ljava/lang/String;");
+        }
+    }
+        public static net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientPayloadC2S createResponsePayload(int a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientSync#createResponsePayload(I)Lnet/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPayloadC2S;");
+        }
+        public static java.util.Set decodeResponsePayload(net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientPayloadC2S a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientSync#decodeResponsePayload(Lnet/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientPayloadC2S;)Ljava/util/Set;");
+        }
 }

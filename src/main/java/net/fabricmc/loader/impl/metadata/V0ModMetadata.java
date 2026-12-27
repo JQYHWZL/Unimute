@@ -97,4 +97,7 @@ public final class V0ModMetadata extends net.fabricmc.loader.impl.metadata.Abstr
     }
     public static final class Mixins {
     }
+        public java.lang.String getClassTweaker() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.metadata.V0ModMetadata#getClassTweaker()Ljava/lang/String;");
+        }
 }

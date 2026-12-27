@@ -20,4 +20,7 @@ public final class VillagerInteractionRegistries {
     public static void registerGiftLootTable(net.minecraft.class_3852 a0, net.minecraft.class_2960 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.registry.VillagerInteractionRegistries#registerGiftLootTable(Lnet/minecraft/class_3852;Lnet/minecraft/class_2960;)V");
     }
+        public static void registerGiftLootTable(net.minecraft.class_3852 a0, net.minecraft.class_5321 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.registry.VillagerInteractionRegistries#registerGiftLootTable(Lnet/minecraft/class_3852;Lnet/minecraft/class_5321;)V");
+        }
 }

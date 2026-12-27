@@ -11,21 +11,68 @@ public abstract class ParticleDescriptionProvider implements net.minecraft.class
     protected java.util.Map descriptions;
     protected net.minecraftforge.common.data.ExistingFileHelper fileHelper;
     protected abstract void addDescriptions();
-    protected void sprite(net.minecraft.class_2396 a0, net.minecraft.class_2960 a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ParticleDescriptionProvider#sprite(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/resources/ResourceLocation;)V");
+    protected void sprite(net.minecraft.class_2396 type, net.minecraft.class_2960 texture) {
+        this.spriteSet(type, texture, new net.minecraft.class_2960[0]);
     }
-    protected void spriteSet(net.minecraft.class_2396 a0, java.lang.Iterable a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ParticleDescriptionProvider#spriteSet(Lnet/minecraft/core/particles/ParticleType;Ljava/lang/Iterable;)V");
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    protected void spriteSet(net.minecraft.class_2396 type, java.lang.Iterable textures) {
+        net.minecraft.class_2960 particle = (net.minecraft.class_2960)
+                net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES.getKey(type);
+        java.util.List<String> desc = new java.util.ArrayList<>();
+        for (Object texture : textures) {
+            desc.add(texture.toString());
+        }
+        if (desc.isEmpty()) {
+            throw new IllegalArgumentException("The particle type '" + particle + "' must have one texture");
+        }
+        if (this.descriptions.putIfAbsent(particle, desc) != null) {
+            throw new IllegalArgumentException(String.format(
+                    "The particle type '%s' already has a description associated with it", particle));
+        }
     }
-    protected void spriteSet(net.minecraft.class_2396 a0, net.minecraft.class_2960 a1, int a2, boolean a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ParticleDescriptionProvider#spriteSet(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/resources/ResourceLocation;IZ)V");
+
+    protected void spriteSet(net.minecraft.class_2396 type, final net.minecraft.class_2960 baseName,
+            final int numOfTextures, final boolean reverse) {
+        if (numOfTextures <= 0) {
+            throw new IllegalArgumentException("The number of textures to generate must be positive");
+        }
+        this.spriteSet(type, () -> new java.util.Iterator<net.minecraft.class_2960>() {
+            private int counter = 0;
+
+            @Override
+            public boolean hasNext() {
+                return this.counter < numOfTextures;
+            }
+
+            @Override
+            public net.minecraft.class_2960 next() {
+                int index = reverse ? numOfTextures - this.counter - 1 : this.counter;
+                net.minecraft.class_2960 texture = new net.minecraft.class_2960(
+                        baseName.method_12836(), baseName.method_12832() + "_" + index);
+                this.counter++;
+                return texture;
+            }
+        });
     }
-    protected void spriteSet(net.minecraft.class_2396 a0, net.minecraft.class_2960 a1, net.minecraft.class_2960[] a2) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ParticleDescriptionProvider#spriteSet(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/resources/ResourceLocation;[Lnet/minecraft/resources/ResourceLocation;)V");
+
+    protected void spriteSet(net.minecraft.class_2396 type, net.minecraft.class_2960 texture,
+            net.minecraft.class_2960... textures) {
+        this.spriteSet(type, (Iterable<net.minecraft.class_2960>) () -> java.util.stream.Stream.concat(
+                java.util.stream.Stream.of(texture), java.util.Arrays.stream(textures)).iterator());
     }
     protected ParticleDescriptionProvider(net.minecraft.class_7784 a0, net.minecraftforge.common.data.ExistingFileHelper a1) {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ParticleDescriptionProvider#<init>(Lnet/minecraft/data/PackOutput;Lnet/minecraftforge/common/data/ExistingFileHelper;)V");
+    }
+
+    /**
+     * 上游 {@code run(CachedOutput)}（{@code method_10319}）：数据生成器写文件。
+     * 本宿主不跑 DataGen 写盘链，按既定口径带码拒绝。
+     */
+    public java.util.concurrent.CompletableFuture<?> method_10319(net.minecraft.class_7403 cache) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ParticleDescriptionProvider：DataGen 写盘链未承载");
     }
 
     public String method_10321() {

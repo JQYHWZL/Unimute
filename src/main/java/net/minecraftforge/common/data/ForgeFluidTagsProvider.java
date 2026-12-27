@@ -13,6 +13,16 @@ public final class ForgeFluidTagsProvider extends net.minecraft.class_2469 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeFluidTagsProvider#<init>(Lnet/minecraft/data/PackOutput;Ljava/util/concurrent/CompletableFuture;Lnet/minecraftforge/common/data/ExistingFileHelper;)V");
     }
 
+    /**
+     * 上游 {@code addTags(HolderLookup.Provider)}（{@code method_10514}）：数据生成期登记 forge 实体/流体标签。
+     * 本宿主不跑 DataGen 写盘链，按既定口径带码拒绝。
+     */
+    @Override
+    public void method_10514(net.minecraft.class_7225.class_7874 lookupProvider) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ForgeFluidTagsProvider：DataGen 标签生成链未承载");
+    }
+
     public String method_10321() {
         return "Tags: forge:fluid";
     }

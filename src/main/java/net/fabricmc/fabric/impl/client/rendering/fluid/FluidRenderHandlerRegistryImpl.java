@@ -33,4 +33,25 @@ public class FluidRenderHandlerRegistryImpl implements net.fabricmc.fabric.api.c
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderHandlerRegistryImpl#<init>()V");
     }
+    private static class LavaRenderHandler implements net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler {
+        public static final net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderHandlerRegistryImpl.LavaRenderHandler INSTANCE = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/client/rendering/fluid/FluidRenderHandlerRegistryImpl$LavaRenderHandler#INSTANCE");
+        public net.minecraft.class_1058[] getFluidSprites(net.minecraft.class_1920 a0, net.minecraft.class_2338 a1, net.minecraft.class_3610 a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderHandlerRegistryImpl.LavaRenderHandler#getFluidSprites(Lnet/minecraft/class_1920;Lnet/minecraft/class_2338;Lnet/minecraft/class_3610;)[Lnet/minecraft/class_1058;");
+        }
+        public void updateSprites(net.minecraft.class_1058[] a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderHandlerRegistryImpl.LavaRenderHandler#updateSprites([Lnet/minecraft/class_1058;)V");
+        }
+    }
+    private static class WaterRenderHandler implements net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler {
+        public static final net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderHandlerRegistryImpl.WaterRenderHandler INSTANCE = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/client/rendering/fluid/FluidRenderHandlerRegistryImpl$WaterRenderHandler#INSTANCE");
+        public int getFluidColor(net.minecraft.class_1920 a0, net.minecraft.class_2338 a1, net.minecraft.class_3610 a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderHandlerRegistryImpl.WaterRenderHandler#getFluidColor(Lnet/minecraft/class_1920;Lnet/minecraft/class_2338;Lnet/minecraft/class_3610;)I");
+        }
+        public net.minecraft.class_1058[] getFluidSprites(net.minecraft.class_1920 a0, net.minecraft.class_2338 a1, net.minecraft.class_3610 a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderHandlerRegistryImpl.WaterRenderHandler#getFluidSprites(Lnet/minecraft/class_1920;Lnet/minecraft/class_2338;Lnet/minecraft/class_3610;)[Lnet/minecraft/class_1058;");
+        }
+        public void updateSprites(net.minecraft.class_1058[] a0, net.minecraft.class_1058 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderHandlerRegistryImpl.WaterRenderHandler#updateSprites([Lnet/minecraft/class_1058;Lnet/minecraft/class_1058;)V");
+        }
+    }
 }

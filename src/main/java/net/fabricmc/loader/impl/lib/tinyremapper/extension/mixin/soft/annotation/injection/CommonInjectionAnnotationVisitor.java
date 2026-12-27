@@ -32,4 +32,15 @@ public class CommonInjectionAnnotationVisitor extends net.fabricmc.loader.impl.l
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor.InjectMethodMappable#result()Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/data/MemberInfo;");
         }
     }
+    private static class NestedSelectorMappable {
+        public net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.data.MemberInfo result() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor.NestedSelectorMappable#result()Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/data/MemberInfo;");
+        }
+    }
+        public org.objectweb.asm.AnnotationVisitor visitAnnotation(java.lang.String a0, java.lang.String a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor#visitAnnotation(Ljava/lang/String;Ljava/lang/String;)Lorg/objectweb/asm/AnnotationVisitor;");
+        }
+        public org.objectweb.asm.AnnotationVisitor visitArray(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.soft.annotation.injection.CommonInjectionAnnotationVisitor#visitArray(Ljava/lang/String;)Lorg/objectweb/asm/AnnotationVisitor;");
+        }
 }

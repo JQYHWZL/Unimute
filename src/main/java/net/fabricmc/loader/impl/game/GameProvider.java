@@ -42,4 +42,18 @@ public interface GameProvider {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.GameProvider.BuiltinMod#<init>(Ljava/util/List;Lnet/fabricmc/loader/api/metadata/ModMetadata;)V");
         }
     }
+    public enum BuiltinTransform {
+        STRIP_ENVIRONMENT, WIDEN_ALL_PACKAGE_ACCESS, CLASS_TWEAKS;
+        private BuiltinTransform() {
+        }
+    }
+        default java.util.Set getBuiltinTransforms(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.GameProvider#getBuiltinTransforms(Ljava/lang/String;)Ljava/util/Set;");
+        }
+        default java.lang.String getDefaultModDistributionNamespace(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.GameProvider#getDefaultModDistributionNamespace(Ljava/lang/String;)Ljava/lang/String;");
+        }
+        default java.lang.String getRuntimeNamespace(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.GameProvider#getRuntimeNamespace(Ljava/lang/String;)Ljava/lang/String;");
+        }
 }

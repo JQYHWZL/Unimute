@@ -94,7 +94,11 @@ def read_tiny_class_map(path):
     with open(path, "r", encoding="utf-8") as f:
         head = f.readline().rstrip("\n").split("\t")
         namespaces = head[3:]
-        ni, ti = namespaces.index("mojmap"), namespaces.index("intermediary")
+        if "mojmap" in namespaces and "intermediary" in namespaces:
+            ni, ti = namespaces.index("mojmap"), namespaces.index("intermediary")
+        else:
+            # 老版本线（<1.17）的表是 mcp/srg 类名，命名空间不叫 mojmap：按「第一列 → 最后一列」取。
+            ni, ti = 0, len(namespaces) - 1
         for line in f:
             cells = line.rstrip("\n").split("\t")
             while cells and cells[0] == "":

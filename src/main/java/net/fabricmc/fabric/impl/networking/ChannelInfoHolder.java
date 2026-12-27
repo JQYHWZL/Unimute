@@ -9,4 +9,7 @@ package net.fabricmc.fabric.impl.networking;
  */
 public interface ChannelInfoHolder {
     java.util.Collection getPendingChannelsNames();
+        default java.util.Collection fabric_getPendingChannelsNames(net.minecraft.class_2539 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.ChannelInfoHolder#fabric_getPendingChannelsNames(Lnet/minecraft/class_2539;)Ljava/util/Collection;");
+        }
 }

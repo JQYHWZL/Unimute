@@ -28,4 +28,7 @@ public interface TransferVariant {
     }
     net.minecraft.class_2487 toNbt();
     void toPacket(net.minecraft.class_2540 a0);
+        default boolean hasComponents() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.storage.TransferVariant#hasComponents()Z");
+        }
 }

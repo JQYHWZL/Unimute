@@ -28,4 +28,28 @@ public abstract class CreativeInventoryScreenMixin extends net.minecraft.class_4
     public boolean fabric_isButtonVisible(net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.Type a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/mixin/itemgroup/client/CreativeInventoryScreenMixin#fabric_isButtonVisible(Lnet/fabricmc/fabric/impl/client/itemgroup/FabricCreativeGuiComponents$Type;)Z");
     }
+        public int getCurrentPage() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.client.CreativeInventoryScreenMixin#getCurrentPage()I");
+        }
+        public java.util.List getItemGroupsOnPage(int a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.client.CreativeInventoryScreenMixin#getItemGroupsOnPage(I)Ljava/util/List;");
+        }
+        public int getPage(net.minecraft.class_1761 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.client.CreativeInventoryScreenMixin#getPage(Lnet/minecraft/class_1761;)I");
+        }
+        public int getPageCount() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.client.CreativeInventoryScreenMixin#getPageCount()I");
+        }
+        public net.minecraft.class_1761 getSelectedItemGroup() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.client.CreativeInventoryScreenMixin#getSelectedItemGroup()Lnet/minecraft/class_1761;");
+        }
+        public boolean hasAdditionalPages() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.client.CreativeInventoryScreenMixin#hasAdditionalPages()Z");
+        }
+        public boolean setSelectedItemGroup(net.minecraft.class_1761 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.client.CreativeInventoryScreenMixin#setSelectedItemGroup(Lnet/minecraft/class_1761;)Z");
+        }
+        public boolean switchToPage(int a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.client.CreativeInventoryScreenMixin#switchToPage(I)Z");
+        }
 }

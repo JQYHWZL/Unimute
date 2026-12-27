@@ -32,4 +32,27 @@ public final class RegistrySyncManager {
     public static void apply(java.util.Map a0, net.fabricmc.fabric.impl.registry.sync.RemappableRegistry.RemapMode a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager#apply(Ljava/util/Map;Lnet/fabricmc/fabric/impl/registry/sync/RemappableRegistry$RemapMode;)V");
     }
+    public static final class SyncConfigurationTask {
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager.SyncConfigurationTask#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager.SyncConfigurationTask#hashCode()I");
+        }
+        public java.util.Map map() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager.SyncConfigurationTask#map()Ljava/util/Map;");
+        }
+        public void method_52376(java.util.function.Consumer a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager.SyncConfigurationTask#method_52376(Ljava/util/function/Consumer;)V");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager.SyncConfigurationTask#toString()Ljava/lang/String;");
+        }
+    }
+        public static java.util.Map createAndPopulateRegistryMap() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager#createAndPopulateRegistryMap()Ljava/util/Map;");
+        }
+        public static java.util.concurrent.CompletableFuture receivePacket(net.minecraft.class_1255 a0, net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler a1, net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler.RegistrySyncPayload a2, boolean a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager#receivePacket(Lnet/minecraft/class_1255;Lnet/fabricmc/fabric/impl/registry/sync/packet/RegistryPacketHandler;Lnet/fabricmc/fabric/impl/registry/sync/packet/RegistryPacketHandler$RegistrySyncPayload;Z)Ljava/util/concurrent/CompletableFuture;");
+        }
 }

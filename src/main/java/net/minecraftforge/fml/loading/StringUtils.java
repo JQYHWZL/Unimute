@@ -30,6 +30,16 @@ public class StringUtils {
         return StrSubstitutor.replace(input, properties);
     }
 
+    /** 上游 {@code binToHex}：每个字节写成两位小写十六进制。 */
+    public static String binToHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < bytes.length; i++) {
+            sb.append(Integer.toHexString((bytes[i] & 0xF0) >> 4));
+            sb.append(Integer.toHexString(bytes[i] & 0xF));
+        }
+        return sb.toString();
+    }
+
     public static URL toURL(String string) {
         if (string == null || string.trim().isEmpty() || string.contains("myurl.me") || string.contains("example.invalid")) {
             return null;
@@ -40,9 +50,4 @@ public class StringUtils {
             throw new RuntimeException(e);
         }
     }
-    // region forge1211gen net/minecraftforge/fml/loading/StringUtils
-    public  static java.lang.String binToHex(byte[] a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.StringUtils#binToHex([B)Ljava/lang/String;");
-    }
-    // endregion forge1211gen
 }

@@ -15,4 +15,7 @@ public class DropperBlockMixin {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.transfer.DropperBlockMixin#<init>()V");
     }
+        public void hookDispense(net.minecraft.class_3218 a0, net.minecraft.class_2680 a1, net.minecraft.class_2338 a2, org.spongepowered.asm.mixin.injection.callback.CallbackInfo a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.transfer.DropperBlockMixin#hookDispense(Lnet/minecraft/class_3218;Lnet/minecraft/class_2680;Lnet/minecraft/class_2338;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V");
+        }
 }

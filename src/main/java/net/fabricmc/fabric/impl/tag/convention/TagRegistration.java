@@ -42,4 +42,7 @@ public class TagRegistration<T> {
     public class_6862<T> registerCommon(String name) {
         return class_6862.method_40092(registryKey, new class_2960("c", name));
     }
+        public net.minecraft.class_6862 registerC(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.tag.convention.TagRegistration#registerC(Ljava/lang/String;)Lnet/minecraft/class_6862;");
+        }
 }

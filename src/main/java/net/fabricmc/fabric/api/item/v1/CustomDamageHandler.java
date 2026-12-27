@@ -9,4 +9,7 @@ package net.fabricmc.fabric.api.item.v1;
  */
 public interface CustomDamageHandler {
     int damage(net.minecraft.class_1799 a0, int a1, net.minecraft.class_1309 a2, java.util.function.Consumer a3);
+        default int damage(net.minecraft.class_1799 a0, int a1, net.minecraft.class_1309 a2, net.minecraft.class_1304 a3, java.lang.Runnable a4) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.item.v1.CustomDamageHandler#damage(Lnet/minecraft/class_1799;ILnet/minecraft/class_1309;Lnet/minecraft/class_1304;Ljava/lang/Runnable;)I");
+        }
 }

@@ -87,6 +87,82 @@ public class ForgeMod {
      * {@code adjacentPathType(null)} 与两个桶音效——本仓的 {@code FluidType.Properties} 没有这四个设值口，
      * 所以这四项**没有**被设上（记在这里，不装作设过）；上游那个匿名子类覆写的三个方法我们也不覆写。
      */
+    public static final RegistryObject<Object> EMPTY_TYPE = VANILLA_FLUID_TYPES.register("empty",
+            () -> new FluidType(FluidType.Properties.create()
+                    .descriptionId("block.minecraft.air")
+                    .motionScale(1.0)
+                    .canPushEntity(false)
+                    .canSwim(false)
+                    .canDrown(false)
+                    .fallDistanceModifier(1.0f)
+                    .density(0)
+                    .temperature(0)
+                    .viscosity(0)) {
+                @Override
+                public void setItemMovement(net.minecraft.class_1542 entity) {
+                    entity.method_18799(entity.method_18798().method_1031(0.0, -0.04, 0.0));
+                }
+            });
+
+    public static final RegistryObject<Object> WATER_TYPE = VANILLA_FLUID_TYPES.register("water",
+            () -> new FluidType(FluidType.Properties.create()
+                    .descriptionId("block.minecraft.water")
+                    .fallDistanceModifier(0.0f)
+                    .canExtinguish(true)
+                    .canConvertToSource(true)
+                    .supportsBoating(true)
+                    .canHydrate(true)) {
+                @Override
+                public net.minecraft.class_7 getBlockPathType(net.minecraft.class_3610 state,
+                        net.minecraft.class_1922 level, net.minecraft.class_2338 pos,
+                        net.minecraft.class_1308 mob, boolean canFluidLog) {
+                    return canFluidLog ? super.getBlockPathType(state, level, pos, mob, true) : null;
+                }
+
+                @Override
+                public void initializeClient(java.util.function.Consumer consumer) {
+                    consumer.accept(new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {
+                        private final net.minecraft.class_2960 underwater =
+                                new net.minecraft.class_2960("textures/misc/underwater.png");
+                        private final net.minecraft.class_2960 still = new net.minecraft.class_2960("block/water_still");
+                        private final net.minecraft.class_2960 flow = new net.minecraft.class_2960("block/water_flow");
+                        private final net.minecraft.class_2960 overlay =
+                                new net.minecraft.class_2960("block/water_overlay");
+
+                        @Override
+                        public net.minecraft.class_2960 getStillTexture() {
+                            return this.still;
+                        }
+
+                        @Override
+                        public net.minecraft.class_2960 getFlowingTexture() {
+                            return this.flow;
+                        }
+
+                        @Override
+                        public net.minecraft.class_2960 getOverlayTexture() {
+                            return this.overlay;
+                        }
+
+                        @Override
+                        public net.minecraft.class_2960 getRenderOverlayTexture(net.minecraft.class_310 mc) {
+                            return this.underwater;
+                        }
+
+                        @Override
+                        public int getTintColor() {
+                            return -12618012;
+                        }
+
+                        @Override
+                        public int getTintColor(net.minecraft.class_3610 state, net.minecraft.class_1920 getter,
+                                net.minecraft.class_2338 pos) {
+                            return 0xFF000000 | this.getTintColor();
+                        }
+                    });
+                }
+            });
+
     public static final RegistryObject<Object> LAVA_TYPE = VANILLA_FLUID_TYPES.register("lava",
             () -> new FluidType(FluidType.Properties.create()
                     .descriptionId("block.minecraft.lava")
@@ -94,7 +170,62 @@ public class ForgeMod {
                     .lightLevel(15)
                     .density(3000)
                     .viscosity(6000)
-                    .temperature(1300)));
+                    .temperature(1300)) {
+                @Override
+                public double motionScale(net.minecraft.class_1297 entity) {
+                    return 0.0023333333333333335;
+                }
+
+                @Override
+                public void setItemMovement(net.minecraft.class_1542 entity) {
+                    net.minecraft.class_243 vec = entity.method_18798();
+                    entity.method_18800(vec.field_1352 * (double) 0.95f,
+                            vec.field_1351 + (double) (vec.field_1351 < (double) 0.06f ? 5.0E-4f : 0.0f),
+                            vec.field_1350 * (double) 0.95f);
+                }
+
+                @Override
+                public void initializeClient(java.util.function.Consumer consumer) {
+                    consumer.accept(new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {
+                        private final net.minecraft.class_2960 still = new net.minecraft.class_2960("block/lava_still");
+                        private final net.minecraft.class_2960 flow = new net.minecraft.class_2960("block/lava_flow");
+
+                        @Override
+                        public net.minecraft.class_2960 getStillTexture() {
+                            return this.still;
+                        }
+
+                        @Override
+                        public net.minecraft.class_2960 getFlowingTexture() {
+                            return this.flow;
+                        }
+                    });
+                }
+            });
+
+    private static FluidType createMilkType() {
+        return new FluidType(FluidType.Properties.create().density(1024).viscosity(1024)) {
+            @Override
+            public void initializeClient(java.util.function.Consumer consumer) {
+                consumer.accept(new net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions() {
+                    private final net.minecraft.class_2960 still =
+                            new net.minecraft.class_2960("forge", "block/milk_still");
+                    private final net.minecraft.class_2960 flow =
+                            new net.minecraft.class_2960("forge", "block/milk_flowing");
+
+                    @Override
+                    public net.minecraft.class_2960 getStillTexture() {
+                        return this.still;
+                    }
+
+                    @Override
+                    public net.minecraft.class_2960 getFlowingTexture() {
+                        return this.flow;
+                    }
+                });
+            }
+        };
+    }
 
     private static boolean milkFluidReported;
 
@@ -168,7 +299,6 @@ public class ForgeMod {
     public static final net.minecraftforge.registries.RegistryObject ANY_HOLDER_SET = null;
     public static final net.minecraftforge.registries.RegistryObject BUCKET_EMPTY_MILK = null;
     public static final net.minecraftforge.registries.RegistryObject BUCKET_FILL_MILK = null;
-    public static final net.minecraftforge.registries.RegistryObject EMPTY_TYPE = null;
     public static final net.minecraftforge.registries.RegistryObject FLOWING_MILK = RegistryObject.create(new net.minecraft.class_2960("flowing_milk"), ForgeRegistries.FLUIDS);
     public static final net.minecraftforge.registries.RegistryObject MILK = RegistryObject.create(new net.minecraft.class_2960("milk"), ForgeRegistries.FLUIDS);
     public static final net.minecraftforge.registries.RegistryObject MILK_TYPE = null;
@@ -180,7 +310,6 @@ public class ForgeMod {
     public static final net.minecraftforge.registries.RegistryObject REMOVE_SPAWNS_BIOME_MODIFIER_TYPE = null;
     public static final net.minecraftforge.server.permission.nodes.PermissionNode USE_SELECTORS_PERMISSION = null;
     public static final java.lang.String VERSION_CHECK_CAT = "version_checking";
-    public static final net.minecraftforge.registries.RegistryObject WATER_TYPE = null;
     public void gatherData(net.minecraftforge.data.event.GatherDataEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeMod#gatherData(Lnet/minecraftforge/data/event/GatherDataEvent;)V");
     }

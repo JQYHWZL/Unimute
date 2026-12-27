@@ -85,4 +85,10 @@ public abstract class VertexConsumerWrapper implements class_4588 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.VertexConsumerWrapper#setUv2(II)Lnet/minecraft/class_4588;");
     }
     // endregion forge1211gen
+
+    /** 上游 {@code misc(VertexFormatElement, int...)}：父类没有这条注入面，按既定口径拒绝。 */
+    public class_4588 misc(class_296 element, int... values) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " VertexConsumerWrapper.misc：父类 VertexConsumer 在本视图里没有 misc 注入面");
+    }
 }

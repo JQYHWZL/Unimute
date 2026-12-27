@@ -86,4 +86,11 @@ public final class ServerPlayNetworking {
     public static interface PlayPacketHandler {
         void receive(net.fabricmc.fabric.api.networking.v1.FabricPacket a0, net.minecraft.class_3222 a1, net.fabricmc.fabric.api.networking.v1.PacketSender a2);
     }
+    public interface Context {
+        net.minecraft.class_3222 player();
+        net.fabricmc.fabric.api.networking.v1.PacketSender responseSender();
+        net.minecraft.server.MinecraftServer server();
+    }
+    public interface PlayPayloadHandler {
+    }
 }

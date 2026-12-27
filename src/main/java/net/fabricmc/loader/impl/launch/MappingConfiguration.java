@@ -33,4 +33,23 @@ public final class MappingConfiguration {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.MappingConfiguration#<init>()V");
     }
+    private static final class MappingSource {
+    }
+        public static final java.lang.String CLIENT_OFFICIAL_NAMESPACE = "clientOfficial";
+        public static final java.lang.String INTERMEDIARY_NAMESPACE = "intermediary";
+        public static final java.lang.String NAMED_NAMESPACE = "named";
+        public static final java.lang.String OFFICIAL_NAMESPACE = "official";
+        public static final java.lang.String SERVER_OFFICIAL_NAMESPACE = "serverOfficial";
+        public java.lang.String getDefaultModDistributionNamespace() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.MappingConfiguration#getDefaultModDistributionNamespace()Ljava/lang/String;");
+        }
+        public java.lang.String getMappingName() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.MappingConfiguration#getMappingName()Ljava/lang/String;");
+        }
+        public java.lang.String getRuntimeNamespace() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.MappingConfiguration#getRuntimeNamespace()Ljava/lang/String;");
+        }
+        public boolean hasAnyMappings() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.MappingConfiguration#hasAnyMappings()Z");
+        }
 }

@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 /**
  * 上游 Forge 47.4.28 的 {@code MethodTarget}：一条 AT 规则指向某个方法（按名字+参数+返回类型定位）。
  */
-public class MethodTarget extends Target {
+public class MethodTarget extends Target<org.objectweb.asm.tree.MethodNode> {
 
     private final String methodName;
     private final List<org.objectweb.asm.Type> arguments;
@@ -74,15 +74,13 @@ public class MethodTarget extends Target {
     }
 
     @Override
-    public void apply(Object node, AccessTransformer.Modifier targetAccess,
+    public void apply(org.objectweb.asm.tree.MethodNode methodNode, AccessTransformer.Modifier targetAccess,
             AccessTransformer.FinalState targetFinalState, java.util.Set<String> privateChanged) {
-        if (node instanceof org.objectweb.asm.tree.MethodNode methodNode) {
-            boolean wasPrivate = (methodNode.access & 2) == 2;
-            methodNode.access = targetAccess.mergeWith(methodNode.access);
-            methodNode.access = targetFinalState.mergeWith(methodNode.access);
-            if (wasPrivate && !"<init>".equals(methodNode.name) && (methodNode.access & 2) != 2) {
-                privateChanged.add(methodNode.name + methodNode.desc);
-            }
+        boolean wasPrivate = (methodNode.access & 2) == 2;
+        methodNode.access = targetAccess.mergeWith(methodNode.access);
+        methodNode.access = targetFinalState.mergeWith(methodNode.access);
+        if (wasPrivate && !"<init>".equals(methodNode.name) && (methodNode.access & 2) != 2) {
+            privateChanged.add(methodNode.name + methodNode.desc);
         }
     }
     // region forge1211gen net/minecraftforge/accesstransformer/MethodTarget

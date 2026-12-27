@@ -56,5 +56,17 @@ public abstract class FabricLanguageProvider implements net.minecraft.class_2405
         default void add(net.minecraft.class_5321 a0, java.lang.String a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider.TranslationBuilder#add(Lnet/minecraft/class_5321;Ljava/lang/String;)V");
         }
-    }
+            default void add(net.minecraft.class_6862 a0, java.lang.String a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider.TranslationBuilder#add(Lnet/minecraft/class_6862;Ljava/lang/String;)V");
+        }
+        default void add(net.minecraft.class_6880 a0, java.lang.String a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider.TranslationBuilder#add(Lnet/minecraft/class_6880;Ljava/lang/String;)V");
+        }
+        default void addEnchantment(net.minecraft.class_5321 a0, java.lang.String a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider.TranslationBuilder#addEnchantment(Lnet/minecraft/class_5321;Ljava/lang/String;)V");
+        }
+}
+        public void generateTranslations(net.minecraft.class_7225.class_7874 a0, net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider.TranslationBuilder a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider#generateTranslations(Lnet/minecraft/class_7225$class_7874;Lnet/fabricmc/fabric/api/datagen/v1/provider/FabricLanguageProvider$TranslationBuilder;)V");
+        }
 }

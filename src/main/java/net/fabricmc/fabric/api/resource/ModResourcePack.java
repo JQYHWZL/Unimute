@@ -9,4 +9,7 @@ package net.fabricmc.fabric.api.resource;
  */
 public interface ModResourcePack extends net.minecraft.class_3262 {
     net.fabricmc.loader.api.metadata.ModMetadata getFabricModMetadata();
+        default net.fabricmc.fabric.api.resource.ModResourcePack createOverlay(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.resource.ModResourcePack#createOverlay(Ljava/lang/String;)Lnet/fabricmc/fabric/api/resource/ModResourcePack;");
+        }
 }

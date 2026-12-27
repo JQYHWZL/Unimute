@@ -15,4 +15,7 @@ public interface ModelLoaderHooks {
     void fabric_putModel(net.minecraft.class_2960 a0, net.minecraft.class_1100 a1);
     void fabric_putModelDirectly(net.minecraft.class_2960 a0, net.minecraft.class_1100 a1);
     void fabric_queueModelDependencies(net.minecraft.class_1100 a0);
+        default void fabric_add(net.minecraft.class_1091 a0, net.minecraft.class_1100 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.model.loading.ModelLoaderHooks#fabric_add(Lnet/minecraft/class_1091;Lnet/minecraft/class_1100;)V");
+        }
 }

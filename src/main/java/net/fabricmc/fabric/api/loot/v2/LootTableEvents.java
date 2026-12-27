@@ -13,11 +13,20 @@ public final class LootTableEvents {
     public static final net.fabricmc.fabric.api.event.Event REPLACE = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/loot/v2/LootTableEvents#REPLACE");
     public static interface Loaded {
         void onLootTablesLoaded(net.minecraft.class_3300 a0, net.minecraft.class_60 a1);
-    }
+            default void onLootTablesLoaded(net.minecraft.class_3300 a0, net.minecraft.class_2378 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.loot.v2.LootTableEvents.Loaded#onLootTablesLoaded(Lnet/minecraft/class_3300;Lnet/minecraft/class_2378;)V");
+        }
+}
     public static interface Modify {
         void modifyLootTable(net.minecraft.class_3300 a0, net.minecraft.class_60 a1, net.minecraft.class_2960 a2, net.minecraft.class_52.class_53 a3, net.fabricmc.fabric.api.loot.v2.LootTableSource a4);
-    }
+            default void modifyLootTable(net.minecraft.class_5321 a0, net.minecraft.class_52.class_53 a1, net.fabricmc.fabric.api.loot.v2.LootTableSource a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.loot.v2.LootTableEvents.Modify#modifyLootTable(Lnet/minecraft/class_5321;Lnet/minecraft/class_52$class_53;Lnet/fabricmc/fabric/api/loot/v2/LootTableSource;)V");
+        }
+}
     public static interface Replace {
         net.minecraft.class_52 replaceLootTable(net.minecraft.class_3300 a0, net.minecraft.class_60 a1, net.minecraft.class_2960 a2, net.minecraft.class_52 a3, net.fabricmc.fabric.api.loot.v2.LootTableSource a4);
-    }
+            default net.minecraft.class_52 replaceLootTable(net.minecraft.class_5321 a0, net.minecraft.class_52 a1, net.fabricmc.fabric.api.loot.v2.LootTableSource a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.loot.v2.LootTableEvents.Replace#replaceLootTable(Lnet/minecraft/class_5321;Lnet/minecraft/class_52;Lnet/fabricmc/fabric/api/loot/v2/LootTableSource;)Lnet/minecraft/class_52;");
+        }
+}
 }

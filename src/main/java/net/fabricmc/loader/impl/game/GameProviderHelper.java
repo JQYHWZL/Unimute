@@ -30,4 +30,13 @@ public final class GameProviderHelper {
     public net.fabricmc.loader.impl.game.GameProviderHelper.FindResult findFirst(java.util.List a0, java.util.Map a1, boolean a2, java.lang.String[] a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/game/GameProviderHelper#findFirst(Ljava/util/List;Ljava/util/Map;Z[Ljava/lang/String;)Lnet/fabricmc/loader/impl/game/GameProviderHelper$FindResult;");
     }
+        public static void addLibrary(java.lang.String a0, java.util.List a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.GameProviderHelper#addLibrary(Ljava/lang/String;Ljava/util/List;)V");
+        }
+        public static java.util.Map deobfuscate(java.util.Map a0, java.lang.String a1, java.lang.String a2, java.lang.String a3, java.nio.file.Path a4, net.fabricmc.loader.impl.launch.FabricLauncher a5) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.GameProviderHelper#deobfuscate(Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Lnet/fabricmc/loader/impl/launch/FabricLauncher;)Ljava/util/Map;");
+        }
+        public static java.util.List getLibraries(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.GameProviderHelper#getLibraries(Ljava/lang/String;)Ljava/util/List;");
+        }
 }

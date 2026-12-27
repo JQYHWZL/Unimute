@@ -1311,25 +1311,25 @@ public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfi
         /** 空表也合法的列表项。 */
         public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(
                 String key, List<? extends T> defaultValue, Predicate<Object> validator) {
-            return declareList(split(key), () -> List.copyOf(defaultValue), validator);
+            return declareListAllowEmpty(split(key), () -> List.copyOf(defaultValue), validator);
         }
 
         /** 空表也合法的列表项（默认表由供应者给）。 */
         public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(
                 String key, Supplier<List<? extends T>> defaultSupplier, Predicate<Object> validator) {
-            return declareList(split(key), defaultSupplier, validator);
+            return declareListAllowEmpty(split(key), defaultSupplier, validator);
         }
 
         /** 空表也合法的列表项（路径表形态）。 */
         public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(
                 List<String> key, List<? extends T> defaultValue, Predicate<Object> validator) {
-            return declareList(key, () -> List.copyOf(defaultValue), validator);
+            return declareListAllowEmpty(key, () -> List.copyOf(defaultValue), validator);
         }
 
         /** 空表也合法的列表项（供应者 + 路径表）。 */
         public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(
                 List<String> key, Supplier<List<? extends T>> defaultSupplier, Predicate<Object> validator) {
-            return declareList(key, defaultSupplier, validator);
+            return declareListAllowEmpty(key, defaultSupplier, validator);
         }
 
         // ----------------------------------------------------------- defineEnum
@@ -1543,8 +1543,52 @@ public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfi
 
         private <T> ConfigValue<List<? extends T>> declareList(List<String> key,
                 Supplier<List<? extends T>> defaultSupplier, Predicate<Object> elementValidator) {
-            return declare(new ConfigValue<>(this, fullPath(key), defaultSupplier,
-                    takeSpec(defaultSupplier, listOf(elementValidator), List.class)));
+            Predicate<Object> validator = listOf(elementValidator);
+            ValueSpec spec = takeSpec(defaultSupplier, validator, List.class, null,
+                    (supplier, v, range, clazz, comment, langKey, worldRestart) ->
+                            new ValueSpec(supplier, v, range, clazz, comment, langKey, worldRestart) {
+                                @Override
+                                public Object correct(Object value) {
+                                    if (value == null || !(value instanceof java.util.List<?> list)
+                                            || list.isEmpty()) {
+                                        return this.getDefault();
+                                    }
+                                    java.util.List<Object> copy = new java.util.ArrayList<>(list);
+                                    copy.removeIf(elementValidator.negate());
+                                    if (copy.isEmpty()) {
+                                        return this.getDefault();
+                                    }
+                                    return copy;
+                                }
+                            });
+            return declare(new ConfigValue<>(this, fullPath(key), defaultSupplier, spec));
+        }
+
+        private <T> ConfigValue<List<? extends T>> declareListAllowEmpty(List<String> key,
+                Supplier<List<? extends T>> defaultSupplier, Predicate<Object> elementValidator) {
+            Predicate<Object> validator = listOf(elementValidator);
+            ValueSpec spec = takeSpec(defaultSupplier, validator, List.class, null,
+                    (supplier, v, range, clazz, comment, langKey, worldRestart) ->
+                            new ValueSpec(supplier, v, range, clazz, comment, langKey, worldRestart) {
+                                @Override
+                                public Object correct(Object value) {
+                                    if (value == null || !(value instanceof java.util.List<?> list)) {
+                                        return this.getDefault();
+                                    }
+                                    java.util.List<Object> copy = new java.util.ArrayList<>(list);
+                                    copy.removeIf(elementValidator.negate());
+                                    if (copy.isEmpty()) {
+                                        return this.getDefault();
+                                    }
+                                    return copy;
+                                }
+                            });
+            return declare(new ConfigValue<>(this, fullPath(key), defaultSupplier, spec));
+        }
+
+        private interface SpecMaker {
+            ValueSpec make(Supplier<?> defaultSupplier, Predicate<Object> validator, Range<?> range,
+                    Class<?> clazz, String comment, String langKey, boolean worldRestart);
         }
 
         /**
@@ -1613,7 +1657,14 @@ public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfi
          */
         private ValueSpec takeSpec(Supplier<?> defaultSupplier, Predicate<Object> validator, Class<?> clazz,
                 Range<?> range) {
-            ValueSpec spec = new ValueSpec(defaultSupplier, validator, range, clazz,
+            return takeSpec(defaultSupplier, validator, clazz, range,
+                    (s, v, r, c, comment, langKey, worldRestart) ->
+                            new ValueSpec(s, v, r, c, comment, langKey, worldRestart));
+        }
+
+        private ValueSpec takeSpec(Supplier<?> defaultSupplier, Predicate<Object> validator, Class<?> clazz,
+                Range<?> range, SpecMaker maker) {
+            ValueSpec spec = maker.make(defaultSupplier, validator, range, clazz,
                     pendingComments.isEmpty() ? null : String.join(LINE_SEPARATOR, pendingComments),
                     pendingLangKey, pendingWorldRestart);
             pendingComments.clear();

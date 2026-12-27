@@ -1,0 +1,201 @@
+# unimute patched-members-from-patches v1（声明级近似，不是字节码差集）
+# columns: mc_version\tloader\tloader_version\towner\towner_mojmap\tname\tdescriptor\tmods\tvisibility\tkind\tpatch_file\tpatch_line
+1.15.2	forge	31.2.62	-	net/minecraft/block/Block	harvestLevel	I	private	private	field	minecraft/net/minecraft/block/Block.java.patch	243
+1.15.2	forge	31.2.62	-	net/minecraft/block/Block	harvestTool	Lnet/minecraftforge/common/ToolType;	private	private	field	minecraft/net/minecraft/block/Block.java.patch	244
+1.15.2	forge	31.2.62	-	net/minecraft/block/Block	lootTableSupplier	Ljava/util/function/Supplier;	private	private	field	minecraft/net/minecraft/block/Block.java.patch	245
+1.15.2	forge	31.2.62	-	net/minecraft/block/FlowerPotBlock	emptyPot	Ljava/util/function/Supplier;	private final	private	field	minecraft/net/minecraft/block/FlowerPotBlock.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/block/FlowerPotBlock	flowerDelegate	Ljava/util/function/Supplier;	private final	private	field	minecraft/net/minecraft/block/FlowerPotBlock.java.patch	9
+1.15.2	forge	31.2.62	-	net/minecraft/block/FlowerPotBlock	fullPots	Ljava/util/Map;	private final	private	field	minecraft/net/minecraft/block/FlowerPotBlock.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/block/PoweredRailBlock	isActivatorRail	()Z	public	public	method	minecraft/net/minecraft/block/PoweredRailBlock.java.patch	54
+1.15.2	forge	31.2.62	-	net/minecraft/block/RailState	canMakeSlopes	Z	private final	private	field	minecraft/net/minecraft/block/RailState.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/block/StairsBlock	stateSupplier	Ljava/util/function/Supplier;	private final	private	field	minecraft/net/minecraft/block/StairsBlock.java.patch	33
+1.15.2	forge	31.2.62	net/minecraft/class_310	net/minecraft/client/Minecraft	autoServerName	Ljava/lang/String;	final	package	field	minecraft/net/minecraft/client/Minecraft.java.patch	70
+1.15.2	forge	31.2.62	net/minecraft/class_310	net/minecraft/client/Minecraft	autoServerPort	I	final	package	field	minecraft/net/minecraft/client/Minecraft.java.patch	71
+1.15.2	forge	31.2.62	net/minecraft/class_310	net/minecraft/client/Minecraft	getItemColors	()Lnet/minecraft/class_325;	public	public	method	minecraft/net/minecraft/client/Minecraft.java.patch	500
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/advancements/AdvancementTabGui	page	I	private	private	field	minecraft/net/minecraft/client/gui/advancements/AdvancementTabGui.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/advancements/AdvancementTabType	MAX_TABS	I	public static final	public	field	minecraft/net/minecraft/client/gui/advancements/AdvancementTabType.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/MainMenuScreen	modUpdateNotification	Lnet/minecraftforge/client/gui/NotificationModUpdateScreen;	private	private	field	minecraft/net/minecraft/client/gui/screen/MainMenuScreen.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/ContainerScreen	getGuiLeft	()I	public	public	method	minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch	156
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/ContainerScreen	getGuiTop	()I	public	public	method	minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch	157
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/ContainerScreen	getSlotColor	(I)I	public	public	method	minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch	162
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/ContainerScreen	getSlotUnderMouse	()Lnet/minecraft/class_1735;	public	public	method	minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch	155
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/ContainerScreen	getXSize	()I	public	public	method	minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch	158
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/ContainerScreen	getYSize	()I	public	public	method	minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch	159
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/ContainerScreen	slotColor	I	protected	protected	field	minecraft/net/minecraft/client/gui/screen/inventory/ContainerScreen.java.patch	161
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/CreativeScreen	getSlotIndex	()I	public	public	method	minecraft/net/minecraft/client/gui/screen/inventory/CreativeScreen.java.patch	262
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/CreativeScreen	isSameInventory	(Lnet/minecraft/class_1735;)Z	public	public	method	minecraft/net/minecraft/client/gui/screen/inventory/CreativeScreen.java.patch	267
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/CreativeScreen	maxPages	I	private	private	field	minecraft/net/minecraft/client/gui/screen/inventory/CreativeScreen.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/screen/inventory/CreativeScreen	tabPage	I	private static	private	field	minecraft/net/minecraft/client/gui/screen/inventory/CreativeScreen.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/widget/Widget	UNSET_FG_COLOR	I	public static final	public	field	minecraft/net/minecraft/client/gui/widget/Widget.java.patch	32
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/widget/Widget	clearFGColor	()V	public	public	method	minecraft/net/minecraft/client/gui/widget/Widget.java.patch	41
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/widget/Widget	getFGColor	()I	public	public	method	minecraft/net/minecraft/client/gui/widget/Widget.java.patch	34
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/widget/Widget	packedFGColor	I	protected	protected	field	minecraft/net/minecraft/client/gui/widget/Widget.java.patch	33
+1.15.2	forge	31.2.62	-	net/minecraft/client/gui/widget/Widget	setFGColor	(I)V	public	public	method	minecraft/net/minecraft/client/gui/widget/Widget.java.patch	38
+1.15.2	forge	31.2.62	net/minecraft/class_642	net/minecraft/client/multiplayer/ServerData	forgeData	Lnet/minecraftforge/fml/client/ExtendedServerListData;	public	public	field	minecraft/net/minecraft/client/multiplayer/ServerData.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/client/particle/ParticleManager	field_178932_g	Ljava/util/Map;	private final	private	field	minecraft/net/minecraft/client/particle/ParticleManager.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/BlockRendererDispatcher	getResourceType	()Lnet/minecraftforge/resource/IResourceType;	public	public	method	minecraft/net/minecraft/client/renderer/BlockRendererDispatcher.java.patch	73
+1.15.2	forge	31.2.62	net/minecraft/class_757	net/minecraft/client/renderer/GameRenderer	getResourceType	()Lnet/minecraftforge/resource/IResourceType;	public	public	method	minecraft/net/minecraft/client/renderer/GameRenderer.java.patch	53
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/ItemRenderer	getResourceType	()Lnet/minecraftforge/resource/IResourceType;	public	public	method	minecraft/net/minecraft/client/renderer/ItemRenderer.java.patch	76
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Matrix3f	multiplyBackward	(Lorg/joml/Matrix3f;)V	public	public	method	minecraft/net/minecraft/client/renderer/Matrix3f.java.patch	9
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/TransformationMatrix	checkNormalTransform	()V	private	private	method	minecraft/net/minecraft/client/renderer/TransformationMatrix.java.patch	37
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/TransformationMatrix	getNormalMatrix	()Lorg/joml/Matrix3f;	public	public	method	minecraft/net/minecraft/client/renderer/TransformationMatrix.java.patch	33
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/TransformationMatrix	getRightRot	()Lnet/minecraft/class_1158;	public	public	method	minecraft/net/minecraft/client/renderer/TransformationMatrix.java.patch	27
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/TransformationMatrix	getScale	()Lorg/joml/Vector3f;	public	public	method	minecraft/net/minecraft/client/renderer/TransformationMatrix.java.patch	22
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/TransformationMatrix	getTranslation	()Lorg/joml/Vector3f;	public	public	method	minecraft/net/minecraft/client/renderer/TransformationMatrix.java.patch	18
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/TransformationMatrix	normalTransform	Lorg/joml/Matrix3f;	private	private	field	minecraft/net/minecraft/client/renderer/TransformationMatrix.java.patch	32
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector3f	<init>	([F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector3f.java.patch	9
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector3f	set	([F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector3f.java.patch	12
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector3f	setX	(F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector3f.java.patch	17
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector3f	setY	(F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector3f.java.patch	18
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector3f	setZ	(F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector3f.java.patch	19
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector4f	set	([F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector4f.java.patch	9
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector4f	setW	(F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector4f.java.patch	18
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector4f	setX	(F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector4f.java.patch	15
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector4f	setY	(F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector4f.java.patch	16
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/Vector4f	setZ	(F)V	public	public	method	minecraft/net/minecraft/client/renderer/Vector4f.java.patch	17
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/entity/EntityRendererManager	getSkinMap	()Ljava/util/Map;	public	public	method	minecraft/net/minecraft/client/renderer/entity/EntityRendererManager.java.patch	25
+1.15.2	forge	31.2.62	net/minecraft/class_918	net/minecraft/client/renderer/entity/ItemRenderer	shouldBob	()Z	public	public	method	minecraft/net/minecraft/client/renderer/entity/ItemRenderer.java.patch	65
+1.15.2	forge	31.2.62	net/minecraft/class_918	net/minecraft/client/renderer/entity/ItemRenderer	shouldSpreadItems	()Z	public	public	method	minecraft/net/minecraft/client/renderer/entity/ItemRenderer.java.patch	58
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/model/BakedQuad	applyDiffuseLighting	Z	protected final	protected	field	minecraft/net/minecraft/client/renderer/model/BakedQuad.java.patch	33
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/model/BakedQuad	pipe	(Lnet/minecraftforge/client/model/pipeline/IVertexConsumer;)V	public	public	method	minecraft/net/minecraft/client/renderer/model/BakedQuad.java.patch	36
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/model/BakedQuad	shouldApplyDiffuseLighting	()Z	public	public	method	minecraft/net/minecraft/client/renderer/model/BakedQuad.java.patch	44
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/model/BlockModel	customData	Lnet/minecraftforge/client/model/BlockModelConfiguration;	public final	public	field	minecraft/net/minecraft/client/renderer/model/BlockModel.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/model/BlockModel	getSerializedName	()Ljava/lang/String;	public	public	method	minecraft/net/minecraft/client/renderer/model/BlockModel.java.patch	86
+1.15.2	forge	31.2.62	-	net/minecraft/client/renderer/model/ModelManager	getResourceType	()Lnet/minecraftforge/resource/IResourceType;	public	public	method	minecraft/net/minecraft/client/renderer/model/ModelManager.java.patch	55
+1.15.2	forge	31.2.62	net/minecraft/class_1070	net/minecraft/client/resources/FoliageColorReloadListener	getResourceType	()Lnet/minecraftforge/resource/IResourceType;	public	public	method	minecraft/net/minecraft/client/resources/FoliageColorReloadListener.java.patch	9
+1.15.2	forge	31.2.62	net/minecraft/class_1069	net/minecraft/client/resources/GrassColorReloadListener	getResourceType	()Lnet/minecraftforge/resource/IResourceType;	public	public	method	minecraft/net/minecraft/client/resources/GrassColorReloadListener.java.patch	9
+1.15.2	forge	31.2.62	-	net/minecraft/client/resources/Language	getJavaLocale	()Ljava/util/Locale;	public	public	method	minecraft/net/minecraft/client/resources/Language.java.patch	23
+1.15.2	forge	31.2.62	-	net/minecraft/client/resources/Language	javaLocale	Ljava/util/Locale;	private final	private	field	minecraft/net/minecraft/client/resources/Language.java.patch	22
+1.15.2	forge	31.2.62	-	net/minecraft/client/resources/LanguageManager	getResourceType	()Lnet/minecraftforge/resource/IResourceType;	public	public	method	minecraft/net/minecraft/client/resources/LanguageManager.java.patch	9
+1.15.2	forge	31.2.62	net/minecraft/class_2403	net/minecraft/data/DataGenerator	providerView	Ljava/util/List;	private final	private	field	minecraft/net/minecraft/data/DataGenerator.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/enchantment/EnchantmentType	<init>	(Ljava/util/function/Predicate;)V	private	private	method	minecraft/net/minecraft/enchantment/EnchantmentType.java.patch	18
+1.15.2	forge	31.2.62	-	net/minecraft/enchantment/EnchantmentType	delegate	Ljava/util/function/Predicate;	private	private	field	minecraft/net/minecraft/enchantment/EnchantmentType.java.patch	17
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	canUpdate	()Z	public	public	method	minecraft/net/minecraft/entity/Entity.java.patch	342
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	canUpdate	(Z)V	public	public	method	minecraft/net/minecraft/entity/Entity.java.patch	338
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	canUpdate	Z	private	private	field	minecraft/net/minecraft/entity/Entity.java.patch	336
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	captureDrops	()Ljava/util/Collection;	public	public	method	minecraft/net/minecraft/entity/Entity.java.patch	347
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	captureDrops	(Ljava/util/Collection;)Ljava/util/Collection;	public	public	method	minecraft/net/minecraft/entity/Entity.java.patch	351
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	captureDrops	Ljava/util/Collection;	private	private	field	minecraft/net/minecraft/entity/Entity.java.patch	345
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	isAddedToWorld	()Z	public final	public	method	minecraft/net/minecraft/entity/Entity.java.patch	379
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	isAddedToWorld	Z	private	private	field	minecraft/net/minecraft/entity/Entity.java.patch	376
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	onAddedToWorld	()V	public	public	method	minecraft/net/minecraft/entity/Entity.java.patch	382
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	onRemovedFromWorld	()V	public	public	method	minecraft/net/minecraft/entity/Entity.java.patch	385
+1.15.2	forge	31.2.62	-	net/minecraft/entity/Entity	revive	()V	public	public	method	minecraft/net/minecraft/entity/Entity.java.patch	388
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntitySpawnPlacementRegistry	predicate	Lnet/minecraftforge/common/util/TriPredicate;	private	private	field	minecraft/net/minecraft/entity/EntitySpawnPlacementRegistry.java.patch	17
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntityType	customClientFactory	Ljava/util/function/BiFunction;	private	private	field	minecraft/net/minecraft/entity/EntityType.java.patch	112
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntityType	customClientFactory	Ljava/util/function/BiFunction;	private final	private	field	minecraft/net/minecraft/entity/EntityType.java.patch	19
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntityType	reverseTags	Lnet/minecraftforge/common/util/ReverseTagWrapper;	private final	private	field	minecraft/net/minecraft/entity/EntityType.java.patch	20
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntityType	trackingRangeSupplier	Ljava/util/function/ToIntFunction;	private	private	field	minecraft/net/minecraft/entity/EntityType.java.patch	110
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntityType	trackingRangeSupplier	Ljava/util/function/ToIntFunction;	private final	private	field	minecraft/net/minecraft/entity/EntityType.java.patch	17
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntityType	updateIntervalSupplier	Ljava/util/function/ToIntFunction;	private	private	field	minecraft/net/minecraft/entity/EntityType.java.patch	111
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntityType	updateIntervalSupplier	Ljava/util/function/ToIntFunction;	private final	private	field	minecraft/net/minecraft/entity/EntityType.java.patch	18
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntityType	velocityUpdateSupplier	Ljava/util/function/Predicate;	private	private	field	minecraft/net/minecraft/entity/EntityType.java.patch	109
+1.15.2	forge	31.2.62	-	net/minecraft/entity/EntityType	velocityUpdateSupplier	Ljava/util/function/Predicate;	private final	private	field	minecraft/net/minecraft/entity/EntityType.java.patch	16
+1.15.2	forge	31.2.62	-	net/minecraft/entity/LivingEntity	curePotionEffects	(Lnet/minecraft/class_1799;)Z	public	public	method	minecraft/net/minecraft/entity/LivingEntity.java.patch	491
+1.15.2	forge	31.2.62	-	net/minecraft/entity/LivingEntity	handlers	[Lnet/minecraftforge/common/util/LazyOptional<?>;	private final	private	field	minecraft/net/minecraft/entity/LivingEntity.java.patch	519
+1.15.2	forge	31.2.62	-	net/minecraft/entity/LivingEntity	remove	(Z)V	public	public	method	minecraft/net/minecraft/entity/LivingEntity.java.patch	532
+1.15.2	forge	31.2.62	-	net/minecraft/entity/ai/goal/MeleeAttackGoal	canPenalize	Z	private	private	field	minecraft/net/minecraft/entity/ai/goal/MeleeAttackGoal.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/entity/ai/goal/MeleeAttackGoal	failedPathFindingPenalty	I	private	private	field	minecraft/net/minecraft/entity/ai/goal/MeleeAttackGoal.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/entity/item/ItemEntity	lifespan	I	public	public	field	minecraft/net/minecraft/entity/item/ItemEntity.java.patch	10
+1.15.2	forge	31.2.62	-	net/minecraft/entity/item/minecart/AbstractMinecartEntity	canBePushed	Z	private	private	field	minecraft/net/minecraft/entity/item/minecart/AbstractMinecartEntity.java.patch	16
+1.15.2	forge	31.2.62	-	net/minecraft/entity/player/PlayerEntity	prefixes	Ljava/util/Collection;	private final	private	field	minecraft/net/minecraft/entity/player/PlayerEntity.java.patch	19
+1.15.2	forge	31.2.62	-	net/minecraft/entity/player/PlayerEntity	remove	(Z)V	public	public	method	minecraft/net/minecraft/entity/player/PlayerEntity.java.patch	283
+1.15.2	forge	31.2.62	-	net/minecraft/entity/player/PlayerEntity	suffixes	Ljava/util/Collection;	private final	private	field	minecraft/net/minecraft/entity/player/PlayerEntity.java.patch	20
+1.15.2	forge	31.2.62	-	net/minecraft/inventory/container/RecipeBookContainer	getRecipeBookCategories	()Ljava/util/List;	public	public	method	minecraft/net/minecraft/inventory/container/RecipeBookContainer.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/inventory/container/RepairContainer	setMaximumCost	(I)V	public	public	method	minecraft/net/minecraft/inventory/container/RepairContainer.java.patch	47
+1.15.2	forge	31.2.62	-	net/minecraft/inventory/container/Slot	getSlotIndex	()I	public	public	method	minecraft/net/minecraft/inventory/container/Slot.java.patch	23
+1.15.2	forge	31.2.62	-	net/minecraft/inventory/container/Slot	isSameInventory	(Lnet/minecraft/class_1735;)Z	public	public	method	minecraft/net/minecraft/inventory/container/Slot.java.patch	32
+1.15.2	forge	31.2.62	-	net/minecraft/item/ArmorItem	getToughness	()F	public	public	method	minecraft/net/minecraft/item/ArmorItem.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/item/DyeColor	getColor	(Lnet/minecraft/class_1799;)Lnet/minecraft/class_1767;	public static	public	method	minecraft/net/minecraft/item/DyeColor.java.patch	33
+1.15.2	forge	31.2.62	-	net/minecraft/item/DyeColor	getColorValue	()I	public	public	method	minecraft/net/minecraft/item/DyeColor.java.patch	24
+1.15.2	forge	31.2.62	-	net/minecraft/item/DyeColor	getTag	()Lnet/minecraft/class_3494;	public	public	method	minecraft/net/minecraft/item/DyeColor.java.patch	28
+1.15.2	forge	31.2.62	-	net/minecraft/item/DyeColor	tag	Lnet/minecraft/class_3494;	private final	private	field	minecraft/net/minecraft/item/DyeColor.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/item/Food	field_221463_f	Ljava/util/List;	private final	private	field	minecraft/net/minecraft/item/Food.java.patch	46
+1.15.2	forge	31.2.62	-	net/minecraft/item/Food	field_221475_f	Ljava/util/List;	private final	private	field	minecraft/net/minecraft/item/Food.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/item/Item	canRepair	Z	private	private	field	minecraft/net/minecraft/item/Item.java.patch	128
+1.15.2	forge	31.2.62	-	net/minecraft/item/Item	ister	Ljava/util/function/Supplier;	private	private	field	minecraft/net/minecraft/item/Item.java.patch	130
+1.15.2	forge	31.2.62	-	net/minecraft/item/Item	toolClasses	Ljava/util/Map;	private	private	field	minecraft/net/minecraft/item/Item.java.patch	129
+1.15.2	forge	31.2.62	-	net/minecraft/item/ItemGroup	<init>	(Ljava/lang/String;)V	public	public	method	minecraft/net/minecraft/item/ItemGroup.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/item/ItemStack	delegate	Lnet/minecraftforge/registries/IRegistryDelegate;	private	private	field	minecraft/net/minecraft/item/ItemStack.java.patch	16
+1.15.2	forge	31.2.62	-	net/minecraft/item/ItemStack	itemStack	Lnet/minecraft/class_1799;	final	package	field	minecraft/net/minecraft/item/ItemStack.java.patch	216
+1.15.2	forge	31.2.62	-	net/minecraft/item/crafting/Ingredient	isSimple	Z	private final	private	field	minecraft/net/minecraft/item/crafting/Ingredient.java.patch	20
+1.15.2	forge	31.2.62	-	net/minecraft/item/crafting/ShapelessRecipe	isSimple	Z	private final	private	field	minecraft/net/minecraft/item/crafting/ShapelessRecipe.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/network/NetworkManager	activationHandler	Ljava/util/function/Consumer;	private	private	field	minecraft/net/minecraft/network/NetworkManager.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/network/ServerStatusResponse	forgeData	Lnet/minecraftforge/fml/network/FMLStatusPing;	private transient	private	field	minecraft/net/minecraft/network/ServerStatusResponse.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/network/ServerStatusResponse	getForgeData	()Lnet/minecraftforge/fml/network/FMLStatusPing;	public	public	method	minecraft/net/minecraft/network/ServerStatusResponse.java.patch	9
+1.15.2	forge	31.2.62	-	net/minecraft/network/ServerStatusResponse	getJson	()Ljava/lang/String;	public	public	method	minecraft/net/minecraft/network/ServerStatusResponse.java.patch	63
+1.15.2	forge	31.2.62	-	net/minecraft/network/ServerStatusResponse	invalidateJson	()V	public	public	method	minecraft/net/minecraft/network/ServerStatusResponse.java.patch	81
+1.15.2	forge	31.2.62	-	net/minecraft/network/ServerStatusResponse	json	Ljava/lang/String;	private	private	field	minecraft/net/minecraft/network/ServerStatusResponse.java.patch	53
+1.15.2	forge	31.2.62	-	net/minecraft/network/ServerStatusResponse	mutex	Ljava/util/concurrent/Semaphore;	private	private	field	minecraft/net/minecraft/network/ServerStatusResponse.java.patch	52
+1.15.2	forge	31.2.62	-	net/minecraft/network/ServerStatusResponse	setForgeData	(Lnet/minecraftforge/fml/network/FMLStatusPing;)V	public	public	method	minecraft/net/minecraft/network/ServerStatusResponse.java.patch	13
+1.15.2	forge	31.2.62	-	net/minecraft/network/handshake/client/CHandshakePacket	fmlVersion	Ljava/lang/String;	private	private	field	minecraft/net/minecraft/network/handshake/client/CHandshakePacket.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/network/handshake/client/CHandshakePacket	getFMLVersion	()Ljava/lang/String;	public	public	method	minecraft/net/minecraft/network/handshake/client/CHandshakePacket.java.patch	31
+1.15.2	forge	31.2.62	-	net/minecraft/network/play/server/SJoinGamePacket	dimensionInt	I	private	private	field	minecraft/net/minecraft/network/play/server/SJoinGamePacket.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/network/play/server/SRespawnPacket	dimensionInt	I	private	private	field	minecraft/net/minecraft/network/play/server/SRespawnPacket.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/potion/EffectInstance	curativeItems	Ljava/util/List;	private	private	field	minecraft/net/minecraft/potion/EffectInstance.java.patch	61
+1.15.2	forge	31.2.62	-	net/minecraft/potion/EffectInstance	getCurativeItems	()Ljava/util/List;	public	public	method	minecraft/net/minecraft/potion/EffectInstance.java.patch	64
+1.15.2	forge	31.2.62	-	net/minecraft/potion/EffectInstance	setCurativeItems	(Ljava/util/List;)V	public	public	method	minecraft/net/minecraft/potion/EffectInstance.java.patch	70
+1.15.2	forge	31.2.62	-	net/minecraft/potion/PotionBrewing	field_185198_a	Lnet/minecraftforge/registries/IRegistryDelegate;	private final	private	field	minecraft/net/minecraft/potion/PotionBrewing.java.patch	59
+1.15.2	forge	31.2.62	-	net/minecraft/potion/PotionBrewing	field_185200_c	Lnet/minecraftforge/registries/IRegistryDelegate;	private final	private	field	minecraft/net/minecraft/potion/PotionBrewing.java.patch	62
+1.15.2	forge	31.2.62	-	net/minecraft/resources/ResourcePackInfo	isHidden	()Z	public	public	method	minecraft/net/minecraft/resources/ResourcePackInfo.java.patch	49
+1.15.2	forge	31.2.62	net/minecraft/server/MinecraftServer	net/minecraft/server/MinecraftServer	forgeGetWorldMap	()Ljava/util/Map;	public synchronized	public	method	minecraft/net/minecraft/server/MinecraftServer.java.patch	243
+1.15.2	forge	31.2.62	net/minecraft/server/MinecraftServer	net/minecraft/server/MinecraftServer	getLootModifierManager	()Lnet/minecraftforge/common/loot/LootModifierManager;	public	public	method	minecraft/net/minecraft/server/MinecraftServer.java.patch	226
+1.15.2	forge	31.2.62	net/minecraft/server/MinecraftServer	net/minecraft/server/MinecraftServer	getTickTime	(Lnet/minecraft/class_2874;)[J	public	public	method	minecraft/net/minecraft/server/MinecraftServer.java.patch	238
+1.15.2	forge	31.2.62	net/minecraft/server/MinecraftServer	net/minecraft/server/MinecraftServer	lootManager	Lnet/minecraftforge/common/loot/LootModifierManager;	private final	private	field	minecraft/net/minecraft/server/MinecraftServer.java.patch	16
+1.15.2	forge	31.2.62	net/minecraft/server/MinecraftServer	net/minecraft/server/MinecraftServer	markWorldsDirty	()V	public synchronized	public	method	minecraft/net/minecraft/server/MinecraftServer.java.patch	250
+1.15.2	forge	31.2.62	net/minecraft/server/MinecraftServer	net/minecraft/server/MinecraftServer	perWorldTickTimes	Ljava/util/Map;	private	private	field	minecraft/net/minecraft/server/MinecraftServer.java.patch	236
+1.15.2	forge	31.2.62	net/minecraft/server/MinecraftServer	net/minecraft/server/MinecraftServer	worldArrayLast	I	private	private	field	minecraft/net/minecraft/server/MinecraftServer.java.patch	247
+1.15.2	forge	31.2.62	net/minecraft/server/MinecraftServer	net/minecraft/server/MinecraftServer	worldArrayMarker	I	private	private	field	minecraft/net/minecraft/server/MinecraftServer.java.patch	246
+1.15.2	forge	31.2.62	-	net/minecraft/server/management/PlayerList	playersView	Ljava/util/List;	private final	private	field	minecraft/net/minecraft/server/management/PlayerList.java.patch	7
+1.15.2	forge	31.2.62	net/minecraft/class_3494	net/minecraft/tags/Tag	replace	Z	private	private	field	minecraft/net/minecraft/tags/Tag.java.patch	7
+1.15.2	forge	31.2.62	net/minecraft/class_3494	net/minecraft/tags/Tag	replace	Z	private	private	field	minecraft/net/minecraft/tags/Tag.java.patch	49
+1.15.2	forge	31.2.62	net/minecraft/class_3503	net/minecraft/tags/TagCollection	getEntryLookup	()Ljava/util/function/Function;	public	public	method	minecraft/net/minecraft/tags/TagCollection.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/tileentity/BrewingStandTileEntity	func_145843_s	()V	public	public	method	minecraft/net/minecraft/tileentity/BrewingStandTileEntity.java.patch	71
+1.15.2	forge	31.2.62	-	net/minecraft/tileentity/ChestTileEntity	chestHandler	Lnet/minecraftforge/common/util/LazyOptional;	private	private	field	minecraft/net/minecraft/tileentity/ChestTileEntity.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/tileentity/ChestTileEntity	createHandler	()Lnet/minecraftforge/items/IItemHandlerModifiable;	private	private	method	minecraft/net/minecraft/tileentity/ChestTileEntity.java.patch	44
+1.15.2	forge	31.2.62	-	net/minecraft/tileentity/ChestTileEntity	func_145836_u	()V	public	public	method	minecraft/net/minecraft/tileentity/ChestTileEntity.java.patch	26
+1.15.2	forge	31.2.62	-	net/minecraft/tileentity/ChestTileEntity	func_145843_s	()V	public	public	method	minecraft/net/minecraft/tileentity/ChestTileEntity.java.patch	54
+1.15.2	forge	31.2.62	-	net/minecraft/tileentity/HopperTileEntity	createUnSidedHandler	()Lnet/minecraftforge/items/IItemHandler;	protected	protected	method	minecraft/net/minecraft/tileentity/HopperTileEntity.java.patch	35
+1.15.2	forge	31.2.62	-	net/minecraft/tileentity/HopperTileEntity	getLastUpdateTime	()J	public	public	method	minecraft/net/minecraft/tileentity/HopperTileEntity.java.patch	39
+1.15.2	forge	31.2.62	-	net/minecraft/util/Session	hasCachedProperties	()Z	public	public	method	minecraft/net/minecraft/util/Session.java.patch	45
+1.15.2	forge	31.2.62	-	net/minecraft/util/Session	properties	Lcom/mojang/authlib/properties/PropertyMap;	private	private	field	minecraft/net/minecraft/util/Session.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/util/Session	setProperties	(Lcom/mojang/authlib/properties/PropertyMap;)V	public	public	method	minecraft/net/minecraft/util/Session.java.patch	40
+1.15.2	forge	31.2.62	-	net/minecraft/world/World	calculateInitialWeatherBody	()V	public	public	method	minecraft/net/minecraft/world/World.java.patch	330
+1.15.2	forge	31.2.62	-	net/minecraft/world/World	captureBlockSnapshots	Z	public	public	field	minecraft/net/minecraft/world/World.java.patch	24
+1.15.2	forge	31.2.62	-	net/minecraft/world/World	capturedBlockSnapshots	Ljava/util/ArrayList;	public	public	field	minecraft/net/minecraft/world/World.java.patch	25
+1.15.2	forge	31.2.62	-	net/minecraft/world/World	getMaxEntityRadius	()D	public	public	method	minecraft/net/minecraft/world/World.java.patch	508
+1.15.2	forge	31.2.62	-	net/minecraft/world/World	increaseMaxEntityRadius	(D)D	public	public	method	minecraft/net/minecraft/world/World.java.patch	512
+1.15.2	forge	31.2.62	-	net/minecraft/world/World	maxEntityRadius	D	private	private	field	minecraft/net/minecraft/world/World.java.patch	506
+1.15.2	forge	31.2.62	-	net/minecraft/world/World	restoringBlockSnapshots	Z	public	public	field	minecraft/net/minecraft/world/World.java.patch	23
+1.15.2	forge	31.2.62	-	net/minecraft/world/WorldType	<init>	(Ljava/lang/String;)V	public	public	method	minecraft/net/minecraft/world/WorldType.java.patch	16
+1.15.2	forge	31.2.62	-	net/minecraft/world/chunk/storage/RegionFile	filePath	Ljava/nio/file/Path;	private final	private	field	minecraft/net/minecraft/world/chunk/storage/RegionFile.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	cloudRenderer	Lnet/minecraftforge/client/IRenderHandler;	private	private	field	minecraft/net/minecraft/world/dimension/Dimension.java.patch	49
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	func_186058_p	()Lnet/minecraft/class_2874;	public	public	method	minecraft/net/minecraft/world/dimension/Dimension.java.patch	43
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	getCloudRenderer	()Lnet/minecraftforge/client/IRenderHandler;	public	public	method	minecraft/net/minecraft/world/dimension/Dimension.java.patch	68
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	getSkyRenderer	()Lnet/minecraftforge/client/IRenderHandler;	public	public	method	minecraft/net/minecraft/world/dimension/Dimension.java.patch	55
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	getWeatherRenderer	()Lnet/minecraftforge/client/IRenderHandler;	public	public	method	minecraft/net/minecraft/world/dimension/Dimension.java.patch	81
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	resetRainAndThunder	()V	public	public	method	minecraft/net/minecraft/world/dimension/Dimension.java.patch	92
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	setCloudRenderer	(Lnet/minecraftforge/client/IRenderHandler;)V	public	public	method	minecraft/net/minecraft/world/dimension/Dimension.java.patch	74
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	setSkyRenderer	(Lnet/minecraftforge/client/IRenderHandler;)V	public	public	method	minecraft/net/minecraft/world/dimension/Dimension.java.patch	61
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	setWeatherRenderer	(Lnet/minecraftforge/client/IRenderHandler;)V	public	public	method	minecraft/net/minecraft/world/dimension/Dimension.java.patch	87
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	skyRenderer	Lnet/minecraftforge/client/IRenderHandler;	private	private	field	minecraft/net/minecraft/world/dimension/Dimension.java.patch	48
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/Dimension	weatherRenderer	Lnet/minecraftforge/client/IRenderHandler;	private	private	field	minecraft/net/minecraft/world/dimension/Dimension.java.patch	50
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/DimensionType	isVanilla	Z	private final	private	field	minecraft/net/minecraft/world/dimension/DimensionType.java.patch	16
+1.15.2	forge	31.2.62	-	net/minecraft/world/dimension/DimensionType	modType	Lnet/minecraftforge/common/ModDimension;	private final	private	field	minecraft/net/minecraft/world/dimension/DimensionType.java.patch	17
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/IWorldGenerationBaseReader	getMaxHeight	()I	default	package	method	minecraft/net/minecraft/world/gen/IWorldGenerationBaseReader.java.patch	8
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/feature/BaseTreeFeatureConfig	sapling	Lnet/minecraftforge/common/IPlantable;	protected	protected	field	minecraft/net/minecraft/world/gen/feature/BaseTreeFeatureConfig.java.patch	7
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/feature/Feature	field_202302_B	Lnet/minecraft/class_3031;	public static final	public	field	minecraft/net/minecraft/world/gen/feature/Feature.java.patch	25
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/feature/Feature	field_202304_D	Lnet/minecraft/class_3031;	public static final	public	field	minecraft/net/minecraft/world/gen/feature/Feature.java.patch	26
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/feature/Feature	field_202342_t	Lnet/minecraft/class_3031;	public static final	public	field	minecraft/net/minecraft/world/gen/feature/Feature.java.patch	23
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/feature/Feature	field_214551_w	Lnet/minecraft/class_3031;	public static final	public	field	minecraft/net/minecraft/world/gen/feature/Feature.java.patch	24
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/feature/Feature	field_227246_s_	Lnet/minecraft/class_3031;	public static final	public	field	minecraft/net/minecraft/world/gen/feature/Feature.java.patch	17
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/feature/OreFeatureConfig	init	()V	public	public	method	minecraft/net/minecraft/world/gen/feature/OreFeatureConfig.java.patch	23
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/feature/jigsaw/JigsawPattern	init	()V	public	public	method	minecraft/net/minecraft/world/gen/feature/jigsaw/JigsawPattern.java.patch	23
+1.15.2	forge	31.2.62	-	net/minecraft/world/gen/layer/BiomeLayer	biomes	[Ljava/util/List<net/minecraftforge/common/BiomeManager/BiomeEntry>;	private	private	field	minecraft/net/minecraft/world/gen/layer/BiomeLayer.java.patch	15
+1.15.2	forge	31.2.62	-	net/minecraft/world/lighting/LevelBasedGraph	queuedUpdateSize	()I	protected	protected	method	minecraft/net/minecraft/world/lighting/LevelBasedGraph.java.patch	10
+1.15.2	forge	31.2.62	-	net/minecraft/world/lighting/SkyLightEngine	queuedUpdateSize	()I	public	public	method	minecraft/net/minecraft/world/lighting/SkyLightEngine.java.patch	11
+1.15.2	forge	31.2.62	-	net/minecraft/world/server/ServerWorld	capabilityData	Lnet/minecraftforge/common/util/WorldCapabilityData;	private	private	field	minecraft/net/minecraft/world/server/ServerWorld.java.patch	18
+1.15.2	forge	31.2.62	-	net/minecraft/world/server/ServerWorld	doneChunks	Ljava/util/Set;	protected	protected	field	minecraft/net/minecraft/world/server/ServerWorld.java.patch	17
+1.15.2	forge	31.2.62	-	net/minecraft/world/storage/SaveHandler	getPlayerFolder	()Ljava/io/File;	public	public	method	minecraft/net/minecraft/world/storage/SaveHandler.java.patch	66
+1.15.2	forge	31.2.62	-	net/minecraft/world/storage/loot/LootPool	name	Ljava/lang/String;	private	private	field	minecraft/net/minecraft/world/storage/loot/LootPool.java.patch	53
+1.15.2	forge	31.2.62	-	net/minecraft/world/storage/loot/LootTable	field_186466_c	Ljava/util/List;	private final	private	field	minecraft/net/minecraft/world/storage/loot/LootTable.java.patch	8

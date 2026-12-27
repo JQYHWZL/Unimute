@@ -3,7 +3,7 @@ package net.minecraftforge.accesstransformer;
 /**
  * 上游 Forge 47.4.28 的 {@code FieldTarget}：一条 AT 规则指向某个字段。
  */
-public class FieldTarget extends Target {
+public class FieldTarget extends Target<org.objectweb.asm.tree.FieldNode> {
 
     private final String fieldName;
 
@@ -36,12 +36,10 @@ public class FieldTarget extends Target {
     }
 
     @Override
-    public void apply(Object node, AccessTransformer.Modifier targetAccess,
+    public void apply(org.objectweb.asm.tree.FieldNode fieldNode, AccessTransformer.Modifier targetAccess,
             AccessTransformer.FinalState targetFinalState, java.util.Set<String> privateChanged) {
-        if (node instanceof org.objectweb.asm.tree.FieldNode fieldNode) {
-            fieldNode.access = targetAccess.mergeWith(fieldNode.access);
-            fieldNode.access = targetFinalState.mergeWith(fieldNode.access);
-        }
+        fieldNode.access = targetAccess.mergeWith(fieldNode.access);
+        fieldNode.access = targetFinalState.mergeWith(fieldNode.access);
     }
 
     @Override

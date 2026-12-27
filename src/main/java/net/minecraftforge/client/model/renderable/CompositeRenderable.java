@@ -14,15 +14,14 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 public class CompositeRenderable
-implements IRenderable {
+implements IRenderable<CompositeRenderable.Transforms> {
     private final List<Component> components = new ArrayList<Component>();
 
     private CompositeRenderable() {
     }
 
     @Override
-    public void render(class_4587 poseStack, class_4597 bufferSource, ITextureRenderTypeLookup textureRenderTypeLookup, int lightmap, int overlay, float partialTick, Object context) {
-        Transforms transforms = (Transforms) context;
+    public void render(class_4587 poseStack, class_4597 bufferSource, ITextureRenderTypeLookup textureRenderTypeLookup, int lightmap, int overlay, float partialTick, Transforms transforms) {
         for (Component component : this.components) {
             component.render(poseStack, bufferSource, textureRenderTypeLookup, lightmap, overlay, transforms);
         }

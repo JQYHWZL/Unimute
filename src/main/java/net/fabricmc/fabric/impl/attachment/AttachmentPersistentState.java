@@ -22,4 +22,10 @@ public class AttachmentPersistentState extends net.minecraft.class_18 {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.attachment.AttachmentPersistentState#<init>(Lnet/minecraft/class_3218;)V");
     }
+        public net.minecraft.class_2487 method_75(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.attachment.AttachmentPersistentState#method_75(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)Lnet/minecraft/class_2487;");
+        }
+        public static net.fabricmc.fabric.impl.attachment.AttachmentPersistentState read(net.minecraft.class_3218 a0, net.minecraft.class_2487 a1, net.minecraft.class_7225.class_7874 a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.attachment.AttachmentPersistentState#read(Lnet/minecraft/class_3218;Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)Lnet/fabricmc/fabric/impl/attachment/AttachmentPersistentState;");
+        }
 }

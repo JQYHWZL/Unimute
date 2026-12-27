@@ -501,6 +501,11 @@ public class ModFile implements IModFile {
     }
 
     /** 上游：让定位器扫描这个文件里的路径。 */
+    /** 上游 {@code compileContent}：扫这个文件的类与注解。 */
+    public ModFileScanData compileContent() {
+        return new Scanner(this).scan();
+    }
+
     public void scanFile(java.util.function.Consumer<Path> pathConsumer) {
         if (provider == null) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
@@ -533,9 +538,6 @@ public class ModFile implements IModFile {
         return "Mod File: " + path;
     }
     // region forge1211gen net/minecraftforge/fml/loading/moddiscovery/ModFile
-    public net.minecraftforge.forgespi.language.ModFileScanData compileContent() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModFile#compileContent()Lnet/minecraftforge/forgespi/language/ModFileScanData;");
-    }
     public cpw.mods.jarhandling.SecureJar.Status getSecurityStatus() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModFile#getSecurityStatus()Lcpw/mods/jarhandling/SecureJar$Status;");
     }

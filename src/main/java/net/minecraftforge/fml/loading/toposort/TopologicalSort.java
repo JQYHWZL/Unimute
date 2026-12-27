@@ -19,7 +19,7 @@ import java.util.Set;
  */
 public final class TopologicalSort {
 
-    private TopologicalSort() {
+    public TopologicalSort() {
     }
 
     public static <T> List<T> topologicalSort(Graph<T> graph, Comparator<? super T> comparator) {
