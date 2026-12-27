@@ -74,6 +74,36 @@ public class VersionRange {
         return restrictions != null && !restrictions.isEmpty();
     }
 
+    /**
+     * 上游 {@code getSelectedVersion}：只给推荐版本；只有范围没有推荐版本时抛
+     * {@link OverConstrainedVersionException}（与上游 3.8.5 一致，不替调用方挑版本）。
+     */
+    public ArtifactVersion getSelectedVersion(org.apache.maven.artifact.Artifact artifact)
+            throws OverConstrainedVersionException {
+        if (recommendedVersion != null) {
+            return recommendedVersion;
+        }
+        if (restrictions == null || restrictions.isEmpty()) {
+            throw new OverConstrainedVersionException("The artifact has no valid ranges", artifact);
+        }
+        return null;
+    }
+
+    /**
+     * 上游 {@code isSelectedVersionKnown}：有推荐版本才答 {@code true}；只有范围没有推荐版本时抛
+     * {@link OverConstrainedVersionException}（与上游 3.8.5 一致）。
+     */
+    public boolean isSelectedVersionKnown(org.apache.maven.artifact.Artifact artifact)
+            throws OverConstrainedVersionException {
+        if (recommendedVersion != null) {
+            return true;
+        }
+        if (restrictions == null || restrictions.isEmpty()) {
+            throw new OverConstrainedVersionException("The artifact has no valid ranges", artifact);
+        }
+        return false;
+    }
+
     /** 版本是否落在这个范围里；无限制的范围恒真。 */
     public boolean containsVersion(ArtifactVersion version) {
         Objects.requireNonNull(version, "version");

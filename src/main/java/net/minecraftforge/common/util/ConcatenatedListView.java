@@ -5,8 +5,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.Supplier;
 
 /**
@@ -167,6 +170,96 @@ public final class ConcatenatedListView<T> extends AbstractList<T> {
                 return current.next();
             }
         };
+    }
+
+    @Override
+    public void add(int index, T element) {
+        throw new UnsupportedOperationException("拼接视图只读：add(int, T)");
+    }
+
+    @Override
+    public boolean add(T element) {
+        throw new UnsupportedOperationException("拼接视图只读：add(T)");
+    }
+
+    @Override
+    public boolean addAll(int index, Collection<? extends T> elements) {
+        throw new UnsupportedOperationException("拼接视图只读：addAll(int, Collection)");
+    }
+
+    @Override
+    public boolean addAll(Collection<? extends T> elements) {
+        throw new UnsupportedOperationException("拼接视图只读：addAll(Collection)");
+    }
+
+    @Override
+    public void clear() {
+        throw new UnsupportedOperationException("拼接视图只读：clear()");
+    }
+
+    @Override
+    public boolean containsAll(Collection<?> elements) {
+        Objects.requireNonNull(elements, "elements");
+        java.util.Set<T> all = new java.util.HashSet<>(size());
+        for (List<T> segment : lists) {
+            all.addAll(segment);
+        }
+        return all.containsAll(elements);
+    }
+
+    @Override
+    public ListIterator<T> listIterator() {
+        throw new UnsupportedOperationException("拼接视图不提供 ListIterator");
+    }
+
+    @Override
+    public ListIterator<T> listIterator(int index) {
+        throw new UnsupportedOperationException("拼接视图不提供 ListIterator");
+    }
+
+    @Override
+    public T remove(int index) {
+        throw new UnsupportedOperationException("拼接视图只读：remove(int)");
+    }
+
+    @Override
+    public boolean remove(Object element) {
+        throw new UnsupportedOperationException("拼接视图只读：remove(Object)");
+    }
+
+    @Override
+    public boolean removeAll(Collection<?> elements) {
+        throw new UnsupportedOperationException("拼接视图只读：removeAll(Collection)");
+    }
+
+    @Override
+    public boolean retainAll(Collection<?> elements) {
+        throw new UnsupportedOperationException("拼接视图只读：retainAll(Collection)");
+    }
+
+    @Override
+    public T set(int index, T element) {
+        throw new UnsupportedOperationException("拼接视图只读：set(int, T)");
+    }
+
+    @Override
+    public Spliterator<T> spliterator() {
+        return Spliterators.spliterator(iterator(), size(), Spliterator.ORDERED);
+    }
+
+    @Override
+    public List<T> subList(int fromIndex, int toIndex) {
+        throw new UnsupportedOperationException("拼接视图不提供 subList");
+    }
+
+    @Override
+    public Object[] toArray() {
+        return concatenate(ArrayList::new).toArray();
+    }
+
+    @Override
+    public <T1> T1[] toArray(T1[] array) {
+        return concatenate(ArrayList::new).toArray(array);
     }
 
     /** 上游：把若干个「取集合」的供应者拼起来（{@code Collection} 视角，只读）。 */

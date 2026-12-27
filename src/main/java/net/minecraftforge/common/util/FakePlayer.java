@@ -1,57 +1,90 @@
 package net.minecraftforge.common.util;
 
-import dev.unimute.failure.HostCodes;
 import com.mojang.authlib.GameProfile;
+import java.util.Set;
 import net.minecraft.class_1282;
 import net.minecraft.class_1657;
+import net.minecraft.class_2535;
+import net.minecraft.class_2556;
 import net.minecraft.class_2561;
+import net.minecraft.class_2596;
+import net.minecraft.class_2598;
+import net.minecraft.class_2709;
+import net.minecraft.class_2793;
+import net.minecraft.class_2795;
+import net.minecraft.class_2797;
+import net.minecraft.class_2799;
+import net.minecraft.class_2803;
+import net.minecraft.class_2805;
+import net.minecraft.class_2811;
+import net.minecraft.class_2813;
+import net.minecraft.class_2815;
+import net.minecraft.class_2817;
+import net.minecraft.class_2820;
+import net.minecraft.class_2822;
+import net.minecraft.class_2824;
+import net.minecraft.class_2827;
+import net.minecraft.class_2828;
+import net.minecraft.class_2833;
+import net.minecraft.class_2836;
+import net.minecraft.class_2838;
+import net.minecraft.class_2840;
+import net.minecraft.class_2842;
+import net.minecraft.class_2846;
+import net.minecraft.class_2848;
+import net.minecraft.class_2851;
+import net.minecraft.class_2853;
+import net.minecraft.class_2855;
+import net.minecraft.class_2856;
+import net.minecraft.class_2859;
+import net.minecraft.class_2863;
+import net.minecraft.class_2866;
+import net.minecraft.class_2868;
+import net.minecraft.class_2870;
+import net.minecraft.class_2871;
+import net.minecraft.class_2873;
+import net.minecraft.class_2875;
+import net.minecraft.class_2877;
+import net.minecraft.class_2879;
+import net.minecraft.class_2884;
+import net.minecraft.class_2885;
+import net.minecraft.class_2886;
 import net.minecraft.class_3218;
 import net.minecraft.class_3222;
+import net.minecraft.class_3244;
 import net.minecraft.class_3445;
+import net.minecraft.class_3753;
+import net.minecraft.class_4210;
+import net.minecraft.class_4211;
+import net.minecraft.class_5194;
+import net.minecraft.class_5427;
+import net.minecraft.class_7471;
+import net.minecraft.class_7472;
+import net.minecraft.class_7640;
+import net.minecraft.class_7648;
+import net.minecraft.class_7861;
+import net.minecraft.server.MinecraftServer;
+import net.minecraftforge.server.ServerLifecycleHooks;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 假玩家（对标 Forge 47.4.28 {@code net.minecraftforge.common.util.FakePlayer}）。
  *
- * <p><b>为什么需要它</b>：模组要做「替玩家做的事」——模拟右键、模拟采集、给掉落物记一个来源玩家——
- * 需要一个 {@code ServerPlayer} 实例，但没有真实连接。上游的做法是继承 {@code ServerPlayer}、
- * 把「往客户端发消息」「记统计」「死亡」这些副作用统统空实现。
+ * <p>上游做法：继承 {@code ServerPlayer}，把连接换成 {@link FakePlayerNetHandler}（所有上行包一律空实现、
+ * 不往客户端发任何东西），从而可以在没有真实网络连接的情况下模拟玩家行为。构造器需要一个
+ * {@link class_3218} 与一个 {@link GameProfile}：上游把 {@code level.getServer()} 传给父类，并把
+ * {@code connection} 字段换成假处理器。
  *
- * <p><b>依据</b>：上游 universal jar 的 {@code javap -p}（签名）与 {@code libs/maps} 的 SRG→intermediary 表
- * （六个 override 的名字全部按描述符/映射表定，命中 6/6）：
- *
- * <table border="1">
- *   <caption>override 对照</caption>
- *   <tr><th>上游 SRG</th><th>intermediary</th><th>语义</th></tr>
- *   <tr><td>{@code m_5661_}</td><td>{@code method_7353}</td><td>往客户端发消息 → 空实现（没有客户端）</td></tr>
- *   <tr><td>{@code m_6278_}</td><td>{@code method_7342}</td><td>记统计 → 空实现（不是真玩家）</td></tr>
- *   <tr><td>{@code m_6673_}</td><td>{@code method_5679}</td><td>受伤 → 原样转给父类</td></tr>
- *   <tr><td>{@code m_7099_}</td><td>{@code method_7256}</td><td>对玩家判定 → 原样转给父类</td></tr>
- *   <tr><td>{@code m_6667_}</td><td>{@code method_6078}</td><td>死亡 → 空实现（假玩家不该死）</td></tr>
- *   <tr><td>{@code m_8119_}</td><td>{@code method_5773}</td><td>每 tick → 空实现（没有 tick 循环）</td></tr>
- * </table>
- *
- * <p><b>构造器带码抛（B 栏）</b>：上游构造器在 {@code super(...)} 之后还要装两样东西——
- * {@code FakePlayerNetHandler}（假的连接处理器）与 {@code ServerPlayerGameMode}（假的游戏模式），
- * 本仓两者都没有。**没有它们造出来的实例会在下一次发包/交互时崩在更远的地方**，
- * 所以这里选择在构造处就给码，而不是造一个「能 new 出来但一用就炸」的对象。
- * 六个 override 是真实现的空实现/转调：它们保证链接期不会缺方法，也让这个类即使将来接上假连接也不必再改。
- *
- * <p><b>会抛的成员</b>：构造器。
- *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
+ * <p>各 override 与上游一致：{@code sendSystemMessage}/{@code awardStat} 空实现（没有客户端）；
+ * {@code hurt} 恒 true、{@code isPvpAllowed} 恒 false、{@code die} 空实现（假玩家不该死）、
+ * {@code tick} 空实现、{@code handleMovePlayer} 空实现（不处理移动包）、
+ * {@code getServer()} 取 {@link ServerLifecycleHooks#getCurrentServer()}。
  */
 public class FakePlayer extends class_3222 {
 
-    /**
-     * @throws UnsupportedOperationException 本仓缺少上游构造所需的两样支撑物（见类注释）
-     */
-    public FakePlayer(class_3218 level, GameProfile profile) {
-        super(level.method_8503(), level, profile);
-        throw new UnsupportedOperationException(
-                HostCodes.SHIM_MEMBER_UNIMPLEMENTED + ": FakePlayer(ServerLevel, GameProfile) —— 上游构造后还要装 "
-                        + "FakePlayerNetHandler（假连接）与 ServerPlayerGameMode（假游戏模式），本仓两者都没有；"
-                        + "造一个能 new 但一用就炸的实例比直接给码更贵");
+    public FakePlayer(class_3218 level, GameProfile name) {
+        super(level.method_8503(), level, name);
+        this.field_13987 = new FakePlayerNetHandler(level.method_8503(), this);
     }
 
     @Override
@@ -66,12 +99,12 @@ public class FakePlayer extends class_3222 {
 
     @Override
     public boolean method_5679(class_1282 source) {
-        return super.method_5679(source);
+        return true;
     }
 
     @Override
     public boolean method_7256(class_1657 player) {
-        return super.method_7256(player);
+        return false;
     }
 
     @Override
@@ -82,5 +115,266 @@ public class FakePlayer extends class_3222 {
     @Override
     public void method_5773() {
         // 上游空实现：假玩家不由世界 tick 驱动。
+    }
+
+    @Override
+    public void method_14213(class_2803 packet) {
+        // 上游空实现：不吃移动包。
+    }
+
+    @Nullable
+    @Override
+    public MinecraftServer method_5682() {
+        return ServerLifecycleHooks.getCurrentServer();
+    }
+
+    /**
+     * 上游 {@code FakePlayer.FakePlayerNetHandler}：{@code ServerGamePacketListenerImpl} 的空实现版，
+     * 所有 {@code handle*} 上行包处理方法一律空实现、不发任何包。构造时用一条 {@code CLIENTBOUND} 方向的
+     * 占位连接（上游同一姿态）。
+     */
+    private static class FakePlayerNetHandler extends class_3244 {
+
+        private static final class_2535 DUMMY_CONNECTION = new class_2535(class_2598.field_11942);
+
+        FakePlayerNetHandler(MinecraftServer server, class_3222 player) {
+            super(server, DUMMY_CONNECTION, player);
+        }
+
+        @Override
+        public void method_18784() {
+        }
+
+        @Override
+        public void method_14372() {
+        }
+
+        @Override
+        public void method_14367(class_2561 message) {
+        }
+
+        @Override
+        public void method_12067(class_2851 packet) {
+        }
+
+        @Override
+        public void method_12078(class_2833 packet) {
+        }
+
+        @Override
+        public void method_12050(class_2793 packet) {
+        }
+
+        @Override
+        public void method_12047(class_2853 packet) {
+        }
+
+        @Override
+        public void method_30303(class_5427 packet) {
+        }
+
+        @Override
+        public void method_12058(class_2859 packet) {
+        }
+
+        @Override
+        public void method_12059(class_2805 packet) {
+        }
+
+        @Override
+        public void method_12077(class_2870 packet) {
+        }
+
+        @Override
+        public void method_12049(class_2871 packet) {
+        }
+
+        @Override
+        public void method_12084(class_2838 packet) {
+        }
+
+        @Override
+        public void method_12060(class_2855 packet) {
+        }
+
+        @Override
+        public void method_12057(class_2866 packet) {
+        }
+
+        @Override
+        public void method_12051(class_2875 packet) {
+        }
+
+        @Override
+        public void method_16383(class_3753 packet) {
+        }
+
+        @Override
+        public void method_27273(class_5194 packet) {
+        }
+
+        @Override
+        public void method_12080(class_2863 packet) {
+        }
+
+        @Override
+        public void method_12053(class_2820 packet) {
+        }
+
+        @Override
+        public void method_12074(class_2822 packet) {
+        }
+
+        @Override
+        public void method_12072(class_2795 packet) {
+        }
+
+        @Override
+        public void method_12063(class_2828 packet) {
+        }
+
+        @Override
+        public void method_14363(double x, double y, double z, float yaw, float pitch) {
+        }
+
+        @Override
+        public void method_12066(class_2846 packet) {
+        }
+
+        @Override
+        public void method_12046(class_2885 packet) {
+        }
+
+        @Override
+        public void method_12065(class_2886 packet) {
+        }
+
+        @Override
+        public void method_12073(class_2884 packet) {
+        }
+
+        @Override
+        public void method_12081(class_2856 packet) {
+        }
+
+        @Override
+        public void method_12064(class_2836 packet) {
+        }
+
+        @Override
+        public void method_10839(class_2561 message) {
+        }
+
+        @Override
+        public void method_14364(class_2596<?> packet) {
+        }
+
+        @Override
+        public void method_14369(class_2596<?> packet, @Nullable class_7648 sendListener) {
+        }
+
+        @Override
+        public void method_12056(class_2868 packet) {
+        }
+
+        @Override
+        public void method_12048(class_2797 packet) {
+        }
+
+        @Override
+        public void method_12052(class_2879 packet) {
+        }
+
+        @Override
+        public void method_12045(class_2848 packet) {
+        }
+
+        @Override
+        public void method_12062(class_2824 packet) {
+        }
+
+        @Override
+        public void method_12068(class_2799 packet) {
+        }
+
+        @Override
+        public void method_12054(class_2815 packet) {
+        }
+
+        @Override
+        public void method_12076(class_2813 packet) {
+        }
+
+        @Override
+        public void method_12061(class_2840 packet) {
+        }
+
+        @Override
+        public void method_12055(class_2811 packet) {
+        }
+
+        @Override
+        public void method_12070(class_2873 packet) {
+        }
+
+        @Override
+        public void method_12071(class_2877 packet) {
+        }
+
+        @Override
+        public void method_12082(class_2827 packet) {
+        }
+
+        @Override
+        public void method_12083(class_2842 packet) {
+        }
+
+        @Override
+        public void method_12069(class_2803 packet) {
+        }
+
+        @Override
+        public void method_12075(class_2817 packet) {
+        }
+
+        @Override
+        public void method_19475(class_4210 packet) {
+        }
+
+        @Override
+        public void method_19476(class_4211 packet) {
+        }
+
+        @Override
+        public void method_14360(double x, double y, double z, float yaw, float pitch, Set<class_2709> relativeSet) {
+        }
+
+        @Override
+        public void method_41255(int sequence) {
+        }
+
+        @Override
+        public void method_43667(class_7472 packet) {
+        }
+
+        @Override
+        public void method_44898(class_7640 packet) {
+        }
+
+        @Override
+        public void method_44897(class_7471 message) {
+        }
+
+        @Override
+        public void method_45170(class_7471 message, class_2556.class_7602 boundChatType) {
+        }
+
+        @Override
+        public void method_45168(class_2561 content, class_2556.class_7602 boundChatType) {
+        }
+
+        @Override
+        public void method_46367(class_7861 packet) {
+        }
     }
 }
