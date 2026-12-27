@@ -47,7 +47,7 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 
 下列 `net/minecraftforge/` 子族属于**开发期/安装期/启动窗口工具链**，宿主运行期不跑（不跑 DataGen、
 不做安装期重命名/合 jar、不画启动早期窗口），本轮**不做实现**，记 `deferred`，**不计入「已补」读数**。
-原始 TSV 里它们仍是 `missing`（2026-12-26 快照未改），下表给出各自条数，读「剩余」时要先扣掉下表的 **1,228** 条（原 1,163 + 追加 65）：
+原始 TSV 里它们仍是 `missing`（2026-12-26 快照未改），下表给出各自条数，读「剩余」时要先扣掉下表的 **1,231** 条（原 1,163 + 追加 65 + ForgeLoadingOverlay 3）：
 
 | deferred 子族 | 缺成员数（2026-12-26 快照） | 为什么 deferred |
 | --- | ---: | --- |
@@ -59,7 +59,8 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 | `net/minecraftforge/fml/earlydisplay/` | 137 | 启动早期窗口（OpenGL 显示层），宿主不使用 |
 | `net/minecraftforge/binarypatcher/` | 37 | Forge 安装期的二进制补丁工具（Patch/Generator/Patcher/ConsoleTool），宿主运行期不跑 |
 | `net/minecraftforge/coremod/`（不含 `coremod/api/`，ASMAPI 106 条已实现） | 28 | CoreMod JS 引擎：需要 Nashorn/GraalJS 沙箱 + CoreModEngine，JDK 21 无 Nashorn；1.20.1 模组注入走 Mixin（L4），不做 |
-| **合计** | **1,228** | |
+| `net/minecraftforge/client/loading/ForgeLoadingOverlay` | 3 | 签名里带 `net.minecraftforge.fml.earlydisplay.DisplayWindow`（已 deferred，仓里没有该类），连签名都无法声明 |
+| **合计** | **1,231** | |
 
 > 2026-12-27 追加裁定：`binarypatcher` 与 `coremod` 余下 28 条同样单列 deferred，不计入「已补」；`coremod/api/`（ASMAPI 及 4 个嵌套枚举）已实现，仍算已补。「剩余」要先扣掉这 **1,228** 条。
 
