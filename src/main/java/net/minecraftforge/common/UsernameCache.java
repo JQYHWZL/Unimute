@@ -177,4 +177,28 @@ public final class UsernameCache {
                     + " effect=本次运行按空表继续（上游同一处置：不清盘，只清表）");
         }
     }
+
+    /**
+     * 上游 {@code UsernameCache.SaveThread}：后台把 json 写到 {@code usernamecache.json} 的线程
+     * （上游 {@code save()} 起这个线程，避免卡住服务端 tick）。
+     */
+    private static class SaveThread extends Thread {
+        private final String data;
+
+        public SaveThread(String data) {
+            this.data = data;
+        }
+
+        @Override
+        public void run() {
+            Path saveFile = saveFile();
+            try {
+                Files.writeString(saveFile, data, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                System.out.println(dev.unimute.failure.EventCodes.USERNAME_CACHE_UNAVAILABLE
+                        + " action=save path=" + saveFile + " reason=" + e
+                        + " effect=后台写盘失败（下次写盘会再试）");
+            }
+        }
+    }
 }

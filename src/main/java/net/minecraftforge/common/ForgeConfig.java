@@ -2,6 +2,7 @@ package net.minecraftforge.common;
 
 import net.minecraftforge.common.ForgeConfigSpec.BooleanValue;
 import net.minecraftforge.common.ForgeConfigSpec.ConfigValue;
+import net.minecraftforge.common.ForgeConfigSpec.DoubleValue;
 import net.minecraftforge.common.ForgeConfigSpec.LongValue;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 
@@ -59,6 +60,10 @@ public class ForgeConfig {
 
         public final BooleanValue useItemWithDurationZero;
 
+        public final DoubleValue zombieBaseSummonChance;
+
+        public final DoubleValue zombieBabyChance;
+
         Server(ForgeConfigSpec.Builder builder) {
             builder.comment("Server configuration settings").push("server");
             removeErroringBlockEntities = builder.comment("Set this to true to remove any BlockEntity that throws an error")
@@ -79,6 +84,12 @@ public class ForgeConfig {
             useItemWithDurationZero = builder.comment("Enable living entities to use items with durations of 0")
                     .translation("forge.configgui.useItemWithDurationZero")
                     .define("useItemWithDurationZero", false);
+            zombieBaseSummonChance = builder.comment("Base zombie summoning spawn chance. Allows changing the bonus zombie summoning mechanic.")
+                    .translation("forge.configgui.zombieBaseSummonChance").worldRestart()
+                    .defineInRange("zombieBaseSummonChance", 0.1D, 0.0D, 1.0D);
+            zombieBabyChance = builder.comment("Chance that a zombie (or subclass) is a baby. Allows changing the zombie spawning mechanic.")
+                    .translation("forge.configgui.zombieBabyChance").worldRestart()
+                    .defineInRange("zombieBabyChance", 0.05D, 0.0D, 1.0D);
             builder.pop();
         }
 
@@ -118,6 +129,8 @@ public class ForgeConfig {
 
         public final BooleanValue allowMipmapLowering;
 
+        public final BooleanValue compressLanIPv6Addresses;
+
         Client(ForgeConfigSpec.Builder builder) {
             builder.comment("Client only settings, mostly things related to rendering").push("client");
             alwaysSetupTerrainOffThread = builder.comment("Queue all chunk updates to the Chunk Update thread")
@@ -141,6 +154,9 @@ public class ForgeConfig {
             allowMipmapLowering = builder.comment("Allow mipmaps to be lowered in real-time")
                     .translation("forge.configgui.allowMipmapLowering")
                     .define("allowMipmapLowering", false);
+            compressLanIPv6Addresses = builder.comment("[DEPRECATED] Does nothing anymore, IPv6 addresses will be compressed always")
+                    .translation("forge.configgui.compressLanIPv6Addresses")
+                    .define("compressLanIPv6Addresses", true);
             builder.pop();
         }
 
