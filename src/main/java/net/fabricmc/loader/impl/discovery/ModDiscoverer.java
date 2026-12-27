@@ -6,8 +6,26 @@ public abstract class ModDiscoverer extends java.lang.Object {
     public abstract class NestedModInitData extends java.lang.Object {
     }
     public abstract class RewindableInputStream extends java.io.InputStream {
+        public java.nio.ByteBuffer getBuffer() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModDiscoverer$RewindableInputStream#getBuffer()Ljava/nio/ByteBuffer;");
+        }
+        public int read() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModDiscoverer$RewindableInputStream#read()I");
+        }
+        public int read(byte[] a0, int a1, int a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModDiscoverer$RewindableInputStream#read([BII)I");
+        }
+        public void rewind() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModDiscoverer$RewindableInputStream#rewind()V");
+        }
     }
-    public interface ZipEntrySource {}
+    public interface ZipEntrySource {        default net.fabricmc.loader.impl.discovery.ModDiscoverer.RewindableInputStream getInputStream() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModDiscoverer$ZipEntrySource#getInputStream()Lnet/fabricmc/loader/impl/discovery/ModDiscoverer$RewindableInputStream;");
+        }
+        default java.util.zip.ZipEntry getNextEntry() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModDiscoverer$ZipEntrySource#getNextEntry()Ljava/util/zip/ZipEntry;");
+        }
+}
     public void addCandidateFinder(net.fabricmc.loader.impl.discovery.ModCandidateFinder a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModDiscoverer#addCandidateFinder(Lnet/fabricmc/loader/impl/discovery/ModCandidateFinder;)V");
     }

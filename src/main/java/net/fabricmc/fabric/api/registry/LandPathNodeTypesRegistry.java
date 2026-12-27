@@ -21,9 +21,18 @@ public final class LandPathNodeTypesRegistry {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.registry.LandPathNodeTypesRegistry#registerDynamic(Lnet/minecraft/class_2248;Lnet/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry$DynamicPathNodeTypeProvider;)V");
     }
     public static interface DynamicPathNodeTypeProvider extends net.fabricmc.fabric.api.registry.LandPathNodeTypesRegistry.PathNodeTypeProvider {
+        default net.minecraft.class_7 getPathNodeType(net.minecraft.class_2680 a0, net.minecraft.class_1922 a1, net.minecraft.class_2338 a2, boolean a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry$DynamicPathNodeTypeProvider#getPathNodeType(Lnet/minecraft/class_2680;Lnet/minecraft/class_1922;Lnet/minecraft/class_2338;Z)Lnet/minecraft/class_7;");
+        }
     }
     public static interface PathNodeTypeProvider {
     }
     public static interface StaticPathNodeTypeProvider extends net.fabricmc.fabric.api.registry.LandPathNodeTypesRegistry.PathNodeTypeProvider {
+        default net.minecraft.class_7 getPathNodeType(net.minecraft.class_2680 a0, boolean a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry$StaticPathNodeTypeProvider#getPathNodeType(Lnet/minecraft/class_2680;Z)Lnet/minecraft/class_7;");
+        }
+    }
+    public net.fabricmc.fabric.api.registry.LandPathNodeTypesRegistry.PathNodeTypeProvider getPathNodeTypeProvider(net.minecraft.class_2248 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry#getPathNodeTypeProvider(Lnet/minecraft/class_2248;)Lnet/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry$PathNodeTypeProvider;");
     }
 }

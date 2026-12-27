@@ -41,12 +41,21 @@ public class FabricMainWindow {
         public boolean isLeaf() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricMainWindow.CustomTreeNode#isLeaf()Z");
         }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/gui/FabricMainWindow$CustomTreeNode#toString()Ljava/lang/String;");
+        }
     }
     public static final class IconInfo {
         public java.lang.String[] decor;
         public java.lang.String mainPath;
         public static net.fabricmc.loader.impl.gui.FabricMainWindow.IconInfo fromNode(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricMainWindow.IconInfo#fromNode(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;)Lnet/fabricmc/loader/impl/gui/FabricMainWindow$IconInfo;");
+        }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/gui/FabricMainWindow$IconInfo#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/gui/FabricMainWindow$IconInfo#hashCode()I");
         }
     }
     public static final class IconSet {

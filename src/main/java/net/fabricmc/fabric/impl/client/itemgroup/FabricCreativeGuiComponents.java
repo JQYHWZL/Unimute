@@ -23,7 +23,10 @@ public class FabricCreativeGuiComponents {
         }
     }
 
-    public enum Type {}
+    public enum Type {        ;
+        public static final net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.Type NEXT = null;
+        public static final net.fabricmc.fabric.impl.client.itemgroup.FabricCreativeGuiComponents.Type PREVIOUS = null;
+}
 
     public static class CreativeGuiExtensions {}
 }

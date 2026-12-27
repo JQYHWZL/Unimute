@@ -19,6 +19,12 @@ public class TinyRemapper {
     }
     public static interface AnalyzeVisitorProvider {
         org.objectweb.asm.ClassVisitor insertAnalyzeVisitor(int a0, java.lang.String a1, org.objectweb.asm.ClassVisitor a2);
+        default org.objectweb.asm.ClassVisitor insertAnalyzeVisitor(int a0, java.lang.String a1, org.objectweb.asm.ClassVisitor a2, net.fabricmc.loader.impl.lib.tinyremapper.InputTag[] a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$AnalyzeVisitorProvider#insertAnalyzeVisitor(ILjava/lang/String;Lorg/objectweb/asm/ClassVisitor;[Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;)Lorg/objectweb/asm/ClassVisitor;");
+        }
+        default org.objectweb.asm.ClassVisitor insertAnalyzeVisitor(boolean a0, int a1, java.lang.String a2, org.objectweb.asm.ClassVisitor a3, net.fabricmc.loader.impl.lib.tinyremapper.InputTag[] a4) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$AnalyzeVisitorProvider#insertAnalyzeVisitor(ZILjava/lang/String;Lorg/objectweb/asm/ClassVisitor;[Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;)Lorg/objectweb/asm/ClassVisitor;");
+        }
     }
     public static class Builder {
         public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper build() {
@@ -42,6 +48,9 @@ public class TinyRemapper {
         public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder renameInvalidLocals(boolean a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder#renameInvalidLocals(Z)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
         }
+        public net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder withMappings(net.fabricmc.loader.impl.lib.tinyremapper.IMappingProvider a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder#withMappings(Lnet/fabricmc/loader/impl/lib/tinyremapper/IMappingProvider;)Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;");
+        }
     }
     public static enum Direction {
         ANY, DOWN, UP;
@@ -60,6 +69,15 @@ public class TinyRemapper {
         public int getMrjVersion() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.MrjState#getMrjVersion()I");
         }
+        public net.fabricmc.loader.impl.lib.tinyremapper.ClassInstance getClass(java.lang.String a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$MrjState#getClass(Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/tinyremapper/ClassInstance;");
+        }
+        public net.fabricmc.loader.impl.lib.tinyremapper.AsmRemapper getRemapper() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$MrjState#getRemapper()Lnet/fabricmc/loader/impl/lib/tinyremapper/AsmRemapper;");
+        }
+        public void propagate(net.fabricmc.loader.impl.lib.tinyremapper.api.TrMember a0, java.lang.String a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$MrjState#propagate(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrMember;Ljava/lang/String;)V");
+        }
     }
     public static class Propagation implements java.lang.Runnable {
         public void run() {
@@ -67,8 +85,17 @@ public class TinyRemapper {
         }
     }
     public static interface StateProcessor {
+        default void process(net.fabricmc.loader.impl.lib.tinyremapper.api.TrEnvironment a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$StateProcessor#process(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrEnvironment;)V");
+        }
     }
     public static interface ApplyVisitorProvider {
+        default org.objectweb.asm.ClassVisitor insertApplyVisitor(net.fabricmc.loader.impl.lib.tinyremapper.api.TrClass a0, org.objectweb.asm.ClassVisitor a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$ApplyVisitorProvider#insertApplyVisitor(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrClass;Lorg/objectweb/asm/ClassVisitor;)Lorg/objectweb/asm/ClassVisitor;");
+        }
+        default org.objectweb.asm.ClassVisitor insertApplyVisitor(net.fabricmc.loader.impl.lib.tinyremapper.api.TrClass a0, org.objectweb.asm.ClassVisitor a1, net.fabricmc.loader.impl.lib.tinyremapper.InputTag[] a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$ApplyVisitorProvider#insertApplyVisitor(Lnet/fabricmc/loader/impl/lib/tinyremapper/api/TrClass;Lorg/objectweb/asm/ClassVisitor;[Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;)Lorg/objectweb/asm/ClassVisitor;");
+        }
     }
     public void apply(java.util.function.BiConsumer a0, net.fabricmc.loader.impl.lib.tinyremapper.InputTag[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper#apply(Ljava/util/function/BiConsumer;[Lnet/fabricmc/loader/impl/lib/tinyremapper/InputTag;)V");

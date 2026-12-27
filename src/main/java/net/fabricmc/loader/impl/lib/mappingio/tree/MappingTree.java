@@ -23,6 +23,12 @@ public interface MappingTree extends net.fabricmc.loader.impl.lib.mappingio.tree
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.ClassMapping#getMethod(Ljava/lang/String;Ljava/lang/String;I)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$MethodMapping;");
         }
         java.util.Collection getMethods();
+        default net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.FieldMapping getField(java.lang.String a0, java.lang.String a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$ClassMapping#getField(Ljava/lang/String;Ljava/lang/String;)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$FieldMapping;");
+        }
+        default net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.FieldMapping getField(java.lang.String a0, java.lang.String a1, int a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$ClassMapping#getField(Ljava/lang/String;Ljava/lang/String;I)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$FieldMapping;");
+        }
     }
     public static interface ElementMapping extends net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.ElementMappingView {
         net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree getTree();
@@ -40,8 +46,17 @@ public interface MappingTree extends net.fabricmc.loader.impl.lib.mappingio.tree
         net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.MethodMapping getMethod();
     }
     public static interface MethodMapping extends net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.MemberMapping, net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.MethodMappingView {
+        default java.util.Collection getArgs() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$MethodMapping#getArgs()Ljava/util/Collection;");
+        }
+        default java.util.Collection getVars() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$MethodMapping#getVars()Ljava/util/Collection;");
+        }
     }
     public static interface MethodVarMapping extends net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.ElementMapping, net.fabricmc.loader.impl.lib.mappingio.tree.MappingTreeView.MethodVarMappingView {
         net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.MethodMapping getMethod();
+    }
+    default net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.FieldMapping getField(java.lang.String a0, java.lang.String a1, java.lang.String a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MappingTree#getField(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lnet/fabricmc/loader/impl/lib/mappingio/tree/MappingTree$FieldMapping;");
     }
 }

@@ -24,5 +24,10 @@ public final class GameProviderHelper {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.GameProviderHelper#getSources(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/util/List;");
     }
     public static final class FindResult {
+        public java.lang.String name;
+        public java.nio.file.Path path;
+    }
+    public net.fabricmc.loader.impl.game.GameProviderHelper.FindResult findFirst(java.util.List a0, java.util.Map a1, boolean a2, java.lang.String[] a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/game/GameProviderHelper#findFirst(Ljava/util/List;Ljava/util/Map;Z[Ljava/lang/String;)Lnet/fabricmc/loader/impl/game/GameProviderHelper$FindResult;");
     }
 }
