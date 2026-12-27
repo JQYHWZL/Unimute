@@ -160,5 +160,5 @@ done
 echo "[4/4] sweeping"
 EXTRA_ARGS=()
 if [ -n "$FAMILY" ]; then EXTRA_ARGS+=(--family "$FAMILY"); fi
-python "$W_REPO/tools/shim-surface/family-sweep.py" --repo "$W_REPO" --classes-from "$OUTDIR/classes" \
-  --libraries "$LIBRARIES" --work "$WORK" --out "$W_REPO/$OUT" "${EXTRA_ARGS[@]}"
+python "$W_REPO/tools/shim-surface/family-sweep.py" --repo "$W_REPO" --classes-from "$W_OUT/classes" \
+  --libraries "$W_LIB" --work "$W_WORK" --out "$W_REPO/$OUT" "${EXTRA_ARGS[@]}"

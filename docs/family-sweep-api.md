@@ -1,17 +1,18 @@
 # 全族 API 面扫：上游 public 面 vs 我们的垫片面（2026-12-28 快照）
 
-逐行数据：`libs/shim-surface/family-sweep-20261228.tsv`（54,745 行，含表头注释；上一版
+逐行数据：`libs/shim-surface/family-sweep-20261228.tsv`（54,714 行，含表头注释；上一版
 `family-sweep-20261226.tsv` 留档不再引用）。口径：上游 = `D:/Minecraft/meta/libraries` 与
 `~/.capy/work` 下 pin 住的上游 jar（sha256 见 TSV 每行 `source_sha256`，缺件见 `# jar_missing` 行）；
 我们 = 当前 `src/main/java` 的 javac 编译产物（不跑 gradle、不起 daemon；编译步骤见下方「复算命令」）。
 
-**结论（2026-12-28 全量复算）**：上游有、我们缺的 public 成员共 **42** 条。
-`org/spongepowered/` **0**、`cpw/mods/` **0**、`org/apache/logging/` **0**、`com/llamalad7/` **0**、
-`org/apache/maven/` **0**、`org/apache/tools/` **0**、`com/lmax/disruptor/` **0**、`javax/jms/` **0**、
-`javax/mail/` **0**、`org/apache/commons/csv/` **0**、`net/minecraft/launchwrapper/` **0**、`com/electronwill/` **0**。
-剩余 42 条来自 2 族：`net/fabricmc/` 40（39 条不可声明 + 1 条字段描述符差）、`net/minecraftforge/` 2
-（嵌套类构造器缺 synthetic outer 参数）；`org/spongepowered/` 46 与 `cpw/mods/` 1（0.8.5 / 10.0.9
-版本线差）已在本轮清零。
+**结论（2026-12-28 全量复算）**：上游有、我们缺的 public 成员共 **1** 条。
+除 `net/fabricmc/` 的 1 条外，其余 14 族全部 **0**：`net/minecraftforge/` **0**、`org/spongepowered/` **0**、
+`cpw/mods/` **0**、`org/apache/logging/` **0**、`com/llamalad7/` **0**、`org/apache/maven/` **0**、
+`org/apache/tools/` **0**、`com/lmax/disruptor/` **0**、`javax/jms/` **0**、`javax/mail/` **0**、
+`org/apache/commons/csv/` **0**、`net/minecraft/launchwrapper/` **0**、`com/electronwill/` **0**。
+剩余 1 条是 `EnumRuleType#<init>`（不可声明：参数类型 `net.minecraft.class_1928$class_5199` 在 1.20.1
+intermediary 里是 package-private，跨包 Java 源码无法引用；已登记在
+`libs/shim-surface/fabricmc-in-registry-classes.tsv` 的 `blocked-constructor` / `not-a-gap(private-type)`）。
 
 「缺成员数」= 上游 public 成员在我们同名类里没有同名同描述符的 public 声明；我们根本没有的那个类，其全部
 public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员数」= 我们的 public 成员，上游该类的 public
@@ -27,34 +28,39 @@ public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员�
 > 2. **forge 最后 1 条 `MappingFile$Cls#getMethod` 已修**：按上游 srgutils 0.5.6 源码改成协变返回
 >    `MappingFile$Cls$Method`（javac 自动生成 bridge `IMappingFile$IMethod`）；`family-sweep.py` 同步把
 >    「我们这边的 public bridge」计为 present（上游侧口径不变，仍只算非 bridge 的声明），该条 1 → 0。
-> 3. **fabric 读数从 210 降到 39**（同一口径）：旧读数取自 00:56 的不完整编译快照（1,691 个 fabric class），
->    全量编译后为 2,313 个 fabric class；余下 39 条 = 38 个匿名 `$N` 类 + `EnumRuleType#<init>`
->    （参数类型跨包 package-private，源码无法构造），逐条登记在
->    `libs/shim-surface/fabricmc-in-registry-classes.tsv`。
-> 4. **logging 维持 0**（2.22.1 对照面）；日志源与对照面均为 2.22.1。
-> 5. **`com/electronwill/` 1,036 → 0**：night-config core/toml 3.6.4 按上游 sources jar 整族真实现
+> 3. **fabric 读数从 210 → 40 → 1**（同一口径）。2026-12-28 补清 41 条：
+>    - 38 个匿名 `$N` 类的 public 方法面：按上游 1.20.1 字节补了 22 个 `Outer$N.java`（顶层类占同名，
+>      与 1.21.1 线那批 `$N` 同做法），并给已有 1.21.1 形状的 `ModPrioSorter$1` 加上 1.20.1 的
+>      `compare(ModCandidate,ModCandidate)` 重载；
+>    - `RegistrySyncManager.DIRECT_PACKET_HANDLER` 字段声明类型从 `DirectRegistryPacketHandler`
+>      改成上游 1.20.1 的 `RegistryPacketHandler`（更宽的父类型，1.21.1 的 Direct 子类是它的子类）；
+>    - 余下 1 条 `EnumRuleType#<init>` 的参数类型 `class_1928$class_5199` 为 package-private，
+>      跨包 Java 源码无法引用，登记为 `blocked-constructor / not-a-gap`，不可声明。
+> 4. **forge 2 条（`ModInfo$ModVersion`、`ArgumentList$EntryValue` 构造器缺 synthetic outer 参数）已清**：
+>    去掉 `static` 改成非静态内部类，javac 自动生成带外层 `ModInfo` / `ArgumentList` 参数的构造器描述符，
+>    与上游 1.20.1 字节一致（2 → **0**）。
+> 5. **logging 维持 0**（2.22.1 对照面）；日志源与对照面均为 2.22.1。
+> 6. **`com/electronwill/` 1,036 → 0**：night-config core/toml 3.6.4 按上游 sources jar 整族真实现
 >    （113 个源文件落 `src/main/java/com/electronwill/nightconfig/**`，含 `upstream:` 凭据行），
 >    146 个同名类 / 1,036 个 public 成员全对上、0 多余；余下 6 条 `absent-class` 是旧版 javac
 >    为 enum switch 生成的合成 `$N` 内部类（无公开成员，源码不可声明）。
-> 6. **`org/spongepowered/` 46 + `cpw/mods/` 1 → 0（本轮）**：按 1.20.1 扫描钉的 mixin 0.8.5 /
+> 7. **`org/spongepowered/` 46 + `cpw/mods/` 1 → 0**：按 1.20.1 扫描钉的 mixin 0.8.5 /
 >    modlauncher 10.0.9 真实签名与语义补齐 47 条缺成员；`ModuleLayerHandler$LayerInfo#cl()` 用
 >    record 组件 `ModuleClassLoader` + 接口协变 bridge 同时保留 10.2.4 的 `ClassLoader` 描述符。
 >    **版本线冲突**：`InjectionNodes.replace/remove` 在 0.8.5 返回 `void`、在 0.8.7 返回
 >    `InjectionNodes$InjectionNode`（JVM 描述符只差返回类型，Java 源码不能同时声明两条），按目标
 >    1.20.1 取 0.8.5 的 `void`；1.21.1 对齐线若需同一类同时具备两条描述符，只能构建后 ASM 后处理或分版本垫片 jar。
-> 7. **本轮用干净私有输出目录重编**（`SWEEP_EXCLUDE=''` 后再排除编不过的 neoforged 文件），额外暴露
->    3 条此前漏计的缺成员（不是本轮引入）：forge 2 条嵌套类构造器缺 synthetic outer 参数（`ModInfo$ModVersion`、
->    `ArgumentList$EntryValue` 被声明为 static 内部类）；fabric 1 条字段描述符差
->    （`RegistrySyncManager.DIRECT_PACKET_HANDLER` 声明类型为 `DirectRegistryPacketHandler`，上游期望
->    `RegistryPacketHandler`）。
+> 8. **复算脚本修正**（`tools/shim-surface/family-sweep.sh`）：`--classes-from` / `--work` / `--libraries`
+>    全走 Windows 路径（MSYS 路径在 Windows Python 下会让 `classes=` 读空、`missing_jars` 误报），
+>    并带 compileOnly 依赖与 `SWEEP_EXCLUDE`。
 
 ## 每族一行
 
 | 族 | 上游类数 | 上游 public 成员数 | 我们同名类数 | 我们同名类 public 成员数 | 缺成员数 | 多出成员数 | 缺类数 | 我们独有类数 | 上游 jar 缺件 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `net/fabricmc/` | 1976 | 7520 | 1937 | 8318 | **40** | 2415 | 39 | 376 | 0 |
-| `net/minecraftforge/` | 1744 | 9554 | 1702 | 10799 | **2** | 2472 | 42 | 254 | 0 |
-| `net/neoforged/` | 0 | 0 | 0 | 0 | 0 | 1776 | 0 | 1119 | 无 jar（本机未取到；1.21.1 线另表） |
+| `net/fabricmc/` | 1976 | 7520 | 1959 | 8357 | **1** | 2415 | 17 | 376 | 0 |
+| `net/minecraftforge/` | 1744 | 9554 | 1702 | 10799 | **0** | 2470 | 42 | 254 | 0 |
+| `net/neoforged/` | 0 | 0 | 0 | 0 | 0 | 1769 | 0 | 1119 | 无 jar（本机未取到；1.21.1 线另表） |
 | `org/spongepowered/` | 612 | 3587 | 611 | 3708 | **0** | 357 | 1 | 43 | 0 |
 | `cpw/mods/` | 131 | 607 | 131 | 643 | **0** | 51 | 0 | 11 | 0 |
 | `org/apache/logging/` | 1416 | 7964 | 1273 | 7972 | **0** | 28 | 143 | 18 | 0 |
@@ -71,25 +77,26 @@ public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员�
 上游类数与 public 成员数「0」且本机无上游 jar 的行（`net/neoforged/`），**不代表上游没有**：那只是这一轮
 扫描源里没有对应 jar（1.21.1 线见 `docs/family-sweep-api-1.21.1.md`）。
 
-### 非零二族的归因
+### 剩余 1 条的归因
 
-- **`net/fabricmc/` 40 条**：39 条不可声明（38 个匿名 `$N` 类，字节里 `InnerClasses` 的 `inner_name=0`，
-  源码无法声明该二进制名；＋ 1 条 `EnumRuleType#<init>`，参数类型在 1.20.1 intermediary 中 package-private，
-  跨包源码无法构造；逐条登记在 `libs/shim-surface/fabricmc-in-registry-classes.tsv`）＋ 1 条字段描述符差
-  `RegistrySyncManager.DIRECT_PACKET_HANDLER`（声明类型 `DirectRegistryPacketHandler`，上游期望
-  `RegistryPacketHandler`）。39 条 `absent-class` 中 26 个匿名 / 13 个 `package-info`（无公开成员）。
-- **`net/minecraftforge/` 2 条**：`ModInfo$ModVersion` 与 `ArgumentList$EntryValue` 的构造器描述符缺
-  synthetic outer 参数（我们的嵌套类声明成 static）；补齐方法：去掉 static 成为非静态内部类，或在构造器签名上保留外层参数。
-- **`org/spongepowered/` 46 + `cpw/mods/` 1（本轮已清零）**：1.20.1 扫描钉的 mixin 0.8.5 / modlauncher 10.0.9
-  与 1.21.1 对齐线（mixin 0.8.7 / modlauncher 10.2.4）的版本线差已补齐；`InjectionNodes.replace/remove`
-  返回类型冲突按 0.8.5 的 `void` 落盘，详见上方第 6 条。
+- **`net/fabricmc/` 仅剩 1 条**：`EnumRuleType#<init>`
+  `(Ljava/util/function/Function;Ljava/util/function/BiConsumer;[Ljava/lang/Enum;Lnet/minecraft/class_1928$class_5199;)V`
+  —— 第 4 个参数类型在 1.20.1 intermediary 中是 package-private 接口（`0x600`，`GameRules$VisitorCaller`），
+  跨包 Java 源码不能引用该类型，因此无法声明这个构造器；该条已登记在
+  `libs/shim-surface/fabricmc-in-registry-classes.tsv` 的 `blocked-constructor / not-a-gap(private-type)`。
+  其余 38 个匿名 `$N` 类已按上游 1.20.1 字节用顶层 `Outer$N.java` 补面（22 个新文件，方法体抛
+  `SHIM_MEMBER_UNIMPLEMENTED`），`ModPrioSorter$1` 补了 1.20.1 形状的 `compare(ModCandidate,ModCandidate)` 重载，
+  `RegistrySyncManager.DIRECT_PACKET_HANDLER` 的声明类型已改回上游 1.20.1 的 `RegistryPacketHandler`。
+- **`net/minecraftforge/` 0**：2 条嵌套类构造器（`ModInfo$ModVersion`、`ArgumentList$EntryValue`）去掉 `static`
+  成为非静态内部类，javac 自动带出 synthetic outer 参数，描述符与上游一致。
+- **`org/spongepowered/` 0、`cpw/mods/` 0**：47 条版本线缺成员（mixin 0.8.5 / modlauncher 10.0.9）已补齐。
 - **`com/electronwill/` 0**：night-config `core` + `toml` 3.6.4 已按上游 sources jar 真实现；6 条
   `absent-class` 是旧版 javac 合成类（`ConfigSpec$1`、`ObjectBinder$1`、`FileWatcher$1`、
   `WriteAsyncFileConfig$1`、`FakeCommentedConfig$1`、`FakeUnmodifiableCommentedConfig$1`），无公开成员。
-- **缺类数（absent-class）**：forge 43 = 28 匿名 `$N` + 13 `package-info` + 2 个无 public 成员的
-  package-private 内部类（`ForgeRenderTypes$CustomizableTextureState`、`NetworkEvent$PacketDispatcher$NetworkManagerDispatcher`）；
-  logging 143 = 86 匿名 + 57 `package-info`；com/llamalad7 2、maven 1、tools 27 等同样全是匿名 /
-  `package-info`（无公开成员）。
+- **缺类数（absent-class）**：fabric 17、forge 42（27 匿名 `$N` + 13 `package-info` + 2 个无 public 成员的
+  package-private 内部类 `ForgeRenderTypes$CustomizableTextureState`、
+  `NetworkEvent$PacketDispatcher$NetworkManagerDispatcher`）、logging 143（86 匿名 + 57 `package-info`）、
+  com/llamalad7 2、maven 1、tools 27 等，全部是无公开成员的匿名 `$N` / `package-info`。
 
 ## deferred：非运行期 API（2026-12-27 主导者裁定，2026-12-28 已清零）
 
@@ -184,7 +191,7 @@ cd <repo> && SWEEP_OUTDIR=~/.capy/work/<私有目录> bash tools/shim-surface/fa
   （`lzma-java:1.3`、`commons-io:2.11.0`、`nashorn-core:15.4`、`lwjgl*:3.3.1`、`~/.capy/work/optlibs/*.jar`）；
 - 1.21.1 线的 `net/neoforged/neoforge/`、`net/neoforged/fml/` 引用 1.21.1 的 MC intermediary 类，
   不在 1.20.1 视图的扫描面里（默认排除，`SWEEP_EXCLUDE` 可覆盖）；其它编译不过的文件会被逐轮移出并打印。
-- 编译产物 11,861 个 class；用 `SWEEP_OUTDIR` 指定私有输出目录，避免与别的线程共用 `classes/`。
+- 编译产物 12,153 个 class（fabric 2,335）；用 `SWEEP_OUTDIR` 指定私有输出目录，避免与别的线程共用 `classes/`。
 
 **先把上游 jar 拉齐到默认查找目录**：
 
@@ -211,8 +218,10 @@ python tools/shim-surface/family-sweep.py --repo . --classes-from <compiled main
 
 - **`com/electronwill/` 已清零**：night-config core+toml 3.6.4 已按上游 sources jar 真实现，
   缺成员 0 / 缺类 6（全是旧版 javac 合成、无公开成员的 `$N`）。
-- **`org/spongepowered/` 46 与 `cpw/mods/` 1**：垫片按 1.21.1 线对齐后的版本线差（mixin 0.8.7 / modlauncher 10.2.4
-  vs 1.20.1 扫描钉的 0.8.5 / 10.0.9）；1.20.1 的 `--strict` 不依赖这 46 条新增面。
+- **`org/spongepowered/` 与 `cpw/mods/` 已清零**：1.20.1 扫描钉的 mixin 0.8.5 / modlauncher 10.0.9
+  签名面已补齐 47 条；与 1.21.1 线（0.8.7 / 10.2.4）的返回类型冲突按 1.20.1 的 `void` 落盘（见上方第 7 条）。
+- **`net/fabricmc/` 只剩 1 条不可声明的构造器**：`EnumRuleType#<init>`，参数类型 `class_1928$class_5199`
+  为 package-private，Java 源码跨包无法引用；若要连这条也进表为 0，只能改上游/改编译视图，不作为缺口。
 - **`net/neoforged/`**：`D:/Minecraft/meta/libraries` 下没有 `net/neoforged` jar，该族数字全 0 是「未取到上游」，
   不是「上游没有」；我们树里的 1.21.1 `net/neoforged/**` 壳不计入 1.20.1 表（`own_classes` 列只统计编进 1.20.1
   扫描面的类）。
