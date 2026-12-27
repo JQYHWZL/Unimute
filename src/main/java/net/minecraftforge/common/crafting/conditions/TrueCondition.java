@@ -1,4 +1,7 @@
 package net.minecraftforge.common.crafting.conditions;
+import com.google.gson.JsonObject;
+import net.minecraft.class_3518;
+import net.minecraftforge.common.crafting.CraftingHelper;
 
 import net.minecraft.class_2960;
 
@@ -35,5 +38,23 @@ public final class TrueCondition implements ICondition {
     @Override
     public String toString() {
         return "true";
+    }
+    /** 上游 {@code TrueCondition.Serializer}：无字段，读回单例。 */
+    public static class Serializer implements IConditionSerializer<TrueCondition> {
+        public static final Serializer INSTANCE = new Serializer();
+
+        @Override
+        public void write(JsonObject json, TrueCondition value) {
+        }
+
+        @Override
+        public TrueCondition read(JsonObject json) {
+            return TrueCondition.INSTANCE;
+        }
+
+        @Override
+        public class_2960 getID() {
+            return TrueCondition.NAME;
+        }
     }
 }

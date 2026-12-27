@@ -1,4 +1,7 @@
 package net.minecraftforge.common.crafting.conditions;
+import com.google.gson.JsonObject;
+import net.minecraft.class_3518;
+import net.minecraftforge.common.crafting.CraftingHelper;
 
 import java.util.Collection;
 import net.minecraft.class_1792;
@@ -53,5 +56,24 @@ public class TagEmptyCondition implements ICondition {
     @Override
     public String toString() {
         return "tag_empty(" + tag + ")";
+    }
+    /** 上游 {@code TagEmptyCondition.Serializer}：{@code tag} 字段。 */
+    public static class Serializer implements IConditionSerializer<TagEmptyCondition> {
+        public static final Serializer INSTANCE = new Serializer();
+
+        @Override
+        public void write(JsonObject json, TagEmptyCondition value) {
+            json.addProperty("tag", value.tag.comp_327().toString());
+        }
+
+        @Override
+        public TagEmptyCondition read(JsonObject json) {
+            return new TagEmptyCondition(new class_2960(class_3518.method_15265(json, "tag")));
+        }
+
+        @Override
+        public class_2960 getID() {
+            return TagEmptyCondition.NAME;
+        }
     }
 }

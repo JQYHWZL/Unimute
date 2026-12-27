@@ -1,4 +1,7 @@
 package net.minecraftforge.common.crafting.conditions;
+import com.google.gson.JsonObject;
+import net.minecraft.class_3518;
+import net.minecraftforge.common.crafting.CraftingHelper;
 
 import net.minecraft.class_2960;
 
@@ -34,5 +37,24 @@ public class NotCondition implements ICondition {
     @Override
     public String toString() {
         return "not(" + child + ")";
+    }
+    /** 上游 {@code NotCondition.Serializer}：单个 {@code value} 对象。 */
+    public static class Serializer implements IConditionSerializer<NotCondition> {
+        public static final Serializer INSTANCE = new Serializer();
+
+        @Override
+        public void write(JsonObject json, NotCondition value) {
+            json.add("value", CraftingHelper.serialize(value.child));
+        }
+
+        @Override
+        public NotCondition read(JsonObject json) {
+            return new NotCondition(CraftingHelper.getCondition(class_3518.method_15296(json, "value")));
+        }
+
+        @Override
+        public class_2960 getID() {
+            return NotCondition.NAME;
+        }
     }
 }

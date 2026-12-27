@@ -1,4 +1,7 @@
 package net.minecraftforge.common.crafting.conditions;
+import com.google.gson.JsonObject;
+import net.minecraft.class_3518;
+import net.minecraftforge.common.crafting.CraftingHelper;
 
 import net.minecraft.class_2960;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -50,5 +53,24 @@ public class ItemExistsCondition implements ICondition {
     @Override
     public String toString() {
         return "item_exists(" + item + ")";
+    }
+    /** 上游 {@code ItemExistsCondition.Serializer}：{@code item} 字段。 */
+    public static class Serializer implements IConditionSerializer<ItemExistsCondition> {
+        public static final Serializer INSTANCE = new Serializer();
+
+        @Override
+        public void write(JsonObject json, ItemExistsCondition value) {
+            json.addProperty("item", value.item.toString());
+        }
+
+        @Override
+        public ItemExistsCondition read(JsonObject json) {
+            return new ItemExistsCondition(new class_2960(class_3518.method_15265(json, "item")));
+        }
+
+        @Override
+        public class_2960 getID() {
+            return ItemExistsCondition.NAME;
+        }
     }
 }
