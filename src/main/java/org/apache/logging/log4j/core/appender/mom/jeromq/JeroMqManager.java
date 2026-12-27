@@ -24,11 +24,23 @@ public class JeroMqManager extends org.apache.logging.log4j.core.appender.Abstra
         super((org.apache.logging.log4j.core.LoggerContext) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager#<init>()V");
     }
+    public java.util.List getEndpoints() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager#getEndpoints()Ljava/util/List;");
+    }
+    public static org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager getJeroMqManager(java.lang.String a0, long a1, long a2, boolean a3, byte[] a4, boolean a5, long a6, long a7, long a8, long a9, int a10, long a11, long a12, long a13, int a14, long a15, int a16, long a17, long a18, long a19, boolean a20, java.util.List a21) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager#getJeroMqManager(Ljava/lang/String;JJZ[BZJJJJIJJJIJIJJJZLjava/util/List;)Lorg/apache/logging/log4j/core/appender/mom/jeromq/JeroMqManager;");
+    }
     public static class JeroMqConfiguration {
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager.JeroMqConfiguration#toString()Ljava/lang/String;");
+        }
     }
     public static class JeroMqManagerFactory implements org.apache.logging.log4j.core.appender.ManagerFactory {
         public java.lang.Object createManager(java.lang.String a0, java.lang.Object a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager.JeroMqManagerFactory#createManager(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;");
+        }
+        public org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager createManager(java.lang.String a0, org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager.JeroMqConfiguration a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.jeromq.JeroMqManager.JeroMqManagerFactory#createManager(Ljava/lang/String;Lorg/apache/logging/log4j/core/appender/mom/jeromq/JeroMqManager$JeroMqConfiguration;)Lorg/apache/logging/log4j/core/appender/mom/jeromq/JeroMqManager;");
         }
     }
 }

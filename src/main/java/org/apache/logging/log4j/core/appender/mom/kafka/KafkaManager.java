@@ -23,10 +23,26 @@ public class KafkaManager extends org.apache.logging.log4j.core.appender.Abstrac
         super((org.apache.logging.log4j.core.LoggerContext) null, (java.lang.String) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaManager#<init>(Lorg/apache/logging/log4j/core/LoggerContext;Ljava/lang/String;Ljava/lang/String;Z[Lorg/apache/logging/log4j/core/config/Property;Ljava/lang/String;)V");
     }
+    public static org.apache.logging.log4j.core.appender.mom.kafka.KafkaManager getManager(org.apache.logging.log4j.core.LoggerContext a0, java.lang.String a1, java.lang.String a2, boolean a3, org.apache.logging.log4j.core.config.Property[] a4, java.lang.String a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaManager#getManager(Lorg/apache/logging/log4j/core/LoggerContext;Ljava/lang/String;Ljava/lang/String;Z[Lorg/apache/logging/log4j/core/config/Property;Ljava/lang/String;)Lorg/apache/logging/log4j/core/appender/mom/kafka/KafkaManager;");
+    }
+    public void send(byte[] a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaManager#send([B)V");
+    }
+    public void send(byte[] a0, java.lang.Long a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaManager#send([BLjava/lang/Long;)V");
+    }
+    public void startup() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaManager#startup()V");
+    }
     public static class FactoryData {
         public FactoryData(org.apache.logging.log4j.core.LoggerContext a0, java.lang.String a1, boolean a2, org.apache.logging.log4j.core.config.Property[] a3, java.lang.String a4) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaManager.FactoryData#<init>(Lorg/apache/logging/log4j/core/LoggerContext;Ljava/lang/String;Z[Lorg/apache/logging/log4j/core/config/Property;Ljava/lang/String;)V");
+        }
+        public FactoryData(org.apache.logging.log4j.core.LoggerContext a0, java.lang.String a1, boolean a2, boolean a3, org.apache.logging.log4j.core.config.Property[] a4, java.lang.String a5) {
+            super();
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.mom.kafka.KafkaManager.FactoryData#<init>(Lorg/apache/logging/log4j/core/LoggerContext;Ljava/lang/String;ZZ[Lorg/apache/logging/log4j/core/config/Property;Ljava/lang/String;)V");
         }
     }
     public static class KafkaManagerFactory implements org.apache.logging.log4j.core.appender.ManagerFactory {

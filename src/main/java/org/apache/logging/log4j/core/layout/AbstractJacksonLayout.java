@@ -35,6 +35,12 @@ public abstract class AbstractJacksonLayout extends org.apache.logging.log4j.cor
         super((java.nio.charset.Charset) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractJacksonLayout#<init>(Lorg/apache/logging/log4j/core/config/Configuration;Lcom/fasterxml/jackson/databind/ObjectWriter;Ljava/nio/charset/Charset;ZZZLorg/apache/logging/log4j/core/layout/AbstractStringLayout$Serializer;Lorg/apache/logging/log4j/core/layout/AbstractStringLayout$Serializer;Z)V");
     }
+    public java.lang.String toSerializable(org.apache.logging.log4j.core.LogEvent a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractJacksonLayout#toSerializable(Lorg/apache/logging/log4j/core/LogEvent;)Ljava/lang/String;");
+    }
+    public void toSerializable(org.apache.logging.log4j.core.LogEvent a0, java.io.Writer a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractJacksonLayout#toSerializable(Lorg/apache/logging/log4j/core/LogEvent;Ljava/io/Writer;)V");
+    }
     public static abstract class Builder extends org.apache.logging.log4j.core.layout.AbstractStringLayout.Builder {
         public org.apache.logging.log4j.core.util.KeyValuePair[] getAdditionalFields() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.AbstractJacksonLayout.Builder#getAdditionalFields()[Lorg/apache/logging/log4j/core/util/KeyValuePair;");
