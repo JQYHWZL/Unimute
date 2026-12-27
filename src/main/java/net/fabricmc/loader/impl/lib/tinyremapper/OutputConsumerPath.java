@@ -1,14 +1,17 @@
 package net.fabricmc.loader.impl.lib.tinyremapper;
 
 public abstract class OutputConsumerPath extends java.lang.Object implements java.io.Closeable, java.util.function.BiConsumer {
-    public abstract class Builder extends java.lang.Object {
+    public abstract static class Builder extends java.lang.Object {
         public net.fabricmc.loader.impl.lib.tinyremapper.OutputConsumerPath.Builder assumeArchive(boolean a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$Builder#assumeArchive(Z)Lnet/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$Builder;");
         }
         public net.fabricmc.loader.impl.lib.tinyremapper.OutputConsumerPath build() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$Builder#build()Lnet/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath;");
         }
+        public Builder(java.nio.file.Path a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$Builder#<init>(Ljava/nio/file/Path;)V");
     }
+}
     public interface ResourceRemapper {        default boolean canTransform(net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper a0, java.nio.file.Path a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$ResourceRemapper#canTransform(Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper;Ljava/nio/file/Path;)Z");
         }

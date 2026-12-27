@@ -27,4 +27,19 @@ public abstract class MixinExtension extends java.lang.Object implements net.fab
     public void attach(net.fabricmc.loader.impl.lib.tinyremapper.TinyRemapper.Builder a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension#attach(Lnet/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$Builder;)V");
     }
+    public MixinExtension(java.util.Set a0, net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.Logger.Level a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension#<init>(Ljava/util/Set;Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/Logger$Level;)V");
+    }
+    public MixinExtension(java.util.Set a0, net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.Logger.Level a1, java.util.function.Predicate a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension#<init>(Ljava/util/Set;Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/Logger$Level;Ljava/util/function/Predicate;)V");
+    }
+    public MixinExtension(java.util.function.Predicate a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension#<init>(Ljava/util/function/Predicate;)V");
+    }
+    public MixinExtension(net.fabricmc.loader.impl.lib.tinyremapper.extension.mixin.common.Logger.Level a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension#<init>(Lnet/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/common/Logger$Level;)V");
+    }
+    public MixinExtension() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension#<init>()V");
+    }
 }

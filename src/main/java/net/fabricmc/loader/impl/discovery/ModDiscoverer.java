@@ -33,4 +33,7 @@ public abstract class ModDiscoverer extends java.lang.Object {
     public java.util.List discoverMods(net.fabricmc.loader.impl.FabricLoaderImpl a0, java.util.Map a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/discovery/ModDiscoverer#discoverMods(Lnet/fabricmc/loader/impl/FabricLoaderImpl;Ljava/util/Map;)Ljava/util/List;");
     }
+    public ModDiscoverer(net.fabricmc.loader.impl.metadata.VersionOverrides a0, net.fabricmc.loader.impl.metadata.DependencyOverrides a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/discovery/ModDiscoverer#<init>(Lnet/fabricmc/loader/impl/metadata/VersionOverrides;Lnet/fabricmc/loader/impl/metadata/DependencyOverrides;)V");
+    }
 }

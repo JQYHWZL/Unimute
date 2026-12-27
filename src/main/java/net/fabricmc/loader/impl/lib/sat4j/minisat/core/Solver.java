@@ -192,4 +192,17 @@ public abstract class Solver extends java.lang.Object implements net.fabricmc.lo
     public void varBumpActivity(int a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#varBumpActivity(I)V");
     }
+    public Solver(net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearningStrategy a0, net.fabricmc.loader.impl.lib.sat4j.minisat.core.DataStructureFactory a1, net.fabricmc.loader.impl.lib.sat4j.minisat.core.IOrder a2, net.fabricmc.loader.impl.lib.sat4j.minisat.core.RestartStrategy a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/LearningStrategy;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/DataStructureFactory;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/IOrder;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/RestartStrategy;)V");
+    }
+    public Solver(net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearningStrategy a0, net.fabricmc.loader.impl.lib.sat4j.minisat.core.DataStructureFactory a1, net.fabricmc.loader.impl.lib.sat4j.minisat.core.SearchParams a2, net.fabricmc.loader.impl.lib.sat4j.minisat.core.IOrder a3, net.fabricmc.loader.impl.lib.sat4j.minisat.core.RestartStrategy a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/LearningStrategy;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/DataStructureFactory;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/SearchParams;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/IOrder;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/RestartStrategy;)V");
+    }
+    public Solver(net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearningStrategy a0, net.fabricmc.loader.impl.lib.sat4j.minisat.core.DataStructureFactory a1, net.fabricmc.loader.impl.lib.sat4j.minisat.core.SearchParams a2, net.fabricmc.loader.impl.lib.sat4j.minisat.core.IOrder a3, net.fabricmc.loader.impl.lib.sat4j.minisat.core.RestartStrategy a4, net.fabricmc.loader.impl.lib.sat4j.specs.ILogAble a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#<init>(Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/LearningStrategy;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/DataStructureFactory;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/SearchParams;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/IOrder;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/RestartStrategy;Lnet/fabricmc/loader/impl/lib/sat4j/specs/ILogAble;)V");
+    }
+
+    public Solver() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor Solver#<init>()V");
+    }
 }
