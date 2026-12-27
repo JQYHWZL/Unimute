@@ -15,6 +15,10 @@
  * limitations under the license.
  */
 
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
+
 /**
  * TypeConverter plugins for converter strings into various types. These plugins are used for parsing plugin
  * attributes in plugin factory methods.

@@ -15,6 +15,10 @@
  * limitations under the license.
  */
 
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
+
 /**
  * Java annotation processor for pre-scanning Log4j 2 plugins. This is provided as an alternative to using the
  * executable {@link org.apache.logging.log4j.core.config.plugins.util.PluginManager} class in your build process.

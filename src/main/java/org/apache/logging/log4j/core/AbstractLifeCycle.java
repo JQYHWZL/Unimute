@@ -25,6 +25,10 @@ import org.apache.logging.log4j.LogManager;
  * <p><b>没实现</b>：{@code equalsImpl}/{@code hashCodeImpl} 的身份比较用的是「类 + 状态」，与上游一致；
  * 上游另有 {@code getStatusLogger()} 转状态日志器，这里返回同一个 {@link StatusLogger}。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public class AbstractLifeCycle implements LifeCycle2 {
 
     /** 上游: 默认停止超时（毫秒）。 */

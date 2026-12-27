@@ -13,6 +13,10 @@ import java.util.Objects;
  * <p><b>已实现</b>：全部。{@code isValue} 区分「值是字面量」与「值要再插值」两档——
  * 上游的语义就是这一个 boolean，没有别的隐藏状态。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public class Property {
 
     /** 上游: 空数组常量（配置里没有属性时用它，避免每次造空表）。 */

@@ -7,6 +7,10 @@ package org.apache.logging.log4j.core.appender;
  * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public class SocketAppender extends org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender {
     public static org.apache.logging.log4j.core.appender.SocketAppender createAppender(java.lang.String a0, int a1, org.apache.logging.log4j.core.net.Protocol a2, org.apache.logging.log4j.core.net.ssl.SslConfiguration a3, int a4, int a5, boolean a6, java.lang.String a7, boolean a8, boolean a9, org.apache.logging.log4j.core.Layout a10, org.apache.logging.log4j.core.Filter a11, boolean a12, org.apache.logging.log4j.core.config.Configuration a13) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.appender.SocketAppender#createAppender(Ljava/lang/String;ILorg/apache/logging/log4j/core/net/Protocol;Lorg/apache/logging/log4j/core/net/ssl/SslConfiguration;IIZLjava/lang/String;ZZLorg/apache/logging/log4j/core/Layout;Lorg/apache/logging/log4j/core/Filter;ZLorg/apache/logging/log4j/core/config/Configuration;)Lorg/apache/logging/log4j/core/appender/SocketAppender;");

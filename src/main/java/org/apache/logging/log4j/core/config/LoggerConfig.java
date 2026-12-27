@@ -26,6 +26,10 @@ import org.apache.logging.log4j.Level;
  * 以及 appender 管理（{@code addAppender}/{@code getAppenders}/{@code setLevel} 之外的配置项）——
  * 本宿主没有配置树，把这些方法声明成空体会让「配了 appender 却没生效」变得无声。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public class LoggerConfig extends org.apache.logging.log4j.core.filter.AbstractFilterable implements org.apache.logging.log4j.core.impl.LocationAware {
 
     public static final String ROOT = "";

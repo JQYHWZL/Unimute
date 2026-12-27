@@ -14,6 +14,10 @@ package org.apache.logging.log4j.core.config;
  * core.config.builder.api.ConfigurationBuilderFactory}（2.19.0）。这里不声明父类
  * （{@code ConfigurationBuilderFactory} 要 builder 一整个子树，语料零引用）。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public abstract class ConfigurationFactory {
 
     public static final String CONFIGURATION_FACTORY_PROPERTY = "log4j.configurationFactory";

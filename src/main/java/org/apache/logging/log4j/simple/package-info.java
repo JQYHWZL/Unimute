@@ -15,6 +15,10 @@
  * limitations under the license.
  */
 
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
+
 /**
  * Simple logging implementation. This is a rather minimal Log4j Provider that is used by default if no other Log4j
  * Providers are able to be loaded at runtime.

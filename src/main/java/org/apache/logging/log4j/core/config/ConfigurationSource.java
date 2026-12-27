@@ -28,6 +28,10 @@ import java.net.URI;
  * 一族与 {@code getSystemProperties}/{@code getLocation}。语料里对它们零引用，且都服务于
  * 「配置加载器」那条我们不走的路（见 {@code core/impl/Log4jContextFactory}）。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public class ConfigurationSource {
 
     public static final ConfigurationSource NULL_SOURCE =

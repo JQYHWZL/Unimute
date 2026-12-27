@@ -7,6 +7,10 @@ package org.apache.logging.log4j.core.layout;
  * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public final class HtmlLayout extends org.apache.logging.log4j.core.layout.AbstractStringLayout {
     public static final java.lang.String DEFAULT_FONT_FAMILY = "arial,sans-serif";
     public static org.apache.logging.log4j.core.layout.HtmlLayout createLayout(boolean a0, java.lang.String a1, java.lang.String a2, java.nio.charset.Charset a3, java.lang.String a4, java.lang.String a5) {

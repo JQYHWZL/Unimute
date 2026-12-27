@@ -18,6 +18,10 @@ package org.apache.logging.log4j.core.appender;
  * <p>构造器同样不提供：上游是私有的，实例只能由 {@code createAppender(...)}/{@code newBuilder()} 造，
  * 我们不提供那两个入口。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public final class RandomAccessFileAppender {
 
     private RandomAccessFileAppender() {
