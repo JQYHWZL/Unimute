@@ -4,7 +4,6 @@ import com.google.common.collect.Maps;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.Map;
 import net.minecraft.class_310;
@@ -19,7 +18,7 @@ import net.minecraftforge.client.model.obj.ObjModel;
 import net.minecraftforge.client.model.obj.ObjTokenizer;
 
 public class ObjLoader
-implements IGeometryLoader<ObjModel>,
+implements IGeometryLoader,
 class_4013 {
     public static ObjLoader INSTANCE = new ObjLoader();
     private final Map<ObjModel.ModelSettings, ObjModel> modelCache = Maps.newConcurrentMap();
@@ -60,8 +59,8 @@ class_4013 {
     public ObjMaterialLibrary loadMaterialLibrary(class_2960 materialLocation) {
         return this.materialCache.computeIfAbsent(materialLocation, location -> {
             class_3298 resource = (class_3298) this.manager.method_14486(location).orElseThrow();
-            try (ObjTokenizer reader = new ObjTokenizer(resource.method_14482())) {
-                return new ObjMaterialLibrary(reader);
+            try (ObjTokenizer rdr = new ObjTokenizer(resource.method_14482())) {
+                return new ObjMaterialLibrary(rdr);
             } catch (IOException e) {
                 throw new RuntimeException("Could not read OBJ material library", e);
             }
