@@ -40,9 +40,34 @@ public class TransformerAuditTrail implements ITransformerAuditTrail {
         private final Type type;
         private final String[] context;
 
-        private TransformerActivity(Type type, String... context) {
+        public TransformerActivity(Type type, String... context) {
             this.type = type;
             this.context = context;
+        }
+
+        public String[] context() {
+            return context;
+        }
+
+        public Type type() {
+            return type;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof TransformerActivity other)) return false;
+            return Objects.equals(type, other.type) && Arrays.equals(context, other.context);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(type) * 31 + Arrays.hashCode(context);
+        }
+
+        @Override
+        public String toString() {
+            return "TransformerActivity[context=" + Arrays.toString(context) + ", type=" + type + "]";
         }
 
         @Override

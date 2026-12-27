@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -428,6 +428,9 @@ public interface IMessagerEx extends Messager {
             // Apply the "quiet" option if specified, or if in dev env
             MessageType.INFO.setEnabled(!(env.isDevelopmentEnvironment() || "true".equalsIgnoreCase(options.getOption(SupportedOptions.QUIET))));
             
+            // Selectively enable injector-in-interface as an error based on user option
+            MessageType.INJECTOR_IN_INTERFACE.setEnabled(options.getOption(SupportedOptions.DISABLE_INTERFACE_MIXINS, false));
+
             // Legacy option
             if ("error".equalsIgnoreCase(options.getOption(SupportedOptions.OVERWRITE_ERROR_LEVEL))) {
                 MessageType.OVERWRITE_DOCS.setKind(Kind.ERROR);

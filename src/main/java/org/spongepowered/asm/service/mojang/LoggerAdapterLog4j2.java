@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -114,8 +117,7 @@ public class LoggerAdapterLog4j2 extends LoggerAdapterAbstract {
 
     @Override
     public <T extends Throwable> T throwing(T t) {
-        this.logger.throwing(t);
-        return t;
+        return this.logger.throwing(t);
     }
 
     @Override

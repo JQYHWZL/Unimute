@@ -18,6 +18,7 @@
 
 package cpw.mods.modlauncher.api;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface IModuleLayerManager {
@@ -37,6 +38,10 @@ public interface IModuleLayerManager {
 
         public Layer[] getParent() {
             return parent;
+        }
+
+        public List<Layer> getParents() {
+            return List.of(parent);
         }
     }
 }

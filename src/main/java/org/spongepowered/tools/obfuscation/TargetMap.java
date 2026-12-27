@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -40,8 +40,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
-import javax.lang.model.element.TypeElement;
 
 import org.spongepowered.tools.obfuscation.mirror.TypeHandle;
 import org.spongepowered.tools.obfuscation.mirror.TypeReference;
@@ -134,16 +132,6 @@ public final class TargetMap extends HashMap<TypeReference, Set<TypeReference>> 
     void addMixin(TypeReference target, TypeReference mixin) {
         Set<TypeReference> mixins = this.getMixinsFor(target);
         mixins.add(mixin);
-    }
-
-    /**
-     * Get mixin classes which target the specified class
-     * 
-     * @param target Target class
-     * @return Collection of mixins registered as targetting the specified class
-     */
-    Collection<TypeReference> getMixinsTargeting(TypeElement target) {
-        return this.getMixinsTargeting(new TypeHandle(target));
     }
     
     /**

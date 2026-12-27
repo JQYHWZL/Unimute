@@ -14,6 +14,11 @@ public class TransformingThrowablePatternConverter extends org.apache.logging.lo
     public static cpw.mods.modlauncher.log.TransformingThrowablePatternConverter newInstance(org.apache.logging.log4j.core.config.Configuration a0, java.lang.String[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.log.TransformingThrowablePatternConverter#newInstance(Lorg/apache/logging/log4j/core/config/Configuration;[Ljava/lang/String;)Lcpw/mods/modlauncher/log/TransformingThrowablePatternConverter;");
     }
+    public static java.lang.String generateEnhancedStackTrace(Throwable a0) {
+        java.io.StringWriter sw = new java.io.StringWriter();
+        a0.printStackTrace(new java.io.PrintWriter(sw));
+        return sw.toString();
+    }
     protected TransformingThrowablePatternConverter(org.apache.logging.log4j.core.config.Configuration a0, java.lang.String[] a1) {
         super((java.lang.String) null, (java.lang.String) null, (java.lang.String[]) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 cpw.mods.modlauncher.log.TransformingThrowablePatternConverter#<init>(Lorg/apache/logging/log4j/core/config/Configuration;[Ljava/lang/String;)V");

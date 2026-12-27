@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -53,5 +56,18 @@ public interface IClassBytecodeProvider {
      * @throws IOException propagated
      */
     public abstract ClassNode getClassNode(String name, boolean runTransformers) throws ClassNotFoundException, IOException;
+
+
+    /**
+     * Retrieve transformed class as an ASM tree
+     * 
+     * @param name full class name
+     * @param runTransformers true to run transformers when loading the class
+     * @param readerFlags Flags to pass in to ClassReader.accept
+     * @return tree
+     * @throws ClassNotFoundException if class not found
+     * @throws IOException propagated
+     */
+    public abstract ClassNode getClassNode(String name, boolean runTransformers, int readerFlags) throws ClassNotFoundException, IOException;
 
 }

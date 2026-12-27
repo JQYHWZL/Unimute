@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -515,7 +518,8 @@ public class AccessorInfo extends SpecialMethodInfo {
         try {
             return result.getSingleResult(true);
         } catch (IllegalStateException ex) {
-            throw new InvalidAccessorException(this, ex.getMessage() + " matching " + this.target + " in " + this.classNode.name + " for " + this);
+            throw new InvalidAccessorException(this, String.format("%s matching %s in %s for %s",
+                    ex.getMessage(), this.target, this.classNode.name, this));
         }
     }
     

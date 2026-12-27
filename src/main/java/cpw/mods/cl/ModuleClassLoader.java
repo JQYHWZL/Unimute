@@ -77,6 +77,12 @@ public class ModuleClassLoader extends ClassLoader {
         }
     }
 
+    public ModuleClassLoader(final String name, final ClassLoader parent, final Configuration configuration,
+                             final List<ModuleLayer> parentLayers, final List<ClassLoader> parentClassLoaders,
+                             final boolean syncLoad) {
+        this(name, configuration, parentLayers);
+    }
+
     private URL readerToURL(final ModuleReader reader, final ModuleReference ref, final String name) {
         try {
             return ModuleClassLoader.toURL(reader.find(name));

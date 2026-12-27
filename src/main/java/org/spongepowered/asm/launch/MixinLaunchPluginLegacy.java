@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -195,7 +198,7 @@ public class MixinLaunchPluginLegacy implements ILaunchPluginService, IClassByte
         this.initializeLaunch(transformerLoader);
     }
 
-    protected void initializeLaunch(ITransformerLoader transformerLoader) {
+    public void initializeLaunch(ITransformerLoader transformerLoader) {
         this.transformerLoader = transformerLoader;
         MixinBootstrap.doInit(CommandLineOptions.of(this.commandLineMixins));
         MixinBootstrap.inject();
@@ -204,11 +207,16 @@ public class MixinLaunchPluginLegacy implements ILaunchPluginService, IClassByte
 
     @Override
     public ClassNode getClassNode(String name) throws ClassNotFoundException, IOException {
-        return this.getClassNode(name, true);
+        return this.getClassNode(name, true, 0);
     }
 
     @Override
     public ClassNode getClassNode(String name, boolean runTransformers) throws ClassNotFoundException, IOException {
+        return this.getClassNode(name, runTransformers, ClassReader.EXPAND_FRAMES);
+    }
+    
+    @Override
+    public ClassNode getClassNode(String name, boolean runTransformers, int readerFlags) throws ClassNotFoundException, IOException {
         if (!runTransformers) {
             throw new IllegalArgumentException("ModLauncher service does not currently support retrieval of untransformed bytecode");
         }
@@ -235,7 +243,7 @@ public class MixinLaunchPluginLegacy implements ILaunchPluginService, IClassByte
         if (classBytes != null && classBytes.length != 0) {
             ClassNode classNode = new ClassNode();
             ClassReader classReader = new MixinClassReader(classBytes, canonicalName);
-            classReader.accept(classNode, ClassReader.EXPAND_FRAMES);
+            classReader.accept(classNode, readerFlags);
             return classNode;
         }
         

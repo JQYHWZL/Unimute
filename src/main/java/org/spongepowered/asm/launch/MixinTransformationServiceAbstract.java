@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -37,6 +40,7 @@ import com.google.common.collect.ImmutableList;
 
 import cpw.mods.modlauncher.api.IEnvironment;
 import cpw.mods.modlauncher.api.ITransformationService;
+import cpw.mods.modlauncher.api.ITransformationService.OptionResult;
 import cpw.mods.modlauncher.api.ITransformer;
 import cpw.mods.modlauncher.api.IncompatibleEnvironmentException;
 import cpw.mods.modlauncher.serviceapi.ILaunchPluginService;
@@ -47,33 +51,28 @@ import joptsimple.OptionSpecBuilder;
  * Service for handling transforms mixin under ModLauncher, now abstract to
  * support both Modlauncher 9 and previous versions of Modlauncher
  */
-public abstract class MixinTransformationServiceAbstract implements ITransformationService {
+public abstract class MixinTransformationServiceAbstract {
     
     private ArgumentAcceptingOptionSpec<String> mixinsArgument;
     private List<String> commandLineMixins = new ArrayList<String>();
     private MixinLaunchPluginLegacy plugin;
     
-    @Override
     public String name() {
         return MixinLaunchPluginLegacy.NAME;
     }
     
-    @Override
     public void arguments(BiFunction<String, String, OptionSpecBuilder> argumentBuilder) {
         this.mixinsArgument = argumentBuilder.apply("config", "a mixin config to load")
                 .withRequiredArg().ofType(String.class);
     }
     
-    @Override
     public void argumentValues(OptionResult option) {
         this.commandLineMixins.addAll(option.values(this.mixinsArgument));
     }
 
-    @Override
     public void onLoad(IEnvironment environment, Set<String> otherServices) throws IncompatibleEnvironmentException {
     }
 
-    @Override
     public void initialize(IEnvironment environment) {
         Optional<ILaunchPluginService> plugin = environment.findLaunchPlugin(MixinLaunchPluginLegacy.NAME);
         if (!plugin.isPresent()) {
@@ -104,7 +103,6 @@ public abstract class MixinTransformationServiceAbstract implements ITransformat
     }
     
     @SuppressWarnings("rawtypes")
-    @Override
     public List<ITransformer> transformers() {
         return ImmutableList.<ITransformer>of();
     }

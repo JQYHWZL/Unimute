@@ -46,6 +46,14 @@ public interface IEnvironment {
      * @return The value of the key
      */
     <T> T computePropertyIfAbsent(TypesafeMap.Key<T> key, final Function<? super TypesafeMap.Key<T>, ? extends T> valueFunction);
+
+    default <T> T computePropertyIfAbsent(TypesafeMap.Key<T> key, Supplier<? extends T> defaultValue) {
+        return computePropertyIfAbsent(key, k -> defaultValue.get());
+    }
+
+    default <T> T putPropertyIfAbsent(TypesafeMap.Key<T> key, T value) {
+        return computePropertyIfAbsent(key, k -> value);
+    }
     /**
      * Find the named {@link ILaunchPluginService}
      *

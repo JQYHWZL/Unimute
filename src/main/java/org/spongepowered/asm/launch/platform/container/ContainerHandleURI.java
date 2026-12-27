@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -51,6 +54,17 @@ public class ContainerHandleURI implements IContainerHandle {
     public ContainerHandleURI(URI uri) {
         this.uri = uri;
         this.attributes = MainAttributes.of(uri);
+    }
+    
+    @Override
+    public String getId() {
+        // Not enough information for this
+        return null;
+    }
+    
+    @Override
+    public String getDescription() {
+        return this.uri.toString();
     }
     
     /**

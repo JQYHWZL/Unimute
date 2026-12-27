@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -38,6 +38,7 @@ import javax.lang.model.type.TypeMirror;
 import org.spongepowered.asm.mixin.injection.selectors.ITargetSelectorByName;
 import org.spongepowered.asm.obfuscation.mapping.common.MappingMethod;
 import org.spongepowered.asm.util.SignaturePrinter;
+import org.spongepowered.tools.obfuscation.interfaces.ITypeHandleProvider;
 
 /**
  * A simulated type handle, used with virtual (pseudo) mixins. For obfuscation
@@ -51,12 +52,12 @@ public class TypeHandleSimulated extends TypeHandle {
     
     private final TypeElement simulatedType;
 
-    public TypeHandleSimulated(String name, TypeMirror type) {
-        this(TypeUtils.getPackage(type), name, type);
+    public TypeHandleSimulated(String name, TypeMirror type, ITypeHandleProvider typeProvider) {
+        this(TypeUtils.getPackage(type), name, type, typeProvider);
     }
     
-    public TypeHandleSimulated(PackageElement pkg, String name, TypeMirror type) {
-        super(pkg, name);
+    public TypeHandleSimulated(PackageElement pkg, String name, TypeMirror type, ITypeHandleProvider typeProvider) {
+        super(pkg, name, typeProvider);
         this.simulatedType = (TypeElement)((DeclaredType)type).asElement();
     }
     
@@ -155,14 +156,15 @@ public class TypeHandleSimulated extends TypeHandle {
         String rawSignature = TypeUtils.stripGenerics(signature);
         
         // Try to locate a member anywhere in the hierarchy which matches
-        MethodHandle method = TypeHandleSimulated.findMethodRecursive(this, name, signature, rawSignature, true);
+        MethodHandle method = TypeHandleSimulated.findMethodRecursive(this, name, signature, rawSignature, true, this.typeProvider);
         
         // If we find one, return it otherwise just simulate the method
         return method != null ? method.asMapping(true) : super.getMappingMethod(name, desc);
 
     }
 
-    private static MethodHandle findMethodRecursive(TypeHandle target, String name, String signature, String rawSignature, boolean matchCase) {
+    private static MethodHandle findMethodRecursive(TypeHandle target, String name, String signature, String rawSignature, boolean matchCase, 
+            ITypeHandleProvider typeProvider) {
         TypeElement elem = target.getTargetElement();
         if (elem == null) {
             return null;
@@ -174,7 +176,7 @@ public class TypeHandleSimulated extends TypeHandle {
         }
         
         for (TypeMirror iface : elem.getInterfaces()) {
-            method = TypeHandleSimulated.findMethodRecursive(iface, name, signature, rawSignature, matchCase);
+            method = TypeHandleSimulated.findMethodRecursive(iface, name, signature, rawSignature, matchCase, typeProvider);
             if (method != null) {
                 return method;
             }
@@ -185,15 +187,15 @@ public class TypeHandleSimulated extends TypeHandle {
             return null;
         }
         
-        return TypeHandleSimulated.findMethodRecursive(superClass, name, signature, rawSignature, matchCase);
+        return TypeHandleSimulated.findMethodRecursive(superClass, name, signature, rawSignature, matchCase, typeProvider);
     }
 
-    private static MethodHandle findMethodRecursive(TypeMirror target, String name, String signature, String rawSignature, boolean matchCase) {
+    private static MethodHandle findMethodRecursive(TypeMirror target, String name, String signature, String rawSignature, boolean matchCase,
+            ITypeHandleProvider typeProvider) {
         if (!(target instanceof DeclaredType)) {
             return null;
         }
-        TypeElement element = (TypeElement)((DeclaredType)target).asElement();
-        return TypeHandleSimulated.findMethodRecursive(new TypeHandle(element), name, signature, rawSignature, matchCase);
+        return TypeHandleSimulated.findMethodRecursive(typeProvider.getTypeHandle(target), name, signature, rawSignature, matchCase, typeProvider);
     }
     
 }

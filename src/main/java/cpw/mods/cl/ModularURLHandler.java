@@ -28,11 +28,34 @@ public class ModularURLHandler implements URLStreamHandlerFactory {
                     .collect(Collectors.toMap(IURLProvider::protocol, Function.identity()));
         }
     }
+    public void findProviders(ModuleLayer layer) {
+        initFrom(layer);
+    }
+
     @Override
     public URLStreamHandler createURLStreamHandler(final String protocol) {
         if (handlers == null) return null;
         if (handlers.containsKey(protocol)) {
-            return new FunctionURLStreamHandler(handlers.get(protocol));
+            final IURLProvider provider = handlers.get(protocol);
+            return new URLStreamHandler() {
+                @Override
+                protected URLConnection openConnection(final URL u) throws IOException {
+                    return new URLConnection(u) {
+                        @Override
+                        public void connect() throws IOException {
+                        }
+
+                        @Override
+                        public InputStream getInputStream() throws IOException {
+                            try {
+                                return provider.inputStreamFunction().apply(u);
+                            } catch (UncheckedIOException e) {
+                                throw e.getCause();
+                            }
+                        }
+                    };
+                }
+            };
         }
         return null;
     }

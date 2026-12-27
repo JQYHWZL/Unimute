@@ -1,3 +1,6 @@
+/**
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
+ */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
  *
@@ -126,6 +129,15 @@ public class SelectorAnnotationContext implements ISelectorContext {
     @Override
     public String remap(String reference) {
         return this.parent.remap(reference);
+    }
+    
+    /* (non-Javadoc)
+     * @see org.spongepowered.asm.mixin.injection.selectors.ISelectorContext
+     *      #getElementDescription()
+     */
+    @Override
+    public String getElementDescription() {
+        return String.format("%s in %s", this.selectorAnnotation, this.parent.getElementDescription());
     }
 
 }

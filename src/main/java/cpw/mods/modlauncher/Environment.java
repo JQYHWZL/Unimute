@@ -66,4 +66,10 @@ public final class Environment implements IEnvironment {
     public <T> T computePropertyIfAbsent(final TypesafeMap.Key<T> key, final Function<? super TypesafeMap.Key<T>, ? extends T> valueFunction) {
         return environment.computeIfAbsent(key, valueFunction);
     }
+
+    @Override
+    public <T> T putPropertyIfAbsent(final TypesafeMap.Key<T> key, final T value) {
+        environment.putIfAbsent(key, value);
+        return value;
+    }
 }

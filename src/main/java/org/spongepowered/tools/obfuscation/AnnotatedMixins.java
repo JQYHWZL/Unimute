@@ -1,5 +1,5 @@
 /**
- * upstream: org.spongepowered:mixin:0.8.5（sha256=ca15a907e4d1f6b38cefed51d7df96a83347dcfb0bc8ced53111519e991d887d）
+ * upstream: org.spongepowered:mixin:0.8.7 (sha256=87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0)
  */
 /*
  * This file is part of Mixin, licensed under the MIT License (MIT).
@@ -76,6 +76,7 @@ import org.spongepowered.tools.obfuscation.mirror.TypeHandle;
 import org.spongepowered.tools.obfuscation.mirror.TypeHandleASM;
 import org.spongepowered.tools.obfuscation.mirror.TypeHandleSimulated;
 import org.spongepowered.tools.obfuscation.mirror.TypeReference;
+import org.spongepowered.tools.obfuscation.mirror.TypeUtils;
 import org.spongepowered.tools.obfuscation.struct.InjectorRemap;
 import org.spongepowered.tools.obfuscation.validation.ParentValidator;
 import org.spongepowered.tools.obfuscation.validation.TargetValidator;
@@ -161,7 +162,7 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
         this.targets = this.initTargetMap();
         this.obf = new ObfuscationManager(this);
         this.obf.init();
-        
+
         this.validators = ImmutableList.<IMixinValidator>of(
             new ParentValidator(this),
             new TargetValidator(this)
@@ -246,7 +247,7 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
     public CompilerEnvironment getCompilerEnvironment() {
         return this.env;
     }
-    
+
     @Override
     public Integer getToken(String token) {
         if (this.tokenCache.containsKey(token)) {
@@ -258,8 +259,8 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
         try {
             value = Integer.valueOf(Integer.parseInt(option));
         } catch (Exception ex) {
-            java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at AnnotatedMixins.java:260", ex);
-            }
+            // npe or number format exception
+        }
 
         this.tokenCache.put(token, value);
         return value;
@@ -316,8 +317,8 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
                     inputStream.close();
                 }
             } catch (Exception ex) {
-                java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated Exception at AnnotatedMixins.java:318", ex);
-                }
+                // ignore
+            }
         }
 
         return this.properties;
@@ -373,17 +374,13 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
         return this.mixins.get(mixinType);
     }
 
-    public Collection<TypeMirror> getMixinsTargeting(TypeMirror targetType) {
-        return this.getMixinsTargeting((TypeElement)((DeclaredType)targetType).asElement());
-    }
-
-    public Collection<TypeMirror> getMixinsTargeting(TypeElement targetType) {
-        List<TypeMirror> minions = new ArrayList<TypeMirror>();
+    public Collection<TypeHandle> getMixinsTargeting(TypeHandle targetType) {
+        List<TypeHandle> minions = new ArrayList<TypeHandle>();
 
         for (TypeReference mixin : this.targets.getMixinsTargeting(targetType)) {
-            TypeHandle handle = mixin.getHandle(this.processingEnv);
-            if (handle != null && handle.hasTypeMirror()) {
-                minions.add(handle.getTypeMirror());
+            TypeHandle handle = mixin.getHandle(this);
+            if (handle != null) {
+                minions.add(handle);
             }
         }
 
@@ -593,7 +590,7 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
             this.printMessage(type.getKind(), type.decorate(msg), element, suppressedBy);
         }
     }
-    
+
     /**
      * Print a message to the AP messager
      */
@@ -651,7 +648,7 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
             this.printMessage(type.getKind(), type.decorate(msg), element, annotation, value);
         }
     }
-    
+
     /**
      * Print a message to the AP messager
      */
@@ -691,37 +688,42 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
         name = name.replace('/', '.');
 
         Elements elements = this.processingEnv.getElementUtils();
-        TypeElement element = this.getTypeElement(name, elements);
-        if (element != null) {
-            try {
-                return new TypeHandle(element);
-            } catch (NullPointerException ex) {
-                java.util.logging.Logger.getLogger("unimute.shim").log(java.util.logging.Level.FINE, "shim: tolerated NullPointerException at AnnotatedMixins.java:698", ex);
-                }
-        }
+        PackageElement pkg = null;
 
         int lastDotPos = name.lastIndexOf('.');
         if (lastDotPos > -1) {
             String pkgName = name.substring(0, lastDotPos);
-            PackageElement pkg = elements.getPackageElement(pkgName);
-            if (pkg != null) {
-                // If we can resolve the package but not the class, it's possible
-                // we're dealing with a class that mirror can't access, such as
-                // an anonymous class. The class might be available via the
-                // classpath though, so let's attempt to read the class with ASM
-                TypeHandle asmTypeHandle = TypeHandleASM.of(pkg, name.substring(lastDotPos + 1), this);
-                if (asmTypeHandle != null) {
-                    return asmTypeHandle;
-                }
-                
-                // Couldn't resolve the class, so just return an imaginary handle
-                return new TypeHandle(pkg, name);
+            pkg = elements.getPackageElement(pkgName);
+        }
+
+        if (pkg != null) {
+            // ASM gives the most and most accurate information. Try that first.
+            TypeHandle asmTypeHandle = TypeHandleASM.of(pkg, name.substring(lastDotPos + 1), this);
+            if (asmTypeHandle != null) {
+                return asmTypeHandle;
             }
         }
-        
+
+        // ASM may be unable to resolve the class, for example if it's currently being compiled.
+        // Mirror is our next best bet.
+        TypeElement element = this.getTypeElement(name, elements);
+        if (element != null) {
+            try {
+                return new TypeHandle(element, this);
+            } catch (NullPointerException ex) {
+                // probably bad package
+            }
+        }
+
+        if (pkg != null) {
+            // Couldn't resolve the class, but could resolve the package, so just return an imaginary handle.
+            return new TypeHandle(pkg, name, this);
+        }
+
+        // Couldn't even resolve the package, all hope is lost.
         return null;
     }
-    
+
     /**
      * Get a TypeHandle representing the supplied type in the current processing
      * environment
@@ -731,11 +733,11 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
         if (type instanceof TypeHandle) {
             return (TypeHandle)type;
         } else if (type instanceof DeclaredType) {
-            return new TypeHandle((DeclaredType)type);
+            return this.getTypeHandle(TypeUtils.getInternalName((DeclaredType) type));
         } else if (type instanceof Type) {
             return this.getTypeHandle(((Type)type).getClassName());
         } else if (type instanceof TypeElement) {
-            return new TypeHandle((DeclaredType)((TypeElement)type).asType());
+            return this.getTypeHandle(TypeUtils.getInternalName((TypeElement) type));
         } else if (type instanceof String) {
             return this.getTypeHandle(type.toString());
         }
@@ -813,11 +815,11 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
             String pkg = name.substring(0, lastDotPos);
             PackageElement packageElement = this.processingEnv.getElementUtils().getPackageElement(pkg);
             if (packageElement != null) {
-                return new TypeHandleSimulated(packageElement, name, simulatedTarget);
+                return new TypeHandleSimulated(packageElement, name, simulatedTarget, this);
             }
         }
 
-        return new TypeHandleSimulated(name, simulatedTarget);
+        return new TypeHandleSimulated(name, simulatedTarget, this);
     }
 
     /* (non-Javadoc)
