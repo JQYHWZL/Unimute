@@ -371,7 +371,7 @@ implements IMappingFile {
 
         @Override
         @Nullable
-        public IMappingFile.IMethod getMethod(String name, String desc) {
+        public Method getMethod(String name, String desc) {
             return this.methods.get(name + desc);
         }
 

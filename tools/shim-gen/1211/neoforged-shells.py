@@ -106,6 +106,18 @@ def emit_shell(root_name, rel_names, up_classes):
             node = node.setdefault(part, {})
     pkg = root_name.rsplit("/", 1)[0]
     basename = root_name.rsplit("/", 1)[1]
+    if basename == "package-info":
+        return "\n".join([
+            MARK,
+            "package " + pkg.replace("/", ".") + ";",
+            "",
+            "/**",
+            " * NeoForge 1.21.1 包壳：{@code " + pkg.replace("/", ".") + "}。",
+            " *",
+            " * <p>上游 package-info 只有包声明与注解，无可声明成员。",
+            " */",
+            "",
+        ])
     lines = [MARK, "package " + pkg.replace("/", ".") + ";", ""]
     lines.append("/**")
     lines.append(" * NeoForge 1.21.1 类壳：{@code " + root_name.replace("/", ".") + "}。")
