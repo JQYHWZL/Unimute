@@ -116,7 +116,7 @@ public class ModFileScanData {
     public void addModFileInfo(IModFileInfo modFileInfo) {
         modFileInfos.add(modFileInfo);
     }
-public class EnumData {
+public static class EnumData {
 public EnumData(org.objectweb.asm.Type a0, java.lang.String a1) {
     throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.ModFileScanData.EnumData#<init>(Lorg/objectweb/asm/Type;Ljava/lang/String;)V");
 }

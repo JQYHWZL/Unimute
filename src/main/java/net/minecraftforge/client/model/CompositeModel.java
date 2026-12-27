@@ -280,6 +280,29 @@ implements IUnbakedGeometry<CompositeModel> {
                 return new Baked(this.isGui3d, this.isSideLit, this.isAmbientOcclusion, this.particle, this.transforms, this.overrides, (ImmutableMap<String, class_1087>)childrenBuilder.build(), (ImmutableList<class_1087>)itemPassesBuilder.build());
             }
         }
+            // region forge1211gen2 net/minecraftforge/client/model/CompositeModel$Baked
+        public net.minecraft.class_806 getOverrides() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Baked#getOverrides()Lnet/minecraft/class_806;");
+        }
+        public net.minecraft.class_1058 getParticleIcon() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Baked#getParticleIcon()Lnet/minecraft/class_1058;");
+        }
+        public net.minecraft.class_809 getTransforms() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Baked#getTransforms()Lnet/minecraft/class_809;");
+        }
+        public boolean isCustomRenderer() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Baked#isCustomRenderer()Z");
+        }
+        public boolean isGui3d() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Baked#isGui3d()Z");
+        }
+        public boolean useAmbientOcclusion() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Baked#useAmbientOcclusion()Z");
+        }
+        public boolean usesBlockLight() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Baked#usesBlockLight()Z");
+        }
+        // endregion forge1211gen2
     }
 
     public static final class Loader
@@ -362,4 +385,9 @@ implements IUnbakedGeometry<CompositeModel> {
             }
         }
     }
+    // region forge1211gen2 net/minecraftforge/client/model/CompositeModel
+    public net.minecraft.class_1087 bake(net.minecraftforge.client.model.geometry.IGeometryBakingContext a0, net.minecraft.class_7775 a1, java.util.function.Function a2, net.minecraft.class_3665 a3, net.minecraft.class_806 a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel#bake(Lnet/minecraftforge/client/model/geometry/IGeometryBakingContext;Lnet/minecraft/class_7775;Ljava/util/function/Function;Lnet/minecraft/class_3665;Lnet/minecraft/class_806;)Lnet/minecraft/class_1087;");
+    }
+    // endregion forge1211gen2
 }

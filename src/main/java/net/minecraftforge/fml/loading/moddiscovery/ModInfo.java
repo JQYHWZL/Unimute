@@ -152,7 +152,7 @@ public class ModInfo {
     /**
      * 上游 {@code ModInfo.ModVersion}：{@code mods.toml} 里一条 {@code [[dependencies.*]]} 声明。
      */
-    class ModVersion implements net.minecraftforge.forgespi.language.IModInfo.ModVersion {
+    static class ModVersion implements net.minecraftforge.forgespi.language.IModInfo.ModVersion {
         private net.minecraftforge.forgespi.language.IModInfo owner;
         private final String modId;
         private final org.apache.maven.artifact.versioning.VersionRange versionRange;
@@ -165,10 +165,10 @@ public class ModInfo {
             this.owner = owner;
             this.modId = (String) config.getConfigElement("modId").orElseThrow(
                     () -> new InvalidModFileException("Missing required field modid in dependency",
-                            ModInfo.this.getOwningFile()));
+                            owner.getOwningFile()));
             this.mandatory = (Boolean) config.getConfigElement("mandatory").orElseThrow(
                     () -> new InvalidModFileException("Missing required field mandatory in dependency",
-                            ModInfo.this.getOwningFile()));
+                            owner.getOwningFile()));
             this.versionRange = config.getConfigElement("versionRange")
                     .map(v -> {
                         try {
@@ -260,9 +260,14 @@ public class ModInfo {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#toString()Ljava/lang/String;");
     }
     // endregion forge1211gen
-public class Holder {
+public static class Holder {
 public Holder(java.lang.Object a0) {
     throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo.Holder#<init>(Ljava/lang/Object;)V");
 }
 }
+    // region forge1211gen2 net/minecraftforge/fml/loading/moddiscovery/ModInfo
+    public java.util.Optional<java.lang.Object> getConfigElement(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#getConfigElement(Ljava/lang/String;)Ljava/util/Optional;");
+    }
+    // endregion forge1211gen2
 }

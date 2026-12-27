@@ -42,4 +42,9 @@ extends net.minecraft.class_425 {
     public void method_25394(class_332 graphics, int mouseX, int mouseY, float partialTick) {
         this.displayWindow.render(0xFF);
     }
+    // region forge1211gen2 net/minecraftforge/client/loading/ForgeLoadingOverlay
+    public void render(net.minecraft.class_332 a0, int a1, int a2, float a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.loading.ForgeLoadingOverlay#render(Lnet/minecraft/class_332;IIF)V");
+    }
+    // endregion forge1211gen2
 }

@@ -48,7 +48,7 @@ public record VersionInfo(String forgeVersion, String mcVersion, String mcpVersi
     public String mcAndMCPVersion() {
         return mcVersion + "-" + mcpVersion;
     }
-public class JSON {
+public static class JSON {
     public boolean equals(java.lang.Object a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.VersionInfo.JSON#equals(Ljava/lang/Object;)Z");
     }

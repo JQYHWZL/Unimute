@@ -71,7 +71,7 @@ public abstract class CommonLaunchHandler implements cpw.mods.modlauncher.api.IL
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#name()Ljava/lang/String;");
     }
     // endregion forge1211gen
-public class LaunchType {
+public static class LaunchType {
     public boolean data() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler.LaunchType#data()Z");
     }

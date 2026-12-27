@@ -23,4 +23,31 @@ public abstract class Channel {
     public void send(java.lang.Object a0, net.minecraftforge.network.PacketDistributor.PacketTarget a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.Channel#send(Ljava/lang/Object;Lnet/minecraftforge/network/PacketDistributor$PacketTarget;)V");
     }
+public interface VersionTest {
+    public static final net.minecraftforge.network.Channel.VersionTest ACCEPT_MISSING = null;
+    public static final net.minecraftforge.network.Channel.VersionTest ACCEPT_VANILLA = null;
+    default boolean accepts(net.minecraftforge.network.Channel.VersionTest.Status a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.Channel.VersionTest#accepts(Lnet/minecraftforge/network/Channel$VersionTest$Status;I)Z");
+    }
+    default net.minecraftforge.network.Channel.VersionTest and(net.minecraftforge.network.Channel.VersionTest a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.Channel.VersionTest#and(Lnet/minecraftforge/network/Channel$VersionTest;)Lnet/minecraftforge/network/Channel$VersionTest;");
+    }
+    static net.minecraftforge.network.Channel.VersionTest exact(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.Channel.VersionTest#exact(I)Lnet/minecraftforge/network/Channel$VersionTest;");
+    }
+    default net.minecraftforge.network.Channel.VersionTest negate() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.Channel.VersionTest#negate()Lnet/minecraftforge/network/Channel$VersionTest;");
+    }
+    default net.minecraftforge.network.Channel.VersionTest or(net.minecraftforge.network.Channel.VersionTest a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.Channel.VersionTest#or(Lnet/minecraftforge/network/Channel$VersionTest;)Lnet/minecraftforge/network/Channel$VersionTest;");
+    }
+    public enum Status {
+        VANILLA, MISSING, PRESENT;
+        private Status() { }
+    }
+}
+public enum Status {
+    VANILLA, MISSING, PRESENT;
+    private Status() { }
+}
 }

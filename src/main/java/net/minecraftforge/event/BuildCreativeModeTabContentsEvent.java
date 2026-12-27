@@ -104,4 +104,9 @@ public final class BuildCreativeModeTabContentsEvent extends Event implements IM
     public void accept(Supplier<? extends class_1935> item) {
         this.method_45421(item.get());
     }
+    // region forge1211gen2 net/minecraftforge/event/BuildCreativeModeTabContentsEvent
+    public void accept(net.minecraft.class_1799 a0, net.minecraft.class_1761.class_7705 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.BuildCreativeModeTabContentsEvent#accept(Lnet/minecraft/class_1799;Lnet/minecraft/class_1761$class_7705;)V");
+    }
+    // endregion forge1211gen2
 }

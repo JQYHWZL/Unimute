@@ -200,4 +200,9 @@ public class ClientCommandSourceStack extends class_2168 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ClientCommandSourceStack#sendSuccess(Ljava/util/function/Supplier;Z)V");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/client/ClientCommandSourceStack
+    public net.minecraft.class_3218 getLevel() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ClientCommandSourceStack#getLevel()Lnet/minecraft/class_3218;");
+    }
+    // endregion forge1211gen2
 }

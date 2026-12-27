@@ -53,4 +53,9 @@ public interface IDynamicBakedModel extends class_1087 {
                         + "ModelData.INSTANCE 判定「有没有模型数据」再决定走哪条取面链，本仓没有 ModelData 与 "
                         + "RenderType 的渲染管线；返回空表会让「模型没加载」与「模型没有面」变成同一件事");
     }
+    // region forge1211gen2 net/minecraftforge/client/model/IDynamicBakedModel
+    default java.util.List getQuads(net.minecraft.class_2680 a0, net.minecraft.class_2350 a1, net.minecraft.class_5819 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.IDynamicBakedModel#getQuads(Lnet/minecraft/class_2680;Lnet/minecraft/class_2350;Lnet/minecraft/class_5819;)Ljava/util/List;");
+    }
+    // endregion forge1211gen2
 }

@@ -75,6 +75,19 @@ public abstract class CustomizeGuiOverlayEvent extends Event {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.CustomizeGuiOverlayEvent.DebugText#getText()Ljava/util/List;");
         }
         // endregion forge1211gen
+    public enum Side {
+    Left, Right;
+    private Side() { }
+}
+            // region forge1211gen2 net/minecraftforge/client/event/CustomizeGuiOverlayEvent$DebugText
+        public DebugText(net.minecraft.class_1041 a0, net.minecraft.class_332 a1, float a2, java.util.List a3, net.minecraftforge.client.event.CustomizeGuiOverlayEvent.DebugText.Side a4) {
+            super(null, null, 0);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.CustomizeGuiOverlayEvent.DebugText#<init>(Lnet/minecraft/class_1041;Lnet/minecraft/class_332;FLjava/util/List;Lnet/minecraftforge/client/event/CustomizeGuiOverlayEvent$DebugText$Side;)V");
+        }
+        public net.minecraftforge.client.event.CustomizeGuiOverlayEvent.DebugText.Side getSide() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.CustomizeGuiOverlayEvent.DebugText#getSide()Lnet/minecraftforge/client/event/CustomizeGuiOverlayEvent$DebugText$Side;");
+        }
+        // endregion forge1211gen2
     }
 
     /**

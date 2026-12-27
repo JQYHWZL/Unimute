@@ -31,4 +31,9 @@ public interface IGeometryBakingContext {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.IGeometryBakingContext#getRenderTypeFast()Lnet/minecraftforge/client/RenderTypeGroup;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/client/model/geometry/IGeometryBakingContext
+    default net.minecraftforge.client.RenderTypeGroup getRenderType() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.IGeometryBakingContext#getRenderType()Lnet/minecraftforge/client/RenderTypeGroup;");
+    }
+    // endregion forge1211gen2
 }

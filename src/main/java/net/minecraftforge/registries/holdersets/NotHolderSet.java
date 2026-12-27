@@ -137,4 +137,21 @@ implements ICustomHolderSet<T> {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.NotHolderSet#getRandomElement(Lnet/minecraft/class_5819;)Ljava/util/Optional;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/registries/holdersets/NotHolderSet
+    public net.minecraft.class_6880 get(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.NotHolderSet#get(I)Lnet/minecraft/class_6880;");
+    }
+    public int size() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.NotHolderSet#size()I");
+    }
+    public java.util.stream.Stream stream() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.NotHolderSet#stream()Ljava/util/stream/Stream;");
+    }
+    public com.mojang.datafixers.util.Either unwrap() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.NotHolderSet#unwrap()Lcom/mojang/datafixers/util/Either;");
+    }
+    public java.util.Optional unwrapKey() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.NotHolderSet#unwrapKey()Ljava/util/Optional;");
+    }
+    // endregion forge1211gen2
 }

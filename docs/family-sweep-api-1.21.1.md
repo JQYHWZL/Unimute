@@ -1,30 +1,36 @@
-# 全族 API 面扫（1.21.1）：上游 1.21.1 public 面 vs 我们的垫片面（2026-12-28 重扫）
+# 全族 API 面扫（1.21.1）：上游 1.21.1 public 面 vs 我们的垫片面（2026-12-28 05:2x 重扫）
 
-逐行数据：`libs/shim-surface/family-sweep-1.21.1.tsv`（2,988 行，其中 `#` 头 22 行）。
+逐行数据：`libs/shim-surface/family-sweep-1.21.1.tsv`（53,471 行，其中 `#` 头 21 行）。
+**余量逐条理由**：`libs/shim-surface/family-sweep-1.21.1-remaining/*-remaining.tsv`
+（`forge` 367 行、`fabricmc` 202 行、`logging` 143 行、`spongepowered` 4 行、`neoforged` 35 行）。
 口径与 1.20.1 的 `docs/family-sweep-api.md` 一致：上游 = 1.21.1 对应上游 jar 的
 `ACC_PUBLIC` 且非 synthetic/bridge 成员（`<init>` 算，`<clinit>` 不算）；我们 = 当前 `src/main/java`
-（除 `net/neoforged/**`）在 1.20.1 加宽视图下的 javac 直编 class（10,671 个 class），
-`net/neoforged/**` 走类级源码对照（见下）。
+（除 `net/neoforged/**`）在 1.20.1 加宽视图下的 javac 直编 class（6,479 个源文件 / 10,853 个 class，含
+`~/.capy/work/optlibs` 的可选依赖后**全量无排除**编出）；`net/neoforged/**` 走类级源码对照（源集另按 1.21.1 视图 `compileNeoforge1211Java` 编译）。
 
-**本次重扫的时点**：`main@95e6a6845` 之后（六族 1.21.1 补齐已合入），我方侧不再是 15:05 的
-`classes-check` 旧快照；旧版把已在仓里的 FabricKeyBinding 等记成 absent-class，已修正。
+**本次重扫的时点**：UNIM-458 收口之后（`net/minecraftforge` / `net/fabricmc` / `net/neoforged` /
+`org/spongepowered` / `org/apache/logging` 五族逐族清完，`libs/shim-surface/family-sweep-1.21.1-remaining/`
+登记逐条理由）。旧版 TSV（`b7ca62b2`）里的 forge 1,369 是 03:56 旧快照的读数（含已补的 233 条 deferred）。
 
-**一句话读数**：`com/llamalad7/`、`org/apache/maven/`、`cpw/mods/`、`net/minecraft/launchwrapper/`、
-`com/lmax/disruptor/`、`javax/jms/`、`javax/mail/`、`org/apache/commons/csv/`、`org/apache/tools/` 为 **0 缺成员**；
-`net/neoforged/` 类级缺类 **0**（1,419/1,419 对上）；其余缺口集中在
-`net/fabricmc/`（206）、`org/apache/logging/`（297，其中多数因本地缺 optional compileOnly 依赖未编入）、
-`net/minecraftforge/`（1369 + deferred 子族）。
+**一句话读数**：`net/fabricmc`（202）、`net/minecraftforge`（292 + 75 类）、`org/spongepowered`（3 + 1 类）、
+`org/apache/logging`（0 + 143 类）剩下的**全部**是「不可声明」——1.21.1 独有的 MC 类型、匿名/合成类、
+`package-info`、同名同参返回类型冲突、字段名冲突、缺整个外部依赖类型；逐条理由在上表。
+`net/neoforged` 类级 0 缺类（1,309 / 1,309 对上，`package-info` 不再当类），1.21.1 注入钩子账本
+`libs/neoforge-1211-hook-backlog.tsv` **42 → 35** 条（另 6 条换真实现，1 条是表头数目的订正：实际数据行一直是 41）。
+其余族（`cpw/mods`、`com/llamalad7`、`org/apache/maven`、`org/apache/tools`、`net/minecraft/launchwrapper`、
+`com/lmax/disruptor`、`javax/jms`、`javax/mail`、`org/apache/commons/csv`）仍是 **0 缺成员**；
+`com/electronwill/` 的 1,036 条按设计由运行期真 jar 提供（parent-jar，非债）。
 
 ## 每族一行
 
 | 族 | 上游类数 | 上游 public 成员数 | 我们同名类数 | 我们同名类 public 成员数 | 缺成员数 | 多出成员数 | 缺类数 | 我们独有类数 | 上游 jar 缺件 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `net/fabricmc/` | 2147 | 8620 | 2147 | 9324 | **206** | 1478 | 0 | 166 | 0 |
-| `net/minecraftforge/` | 1771 | 9740 | 1584 | 9444 | **1369** | 2523 | 187 | 258 | 0 |
-| `net/neoforged/` | 1419 | —（源码类级） | 1419 | — | 0 类 | — | 0 | 17 | 0（无 jar，源码对照） |
+| `net/fabricmc/` | 2147 | 8620 | 2147 | 9326 | **202** | 1476 | 0 | 166 | 0 |
+| `net/minecraftforge/` | 1771 | 9740 | 1696 | 10561 | **292** | 2572 | **75** | 260 | 0 |
+| `net/neoforged/` | 1309 | —（源码类级） | 1309 | — | 0 类 | — | 0 | 17 | 0（无 jar，源码对照） |
 | `org/spongepowered/` | 634 | 3804 | 633 | 3802 | **3** | 80 | 1 | 13 | 0 |
 | `cpw/mods/` | 128 | 595 | 128 | 602 | **0** | 62 | 0 | 13 | 0 |
-| `org/apache/logging/` | 1416 | 7964 | 1205 | 7675 | **297** | 28 | 211 | 18 | 0 |
+| `org/apache/logging/` | 1416 | 7964 | 1273 | 7972 | **0** | 28 | 143 | 18 | 0 |
 | `com/llamalad7/` | 127 | 498 | 125 | 1192 | **0** | 3369 | 2 | 328 | 0 |
 | `org/apache/maven/` | 34 | 352 | 33 | 352 | **0** | 0 | 1 | 0 | 0 |
 | `org/apache/tools/` | 1173 | 8815 | 1146 | 8815 | **0** | 22 | 27 | 4 | 0 |
@@ -35,24 +41,52 @@
 | `javax/mail/` | 140 | 891 | 139 | 891 | **0** | 0 | 1 | 0 | 0 |
 | `org/apache/commons/csv/` | 19 | 220 | 18 | 220 | **0** | 0 | 1 | 0 | 0 |
 
-### 剩余缺口逐族说明
+与上一版（`b7ca62b2`）的差：forge 1369+187 → 292+75；fabricmc 206 → 202；logging 297+211 → 0+143
+（可选依赖补进本地编译后按 2.22.1 口径的真实读数）；`net/neoforged` 类级 1419 → 1309（`package-info` 不再算类）。
 
-- **`net/fabricmc/`（缺 206 成员，0 缺类）**：180 条 `new-mc-type`（1.21.1 新增/改名 MC 类型，1.20.1 视图不存在）、
-  20 条 `return-type-overload-conflict`、2 条 `return-type-override-conflict`、2 条 `field-name-conflict`、
-  2 条 `dangling-ref`（依赖 mixin 0.8.7 类型）。逐条在 `~/.capy/work/family-sweep-1211/fabricmc/remaining.tsv`。
-- **`net/minecraftforge/`（缺 1369 成员 / 187 缺类）**：含 1.20.1 文档已 deferred 的 DataGen / srgutils / fart /
-  installertools / earlydisplay / jarjar / binarypatcher / coremod 非 api 等子族；非 deferred 剩余原因分类见
-  `tools/shim-gen/1211/forge_1211_gen.py` 的 plan 报告（1.21.1 新 MC 类型 80、匿名/合成类 80、签名漂移 324、
-  级联不可声明 144、父类不可解析 16 等）。
-- **`org/apache/logging/`（缺 297 成员 / 211 缺类，本地复算值）**：该族 19 个文件依赖本地没有的 optional
-  compileOnly 依赖（OSGi / Kafka / ZeroMQ / Jackson XML/YAML），本次直编把它们及其依赖方排除（共 40 个文件未进本地
-  class 集）；子线程用其自备 classpath 复算的真实读数是 **缺成员 18 / 缺类 151**（18 条全是缺 optional 依赖、
-  另有 86 匿名 `$N` + 57 `package-info`）。CI 具备完整依赖后会回到该值。
-- **`org/spongepowered/`（缺 3 成员 / 1 缺类）**：`RuntimeDecompiler` 的 2 个 `writeMessage` + 匿名 `$1`，
-  依赖 1.20.1 视图里没有的 Fernflower 类型。
-- **`net/neoforged/`**：无可用 1.21.1 NeoForge jar（`maven.neoforged.net` 不可达），上游取
-  `~/.capy/work/neoforge-src/NeoForge-1.21.1/src/main/java` 源码类集；类级 1,419 全对上，成员级不进本表。
-  1.21.1 注入钩子账本：`libs/neoforge-1211-hook-backlog.tsv` 现存 **42** 条（`SHIM_MEMBER_UNIMPLEMENTED`）。
+## 剩余缺口逐族说明（全是「不可声明」）
+
+逐条见 `libs/shim-surface/family-sweep-1.21.1-remaining/`。理由的判据只有五类：
+
+| 理由 | 判据 | 为什么写不出声明 |
+| --- | --- | --- |
+| `new-mc-type` | 描述符里有 1.20.1 编译视图不存在的 1.21.1 MC 类型（如 `class_9139` StreamCodec、`class_8779` AdvancementHolder、`class_9129`、`class_8710$class_9154`、`class_8605$class_8606`、`class_9080$class_9081`） | 本仓编译视图是 1.20.1；在 `net/minecraft/` 下自造 MC 类型不是垫片该做的事 |
+| `class blocked` | 该类的 super / interface 是 1.21.1 独有 MC 类型（如 `ForgeLayeredDraw extends class_9080`、`ForgePayload implements class_8710`） | 父类型不存在，类本身无法声明 |
+| `anonymous/synthetic` | 上游类名是 `$1`/`$1LazyInit` 这类匿名/合成名 | Java 源里写不出第二个同名同形声明 |
+| `return-type-conflict` / `field name conflict` | 同名同参（或同名字段）在 1.20.1 面里已有、返回类型/字段类型与 1.21.1 漂移，且无协变关系 | Java 源不允许同签名两条并存；改旧签名会砸 1.20.1 面 |
+| `dangling-ref` / `unresolvable type` | 签名引用的外部类型不在编译视图里（`org.jetbrains.java.decompiler.**` Fernflower、`org.apache.commons.lang3.function.TriConsumer`） | 同上，缺类型就声明不出来 |
+| `package-info (not a class)` | 上游 `package-info` 被扫表算成一行 | 不是类型（`neoforged-shells.py` / `family-sweep-1211.py` 已不把它当类） |
+
+### 逐族
+
+- **`net/minecraftforge/`：缺成员 292 / 缺类 75（`forge-remaining.tsv` 367 行）**
+  140 条 class blocked、103 条 `new-mc-type`、65 条 anonymous/synthetic（成员）+ 53 条匿名类、
+  28+1 条 return-type-conflict、7 条 field name conflict、13 条 package-info、5 条外部类型不可解析、
+  2 条 enum ctor、2 条 enum-final-method、1 条 outer 被阻断。
+  本轮清掉 1140−292 = **848** 条成员、187−75 = **110** 个缺类（重扫后 185→75，其中 110 个真缺类新建、
+  另有 109 个既有类补成员；含 deferred 子族的 DataGen/fart/securemodules/unsafe/installertools/binarypatcher 等）。
+- **`net/fabricmc/`：缺 202 成员，0 缺类（`fabricmc-remaining.tsv` 202 行）**
+  180 条 `new-mc-type`、20 条 `return-type-overload-conflict`、2 条 `dangling-ref`
+  （mixin 0.8.7 的 `IAdviceProvider`/`IFeatureValidator`，1.20.1 视图里没有）。
+  本轮清掉 4 条：`FakePlayer#method_5781` 返回类型协变到 `class_268`、`RegistrySyncManager.DIRECT_PACKET_HANDLER`
+  换成子类型、`SystemProperties()` 构造器 public、`MaterialViewImpl.TOTAL_BIT_LENGTH` public。
+- **`org/apache/logging/`：缺成员 0 / 缺类 143（`logging-remaining.tsv` 143 行）**
+  86 条匿名 `$N`（上游 ACC_SYNTHETIC，0 个 public 成员）+ 57 条 `package-info`，逐条核过。可选依赖
+  （`jackson-dataformat-xml` / `jackson-dataformat-yaml` / `kafka-clients` / `jeromq` / `org.osgi.core`，传递
+  `snakeyaml` / `stax2-api`）已在 `build.gradle` 的 compileOnly 上，本地把 `~/.capy/work/optlibs/*.jar` 接进编译后
+  读数与 2.22.1 口径一致（见 `docs/log4j-shim-surface.md` §7）。
+- **`org/spongepowered/`：缺 3 成员 / 1 缺类（`spongepowered-remaining.tsv` 4 行）**
+  `RuntimeDecompiler` 的两个 `writeMessage` + `RuntimeDecompiler$1#getBytecode`：签名引用 Fernflower
+  （`org.jetbrains.java.decompiler.main.extern.IFernflowerLogger`、`IBytecodeProvider`），已核 1.20.1 编译视图
+  与 62 个 jar 里 0 命中；另 1 条是匿名 `$1` 本身。
+- **`net/neoforged/`：类级 0 / 0；hook backlog 35（`neoforged-remaining.tsv` 35 行）**
+  上游取 `~/.capy/work/neoforge-src/NeoForge-1.21.1/src/main/java`；1.21.1 的 110 个 `package-info.java`
+  被 `neoforged-shells.py` 误生成为 `public class package-info`（CI 红因）已删且生成器已跳过 package-info。
+  本轮 6 条 hook 换真实现（`DataMapHooks` 三条按原版 `HoneycombItem`/`WeatheringCopper` 回退、
+  `CommonHooks.resolveLookup` + `ClientHooks.resolveLookup`、`ClientHooks.isBlockEntityRendererVisible`
+  经 `IBlockEntityRendererExtension` 取渲染包围盒、`MonsterRoomHooks.getRandomMonsterRoomMob` 走原版
+  `WeightedRandom`），剩 35 条保持 `SHIM_MEMBER_UNIMPLEMENTED`（subsystem-state 30 / event-dispatch 4 / event-types 1），
+  逐条 blocker 见 `neoforge-remaining.tsv`。
 - **`com/electronwill/`**：night-config 在运行期由真 jar 随包提供（`build.gradle` implementation + `runtime-libs.sh`），
   源码里 0 同名类是刻意设计，**parent-jar 非债**，不补。
 - 其余「缺类 1~27」均为 `package-info` / javac 合成匿名类（`$N`）或无公开成员的 package-private 内部类，不可声明。
@@ -75,9 +109,11 @@
 1. **1.21.1 的命名空间投影**：Forge 52.1.20 的 jar 成员名已是 mojmap（非 SRG），只做类名 + 描述符类型投影：
    `libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny` 的 mojmap→intermediary；
    fabric-api / fabric-loader 的上游 jar 本身即 intermediary 名（fabric-api 会展开嵌套 jar）。
-2. **我方侧编译**：`~/.capy/work/family-sweep-1211/ours`（1.20.1 加宽视图首位的 classpath + 本地可用 compileOnly 依赖；
-   直编迭代排除 40 个依赖本地缺失 optional 依赖的文件）。
+2. **我方侧编译**：`~/.capy/work/family-sweep-1211/ours-final`（1.20.1 加宽视图首位的 classpath + `~/.capy/work/optlibs`
+   的 7 个可选依赖 jar，6,479 个源文件一次编过、0 排除）。`net/neoforged/**` 用 `scripts/build-1211-view.sh` 生成的
+   1.21.1 视图另编（885 文件 rc=0）。
 3. **`extra` 不代表缺陷**：`com/llamalad7/` 的 3369 条 extra 是因为我们的 mixinextras 垫片带入了完整 sugar 实现面。
+4. **`package-info` 不算类**：`family-sweep-1211.py` 的源码类集与 `neoforged-shells.py` 都跳过 `package-info.java`。
 
 ## 复算命令
 
@@ -85,8 +121,10 @@
 cd <repo>
 bash scripts/build-1211-view.sh                                  # 生成 build/mc-views/minecraft-1.21.1-intermediary.jar
 # 我方侧：对 src/main/java（排除 net/neoforged/** 与 NeoForgeEventBus.java）在 1.20.1 加宽视图下 javac 直编
+#   视图：~/.capy/work/family-sweep-1211/compile-view-widened.jar
+#   classpath：~/.capy/work/family-sweep-1211/cp1201d.txt + ~/.capy/work/optlibs/*.jar
 python tools/shim-surface/family-sweep-1211.py --repo . \
-  --classes-from ~/.capy/work/family-sweep-1211/ours \
+  --classes-from ~/.capy/work/family-sweep-1211/ours-final \
   --out libs/shim-surface/family-sweep-1.21.1.tsv
 ```
 
@@ -94,6 +132,6 @@ python tools/shim-surface/family-sweep-1211.py --repo . \
 
 ```bash
 python tools/shim-surface/family-sweep-1211.py --repo . \
-  --classes-from ~/.capy/work/family-sweep-1211/ours \
+  --classes-from ~/.capy/work/family-sweep-1211/ours-final \
   --family net/fabricmc/
 ```

@@ -19,4 +19,7 @@ implements BiomeModifier {
     public Codec codec() {
         return (Codec) ForgeMod.NONE_BIOME_MODIFIER_TYPE.get();
     }
+    // region forge1211gen2 net/minecraftforge/common/world/NoneBiomeModifier
+    public static final com.mojang.serialization.MapCodec CODEC = null;
+    // endregion forge1211gen2
 }

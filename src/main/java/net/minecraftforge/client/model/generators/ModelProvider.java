@@ -376,5 +376,10 @@ implements class_2405 {
         class_2960 loc = ((ModelFile)model).getLocation();
         return this.output.method_45972(class_7784.class_7490.field_39368).resolve(loc.method_12836()).resolve("models").resolve(loc.method_12832() + ".json");
     }
+    // region forge1211gen2 net/minecraftforge/client/model/generators/ModelProvider
+    public java.util.concurrent.CompletableFuture run(net.minecraft.class_7403 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.generators.ModelProvider#run(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;");
+    }
+    // endregion forge1211gen2
 }
 

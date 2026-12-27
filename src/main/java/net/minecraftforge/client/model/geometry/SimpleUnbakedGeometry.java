@@ -39,4 +39,9 @@ public abstract class SimpleUnbakedGeometry<T extends SimpleUnbakedGeometry<T>> 
 
     protected abstract void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, class_7775 baker,
             Function<class_4730, class_1058> spriteGetter, class_3665 modelTransform, class_2960 modelLocation);
+    // region forge1211gen2 net/minecraftforge/client/model/geometry/SimpleUnbakedGeometry
+    public net.minecraft.class_1087 bake(net.minecraftforge.client.model.geometry.IGeometryBakingContext a0, net.minecraft.class_7775 a1, java.util.function.Function a2, net.minecraft.class_3665 a3, net.minecraft.class_806 a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.SimpleUnbakedGeometry#bake(Lnet/minecraftforge/client/model/geometry/IGeometryBakingContext;Lnet/minecraft/class_7775;Ljava/util/function/Function;Lnet/minecraft/class_3665;Lnet/minecraft/class_806;)Lnet/minecraft/class_1087;");
+    }
+    // endregion forge1211gen2
 }

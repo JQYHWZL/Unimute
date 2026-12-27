@@ -55,4 +55,9 @@ public class NightConfigWrapper implements IConfigurable {
                 .map(cw -> (Object) cw)
                 .collect(Collectors.toList());
     }
+    // region forge1211gen2 net/minecraftforge/fml/loading/moddiscovery/NightConfigWrapper
+    public java.util.Optional getConfigElement(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.NightConfigWrapper#getConfigElement(Ljava/lang/String;)Ljava/util/Optional;");
+    }
+    // endregion forge1211gen2
 }

@@ -578,4 +578,9 @@ public interface IForgeBlockState {
             net.minecraft.class_2338 queryPos) {
         return ((IForgeBlock) (Object) self().method_26204()).getAppearance(self(), level, pos, side, queryState, queryPos);
     }
+    // region forge1211gen2 net/minecraftforge/common/extensions/IForgeBlockState
+    default net.minecraft.class_1799 getCloneItemStack(net.minecraft.class_239 a0, net.minecraft.class_4538 a1, net.minecraft.class_2338 a2, net.minecraft.class_1657 a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeBlockState#getCloneItemStack(Lnet/minecraft/class_239;Lnet/minecraft/class_4538;Lnet/minecraft/class_2338;Lnet/minecraft/class_1657;)Lnet/minecraft/class_1799;");
+    }
+    // endregion forge1211gen2
 }

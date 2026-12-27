@@ -174,5 +174,10 @@ public class InterModComms {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.InterModComms.QueueFilteringSpliterator#toString()Ljava/lang/String;");
         }
         // endregion forge1211gen
+            // region forge1211gen2 net/minecraftforge/fml/InterModComms$QueueFilteringSpliterator
+        public java.util.Iterator iterator() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.InterModComms.QueueFilteringSpliterator#iterator()Ljava/util/Iterator;");
+        }
+        // endregion forge1211gen2
     }
 }

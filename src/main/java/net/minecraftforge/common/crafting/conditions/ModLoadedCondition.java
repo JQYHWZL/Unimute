@@ -61,4 +61,21 @@ public class ModLoadedCondition implements ICondition {
     // region forge1211gen net/minecraftforge/common/crafting/conditions/ModLoadedCondition
     public static final com.mojang.serialization.MapCodec CODEC = null;
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/common/crafting/conditions/ModLoadedCondition
+    public com.mojang.serialization.MapCodec codec() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ModLoadedCondition#codec()Lcom/mojang/serialization/MapCodec;");
+    }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ModLoadedCondition#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ModLoadedCondition#hashCode()I");
+    }
+    public java.lang.String modid() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ModLoadedCondition#modid()Ljava/lang/String;");
+    }
+    public boolean test(net.minecraftforge.common.crafting.conditions.ICondition.IContext a0, com.mojang.serialization.DynamicOps a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ModLoadedCondition#test(Lnet/minecraftforge/common/crafting/conditions/ICondition$IContext;Lcom/mojang/serialization/DynamicOps;)Z");
+    }
+    // endregion forge1211gen2
 }

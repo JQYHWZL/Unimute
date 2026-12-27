@@ -38,7 +38,7 @@ public final class SystemProperties {
     public static final String DEBUG_DEOBFUSCATE_WITH_CLASSPATH = "fabric.debug.deobfuscateWithClasspath";
     public static final String UNIT_TEST = "fabric.unitTest";
 
-    private SystemProperties() {
+    public SystemProperties() {
     }
         public static final java.lang.String DEFAULT_MIXIN_REMAP_TYPE = "fabric.defaultMixinRemapType";
         public static final java.lang.String DEFAULT_MOD_DISTRIBUTION_NAMESPACE = "fabric.defaultModDistributionNamespace";

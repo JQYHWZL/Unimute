@@ -8,13 +8,13 @@ public ClientPauseChangeEvent(boolean a0) {
     public boolean isPaused() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ClientPauseChangeEvent#isPaused()Z");
     }
-    public class Post extends net.minecraftforge.client.event.ClientPauseChangeEvent {
+    public static class Post extends net.minecraftforge.client.event.ClientPauseChangeEvent {
     public Post(boolean a0) {
         super(false);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ClientPauseChangeEvent.Post#<init>(Z)V");
     }
     }
-    public class Pre extends net.minecraftforge.client.event.ClientPauseChangeEvent {
+    public static class Pre extends net.minecraftforge.client.event.ClientPauseChangeEvent {
     public Pre(boolean a0) {
         super(false);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ClientPauseChangeEvent.Pre#<init>(Z)V");

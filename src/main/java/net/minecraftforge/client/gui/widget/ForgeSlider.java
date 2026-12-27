@@ -139,4 +139,15 @@ extends class_357 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ForgeSlider#renderWidget(Lnet/minecraft/class_332;IIF)V");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/client/gui/widget/ForgeSlider
+    public boolean keyPressed(int a0, int a1, int a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ForgeSlider#keyPressed(III)Z");
+    }
+    public void onClick(double a0, double a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ForgeSlider#onClick(DD)V");
+    }
+    public void setValue(double a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ForgeSlider#setValue(D)V");
+    }
+    // endregion forge1211gen2
 }

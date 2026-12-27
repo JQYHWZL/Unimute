@@ -79,7 +79,7 @@ public class LootTableIdCondition implements class_5341 {
 
     private final class_2960 targetLootTableId;
 
-    private LootTableIdCondition(class_2960 targetLootTableId) {
+    public LootTableIdCondition(class_2960 targetLootTableId) {
         this.targetLootTableId = targetLootTableId;
     }
 
@@ -174,4 +174,12 @@ public class LootTableIdCondition implements class_5341 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.LootTableIdCondition#id()Lnet/minecraft/class_2960;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/common/loot/LootTableIdCondition
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.LootTableIdCondition#equals(Ljava/lang/Object;)Z");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.LootTableIdCondition#toString()Ljava/lang/String;");
+    }
+    // endregion forge1211gen2
 }

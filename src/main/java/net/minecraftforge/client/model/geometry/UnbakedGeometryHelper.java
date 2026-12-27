@@ -173,4 +173,18 @@ public class UnbakedGeometryHelper {
         rootTransform = net.minecraftforge.client.model.TransformUtil.applyOrigin(rootTransform, new Vector3f(-0.5f, -0.5f, -0.5f));
         return new SimpleModelState(modelState.method_3509().method_22933(rootTransform), modelState.method_3512());
     }
+    // region forge1211gen2 net/minecraftforge/client/model/geometry/UnbakedGeometryHelper
+    public  static net.minecraft.class_1087 bake(net.minecraft.class_793 a0, net.minecraft.class_7775 a1, net.minecraft.class_793 a2, java.util.function.Function a3, net.minecraft.class_3665 a4, boolean a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.UnbakedGeometryHelper#bake(Lnet/minecraft/class_793;Lnet/minecraft/class_7775;Lnet/minecraft/class_793;Ljava/util/function/Function;Lnet/minecraft/class_3665;Z)Lnet/minecraft/class_1087;");
+    }
+    public  static net.minecraft.class_777 bakeElementFace(net.minecraft.class_785 a0, net.minecraft.class_783 a1, net.minecraft.class_1058 a2, net.minecraft.class_2350 a3, net.minecraft.class_3665 a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.UnbakedGeometryHelper#bakeElementFace(Lnet/minecraft/class_785;Lnet/minecraft/class_783;Lnet/minecraft/class_1058;Lnet/minecraft/class_2350;Lnet/minecraft/class_3665;)Lnet/minecraft/class_777;");
+    }
+    public  static java.util.List bakeElements(java.util.List a0, java.util.function.Function a1, net.minecraft.class_3665 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.UnbakedGeometryHelper#bakeElements(Ljava/util/List;Ljava/util/function/Function;Lnet/minecraft/class_3665;)Ljava/util/List;");
+    }
+    public  static void bakeElements(net.minecraftforge.client.model.IModelBuilder a0, java.util.List a1, java.util.function.Function a2, net.minecraft.class_3665 a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.UnbakedGeometryHelper#bakeElements(Lnet/minecraftforge/client/model/IModelBuilder;Ljava/util/List;Ljava/util/function/Function;Lnet/minecraft/class_3665;)V");
+    }
+    // endregion forge1211gen2
 }

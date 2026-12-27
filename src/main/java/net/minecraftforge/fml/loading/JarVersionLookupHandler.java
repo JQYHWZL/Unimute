@@ -42,7 +42,7 @@ public class JarVersionLookupHandler {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.JarVersionLookupHandler#getInfo(Ljava/lang/String;)Lnet/minecraftforge/fml/loading/JarVersionLookupHandler$Info;");
     }
     // endregion forge1211gen
-public class Info {
+public static class Info {
 public Info(net.minecraftforge.fml.loading.JarVersionLookupHandler.Version a0, net.minecraftforge.fml.loading.JarVersionLookupHandler.Version a1) {
     throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.JarVersionLookupHandler.Info#<init>(Lnet/minecraftforge/fml/loading/JarVersionLookupHandler$Version;Lnet/minecraftforge/fml/loading/JarVersionLookupHandler$Version;)V");
 }
@@ -62,7 +62,7 @@ public Info(net.minecraftforge.fml.loading.JarVersionLookupHandler.Version a0, n
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.JarVersionLookupHandler.Info#toString()Ljava/lang/String;");
     }
 }
-public class Version {
+public static class Version {
 public Version(java.util.Optional a0, java.util.Optional a1, java.util.Optional a2) {
     throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.JarVersionLookupHandler.Version#<init>(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V");
 }

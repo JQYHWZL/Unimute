@@ -214,4 +214,52 @@ public final class ParameterAnnotationFixer implements Transformer {
             }
         }
     }
+public static class AnnotationHolder {
+}
+public static class Fixer extends net.minecraftforge.fart.internal.OptionalChangeTransformer.ClassFixer {
+public Fixer(org.objectweb.asm.ClassVisitor a0) {
+    super(null);
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer#<init>(Lorg/objectweb/asm/ClassVisitor;)V");
+}
+    public void visit(int a0, int a1, java.lang.String a2, java.lang.String a3, java.lang.String a4, java.lang.String[] a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer#visit(IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V");
+    }
+    public void visitInnerClass(java.lang.String a0, java.lang.String a1, java.lang.String a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer#visitInnerClass(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V");
+    }
+    public org.objectweb.asm.MethodVisitor visitMethod(int a0, java.lang.String a1, java.lang.String a2, java.lang.String a3, java.lang.String[] a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer#visitMethod(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)Lorg/objectweb/asm/MethodVisitor;");
+    }
+    public class MethodFixer extends org.objectweb.asm.MethodVisitor {
+        public void visitAnnotableParameterCount(int a0, boolean a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer.MethodFixer#visitAnnotableParameterCount(IZ)V");
+        }
+        public void visitEnd() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer.MethodFixer#visitEnd()V");
+        }
+        public org.objectweb.asm.AnnotationVisitor visitParameterAnnotation(int a0, java.lang.String a1, boolean a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer.MethodFixer#visitParameterAnnotation(ILjava/lang/String;Z)Lorg/objectweb/asm/AnnotationVisitor;");
+        }
+        public MethodFixer() {
+            super(0);
+        }
+    }
+}
+public class MethodFixer extends org.objectweb.asm.MethodVisitor {
+    public void visitAnnotableParameterCount(int a0, boolean a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer.MethodFixer#visitAnnotableParameterCount(IZ)V");
+    }
+    public void visitEnd() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer.MethodFixer#visitEnd()V");
+    }
+    public org.objectweb.asm.AnnotationVisitor visitParameterAnnotation(int a0, java.lang.String a1, boolean a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.ParameterAnnotationFixer.Fixer.MethodFixer#visitParameterAnnotation(ILjava/lang/String;Z)Lorg/objectweb/asm/AnnotationVisitor;");
+    }
+    public MethodFixer() {
+        super(0);
+    }
+}
+    // region forge1211gen2 net/minecraftforge/fart/internal/ParameterAnnotationFixer
+    public static final net.minecraftforge.fart.internal.ParameterAnnotationFixer INSTANCE = null;
+    // endregion forge1211gen2
 }

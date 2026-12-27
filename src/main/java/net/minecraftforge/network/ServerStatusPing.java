@@ -193,6 +193,12 @@ public class ServerStatusPing {
                 throw new IllegalArgumentException("通道的资源位置不得为空：没有它这条通道无从标识");
             }
         }
+            // region forge1211gen2 net/minecraftforge/network/ServerStatusPing$ChannelData
+        public ChannelData(net.minecraft.class_2960 a0, int a1, boolean a2) {
+            this(a0, java.lang.String.valueOf(a1), a2);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.ServerStatusPing.ChannelData#<init>(Lnet/minecraft/class_2960;IZ)V");
+        }
+        // endregion forge1211gen2
     }
 
     /**

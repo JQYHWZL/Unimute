@@ -108,5 +108,33 @@ public class AddReloadListenerEvent extends Event {
             }
             return java.util.concurrent.CompletableFuture.completedFuture(null);
         }
+            // region forge1211gen2 net/minecraftforge/event/AddReloadListenerEvent$WrappedStateAwareListener
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent.WrappedStateAwareListener#equals(Ljava/lang/Object;)Z");
+        }
+        public java.lang.String getName() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent.WrappedStateAwareListener#getName()Ljava/lang/String;");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent.WrappedStateAwareListener#hashCode()I");
+        }
+        public java.util.concurrent.CompletableFuture reload(net.minecraft.class_3302.class_4045 a0, net.minecraft.class_3300 a1, net.minecraft.class_3695 a2, net.minecraft.class_3695 a3, java.util.concurrent.Executor a4, java.util.concurrent.Executor a5) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent.WrappedStateAwareListener#reload(Lnet/minecraft/class_3302$class_4045;Lnet/minecraft/class_3300;Lnet/minecraft/class_3695;Lnet/minecraft/class_3695;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent.WrappedStateAwareListener#toString()Ljava/lang/String;");
+        }
+        public net.minecraft.class_3302 wrapped() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent.WrappedStateAwareListener#wrapped()Lnet/minecraft/class_3302;");
+        }
+        // endregion forge1211gen2
     }
+    // region forge1211gen2 net/minecraftforge/event/AddReloadListenerEvent
+    public AddReloadListenerEvent(net.minecraft.class_5350 a0, net.minecraft.class_7225.class_7874 a1, net.minecraft.class_5455 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent#<init>(Lnet/minecraft/class_5350;Lnet/minecraft/class_7225$class_7874;Lnet/minecraft/class_5455;)V");
+    }
+    public net.minecraft.class_7225.class_7874 getRegistries() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent#getRegistries()Lnet/minecraft/class_7225$class_7874;");
+    }
+    // endregion forge1211gen2
 }

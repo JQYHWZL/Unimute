@@ -34,4 +34,9 @@ public final class DataPackRegistriesHooks {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DataPackRegistriesHooks#grabWorldgenRegistries([Lnet/minecraft/class_7655$class_7657;)Ljava/util/List;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/registries/DataPackRegistriesHooks
+    public  static java.util.Set grabNetworkableRegistries(java.util.function.Supplier a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DataPackRegistriesHooks#grabNetworkableRegistries(Ljava/util/function/Supplier;)Ljava/util/Set;");
+    }
+    // endregion forge1211gen2
 }

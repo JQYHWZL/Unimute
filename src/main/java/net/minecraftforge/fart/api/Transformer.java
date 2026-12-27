@@ -213,5 +213,15 @@ public interface Transformer {
          */
         Consumer<String> getDebug();
         Inheritance getInheritance();
+            // region forge1211gen2 net/minecraftforge/fart/api/Transformer$Context
+        default net.minecraftforge.fart.api.ClassProvider getClassProvider() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.api.Transformer.Context#getClassProvider()Lnet/minecraftforge/fart/api/ClassProvider;");
+        }
+        // endregion forge1211gen2
     }
+    // region forge1211gen2 net/minecraftforge/fart/api/Transformer
+    static net.minecraftforge.fart.api.Transformer.Factory renamerFactory(net.minecraftforge.srgutils.IMappingFile a0, boolean a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.api.Transformer#renamerFactory(Lnet/minecraftforge/srgutils/IMappingFile;Z)Lnet/minecraftforge/fart/api/Transformer$Factory;");
+    }
+    // endregion forge1211gen2
 }

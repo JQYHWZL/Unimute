@@ -16,4 +16,9 @@ public final class ForgeBiomeTagsProvider extends net.minecraft.class_6957 {
     public String method_10321() {
         return "Tags: forge:biome";
     }
+    // region forge1211gen2 net/minecraftforge/common/data/ForgeBiomeTagsProvider
+    public java.lang.String getName() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBiomeTagsProvider#getName()Ljava/lang/String;");
+    }
+    // endregion forge1211gen2
 }

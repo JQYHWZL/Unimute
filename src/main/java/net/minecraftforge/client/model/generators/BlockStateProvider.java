@@ -1023,5 +1023,13 @@ implements class_2405 {
             return new ConfiguredModelList(ImmutableList.<ConfiguredModel>builder().addAll(this.models).add(models).build());
         }
     }
+    // region forge1211gen2 net/minecraftforge/client/model/generators/BlockStateProvider
+    public java.lang.String getName() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.generators.BlockStateProvider#getName()Ljava/lang/String;");
+    }
+    public java.util.concurrent.CompletableFuture run(net.minecraft.class_7403 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.generators.BlockStateProvider#run(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;");
+    }
+    // endregion forge1211gen2
 }
 

@@ -34,7 +34,7 @@ public class ModClassVisitor extends org.objectweb.asm.ClassVisitor {
         super(0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor#<init>()V");
     }
-public class ModAnnotationVisitor extends org.objectweb.asm.AnnotationVisitor {
+public static class ModAnnotationVisitor extends org.objectweb.asm.AnnotationVisitor {
 public ModAnnotationVisitor(net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor a0, net.minecraftforge.fml.loading.moddiscovery.ModAnnotation a1) {
     super(0);
     throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor.ModAnnotationVisitor#<init>(Lnet/minecraftforge/fml/loading/moddiscovery/ModClassVisitor;Lnet/minecraftforge/fml/loading/moddiscovery/ModAnnotation;)V");

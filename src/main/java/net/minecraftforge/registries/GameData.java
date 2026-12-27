@@ -87,6 +87,11 @@ public class GameData {
         public void onCreate(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.BlockCallbacks#onCreate(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;)V");
         }
+            // region forge1211gen2 net/minecraftforge/registries/GameData$BlockCallbacks
+        public  static net.minecraft.class_2361 getBlockStateIDMap() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.BlockCallbacks#getBlockStateIDMap()Lnet/minecraft/class_2361;");
+        }
+        // endregion forge1211gen2
     }
     public static class ClearableObjectIntIdentityMap<T> extends net.minecraft.class_2361<T> {
     }
@@ -103,6 +108,11 @@ public class GameData {
         public void onCreate(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.ItemCallbacks#onCreate(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;)V");
         }
+            // region forge1211gen2 net/minecraftforge/registries/GameData$ItemCallbacks
+        public  static java.util.Map getBlockItemMap() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.ItemCallbacks#getBlockItemMap()Ljava/util/Map;");
+        }
+        // endregion forge1211gen2
     }
     public static class PointOfInterestTypeCallbacks implements net.minecraftforge.registries.IForgeRegistry.AddCallback, net.minecraftforge.registries.IForgeRegistry.ClearCallback, net.minecraftforge.registries.IForgeRegistry.CreateCallback {
         public void onAdd(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1, int a2, net.minecraft.class_5321 a3, java.lang.Object a4, java.lang.Object a5) {
@@ -156,4 +166,49 @@ public class GameData {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " GameData.postRegisterEvents：本宿主没有加载期注册表事件派发链");
     }
+public static class PoiTypeCallbacks implements net.minecraftforge.registries.IForgeRegistry.AddCallback, net.minecraftforge.registries.IForgeRegistry.ClearCallback, net.minecraftforge.registries.IForgeRegistry.CreateCallback {
+public PoiTypeCallbacks() {
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.PoiTypeCallbacks#<init>()V");
+}
+    public  static java.util.Map getStateToPoi() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.PoiTypeCallbacks#getStateToPoi()Ljava/util/Map;");
+    }
+    public void onAdd(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1, int a2, net.minecraft.class_5321 a3, net.minecraft.class_4158 a4, net.minecraft.class_4158 a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.PoiTypeCallbacks#onAdd(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;ILnet/minecraft/class_5321;Lnet/minecraft/class_4158;Lnet/minecraft/class_4158;)V");
+    }
+    public void onAdd(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1, int a2, net.minecraft.class_5321 a3, java.lang.Object a4, java.lang.Object a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " GameData.PoiTypeCallbacks.onAdd：AddCallback 的擦除签名");
+    }
+    public void onClear(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.PoiTypeCallbacks#onClear(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;)V");
+    }
+    public void onCreate(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.PoiTypeCallbacks#onCreate(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;)V");
+    }
+}
+public static class WrapperFactory implements net.minecraftforge.registries.IForgeRegistry.CreateCallback, net.minecraftforge.registries.IForgeRegistry.AddCallback {
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.WrapperFactory#equals(Ljava/lang/Object;)Z");
+    }
+    public java.util.function.BiFunction factory() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.WrapperFactory#factory()Ljava/util/function/BiFunction;");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.WrapperFactory#hashCode()I");
+    }
+    public void onAdd(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1, int a2, net.minecraft.class_5321 a3, java.lang.Object a4, java.lang.Object a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.WrapperFactory#onAdd(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;ILnet/minecraft/class_5321;Ljava/lang/Object;Ljava/lang/Object;)V");
+    }
+    public void onCreate(net.minecraftforge.registries.IForgeRegistryInternal a0, net.minecraftforge.registries.RegistryManager a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.WrapperFactory#onCreate(Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;)V");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData.WrapperFactory#toString()Ljava/lang/String;");
+    }
+}
+    // region forge1211gen2 net/minecraftforge/registries/GameData
+    public  static net.minecraft.class_2385 getWrapper(net.minecraft.class_5321 a0, net.minecraft.class_2385 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.GameData#getWrapper(Lnet/minecraft/class_5321;Lnet/minecraft/class_2385;)Lnet/minecraft/class_2385;");
+    }
+    // endregion forge1211gen2
 }

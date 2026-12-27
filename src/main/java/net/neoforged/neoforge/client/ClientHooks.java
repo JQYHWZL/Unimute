@@ -225,9 +225,27 @@ public final class ClientHooks {
         net.neoforged.fml.ModLoader.postEvent(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers());
     }
 
-    /** 上游成员 {@code isBlockEntityRendererVisible(Lnet/minecraft/class_824;Lnet/minecraft/class_2586;Lnet/minecraft/class_4604;)Z}；语义未实现，调用即抛。 */
+    /**
+     * 上游 {@code isBlockEntityRendererVisible}：有渲染器且其渲染包围盒在视锥内时为 true。
+     * 渲染包围盒来自 NeoForge 扩展接口 {@code IBlockEntityRendererExtension#getRenderBoundingBox}
+     * （1.21.1 编译视图是纯净的 vanilla，所以按扩展接口判）。
+     */
     public static boolean isBlockEntityRendererVisible(net.minecraft.class_824 p0, net.minecraft.class_2586 p1, net.minecraft.class_4604 p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=isBlockEntityRendererVisible(Lnet/minecraft/class_824;Lnet/minecraft/class_2586;Lnet/minecraft/class_4604;)Z capability=stub");
+        net.minecraft.class_827 renderer = p0.method_3550(p1);
+        return renderer instanceof net.neoforged.neoforge.client.extensions.IBlockEntityRendererExtension ext
+                && p2.method_23093(ext.getRenderBoundingBox(p1));
+    }
+
+    /** 上游 {@code resolveLookup}：读取客户端当前关卡（{@code Minecraft.level}）的注册表；没有关卡时返回 {@code null}。 */
+    public static net.minecraft.class_7225.class_7226 resolveLookup(net.minecraft.class_5321 p0) {
+        net.minecraft.class_310 minecraft = net.minecraft.class_310.method_1551();
+        if (minecraft != null) {
+            net.minecraft.class_638 level = minecraft.field_1687;
+            if (level != null) {
+                return (net.minecraft.class_7225.class_7226) level.method_30349().method_46759(p0).orElse(null);
+            }
+        }
+        return null;
     }
 
     /** 上游成员 {@code isNameplateInRenderDistance(Lnet/minecraft/class_1297;D)Z}；语义未实现，调用即抛。 */

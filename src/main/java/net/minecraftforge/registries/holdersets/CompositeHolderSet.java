@@ -154,4 +154,24 @@ implements ICustomHolderSet<T> {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.CompositeHolderSet#getRandomElement(Lnet/minecraft/class_5819;)Ljava/util/Optional;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/registries/holdersets/CompositeHolderSet
+    public boolean contains(net.minecraft.class_6880 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.CompositeHolderSet#contains(Lnet/minecraft/class_6880;)Z");
+    }
+    public net.minecraft.class_6880 get(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.CompositeHolderSet#get(I)Lnet/minecraft/class_6880;");
+    }
+    public int size() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.CompositeHolderSet#size()I");
+    }
+    public java.util.stream.Stream stream() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.CompositeHolderSet#stream()Ljava/util/stream/Stream;");
+    }
+    public com.mojang.datafixers.util.Either unwrap() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.CompositeHolderSet#unwrap()Lcom/mojang/datafixers/util/Either;");
+    }
+    public java.util.Optional unwrapKey() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.CompositeHolderSet#unwrapKey()Ljava/util/Optional;");
+    }
+    // endregion forge1211gen2
 }

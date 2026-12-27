@@ -316,6 +316,8 @@ def source_classes(root):
         for name in files:
             if not name.endswith(".java"):
                 continue
+            if name in ("package-info.java", "module-info.java"):
+                continue
             path = os.path.join(dirpath, name)
             outer = os.path.relpath(path, root).replace(os.sep, "/")[:-5]
             classes.add(outer)

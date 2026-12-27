@@ -214,4 +214,8 @@ public class ForgeRegistries {
     private static Supplier<IForgeRegistry<Object>> standalone(String registryName) {
         return () -> StandaloneForgeRegistry.of(registryName);
     }
+    // region forge1211gen2 net/minecraftforge/registries/ForgeRegistries
+    public static final net.minecraftforge.registries.DeferredRegister.RegistryHolder CONDITION_SERIALIZERS = null;
+    public static final net.minecraftforge.registries.DeferredRegister.RegistryHolder INGREDIENT_SERIALIZERS = null;
+    // endregion forge1211gen2
 }

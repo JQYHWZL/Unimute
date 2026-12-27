@@ -44,4 +44,15 @@ public class ForgeInternalHandler {
     public ForgeInternalHandler() {
         super();
     }
+    // region forge1211gen2 net/minecraftforge/common/ForgeInternalHandler
+    public void onConnectionStart(net.minecraftforge.event.network.ConnectionStartEvent a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onConnectionStart(Lnet/minecraftforge/event/network/ConnectionStartEvent;)V");
+    }
+    public void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent.Post a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onServerTick(Lnet/minecraftforge/event/TickEvent$ServerTickEvent$Post;)V");
+    }
+    public void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent.Pre a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeInternalHandler#onServerTick(Lnet/minecraftforge/event/TickEvent$ServerTickEvent$Pre;)V");
+    }
+    // endregion forge1211gen2
 }

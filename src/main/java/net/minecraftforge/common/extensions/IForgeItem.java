@@ -372,4 +372,9 @@ public interface IForgeItem {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeItem#getCapabilityProvider(Lnet/minecraft/class_1799;)Lnet/minecraftforge/common/capabilities/ICapabilityProvider;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/common/extensions/IForgeItem
+    default int damageItem(net.minecraft.class_1799 a0, int a1, net.minecraft.class_3218 a2, net.minecraft.class_3222 a3, java.util.function.Consumer a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeItem#damageItem(Lnet/minecraft/class_1799;ILnet/minecraft/class_3218;Lnet/minecraft/class_3222;Ljava/util/function/Consumer;)I");
+    }
+    // endregion forge1211gen2
 }

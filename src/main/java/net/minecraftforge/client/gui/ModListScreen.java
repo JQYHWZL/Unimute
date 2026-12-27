@@ -456,6 +456,14 @@ extends class_437 {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.InfoPanel#updateNarration(Lnet/minecraft/class_6382;)V");
         }
         // endregion forge1211gen
+            // region forge1211gen2 net/minecraftforge/client/gui/ModListScreen$InfoPanel
+        public boolean mouseClicked(double a0, double a1, int a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.InfoPanel#mouseClicked(DDI)Z");
+        }
+        public net.minecraft.class_6379.class_6380 narrationPriority() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.InfoPanel#narrationPriority()Lnet/minecraft/class_6379$class_6380;");
+        }
+        // endregion forge1211gen2
     }
     // region forge1211gen net/minecraftforge/client/gui/ModListScreen
     public void render(net.minecraft.class_332 a0, int a1, int a2, float a3) {
@@ -465,4 +473,15 @@ extends class_437 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#resize(Lnet/minecraft/class_310;II)V");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/client/gui/ModListScreen
+    public void init() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#init()V");
+    }
+    public void onClose() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#onClose()V");
+    }
+    public void tick() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#tick()V");
+    }
+    // endregion forge1211gen2
 }

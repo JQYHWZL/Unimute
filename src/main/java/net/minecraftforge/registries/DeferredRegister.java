@@ -247,6 +247,11 @@ public class DeferredRegister<T> {
         public void handleEvent(RegisterEvent event) {
             register.addEntries(event);
         }
+            // region forge1211gen2 net/minecraftforge/registries/DeferredRegister$EventDispatcher
+        public void createRegistry(net.minecraftforge.registries.NewRegistryEvent a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DeferredRegister.EventDispatcher#createRegistry(Lnet/minecraftforge/registries/NewRegistryEvent;)V");
+        }
+        // endregion forge1211gen2
     }
 
     /** 上游 {@code DeferredRegister$RegistryHolder}：延迟取「注册表键 → 表实例」的供应商。 */
@@ -266,6 +271,11 @@ public class DeferredRegister<T> {
             }
             return registry;
         }
+            // region forge1211gen2 net/minecraftforge/registries/DeferredRegister$RegistryHolder
+        public net.minecraft.class_5321 getKey() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DeferredRegister.RegistryHolder#getKey()Lnet/minecraft/class_5321;");
+        }
+        // endregion forge1211gen2
     }
 
     /**
@@ -372,4 +382,9 @@ public class DeferredRegister<T> {
         return "DeferredRegister[" + namespace + " entries=" + entries.size()
                 + " registry=" + (registry != null ? registry.getRegistryName() : registryKey) + "]";
     }
+    // region forge1211gen2 net/minecraftforge/registries/DeferredRegister
+    public  static net.minecraftforge.registries.DeferredRegister create(net.minecraftforge.registries.DeferredRegister.RegistryHolder a0, java.lang.String a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DeferredRegister#create(Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;Ljava/lang/String;)Lnet/minecraftforge/registries/DeferredRegister;");
+    }
+    // endregion forge1211gen2
 }

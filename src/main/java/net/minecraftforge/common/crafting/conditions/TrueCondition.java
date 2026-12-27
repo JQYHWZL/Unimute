@@ -60,4 +60,12 @@ public final class TrueCondition implements ICondition {
     // region forge1211gen net/minecraftforge/common/crafting/conditions/TrueCondition
     public static final com.mojang.serialization.MapCodec CODEC = null;
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/common/crafting/conditions/TrueCondition
+    public com.mojang.serialization.MapCodec codec() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.TrueCondition#codec()Lcom/mojang/serialization/MapCodec;");
+    }
+    public boolean test(net.minecraftforge.common.crafting.conditions.ICondition.IContext a0, com.mojang.serialization.DynamicOps a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.TrueCondition#test(Lnet/minecraftforge/common/crafting/conditions/ICondition$IContext;Lcom/mojang/serialization/DynamicOps;)Z");
+    }
+    // endregion forge1211gen2
 }

@@ -232,10 +232,24 @@ extends class_437 {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModMismatchDisconnectedScreen.MismatchInfoPanel#updateNarration(Lnet/minecraft/class_6382;)V");
         }
         // endregion forge1211gen
+            // region forge1211gen2 net/minecraftforge/client/gui/ModMismatchDisconnectedScreen$MismatchInfoPanel
+        public boolean mouseClicked(double a0, double a1, int a2) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModMismatchDisconnectedScreen.MismatchInfoPanel#mouseClicked(DDI)Z");
+        }
+        public net.minecraft.class_6379.class_6380 narrationPriority() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModMismatchDisconnectedScreen.MismatchInfoPanel#narrationPriority()Lnet/minecraft/class_6379$class_6380;");
+        }
+        // endregion forge1211gen2
     }
     // region forge1211gen net/minecraftforge/client/gui/ModMismatchDisconnectedScreen
     public void render(net.minecraft.class_332 a0, int a1, int a2, float a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModMismatchDisconnectedScreen#render(Lnet/minecraft/class_332;IIF)V");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/client/gui/ModMismatchDisconnectedScreen
+    public ModMismatchDisconnectedScreen(net.minecraft.class_437 a0, net.minecraft.class_2561 a1, net.minecraft.class_2561 a2, net.minecraftforge.network.NetworkContext.NetworkMismatchData a3) {
+        super(null);
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModMismatchDisconnectedScreen#<init>(Lnet/minecraft/class_437;Lnet/minecraft/class_2561;Lnet/minecraft/class_2561;Lnet/minecraftforge/network/NetworkContext$NetworkMismatchData;)V");
+    }
+    // endregion forge1211gen2
 }

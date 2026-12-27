@@ -457,4 +457,9 @@ class EnhancedRemapper extends Remapper {
             }
         }
     }
+    // region forge1211gen2 net/minecraftforge/fart/internal/EnhancedRemapper
+    public EnhancedRemapper(net.minecraftforge.fart.api.ClassProvider a0, net.minecraftforge.srgutils.IMappingFile a1, java.util.function.Consumer a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.internal.EnhancedRemapper#<init>(Lnet/minecraftforge/fart/api/ClassProvider;Lnet/minecraftforge/srgutils/IMappingFile;Ljava/util/function/Consumer;)V");
+    }
+    // endregion forge1211gen2
 }

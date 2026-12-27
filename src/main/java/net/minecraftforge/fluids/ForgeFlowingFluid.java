@@ -224,4 +224,18 @@ extends class_3609 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid#isSame(Lnet/minecraft/class_3611;)Z");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/fluids/ForgeFlowingFluid
+    public net.minecraft.class_1792 getBucket() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid#getBucket()Lnet/minecraft/class_1792;");
+    }
+    public net.minecraft.class_3611 getFlowing() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid#getFlowing()Lnet/minecraft/class_3611;");
+    }
+    public java.util.Optional getPickupSound() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid#getPickupSound()Ljava/util/Optional;");
+    }
+    public net.minecraft.class_3611 getSource() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.ForgeFlowingFluid#getSource()Lnet/minecraft/class_3611;");
+    }
+    // endregion forge1211gen2
 }

@@ -1,0 +1,5 @@
+class	kind	member	descriptor	reason
+org/spongepowered/asm/mixin/transformer/debug/RuntimeDecompiler	M	writeMessage	(Ljava/lang/String;Lorg/jetbrains/java/decompiler/main/extern/IFernflowerLogger$Severity;)V	dangling-ref: 1.20.1 编译视图缺 Fernflower 类型 org.jetbrains.java.decompiler.main.extern.IFernflowerLogger（及其嵌套枚举 IFernflowerLogger$Severity）
+org/spongepowered/asm/mixin/transformer/debug/RuntimeDecompiler	M	writeMessage	(Ljava/lang/String;Lorg/jetbrains/java/decompiler/main/extern/IFernflowerLogger$Severity;Ljava/lang/Throwable;)V	dangling-ref: 1.20.1 编译视图缺 Fernflower 类型 org.jetbrains.java.decompiler.main.extern.IFernflowerLogger（及其嵌套枚举 IFernflowerLogger$Severity）
+org/spongepowered/asm/mixin/transformer/debug/RuntimeDecompiler$1	M	getBytecode	(Ljava/lang/String;Ljava/lang/String;)[B	dangling-ref: 1.20.1 编译视图缺 Fernflower 类型 org.jetbrains.java.decompiler.main.extern.IBytecodeProvider（该匿名类实现它）
+org/spongepowered/asm/mixin/transformer/debug/RuntimeDecompiler$1	C			anonymous/synthetic: 上游匿名内部类 $1（实现 org.jetbrains.java.decompiler.main.extern.IBytecodeProvider；写不出同名声明且该接口不在 1.20.1 编译视图里）

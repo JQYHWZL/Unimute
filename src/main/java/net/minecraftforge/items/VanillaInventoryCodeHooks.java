@@ -31,4 +31,9 @@ public class VanillaInventoryCodeHooks {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.VanillaInventoryCodeHooks#getItemHandlerEntity(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_2350;)Ljava/util/Optional;");
     }
     // endregion forge1211gen
+    // region forge1211gen2 net/minecraftforge/items/VanillaInventoryCodeHooks
+    public  static java.util.Optional getItemHandler(net.minecraft.class_1937 a0, net.minecraft.class_2338 a1, net.minecraft.class_2350 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.VanillaInventoryCodeHooks#getItemHandler(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;Lnet/minecraft/class_2350;)Ljava/util/Optional;");
+    }
+    // endregion forge1211gen2
 }

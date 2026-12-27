@@ -22,4 +22,12 @@ public interface IConfigurable {
 
     /** 按路径取一串配置元素。 */
     List<Object> getConfigList(String... path);
+    // region forge1211gen2 net/minecraftforge/forgespi/language/IConfigurable
+    default java.util.Optional<java.lang.Object> getConfigElement(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.IConfigurable#getConfigElement(Ljava/lang/String;)Ljava/util/Optional;");
+    }
+    default java.util.List getConfigList(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.IConfigurable#getConfigList(Ljava/lang/String;)Ljava/util/List;");
+    }
+    // endregion forge1211gen2
 }

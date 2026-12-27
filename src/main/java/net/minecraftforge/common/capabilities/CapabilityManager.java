@@ -108,7 +108,7 @@ public enum CapabilityManager {
     private static String canonical(String typeName) {
         return typeName.replace('/', '.');
     }
-public class Key {
+public static class Key {
     public boolean equals(java.lang.Object a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager.Key#equals(Ljava/lang/Object;)Z");
     }
@@ -125,4 +125,15 @@ public class Key {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager.Key#type()Ljava/lang/String;");
     }
 }
+    // region forge1211gen2 net/minecraftforge/common/capabilities/CapabilityManager
+    public  static net.minecraftforge.common.capabilities.Capability get(net.minecraftforge.common.capabilities.CapabilityToken a0, java.lang.String a1, java.lang.String a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager#get(Lnet/minecraftforge/common/capabilities/CapabilityToken;Ljava/lang/String;Ljava/lang/String;)Lnet/minecraftforge/common/capabilities/Capability;");
+    }
+    public  static net.minecraftforge.common.capabilities.Capability get(net.minecraftforge.common.capabilities.CapabilityToken a0, net.minecraft.class_2960 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager#get(Lnet/minecraftforge/common/capabilities/CapabilityToken;Lnet/minecraft/class_2960;)Lnet/minecraftforge/common/capabilities/Capability;");
+    }
+    public  static void injectCapabilities(net.minecraftforge.fml.ModList a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.capabilities.CapabilityManager#injectCapabilities(Lnet/minecraftforge/fml/ModList;)V");
+    }
+    // endregion forge1211gen2
 }

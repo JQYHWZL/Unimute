@@ -186,4 +186,9 @@ public class RegistryManager {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " RegistryManager.takeSnapshot：本宿主没有注册表快照链");
     }
+    // region forge1211gen2 net/minecraftforge/registries/RegistryManager
+    public java.util.Map getRegistries() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.RegistryManager#getRegistries()Ljava/util/Map;");
+    }
+    // endregion forge1211gen2
 }

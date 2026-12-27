@@ -9,7 +9,7 @@ package net.fabricmc.fabric.impl.registry.sync;
  */
 public final class RegistrySyncManager {
     public static final boolean DEBUG = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager#DEBUG");
-    public static final net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler DIRECT_PACKET_HANDLER = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager#DIRECT_PACKET_HANDLER");
+    public static final net.fabricmc.fabric.impl.registry.sync.packet.DirectRegistryPacketHandler DIRECT_PACKET_HANDLER = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/registry/sync/RegistrySyncManager#DIRECT_PACKET_HANDLER");
     public static boolean postBootstrap;
     public static void bootstrapRegistries() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.RegistrySyncManager#bootstrapRegistries()V");

@@ -217,4 +217,30 @@ public abstract class BakedModelWrapper<T extends class_1087> implements class_1
     public net.minecraft.class_806 m_7343_() {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.BakedModelWrapper member=m_7343_ capability=stub");
     }
+    // region forge1211gen2 net/minecraftforge/client/model/BakedModelWrapper
+    public net.minecraft.class_806 getOverrides() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.BakedModelWrapper#getOverrides()Lnet/minecraft/class_806;");
+    }
+    public net.minecraft.class_1058 getParticleIcon() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.BakedModelWrapper#getParticleIcon()Lnet/minecraft/class_1058;");
+    }
+    public java.util.List getQuads(net.minecraft.class_2680 a0, net.minecraft.class_2350 a1, net.minecraft.class_5819 a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.BakedModelWrapper#getQuads(Lnet/minecraft/class_2680;Lnet/minecraft/class_2350;Lnet/minecraft/class_5819;)Ljava/util/List;");
+    }
+    public net.minecraft.class_809 getTransforms() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.BakedModelWrapper#getTransforms()Lnet/minecraft/class_809;");
+    }
+    public boolean isCustomRenderer() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.BakedModelWrapper#isCustomRenderer()Z");
+    }
+    public boolean isGui3d() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.BakedModelWrapper#isGui3d()Z");
+    }
+    public boolean useAmbientOcclusion() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.BakedModelWrapper#useAmbientOcclusion()Z");
+    }
+    public boolean usesBlockLight() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.BakedModelWrapper#usesBlockLight()Z");
+    }
+    // endregion forge1211gen2
 }

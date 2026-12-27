@@ -156,4 +156,9 @@ public enum ForgeRenderTypes {
         public static java.util.function.Function<class_2960, class_1921> TRANSLUCENT_PARTICLES_TARGET =
                 ForgeRenderTypes::getTranslucentParticlesTarget;
     }
+public static class CustomizableTextureState extends net.minecraft.class_4668.class_4683 {
+    public CustomizableTextureState() {
+        super(null, false, false);
+    }
+}
 }

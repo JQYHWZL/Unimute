@@ -85,4 +85,15 @@ public class ForgeItemModelShaper extends class_763 {
     public net.minecraft.class_1091 getLocation(net.minecraft.class_1799 a0) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.ForgeItemModelShaper member=getLocation capability=stub");
     }
+    // region forge1211gen2 net/minecraftforge/client/model/ForgeItemModelShaper
+    public net.minecraft.class_1087 getItemModel(net.minecraft.class_1792 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.ForgeItemModelShaper#getItemModel(Lnet/minecraft/class_1792;)Lnet/minecraft/class_1087;");
+    }
+    public void rebuildCache() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.ForgeItemModelShaper#rebuildCache()V");
+    }
+    public void register(net.minecraft.class_1792 a0, net.minecraft.class_1091 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.ForgeItemModelShaper#register(Lnet/minecraft/class_1792;Lnet/minecraft/class_1091;)V");
+    }
+    // endregion forge1211gen2
 }

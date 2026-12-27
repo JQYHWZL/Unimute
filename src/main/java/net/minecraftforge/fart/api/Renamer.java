@@ -47,5 +47,21 @@ public interface Renamer {
         Builder logger(Consumer<String> out);
         Builder debug(Consumer<String> debug);
         Renamer build();
+            // region forge1211gen2 net/minecraftforge/fart/api/Renamer$Builder
+        default net.minecraftforge.fart.api.Renamer.Builder addClassProvider(net.minecraftforge.fart.api.ClassProvider a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.api.Renamer.Builder#addClassProvider(Lnet/minecraftforge/fart/api/ClassProvider;)Lnet/minecraftforge/fart/api/Renamer$Builder;");
+        }
+        default net.minecraftforge.fart.api.Renamer.Builder setCollectAbstractParams(boolean a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.api.Renamer.Builder#setCollectAbstractParams(Z)Lnet/minecraftforge/fart/api/Renamer$Builder;");
+        }
+        default net.minecraftforge.fart.api.Renamer.Builder withJvmClasspath() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.api.Renamer.Builder#withJvmClasspath()Lnet/minecraftforge/fart/api/Renamer$Builder;");
+        }
+        // endregion forge1211gen2
     }
+    // region forge1211gen2 net/minecraftforge/fart/api/Renamer
+    default void run(java.io.File a0, java.io.File a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fart.api.Renamer#run(Ljava/io/File;Ljava/io/File;)V");
+    }
+    // endregion forge1211gen2
 }

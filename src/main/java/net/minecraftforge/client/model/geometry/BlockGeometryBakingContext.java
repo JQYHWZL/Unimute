@@ -97,4 +97,9 @@ public class BlockGeometryBakingContext implements net.minecraftforge.client.mod
             data.putAll(visibilityData.data);
         }
     }
+    // region forge1211gen2 net/minecraftforge/client/model/geometry/BlockGeometryBakingContext
+    public net.minecraft.class_1087 bake(net.minecraft.class_7775 a0, java.util.function.Function a1, net.minecraft.class_3665 a2, net.minecraft.class_806 a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.BlockGeometryBakingContext#bake(Lnet/minecraft/class_7775;Ljava/util/function/Function;Lnet/minecraft/class_3665;Lnet/minecraft/class_806;)Lnet/minecraft/class_1087;");
+    }
+    // endregion forge1211gen2
 }

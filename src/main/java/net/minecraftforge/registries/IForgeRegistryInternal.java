@@ -36,4 +36,9 @@ public interface IForgeRegistryInternal<V> extends IForgeRegistry<V> {
 
     /** 按数字 id 反查值；没有这一格给 {@code null}（与 {@link ForgeRegistry#getValue(int)} 同一实现）。 */
     V getValue(int id);
+    // region forge1211gen2 net/minecraftforge/registries/IForgeRegistryInternal
+    default void setSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey a0, java.lang.Object a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistryInternal#setSlaveMap(Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;Ljava/lang/Object;)V");
+    }
+    // endregion forge1211gen2
 }

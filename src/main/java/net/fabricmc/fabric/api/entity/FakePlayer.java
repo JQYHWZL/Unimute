@@ -30,8 +30,8 @@ public class FakePlayer extends net.minecraft.class_3222 {
     public void method_5773() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.entity.FakePlayer#method_5773()V");
     }
-    public net.minecraft.class_270 method_5781() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.entity.FakePlayer#method_5781()Lnet/minecraft/class_270;");
+    public net.minecraft.class_268 method_5781() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.entity.FakePlayer#method_5781()Lnet/minecraft/class_268;");
     }
     public boolean method_5873(net.minecraft.class_1297 a0, boolean a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.entity.FakePlayer#method_5873(Lnet/minecraft/class_1297;Z)Z");

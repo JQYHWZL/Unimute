@@ -825,4 +825,12 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
     /** 上游包内 record {@code ForgeRegistry.OverrideOwner}：被别的模组改写归属的注册项（owner + key）。纯数据。 */
     record OverrideOwner<V>(String owner, net.minecraft.class_5321<V> key) {
     }
+    // region forge1211gen2 net/minecraftforge/registries/ForgeRegistry
+    public java.lang.Object getSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.ForgeRegistry#getSlaveMap(Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;)Ljava/lang/Object;");
+    }
+    public void setSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey a0, java.lang.Object a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.ForgeRegistry#setSlaveMap(Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;Ljava/lang/Object;)V");
+    }
+    // endregion forge1211gen2
 }

@@ -110,6 +110,20 @@ public class ConditionalRecipe {
             }
             consumer.accept(new Finished(id, conditions, recipes, advId, adv));
         }
+            // region forge1211gen2 net/minecraftforge/common/crafting/ConditionalRecipe$Builder
+        public net.minecraftforge.common.crafting.ConditionalRecipe.Builder advancement(net.minecraft.class_2960 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#advancement(Lnet/minecraft/class_2960;)Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
+        }
+        public net.minecraftforge.common.crafting.ConditionalRecipe.Builder condition(net.minecraftforge.common.crafting.conditions.ICondition a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#condition(Lnet/minecraftforge/common/crafting/conditions/ICondition;)Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
+        }
+        public net.minecraftforge.common.crafting.ConditionalRecipe.Builder mainCondition(net.minecraftforge.common.crafting.conditions.ICondition a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#mainCondition(Lnet/minecraftforge/common/crafting/conditions/ICondition;)Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
+        }
+        public net.minecraftforge.common.crafting.ConditionalRecipe.Builder recipe(java.util.function.Consumer a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Builder#recipe(Ljava/util/function/Consumer;)Lnet/minecraftforge/common/crafting/ConditionalRecipe$Builder;");
+        }
+        // endregion forge1211gen2
     }
 
     private static class Finished implements class_2444 {
@@ -197,4 +211,76 @@ public class ConditionalRecipe {
         public void method_8124(class_2540 buffer, T recipe) {
         }
     }
+public static class Holder {
+}
+public static class InnerAdvancement {
+    public net.minecraftforge.common.crafting.conditions.ICondition condition() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerAdvancement#condition()Lnet/minecraftforge/common/crafting/conditions/ICondition;");
+    }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerAdvancement#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerAdvancement#hashCode()I");
+    }
+    public com.google.gson.JsonObject json() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerAdvancement#json()Lcom/google/gson/JsonObject;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerAdvancement#toString()Ljava/lang/String;");
+    }
+}
+public static class InnerRecipe {
+    public net.minecraftforge.common.crafting.conditions.ICondition condition() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerRecipe#condition()Lnet/minecraftforge/common/crafting/conditions/ICondition;");
+    }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerRecipe#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerRecipe#hashCode()I");
+    }
+    public net.minecraft.class_1860 recipe() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerRecipe#recipe()Lnet/minecraft/class_1860;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.InnerRecipe#toString()Ljava/lang/String;");
+    }
+}
+public static class Wrapper implements net.minecraft.class_1860 {
+    public boolean canCraftInDimensions(int a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Wrapper#canCraftInDimensions(II)Z");
+    }
+    public net.minecraft.class_1799 getResultItem(net.minecraft.class_7225.class_7874 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Wrapper#getResultItem(Lnet/minecraft/class_7225$class_7874;)Lnet/minecraft/class_1799;");
+    }
+    public net.minecraft.class_1865 getSerializer() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Wrapper#getSerializer()Lnet/minecraft/class_1865;");
+    }
+    public net.minecraft.class_3956 getType() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Wrapper#getType()Lnet/minecraft/class_3956;");
+    }
+    public net.minecraft.class_3956 method_17716() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ConditionalRecipe.Wrapper.method_17716：1.20.1 的 Recipe 接口未包含此方法");
+    }
+    public net.minecraft.class_1865 method_8119() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ConditionalRecipe.Wrapper.method_8119：1.20.1 的 Recipe 接口方法名（intermediary）");
+    }
+    public boolean method_8115(net.minecraft.class_1263 a0, net.minecraft.class_1937 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ConditionalRecipe.Wrapper.method_8115");
+    }
+    public net.minecraft.class_1799 method_8116(net.minecraft.class_1263 a0, net.minecraft.class_5455 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ConditionalRecipe.Wrapper.method_8116");
+    }
+    public boolean method_8113(int a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ConditionalRecipe.Wrapper.method_8113");
+    }
+    public net.minecraft.class_1799 method_8110(net.minecraft.class_5455 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ConditionalRecipe.Wrapper.method_8110");
+    }
+    public net.minecraft.class_2960 method_8114() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ConditionalRecipe.Wrapper.method_8114");
+    }
+
+}
 }
