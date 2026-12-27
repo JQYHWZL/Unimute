@@ -23,4 +23,19 @@ public final class ModJarMetadata implements cpw.mods.jarhandling.JarMetadata {
     public java.lang.String version() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModJarMetadata#version()Ljava/lang/String;");
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        return this == obj;
+    }
+
+    @Override
+    public int hashCode() {
+        return System.identityHashCode(this);
+    }
+
+    @Override
+    public String toString() {
+        return "ModJarMetadata";
+    }
 }
