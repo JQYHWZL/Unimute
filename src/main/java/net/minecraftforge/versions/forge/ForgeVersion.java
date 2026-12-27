@@ -59,4 +59,14 @@ public class ForgeVersion {
                         + ": ForgeVersion#getSpec —— 缺「jar 的 Specification-Version / FORGE_SPEC」这一项来源；"
                         + "规范版本不是 forge 版本号，编一个数会让模组按错的规范比较");
     }
+
+    public static net.minecraftforge.fml.VersionChecker.Status getStatus() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ForgeVersion.getStatus：版本检查器未接通（本宿主不走 FML 的在线更新检查）");
+    }
+
+    public static String getTarget() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ForgeVersion.getTarget：版本检查器未接通（本宿主不走 FML 的在线更新检查）");
+    }
 }

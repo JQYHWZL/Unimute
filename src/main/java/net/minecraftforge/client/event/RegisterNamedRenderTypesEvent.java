@@ -22,4 +22,18 @@ public class RegisterNamedRenderTypesEvent extends Event implements IModBusEvent
     public RegisterNamedRenderTypesEvent(Map<?, ?> renderTypes) {
         this.renderTypes = renderTypes;
     }
+
+    @SuppressWarnings("unchecked")
+    private void register(String name, net.minecraftforge.client.RenderTypeGroup group) {
+        ((Map<String, net.minecraftforge.client.RenderTypeGroup>) renderTypes).put(name, group);
+    }
+
+    public void register(String name, net.minecraft.class_1921 solid, net.minecraft.class_1921 cutoutMipped) {
+        register(name, new net.minecraftforge.client.RenderTypeGroup(solid, cutoutMipped));
+    }
+
+    public void register(String name, net.minecraft.class_1921 solid, net.minecraft.class_1921 cutoutMipped,
+            net.minecraft.class_1921 translucent) {
+        register(name, new net.minecraftforge.client.RenderTypeGroup(solid, cutoutMipped, translucent));
+    }
 }

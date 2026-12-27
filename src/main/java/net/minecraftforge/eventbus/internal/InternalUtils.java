@@ -11,4 +11,12 @@ public final class InternalUtils {
     public static java.lang.Class[] getPermittedSubclasses(java.lang.Class a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.internal.InternalUtils#getPermittedSubclasses(Ljava/lang/Class;)[Ljava/lang/Class;");
     }
+
+    public static boolean couldBeCancelled(Class<?> eventClass) {
+        return net.minecraftforge.eventbus.api.Cancelable.class.isAssignableFrom(eventClass);
+    }
+
+    public static boolean couldBeCancelled(Class<?> eventClass, boolean defaultValue) {
+        return eventClass.isAnnotationPresent(net.minecraftforge.eventbus.api.Cancelable.class) || defaultValue;
+    }
 }
