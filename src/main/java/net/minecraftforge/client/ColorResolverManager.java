@@ -18,4 +18,9 @@ public final class ColorResolverManager {
             }
     }
     private static ImmutableList<class_6539> colorResolvers;
+
+    public static void init() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ColorResolverManager.init：本宿主运行期未接这条初始化链");
+    }
 }

@@ -11,4 +11,9 @@ public final class NamedRenderTypeManager {
     public static net.minecraftforge.client.RenderTypeGroup get(net.minecraft.class_2960 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.NamedRenderTypeManager#get(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraftforge/client/RenderTypeGroup;");
     }
+
+    public static void init() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " NamedRenderTypeManager.init：本宿主运行期未接这条初始化链");
+    }
 }

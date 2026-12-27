@@ -57,4 +57,9 @@ public final class CreativeModeTabRegistry {
         class_2378<class_1761> registry = class_7923.field_44687;
         return Collections.unmodifiableList(List.copyOf(registry.method_10220().toList()));
     }
+
+    public static void sortTabs() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " CreativeModeTabRegistry.sortTabs：本宿主运行期未接这条初始化链");
+    }
 }

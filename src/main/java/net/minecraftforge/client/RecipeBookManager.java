@@ -20,4 +20,9 @@ public final class RecipeBookManager {
     public RecipeBookManager() {
         super();
     }
+
+    public static void init() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " RecipeBookManager.init：本宿主运行期未接这条初始化链");
+    }
 }

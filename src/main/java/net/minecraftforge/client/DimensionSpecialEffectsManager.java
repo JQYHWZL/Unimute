@@ -11,4 +11,9 @@ public final class DimensionSpecialEffectsManager {
     public static net.minecraft.class_5294 getForType(net.minecraft.class_2960 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.DimensionSpecialEffectsManager#getForType(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/DimensionSpecialEffects;");
     }
+
+    public static void init() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " DimensionSpecialEffectsManager.init：本宿主运行期未接这条初始化链");
+    }
 }

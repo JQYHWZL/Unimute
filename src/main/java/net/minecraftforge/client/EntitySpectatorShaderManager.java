@@ -16,4 +16,9 @@ public final class EntitySpectatorShaderManager {
     return SHADERS.get(a0);
     }
     private static Map<class_1299<?>, class_2960> SHADERS;
+
+    public static void init() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " EntitySpectatorShaderManager.init：本宿主运行期未接这条初始化链");
+    }
 }
