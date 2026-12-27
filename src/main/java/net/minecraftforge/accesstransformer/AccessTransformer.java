@@ -117,4 +117,32 @@ public class AccessTransformer {
             };
         }
     }
+
+    /** 上游：合并两条同目标的规则（访问级取更宽的那一档；final 状态按位或，冲突即 CONFLICT）。 */
+    public AccessTransformer mergeStates(AccessTransformer other, String resourceName) {
+        if (other == null) {
+            throw new IllegalArgumentException("mergeStates 需要另一条规则：缺它就没有可合并的对象");
+        }
+        Modifier mergedModifier = openness(this.modifier) <= openness(other.modifier) ? this.modifier : other.modifier;
+        FinalState mergedFinal = FinalState.values()[this.finalState.ordinal() | other.finalState.ordinal()];
+        AccessTransformer merged = new AccessTransformer(this.target, mergedModifier, mergedFinal, resourceName + ":merge", 0);
+        merged.origins.addAll(this.origins);
+        merged.origins.addAll(other.origins);
+        return merged;
+    }
+
+    /** 访问级由宽到窄的次序（PUBLIC < PROTECTED < DEFAULT < PRIVATE，与上游枚举序同向）。 */
+    private static int openness(Modifier modifier) {
+        return switch (modifier) {
+            case PUBLIC -> 0;
+            case PROTECTED -> 1;
+            case DEFAULT -> 2;
+            case PRIVATE -> 3;
+        };
+    }
+
+    /** 上游：把这条规则写到给定 ASM 节点上（节点类型与规则类型不匹配时什么都不做）。 */
+    public <T> void applyModifier(T node, Class<T> type, java.util.Set<String> privateChanged) {
+        target.apply(node, modifier, finalState, privateChanged);
+    }
 }
