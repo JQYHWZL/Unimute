@@ -1,132 +1,393 @@
 /*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
 package org.apache.logging.log4j.core.impl;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import org.apache.logging.log4j.core.LifeCycle;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.config.AbstractConfiguration;
+import org.apache.logging.log4j.core.config.DefaultConfiguration;
+import org.apache.logging.log4j.core.config.composite.CompositeConfiguration;
+import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.ConfigurationFactory;
+import org.apache.logging.log4j.core.config.ConfigurationSource;
+import org.apache.logging.log4j.core.selector.ClassLoaderContextSelector;
+import org.apache.logging.log4j.core.selector.ContextSelector;
 import org.apache.logging.log4j.core.util.Cancellable;
+import org.apache.logging.log4j.core.util.Constants;
 import org.apache.logging.log4j.core.util.DefaultShutdownCallbackRegistry;
+import org.apache.logging.log4j.core.util.Loader;
 import org.apache.logging.log4j.core.util.ShutdownCallbackRegistry;
-import org.apache.logging.log4j.spi.LoggerContext;
 import org.apache.logging.log4j.spi.LoggerContextFactory;
+import org.apache.logging.log4j.status.StatusLogger;
+import org.apache.logging.log4j.util.PropertiesUtil;
 
 /**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.impl.Log4jContextFactory}：
- * log4j-core 里那个 {@link LoggerContextFactory} 的实现，同时兼任关停回调登记处。
- *
- * <h2>语料证据</h2>
- *
- * <pre>
- * Method org/apache/logging/log4j/core/impl/Log4jContextFactory.getShutdownCallbackRegistry()
- *        ()Lorg/apache/logging/log4j/core/util/ShutdownCallbackRegistry;
- * </pre>
- *
- * <p>语料里被真实调用的就是这一条（配 {@code DefaultShutdownCallbackRegistry.stop()} 一起用：
- * 关掉日志系统时先拿到登记处、再停它）。
- *
- * <h2>对齐情况（{@code javap} 原文，2.19.0，我们声明的那一段）</h2>
- *
- * <pre>
- * public class org.apache.logging.log4j.core.impl.Log4jContextFactory
- *     implements org.apache.logging.log4j.spi.LoggerContextFactory,
- *                org.apache.logging.log4j.core.util.ShutdownCallbackRegistry {
- *   public org.apache.logging.log4j.core.impl.Log4jContextFactory();
- *   public org.apache.logging.log4j.core.impl.Log4jContextFactory(
- *       org.apache.logging.log4j.core.util.ShutdownCallbackRegistry);
- *   public org.apache.logging.log4j.core.util.ShutdownCallbackRegistry getShutdownCallbackRegistry();
- *   public LoggerContext getContext(...);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：两个构造器、{@link #getShutdownCallbackRegistry()}（返回**真的**那个登记处）、
- * {@link #addShutdownCallback}、{@link #stop()}、{@link #hasContext}（答 {@code true}：进程级上下文随时都在）、
- * {@link #getContext}（答**真的** {@code core.LoggerContext} 单例）、{@link #removeContext}（见它的 javadoc）。
- *
- * <p><b>为什么 {@code getContext} 现在是真的一层（不是抛）</b>：真实制品里 {@code LogManager.getFactory()}
- * 被 15 件制品调用过 102 次，模组拿到工厂下一步就是 {@code getContext(...)} 再 {@code getLogger(...)}。
- * 那一步抛出让「日志器拿不到」，模组入口点第一行就炸，而玩家看到的只是「模组坏了」。
- * 我们的日志后端只有一份（{@code java.util.logging} 全局表），所以这里答同一个
- * {@code core.LoggerContext} 实例——这正是上游「当前上下文」的语义。
- *
- * <p><b>没实现</b>：上游这一步会按配置装配上下文（选择器 + 配置工厂 + 一大堆 core 类型），
- * 我们<b>不做配置装配</b>：{@code core.LoggerContext#getConfiguration()} 恒抛（见那个类）。
- * {@code configLocation}/{@code name} 两个形参因此不改变结果——不是静默忽略，是这里确实没有配置可读，
- * 差异写在本文档里。
+ * Factory to locate a ContextSelector and then load a LoggerContext.
  */
 public class Log4jContextFactory implements LoggerContextFactory, ShutdownCallbackRegistry {
 
+    private static final StatusLogger LOGGER = StatusLogger.getLogger();
+    private static final boolean SHUTDOWN_HOOK_ENABLED =
+        PropertiesUtil.getProperties().getBooleanProperty(ShutdownCallbackRegistry.SHUTDOWN_HOOK_ENABLED, true) &&
+                !Constants.IS_WEB_APP;
+
+    private final ContextSelector selector;
     private final ShutdownCallbackRegistry shutdownCallbackRegistry;
 
+    /**
+     * Initializes the ContextSelector from system property {@link Constants#LOG4J_CONTEXT_SELECTOR}.
+     */
     public Log4jContextFactory() {
-        this(new DefaultShutdownCallbackRegistry());
-    }
-
-    public Log4jContextFactory(ShutdownCallbackRegistry shutdownCallbackRegistry) {
-        if (shutdownCallbackRegistry == null) {
-            throw new IllegalArgumentException(
-                    "登记处不得为空：上游缺省用 DefaultShutdownCallbackRegistry，本类照做而不是留 null");
-        }
-        this.shutdownCallbackRegistry = shutdownCallbackRegistry;
-    }
-
-    public ShutdownCallbackRegistry getShutdownCallbackRegistry() {
-        return shutdownCallbackRegistry;
-    }
-
-    @Override
-    public Cancellable addShutdownCallback(Runnable callback) {
-        return shutdownCallbackRegistry.addShutdownCallback(callback);
-    }
-
-    @Override
-    public void stop() {
-        shutdownCallbackRegistry.stop();
-    }
-
-    /** 进程级上下文随时都在（{@code java.util.logging} 的全局表就是它），所以答 {@code true}。 */
-    @Override
-    public boolean hasContext(String fqcn, ClassLoader loader, boolean currentContext) {
-        return true;
-    }
-
-    /** 上游 {@code Log4jContextFactory#getContext}：答当前上下文（我们只有一份，见类注释）。 */
-    @Override
-    public LoggerContext getContext(String fqcn, ClassLoader loader, Object externalContext,
-            boolean currentContext) {
-        return org.apache.logging.log4j.core.LoggerContext.getContext();
-    }
-
-    /** 上游同签名版本：{@code configLocation}/{@code name} 在这里不改变结果（没有配置链可读，见类注释）。 */
-    @Override
-    public LoggerContext getContext(String fqcn, ClassLoader loader, Object externalContext,
-            boolean currentContext, URI configLocation, String name) {
-        return org.apache.logging.log4j.core.LoggerContext.getContext();
+        this(createContextSelector(), createShutdownCallbackRegistry());
     }
 
     /**
-     * 上游 {@code Log4jContextFactory#removeContext}：把自建的上下文从工厂的记账里摘掉。
+     * Initializes this factory's ContextSelector with the specified selector.
+     * @param selector the selector to use
+     */
+    public Log4jContextFactory(final ContextSelector selector) {
+        this(selector, createShutdownCallbackRegistry());
+    }
+
+    /**
+     * Constructs a Log4jContextFactory using the ContextSelector from {@link Constants#LOG4J_CONTEXT_SELECTOR}
+     * and the provided ShutdownRegistrationStrategy.
      *
-     * <p>我们只有一个进程级上下文，而且它就是 {@code java.util.logging} 的全局表本身——
-     * 摘掉它不会让日志后端消失，只会让下一次 {@code getContext} 又答同一个实例。
-     * 所以这里什么也不做，并把理由写在方法上：这不是「静默降级」，是这个调用在本宿主里没有对应的可撤销状态。
+     * @param shutdownCallbackRegistry the ShutdownRegistrationStrategy to use
+     * @since 2.1
+     */
+    public Log4jContextFactory(final ShutdownCallbackRegistry shutdownCallbackRegistry) {
+        this(createContextSelector(), shutdownCallbackRegistry);
+    }
+
+    /**
+     * Constructs a Log4jContextFactory using the provided ContextSelector and ShutdownRegistrationStrategy.
+     *
+     * @param selector                     the selector to use
+     * @param shutdownCallbackRegistry the ShutdownRegistrationStrategy to use
+     * @since 2.1
+     */
+    public Log4jContextFactory(final ContextSelector selector,
+                               final ShutdownCallbackRegistry shutdownCallbackRegistry) {
+        this.selector = Objects.requireNonNull(selector, "No ContextSelector provided");
+        this.shutdownCallbackRegistry = Objects.requireNonNull(shutdownCallbackRegistry, "No ShutdownCallbackRegistry provided");
+        LOGGER.debug("Using ShutdownCallbackRegistry {}", shutdownCallbackRegistry.getClass());
+        initializeShutdownCallbackRegistry();
+    }
+
+    private static ContextSelector createContextSelector() {
+        try {
+            final ContextSelector selector = Loader.newCheckedInstanceOfProperty(Constants.LOG4J_CONTEXT_SELECTOR,
+                ContextSelector.class);
+            if (selector != null) {
+                return selector;
+            }
+        } catch (final Exception e) {
+            LOGGER.error("Unable to create custom ContextSelector. Falling back to default.", e);
+        }
+        return new ClassLoaderContextSelector();
+    }
+
+    private static ShutdownCallbackRegistry createShutdownCallbackRegistry() {
+        try {
+            final ShutdownCallbackRegistry registry = Loader.newCheckedInstanceOfProperty(
+                ShutdownCallbackRegistry.SHUTDOWN_CALLBACK_REGISTRY, ShutdownCallbackRegistry.class
+            );
+            if (registry != null) {
+                return registry;
+            }
+        } catch (final Exception e) {
+            LOGGER.error("Unable to create custom ShutdownCallbackRegistry. Falling back to default.", e);
+        }
+        return new DefaultShutdownCallbackRegistry();
+    }
+
+    private void initializeShutdownCallbackRegistry() {
+        if (isShutdownHookEnabled() && this.shutdownCallbackRegistry instanceof LifeCycle) {
+            try {
+                ((LifeCycle) this.shutdownCallbackRegistry).start();
+            } catch (final IllegalStateException e) {
+                LOGGER.error("Cannot start ShutdownCallbackRegistry, already shutting down.");
+                throw e;
+            } catch (final RuntimeException e) {
+                LOGGER.error("There was an error starting the ShutdownCallbackRegistry.", e);
+            }
+        }
+    }
+
+    /**
+     * Loads the LoggerContext using the ContextSelector.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @param externalContext An external context (such as a ServletContext) to be associated with the LoggerContext.
+     * @return The LoggerContext.
      */
     @Override
-    public void removeContext(LoggerContext context) {
-        // 单例上下文没有可撤销的记账；上游在配置重载时才会用到这里。
+    public LoggerContext getContext(final String fqcn, final ClassLoader loader, final Object externalContext,
+                                    final boolean currentContext) {
+        final LoggerContext ctx = selector.getContext(fqcn, loader, currentContext);
+        if (externalContext != null && ctx.getExternalContext() == null) {
+            ctx.setExternalContext(externalContext);
+        }
+        if (ctx.getState() == LifeCycle.State.INITIALIZED) {
+            ctx.start();
+        }
+        return ctx;
     }
-    // region generated by tools/shim-gen from org.apache.logging.log4j:log4j-core:2.19.0 sha256=b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4；不要手改，改请改生成器
-    public org.apache.logging.log4j.core.selector.ContextSelector getSelector() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.impl.Log4jContextFactory#getSelector()Lorg/apache/logging/log4j/core/selector/ContextSelector;");
+
+    /**
+     * Loads the LoggerContext using the ContextSelector.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param externalContext An external context (such as a ServletContext) to be associated with the LoggerContext.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @param source The configuration source.
+     * @return The LoggerContext.
+     */
+    public LoggerContext getContext(final String fqcn, final ClassLoader loader, final Object externalContext,
+                                    final boolean currentContext, final ConfigurationSource source) {
+        final LoggerContext ctx = selector.getContext(fqcn, loader, currentContext, null);
+        if (externalContext != null && ctx.getExternalContext() == null) {
+            ctx.setExternalContext(externalContext);
+        }
+        if (ctx.getState() == LifeCycle.State.INITIALIZED) {
+            if (source != null) {
+                ContextAnchor.THREAD_CONTEXT.set(ctx);
+                final Configuration config = ConfigurationFactory.getInstance().getConfiguration(ctx, source);
+                LOGGER.debug("Starting LoggerContext[name={}] from configuration {}", ctx.getName(), source);
+                ctx.start(config);
+                ContextAnchor.THREAD_CONTEXT.remove();
+            } else {
+                ctx.start();
+            }
+        }
+        return ctx;
     }
+
+    /**
+     * Loads the LoggerContext using the ContextSelector using the provided Configuration
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param externalContext An external context (such as a ServletContext) to be associated with the LoggerContext.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @param configuration The Configuration.
+     * @return The LoggerContext.
+     */
+    public LoggerContext getContext(final String fqcn, final ClassLoader loader, final Object externalContext,
+            final boolean currentContext, final Configuration configuration) {
+        final LoggerContext ctx = selector.getContext(fqcn, loader, currentContext, null);
+        if (externalContext != null && ctx.getExternalContext() == null) {
+            ctx.setExternalContext(externalContext);
+        }
+        if (ctx.getState() == LifeCycle.State.INITIALIZED) {
+            ContextAnchor.THREAD_CONTEXT.set(ctx);
+            try {
+                ctx.start(configuration);
+            } finally {
+                ContextAnchor.THREAD_CONTEXT.remove();
+            }
+        }
+        return ctx;
+    }
+
+    /**
+     * Loads the LoggerContext using the ContextSelector.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param externalContext An external context (such as a ServletContext) to be associated with the LoggerContext.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @param configLocation The location of the configuration for the LoggerContext (or null).
+     * @return The LoggerContext.
+     */
+    @Override
+    public LoggerContext getContext(final String fqcn, final ClassLoader loader, final Object externalContext,
+                                    final boolean currentContext, final URI configLocation, final String name) {
+        final LoggerContext ctx = selector.getContext(fqcn, loader, currentContext, configLocation);
+        if (externalContext != null && ctx.getExternalContext() == null) {
+            ctx.setExternalContext(externalContext);
+        }
+        if (name != null) {
+        	ctx.setName(name);
+        }
+        if (ctx.getState() == LifeCycle.State.INITIALIZED) {
+            if (configLocation != null || name != null) {
+                ContextAnchor.THREAD_CONTEXT.set(ctx);
+                final Configuration config = ConfigurationFactory.getInstance().getConfiguration(ctx, name, configLocation);
+                LOGGER.debug("Starting LoggerContext[name={}] from configuration at {}", ctx.getName(), configLocation);
+                ctx.start(config);
+                ContextAnchor.THREAD_CONTEXT.remove();
+            } else {
+                ctx.start();
+            }
+        }
+        return ctx;
+    }
+
+    public LoggerContext getContext(final String fqcn, final ClassLoader loader, final Map.Entry<String, Object> entry,
+            final boolean currentContext, final URI configLocation, final String name) {
+        final LoggerContext ctx = selector.getContext(fqcn, loader, entry, currentContext, configLocation);
+        if (name != null) {
+            ctx.setName(name);
+        }
+        if (ctx.getState() == LifeCycle.State.INITIALIZED) {
+            if (configLocation != null || name != null) {
+                ContextAnchor.THREAD_CONTEXT.set(ctx);
+                final Configuration config = ConfigurationFactory.getInstance().getConfiguration(ctx, name, configLocation);
+                LOGGER.debug("Starting LoggerContext[name={}] from configuration at {}", ctx.getName(), configLocation);
+                ctx.start(config);
+                ContextAnchor.THREAD_CONTEXT.remove();
+            } else {
+                ctx.start();
+            }
+        }
+        return ctx;
+    }
+
+    public LoggerContext getContext(final String fqcn, final ClassLoader loader, final Object externalContext,
+            final boolean currentContext, final List<URI> configLocations, final String name) {
+        final LoggerContext ctx = selector
+                .getContext(fqcn, loader, currentContext, null/*this probably needs to change*/);
+        if (externalContext != null && ctx.getExternalContext() == null) {
+            ctx.setExternalContext(externalContext);
+        }
+        if (name != null) {
+            ctx.setName(name);
+        }
+        if (ctx.getState() == LifeCycle.State.INITIALIZED) {
+            if ((configLocations != null && !configLocations.isEmpty())) {
+                ContextAnchor.THREAD_CONTEXT.set(ctx);
+                final List<AbstractConfiguration> configurations = new ArrayList<>(configLocations.size());
+                for (final URI configLocation : configLocations) {
+                    final Configuration currentReadConfiguration = ConfigurationFactory.getInstance()
+                            .getConfiguration(ctx, name, configLocation);
+                    if (currentReadConfiguration != null) {
+                        if (currentReadConfiguration instanceof DefaultConfiguration) {
+                            LOGGER.warn("Unable to locate configuration {}, ignoring", configLocation.toString());
+                        }
+                        else if (currentReadConfiguration instanceof AbstractConfiguration) {
+                            configurations.add((AbstractConfiguration) currentReadConfiguration);
+                        } else {
+                            LOGGER.error(
+                                    "Found configuration {}, which is not an AbstractConfiguration and can't be handled by CompositeConfiguration",
+                                    configLocation);
+                        }
+                    } else {
+                        LOGGER.info("Unable to access configuration {}, ignoring", configLocation.toString());
+                    }
+                }
+                if (configurations.isEmpty()) {
+                    LOGGER.error("No configurations could be created for {}", configLocations.toString());
+                } else if (configurations.size() == 1) {
+                    AbstractConfiguration config = configurations.get(0);
+                    LOGGER.debug("Starting LoggerContext[name={}] from configuration at {}", ctx.getName(),
+                            config.getConfigurationSource().getLocation());
+                    ctx.start(config);
+                } else {
+                    final CompositeConfiguration compositeConfiguration = new CompositeConfiguration(configurations);
+                    LOGGER.debug("Starting LoggerContext[name={}] from configurations at {}", ctx.getName(),
+                            configLocations);
+                    ctx.start(compositeConfiguration);
+                }
+
+                ContextAnchor.THREAD_CONTEXT.remove();
+            } else {
+                ctx.start();
+            }
+        }
+        return ctx;
+    }
+
+    @Override
+    public void shutdown(String fqcn, ClassLoader loader, boolean currentContext, boolean allContexts) {
+        if (selector.hasContext(fqcn, loader, currentContext)) {
+            selector.shutdown(fqcn, loader, currentContext, allContexts);
+        }
+    }
+
+    /**
+     * Checks to see if a LoggerContext is installed.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @return true if a LoggerContext has been installed, false otherwise.
+     * @since 3.0
+     */
+    @Override
+    public boolean hasContext(String fqcn, ClassLoader loader, boolean currentContext) {
+        return selector.hasContext(fqcn, loader, currentContext);
+    }
+
+    /**
+     * Returns the ContextSelector.
+     * @return The ContextSelector.
+     */
+    public ContextSelector getSelector() {
+        return selector;
+    }
+
+	/**
+	 * Returns the ShutdownCallbackRegistry
+	 *
+	 * @return the ShutdownCallbackRegistry
+	 * @since 2.4
+	 */
+	public ShutdownCallbackRegistry getShutdownCallbackRegistry() {
+		return shutdownCallbackRegistry;
+	}
+
+    /**
+     * Removes knowledge of a LoggerContext.
+     *
+     * @param context The context to remove.
+     */
+    @Override
+    public void removeContext(final org.apache.logging.log4j.spi.LoggerContext context) {
+        if (context instanceof LoggerContext) {
+            selector.removeContext((LoggerContext) context);
+        }
+    }
+
+    @Override
     public boolean isClassLoaderDependent() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.impl.Log4jContextFactory#isClassLoaderDependent()Z");
+        return selector.isClassLoaderDependent();
     }
+
+    @Override
+    public Cancellable addShutdownCallback(final Runnable callback) {
+        return isShutdownHookEnabled() ? shutdownCallbackRegistry.addShutdownCallback(callback) : null;
+    }
+
     public boolean isShutdownHookEnabled() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.impl.Log4jContextFactory#isShutdownHookEnabled()Z");
+        return SHUTDOWN_HOOK_ENABLED;
     }
-    public Log4jContextFactory(org.apache.logging.log4j.core.selector.ContextSelector a0, org.apache.logging.log4j.core.util.ShutdownCallbackRegistry a1) {
-        super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.impl.Log4jContextFactory#<init>(Lorg/apache/logging/log4j/core/selector/ContextSelector;Lorg/apache/logging/log4j/core/util/ShutdownCallbackRegistry;)V");
-    }
-    // endregion generated by tools/shim-gen
 }

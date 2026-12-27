@@ -18,8 +18,8 @@ public final class XmlLayout extends org.apache.logging.log4j.core.layout.Abstra
     public static org.apache.logging.log4j.core.layout.XmlLayout createLayout(boolean a0, boolean a1, boolean a2, boolean a3, java.nio.charset.Charset a4, boolean a5) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.XmlLayout#createLayout(ZZZZLjava/nio/charset/Charset;Z)Lorg/apache/logging/log4j/core/layout/XmlLayout;");
     }
-    public void encode(java.lang.Object a0, org.apache.logging.log4j.core.layout.ByteBufferDestination a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.XmlLayout#encode(Ljava/lang/Object;Lorg/apache/logging/log4j/core/layout/ByteBufferDestination;)V");
+    public void encode(org.apache.logging.log4j.core.LogEvent a0, org.apache.logging.log4j.core.layout.ByteBufferDestination a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.XmlLayout#encode(Lorg/apache/logging/log4j/core/LogEvent;Lorg/apache/logging/log4j/core/layout/ByteBufferDestination;)V");
     }
     public java.util.Map getContentFormat() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.XmlLayout#getContentFormat()Ljava/util/Map;");

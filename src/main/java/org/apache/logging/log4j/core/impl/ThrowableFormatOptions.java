@@ -1,191 +1,313 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.core.impl;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
+
+import org.apache.logging.log4j.core.pattern.JAnsiTextRenderer;
+import org.apache.logging.log4j.core.pattern.PlainTextRenderer;
 import org.apache.logging.log4j.core.pattern.TextRenderer;
+import org.apache.logging.log4j.core.util.Integers;
+import org.apache.logging.log4j.core.util.Loader;
+import org.apache.logging.log4j.core.util.Patterns;
+import org.apache.logging.log4j.status.StatusLogger;
+import org.apache.logging.log4j.util.Strings;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.core.impl.ThrowableFormatOptions}：
- * {@code %throwable} converter 的「选项解析结果」——行数、分隔符、后缀、忽略的包。
- *
- * <h2>对齐情况（{@code javap -p} 原文，2.19.0）</h2>
- *
- * <pre>
- * public final class ThrowableFormatOptions {
- *   public static final String CLASS_NAME, METHOD_NAME, LINE_NUMBER, FILE_NAME, MESSAGE, LOCALIZED_MESSAGE;
- *   protected ThrowableFormatOptions(int lines, String separator, List&lt;String&gt; ignorePackages, TextRenderer renderer, String suffix);
- *   protected ThrowableFormatOptions(List&lt;String&gt; packages);
- *   protected ThrowableFormatOptions();
- *   public int getLines();  public String getSeparator();  public TextRenderer getTextRenderer();
- *   public List&lt;String&gt; getIgnorePackages();
- *   public boolean allLines();  public boolean anyLines();  public int minLines(int);  public boolean hasPackages();
- *   public String toString();  public static ThrowableFormatOptions newInstance(String[] options);  public String getSuffix();
- * }
- * </pre>
- *
- * <p><b>实现了</b>：上面全部成员。解析口径照上游的选项文法：
- * {@code none} → 0 行；{@code short} → 2 行；{@code full} → 不限行；纯数字 N → N 行；
- * 其余串按 {@code |} 切分：名字含 {@code .} 或 {@code $} 的进忽略包，含 {@code \n}/{@code \r} 的当分隔符，
- * 与 {@code MESSAGE}/{@code CLASS_NAME}/{@code METHOD_NAME}/{@code LINE_NUMBER}/{@code FILE_NAME}/
- * {@code LOCALIZED_MESSAGE} 之一匹配的当「行内模板」，余下的串当后缀。
- *
- * <p><b>没实现</b>：无（行内模板只在 {@code toString()} 里原样回显；真正按模板拼行是 converter 的活）。
+ * Contains options which control how a {@link Throwable} pattern is formatted.
  */
 public final class ThrowableFormatOptions {
 
-    /** 上游：不限制行数。 */
-    protected static final int DEFAULT_LINES = Integer.MAX_VALUE;
+    private static final int DEFAULT_LINES = Integer.MAX_VALUE;
 
-    public static final String CLASS_NAME = "className";
+    /**
+     * Default instance of {@code ThrowableFormatOptions}.
+     */
+    protected static final ThrowableFormatOptions DEFAULT = new ThrowableFormatOptions();
 
-    public static final String METHOD_NAME = "methodName";
-
-    public static final String LINE_NUMBER = "lineNumber";
-
-    public static final String FILE_NAME = "fileName";
-
-    public static final String MESSAGE = "message";
-
-    public static final String LOCALIZED_MESSAGE = "localizedMessage";
-
+    /**
+     * Format the whole stack trace.
+     */
     private static final String FULL = "full";
 
+    /**
+     * Do not format the exception.
+     */
     private static final String NONE = "none";
 
+    /**
+     * Format only the first line of the throwable.
+     */
     private static final String SHORT = "short";
 
+    /**
+     * ANSI renderer
+     */
+    private final TextRenderer textRenderer;
+
+    /**
+     * The number of lines to write.
+     */
     private final int lines;
 
+    /**
+     * The stack trace separator.
+     */
     private final String separator;
 
     private final String suffix;
 
+    /**
+     * The list of packages to filter.
+     */
     private final List<String> ignorePackages;
 
-    private final TextRenderer textRenderer;
+    public static final String CLASS_NAME = "short.className";
+    public static final String METHOD_NAME = "short.methodName";
+    public static final String LINE_NUMBER = "short.lineNumber";
+    public static final String FILE_NAME = "short.fileName";
+    public static final String MESSAGE = "short.message";
+    public static final String LOCALIZED_MESSAGE = "short.localizedMessage";
 
-    protected ThrowableFormatOptions(int lines, String separator, List<String> ignorePackages,
-            TextRenderer textRenderer, String suffix) {
+    /**
+     * Constructs the options for printing stack trace.
+     *
+     * @param lines
+     *            The number of lines.
+     * @param separator
+     *            The stack trace separator.
+     * @param ignorePackages
+     *            The packages to filter.
+     * @param textRenderer
+     *            The ANSI renderer
+     * @param suffix
+     */
+    protected ThrowableFormatOptions(final int lines, final String separator, final List<String> ignorePackages,
+            final TextRenderer textRenderer, final String suffix) {
         this.lines = lines;
-        this.separator = separator == null ? System.lineSeparator() : separator;
-        this.ignorePackages = ignorePackages == null ? List.of() : List.copyOf(ignorePackages);
-        this.textRenderer = textRenderer;
-        this.suffix = suffix == null ? "" : suffix;
+        this.separator = separator == null ? Strings.LINE_SEPARATOR : separator;
+        this.ignorePackages = ignorePackages;
+        this.textRenderer = textRenderer == null ? PlainTextRenderer.getInstance() : textRenderer;
+        this.suffix = suffix;
     }
 
-    protected ThrowableFormatOptions(List<String> packages) {
+    /**
+     * Constructs the options for printing stack trace.
+     *
+     * @param packages
+     *            The packages to filter.
+     */
+    protected ThrowableFormatOptions(final List<String> packages) {
         this(DEFAULT_LINES, null, packages, null, null);
     }
 
+    /**
+     * Constructs the options for printing stack trace.
+     */
     protected ThrowableFormatOptions() {
         this(DEFAULT_LINES, null, null, null, null);
     }
 
+    /**
+     * Returns the number of lines to write.
+     *
+     * @return The number of lines to write.
+     */
     public int getLines() {
-        return lines;
+        return this.lines;
     }
 
+    /**
+     * Returns the stack trace separator.
+     *
+     * @return The stack trace separator.
+     */
     public String getSeparator() {
-        return separator;
+        return this.separator;
     }
 
+    /**
+     * Returns the message rendered.
+     *
+     * @return the message rendered.
+     */
     public TextRenderer getTextRenderer() {
         return textRenderer;
     }
 
+    /**
+     * Returns the list of packages to ignore (filter out).
+     *
+     * @return The list of packages to ignore (filter out).
+     */
     public List<String> getIgnorePackages() {
-        return ignorePackages;
+        return this.ignorePackages;
     }
 
+    /**
+     * Determines if all lines should be printed.
+     *
+     * @return true for all lines, false otherwise.
+     */
     public boolean allLines() {
-        return lines == DEFAULT_LINES;
+        return this.lines == DEFAULT_LINES;
     }
 
+    /**
+     * Determines if any lines should be printed.
+     *
+     * @return true for any lines, false otherwise.
+     */
     public boolean anyLines() {
-        return lines > 0;
+        return this.lines > 0;
     }
 
-    public int minLines(int maxLines) {
-        return allLines() ? maxLines : Math.min(lines, maxLines);
+    /**
+     * Returns the minimum between the lines and the max lines.
+     *
+     * @param maxLines
+     *            The maximum number of lines.
+     * @return The number of lines to print.
+     */
+    public int minLines(final int maxLines) {
+        return this.lines > maxLines ? maxLines : this.lines;
     }
 
+    /**
+     * Determines if there are any packages to filter.
+     *
+     * @return true if there are packages, false otherwise.
+     */
     public boolean hasPackages() {
-        return !ignorePackages.isEmpty();
+        return this.ignorePackages != null && !this.ignorePackages.isEmpty();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String toString() {
+        final StringBuilder s = new StringBuilder();
+        s.append('{')
+                .append(allLines() ? FULL : this.lines == 2 ? SHORT : anyLines() ? String.valueOf(this.lines) : NONE)
+                .append('}');
+        s.append("{separator(").append(this.separator).append(")}");
+        if (hasPackages()) {
+            s.append("{filters(");
+            for (final String p : this.ignorePackages) {
+                s.append(p).append(',');
+            }
+            s.deleteCharAt(s.length() - 1);
+            s.append(")}");
+        }
+        return s.toString();
+    }
+
+    /**
+     * Creates a new instance based on the array of options.
+     *
+     * @param options
+     *            The array of options.
+     * @return A new initialized instance.
+     */
+    public static ThrowableFormatOptions newInstance(String[] options) {
+        if (options == null || options.length == 0) {
+            return DEFAULT;
+        }
+        // NOTE: The following code is present for backward compatibility
+        // and was copied from Extended/RootThrowablePatternConverter.
+        // This supports a single option with the format:
+        // %xEx{["none"|"short"|"full"|depth],[filters(packages)}
+        // However, the convention for multiple options should be:
+        // %xEx{["none"|"short"|"full"|depth]}[{filters(packages)}]
+        if (options.length == 1 && Strings.isNotEmpty(options[0])) {
+            final String[] opts = options[0].split(Patterns.COMMA_SEPARATOR, 2);
+            final String first = opts[0].trim();
+            try (final Scanner scanner = new Scanner(first)) {
+                if (opts.length > 1 && (first.equalsIgnoreCase(FULL) || first.equalsIgnoreCase(SHORT)
+                        || first.equalsIgnoreCase(NONE) || scanner.hasNextInt())) {
+                    options = new String[] { first, opts[1].trim() };
+                }
+            }
+        }
+
+        int lines = DEFAULT.lines;
+        String separator = DEFAULT.separator;
+        List<String> packages = DEFAULT.ignorePackages;
+        TextRenderer ansiRenderer = DEFAULT.textRenderer;
+        String suffix = DEFAULT.getSuffix();
+        for (final String rawOption : options) {
+            if (rawOption != null) {
+                final String option = rawOption.trim();
+                if (option.isEmpty()) {
+                    // continue;
+                } else if (option.startsWith("separator(") && option.endsWith(")")) {
+                    separator = option.substring("separator(".length(), option.length() - 1);
+                } else if (option.startsWith("filters(") && option.endsWith(")")) {
+                    final String filterStr = option.substring("filters(".length(), option.length() - 1);
+                    if (filterStr.length() > 0) {
+                        final String[] array = filterStr.split(Patterns.COMMA_SEPARATOR);
+                        if (array.length > 0) {
+                            packages = new ArrayList<>(array.length);
+                            for (String token : array) {
+                                token = token.trim();
+                                if (token.length() > 0) {
+                                    packages.add(token);
+                                }
+                            }
+                        }
+                    }
+                } else if (option.equalsIgnoreCase(NONE)) {
+                    lines = 0;
+                } else if (option.equalsIgnoreCase(SHORT) || option.equalsIgnoreCase(CLASS_NAME)
+                        || option.equalsIgnoreCase(METHOD_NAME) || option.equalsIgnoreCase(LINE_NUMBER)
+                        || option.equalsIgnoreCase(FILE_NAME) || option.equalsIgnoreCase(MESSAGE)
+                        || option.equalsIgnoreCase(LOCALIZED_MESSAGE)) {
+                    lines = 2;
+                } else if (option.startsWith("ansi(") && option.endsWith(")") || option.equals("ansi")) {
+                    if (Loader.isJansiAvailable()) {
+                        final String styleMapStr = option.equals("ansi") ? Strings.EMPTY
+                                : option.substring("ansi(".length(), option.length() - 1);
+                        ansiRenderer = new JAnsiTextRenderer(new String[] { null, styleMapStr },
+                                JAnsiTextRenderer.DefaultExceptionStyleMap);
+                    } else {
+                        StatusLogger.getLogger().warn(
+                                "You requested ANSI exception rendering but JANSI is not on the classpath. Please see https://logging.apache.org/log4j/2.x/runtime-dependencies.html");
+                    }
+                } else if (option.startsWith("S(") && option.endsWith(")")){
+                    suffix = option.substring("S(".length(), option.length() - 1);
+                } else if (option.startsWith("suffix(") && option.endsWith(")")){
+                    suffix = option.substring("suffix(".length(), option.length() - 1);
+                } else if (!option.equalsIgnoreCase(FULL)) {
+                    lines = Integers.parseInt(option);
+                }
+            }
+        }
+        return new ThrowableFormatOptions(lines, separator, packages, ansiRenderer, suffix);
     }
 
     public String getSuffix() {
         return suffix;
     }
 
-    @Override
-    public String toString() {
-        StringBuilder builder = new StringBuilder();
-        builder.append('{').append("lines:").append(allLines() ? "all" : Integer.toString(lines));
-        builder.append(",separator:").append(separator.isEmpty() ? "null" : "\\n");
-        if (hasPackages()) {
-            builder.append(",ignore:").append(String.join(",", ignorePackages));
-        }
-        if (!suffix.isEmpty()) {
-            builder.append(",suffix:").append(suffix);
-        }
-        return builder.append('}').toString();
-    }
-
-    /**
-     * 上游 {@code newInstance(String[])}：把 {@code %throwable{...}} 里的选项串解析成本对象。
-     *
-     * <p>{@code null} 或空数组 → 缺省（全行、系统行分隔符、不过滤包）。
-     */
-    public static ThrowableFormatOptions newInstance(String[] options) {
-        if (options == null || options.length == 0) {
-            return new ThrowableFormatOptions();
-        }
-        String joined = String.join(",", options);
-        String[] parts = joined.split("\\|");
-        int lines = DEFAULT_LINES;
-        String separator = null;
-        String suffix = "";
-        List<String> packages = new java.util.ArrayList<>();
-        for (String part : parts) {
-            String option = part.trim();
-            if (option.isEmpty()) {
-                continue;
-            }
-            if (FULL.equalsIgnoreCase(option)) {
-                lines = DEFAULT_LINES;
-                continue;
-            }
-            if (NONE.equalsIgnoreCase(option)) {
-                lines = 0;
-                continue;
-            }
-            if (SHORT.equalsIgnoreCase(option)) {
-                lines = 2;
-                continue;
-            }
-            if (option.chars().allMatch(Character::isDigit)) {
-                lines = Integer.parseInt(option);
-                continue;
-            }
-            if (option.contains("\\n") || option.contains("\n") || option.contains("\\r")) {
-                separator = option.replace("\\n", "\n").replace("\\r", "\r");
-                continue;
-            }
-            boolean template = option.contains("{" + CLASS_NAME) || option.contains("{" + METHOD_NAME)
-                    || option.contains("{" + LINE_NUMBER) || option.contains("{" + FILE_NAME)
-                    || option.contains("{" + MESSAGE) || option.contains("{" + LOCALIZED_MESSAGE)
-                    || option.startsWith(CLASS_NAME) || option.startsWith(METHOD_NAME)
-                    || option.startsWith(LINE_NUMBER) || option.startsWith(FILE_NAME)
-                    || option.startsWith(MESSAGE) || option.startsWith(LOCALIZED_MESSAGE);
-            if (template) {
-                suffix = option;
-                continue;
-            }
-            if (option.indexOf('.') >= 0 || option.indexOf('$') >= 0) {
-                packages.add(option);
-                continue;
-            }
-            suffix = option;
-        }
-        return new ThrowableFormatOptions(lines, separator, packages, null, suffix);
-    }
 }

@@ -1,97 +1,198 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.message;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.util.Arrays;
+import java.util.IllegalFormatException;
 import java.util.Locale;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.status.StatusLogger;
+
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.message.StringFormattedMessage}
- * （{@code class}，{@code implements Message}）。
- *
- * <p>{@code %s} 风格的消息：{@code LogManager.getFormatterLogger(...)} 拿到的日志器用它，
- * 于是 {@code LOGGER.info("%s of %d", name, count)} 走 {@link String#format} 而不是 {@code {}} 替换。
- * 两种风格必须分得开——把 {@code %s} 当成普通文本原样打出去，模组看到的日志会全是占位符。
- *
- * <p>与上游一致的细节：缺省 locale 是 {@link Locale#getDefault(Locale.Category)}（{@code FORMAT} 那一档），
- * 参数数组在构造时复制，{@code getParameters()} 返回副本。
+ * Handles messages that consist of a format string conforming to {@link java.util.Formatter}.
+ * 
+ * <h4>Note to implementors</h4>
+ * <p>
+ * This class implements the unrolled args API even though StringFormattedMessage does not. This leaves the room for
+ * StringFormattedMessage to unroll itself later.
+ * </p>
  */
 public class StringFormattedMessage implements Message {
 
-    private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = StatusLogger.getLogger();
 
+    private static final long serialVersionUID = -665975803997290697L;
+
+    private static final int HASHVAL = 31;
+
+    private String messagePattern;
+    private transient Object[] argArray;
+    private String[] stringArgs;
+    private transient String formattedMessage;
+    private transient Throwable throwable;
     private final Locale locale;
-
-    private final String messagePattern;
-
-    private final Object[] parameters;
-
-    private String formatted;
-
-    /** 用运行环境缺省的 {@code FORMAT} locale 格式化（上游 {@code (String, Object…)} 重载）。 */
-    public StringFormattedMessage(final String messagePattern, final Object... parameters) {
-        this(Locale.getDefault(Locale.Category.FORMAT), messagePattern, parameters);
-    }
-
-    /** 用指定 locale 格式化（上游 {@code (Locale, String, Object…)} 重载）。 */
-    public StringFormattedMessage(final Locale locale, final String messagePattern, final Object... parameters) {
-        this.locale = locale == null ? Locale.getDefault(Locale.Category.FORMAT) : locale;
+    
+   /**
+    * Constructs a message.
+    * 
+    * @param locale the locale for this message format
+    * @param messagePattern the pattern for this message format
+    * @param arguments The objects to format
+    * @since 2.6
+    */
+    public StringFormattedMessage(final Locale locale, final String messagePattern, final Object... arguments) {
+        this.locale = locale;
         this.messagePattern = messagePattern;
-        this.parameters = parameters == null ? new Object[0] : parameters.clone();
+        this.argArray = arguments;
+        if (arguments != null && arguments.length > 0 && arguments[arguments.length - 1] instanceof Throwable) {
+            this.throwable = (Throwable) arguments[arguments.length - 1];
+        }
     }
 
+    /**
+     * Constructs a message.
+     * 
+     * @param messagePattern the pattern for this message format
+     * @param arguments The objects to format
+     * @since 2.6
+     */
+    public StringFormattedMessage(final String messagePattern, final Object... arguments) {
+        this(Locale.getDefault(Locale.Category.FORMAT), messagePattern, arguments);
+    }
+
+    /**
+     * Returns the formatted message.
+     * @return the formatted message.
+     */
     @Override
     public String getFormattedMessage() {
-        if (formatted == null) {
-            formatted = formatMessage(messagePattern, parameters);
+        if (formattedMessage == null) {
+            formattedMessage = formatMessage(messagePattern, argArray);
         }
-        return formatted;
+        return formattedMessage;
     }
 
+    /**
+     * Returns the message pattern.
+     * @return the message pattern.
+     */
     @Override
     public String getFormat() {
         return messagePattern;
     }
 
-    @Override
-    public Object[] getParameters() {
-        return parameters.clone();
-    }
-
     /**
-     * 这条消息不带异常：{@code %s} 风格里没有「末位实参是异常」这条约定（那条只属于 {@code {}} 风格），
-     * 把异常当普通参数打出来才是上游行为。
+     * Returns the message parameters.
+     * @return the message parameters.
      */
     @Override
-    public Throwable getThrowable() {
-        return null;
+    public Object[] getParameters() {
+        if (argArray != null) {
+            return argArray;
+        }
+        return stringArgs;
     }
 
-    /** 真正的格式化点；子类可换（上游同签名 {@code protected} 成员）。 */
-    protected String formatMessage(final String format, final Object... arguments) {
-        return String.format(locale, format, arguments);
+    protected String formatMessage(final String msgPattern, final Object... args) {
+        if (args != null && args.length == 0) {
+            // Avoids some exceptions for LOG4J2-3458
+            return msgPattern;
+        }
+        try {
+            return String.format(locale, msgPattern, args);
+        } catch (final IllegalFormatException ife) {
+            LOGGER.error("Unable to format msg: " + msgPattern, ife);
+            return msgPattern;
+        }
     }
 
     @Override
-    public boolean equals(final Object other) {
-        if (this == other) {
+    public boolean equals(final Object o) {
+        if (this == o) {
             return true;
         }
-        if (!(other instanceof StringFormattedMessage that)) {
+        if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        return java.util.Objects.equals(locale, that.locale)
-                && java.util.Objects.equals(messagePattern, that.messagePattern)
-                && Arrays.equals(parameters, that.parameters);
+
+        final StringFormattedMessage that = (StringFormattedMessage) o;
+
+        if (messagePattern != null ? !messagePattern.equals(that.messagePattern) : that.messagePattern != null) {
+            return false;
+        }
+
+        return Arrays.equals(stringArgs, that.stringArgs);
     }
 
     @Override
     public int hashCode() {
-        int hash = java.util.Objects.hashCode(locale);
-        hash = 31 * hash + java.util.Objects.hashCode(messagePattern);
-        return 31 * hash + Arrays.hashCode(parameters);
+        int result = messagePattern != null ? messagePattern.hashCode() : 0;
+        result = HASHVAL * result + (stringArgs != null ? Arrays.hashCode(stringArgs) : 0);
+        return result;
     }
+
 
     @Override
     public String toString() {
         return getFormattedMessage();
+    }
+
+    private void writeObject(final ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+        getFormattedMessage();
+        out.writeUTF(formattedMessage);
+        out.writeUTF(messagePattern);
+        out.writeInt(argArray.length);
+        stringArgs = new String[argArray.length];
+        int i = 0;
+        for (final Object obj : argArray) {
+            final String string = String.valueOf(obj);
+            stringArgs[i] = string;
+            out.writeUTF(string);
+            ++i;
+        }
+    }
+
+    private void readObject(final ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        formattedMessage = in.readUTF();
+        messagePattern = in.readUTF();
+        final int length = in.readInt();
+        stringArgs = new String[length];
+        for (int i = 0; i < length; ++i) {
+            stringArgs[i] = in.readUTF();
+        }
+    }
+
+    /**
+     * Return the throwable passed to the Message.
+     *
+     * @return the Throwable.
+     */
+    @Override
+    public Throwable getThrowable() {
+        return throwable;
     }
 }

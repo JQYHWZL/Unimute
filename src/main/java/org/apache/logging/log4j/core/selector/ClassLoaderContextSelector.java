@@ -1,160 +1,277 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.core.selector;
 
+import java.lang.ref.WeakReference;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
 import org.apache.logging.log4j.core.LoggerContext;
-import org.apache.logging.log4j.spi.Terminable;
+import org.apache.logging.log4j.core.impl.ContextAnchor;
+import org.apache.logging.log4j.spi.LoggerContextShutdownAware;
 import org.apache.logging.log4j.status.StatusLogger;
+import org.apache.logging.log4j.util.StackLocatorUtil;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> 的 {@code org.apache.logging.log4j.core.selector.ClassLoaderContextSelector}：
- * 上游按<b>类加载器</b>分上下文（每个 {@code ClassLoader} 一张弱引用表，缺省上下文另有一份强引用）。
+ * This ContextSelector chooses a LoggerContext based upon the ClassLoader of the caller. This allows Loggers assigned
+ * to static variables to be released along with the classes that own then. Other ContextSelectors will generally cause
+ * Loggers associated with classes loaded from different ClassLoaders to be co-mingled. This is a problem if, for
+ * example, a web application is undeployed as some of the Loggers being released may be associated with a Class in a
+ * parent ClassLoader, which will generally have negative consequences.
  *
- * <h2>本宿主的口径：只有一个上下文</h2>
+ * The main downside to this ContextSelector is that Configuration is more challenging.
  *
- * <p>我们的日志后端是 {@code java.util.logging} 的全局表——它没有「按加载器分区」的概念，所以这里
- * <b>不会</b>为每个加载器造新上下文（那会让同一个日志器名在两处出现两份级别与 handler）。
- * 所有取上下文的路径都答同一个 {@link LoggerContext#getContext()} 实例，与上游「缺省上下文」那一支完全一致。
- *
- * <h2>对齐情况（{@code javap -p} 原文，2.19.0）</h2>
- *
- * <pre>
- * public class ClassLoaderContextSelector implements ContextSelector, LoggerContextShutdownAware {
- *   protected static final StatusLogger LOGGER;
- *   public ClassLoaderContextSelector();
- *   public LoggerContext getContext(String, ClassLoader, boolean);
- *   public LoggerContext getContext(String, ClassLoader, boolean, URI);
- *   public LoggerContext getContext(String, ClassLoader, Map.Entry&lt;String,Object&gt;, boolean, URI);
- *   public boolean hasContext(String, ClassLoader, boolean);
- *   public boolean isClassLoaderDependent();
- *   public List&lt;LoggerContext&gt; getLoggerContexts();
- *   public void removeContext(LoggerContext);
- *   public void contextShutdown(org.apache.logging.log4j.spi.LoggerContext);
- *   public void shutdown(String, ClassLoader, boolean, boolean);
- *   protected LoggerContext createContext(String, URI);
- *   protected String toContextMapKey(ClassLoader);
- *   protected LoggerContext getDefault();
- *   protected String defaultContextName();
- * }
- * </pre>
- *
- * <p><b>实现了</b>：上面全部公开/受保护成员，语义见各自方法注释；{@code createContext} 会<b>真的</b>建一个
- * {@link LoggerContext}（名字按上游规则：{@code loader} 的 {@code toString()}，缺省 {@code ""}），
- * 只是我们不会把它登记进按加载器分区的表里——{@link #getLoggerContexts()} 因此只答缺省那一个。
- *
- * <p><b>没实现</b>：上游的 {@code CONTEXT_MAP}（类加载器 → 弱引用上下文）与 {@code DEFAULT_CONTEXT} 两个
- * 静态字段。它们的语义是「每个加载器一份上下文」，本宿主没有这个维度；替代物是「只有一个上下文」，
- * 差异写在类注释里，不造两个名不副实的字段。
+ * This ContextSelector should not be used with a Servlet Filter such as the Log4jServletFilter.
  */
-public class ClassLoaderContextSelector implements ContextSelector,
-        org.apache.logging.log4j.spi.LoggerContextShutdownAware {
+public class ClassLoaderContextSelector implements ContextSelector, LoggerContextShutdownAware {
 
-    /** 上游同名 protected 字段：选择器自己的状态日志。 */
+    private static final AtomicReference<LoggerContext> DEFAULT_CONTEXT = new AtomicReference<>();
+
     protected static final StatusLogger LOGGER = StatusLogger.getLogger();
 
-    public ClassLoaderContextSelector() {
-    }
+    protected static final ConcurrentMap<String, AtomicReference<WeakReference<LoggerContext>>> CONTEXT_MAP =
+            new ConcurrentHashMap<>();
 
     @Override
-    public LoggerContext getContext(String fqcn, ClassLoader loader, boolean currentContext) {
-        return LoggerContext.getContext();
-    }
-
-    @Override
-    public LoggerContext getContext(String fqcn, ClassLoader loader, boolean currentContext, URI configLocation) {
-        return LoggerContext.getContext();
-    }
-
-    @Override
-    public LoggerContext getContext(String fqcn, ClassLoader loader, Map.Entry<String, Object> entry,
-            boolean currentContext, URI configLocation) {
-        LoggerContext context = LoggerContext.getContext();
-        if (entry != null) {
-            context.putObject(entry.getKey(), entry.getValue());
+    public void shutdown(final String fqcn, final ClassLoader loader, final boolean currentContext,
+                         final boolean allContexts) {
+        LoggerContext ctx = null;
+        if (currentContext) {
+            ctx = ContextAnchor.THREAD_CONTEXT.get();
+        } else if (loader != null) {
+            ctx = findContext(loader);
+        } else {
+            final Class<?> clazz = StackLocatorUtil.getCallerClass(fqcn);
+            if (clazz != null) {
+                ctx = findContext(clazz.getClassLoader());
+            }
+            if (ctx == null) {
+                ctx = ContextAnchor.THREAD_CONTEXT.get();
+            }
         }
-        return context;
+        if (ctx != null) {
+            ctx.stop(DEFAULT_STOP_TIMEOUT, TimeUnit.MILLISECONDS);
+        }
     }
 
-    /** 只有一个上下文，它随时都在（不是「缓存里有」——是我们只有这一份）。 */
     @Override
-    public boolean hasContext(String fqcn, ClassLoader loader, boolean currentContext) {
-        return true;
+    public void contextShutdown(org.apache.logging.log4j.spi.LoggerContext loggerContext) {
+        if (loggerContext instanceof LoggerContext) {
+            removeContext((LoggerContext) loggerContext);
+        }
     }
 
-    /** 上游：上下文与类加载器有关。我们也答 {@code true}：调用方应当把加载器传进来（虽然结果不随它变）。 */
+    @Override
+    public boolean hasContext(final String fqcn, final ClassLoader loader, final boolean currentContext) {
+        LoggerContext ctx;
+        if (currentContext) {
+            ctx = ContextAnchor.THREAD_CONTEXT.get();
+        } else if (loader != null) {
+            ctx = findContext(loader);
+        } else {
+            final Class<?> clazz = StackLocatorUtil.getCallerClass(fqcn);
+            if (clazz != null) {
+                ctx = findContext(clazz.getClassLoader());
+            } else {
+                ctx = ContextAnchor.THREAD_CONTEXT.get();
+            }
+        }
+        return ctx != null && ctx.isStarted();
+    }
+
+    private LoggerContext findContext(ClassLoader loaderOrNull) {
+        final ClassLoader loader = loaderOrNull != null ? loaderOrNull : ClassLoader.getSystemClassLoader();
+        final String name = toContextMapKey(loader);
+        AtomicReference<WeakReference<LoggerContext>> ref = CONTEXT_MAP.get(name);
+        if (ref != null) {
+            final WeakReference<LoggerContext> weakRef = ref.get();
+            return weakRef.get();
+        }
+        return null;
+    }
+
+    @Override
+    public LoggerContext getContext(final String fqcn, final ClassLoader loader, final boolean currentContext) {
+        return getContext(fqcn, loader, currentContext, null);
+    }
+
+    @Override
+    public LoggerContext getContext(final String fqcn, final ClassLoader loader, final boolean currentContext,
+            final URI configLocation) {
+        return getContext(fqcn, loader, null, currentContext, configLocation);
+    }
+
+    @Override
+    public LoggerContext getContext(final String fqcn, final ClassLoader loader, final Map.Entry<String, Object> entry,
+            final boolean currentContext, final URI configLocation) {
+        if (currentContext) {
+            final LoggerContext ctx = ContextAnchor.THREAD_CONTEXT.get();
+            if (ctx != null) {
+                return ctx;
+            }
+            return getDefault();
+        } else if (loader != null) {
+            return locateContext(loader, entry, configLocation);
+        } else {
+            final Class<?> clazz = StackLocatorUtil.getCallerClass(fqcn);
+            if (clazz != null) {
+                return locateContext(clazz.getClassLoader(), entry, configLocation);
+            }
+            final LoggerContext lc = ContextAnchor.THREAD_CONTEXT.get();
+            if (lc != null) {
+                return lc;
+            }
+            return getDefault();
+        }
+    }
+
+    @Override
+    public void removeContext(final LoggerContext context) {
+        for (final Map.Entry<String, AtomicReference<WeakReference<LoggerContext>>> entry : CONTEXT_MAP.entrySet()) {
+            final LoggerContext ctx = entry.getValue().get().get();
+            if (ctx == context) {
+                CONTEXT_MAP.remove(entry.getKey());
+            }
+        }
+    }
+
     @Override
     public boolean isClassLoaderDependent() {
+        // By definition the ClassLoaderContextSelector depends on the callers class loader.
         return true;
     }
 
     @Override
     public List<LoggerContext> getLoggerContexts() {
-        return List.of(LoggerContext.getContext());
-    }
-
-    /**
-     * 上游：把某个上下文从表里摘掉。
-     *
-     * <p>我们只有一份进程级上下文，摘掉它没有可撤销的状态（{@code java.util.logging} 的全局表不会因此消失），
-     * 所以这里只记一行状态日志，让「有人想摘」这件事在日志里可见。
-     */
-    @Override
-    public void removeContext(LoggerContext context) {
-        LOGGER.debug("removeContext ignored: unimute keeps a single process-wide context ({})",
-                context == null ? "null" : context.getName());
-    }
-
-    /**
-     * 上游 {@code LoggerContextShutdownAware#contextStopped}（本仓接口用的就是这个方法名，见
-     * {@code spi.LoggerContextShutdownAware}）：某个上下文关停了。
-     *
-     * <p>上游语义是「把它从选择器的缓存里摘掉，并把上下文停掉」。我们没有按加载器分区的缓存，
-     * 所以两件事都落到同一份进程级上下文上：先 {@link #removeContext}（记一行），再把传入的上下文停掉。
-     */
-    @Override
-    public void contextStopped(org.apache.logging.log4j.spi.LoggerContext context) {
-        removeContext(context instanceof LoggerContext ? (LoggerContext) context : LoggerContext.getContext());
-        if (context instanceof Terminable) {
-            ((Terminable) context).terminate();
-        } else {
-            LOGGER.debug("contextStopped: {} 不是 Terminable，只做了摘表", context);
+        final List<LoggerContext> list = new ArrayList<>();
+        final Collection<AtomicReference<WeakReference<LoggerContext>>> coll = CONTEXT_MAP.values();
+        for (final AtomicReference<WeakReference<LoggerContext>> ref : coll) {
+            final LoggerContext ctx = ref.get().get();
+            if (ctx != null) {
+                list.add(ctx);
+            }
         }
+        return Collections.unmodifiableList(list);
     }
 
-    /**
-     * 上游同名的第二条通知入口（{@code javap -p} 原文里本类有 {@code contextShutdown(LoggerContext)}）。
-     *
-     * <p>本仓的 {@code spi.LoggerContextShutdownAware} 声明的是 {@code contextStopped}，所以这条不加
-     * {@code @Override}——它是「按上游名字保留的公开面」，语义与 {@link #contextStopped} 一致。
-     */
-    public void contextShutdown(org.apache.logging.log4j.spi.LoggerContext context) {
-        contextStopped(context);
+    private LoggerContext locateContext(final ClassLoader loaderOrNull, final Map.Entry<String, Object> entry,
+            final URI configLocation) {
+        // LOG4J2-477: class loader may be null
+        final ClassLoader loader = loaderOrNull != null ? loaderOrNull : ClassLoader.getSystemClassLoader();
+        final String name = toContextMapKey(loader);
+        AtomicReference<WeakReference<LoggerContext>> ref = CONTEXT_MAP.get(name);
+        if (ref == null) {
+            if (configLocation == null) {
+                ClassLoader parent = loader.getParent();
+                while (parent != null) {
+
+                    ref = CONTEXT_MAP.get(toContextMapKey(parent));
+                    if (ref != null) {
+                        final WeakReference<LoggerContext> r = ref.get();
+                        final LoggerContext ctx = r.get();
+                        if (ctx != null) {
+                            return ctx;
+                        }
+                    }
+                    parent = parent.getParent();
+                    /*  In Tomcat 6 the parent of the JSP classloader is the webapp classloader which would be
+                    configured by the WebAppContextListener. The WebAppClassLoader is also the ThreadContextClassLoader.
+                    In JBoss 5 the parent of the JSP ClassLoader is the WebAppClassLoader which is also the
+                    ThreadContextClassLoader. However, the parent of the WebAppClassLoader is the ClassLoader
+                    that is configured by the WebAppContextListener.
+
+                    ClassLoader threadLoader = null;
+                    try {
+                        threadLoader = Thread.currentThread().getContextClassLoader();
+                    } catch (Exception ex) {
+                        // Ignore SecurityException
+                    }
+                    if (threadLoader != null && threadLoader == parent) {
+                        break;
+                    } else {
+                        parent = parent.getParent();
+                    } */
+                }
+            }
+            LoggerContext ctx = createContext(name, configLocation);
+            if (entry != null) {
+                ctx.putObject(entry.getKey(), entry.getValue());
+            }
+            LoggerContext newContext = CONTEXT_MAP.computeIfAbsent(name,
+                    k -> new AtomicReference<>(new WeakReference<>(ctx))).get().get();
+            if (newContext == ctx) {
+                ctx.addShutdownListener(this);
+            }
+            return newContext;
+        }
+        final WeakReference<LoggerContext> weakRef = ref.get();
+        LoggerContext ctx = weakRef.get();
+        if (ctx != null) {
+            if (entry != null && ctx.getObject(entry.getKey()) == null) {
+                ctx.putObject(entry.getKey(), entry.getValue());
+            }
+            if (ctx.getConfigLocation() == null && configLocation != null) {
+                LOGGER.debug("Setting configuration to {}", configLocation);
+                ctx.setConfigLocation(configLocation);
+            } else if (ctx.getConfigLocation() != null && configLocation != null
+                    && !ctx.getConfigLocation().equals(configLocation)) {
+                LOGGER.warn("locateContext called with URI {}. Existing LoggerContext has URI {}", configLocation,
+                        ctx.getConfigLocation());
+            }
+            return ctx;
+        }
+        ctx = createContext(name, configLocation);
+        if (entry != null) {
+            ctx.putObject(entry.getKey(), entry.getValue());
+        }
+        ref.compareAndSet(weakRef, new WeakReference<>(ctx));
+        return ctx;
     }
 
-    /** 上游：关掉某个上下文（带 50ms 超时）。这里转给缺省上下文自己停。 */
-    @Override
-    public void shutdown(String fqcn, ClassLoader loader, boolean currentContext, boolean allContexts) {
-        LoggerContext.getContext().stop(50L, java.util.concurrent.TimeUnit.MILLISECONDS);
+    protected LoggerContext createContext(final String name, final URI configLocation) {
+        return new LoggerContext(name, null, configLocation);
     }
 
-    /** 上游：按名字 + 配置位置造一个上下文。我们造，但不登记（见类注释）。 */
-    protected LoggerContext createContext(String name, URI configLocation) {
-        return new LoggerContext(name == null ? defaultContextName() : name);
+    protected String toContextMapKey(final ClassLoader loader) {
+        return Integer.toHexString(System.identityHashCode(loader));
     }
 
-    /** 上游：类加载器 → 表键。 */
-    protected String toContextMapKey(ClassLoader loader) {
-        return loader == null ? "" : loader.toString();
-    }
-
-    /** 上游：缺省上下文。 */
     protected LoggerContext getDefault() {
-        return LoggerContext.getContext();
+        final LoggerContext ctx = DEFAULT_CONTEXT.get();
+        if (ctx != null) {
+            return ctx;
+        }
+        DEFAULT_CONTEXT.compareAndSet(null, createContext(defaultContextName(), null));
+        return DEFAULT_CONTEXT.get();
     }
 
-    /** 上游：缺省上下文的名字（空串是 root 上下文的约定）。 */
     protected String defaultContextName() {
-        return "";
+        return "Default";
     }
 }

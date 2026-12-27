@@ -1,240 +1,463 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.status;
 
+import java.io.Closeable;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.Marker;
 import org.apache.logging.log4j.message.Message;
 import org.apache.logging.log4j.message.MessageFactory;
+import org.apache.logging.log4j.message.ParameterizedNoReferenceMessageFactory;
+import org.apache.logging.log4j.simple.SimpleLogger;
+import org.apache.logging.log4j.simple.SimpleLoggerContext;
 import org.apache.logging.log4j.spi.AbstractLogger;
+import org.apache.logging.log4j.util.Constants;
+import org.apache.logging.log4j.util.PropertiesUtil;
+import org.apache.logging.log4j.util.Strings;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.status.StatusLogger}：log4j 自己的
- * 「状态日志」——上游把它用来报告「配置文件读不了」「插件装配失败」这类<b>发生在日志系统可用之前</b>的事。
+ * Records events that occur in the logging system. By default, only error messages are logged to {@link System#err}.
+ * Normally, the Log4j StatusLogger is configured via the root {@code <Configuration status="LEVEL"/>} node in a Log4j
+ * configuration file. However, this can be overridden via a system property named
+ * {@value #DEFAULT_STATUS_LISTENER_LEVEL} and will work with any Log4j provider.
  *
- * <h2>为什么它是单例且不经过 {@code LogManager}</h2>
- *
- * <p>上游用它正是因为 {@code LogManager} 可能还没配好（循环依赖）。所以这里同样不经过 {@code LogManager}
- * 的装配链：直接落到同名的 {@code java.util.logging} 日志器上，输出一定写得出去。
- *
- * <h2>对齐情况（{@code javap -p} 原文，2.19.0）</h2>
- *
- * <pre>
- * public final class StatusLogger extends AbstractLogger {
- *   public static final String MAX_STATUS_ENTRIES, DEFAULT_STATUS_LISTENER_LEVEL, STATUS_DATE_FORMAT;
- *   public static StatusLogger getLogger();
- *   public void setLevel(Level);  public Level getLevel();
- *   public void registerListener(StatusListener);  public void removeListener(StatusListener);
- *   public void updateListenerLevel(Level);  public Iterable&lt;StatusListener&gt; getListeners();
- *   public void reset();  public List&lt;StatusData&gt; getStatusData();  public void clear();
- * }
- * </pre>
- *
- * <p><b>实现了</b>：单例 {@link #getLogger()}、级别读写（缺省 {@link Level#WARN}，可用系统属性
- * {@value #DEFAULT_STATUS_LISTENER_LEVEL} 覆盖，字符串解析走 {@code Level.getLevel}）、监听方登记/注销/枚举、
- * {@link #reset()}、{@link #clear()}，以及 {@link AbstractLogger} 要求的四条（{@code getName}/{@code getLevel}/
- * {@code isEnabled}/{@code logMessage}）——每条真的写出一行到 {@code java.util.logging} 的 {@code log4j2.status}。
- *
- * <p><b>没实现</b>：{@link #getStatusData()} 恒答空列表。上游会把状态事件排队（带上限
- * {@value #MAX_STATUS_ENTRIES}）供 {@code StatusConsoleListener} 回放；我们的 {@code StatusData} 还是
- * 生成的桩（构造即抛），往队列里塞会炸——所以这里如实答「没有留存的事件」，而不是返回一个假的列表内容。
- * 状态行本身确实写到了 JUL，只是不留历史。
+ * @see SimpleLogger
+ * @see SimpleLoggerContext
  */
 public final class StatusLogger extends AbstractLogger {
 
-    /** 上游同名常量：状态事件队列上限的系统属性名。 */
+    /**
+     * System property that can be configured with the number of entries in the queue. Once the limit is reached older
+     * entries will be removed as new entries are added.
+     */
     public static final String MAX_STATUS_ENTRIES = "log4j2.status.entries";
 
-    /** 上游同名常量：状态日志级别的系统属性名。 */
+    /**
+     * System property that can be configured with the {@link Level} name to use as the default level for
+     * {@link StatusListener}s.
+     */
     public static final String DEFAULT_STATUS_LISTENER_LEVEL = "log4j2.StatusLogger.level";
 
-    /** 上游同名常量：状态行日期格式的系统属性名。 */
+    /**
+     * System property that can be configured with a date-time format string to use as the format for timestamps
+     * in the status logger output. See {@link java.text.SimpleDateFormat} for supported formats.
+     * @since 2.11.0
+     */
     public static final String STATUS_DATE_FORMAT = "log4j2.StatusLogger.DateFormat";
 
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
-    private static final StatusLogger STATUS_LOGGER = new StatusLogger();
+    private static final String NOT_AVAIL = "?";
 
-    private final transient List<StatusListener> listeners = new CopyOnWriteArrayList<>();
+    private static final PropertiesUtil PROPS = new PropertiesUtil("log4j2.StatusLogger.properties");
 
-    private final transient java.util.logging.Logger backend =
-            java.util.logging.Logger.getLogger("log4j2.status");
+    private static final int MAX_ENTRIES = PROPS.getIntegerProperty(MAX_STATUS_ENTRIES, 200);
 
-    private volatile Level level = Level.WARN;
+    private static final String DEFAULT_STATUS_LEVEL = PROPS.getStringProperty(DEFAULT_STATUS_LISTENER_LEVEL);
 
-    /** 监听方接收的门槛（上游同名概念：监听方只收不低于它的级别）。 */
-    private volatile Level listenersLevel = Level.WARN;
+    // LOG4J2-1176: normal parameterized message remembers param object, causing memory leaks.
+    private static final StatusLogger STATUS_LOGGER = new StatusLogger(StatusLogger.class.getName(),
+            ParameterizedNoReferenceMessageFactory.INSTANCE);
 
-    private StatusLogger() {
+    private final SimpleLogger logger;
+
+    private final Collection<StatusListener> listeners = new CopyOnWriteArrayList<>();
+
+    @SuppressWarnings("NonSerializableFieldInSerializableClass")
+    // ReentrantReadWriteLock is Serializable
+    private final ReadWriteLock listenersLock = new ReentrantReadWriteLock();
+
+    private final Queue<StatusData> messages = new BoundedQueue<>(MAX_ENTRIES);
+
+    @SuppressWarnings("NonSerializableFieldInSerializableClass")
+    // ReentrantLock is Serializable
+    private final Lock msgLock = new ReentrantLock();
+
+    private int listenersLevel;
+
+    /**
+     * Constructs the singleton instance for the STATUS_LOGGER constant.
+     * <p>
+     * This is now the logger level is set:
+     * </p>
+     * <ol>
+     * <li>If the property {@value Constants#LOG4J2_DEBUG} is {@code "true"}, then use {@link Level#TRACE}, otherwise,</li>
+     * <li>Use {@link Level#ERROR}</li>
+     * </ol>
+     * <p>
+     * This is now the listener level is set:
+     * </p>
+     * <ol>
+     * <li>If the property {@value #DEFAULT_STATUS_LISTENER_LEVEL} is set, then use <em>it</em>, otherwise,</li>
+     * <li>Use {@link Level#WARN}</li>
+     * </ol>
+     * <p>
+     * See:
+     * <ol>
+     * <li>LOG4J2-1813 Provide shorter and more intuitive way to switch on Log4j internal debug logging. If system property
+     * "log4j2.debug" is defined, print all status logging.</li>
+     * <li>LOG4J2-3340 StatusLogger's log Level cannot be changed as advertised.</li>
+     * </ol>
+     * </p>
+     * 
+     * @param name The logger name.
+     * @param messageFactory The message factory.
+     */
+    private StatusLogger(final String name, final MessageFactory messageFactory) {
+        super(name, messageFactory);
+        final String dateFormat = PROPS.getStringProperty(STATUS_DATE_FORMAT, Strings.EMPTY);
+        final boolean showDateTime = !Strings.isEmpty(dateFormat);
+        final Level loggerLevel = isDebugPropertyEnabled() ? Level.TRACE : Level.ERROR;
+        this.logger = new SimpleLogger("StatusLogger", loggerLevel, false, true, showDateTime, false, dateFormat, messageFactory, PROPS, System.err);
+        this.listenersLevel = Level.toLevel(DEFAULT_STATUS_LEVEL, Level.WARN).intLevel();
     }
 
+    // LOG4J2-1813 if system property "log4j2.debug" is defined, print all status logging
+    private boolean isDebugPropertyEnabled() {
+        return PropertiesUtil.getProperties().getBooleanProperty(Constants.LOG4J2_DEBUG, false, true);
+    }
+
+    /**
+     * Retrieve the StatusLogger.
+     *
+     * @return The StatusLogger.
+     */
     public static StatusLogger getLogger() {
         return STATUS_LOGGER;
     }
 
-    public void setLevel(Level newLevel) {
-        this.level = newLevel;
+    public void setLevel(final Level level) {
+        logger.setLevel(level);
+    }
+
+    /**
+     * Registers a new listener.
+     *
+     * @param listener The StatusListener to register.
+     */
+    public void registerListener(final StatusListener listener) {
+        listenersLock.writeLock().lock();
+        try {
+            listeners.add(listener);
+            final Level lvl = listener.getStatusLevel();
+            if (listenersLevel < lvl.intLevel()) {
+                listenersLevel = lvl.intLevel();
+            }
+        } finally {
+            listenersLock.writeLock().unlock();
+        }
+    }
+
+    /**
+     * Removes a StatusListener.
+     *
+     * @param listener The StatusListener to remove.
+     */
+    public void removeListener(final StatusListener listener) {
+        closeSilently(listener);
+        listenersLock.writeLock().lock();
+        try {
+            listeners.remove(listener);
+            int lowest = Level.toLevel(DEFAULT_STATUS_LEVEL, Level.WARN).intLevel();
+            for (final StatusListener statusListener : listeners) {
+                final int level = statusListener.getStatusLevel().intLevel();
+                if (lowest < level) {
+                    lowest = level;
+                }
+            }
+            listenersLevel = lowest;
+        } finally {
+            listenersLock.writeLock().unlock();
+        }
+    }
+
+    public void updateListenerLevel(final Level status) {
+        if (status.intLevel() > listenersLevel) {
+            listenersLevel = status.intLevel();
+        }
+    }
+
+    /**
+     * Returns a thread safe Iterable for the StatusListener.
+     *
+     * @return An Iterable for the list of StatusListeners.
+     */
+    public Iterable<StatusListener> getListeners() {
+        return listeners;
+    }
+
+    /**
+     * Clears the list of status events and listeners.
+     */
+    public void reset() {
+        listenersLock.writeLock().lock();
+        try {
+            for (final StatusListener listener : listeners) {
+                closeSilently(listener);
+            }
+        } finally {
+            listeners.clear();
+            listenersLock.writeLock().unlock();
+            // note this should certainly come after the unlock to avoid unnecessary nested locking
+            clear();
+        }
+    }
+
+    private static void closeSilently(final Closeable resource) {
+        try {
+            resource.close();
+        } catch (final IOException ignored) {
+            // ignored
+        }
+    }
+
+    /**
+     * Returns a List of all events as StatusData objects.
+     *
+     * @return The list of StatusData objects.
+     */
+    public List<StatusData> getStatusData() {
+        msgLock.lock();
+        try {
+            return new ArrayList<>(messages);
+        } finally {
+            msgLock.unlock();
+        }
+    }
+
+    /**
+     * Clears the list of status events.
+     */
+    public void clear() {
+        msgLock.lock();
+        try {
+            messages.clear();
+        } finally {
+            msgLock.unlock();
+        }
     }
 
     @Override
     public Level getLevel() {
-        return level;
+        return logger.getLevel();
     }
 
-    public void registerListener(StatusListener listener) {
-        listeners.add(listener);
-    }
-
-    public void removeListener(StatusListener listener) {
-        listeners.remove(listener);
-    }
-
-    /** 上游：改监听方接收的门槛——这里是真的判据（见 {@link #logMessage}），不是记事本。 */
-    public void updateListenerLevel(Level newLevel) {
-        this.listenersLevel = newLevel;
-    }
-
-    public Iterable<StatusListener> getListeners() {
-        return List.copyOf(listeners);
-    }
-
-    public void reset() {
-        listeners.clear();
-    }
-
-    /** 上游会回放状态事件；我们不排队（见类注释），如实答空。 */
-    public List<StatusData> getStatusData() {
-        return List.of();
-    }
-
-    public void clear() {
-        listeners.clear();
-    }
-
+    /**
+     * Adds an event.
+     *
+     * @param marker The Marker
+     * @param fqcn The fully qualified class name of the <b>caller</b>
+     * @param level The logging level
+     * @param msg The message associated with the event.
+     * @param t A Throwable or null.
+     */
     @Override
-    public String getName() {
-        return "StatusLogger";
-    }
-
-    @Override
-    public boolean isEnabled(Level candidate) {
-        return candidate.intValue() <= level.intValue();
-    }
-
-    @Override
-    public void logMessage(Level messageLevel, Marker marker, String fqcn, StackTraceElement location,
-            Message message, Throwable throwable) {
-        if (!isEnabled(messageLevel)) {
-            return;
+    public void logMessage(final String fqcn, final Level level, final Marker marker, final Message msg,
+            final Throwable t) {
+        StackTraceElement element = null;
+        if (fqcn != null) {
+            element = getStackTraceElement(fqcn, Thread.currentThread().getStackTrace());
         }
-        backend.log(backendLevel(messageLevel),
-                message == null ? "null" : message.getFormattedMessage(), throwable);
-        if (messageLevel.intValue() > listenersLevel.intValue()) {
-            return;
+        final StatusData data = new StatusData(element, level, msg, t, null);
+        msgLock.lock();
+        try {
+            messages.add(data);
+        } finally {
+            msgLock.unlock();
         }
-        StatusData data = new StatusData(location, messageLevel, message, throwable,
-                Thread.currentThread().getName());
-        for (StatusListener listener : listeners) {
-            if (messageLevel.intValue() <= listener.getStatusLevel().intValue()) {
-                listener.log(data);
+        // LOG4J2-1813 if system property "log4j2.debug" is defined, all status logging is enabled
+        if (isDebugPropertyEnabled() || (listeners.size() <= 0)) {
+            logger.logMessage(fqcn, level, marker, msg, t);
+        } else {
+            for (final StatusListener listener : listeners) {
+                if (data.getLevel().isMoreSpecificThan(listener.getStatusLevel())) {
+                    listener.log(data);
+                }
             }
         }
     }
 
-    private static java.util.logging.Level backendLevel(Level level) {
-        return switch (level.name()) {
-            case "FATAL", "ERROR" -> java.util.logging.Level.SEVERE;
-            case "WARN" -> java.util.logging.Level.WARNING;
-            case "INFO" -> java.util.logging.Level.INFO;
-            case "DEBUG" -> java.util.logging.Level.FINE;
-            case "TRACE" -> java.util.logging.Level.FINER;
-            case "OFF" -> java.util.logging.Level.OFF;
-            default -> java.util.logging.Level.ALL;
-        };
+    private StackTraceElement getStackTraceElement(final String fqcn, final StackTraceElement[] stackTrace) {
+        if (fqcn == null) {
+            return null;
+        }
+        boolean next = false;
+        for (final StackTraceElement element : stackTrace) {
+            final String className = element.getClassName();
+            if (next && !fqcn.equals(className)) {
+                return element;
+            }
+            if (fqcn.equals(className)) {
+                next = true;
+            } else if (NOT_AVAIL.equals(className)) {
+                break;
+            }
+        }
+        return null;
     }
 
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Throwable t) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object... params) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5, final Object p6) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5, final Object p6,
+            final Object p7) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5, final Object p6,
+            final Object p7, final Object p8) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5, final Object p6,
+            final Object p7, final Object p8, final Object p9) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final CharSequence message, final Throwable t) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final Object message, final Throwable t) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final Message message, final Throwable t) {
+        return isEnabled(level, marker);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker) {
+        // LOG4J2-1813 if system property "log4j2.debug" is defined, all status logging is enabled
+        if (isDebugPropertyEnabled()) {
+            return true;
+        }
+        if (listeners.size() > 0) {
+            return listenersLevel >= level.intLevel();
+        }
+        return logger.isEnabled(level, marker);
+    }
 
     /**
-     * 上游 {@code isEnabled(Level, Marker)}：有监听方时按监听门槛判、否则按本类级别判；本实现简化成
-     * 「按本类级别判」（与已有的 {@link #isEnabled(Level)} 同口径），保留全部重载是因为
-     * {@code ExtendedLogger} 的调用点按形状分派。
+     * Queues for status events.
+     *
+     * @param <E> Object type to be stored in the queue.
      */
-    public boolean isEnabled(Level candidate, Marker marker) {
-        return isEnabled(candidate);
-    }
+    private class BoundedQueue<E> extends ConcurrentLinkedQueue<E> {
 
-    public boolean isEnabled(Level level, Marker marker, String message, Throwable throwable) {
-        return isEnabled(level, marker);
-    }
+        private static final long serialVersionUID = -3945953719763255337L;
 
-    public boolean isEnabled(Level level, Marker marker, String message) {
-        return isEnabled(level, marker);
-    }
+        private final int size;
 
-    public boolean isEnabled(Level level, Marker marker, String message, Object... params) {
-        return isEnabled(level, marker);
-    }
+        BoundedQueue(final int size) {
+            this.size = size;
+        }
 
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
-            Object p4) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
-            Object p4, Object p5) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
-            Object p4, Object p5, Object p6) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
-            Object p4, Object p5, Object p6, Object p7) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
-            Object p4, Object p5, Object p6, Object p7, Object p8) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
-            Object p4, Object p5, Object p6, Object p7, Object p8, Object p9) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, CharSequence message, Throwable throwable) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, Object message, Throwable throwable) {
-        return isEnabled(level, marker);
-    }
-
-    public boolean isEnabled(Level level, Marker marker, Message message, Throwable throwable) {
-        return isEnabled(level, marker);
-    }
-
-    /** 上游 {@code logMessage(String, Level, Marker, Message, Throwable)}：转调本类已有的带位置重载。 */
-    public void logMessage(String fqcn, Level level, Marker marker, Message message, Throwable throwable) {
-        logMessage(level, marker, fqcn, null, message, throwable);
+        @Override
+        public boolean add(final E object) {
+            super.add(object);
+            while (messages.size() > size) {
+                messages.poll();
+            }
+            return size > 0;
+        }
     }
 }

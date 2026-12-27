@@ -1,59 +1,117 @@
-package org.apache.logging.log4j;
-
-import java.io.Serializable;
-
-/**
- * 上游 log4j2 2.19.0 的 {@code org.apache.logging.log4j.Marker}（interface，{@code extends Serializable}）。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <p>存在的理由：模组与 Mojang 自己的 {@code com.mojang.logging.LogUtils} 都会按这个类型解析成员，
- * 少声明一个成员在模组侧是 {@code NoSuchMethodError}——真事故：
- * {@code NoSuchMethodError: 'org.apache.logging.log4j.Marker org.apache.logging.log4j.Marker.setParents(...)'}
- * 让 {@code com.mojang.logging.LogUtils} 初始化失败，touhoulittlemaid 的构造器入口点整条抛异常
- * （{@code MOD_CLASS_UNRESOLVED}）。
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
- * <p><b>公开面按上游保留</b>（{@code javap} 对 {@code log4j-api-2.19.0.jar} 的逐条比对）：
- * {@code addParents} / {@code setParents} / {@code getParents} / {@code hasParents} /
- * {@code isInstanceOf(Marker)} / {@code isInstanceOf(String)} / {@code remove} / {@code getName} /
- * {@code equals} / {@code hashCode}。少一个就是运行期 {@code NoSuchMethodError}，多一个没人调不收费。
- *
- * <p>语义按上游：marker 有 parent 层次，{@code isInstanceOf} 沿父链判定（自己也算自己的实例），
- * 相等按名字。实现在 {@link MarkerManager} 里。
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
+package org.apache.logging.log4j;
+
+import java.io.Serializable;
+
+/**
+ * Markers are objects that are used to add easily filterable information to log messages.
+ *
+ * Markers can be hierarchical - each Marker may have a parent. This allows for broad categories being subdivided into
+ * more specific categories. An example might be a Marker named "Error" with children named "SystemError" and
+ * "ApplicationError".
+ */
 public interface Marker extends Serializable {
 
-    /** 追加父 marker 并返回自身（上游语义：同一父重复追加只保留一次）。 */
+    /**
+     * Adds a Marker as a parent to this Marker.
+     * 
+     * @param markers The parent markers to add.
+     * @return The current Marker object, thus allowing multiple adds to be concatenated.
+     * @throws IllegalArgumentException if the argument is {@code null}
+     */
     Marker addParents(Marker... markers);
 
-    /** marker 名（上游语义：非空、小写优先）。 */
+    /**
+     * Returns true if the given marker has the same name as this marker.
+     *
+     * @param obj the reference object with which to compare.
+     * @return true if the given marker has the same name as this marker.
+     * @since 2.4
+     */
+    @Override
+    boolean equals(Object obj);
+
+    /**
+     * Returns the name of this Marker.
+     * 
+     * @return The name of the Marker.
+     */
     String getName();
 
-    /** 父 marker 副本（上游语义：没有父时返回空数组，不是 null）。 */
+    /**
+     * Returns a list of parents of this Marker.
+     * 
+     * @return The parent Markers or {@code null} if this Marker has no parents.
+     */
     Marker[] getParents();
 
-    /** 有没有父 marker。 */
-    boolean hasParents();
-
-    /** 沿父链判「这个 marker 是不是 {@code marker} 的实例」（上游语义：自己也算）。 */
-    boolean isInstanceOf(Marker marker);
-
-    /** 按名字沿父链判实例（上游语义：自己也算）。 */
-    boolean isInstanceOf(String name);
-
-    /** 从父链里摘掉 {@code marker}（上游语义：连同父链的父链一起摘，返回是否摘到过）。 */
-    boolean remove(Marker marker);
-
-    /** 整组替换父 marker 并返回自身。 */
-    Marker setParents(Marker... markers);
-
-    /** 相等按名字（上游语义：两个名字相同的 marker 相等）。 */
-    @Override
-    boolean equals(Object other);
-
-    /** 与 {@link #equals(Object)} 一致：名字的哈希。 */
+    /**
+     * Returns a hash code value based on the name of this marker. Markers are equal if they have the same name.
+     * 
+     * @return the computed hash code
+     * @since 2.4
+     */
     @Override
     int hashCode();
+
+    /**
+     * Indicates whether this Marker has references to any other Markers.
+     * 
+     * @return {@code true} if the Marker has parent Markers
+     */
+    boolean hasParents();
+
+    /**
+     * Checks whether this Marker is an instance of the specified Marker.
+     * 
+     * @param m The Marker to check.
+     * @return {@code true} if this Marker or one of its ancestors is the specified Marker, {@code false} otherwise.
+     * @throws IllegalArgumentException if the argument is {@code null}
+     */
+    boolean isInstanceOf(Marker m);
+
+    /**
+     * Checks whether this Marker is an instance of the specified Marker.
+     * 
+     * @param name The name of the Marker.
+     * @return {@code true} if this Marker or one of its ancestors matches the specified name, {@code false} otherwise.
+     * @throws IllegalArgumentException if the argument is {@code null}
+     */
+    boolean isInstanceOf(String name);
+
+    /**
+     * Removes the specified Marker as a parent of this Marker.
+     * 
+     * @param marker The marker to remove.
+     * @return {@code true} if the marker was removed.
+     * @throws IllegalArgumentException if the argument is {@code null}
+     */
+    boolean remove(Marker marker);
+
+    /**
+     * Replaces the set of parent Markers with the provided Markers.
+     * 
+     * @param markers The new set of parent Markers or {@code null} to clear the parents.
+     * @return The current Marker object.
+     */
+    Marker setParents(Marker... markers);
 }

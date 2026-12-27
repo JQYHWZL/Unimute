@@ -12,14 +12,15 @@ package org.apache.logging.log4j.core.layout;
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
 public final class JsonLayout extends org.apache.logging.log4j.core.layout.AbstractJacksonLayout {
+    static final String CONTENT_TYPE = "application/json";
     public static org.apache.logging.log4j.core.layout.JsonLayout createDefaultLayout() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.JsonLayout#createDefaultLayout()Lorg/apache/logging/log4j/core/layout/JsonLayout;");
     }
     public static org.apache.logging.log4j.core.layout.JsonLayout createLayout(org.apache.logging.log4j.core.config.Configuration a0, boolean a1, boolean a2, boolean a3, boolean a4, boolean a5, boolean a6, java.lang.String a7, java.lang.String a8, java.nio.charset.Charset a9, boolean a10) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.JsonLayout#createLayout(Lorg/apache/logging/log4j/core/config/Configuration;ZZZZZZLjava/lang/String;Ljava/lang/String;Ljava/nio/charset/Charset;Z)Lorg/apache/logging/log4j/core/layout/JsonLayout;");
     }
-    public void encode(java.lang.Object a0, org.apache.logging.log4j.core.layout.ByteBufferDestination a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.JsonLayout#encode(Ljava/lang/Object;Lorg/apache/logging/log4j/core/layout/ByteBufferDestination;)V");
+    public void encode(org.apache.logging.log4j.core.LogEvent a0, org.apache.logging.log4j.core.layout.ByteBufferDestination a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.JsonLayout#encode(Lorg/apache/logging/log4j/core/LogEvent;Lorg/apache/logging/log4j/core/layout/ByteBufferDestination;)V");
     }
     public java.util.Map getContentFormat() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.layout.JsonLayout#getContentFormat()Ljava/util/Map;");

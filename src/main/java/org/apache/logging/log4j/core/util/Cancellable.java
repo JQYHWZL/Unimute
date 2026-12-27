@@ -1,30 +1,34 @@
-package org.apache.logging.log4j.core.util;
-
-/**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.util.Cancellable}：
- * 「这个注销回调还能不能撤」。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <h2>对齐情况（{@code javap} 原文，2.19.0）</h2>
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
- * <pre>
- * public interface org.apache.logging.log4j.core.util.Cancellable {
- *   public abstract boolean cancel();
- *   public abstract boolean isCancelled();
- * }
- * </pre>
- *
- * <p><b>实现了</b>：接口本身。<b>没实现</b>：无。
- *
- * <p>存在理由：它是 {@link ShutdownCallbackRegistry#addShutdownCallback(Runnable)} 的返回类型，
- * 少了它那个方法声明不出来。
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
+package org.apache.logging.log4j.core.util;
+
+/**
+ * Interface to cancel a Runnable callback.
+ *
+ * @since 2.1
+ */
 public interface Cancellable extends Runnable {
 
-    boolean cancel();
-
-    boolean isCancelled();
+    /**
+     * Cancels the execution of this Runnable callback. This method has no effect if this has already executed.
+     */
+    void cancel();
 }

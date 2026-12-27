@@ -1,104 +1,243 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.core.pattern;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.plugins.Plugin;
 import org.apache.logging.log4j.core.impl.ThrowableFormatOptions;
+import org.apache.logging.log4j.core.layout.PatternLayout;
+import org.apache.logging.log4j.core.util.StringBuilderWriter;
+import org.apache.logging.log4j.util.Strings;
+
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.core.pattern.ThrowablePatternConverter}：
- * {@code %throwable}/{@code %ex} 的实现——把事件的异常栈写进输出。
- *
- * <h2>对齐情况（{@code javap -p} 原文，2.19.0）</h2>
- *
- * <pre>
- * public class ThrowablePatternConverter extends LogEventPatternConverter {
- *   protected final List&lt;PatternFormatter&gt; formatters;
- *   protected final ThrowableFormatOptions options;
- *   protected ThrowablePatternConverter(String name, String style, String[] options);
- *   protected ThrowablePatternConverter(String name, String style, String[] options, Configuration config);
- *   public static ThrowablePatternConverter newInstance(Configuration config, String[] options);
- *   public void format(LogEvent event, StringBuilder buffer);
- *   public boolean handlesThrowable();   // true
- *   public String getSuffix();           // 选项里的后缀
- * }
- * </pre>
- *
- * <p><b>实现了</b>：两个构造器、{@link #newInstance}、{@link #format}（真的把栈写出去：优先
- * {@code event.getThrown()}，其次消息自带的异常；行数按 {@link ThrowableFormatOptions#getLines()}
- * 截断、分隔符用选项里的那个）、{@link #handlesThrowable()}（答 {@code true}，上游同）、
- * {@link #getSuffix()}（选项后缀原样答）。
- *
- * <p><b>没实现</b>：{@code formatters}（{@code %throwable{...}} 里的行内模板 converter 列表）恒为
- * 空列表——行内模板（例如 {@code %throwable{|className,methodName}} 那种逐帧模板）我们还没做，
- * 这一段差异写在字段 javadoc 上，不假装它在工作：没有模板时输出是完整的栈文本，不会少内容。
+ * Outputs the Throwable portion of the LoggingEvent as a full stack trace
+ * unless this converter's option is 'short', where it just outputs the first line of the trace, or if
+ * the number of lines to print is explicitly specified.
  */
+@Plugin(name = "ThrowablePatternConverter", category = PatternConverter.CATEGORY)
+@ConverterKeys({ "ex", "throwable", "exception" })
 public class ThrowablePatternConverter extends LogEventPatternConverter {
 
     /**
-     * 上游：行内模板 converter 列表。我们是空表（见类注释「没实现」）。
+     * Lists {@link PatternFormatter}s for the suffix attribute.
      */
-    protected final List<PatternFormatter> formatters = new ArrayList<>();
+    protected final List<PatternFormatter> formatters;
+    private String rawOption;
+    private final boolean subShortOption;
+    private final boolean nonStandardLineSeparator;
 
-    /** 上游：解析后的选项。 */
+    /**
+     * Options.
+     */
     protected final ThrowableFormatOptions options;
 
-    protected ThrowablePatternConverter(String name, String style, String[] options) {
+    /**
+     * Constructor.
+     * @param name Name of converter.
+     * @param style CSS style for output.
+     * @param options options, may be null.
+     * @deprecated Use ThrowablePatternConverter(String name, String stule, String[] options, Configuration config)
+     */
+    @Deprecated
+    protected ThrowablePatternConverter(final String name, final String style, final String[] options) {
+        this(name, style, options, null);
+    }
+
+    /**
+     * Constructor.
+     * @param name Name of converter.
+     * @param style CSS style for output.
+     * @param options options, may be null.
+     * @param config
+     */
+    protected ThrowablePatternConverter(final String name, final String style, final String[] options, final Configuration config) {
         super(name, style);
         this.options = ThrowableFormatOptions.newInstance(options);
+        if (options != null && options.length > 0) {
+            rawOption = options[0];
+        }
+        if (this.options.getSuffix() != null) {
+            final PatternParser parser = PatternLayout.createPatternParser(config);
+            final List<PatternFormatter> parsedSuffixFormatters = parser.parse(this.options.getSuffix());
+            // filter out nested formatters that will handle throwable
+            boolean hasThrowableSuffixFormatter = false;
+            for (final PatternFormatter suffixFormatter : parsedSuffixFormatters) {
+                if (suffixFormatter.handlesThrowable()) {
+                    hasThrowableSuffixFormatter = true;
+                }
+            }
+            if (!hasThrowableSuffixFormatter) {
+                this.formatters = parsedSuffixFormatters;
+            } else {
+                final List<PatternFormatter> suffixFormatters = new ArrayList<>();
+                for (final PatternFormatter suffixFormatter : parsedSuffixFormatters) {
+                    if (!suffixFormatter.handlesThrowable()) {
+                        suffixFormatters.add(suffixFormatter);
+                    }
+                }
+                this.formatters = suffixFormatters;
+            }
+        } else {
+            this.formatters = Collections.emptyList();
+        }
+        subShortOption = ThrowableFormatOptions.MESSAGE.equalsIgnoreCase(rawOption) ||
+                ThrowableFormatOptions.LOCALIZED_MESSAGE.equalsIgnoreCase(rawOption) ||
+                ThrowableFormatOptions.FILE_NAME.equalsIgnoreCase(rawOption) ||
+                ThrowableFormatOptions.LINE_NUMBER.equalsIgnoreCase(rawOption) ||
+                ThrowableFormatOptions.METHOD_NAME.equalsIgnoreCase(rawOption) ||
+                ThrowableFormatOptions.CLASS_NAME.equalsIgnoreCase(rawOption);
+        nonStandardLineSeparator = !Strings.LINE_SEPARATOR.equals(this.options.getSeparator());
     }
 
-    protected ThrowablePatternConverter(String name, String style, String[] options, Configuration config) {
-        this(name, style, options);
-    }
-
-    public static ThrowablePatternConverter newInstance(Configuration config, String[] options) {
+    /**
+     * Gets an instance of the class.
+     *
+     * @param config
+     * @param options pattern options, may be null.  If first element is "short",
+     *                only the first line of the throwable will be formatted.
+     * @return instance of class.
+     */
+    public static ThrowablePatternConverter newInstance(final Configuration config, final String[] options) {
         return new ThrowablePatternConverter("Throwable", "throwable", options, config);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    public void format(LogEvent event, StringBuilder buffer) {
-        Throwable thrown = event.getThrown();
-        if (thrown == null && event.getMessage() != null) {
-            thrown = event.getMessage().getThrowable();
+    public void format(final LogEvent event, final StringBuilder buffer) {
+        final Throwable t = event.getThrown();
+
+        if (subShortOption) {
+            formatSubShortOption(t, getSuffix(event), buffer);
         }
-        if (thrown == null) {
-            return;
-        }
-        String sep = options.getSeparator();
-        StringWriter writer = new StringWriter();
-        try (PrintWriter print = new PrintWriter(writer)) {
-            thrown.printStackTrace(print);
-        }
-        String text = writer.toString().replace("\r\n", "\n").replace("\r", "\n");
-        String[] lines = text.split("\n", -1);
-        int limit = options.allLines() ? lines.length : Math.min(options.getLines(), lines.length);
-        for (int index = 0; index < limit; index++) {
-            if (index > 0) {
-                buffer.append(sep);
-            }
-            buffer.append(lines[index]);
-        }
-        String suffix = options.getSuffix();
-        if (!suffix.isEmpty()) {
-            buffer.append(suffix);
+        else if (t != null && options.anyLines()) {
+            formatOption(t, getSuffix(event), buffer);
         }
     }
 
+    private void formatSubShortOption(final Throwable t, final String suffix, final StringBuilder buffer) {
+        StackTraceElement[] trace;
+        StackTraceElement throwingMethod = null;
+        int len;
+
+        if (t != null) {
+            trace = t.getStackTrace();
+            if (trace !=null && trace.length > 0) {
+                throwingMethod = trace[0];
+            }
+        }
+
+        if (t != null && throwingMethod != null) {
+            String toAppend = Strings.EMPTY;
+
+            if (ThrowableFormatOptions.CLASS_NAME.equalsIgnoreCase(rawOption)) {
+                toAppend = throwingMethod.getClassName();
+            }
+            else if (ThrowableFormatOptions.METHOD_NAME.equalsIgnoreCase(rawOption)) {
+                toAppend = throwingMethod.getMethodName();
+            }
+            else if (ThrowableFormatOptions.LINE_NUMBER.equalsIgnoreCase(rawOption)) {
+                toAppend = String.valueOf(throwingMethod.getLineNumber());
+            }
+            else if (ThrowableFormatOptions.MESSAGE.equalsIgnoreCase(rawOption)) {
+                toAppend = t.getMessage();
+            }
+            else if (ThrowableFormatOptions.LOCALIZED_MESSAGE.equalsIgnoreCase(rawOption)) {
+                toAppend = t.getLocalizedMessage();
+            }
+            else if (ThrowableFormatOptions.FILE_NAME.equalsIgnoreCase(rawOption)) {
+                toAppend = throwingMethod.getFileName();
+            }
+
+            len = buffer.length();
+            if (len > 0 && !Character.isWhitespace(buffer.charAt(len - 1))) {
+                buffer.append(' ');
+            }
+            buffer.append(toAppend);
+
+            if (Strings.isNotBlank(suffix)) {
+                buffer.append(' ');
+                buffer.append(suffix);
+            }
+        }
+    }
+
+    private void formatOption(final Throwable throwable, final String suffix, final StringBuilder buffer) {
+        final int len = buffer.length();
+        if (len > 0 && !Character.isWhitespace(buffer.charAt(len - 1))) {
+            buffer.append(' ');
+        }
+        if (!options.allLines() || nonStandardLineSeparator || Strings.isNotBlank(suffix)) {
+            final StringWriter w = new StringWriter();
+            throwable.printStackTrace(new PrintWriter(w));
+
+            final String[] array = w.toString().split(Strings.LINE_SEPARATOR);
+            final int limit = options.minLines(array.length) - 1;
+            final boolean suffixNotBlank = Strings.isNotBlank(suffix);
+            for (int i = 0; i <= limit; ++i) {
+                buffer.append(array[i]);
+                if (suffixNotBlank) {
+                    buffer.append(' ');
+                    buffer.append(suffix);
+                }
+                if (i < limit) {
+                    buffer.append(options.getSeparator());
+                }
+            }
+        } else {
+            throwable.printStackTrace(new PrintWriter(new StringBuilderWriter(buffer)));
+        }
+    }
+
+    /**
+     * This converter obviously handles throwables.
+     *
+     * @return true.
+     */
     @Override
     public boolean handlesThrowable() {
         return true;
     }
 
-    /** 上游：选项里的后缀（例如 {@code %throwable{full}abc} 里的 {@code abc}）。 */
-    public String getSuffix() {
-        return options.getSuffix();
+    protected String getSuffix(final LogEvent event) {
+        if (formatters.isEmpty()) {
+            return Strings.EMPTY;
+        }
+        //noinspection ForLoopReplaceableByForEach
+        final StringBuilder toAppendTo = new StringBuilder();
+        for (int i = 0, size = formatters.size(); i <  size; i++) {
+            formatters.get(i).format(event, toAppendTo);
+        }
+        return toAppendTo.toString();
     }
 
-    /** 上游 {@code getOptions()}：解析后的选项对象。 */
     public ThrowableFormatOptions getOptions() {
         return options;
     }

@@ -1,225 +1,704 @@
 /*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
 package org.apache.logging.log4j.core;
 
+import java.io.ObjectStreamException;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.Marker;
+import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.LocationAwareReliabilityStrategy;
+import org.apache.logging.log4j.core.config.LoggerConfig;
+import org.apache.logging.log4j.core.config.ReliabilityStrategy;
+import org.apache.logging.log4j.core.filter.CompositeFilter;
 import org.apache.logging.log4j.message.Message;
+import org.apache.logging.log4j.message.MessageFactory;
+import org.apache.logging.log4j.message.SimpleMessage;
+import org.apache.logging.log4j.spi.AbstractLogger;
+import org.apache.logging.log4j.util.Strings;
+import org.apache.logging.log4j.util.Supplier;
 
 /**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.Logger}：log4j-core 版 logger
- * （比 {@code org.apache.logging.log4j.Logger} 多了 {@code getContext()} 与可改级别）。
+ * The core implementation of the {@link org.apache.logging.log4j.Logger} interface. Besides providing an implementation
+ * of all the Logger methods, this class also provides some convenience methods for Log4j 1.x compatibility as well as
+ * access to the {@link org.apache.logging.log4j.core.Filter Filters} and {@link org.apache.logging.log4j.core.Appender
+ * Appenders} associated with this Logger. Note that access to these underlying objects is provided primarily for use in
+ * unit tests or bridging legacy Log4j 1.x code. Future versions of this class may or may not include the various
+ * methods that are noted as not being part of the public API.
  *
- * <h2>{@code extends spi.AbstractLogger}：用接口代替那层壳</h2>
- *
- * <p>上游本类继承 {@code spi.AbstractLogger}（一个上百条方法的抽象类），把 {@code info/debug/error}
- * 的全部重载放在那里。我们<b>不造</b>那层抽象类，而是直接实现 {@code spi.ExtendedLogger}
- * ——那个接口在我们的树里已经有默认实现（每条重载都落在 {@code org.apache.logging.log4j.Logger}
- * 的唯一写出点 {@code logMessage(...)} 上）。两者对调用方是同一件事：模组拿到的 core logger
- * 上 {@code info("x {}", a)} 这类调用<b>真的会写出</b>，不再只是「声明齐、调用即抛」。
- *
- * <h2>写出点落在哪里</h2>
- *
- * <p>{@link #logMessage} 与 {@link #isEnabled} 转给我们自己的 {@code LogManager} 日志器
- * （{@code java.util.logging} 后端）——名字相同，所以从 core 侧和从 api 侧取到的日志器写进同一行。
- * {@link #getLevel()} 先答本实例 {@link #setLevel} 设过的值，没设过则答后端生效值。
- *
- * <h2>对齐情况（{@code javap -p} 原文，2.19.0，我们声明的那一段）</h2>
- *
- * <pre>
- * public class org.apache.logging.log4j.core.Logger extends org.apache.logging.log4j.spi.AbstractLogger {
- *   public org.apache.logging.log4j.core.Logger getParent();
- *   public org.apache.logging.log4j.core.LoggerContext getContext();
- *   public synchronized void setLevel(org.apache.logging.log4j.Level);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：{@code getContext()}、{@code getName()}、{@code setLevel(Level)}、{@code getLevel()}，
- * 以及 {@code spi.ExtendedLogger} 的全部抽象面（{@code isEnabled(Level)}、{@code logMessage(...)}）——
- * 其余重载继承接口默认实现。
- *
- * <p><b>没实现</b>：{@code getParent()}（要父子 logger 树，我们没有配置树）。缺了它就是
- * {@code NoSuchMethodError}，不静默。
+ * TODO All the isEnabled methods could be pushed into a filter interface. Not sure of the utility of having isEnabled
+ * be able to examine the message pattern and parameters. (RG) Moving the isEnabled methods out of Logger noticeably
+ * impacts performance. The message pattern and parameters are required so that they can be used in global filters.
  */
-public class Logger implements org.apache.logging.log4j.spi.ExtendedLogger {
+public class Logger extends AbstractLogger implements Supplier<LoggerConfig> {
 
-    private final LoggerContext context;
-
-    private final String name;
-
-    private volatile Level level;
-
-    /** 真正的写出点：同名的 {@code LogManager} 日志器（{@code java.util.logging} 后端）。 */
-    private final org.apache.logging.log4j.Logger delegate;
+    private static final long serialVersionUID = 1L;
 
     /**
-     * 上游本类的构造器是 {@code protected}（只给自己人与子类），这里保持同样的可见性——
-     * 公开化会让人以为可以自己造一个 core logger，而它没有配置树可依附。
+     * Config should be consistent across threads.
      */
-    protected Logger(LoggerContext context, String name, org.apache.logging.log4j.message.MessageFactory messageFactory) {
+    protected volatile PrivateConfig privateConfig;
+
+    // FIXME: ditto to the above
+    private final LoggerContext context;
+
+    /**
+     * The constructor.
+     *
+     * @param context The LoggerContext this Logger is associated with.
+     * @param messageFactory The message factory.
+     * @param name The name of the Logger.
+     */
+    protected Logger(final LoggerContext context, final String name, final MessageFactory messageFactory) {
+        super(name, messageFactory);
         this.context = context;
-        this.name = name == null ? "" : name;
-        this.delegate = org.apache.logging.log4j.LogManager.getLogger(this.name, messageFactory);
+        privateConfig = new PrivateConfig(context.getConfiguration(), this);
     }
 
+    protected Object writeReplace() throws ObjectStreamException {
+        return new LoggerProxy(getName(), getMessageFactory());
+    }
+
+    /**
+     * This method is only used for 1.x compatibility. Returns the parent of this Logger. If it doesn't already exist
+     * return a temporary Logger.
+     *
+     * @return The parent Logger.
+     */
+    public Logger getParent() {
+        final LoggerConfig lc = privateConfig.loggerConfig.getName().equals(getName()) ? privateConfig.loggerConfig
+                .getParent() : privateConfig.loggerConfig;
+        if (lc == null) {
+            return null;
+        }
+        final String lcName = lc.getName();
+        final MessageFactory messageFactory = getMessageFactory();
+        if (context.hasLogger(lcName, messageFactory)) {
+            return context.getLogger(lcName, messageFactory);
+        }
+        return new Logger(context, lcName, messageFactory);
+    }
+
+    /**
+     * Returns the LoggerContext this Logger is associated with.
+     *
+     * @return the LoggerContext.
+     */
     public LoggerContext getContext() {
         return context;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    /** 上游语义：改这个 logger 自己的级别门槛（{@code null} = 继承父级；我们没有父级，所以 null 就是「不过滤」）。 */
-    public synchronized void setLevel(Level level) {
-        this.level = level;
-    }
-
-    /** 当前的级别门槛；没设过就答后端生效值（上游对「没有自己的级别」答的是继承来的那个）。 */
-    public Level getLevel() {
-        Level own = level;
-        return own == null ? delegate.getLevel() : own;
-    }
-
-    /** 该级别是否会真的写出：本实例设过级别就先看它，否则交给后端。 */
-    @Override
-    public boolean isEnabled(Level candidate) {
-        Level own = level;
-        if (own != null && candidate.intValue() > own.intValue()) {
-            return false;
+    /**
+     * This method is not exposed through the public API and is provided primarily for unit testing.
+     * <p>
+     * If the new level is null, this logger inherits the level from its parent.
+     * </p>
+     *
+     * @param level The Level to use on this Logger, may be null.
+     */
+    public synchronized void setLevel(final Level level) {
+        if (level == getLevel()) {
+            return;
         }
-        return delegate.isEnabled(candidate);
+        Level actualLevel;
+        if (level != null) {
+            actualLevel = level;
+        } else {
+            final Logger parent = getParent();
+            actualLevel = parent != null ? parent.getLevel() : privateConfig.loggerConfigLevel;
+        }
+        privateConfig = new PrivateConfig(privateConfig, actualLevel);
     }
 
-    /** 唯一写出点：转给同名后端日志器（消息、异常、级别都照原样过去）。 */
+    /*
+     * (non-Javadoc)
+     *
+     * @see org.apache.logging.log4j.util.Supplier#get()
+     */
     @Override
-    public void logMessage(Level level, Marker marker, String fqcn, StackTraceElement location, Message message,
-            Throwable throwable) {
-        delegate.logMessage(level, marker, fqcn, location, message, throwable);
+    public LoggerConfig get() {
+        return privateConfig.loggerConfig;
     }
 
     @Override
-    public org.apache.logging.log4j.message.MessageFactory getMessageFactory() {
-        return delegate.getMessageFactory();
+    protected boolean requiresLocation() {
+
+        return privateConfig.requiresLocation;
     }
 
+    @Override
+    public void logMessage(final String fqcn, final Level level, final Marker marker, final Message message,
+            final Throwable t) {
+        final Message msg = message == null ? new SimpleMessage(Strings.EMPTY) : message;
+        final ReliabilityStrategy strategy = privateConfig.loggerConfig.getReliabilityStrategy();
+        strategy.log(this, getName(), fqcn, marker, level, msg, t);
+    }
+
+    @Override
+    protected void log(final Level level, final Marker marker, final String fqcn, final StackTraceElement location,
+        final Message message, final Throwable throwable) {
+        final ReliabilityStrategy strategy = privateConfig.loggerConfig.getReliabilityStrategy();
+        if (strategy instanceof LocationAwareReliabilityStrategy) {
+            ((LocationAwareReliabilityStrategy) strategy).log(this, getName(), fqcn, location, marker, level,
+                message, throwable);
+        } else {
+            strategy.log(this, getName(), fqcn, marker, level, message, throwable);
+        }
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Throwable t) {
+        return privateConfig.filter(level, marker, message, t);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message) {
+        return privateConfig.filter(level, marker, message);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object... params) {
+        return privateConfig.filter(level, marker, message, params);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0) {
+        return privateConfig.filter(level, marker, message, p0);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1) {
+        return privateConfig.filter(level, marker, message, p0, p1);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2) {
+        return privateConfig.filter(level, marker, message, p0, p1, p2);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3) {
+        return privateConfig.filter(level, marker, message, p0, p1, p2, p3);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4) {
+        return privateConfig.filter(level, marker, message, p0, p1, p2, p3, p4);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5) {
+        return privateConfig.filter(level, marker, message, p0, p1, p2, p3, p4, p5);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5, final Object p6) {
+        return privateConfig.filter(level, marker, message, p0, p1, p2, p3, p4, p5, p6);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5, final Object p6,
+            final Object p7) {
+        return privateConfig.filter(level, marker, message, p0, p1, p2, p3, p4, p5, p6, p7);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5, final Object p6,
+            final Object p7, final Object p8) {
+        return privateConfig.filter(level, marker, message, p0, p1, p2, p3, p4, p5, p6, p7, p8);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final String message, final Object p0,
+            final Object p1, final Object p2, final Object p3,
+            final Object p4, final Object p5, final Object p6,
+            final Object p7, final Object p8, final Object p9) {
+        return privateConfig.filter(level, marker, message, p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final CharSequence message, final Throwable t) {
+        return privateConfig.filter(level, marker, message, t);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final Object message, final Throwable t) {
+        return privateConfig.filter(level, marker, message, t);
+    }
+
+    @Override
+    public boolean isEnabled(final Level level, final Marker marker, final Message message, final Throwable t) {
+        return privateConfig.filter(level, marker, message, t);
+    }
+
+    /**
+     * This method is not exposed through the public API and is used primarily for unit testing.
+     *
+     * @param appender The Appender to add to the Logger.
+     */
+    public void addAppender(final Appender appender) {
+        privateConfig.config.addLoggerAppender(this, appender);
+    }
+
+    /**
+     * This method is not exposed through the public API and is used primarily for unit testing.
+     *
+     * @param appender The Appender to remove from the Logger.
+     */
+    public void removeAppender(final Appender appender) {
+        privateConfig.loggerConfig.removeAppender(appender.getName());
+    }
+
+    /**
+     * This method is not exposed through the public API and is used primarily for unit testing.
+     *
+     * @return A Map containing the Appender's name as the key and the Appender as the value.
+     */
+    public Map<String, Appender> getAppenders() {
+        return privateConfig.loggerConfig.getAppenders();
+    }
+
+    /**
+     * This method is not exposed through the public API and is used primarily for unit testing.
+     *
+     * @return An Iterator over all the Filters associated with the Logger.
+     */
+    // FIXME: this really ought to be an Iterable instead of an Iterator
+    public Iterator<Filter> getFilters() {
+        final Filter filter = privateConfig.loggerConfig.getFilter();
+        if (filter == null) {
+            return Collections.emptyIterator();
+        } else if (filter instanceof CompositeFilter) {
+            return ((CompositeFilter) filter).iterator();
+        } else {
+            final List<Filter> filters = new ArrayList<>();
+            filters.add(filter);
+            return filters.iterator();
+        }
+    }
+
+    /**
+     * Gets the Level associated with the Logger.
+     *
+     * @return the Level associate with the Logger.
+     */
+    @Override
+    public Level getLevel() {
+        return privateConfig.loggerConfigLevel;
+    }
+
+    /**
+     * This method is not exposed through the public API and is used primarily for unit testing.
+     *
+     * @return The number of Filters associated with the Logger.
+     */
+    public int filterCount() {
+        final Filter filter = privateConfig.loggerConfig.getFilter();
+        if (filter == null) {
+            return 0;
+        } else if (filter instanceof CompositeFilter) {
+            return ((CompositeFilter) filter).size();
+        }
+        return 1;
+    }
+
+    /**
+     * This method is not exposed through the public API and is used primarily for unit testing.
+     *
+     * @param filter The Filter to add.
+     */
+    public void addFilter(final Filter filter) {
+        privateConfig.config.addLoggerFilter(this, filter);
+    }
+
+    /**
+     * This method is not exposed through the public API and is present only to support the Log4j 1.2 compatibility
+     * bridge.
+     *
+     * @return true if the associated LoggerConfig is additive, false otherwise.
+     */
+    public boolean isAdditive() {
+        return privateConfig.loggerConfig.isAdditive();
+    }
+
+    /**
+     * This method is not exposed through the public API and is present only to support the Log4j 1.2 compatibility
+     * bridge.
+     *
+     * @param additive Boolean value to indicate whether the Logger is additive or not.
+     */
+    public void setAdditive(final boolean additive) {
+        privateConfig.config.setLoggerAdditive(this, additive);
+    }
+
+    /**
+     * Associates this Logger with a new Configuration. This method is not
+     * exposed through the public API.
+     * <p>
+     * There are two ways this could be used to guarantee all threads are aware
+     * of changes to config.
+     * <ol>
+     * <li>Synchronize this method. Accessors don't need to be synchronized as
+     * Java will treat all variables within a synchronized block as volatile.
+     * </li>
+     * <li>Declare the variable volatile. Option 2 is used here as the
+     * performance cost is very low and it does a better job at documenting how
+     * it is used.</li>
+     *
+     * @param newConfig
+     *            The new Configuration.
+     */
+    protected void updateConfiguration(final Configuration newConfig) {
+        this.privateConfig = new PrivateConfig(newConfig, this);
+    }
+
+    /**
+     * The binding between a Logger and its configuration.
+     */
+    protected class PrivateConfig {
+        // config fields are public to make them visible to Logger subclasses
+        /** LoggerConfig to delegate the actual logging to. */
+        public final LoggerConfig loggerConfig; // SUPPRESS CHECKSTYLE
+        /** The current Configuration associated with the LoggerConfig. */
+        public final Configuration config; // SUPPRESS CHECKSTYLE
+        private final Level loggerConfigLevel;
+        private final int intLevel;
+        private final Logger logger;
+        private final boolean requiresLocation;
+
+        public PrivateConfig(final Configuration config, final Logger logger) {
+            this.config = config;
+            this.loggerConfig = config.getLoggerConfig(getName());
+            this.loggerConfigLevel = this.loggerConfig.getLevel();
+            this.intLevel = this.loggerConfigLevel.intLevel();
+            this.logger = logger;
+            this.requiresLocation = this.loggerConfig.requiresLocation();
+        }
+
+        public PrivateConfig(final PrivateConfig pc, final Level level) {
+            this.config = pc.config;
+            this.loggerConfig = pc.loggerConfig;
+            this.loggerConfigLevel = level;
+            this.intLevel = this.loggerConfigLevel.intLevel();
+            this.logger = pc.logger;
+            this.requiresLocation = this.loggerConfig.requiresLocation();
+        }
+
+        public PrivateConfig(final PrivateConfig pc, final LoggerConfig lc) {
+            this.config = pc.config;
+            this.loggerConfig = lc;
+            this.loggerConfigLevel = lc.getLevel();
+            this.intLevel = this.loggerConfigLevel.intLevel();
+            this.logger = pc.logger;
+            this.requiresLocation = this.loggerConfig.requiresLocation();
+        }
+
+        // LOG4J2-151: changed visibility to public
+        public void logEvent(final LogEvent event) {
+            loggerConfig.log(event);
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Throwable t) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, (Object) msg, t);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object... p1) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p1);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0,
+                final Object p1) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0, p1);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0,
+                final Object p1, final Object p2) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0, p1, p2);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0,
+                final Object p1, final Object p2, final Object p3) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0, p1, p2, p3);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0,
+                final Object p1, final Object p2, final Object p3,
+                final Object p4) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0, p1, p2, p3, p4);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0,
+                final Object p1, final Object p2, final Object p3,
+                final Object p4, final Object p5) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0, p1, p2, p3, p4, p5);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0,
+                final Object p1, final Object p2, final Object p3,
+                final Object p4, final Object p5, final Object p6) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0, p1, p2, p3, p4, p5, p6);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0,
+                final Object p1, final Object p2, final Object p3,
+                final Object p4, final Object p5, final Object p6,
+                final Object p7) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0, p1, p2, p3, p4, p5, p6, p7);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0,
+                final Object p1, final Object p2, final Object p3,
+                final Object p4, final Object p5, final Object p6,
+                final Object p7, final Object p8) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0, p1, p2, p3, p4, p5, p6, p7, p8);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final String msg, final Object p0,
+                final Object p1, final Object p2, final Object p3,
+                final Object p4, final Object p5, final Object p6,
+                final Object p7, final Object p8, final Object p9) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, p0, p1, p2, p3, p4, p5, p6, p7, p8,
+                        p9);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final CharSequence msg, final Throwable t) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, t);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final Object msg, final Throwable t) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, t);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        boolean filter(final Level level, final Marker marker, final Message msg, final Throwable t) {
+            final Filter filter = config.getFilter();
+            if (filter != null) {
+                final Filter.Result r = filter.filter(logger, level, marker, msg, t);
+                if (r != Filter.Result.NEUTRAL) {
+                    return r == Filter.Result.ACCEPT;
+                }
+            }
+            return level != null && intLevel >= level.intLevel();
+        }
+
+        @Override
+        public String toString() {
+            final StringBuilder builder = new StringBuilder();
+            builder.append("PrivateConfig [loggerConfig=");
+            builder.append(loggerConfig);
+            builder.append(", config=");
+            builder.append(config);
+            builder.append(", loggerConfigLevel=");
+            builder.append(loggerConfigLevel);
+            builder.append(", intLevel=");
+            builder.append(intLevel);
+            builder.append(", logger=");
+            builder.append(logger);
+            builder.append("]");
+            return builder.toString();
+        }
+    }
+
+    /**
+     * Serialization proxy class for Logger. Since the LoggerContext and config information can be reconstructed on the
+     * fly, the only information needed for a Logger are what's available in AbstractLogger.
+     *
+     * @since 2.5
+     */
+    protected static class LoggerProxy implements Serializable {
+        private static final long serialVersionUID = 1L;
+
+        private final String name;
+        private final MessageFactory messageFactory;
+
+        public LoggerProxy(final String name, final MessageFactory messageFactory) {
+            this.name = name;
+            this.messageFactory = messageFactory;
+        }
+
+        protected Object readResolve() throws ObjectStreamException {
+            return new Logger(LoggerContext.getContext(), name, messageFactory);
+        }
+    }
+
+    /**
+     * Returns a String representation of this instance in the form {@code "name:level[ in context_name]"}.
+     *
+     * @return A String describing this Logger instance.
+     */
     @Override
     public String toString() {
-        return name;
-    }
-    // region generated by tools/shim-gen from org.apache.logging.log4j:log4j-core:2.19.0 sha256=b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4；不要手改，改请改生成器
-    public void addFilter(org.apache.logging.log4j.core.Filter a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#addFilter(Lorg/apache/logging/log4j/core/Filter;)V");
-    }
-    public int filterCount() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#filterCount()I");
-    }
-    public org.apache.logging.log4j.core.config.LoggerConfig get() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#get()Lorg/apache/logging/log4j/core/config/LoggerConfig;");
-    }
-    public java.util.Map getAppenders() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#getAppenders()Ljava/util/Map;");
-    }
-    public java.util.Iterator getFilters() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#getFilters()Ljava/util/Iterator;");
-    }
-    public org.apache.logging.log4j.core.Logger getParent() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#getParent()Lorg/apache/logging/log4j/core/Logger;");
-    }
-    public boolean isAdditive() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isAdditive()Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.CharSequence a2, java.lang.Throwable a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/CharSequence;Ljava/lang/Throwable;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.Object a2, java.lang.Throwable a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/Object;Ljava/lang/Throwable;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3, java.lang.Object a4) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3, java.lang.Object a4, java.lang.Object a5) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3, java.lang.Object a4, java.lang.Object a5, java.lang.Object a6) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3, java.lang.Object a4, java.lang.Object a5, java.lang.Object a6, java.lang.Object a7) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3, java.lang.Object a4, java.lang.Object a5, java.lang.Object a6, java.lang.Object a7, java.lang.Object a8) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3, java.lang.Object a4, java.lang.Object a5, java.lang.Object a6, java.lang.Object a7, java.lang.Object a8, java.lang.Object a9) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3, java.lang.Object a4, java.lang.Object a5, java.lang.Object a6, java.lang.Object a7, java.lang.Object a8, java.lang.Object a9, java.lang.Object a10) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3, java.lang.Object a4, java.lang.Object a5, java.lang.Object a6, java.lang.Object a7, java.lang.Object a8, java.lang.Object a9, java.lang.Object a10, java.lang.Object a11) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object a3, java.lang.Object a4, java.lang.Object a5, java.lang.Object a6, java.lang.Object a7, java.lang.Object a8, java.lang.Object a9, java.lang.Object a10, java.lang.Object a11, java.lang.Object a12) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Throwable a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/Throwable;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.Object[] a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;[Ljava/lang/Object;)Z");
-    }
-    public boolean isEnabled(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, org.apache.logging.log4j.message.Message a2, java.lang.Throwable a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#isEnabled(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Lorg/apache/logging/log4j/message/Message;Ljava/lang/Throwable;)Z");
-    }
-    protected void log(org.apache.logging.log4j.Level a0, org.apache.logging.log4j.Marker a1, java.lang.String a2, java.lang.StackTraceElement a3, org.apache.logging.log4j.message.Message a4, java.lang.Throwable a5) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#log(Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Ljava/lang/String;Ljava/lang/StackTraceElement;Lorg/apache/logging/log4j/message/Message;Ljava/lang/Throwable;)V");
-    }
-    public void logMessage(java.lang.String a0, org.apache.logging.log4j.Level a1, org.apache.logging.log4j.Marker a2, org.apache.logging.log4j.message.Message a3, java.lang.Throwable a4) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#logMessage(Ljava/lang/String;Lorg/apache/logging/log4j/Level;Lorg/apache/logging/log4j/Marker;Lorg/apache/logging/log4j/message/Message;Ljava/lang/Throwable;)V");
-    }
-    protected boolean requiresLocation() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#requiresLocation()Z");
-    }
-    public void setAdditive(boolean a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#setAdditive(Z)V");
-    }
-    protected java.lang.Object writeReplace() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger#writeReplace()Ljava/lang/Object;");
-    }
-    public static class LoggerProxy implements java.io.Serializable {
-        protected java.lang.Object readResolve() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger.LoggerProxy#readResolve()Ljava/lang/Object;");
+        final String nameLevel = Strings.EMPTY + getName() + ':' + getLevel();
+        if (context == null) {
+            return nameLevel;
         }
-        public LoggerProxy(java.lang.String a0, org.apache.logging.log4j.message.MessageFactory a1) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger.LoggerProxy#<init>(Ljava/lang/String;Lorg/apache/logging/log4j/message/MessageFactory;)V");
-        }
+        final String contextName = context.getName();
+        return contextName == null ? nameLevel : nameLevel + " in " + contextName;
     }
-    public static class PrivateConfig {
-        public org.apache.logging.log4j.core.config.Configuration config;
-        public org.apache.logging.log4j.core.config.LoggerConfig loggerConfig;
-        public void logEvent(org.apache.logging.log4j.core.LogEvent a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger.PrivateConfig#logEvent(Lorg/apache/logging/log4j/core/LogEvent;)V");
+
+    @Override
+    public boolean equals(final Object o) {
+        if (this == o) {
+            return true;
         }
-        public PrivateConfig(org.apache.logging.log4j.core.Logger a0, org.apache.logging.log4j.core.Logger.PrivateConfig a1, org.apache.logging.log4j.Level a2) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger.PrivateConfig#<init>(Lorg/apache/logging/log4j/core/Logger;Lorg/apache/logging/log4j/core/Logger$PrivateConfig;Lorg/apache/logging/log4j/Level;)V");
+        if (o == null || getClass() != o.getClass()) {
+            return false;
         }
-        public PrivateConfig(org.apache.logging.log4j.core.Logger a0, org.apache.logging.log4j.core.Logger.PrivateConfig a1, org.apache.logging.log4j.core.config.LoggerConfig a2) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger.PrivateConfig#<init>(Lorg/apache/logging/log4j/core/Logger;Lorg/apache/logging/log4j/core/Logger$PrivateConfig;Lorg/apache/logging/log4j/core/config/LoggerConfig;)V");
-        }
-        public PrivateConfig(org.apache.logging.log4j.core.Logger a0, org.apache.logging.log4j.core.config.Configuration a1, org.apache.logging.log4j.core.Logger a2) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.Logger.PrivateConfig#<init>(Lorg/apache/logging/log4j/core/Logger;Lorg/apache/logging/log4j/core/config/Configuration;Lorg/apache/logging/log4j/core/Logger;)V");
-        }
+        final Logger that = (Logger) o;
+        return getName().equals(that.getName());
     }
-    // endregion generated by tools/shim-gen
+
+    @Override
+    public int hashCode() {
+        return getName().hashCode();
+    }
 }

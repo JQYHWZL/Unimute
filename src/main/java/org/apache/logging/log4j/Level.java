@@ -1,242 +1,375 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j;
 
+import java.io.Serializable;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
+import org.apache.logging.log4j.spi.StandardLevel;
+import org.apache.logging.log4j.util.Strings;
+
 /**
- * upstream: log4j2 2.x {@code org.apache.logging.log4j.Level}
- *
- * <p>日志级别的取值表。为什么由我们自己提供：模组字节码里直接引用 {@code Level.DEBUG} 这类静态字段，
- * 运行期 classpath 上没有 log4j 的 jar（那是产品原则，上游 jar 只做参考数据），缺它模组在链接期就
- * {@code NoClassDefFoundError}。
- *
- * <h2>语义</h2>
- *
- * <p>取值与名字逐字照上游 2.x：{@code OFF(0)}、{@code FATAL(100)}、{@code ERROR(200)}、{@code WARN(300)}、
- * {@code INFO(400)}、{@code DEBUG(500)}、{@code TRACE(600)}、{@code ALL(Integer.MAX_VALUE)}。
- * <b>名字是公开契约</b>——模组会写 {@code Level.DEBUG}，也会写 {@code Level.getLevel("WARN")}，
- * 所以既不能改名也不能改数。
- *
- * <h2>已实现</h2>
- *
- * <ul>
- *   <li>{@code OFF/FATAL/ERROR/WARN/INFO/DEBUG/TRACE/ALL} 八个常量与 {@code intValue()}、{@code name()}；</li>
- *   <li>{@link #forName(String, int)}——未知名字按上游造一个临时级别（名字 + 调用方给的数值），
- *       这是上游的 {@code catch (IllegalStateException)} 分支，模组靠它注册自定义级别；</li>
- *   <li>{@link #getLevel(String)} 与两个 {@code toLevel} 重载——未知名字给 {@code null}（{@code getLevel}）
- *       或调用方给的兜底级别（{@code toLevel}），与上游一致；</li>
- *   <li>{@code getStandardLevel()}（上游已弃用，但会返回数值，不抛）、{@code isInRange(Level, Level)}、
- *       {@code compareTo/equals/hashCode/toString}（{@code toString()} 就是级别名，模组会拼进自己的日志）；</li>
- *   <li>反序列化：{@code readResolve()} 按名字回到常量（上游语义），所以反序列化出来的对象与
- *       {@code Level.DEBUG} 是同一个引用，{@code ==} 也成立。</li>
- * </ul>
- *
- * <h2>未实现（未声明，不返回假值）</h2>
- *
- * <ul>
- *   <li>{@code getSyslogEquivalent()}：上游已弃用的 syslog 映射，只对 syslog appender 有意义，
- *       我们没有 syslog 出口，<b>不声明</b>而不是返回 0——返回一个编造的 0 会被模组当成真值写进报表。</li>
- *   <li>本类<b>没有</b>任何抛 {@link UnsupportedOperationException} 的成员：上面这一项是「不声明」，
- *       调用它们得到的是编译错或 {@code NoSuchMethodError}（响亮），不是静默假值。</li>
- * </ul>
- *
- * <p>与 java.util.logging 的折算不在本类：{@code Level} 只表达 log4j 的取值，折算发生在
- * {@code LogManager} 里把调用转给 {@code java.util.logging.Logger} 的那一层（FATAL/ERROR→SEVERE、
- * WARN→WARNING、INFO→INFO、DEBUG→FINE、TRACE→FINER）。
+ * Levels used for identifying the severity of an event. Levels are organized from most specific to least:
+ * <table>
+ * <tr>
+ * <th>Name</th>
+ * <th>Description</th>
+ * </tr>
+ * <tr>
+ * <td>{@link #OFF}</td>
+ * <td>No events will be logged.</td>
+ * </tr>
+ * <tr>
+ * <td>{@link #FATAL}</td>
+ * <td>A fatal event that will prevent the application from continuing.</td>
+ * </tr>
+ * <tr>
+ * <td>{@link #ERROR}</td>
+ * <td>An error in the application, possibly recoverable.</td>
+ * </tr>
+ * <tr>
+ * <td>{@link #WARN}</td>
+ * <td>An event that might possible lead to an error.</td>
+ * </tr>
+ * <tr>
+ * <td>{@link #INFO}</td>
+ * <td>An event for informational purposes.</td>
+ * </tr>
+ * <tr>
+ * <td>{@link #DEBUG}</td>
+ * <td>A general debugging event.</td>
+ * </tr>
+ * <tr>
+ * <td>{@link #TRACE}</td>
+ * <td>A fine-grained debug message, typically capturing the flow through the application.</td>
+ * </tr>
+ * <tr>
+ * <td>{@link #ALL}</td>
+ * <td>All events should be logged.</td>
+ * </tr>
+ * </table>
+ * <p>
+ * Typically, configuring a level in a filter or on a logger will cause logging events of that level and those that are
+ * more specific to pass through the filter. A special level, {@link #ALL}, is guaranteed to capture all levels when
+ * used in logging configurations.
+ * </p>
  */
-public final class Level implements Comparable<Level>, java.io.Serializable {
+public final class Level implements Comparable<Level>, Serializable {
 
-    private static final long serialVersionUID = 1L;
+    private static final Level[] EMPTY_ARRAY = {};
 
-    /** 关闭全部输出。 */
-    public static final Level OFF = new Level("OFF", 0);
-
-    /** 致命错误：进程已无法继续。折算到 {@code java.util.logging.Level.SEVERE}。 */
-    public static final Level FATAL = new Level("FATAL", 100);
-
-    /** 错误。折算到 {@code java.util.logging.Level.SEVERE}。 */
-    public static final Level ERROR = new Level("ERROR", 200);
-
-    /** 警告。折算到 {@code java.util.logging.Level.WARNING}。 */
-    public static final Level WARN = new Level("WARN", 300);
-
-    /** 信息。折算到 {@code java.util.logging.Level.INFO}。 */
-    public static final Level INFO = new Level("INFO", 400);
-
-    /** 调试。折算到 {@code java.util.logging.Level.FINE}。 */
-    public static final Level DEBUG = new Level("DEBUG", 500);
-
-    /** 追踪。折算到 {@code java.util.logging.Level.FINER}。 */
-    public static final Level TRACE = new Level("TRACE", 600);
-
-    /** 全部输出：下限取 {@link Integer#MAX_VALUE}，与上游同值。 */
-    public static final Level ALL = new Level("ALL", Integer.MAX_VALUE);
-
-    /** 名字到常量的表。字段顺序保证常量先于本表初始化。 */
-    private static final java.util.Map<String, Level> LEVELS = levelTable();
-
-    private final String name;
-
-    private final int intLevel;
-
-    private Level(final String name, final int intLevel) {
-        this.name = name;
-        this.intLevel = intLevel;
-    }
-
-    private static java.util.Map<String, Level> levelTable() {
-        java.util.Map<String, Level> table = new java.util.LinkedHashMap<>();
-        for (Level level : new Level[] {OFF, FATAL, ERROR, WARN, INFO, DEBUG, TRACE, ALL}) {
-            table.put(level.name, level);
-        }
-        return java.util.Collections.unmodifiableMap(table);
-    }
-
-    /** 数值：越大越详细，与上游同向（{@code OFF} 最小、{@code ALL} 最大）。 */
-    public int intValue() {
-        return intLevel;
-    }
-
-    /** 级别名，例如 {@code "DEBUG"}。 */
-    public String name() {
-        return name;
-    }
-
-    /** 是否落在 {@code [minLevel, maxLevel]} 的数值区间内，与上游同判据。 */
-    public boolean isInRange(final Level minLevel, final Level maxLevel) {
-        return intLevel >= minLevel.intLevel && intLevel <= maxLevel.intLevel;
-    }
+    private static final ConcurrentMap<String, Level> LEVELS = new ConcurrentHashMap<>(); // SUPPRESS CHECKSTYLE
 
     /**
-     * 上游 {@code getStandardLevel()}：折算成 {@link org.apache.logging.log4j.spi.StandardLevel}。
-     *
-     * <p>这是**签名债**的一处：2.6 之前它返回 {@code int}，2.7 起返回枚举。我们此前按旧形态返回 int，
-     * 模组按 2.19 的字节码调它就是 {@code NoSuchMethodError}，而日志器恰恰是每个模组都会碰的那一格。
+     * No events will be logged.
      */
-    public org.apache.logging.log4j.spi.StandardLevel getStandardLevel() {
-        return org.apache.logging.log4j.spi.StandardLevel.getStandardLevel(intLevel);
-    }
+    public static final Level OFF = new Level("OFF", StandardLevel.OFF.intLevel());
 
     /**
-     * 上游 {@code intLevel()}：数值本身。
-     *
-     * <p>与 {@link #intValue()} 同值、不同名——两个名字上游都有，模组按哪个名调都得解析得到
-     * （{@code solmaid} 与 {@code touhou_little_maid} 正是从这里报的 {@code NoSuchMethodError}）。
+     * A fatal event that will prevent the application from continuing.
      */
-    public int intLevel() {
-        return intLevel;
-    }
+    public static final Level FATAL = new Level("FATAL", StandardLevel.FATAL.intLevel());
 
-    /** 上游 {@code CATEGORY}：配置层按类目名找类型。 */
+    /**
+     * An error in the application, possibly recoverable.
+     */
+    public static final Level ERROR = new Level("ERROR", StandardLevel.ERROR.intLevel());
+
+    /**
+     * An event that might possible lead to an error.
+     */
+    public static final Level WARN = new Level("WARN", StandardLevel.WARN.intLevel());
+
+    /**
+     * An event for informational purposes.
+     */
+    public static final Level INFO = new Level("INFO", StandardLevel.INFO.intLevel());
+
+    /**
+     * A general debugging event.
+     */
+    public static final Level DEBUG = new Level("DEBUG", StandardLevel.DEBUG.intLevel());
+
+    /**
+     * A fine-grained debug message, typically capturing the flow through the application.
+     */
+    public static final Level TRACE = new Level("TRACE", StandardLevel.TRACE.intLevel());
+
+    /**
+     * All events should be logged.
+     */
+    public static final Level ALL = new Level("ALL", StandardLevel.ALL.intLevel());
+
+    /**
+     * @since 2.1
+     */
     public static final String CATEGORY = "Level";
 
-    /** 上游 {@code values()}：八个标准级别（顺序与声明一致）。 */
-    public static Level[] values() {
-        return new Level[] {OFF, FATAL, ERROR, WARN, INFO, DEBUG, TRACE, ALL};
+    private static final long serialVersionUID = 1581082L;
+
+    private final String name;
+    private final int intLevel;
+    private final StandardLevel standardLevel;
+
+    private Level(final String name, final int intLevel) {
+        if (Strings.isEmpty(name)) {
+            throw new IllegalArgumentException("Illegal null or empty Level name.");
+        }
+        if (intLevel < 0) {
+            throw new IllegalArgumentException("Illegal Level int less than zero.");
+        }
+        this.name = name;
+        this.intLevel = intLevel;
+        this.standardLevel = StandardLevel.getStandardLevel(intLevel);
+        if (LEVELS.putIfAbsent(toUpperCase(name.trim()), this) != null) {
+            throw new IllegalStateException("Level " + name + " has already been defined.");
+        }
     }
 
     /**
-     * 上游 {@code valueOf(String)}：按名字取级别；**未知名字抛 {@link IllegalArgumentException}**。
+     * Gets the integral value of this Level.
      *
-     * <p>与 {@link #getLevel(String)} 的区别是上游真实存在的差别：{@code getLevel} 未知给 {@code null}，
-     * {@code valueOf} 未知抛异常（它模仿枚举语义，配置层靠这个抛告诉用户名字写错了）。
+     * @return the value of this Level.
      */
-    public static Level valueOf(final String name) {
-        Level known = LEVELS.get(name);
-        if (known == null) {
-            throw new IllegalArgumentException("未知的日志级别: " + name);
-        }
-        return known;
+    public int intLevel() {
+        return this.intLevel;
     }
 
-    /** 上游 {@code valueOf(Class, String)}：配置层按枚举语义取值的通用入口。 */
-    public static <T extends Enum<T>> T valueOf(final Class<T> clazz, final String name) {
-        if (Level.class.equals(clazz)) {
-            return clazz.cast(valueOf(name));
-        }
-        return Enum.valueOf(clazz, name);
+    /**
+     * Gets the standard Level values as an enum.
+     *
+     * @return an enum of the standard Levels.
+     */
+    public StandardLevel getStandardLevel() {
+        return standardLevel;
     }
 
-    /** 上游 {@code getDeclaringClass()}：本类不是枚举，但按枚举语义答 {@code Level.class}。 */
-    public Class<?> getDeclaringClass() {
-        return Level.class;
+    /**
+     * Compares this level against the levels passed as arguments and returns true if this level is in between the given
+     * levels.
+     *
+     * @param minLevel The minimum level to test.
+     * @param maxLevel The maximum level to test.
+     * @return True true if this level is in between the given levels
+     * @since 2.4
+     */
+    public boolean isInRange(final Level minLevel, final Level maxLevel) {
+        return this.intLevel >= minLevel.intLevel && this.intLevel <= maxLevel.intLevel;
     }
 
-    /** 上游 {@code isLessSpecificThan}：数值不小于对方即「更宽松」（{@code DEBUG} 比 {@code INFO} 宽松）。 */
+    /**
+     * Compares this level against the level passed as an argument and returns true if this level is the same or is less
+     * specific.
+     * <p>
+     * Concretely, {@link #ALL} is less specific than {@link #TRACE}, which is less specific than {@link #DEBUG}, which
+     * is less specific than {@link #INFO}, which is less specific than {@link #WARN}, which is less specific than
+     * {@link #ERROR}, which is less specific than {@link #FATAL}, and finally {@link #OFF}, which is the most specific
+     * standard level.
+     * </p>
+     *
+     * @param level
+     *            The level to test.
+     * @return True if this level Level is less specific or the same as the given Level.
+     */
     public boolean isLessSpecificThan(final Level level) {
-        return intLevel >= level.intLevel;
+        return this.intLevel >= level.intLevel;
     }
 
-    /** 上游 {@code isMoreSpecificThan}：数值不大于对方即「更严格」。 */
+    /**
+     * Compares this level against the level passed as an argument and returns true if this level is the same or is more
+     * specific.
+     * <p>
+     * Concretely, {@link #FATAL} is more specific than {@link #ERROR}, which is more specific than {@link #WARN},
+     * etc., until {@link #TRACE}, and finally {@link #ALL}, which is the least specific standard level.
+     * The most specific level is {@link #OFF}.
+     * </p>
+     *
+     * @param level The level to test.
+     * @return True if this level Level is more specific or the same as the given Level.
+     */
     public boolean isMoreSpecificThan(final Level level) {
-        return intLevel <= level.intLevel;
+        return this.intLevel <= level.intLevel;
     }
 
-    /** 上游 {@code clone()}：级别不可变，克隆出来的还是同一个常量（{@code readResolve} 也保证这一点）。 */
     @Override
-    public Level clone() {
-        return this;
+    @SuppressWarnings("CloneDoesntCallSuperClone")
+    // CHECKSTYLE:OFF
+    public Level clone() throws CloneNotSupportedException {
+        throw new CloneNotSupportedException();
     }
-
-    /**
-     * 按名字取级别；未知名字按上游语义造一个临时级别（名字照抄、数值取 {@code defaultLevel}）。
-     *
-     * <p>注意：临时级别不进 {@link #LEVELS}，所以它不等于任何常量，只能按 {@link #name()} 与
-     * {@link #intValue()} 参与比较——上游也是这样。
-     *
-     * @param name         级别名
-     * @param defaultLevel 未知名字时用的数值
-     */
-    public static Level forName(final String name, final int defaultLevel) {
-        Level known = LEVELS.get(name);
-        return known == null ? new Level(name, defaultLevel) : known;
-    }
-
-    /**
-     * 按名字取已知级别。
-     *
-     * @return 对应常量；<b>名字未知时返回 {@code null}</b>（上游同样返回 null，这是「没有这个级别」，
-     *         不是「我们没实现」；要兜底请用 {@link #toLevel(String, Level)} 或 {@link #forName(String, int)}）
-     */
-    public static Level getLevel(final String name) {
-        return LEVELS.get(name);
-    }
-
-    /** 上游 {@code toLevel(String)}（已弃用）：等价于 {@link #getLevel(String)}，未知名字给 {@code null}。 */
-    @Deprecated
-    public static Level toLevel(final String name) {
-        return getLevel(name);
-    }
-
-    /** 上游 {@code toLevel(String, Level)}（已弃用）：未知名字给 {@code defaultLevel}。 */
-    @Deprecated
-    public static Level toLevel(final String name, final Level defaultLevel) {
-        return LEVELS.getOrDefault(name, defaultLevel);
-    }
-
-    /** 反序列化回到常量：{@code level == Level.DEBUG} 在反序列化之后仍然成立（上游同样如此）。 */
-    private Object readResolve() {
-        return forName(name, intLevel);
-    }
+    // CHECKSTYLE:ON
 
     @Override
     public int compareTo(final Level other) {
-        return Integer.compare(intLevel, other.intLevel);
+        return intLevel < other.intLevel ? -1 : (intLevel > other.intLevel ? 1 : 0);
     }
 
     @Override
     public boolean equals(final Object other) {
-        if (this == other) {
-            return true;
-        }
-        return other instanceof Level level && intLevel == level.intLevel && name.equals(level.name);
+        return other instanceof Level && other == this;
+    }
+
+    public Class<Level> getDeclaringClass() {
+        return Level.class;
     }
 
     @Override
     public int hashCode() {
-        return 31 * name.hashCode() + intLevel;
+        return this.name.hashCode();
     }
 
-    /** 与上游同格式：级别名。模组会把它拼进自己的日志行，改名会被玩家看到。 */
+    /**
+     * Gets the symbolic name of this Level. Equivalent to calling {@link #toString()}.
+     *
+     * @return the name of this Level.
+     */
+    public String name() {
+        return this.name;
+    }
+
     @Override
     public String toString() {
-        return name;
+        return this.name;
+    }
+
+    /**
+     * Retrieves an existing Level or creates on if it didn't previously exist.
+     *
+     * @param name The name of the level.
+     * @param intValue The integer value for the Level. If the level was previously created this value is ignored.
+     * @return The Level.
+     * @throws java.lang.IllegalArgumentException if the name is null or intValue is less than zero.
+     */
+    public static Level forName(final String name, final int intValue) {
+        if (Strings.isEmpty(name)) {
+            throw new IllegalArgumentException("Illegal null or empty Level name.");
+        }
+        final String normalizedName = toUpperCase(name.trim());
+        final Level level = LEVELS.get(normalizedName);
+        if (level != null) {
+            return level;
+        }
+        try {
+            // use original capitalization
+            return new Level(name, intValue);
+        } catch (final IllegalStateException ex) {
+            // The level was added by something else so just return that one.
+            return LEVELS.get(normalizedName);
+        }
+    }
+
+    /**
+     * Return the Level associated with the name or null if the Level cannot be found.
+     *
+     * @param name The name of the Level.
+     * @return The Level or null.
+     * @throws java.lang.IllegalArgumentException if the name is null.
+     */
+    public static Level getLevel(final String name) {
+        if (Strings.isEmpty(name)) {
+            throw new IllegalArgumentException("Illegal null or empty Level name.");
+        }
+        return LEVELS.get(toUpperCase(name.trim()));
+    }
+
+    /**
+     * Converts the string passed as argument to a level. If the conversion fails, then this method returns
+     * {@link #DEBUG}.
+     *
+     * @param level The name of the desired Level.
+     * @return The Level associated with the String.
+     */
+    public static Level toLevel(final String level) {
+        return toLevel(level, Level.DEBUG);
+    }
+
+    /**
+     * Converts the string passed as argument to a level. If the conversion fails, then this method returns the value of
+     * <code>defaultLevel</code>.
+     *
+     * @param name The name of the desired Level.
+     * @param defaultLevel The Level to use if the String is invalid.
+     * @return The Level associated with the String.
+     */
+    public static Level toLevel(final String name, final Level defaultLevel) {
+        if (name == null) {
+            return defaultLevel;
+        }
+        final Level level = LEVELS.get(toUpperCase(name.trim()));
+        return level == null ? defaultLevel : level;
+    }
+
+    private static String toUpperCase(final String name) {
+        return name.toUpperCase(Locale.ENGLISH);
+    }
+
+    /**
+     * Return an array of all the Levels that have been registered.
+     *
+     * @return An array of Levels.
+     */
+    public static Level[] values() {
+        return Level.LEVELS.values().toArray(EMPTY_ARRAY);
+    }
+
+    /**
+     * Return the Level associated with the name.
+     *
+     * @param name The name of the Level to return.
+     * @return The Level.
+     * @throws java.lang.NullPointerException if the Level name is {@code null}.
+     * @throws java.lang.IllegalArgumentException if the Level name is not registered.
+     */
+    public static Level valueOf(final String name) {
+        Objects.requireNonNull(name, "No level name given.");
+        final String levelName = toUpperCase(name.trim());
+        final Level level = LEVELS.get(levelName);
+        if (level != null) {
+            return level;
+        }
+        throw new IllegalArgumentException("Unknown level constant [" + levelName + "].");
+    }
+
+    /**
+     * Returns the enum constant of the specified enum type with the specified name. The name must match exactly an
+     * identifier used to declare an enum constant in this type. (Extraneous whitespace characters are not permitted.)
+     *
+     * @param enumType the {@code Class} object of the enum type from which to return a constant
+     * @param name the name of the constant to return
+     * @param <T> The enum type whose constant is to be returned
+     * @return the enum constant of the specified enum type with the specified name
+     * @throws java.lang.IllegalArgumentException if the specified enum type has no constant with the specified name, or
+     *             the specified class object does not represent an enum type
+     * @throws java.lang.NullPointerException if {@code enumType} or {@code name} are {@code null}
+     * @see java.lang.Enum#valueOf(Class, String)
+     */
+    public static <T extends Enum<T>> T valueOf(final Class<T> enumType, final String name) {
+        return Enum.valueOf(enumType, name);
+    }
+
+    // for deserialization
+    protected Object readResolve() {
+        return Level.valueOf(this.name);
     }
 }

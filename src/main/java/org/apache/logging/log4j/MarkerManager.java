@@ -1,161 +1,365 @@
-package org.apache.logging.log4j;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-
-/**
- * Marker 管理器（上游 log4j2 2.19.0 的公开面：{@code clear} / {@code exists} /
- * {@code getMarker(String)} / {@code getMarker(String, String)} / {@code getMarker(String, Marker)}）。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <p><b>是谁被引用</b>：那一轮成员需求普查里带 Marker 的那一行原样是
- * {@code org/apache/logging/log4j/MarkerManager  getMarker  (Ljava/lang/String;)Lorg/apache/logging/log4j/Marker;}
- * ，两件制品引用（journeymap、touhoulittlemaid）。
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
- * <p><b>语义</b>：同名恒等（模组之间 {@code ==} 比较与 Map 键都成立）；marker 的 parent 层次、
- * {@code isInstanceOf}、{@code remove} 按上游实现，不再「按名字相等判定」了事——上游「子 marker 也是
- * 父 marker 的实例」这条模组会拿它分支，折成「只有同名才是实例」就是假语义。
- *
- * <p>与上游的差别只有一处且写在这里：我们没有 log4j 的过滤器（{@code Filter}）体系，
- * 因此 {@code Marker} 上的过滤器相关成员上游本来也没有，不存在缺口。
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
+package org.apache.logging.log4j;
+
+import java.util.Arrays;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
+import org.apache.logging.log4j.util.PerformanceSensitive;
+import org.apache.logging.log4j.util.StringBuilderFormattable;
+
+/**
+ * Applications create Markers by using the Marker Manager. All Markers created by this Manager are immutable.
+ */
 public final class MarkerManager {
 
-    private static final Map<String, Marker> MARKERS = new ConcurrentHashMap<>();
-
-    /** 没有父 marker 时的共享空数组：{@code getParents()} 要返回副本，不能把 null 交出去。 */
-    private static final Marker[] NO_PARENTS = new Marker[0];
+    private static final ConcurrentMap<String, Marker> MARKERS = new ConcurrentHashMap<>();
 
     private MarkerManager() {
+        // do nothing
     }
 
-    /** 清空注册表（上游语义：测试与热重载用）。 */
+    /**
+     * Clears all markers.
+     */
     public static void clear() {
         MARKERS.clear();
     }
 
-    /** 这个名字的 marker 在不在注册表里（上游语义：不创建）。 */
-    public static boolean exists(String name) {
-        return name != null && MARKERS.containsKey(name);
+    /**
+     * Tests existence of the given marker.
+     *
+     * @param key the marker name
+     * @return true if the marker exists.
+     * @since 2.4
+     */
+    public static boolean exists(final String key) {
+        return MARKERS.containsKey(key);
     }
 
     /**
-     * 按名字取 marker：同名恒等（模组拿它做 {@code ==} 或 Map 键都成立）。
+     * Retrieves a Marker or create a Marker that has no parent.
      *
-     * @param name marker 名（上游要求非空）
+     * @param name The name of the Marker.
+     * @return The Marker with the specified name.
+     * @throws IllegalArgumentException if the argument is {@code null}
      */
-    public static Marker getMarker(String name) {
-        Objects.requireNonNull(name, "name");
-        return MARKERS.computeIfAbsent(name, SimpleMarker::new);
+    public static Marker getMarker(final String name) {
+        Marker result = MARKERS.get(name);
+        if (result == null) {
+            MARKERS.putIfAbsent(name, new Log4jMarker(name));
+            result = MARKERS.get(name);
+        }
+        return result;
     }
 
-    /** 取 marker 并给它一个按名字取的父 marker（上游语义：先取父、再挂上）。 */
-    public static Marker getMarker(String name, String parent) {
-        return getMarker(name, getMarker(parent));
+    /**
+     * Retrieves or creates a Marker with the specified parent. The parent must have been previously created.
+     *
+     * @param name The name of the Marker.
+     * @param parent The name of the parent Marker.
+     * @return The Marker with the specified name.
+     * @throws IllegalArgumentException if the parent Marker does not exist.
+     * @deprecated Use the Marker add or set methods to add parent Markers. Will be removed by final GA release.
+     */
+    @Deprecated
+    public static Marker getMarker(final String name, final String parent) {
+        final Marker parentMarker = MARKERS.get(parent);
+        if (parentMarker == null) {
+            throw new IllegalArgumentException("Parent Marker " + parent + " has not been defined");
+        }
+        return getMarker(name, parentMarker);
     }
 
-    /** 取 marker 并给它一个父 marker（上游语义：重复挂同一个父只保留一次）。 */
-    public static Marker getMarker(String name, Marker parent) {
+    /**
+     * Retrieves or creates a Marker with the specified parent.
+     *
+     * @param name The name of the Marker.
+     * @param parent The parent Marker.
+     * @return The Marker with the specified name.
+     * @throws IllegalArgumentException if any argument is {@code null}
+     * @deprecated Use the Marker add or set methods to add parent Markers. Will be removed by final GA release.
+     */
+    @Deprecated
+    public static Marker getMarker(final String name, final Marker parent) {
         return getMarker(name).addParents(parent);
     }
 
-    /** 带父链的 marker：语义按上游，见 {@link Marker}。 */
-    private static final class SimpleMarker implements Marker {
+    /**
+     * <em>Consider this class private, it is only public to satisfy Jackson for XML and JSON IO.</em>
+     * <p>
+     * The actual Marker implementation.
+     * </p>
+     * <p>
+     * <em>Internal note: We could make this class package private instead of public if the class
+     * {@code org.apache.logging.log4j.core.jackson.MarkerMixIn}
+     * is moved to this package and would of course stay in its current module.</em>
+     * </p>
+     */
+    public static class Log4jMarker implements Marker, StringBuilderFormattable {
+
+        private static final long serialVersionUID = 100L;
 
         private final String name;
 
-        private volatile Marker[] parents = NO_PARENTS;
+        private volatile Marker[] parents;
 
-        private SimpleMarker(String name) {
+        /**
+         * Required by JAXB and Jackson for XML and JSON IO.
+         */
+        @SuppressWarnings("unused")
+        private Log4jMarker() {
+            this.name = null;
+            this.parents = null;
+        }
+
+        /**
+         * Constructs a new Marker.
+         *
+         * @param name the name of the Marker.
+         * @throws IllegalArgumentException if the argument is {@code null}
+         */
+        public Log4jMarker(final String name) {
+            // we can't store null references in a ConcurrentHashMap as it is, not to mention that a null Marker
+            // name seems rather pointless. To get an "anonymous" Marker, just use an empty string.
+            requireNonNull(name, "Marker name cannot be null.");
             this.name = name;
+            this.parents = null;
+        }
+
+        // TODO: use java.util.concurrent
+
+        @Override
+        public synchronized Marker addParents(final Marker... parentMarkers) {
+            requireNonNull(parentMarkers, "A parent marker must be specified");
+            // It is not strictly necessary to copy the variable here but it should perform better than
+            // Accessing a volatile variable multiple times.
+            final Marker[] localParents = this.parents;
+            // Don't add a parent that is already in the hierarchy.
+            int count = 0;
+            int size = parentMarkers.length;
+            if (localParents != null) {
+                for (final Marker parent : parentMarkers) {
+                    if (!(contains(parent, localParents) || parent.isInstanceOf(this))) {
+                        ++count;
+                    }
+                }
+                if (count == 0) {
+                    return this;
+                }
+                size = localParents.length + count;
+            }
+            final Marker[] markers = new Marker[size];
+            if (localParents != null) {
+                // It's perfectly OK to call arraycopy in a synchronized context; it's still faster
+                // noinspection CallToNativeMethodWhileLocked
+                System.arraycopy(localParents, 0, markers, 0, localParents.length);
+            }
+            int index = localParents == null ? 0 : localParents.length;
+            for (final Marker parent : parentMarkers) {
+                if (localParents == null || !(contains(parent, localParents) || parent.isInstanceOf(this))) {
+                    markers[index++] = parent;
+                }
+            }
+            this.parents = markers;
+            return this;
+        }
+
+        @Override
+        public synchronized boolean remove(final Marker parent) {
+            requireNonNull(parent, "A parent marker must be specified");
+            final Marker[] localParents = this.parents;
+            if (localParents == null) {
+                return false;
+            }
+            final int localParentsLength = localParents.length;
+            if (localParentsLength == 1) {
+                if (localParents[0].equals(parent)) {
+                    parents = null;
+                    return true;
+                }
+                return false;
+            }
+            int index = 0;
+            final Marker[] markers = new Marker[localParentsLength - 1];
+            // noinspection ForLoopReplaceableByForEach
+            for (int i = 0; i < localParentsLength; i++) {
+                final Marker marker = localParents[i];
+                if (!marker.equals(parent)) {
+                    if (index == localParentsLength - 1) {
+                        // no need to swap array
+                        return false;
+                    }
+                    markers[index++] = marker;
+                }
+            }
+            parents = markers;
+            return true;
+        }
+
+        @Override
+        public Marker setParents(final Marker... markers) {
+            if (markers == null || markers.length == 0) {
+                this.parents = null;
+            } else {
+                final Marker[] array = new Marker[markers.length];
+                System.arraycopy(markers, 0, array, 0, markers.length);
+                this.parents = array;
+            }
+            return this;
         }
 
         @Override
         public String getName() {
-            return name;
+            return this.name;
         }
 
         @Override
         public Marker[] getParents() {
-            return parents.clone();
+            Marker[] parentsSnapshot = parents;
+            if (parentsSnapshot == null) {
+                return null;
+            }
+            return Arrays.copyOf(parentsSnapshot, parentsSnapshot.length);
         }
 
         @Override
         public boolean hasParents() {
-            return parents.length > 0;
+            return this.parents != null;
         }
 
         @Override
-        public Marker setParents(Marker... markers) {
-            if (markers == null || markers.length == 0) {
-                parents = NO_PARENTS;
-                return this;
+        @PerformanceSensitive({"allocation", "unrolled"})
+        public boolean isInstanceOf(final Marker marker) {
+            requireNonNull(marker, "A marker parameter is required");
+            if (this == marker) {
+                return true;
             }
-            parents = copyOf(markers);
-            return this;
-        }
-
-        @Override
-        public Marker addParents(Marker... markers) {
-            if (markers == null || markers.length == 0) {
-                return this;
-            }
-            List<Marker> merged = new ArrayList<>(List.of(parents));
-            for (Marker marker : markers) {
-                Objects.requireNonNull(marker, "parent marker");
-                if (!merged.contains(marker)) {
-                    merged.add(marker);
+            final Marker[] localParents = parents;
+            if (localParents != null) {
+                // With only one or two parents the for loop is slower.
+                final int localParentsLength = localParents.length;
+                if (localParentsLength == 1) {
+                    return checkParent(localParents[0], marker);
+                }
+                if (localParentsLength == 2) {
+                    return checkParent(localParents[0], marker) || checkParent(localParents[1], marker);
+                }
+                // noinspection ForLoopReplaceableByForEach
+                for (int i = 0; i < localParentsLength; i++) {
+                    final Marker localParent = localParents[i];
+                    if (checkParent(localParent, marker)) {
+                        return true;
+                    }
                 }
             }
-            parents = merged.toArray(NO_PARENTS);
-            return this;
+            return false;
         }
 
         @Override
-        public boolean remove(Marker marker) {
-            // null 是「没给要摘哪一个」：用 Optional 表达缺席，而不是一个早退分支
-            // （上游对 null 恒返回 false，不是「我们少了一种输入」）。
-            return Optional.ofNullable(marker)
-                    .map(target -> {
-                        List<Marker> kept = new ArrayList<>(List.of(parents));
-                        boolean removed = kept.remove(target);
-                        parents = kept.toArray(NO_PARENTS);
-                        // 上游语义：父链的父链上挂着同一个 marker 时也一并摘掉，否则 isInstanceOf 会继续命中。
-                        boolean removedFromAncestors = false;
-                        for (Marker parent : parents) {
-                            removedFromAncestors |= parent.remove(target);
-                        }
-                        return removed || removedFromAncestors;
-                    })
-                    .orElse(false);
+        @PerformanceSensitive({"allocation", "unrolled"})
+        public boolean isInstanceOf(final String markerName) {
+            requireNonNull(markerName, "A marker name is required");
+            if (markerName.equals(this.getName())) {
+                return true;
+            }
+            // Use a real marker for child comparisons. It is faster than comparing the names.
+            final Marker marker = MARKERS.get(markerName);
+            if (marker == null) {
+                return false;
+            }
+            final Marker[] localParents = parents;
+            if (localParents != null) {
+                final int localParentsLength = localParents.length;
+                if (localParentsLength == 1) {
+                    return checkParent(localParents[0], marker);
+                }
+                if (localParentsLength == 2) {
+                    return checkParent(localParents[0], marker) || checkParent(localParents[1], marker);
+                }
+                // noinspection ForLoopReplaceableByForEach
+                for (int i = 0; i < localParentsLength; i++) {
+                    final Marker localParent = localParents[i];
+                    if (checkParent(localParent, marker)) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        @PerformanceSensitive({"allocation", "unrolled"})
+        private static boolean checkParent(final Marker parent, final Marker marker) {
+            if (parent == marker) {
+                return true;
+            }
+            final Marker[] localParents = parent instanceof Log4jMarker ? ((Log4jMarker) parent).parents : parent
+                    .getParents();
+            if (localParents != null) {
+                final int localParentsLength = localParents.length;
+                if (localParentsLength == 1) {
+                    return checkParent(localParents[0], marker);
+                }
+                if (localParentsLength == 2) {
+                    return checkParent(localParents[0], marker) || checkParent(localParents[1], marker);
+                }
+                // noinspection ForLoopReplaceableByForEach
+                for (int i = 0; i < localParentsLength; i++) {
+                    final Marker localParent = localParents[i];
+                    if (checkParent(localParent, marker)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /*
+         * Called from add while synchronized.
+         */
+        @PerformanceSensitive("allocation")
+        private static boolean contains(final Marker parent, final Marker... localParents) {
+            // performance tests showed a normal for loop is slightly faster than a for-each loop on some platforms
+            // noinspection ForLoopReplaceableByForEach
+            for (int i = 0, localParentsLength = localParents.length; i < localParentsLength; i++) {
+                final Marker marker = localParents[i];
+                if (marker == parent) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         @Override
-        public boolean isInstanceOf(Marker marker) {
-            return Optional.ofNullable(marker)
-                    .map(candidate -> this == candidate
-                            || java.util.Arrays.stream(parents).anyMatch(parent -> parent.isInstanceOf(candidate)))
-                    .orElse(false);
-        }
-
-        @Override
-        public boolean isInstanceOf(String other) {
-            return Optional.ofNullable(other)
-                    .map(candidate -> candidate.equals(name)
-                            || java.util.Arrays.stream(parents).anyMatch(parent -> parent.isInstanceOf(candidate)))
-                    .orElse(false);
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof Marker marker && name.equals(marker.getName());
+        public boolean equals(final Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (o == null || !(o instanceof Marker)) {
+                return false;
+            }
+            final Marker marker = (Marker) o;
+            return name.equals(marker.getName());
         }
 
         @Override
@@ -165,16 +369,46 @@ public final class MarkerManager {
 
         @Override
         public String toString() {
-            return name;
+            // FIXME: might want to use an initial capacity; the default is 16 (or str.length() + 16)
+            final StringBuilder sb = new StringBuilder();
+            formatTo(sb);
+            return sb.toString();
         }
 
-        /** 上游 {@code setParents} 的入参校验：null 元素直接拒，不留到 {@code isInstanceOf} 里炸。 */
-        private static Marker[] copyOf(Marker[] markers) {
-            Marker[] copy = markers.clone();
-            for (Marker marker : copy) {
-                Objects.requireNonNull(marker, "parent marker");
+        @Override
+        public void formatTo(final StringBuilder sb) {
+            sb.append(name);
+            final Marker[] localParents = parents;
+            if (localParents != null) {
+                addParentInfo(sb, localParents);
             }
-            return copy;
+        }
+
+        @PerformanceSensitive("allocation")
+        private static void addParentInfo(final StringBuilder sb, final Marker... parents) {
+            sb.append("[ ");
+            boolean first = true;
+            // noinspection ForLoopReplaceableByForEach
+            for (int i = 0, parentsLength = parents.length; i < parentsLength; i++) {
+                final Marker marker = parents[i];
+                if (!first) {
+                    sb.append(", ");
+                }
+                first = false;
+                sb.append(marker.getName());
+                final Marker[] p = marker instanceof Log4jMarker ? ((Log4jMarker) marker).parents : marker.getParents();
+                if (p != null) {
+                    addParentInfo(sb, p);
+                }
+            }
+            sb.append(" ]");
+        }
+    }
+
+    // this method wouldn't be necessary if Marker methods threw an NPE instead of an IAE for null values ;)
+    private static void requireNonNull(final Object obj, final String message) {
+        if (obj == null) {
+            throw new IllegalArgumentException(message);
         }
     }
 }

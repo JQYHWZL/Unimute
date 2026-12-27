@@ -1,103 +1,234 @@
-package org.apache.logging.log4j.core.config;
-
-/**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.config.Configuration}：
- * 一次「配置」的只读视图（名字 + logger 配置 + appender 表 + 过滤器）。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <h2>为什么只声明一个成员</h2>
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
- * <p>上游这个接口有四十余条方法，参数与返回值横跨 {@code config.LoggerConfig}、{@code core.Appender}、
- * {@code core.filter.Filterable}、{@code config.Node}、{@code config.ConfigurationScheduler} 等
- * 一整个配置子树。语料里对它的引用是**类型引用**（{@code LoggerContext#getConfiguration()} 的返回类型），
- * 没有任何成员调用。
- *
- * <p>按「先量引用面、按窄面实现」的口径，这里只声明 {@link #getName()}——它是这个类型的定义性方法，
- * 且不需要任何别的类型。其余成员缺席：**调用方拿到的是 {@code NoSuchMethodError}，不是「配置读出来是空的」**
- * （后者会让模组以为配置真的没有内容）。
- *
- * <p>对齐：{@code public interface Configuration extends Filterable { String getName(); ... }}（2.19.0）。
- * 没实现 {@code extends Filterable}（要 {@code core.filter.Filterable} 一族，语料零引用）。
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
-public interface Configuration extends org.apache.logging.log4j.core.filter.Filterable {
+package org.apache.logging.log4j.core.config;
 
+import java.util.List;
+import java.util.Map;
+
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.Appender;
+import org.apache.logging.log4j.core.Filter;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.Logger;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.async.AsyncLoggerConfigDelegate;
+import org.apache.logging.log4j.core.async.AsyncWaitStrategyFactory;
+import org.apache.logging.log4j.core.filter.Filterable;
+import org.apache.logging.log4j.core.lookup.ConfigurationStrSubstitutor;
+import org.apache.logging.log4j.core.lookup.StrSubstitutor;
+import org.apache.logging.log4j.core.net.Advertiser;
+import org.apache.logging.log4j.core.script.ScriptManager;
+import org.apache.logging.log4j.core.util.NanoClock;
+import org.apache.logging.log4j.core.util.WatchManager;
+
+/**
+ * Interface that must be implemented to create a configuration.
+ * <p>
+ * Custom implementations are recommended to extend {@link AbstractConfiguration}.
+ * </p>
+ *
+ * @see AbstractConfiguration
+ * @see org.apache.logging.log4j.core.LifeCycle2
+ */
+public interface Configuration extends Filterable {
+
+    /** Key for storing the Context properties. */
     String CONTEXT_PROPERTIES = "ContextProperties";
 
+    /**
+     * Returns the configuration name.
+     *
+     * @return the name of the configuration.
+     */
     String getName();
 
-    // ---- 上游 2.19.0 的其余成员面（按 javap -p 的描述符逐条补齐；实现由具体配置类给） ----
+    /**
+     * Locates the appropriate LoggerConfig for a Logger name. This will remove tokens from the package name as
+     * necessary or return the root LoggerConfig if no other matches were found.
+     *
+     * @param name The Logger name.
+     * @return The located LoggerConfig.
+     */
+    LoggerConfig getLoggerConfig(String name);
 
-    void addAppender(org.apache.logging.log4j.core.Appender appender);
+    /**
+     * Returns the Appender with the specified name.
+     *
+     * @param <T>  The expected Appender type.
+     * @param name The name of the Appender.
+     * @return the Appender with the specified name or null if the Appender cannot be located.
+     */
+    <T extends Appender> T getAppender(String name);
 
-    void addComponent(String key, Object value);
+    /**
+     * Returns a Map containing all the Appenders and their name.
+     *
+     * @return A Map containing each Appender's name and the Appender object.
+     */
+    Map<String, Appender> getAppenders();
+
+    void addAppender(final Appender appender);
+
+    Map<String, LoggerConfig> getLoggers();
+
+    void addLoggerAppender(Logger logger, Appender appender);
+
+    void addLoggerFilter(Logger logger, Filter filter);
+
+    void setLoggerAdditive(Logger logger, boolean additive);
+
+    void addLogger(final String name, final LoggerConfig loggerConfig);
+
+    void removeLogger(final String name);
+
+    /**
+     * Returns the list of packages to scan for plugins for this Configuration.
+     *
+     * @return the list of plugin packages.
+     * @since 2.1
+     */
+    List<String> getPluginPackages();
+
+    Map<String, String> getProperties();
+
+    /**
+     * Returns the root Logger.
+     *
+     * @return the root Logger.
+     */
+    LoggerConfig getRootLogger();
 
     void addListener(ConfigurationListener listener);
 
-    void addLogger(String name, LoggerConfig loggerConfig);
+    void removeListener(ConfigurationListener listener);
 
-    void addLoggerAppender(org.apache.logging.log4j.core.Logger logger, org.apache.logging.log4j.core.Appender appender);
+    StrSubstitutor getStrSubstitutor();
 
-    void addLoggerFilter(org.apache.logging.log4j.core.Logger logger, org.apache.logging.log4j.core.Filter filter);
+    default StrSubstitutor getConfigurationStrSubstitutor() {
+        StrSubstitutor defaultSubstitutor = getStrSubstitutor();
+        if (defaultSubstitutor == null) {
+            return new ConfigurationStrSubstitutor();
+        }
+        return new ConfigurationStrSubstitutor(defaultSubstitutor);
+    }
 
-    void createConfiguration(Node node, org.apache.logging.log4j.core.LogEvent event);
+    void createConfiguration(Node node, LogEvent event);
 
-    org.apache.logging.log4j.core.net.Advertiser getAdvertiser();
+    <T> T getComponent(String name);
 
-    org.apache.logging.log4j.core.Appender getAppender(String name);
+    void addComponent(String name, Object object);
 
-    java.util.Map<String, org.apache.logging.log4j.core.Appender> getAppenders();
+    void setAdvertiser(Advertiser advertiser);
 
-    org.apache.logging.log4j.core.async.AsyncLoggerConfigDelegate getAsyncLoggerConfigDelegate();
-
-    org.apache.logging.log4j.core.async.AsyncWaitStrategyFactory getAsyncWaitStrategyFactory();
-
-    Object getComponent(String key);
-
-    ConfigurationSource getConfigurationSource();
-
-    org.apache.logging.log4j.core.lookup.StrSubstitutor getConfigurationStrSubstitutor();
-
-    java.util.List getCustomLevels();
-
-    LoggerConfig getLoggerConfig(String name);
-
-    org.apache.logging.log4j.core.LoggerContext getLoggerContext();
-
-    java.util.Map<String, LoggerConfig> getLoggers();
-
-
-    org.apache.logging.log4j.core.util.NanoClock getNanoClock();
-
-    java.util.List<String> getPluginPackages();
-
-    java.util.Map<String, String> getProperties();
-
-    ReliabilityStrategy getReliabilityStrategy(LoggerConfig loggerConfig);
-
-    LoggerConfig getRootLogger();
-
-    ConfigurationScheduler getScheduler();
-
-    org.apache.logging.log4j.core.script.ScriptManager getScriptManager();
-
-    long getShutdownTimeoutMillis();
-
-    org.apache.logging.log4j.core.lookup.StrSubstitutor getStrSubstitutor();
-
-    org.apache.logging.log4j.core.util.WatchManager getWatchManager();
+    Advertiser getAdvertiser();
 
     boolean isShutdownHookEnabled();
 
-    void removeListener(ConfigurationListener listener);
+    long getShutdownTimeoutMillis();
 
-    void removeLogger(String name);
+    ConfigurationScheduler getScheduler();
 
-    void setAdvertiser(org.apache.logging.log4j.core.net.Advertiser advertiser);
+    /**
+     * Returns the source of this configuration.
+     *
+     * @return the source of this configuration, never {@code null}, but may be
+     * {@link org.apache.logging.log4j.core.config.ConfigurationSource#NULL_SOURCE}
+     * or
+     * {@link org.apache.logging.log4j.core.config.ConfigurationSource#COMPOSITE_SOURCE}
+     */
+    ConfigurationSource getConfigurationSource();
 
-    void setLoggerAdditive(org.apache.logging.log4j.core.Logger logger, boolean additive);
+    /**
+     * <p>
+     * Returns a list of descriptors of the custom levels defined in the current configuration. The returned list does
+     * <em>not</em> include custom levels that are defined in code with direct calls to {@link Level#forName(String, int)}.
+     * </p>
+     * <p>
+     * Note that the list does not include levels of previous configurations. For example, suppose a configuration
+     * contains custom levels A, B and C. The configuration is then modified to contain custom levels B, C and D. For
+     * the new configuration, this method will return only {B, C, D}, that is, only the custom levels defined in
+     * <em>this</em> configuration. The previously defined level A still exists (and can be obtained with
+     * {@link Level#getLevel(String)}), it is just not in the current configuration. {@link Level#values()} will return
+     * {A, B, C, D and the built-in levels}.
+     * </p>
+     *
+     * @return the custom levels defined in the current configuration
+     */
+    List<CustomLevelConfig> getCustomLevels();
 
-    void setNanoClock(org.apache.logging.log4j.core.util.NanoClock nanoClock);
+    ScriptManager getScriptManager();
+
+    /**
+     * Returns the {@code AsyncLoggerConfigDelegate} shared by all
+     * {@code AsyncLoggerConfig} instances defined in this Configuration.
+     *
+     * @return the {@code AsyncLoggerConfigDelegate}
+     */
+    AsyncLoggerConfigDelegate getAsyncLoggerConfigDelegate();
+
+    /**
+     * Returns the {@code AsyncWaitStrategyFactory} defined in this Configuration;
+     * this factory is used to create the LMAX disruptor {@code WaitStrategy} used
+     * by the disruptor ringbuffer for Async Loggers.
+     *
+     * @return the {@code AsyncWaitStrategyFactory}
+     * @since 2.17.3
+     */
+    AsyncWaitStrategyFactory getAsyncWaitStrategyFactory();
+
+    /**
+     * Return the WatchManager.
+     *
+     * @return the WatchManager.
+     */
+    WatchManager getWatchManager();
+
+    /*
+     * (non-Javadoc)
+     *
+     * @see
+     * org.apache.logging.log4j.core.config.ReliabilityStrategyFactory#getReliabilityStrategy(org.apache.logging.log4j
+     * .core.config.LoggerConfig)
+     */
+
+    ReliabilityStrategy getReliabilityStrategy(LoggerConfig loggerConfig);
+
+    /**
+     * Returns the {@link NanoClock} instance for this configuration.
+     *
+     * @return the nano clock
+     */
+    NanoClock getNanoClock();
+
+    /**
+     * Sets the {@link NanoClock} instance for this configuration.
+     *
+     * @param nanoClock the new nano clock for this configuration. Must be non-null.
+     */
+    void setNanoClock(NanoClock nanoClock);
+
+    /**
+     * Gets the logger context.
+     *
+     * @return the logger context.
+     */
+    LoggerContext getLoggerContext();
 }

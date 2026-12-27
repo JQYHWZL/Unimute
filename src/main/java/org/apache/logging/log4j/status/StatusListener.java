@@ -1,27 +1,44 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.status;
+
+import java.io.Closeable;
+import java.util.EventListener;
 
 import org.apache.logging.log4j.Level;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.status.StatusListener}：状态日志的接收方
- * （上游用它把状态事件同时打屏、写文件、留给管理端回放）。
- *
- * <h2>对齐情况（{@code javap -p} 原文，2.19.0）</h2>
- *
- * <pre>
- * public interface StatusListener extends java.io.Closeable, java.util.EventListener {
- *   void log(StatusData data);
- *   Level getStatusLevel();
- * }
- * </pre>
- *
- * <p><b>实现了</b>：两条方法都声明（接口无方法体可言）。
- *
- * <p><b>没实现</b>：无——{@code close()} 继承自 {@code Closeable}，实现方自己给。
+ * Interface that allows implementers to be notified of events in the logging system.
  */
-public interface StatusListener extends java.io.Closeable, java.util.EventListener {
+public interface StatusListener extends Closeable, EventListener {
 
+    /**
+     * Called as events occur to process the StatusData.
+     * @param data The StatusData for the event.
+     */
     void log(StatusData data);
 
+    /**
+     * Return the Log Level that this listener wants included.
+     * @return the Log Level.
+     */
     Level getStatusLevel();
 }

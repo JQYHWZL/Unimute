@@ -1,4 +1,21 @@
 /*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
 package org.apache.logging.log4j;
@@ -6,204 +23,267 @@ package org.apache.logging.log4j;
 import org.apache.logging.log4j.message.Message;
 import org.apache.logging.log4j.util.Supplier;
 
+
 /**
- * 上游 log4j2 <b>2.19.0</b>（1.20.1 的 version json 就是这一版）的 {@code org.apache.logging.log4j.LogBuilder}
- * ——是一个 <b>interface</b>，不是类。
- *
- * <h2>这条形状不是学术问题</h2>
- *
- * <pre>
- * IncompatibleClassChangeError: class org.apache.logging.log4j.internal.DefaultLogBuilder can not implement
- *   org.apache.logging.log4j.LogBuilder, because it is not an interface
- * </pre>
- *
- * <p>真机上就是这么炸的：本仓曾把它写成 {@code public final class}，而 log4j-core 里的
- * {@code DefaultLogBuilder implements LogBuilder} 是真的，两者相遇时 JVM 直接 ICCE——
- * **报错句式会把人往「模组写错了」带**，而事实是我们把接口做成了类。
- *
- * <p>同理，{@link Logger} 也是 interface（那一侧我们已经写对了）。判据不靠记性：
- * {@code LogBuilderKindTest} 逐个读类文件的 {@code ACC_INTERFACE} 位与上游对齐。
- *
- * <h2>成员面</h2>
- *
- * <p>按上游 2.19.0 的 {@code javap -p} 原样声明：{@code withMarker}/{@code withThrowable}/{@code withLocation}
- * 三组成员 + 全部 {@code log(...)} 重载（含 {@code CharSequence}、{@code Object}、变参与 1..10 个固定参数、
- * {@code util.Supplier}、{@code message.Message}、无参）+ 静态 {@link #NOOP}。
- *
- * <p>实现方是 {@code dev.unimute.host.logging.LevelLogBuilder}（我们自己的日志写出点）；上游 log4j-core 的
- * {@code DefaultLogBuilder} 若在场，它就是另一份实现——**两份实现共存是合法的**，那正是接口的意义。
+ * Interface for constructing log events before logging them. Instances of LogBuilders should only be created
+ * by calling one of the Logger methods that return a LogBuilder.
  */
 public interface LogBuilder {
+    /** NOOP Logbuilder */
+    LogBuilder NOOP = new LogBuilder() { };
 
     /**
-     * 一个什么都不写的 builder（上游语义：只为让调用点不必判空）。
-     *
-     * <p>丢掉日志在这里是**上游自己规定的**行为，不是我们的静默降级。
+     * Includes a Marker in the log event. Interface default method does nothing.
+     * @param marker The Marker to log.
+     * @return The LogBuilder.
      */
-    LogBuilder NOOP = new NoopLogBuilder();
+    default LogBuilder withMarker(Marker marker) {
+        return this;
+    }
 
-    LogBuilder withMarker(Marker marker);
+    /**
+     * Includes a Throwable in the log event. Interface default method does nothing.
+     * @param throwable The Throwable to log.
+     * @return the LogBuilder.
+     */
+    default LogBuilder withThrowable(Throwable throwable) {
+        return this;
+    }
 
-    LogBuilder withThrowable(Throwable throwable);
+    /**
+     * An implementation will calculate the caller's stack frame and include it in the log event.
+     * Interface default method does nothing.
+     * @return The LogBuilder.
+     */
+    default LogBuilder withLocation() {
+        return this;
+    }
 
-    LogBuilder withLocation();
+    /**
+     * Adds the specified stack trace element to the log event. Interface default method does nothing.
+     * @param location The stack trace element to include in the log event.
+     * @return The LogBuilder.
+     */
+    default LogBuilder withLocation(StackTraceElement location) {
+        return this;
+    }
 
-    LogBuilder withLocation(StackTraceElement location);
+    /**
+     * Causes all the data collected to be logged along with the message. Interface default method does nothing.
+     * @param message The message to log.
+     */
+    default void log(CharSequence message) {
+    }
 
-    void log(CharSequence message);
+    /**
+     * Causes all the data collected to be logged along with the message. Interface default method does nothing.
+     * @param message The message to log.
+     */
+    default void log(String message) {
+    }
 
-    void log(String message);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param params parameters to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object... params) {
+    }
 
-    void log(String message, Object... params);
+    /**
+     * Causes all the data collected to be logged along with the message and parameters.
+     * Interface default method does nothing.
+     * @param message The message.
+     * @param params Parameters to the message.
+     */
+    default void log(String message, Supplier<?>... params) {
+    }
 
-    void log(String message, Supplier<?>... params);
+    /**
+     * Causes all the data collected to be logged along with the message. Interface default method does nothing.
+     * @param message The message to log.
+     */
+    default void log(Message message) {
+    }
 
-    void log(String message, Object p0);
+    /**
+     * Causes all the data collected to be logged along with the message. Interface default method does nothing.
+     * @param messageSupplier The supplier of the message to log.
+     */
+    default void log(Supplier<Message> messageSupplier) {
+    }
 
-    void log(String message, Object p0, Object p1);
+    /**
+     * Causes all the data collected to be logged along with the message. Interface default method does nothing.
+     * @param message The message to log.
+     */
+    default void log(Object message) {
+    }
 
-    void log(String message, Object p0, Object p1, Object p2);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0) {
+    }
 
-    void log(String message, Object p0, Object p1, Object p2, Object p3);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     * @param p1 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0, Object p1) {
+    }
 
-    void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     * @param p1 parameter to the message.
+     * @param p2 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0, Object p1, Object p2) {
+    }
 
-    void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     * @param p1 parameter to the message.
+     * @param p2 parameter to the message.
+     * @param p3 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0, Object p1, Object p2, Object p3) {
+    }
 
-    void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     * @param p1 parameter to the message.
+     * @param p2 parameter to the message.
+     * @param p3 parameter to the message.
+     * @param p4 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4) {
+    }
 
-    void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     * @param p1 parameter to the message.
+     * @param p2 parameter to the message.
+     * @param p3 parameter to the message.
+     * @param p4 parameter to the message.
+     * @param p5 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5) {
+    }
 
-    void log(
-            String message,
-            Object p0,
-            Object p1,
-            Object p2,
-            Object p3,
-            Object p4,
-            Object p5,
-            Object p6,
-            Object p7,
-            Object p8);
+    /**
+     * Logs a message with parameters.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     * @param p1 parameter to the message.
+     * @param p2 parameter to the message.
+     * @param p3 parameter to the message.
+     * @param p4 parameter to the message.
+     * @param p5 parameter to the message.
+     * @param p6 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6) {
+    }
 
-    void log(
-            String message,
-            Object p0,
-            Object p1,
-            Object p2,
-            Object p3,
-            Object p4,
-            Object p5,
-            Object p6,
-            Object p7,
-            Object p8,
-            Object p9);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     * @param p1 parameter to the message.
+     * @param p2 parameter to the message.
+     * @param p3 parameter to the message.
+     * @param p4 parameter to the message.
+     * @param p5 parameter to the message.
+     * @param p6 parameter to the message.
+     * @param p7 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6,
+            Object p7) {
+    }
 
-    void log(Object message);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     * @param p1 parameter to the message.
+     * @param p2 parameter to the message.
+     * @param p3 parameter to the message.
+     * @param p4 parameter to the message.
+     * @param p5 parameter to the message.
+     * @param p6 parameter to the message.
+     * @param p7 parameter to the message.
+     * @param p8 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6,
+            Object p7, Object p8) {
+    }
 
-    void log(Supplier<?> messageSupplier);
+    /**
+     * Logs a message with parameters. Interface default method does nothing.
+     *
+     * @param message the message to log; the format depends on the message factory.
+     * @param p0 parameter to the message.
+     * @param p1 parameter to the message.
+     * @param p2 parameter to the message.
+     * @param p3 parameter to the message.
+     * @param p4 parameter to the message.
+     * @param p5 parameter to the message.
+     * @param p6 parameter to the message.
+     * @param p7 parameter to the message.
+     * @param p8 parameter to the message.
+     * @param p9 parameter to the message.
+     *
+     * @see org.apache.logging.log4j.util.Unbox
+     */
+    default void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6,
+            Object p7, Object p8, Object p9) {
+    }
 
-    void log(Message message);
-
-    void log();
-
-    /** 上游 {@link #NOOP} 的实现：每个方法都不产生记录，{@code withXxx} 返回自己。 */
-    final class NoopLogBuilder implements LogBuilder {
-
-        @Override
-        public LogBuilder withMarker(Marker marker) {
-            return this;
-        }
-
-        @Override
-        public LogBuilder withThrowable(Throwable throwable) {
-            return this;
-        }
-
-        @Override
-        public LogBuilder withLocation() {
-            return this;
-        }
-
-        @Override
-        public LogBuilder withLocation(StackTraceElement location) {
-            return this;
-        }
-
-        @Override
-        public void log(CharSequence message) {}
-
-        @Override
-        public void log(String message) {}
-
-        @Override
-        public void log(String message, Object... params) {}
-
-        @Override
-        public void log(String message, Supplier<?>... params) {}
-
-        @Override
-        public void log(String message, Object p0) {}
-
-        @Override
-        public void log(String message, Object p0, Object p1) {}
-
-        @Override
-        public void log(String message, Object p0, Object p1, Object p2) {}
-
-        @Override
-        public void log(String message, Object p0, Object p1, Object p2, Object p3) {}
-
-        @Override
-        public void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4) {}
-
-        @Override
-        public void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5) {}
-
-        @Override
-        public void log(String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6) {}
-
-        @Override
-        public void log(
-                String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7) {}
-
-        @Override
-        public void log(
-                String message,
-                Object p0,
-                Object p1,
-                Object p2,
-                Object p3,
-                Object p4,
-                Object p5,
-                Object p6,
-                Object p7,
-                Object p8) {}
-
-        @Override
-        public void log(
-                String message,
-                Object p0,
-                Object p1,
-                Object p2,
-                Object p3,
-                Object p4,
-                Object p5,
-                Object p6,
-                Object p7,
-                Object p8,
-                Object p9) {}
-
-        @Override
-        public void log(Object message) {}
-
-        @Override
-        public void log(Supplier<?> messageSupplier) {}
-
-        @Override
-        public void log(Message message) {}
-
-        @Override
-        public void log() {}
+    /**
+     * Causes all the data collected to be logged. Default implementatoin does nothing.
+     */
+    default void log() {
     }
 }

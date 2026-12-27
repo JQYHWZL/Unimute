@@ -1,3 +1,23 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.spi;
 
 import org.apache.logging.log4j.Level;
@@ -8,248 +28,527 @@ import org.apache.logging.log4j.util.MessageSupplier;
 import org.apache.logging.log4j.util.Supplier;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.spi.ExtendedLogger}
- * （{@code interface}，{@code extends Logger}）。
- *
- * <h2>它与 {@link Logger} 的分工</h2>
- *
- * <p>上游把「多一个 {@code fqcn}（调用方类名，给调用点定位用）参数」的那一族放在这里：宿主自己的日志封装层
- * （log4j-core 的 {@code AbstractLogger} 子类）实现它，好让 {@code fqcn} 一路传到记录上。模组一般只碰
- * {@link Logger}，但<b>描述符里可能出现这个类型</b>（某个工具库的形参就写过 {@code ExtendedLogger}），
- * 所以它必须在运行期面上。
- *
- * <h2>实现口径</h2>
- *
- * <p>全部成员都有默认实现，且都落在 {@link Logger} 的<b>唯一写出点</b>
- * {@link Logger#logMessage(Level, Marker, String, StackTraceElement, Message, Throwable)} 上：
- * {@code isEnabled(...)} 一族只按级别与 Marker 回答（形参里的 message/throwable 不参与判定，与上游相同——
- * 那几个重载只是让调用方少写一次拼串），{@code logIfEnabled(...)} 一族先判门槛再写（延迟求值的
- * {@code Supplier}/{@code MessageSupplier} 两族必须如此，否则求值开销已经付掉了）。
- *
- * <p><b>{@code fqcn} 不改变输出</b>：我们的后端没有上游那种「调用点定位」字段，伪造一个只会让排查的人
- * 以为它在起作用。这一条与 {@link Logger} 类注释里 Marker 那条同属「声明齐、语义不假装」。
+ * Extends the {@code Logger} interface with methods that facilitate implementing or extending {@code Logger}s. Users
+ * should not need to use this interface.
  */
 public interface ExtendedLogger extends Logger {
 
-    /** upstream {@code ExtendedLogger#isEnabled}：4 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, CharSequence message, Throwable throwable) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The Message.
+     * @param t A Throwable.
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, Message message, Throwable t);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：4 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, Object message, Throwable throwable) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param t A Throwable.
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, CharSequence message, Throwable t);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：3 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param t A Throwable.
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, Object message, Throwable t);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：4 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @return True if logging is enabled, false otherwise.
+     * @param t the exception to log, including its stack trace.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Throwable t);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：5 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：6 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param params The parameters.
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object... params);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：7 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：8 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：9 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：10 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：11 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：12 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7, Object p8) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：13 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7, Object p8, Object p9) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Determines if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：4 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Throwable throwable) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @param p7 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6, Object p7);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：4 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, String message, Object... params) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @param p7 the message parameters
+     * @param p8 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6, Object p7, Object p8);
 
-    /** upstream {@code ExtendedLogger#isEnabled}：4 个形参，同描述符。 */
-    default boolean isEnabled(Level level, Marker marker, Message message, Throwable throwable) {
-        return isEnabled(level, marker);
-    }
+    /**
+     * Tests if logging is enabled.
+     *
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @param p7 the message parameters
+     * @param p8 the message parameters
+     * @param p9 the message parameters
+     * @return True if logging is enabled, false otherwise.
+     */
+    boolean isEnabled(Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3,
+            Object p4, Object p5, Object p6, Object p7, Object p8, Object p9);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：5 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, CharSequence message, Throwable throwable) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(String.valueOf(message)), throwable);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The Message.
+     * @param t the exception to log, including its stack trace.
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, Message message, Throwable t);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：5 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, Object message, Throwable throwable) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message), throwable);
-        }
-    }
+    /**
+     * Logs a CharSequence message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The CharSequence message.
+     * @param t the exception to log, including its stack trace.
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, CharSequence message, Throwable t);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：4 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param t the exception to log, including its stack trace.
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, Object message, Throwable t);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：5 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     * @param t the exception to log, including its stack trace.
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Throwable t);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：6 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0, p1}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message.
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：7 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0, p1, p2}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param params The message parameters.
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object... params);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：8 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0, p1, p2, p3}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：9 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0, p1, p2, p3, p4}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：10 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0, p1, p2, p3, p4, p5}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：11 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0, p1, p2, p3, p4, p5, p6}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2,
+            Object p3);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：12 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0, p1, p2, p3, p4, p5, p6, p7}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2,
+            Object p3, Object p4);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：13 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7, Object p8) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0, p1, p2, p3, p4, p5, p6, p7, p8}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2,
+            Object p3, Object p4, Object p5);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：14 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7, Object p8, Object p9) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, new Object[] {p0, p1, p2, p3, p4, p5, p6, p7, p8, p9}), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2,
+            Object p3, Object p4, Object p5, Object p6);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：5 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Throwable throwable) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message), throwable);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @param p7 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2,
+            Object p3, Object p4, Object p5, Object p6, Object p7);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：5 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object... params) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, params), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @param p7 the message parameters
+     * @param p8 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2,
+            Object p3, Object p4, Object p5, Object p6, Object p7, Object p8);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：5 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, String message, Supplier<?>... params) {
-        if (isEnabled(level, marker)) {
-            Object[] resolved = new Object[params.length];
-            for (int index = 0; index < params.length; index++) {
-                resolved[index] = params[index].get();
-            }
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(message, resolved), null);
-        }
-    }
+    /**
+     * Logs a message if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param p0 the message parameters
+     * @param p1 the message parameters
+     * @param p2 the message parameters
+     * @param p3 the message parameters
+     * @param p4 the message parameters
+     * @param p5 the message parameters
+     * @param p6 the message parameters
+     * @param p7 the message parameters
+     * @param p8 the message parameters
+     * @param p9 the message parameters
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Object p0, Object p1, Object p2,
+            Object p3, Object p4, Object p5, Object p6, Object p7, Object p8, Object p9);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：5 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, Message message, Throwable throwable) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, message, throwable);
-        }
-    }
+    /**
+     * Logs a message at the specified level. It is the responsibility of the caller to ensure the specified
+     * level is enabled.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The Message.
+     * @param t the exception to log, including its stack trace.
+     */
+    void logMessage(String fqcn, Level level, Marker marker, Message message, Throwable t);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：5 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, MessageSupplier messageSupplier, Throwable throwable) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, messageSupplier.get(), throwable);
-        }
-    }
+    /**
+     * Logs a message which is only to be constructed if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param msgSupplier A function, which when called, produces the desired log message.
+     * @param t the exception to log, including its stack trace.
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, MessageSupplier msgSupplier, Throwable t);
 
-    /** upstream {@code ExtendedLogger#logIfEnabled}：5 个形参，同描述符。 */
-    default void logIfEnabled(String fqcn, Level level, Marker marker, Supplier<?> messageSupplier, Throwable throwable) {
-        if (isEnabled(level, marker)) {
-            logMessage(level, marker, fqcn, null, getMessageFactory().newMessage(messageSupplier.get()), throwable);
-        }
-    }
+    /**
+     * Logs a message whose parameters are only to be constructed if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param message The message format.
+     * @param paramSuppliers An array of functions, which when called, produce the desired log message parameters.
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, String message, Supplier<?>... paramSuppliers);
 
-    /** upstream {@code ExtendedLogger#logMessage}：5 个形参，同描述符。 */
-    default void logMessage(String fqcn, Level level, Marker marker, Message message, Throwable throwable) {
-        logMessage(level, marker, fqcn, null, message, throwable);
-    }
+    /**
+     * Logs a message which is only to be constructed if the specified level is active.
+     *
+     * @param fqcn The fully qualified class name of the logger entry point, used to determine the caller class and
+     *            method when location information needs to be logged.
+     * @param level The logging Level to check.
+     * @param marker A Marker or null.
+     * @param msgSupplier A function, which when called, produces the desired log message.
+     * @param t the exception to log, including its stack trace.
+     */
+    void logIfEnabled(String fqcn, Level level, Marker marker, Supplier<?> msgSupplier, Throwable t);
+
 }

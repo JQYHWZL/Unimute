@@ -1,171 +1,221 @@
 /*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
+
 package org.apache.logging.log4j.core.util;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.lang.ref.Reference;
+import java.lang.ref.SoftReference;
+import java.lang.ref.WeakReference;
+import java.util.Collection;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.core.AbstractLifeCycle;
+import org.apache.logging.log4j.core.LifeCycle2;
+import org.apache.logging.log4j.status.StatusLogger;
 
 /**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.util.DefaultShutdownCallbackRegistry}：
- * 真正的「关停回调」登记处。
+ * ShutdownRegistrationStrategy that simply uses {@link Runtime#addShutdownHook(Thread)}. If no strategy is specified,
+ * this one is used for shutdown hook registration.
  *
- * <h2>语料证据</h2>
- *
- * <pre>
- * Method org/apache/logging/log4j/core/util/DefaultShutdownCallbackRegistry.stop()V
- *   @ 语料里被真实调用（那一轮的逐条扫描记录不入仓）
- * </pre>
- *
- * <h2>对齐情况（{@code javap} 原文，2.19.0，我们声明的那一段）</h2>
- *
- * <pre>
- * public class org.apache.logging.log4j.core.util.DefaultShutdownCallbackRegistry
- *     implements org.apache.logging.log4j.core.util.ShutdownCallbackRegistry,
- *                org.apache.logging.log4j.core.LifeCycle2, java.lang.Runnable {
- *   public org.apache.logging.log4j.core.util.DefaultShutdownCallbackRegistry();
- *   public void run();
- *   public void stop();
- *   protected void scheduleShutdownHook();
- *   public Cancellable addShutdownCallback(Runnable);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：{@link #addShutdownCallback}、{@link #run()}、{@link #stop()}，语义按上游：
- * 回调先登记、{@code run()} 时按登记顺序跑一遍并清空，{@code stop()} 之后**不再接受**新回调、
- * 也不再跑旧的（上游的 {@code stop()} 就是「把它关掉」）；返回的 {@link Cancellable} 能撤掉那一条，
- * 已撤销的回调不会被跑。
- *
- * <p><b>没实现</b>：{@code org.apache.logging.log4j.core.LifeCycle2} 与 {@code scheduleShutdownHook()}。
- * 前者是「带超时的生命周期」（语料零引用），后者会把 {@code Runtime#addShutdownHook} 装上——
- * **本宿主不注册 JVM 关停钩子**：那会把我们的关停顺序绑到 log4j 的假定上，而这里的职责是给模组一个
- * 可用的登记处，不是接管进程退出。
- *
- * <p>线程安全：登记与撤销都在本对象上同步，{@code run()} 取快照后跑——上游同样避免在回调执行期持锁。
+ * @since 2.1
  */
-public class DefaultShutdownCallbackRegistry implements ShutdownCallbackRegistry, Runnable, org.apache.logging.log4j.core.LifeCycle2 {
+public class DefaultShutdownCallbackRegistry implements ShutdownCallbackRegistry, LifeCycle2, Runnable {
+    /** Status logger. */
+    protected static final Logger LOGGER = StatusLogger.getLogger();
 
-    private final List<Entry> callbacks = new ArrayList<>();
+    private final AtomicReference<State> state = new AtomicReference<>(State.INITIALIZED);
+    private final ThreadFactory threadFactory;
 
-    private boolean stopped;
+    // use references to prevent memory leaks
+    private final Collection<Reference<Cancellable>> hooks = new CopyOnWriteArrayList<>();
+    private Reference<Thread> shutdownHookRef;
 
+    /**
+     * Constructs a DefaultShutdownRegistrationStrategy.
+     */
     public DefaultShutdownCallbackRegistry() {
+        this(Executors.defaultThreadFactory());
     }
 
-    @Override
-    public Cancellable addShutdownCallback(Runnable callback) {
-        if (callback == null) {
-            throw new IllegalArgumentException("回调不得为空：登记一个 null 会在关停时 NPE，且没人知道是谁登记的");
-        }
-        Entry entry = new Entry(callback);
-        synchronized (this) {
-            if (stopped) {
-                throw new IllegalStateException("关停回调登记处已停止：上游在 stop() 之后同样拒绝再登记");
-            }
-            callbacks.add(entry);
-        }
-        return entry;
+    /**
+     * Constructs a DefaultShutdownRegistrationStrategy using the given {@link ThreadFactory}.
+     *
+     * @param threadFactory the ThreadFactory to use to create a {@link Runtime} shutdown hook thread
+     */
+    protected DefaultShutdownCallbackRegistry(final ThreadFactory threadFactory) {
+        this.threadFactory = threadFactory;
     }
 
-    /** 跑一遍已登记的回调（按登记顺序），跑完清空。 */
+    /**
+     * Executes the registered shutdown callbacks.
+     */
     @Override
     public void run() {
-        List<Entry> snapshot;
-        synchronized (this) {
-            snapshot = List.copyOf(callbacks);
-            callbacks.clear();
+        if (state.compareAndSet(State.STARTED, State.STOPPING)) {
+            for (final Reference<Cancellable> hookRef : hooks) {
+                Cancellable hook = hookRef.get();
+                if (hook != null) {
+                    try {
+                        hook.run();
+                    } catch (final Throwable t1) {
+                        try {
+                            LOGGER.error(SHUTDOWN_HOOK_MARKER, "Caught exception executing shutdown hook {}", hook, t1);
+                        } catch (final Throwable t2) {
+                            System.err.println("Caught exception " + t2.getClass() + " logging exception " + t1.getClass());
+                            t1.printStackTrace();
+                        }
+                    }
+                }
+            }
+            state.set(State.STOPPED);
         }
-        for (Entry entry : snapshot) {
-            if (!entry.isCancelled()) {
-                entry.callback.run();
+    }
+
+    private static class RegisteredCancellable implements Cancellable {
+        private Runnable callback;
+        private Collection<Reference<Cancellable>> registered;
+
+        RegisteredCancellable(final Runnable callback, final Collection<Reference<Cancellable>> registered) {
+            this.callback = callback;
+            this.registered = registered;
+        }
+
+        @Override
+        public void cancel() {
+            callback = null;
+            Collection<Reference<Cancellable>> references = registered;
+            if (references != null) {
+                registered = null;
+                references.removeIf(ref -> {
+                    Cancellable value = ref.get();
+                    return value == null || value == RegisteredCancellable.this;
+                });
             }
         }
-    }
 
-    /** 停止登记处：之后既不接受新回调，也不会再由 {@link #run()} 执行旧的。 */
-    @Override
-    public void stop() {
-        synchronized (this) {
-            stopped = true;
-            callbacks.clear();
+        @Override
+        public void run() {
+            final Runnable runnableHook = callback;
+            if (runnableHook != null) {
+                runnableHook.run();
+                callback = null;
+            }
+        }
+
+        @Override
+        public String toString() {
+            return String.valueOf(callback);
         }
     }
 
     @Override
-    public org.apache.logging.log4j.core.LifeCycle.State getState() {
-        synchronized (this) {
-            return stopped ? org.apache.logging.log4j.core.LifeCycle.State.STOPPED
-                    : org.apache.logging.log4j.core.LifeCycle.State.STARTED;
+    public Cancellable addShutdownCallback(final Runnable callback) {
+        if (isStarted()) {
+            final Cancellable receipt = new RegisteredCancellable(callback, hooks);
+            hooks.add(new SoftReference<>(receipt));
+            return receipt;
         }
+        throw new IllegalStateException("Cannot add new shutdown hook as this is not started. Current state: " +
+            state.get().name());
     }
 
     @Override
     public void initialize() {
-        // 上游同形：登记处在构造时就是「可用」的，initialize 不改变状态。
-    }
-
-    @Override
-    public void start() {
-        // 上游同形：没有需要启动的子组件。
     }
 
     /**
-     * 上游: 超时停止。我们的实现是同步清表（回调本身由 {@code run()} 跑），所以超时参数对结果是
-     * 「没用到」，但语义上仍是「停完了返回 true」——给 {@code false} 会让调用方以为有回调没停。
+     * Registers the shutdown thread only if this is initialized.
      */
     @Override
-    public boolean stop(long timeout, java.util.concurrent.TimeUnit timeUnit) {
-        stop();
-        return true;
+    public void start() {
+        if (state.compareAndSet(State.INITIALIZED, State.STARTING)) {
+            try {
+                addShutdownHook(threadFactory.newThread(this));
+                state.set(State.STARTED);
+            } catch (final IllegalStateException ex) {
+                state.set(State.STOPPED);
+                throw ex;
+            } catch (final Exception e) {
+                LOGGER.catching(e);
+                state.set(State.STOPPED);
+            }
+        }
+    }
+
+    private void addShutdownHook(final Thread thread) {
+        shutdownHookRef = new WeakReference<>(thread);
+        Runtime.getRuntime().addShutdownHook(thread);
     }
 
     @Override
-    public boolean isStarted() {
-        synchronized (this) {
-            return !stopped;
+    public void stop() {
+        stop(AbstractLifeCycle.DEFAULT_STOP_TIMEOUT, AbstractLifeCycle.DEFAULT_STOP_TIMEUNIT);
+    }
+
+    /**
+     * Cancels the shutdown thread only if this is started.
+     */
+    @Override
+    public boolean stop(final long timeout, final TimeUnit timeUnit) {
+        if (state.compareAndSet(State.STARTED, State.STOPPING)) {
+            try {
+                removeShutdownHook();
+            } finally {
+                state.set(State.STOPPED);
+            }
         }
+        return true;
+    }
+
+    private void removeShutdownHook() {
+        final Thread shutdownThread = shutdownHookRef.get();
+        if (shutdownThread != null) {
+            Runtime.getRuntime().removeShutdownHook(shutdownThread);
+            shutdownHookRef.enqueue();
+        }
+    }
+
+    @Override
+    public State getState() {
+        return state.get();
+    }
+
+    /**
+     * Indicates if this can accept shutdown hooks.
+     *
+     * @return true if this can accept shutdown hooks
+     */
+    @Override
+    public boolean isStarted() {
+        return state.get() == State.STARTED;
     }
 
     @Override
     public boolean isStopped() {
-        synchronized (this) {
-            return stopped;
-        }
+        return state.get() == State.STOPPED;
     }
 
-    private static final class Entry implements Cancellable {
-
-        private final Runnable callback;
-
-        private boolean cancelled;
-
-        private Entry(Runnable callback) {
-            this.callback = callback;
-        }
-
-        @Override
-        public synchronized boolean cancel() {
-            boolean wasCancelled = cancelled;
-            cancelled = true;
-            return !wasCancelled;
-        }
-
-        @Override
-        public synchronized boolean isCancelled() {
-            return cancelled;
-        }
-
-        /** 上游: 一条已登记的回调本身是可运行的（撤销过的不再跑）。 */
-        @Override
-        public void run() {
-            this.callback.run();
-        }
-    }
-    // region generated by tools/shim-gen from org.apache.logging.log4j:log4j-core:2.19.0 sha256=b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4；不要手改，改请改生成器
-    protected static final org.apache.logging.log4j.Logger LOGGER = null;
-    protected DefaultShutdownCallbackRegistry(java.util.concurrent.ThreadFactory a0) {
-        super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.util.DefaultShutdownCallbackRegistry#<init>(Ljava/util/concurrent/ThreadFactory;)V");
-    }
-    // endregion generated by tools/shim-gen
 }

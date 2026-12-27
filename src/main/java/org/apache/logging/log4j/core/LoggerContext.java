@@ -1,299 +1,778 @@
 /*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
 package org.apache.logging.log4j.core;
 
-import java.util.Map;
+import static org.apache.logging.log4j.core.util.ShutdownCallbackRegistry.SHUTDOWN_HOOK_MARKER;
+
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.io.File;
+import java.net.URI;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.config.Configuration;
+import org.apache.logging.log4j.core.config.ConfigurationFactory;
+import org.apache.logging.log4j.core.config.ConfigurationListener;
+import org.apache.logging.log4j.core.config.ConfigurationSource;
+import org.apache.logging.log4j.core.config.DefaultConfiguration;
+import org.apache.logging.log4j.core.config.NullConfiguration;
+import org.apache.logging.log4j.core.config.Reconfigurable;
+import org.apache.logging.log4j.core.impl.Log4jLogEvent;
+import org.apache.logging.log4j.core.jmx.Server;
+import org.apache.logging.log4j.core.util.Cancellable;
+import org.apache.logging.log4j.core.util.ExecutorServices;
+import org.apache.logging.log4j.core.util.NetUtils;
+import org.apache.logging.log4j.core.util.ShutdownCallbackRegistry;
+import org.apache.logging.log4j.message.MessageFactory;
+import org.apache.logging.log4j.spi.AbstractLogger;
+import org.apache.logging.log4j.spi.LoggerContextFactory;
+import org.apache.logging.log4j.spi.LoggerContextShutdownAware;
+import org.apache.logging.log4j.spi.LoggerContextShutdownEnabled;
+import org.apache.logging.log4j.spi.LoggerRegistry;
+import org.apache.logging.log4j.spi.Terminable;
+import org.apache.logging.log4j.spi.ThreadContextMapFactory;
+import org.apache.logging.log4j.util.PropertiesUtil;
+
 
 /**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.LoggerContext}：log4j-core 的上下文
- * （配置 + logger 表）。
- *
- * <h2>对齐情况（{@code javap} 原文，2.19.0，我们声明的那一段）</h2>
- *
- * <pre>
- * public class org.apache.logging.log4j.core.LoggerContext extends org.apache.logging.log4j.core.AbstractLifeCycle
- *     implements org.apache.logging.log4j.spi.LoggerContext, java.lang.AutoCloseable, ... {
- *   public org.apache.logging.log4j.core.LoggerContext(java.lang.String);
- *   public java.lang.String getName();
- *   public org.apache.logging.log4j.core.Logger getRootLogger();
- *   public org.apache.logging.log4j.core.Logger getLogger(java.lang.String);
- * }
- * </pre>
- *
- * <p><b>实现了</b>：两个构造器、{@link #getName()}、{@link #getLogger(String)}、
- * {@link #getRootLogger()}（名字按上游缺省 {@code ""}），以及 {@link #getConfiguration()} 的**声明**。
- *
- * <p>实现是真的：同一个名字**拿回同一个** logger（上游的 logger 表就是「同名同实例」），
- * 不是每次造一个新的——后者会让模组的 {@code logger == otherLogger} 判断失效。
- *
- * <p><b>spi.LoggerContext 的全部成员</b>：{@code getExternalContext}/{@code getName}/
- * {@code getLogger(String[, MessageFactory])}/{@code hasLogger(...)} 三条，以及「按名字挂对象」的
- * {@code getObject/putObject/putObjectIfAbsent/removeObject} ——后四条落在真的 {@code ConcurrentHashMap} 上
- * （接口那几条 default 才是恒答 {@code null} 的「不支持」形态）。{@code getLoggerRegistry()} 答 {@code null}：
- * 上游那张表是「名字 + 工厂」两级，我们这里是扁平表，硬塞进去会把同一个名字的两只日志器合成一只；
- * 要枚举请用 {@link #loggerNames()}。
- *
- * <p><b>没实现</b>：{@code setConfiguration(...)} 与 {@code config.Configuration} 的装配。
- * 本宿主没有 log4j-core 配置链（见 {@code core/impl/Log4jContextFactory}），所以
- * {@link #getConfiguration()} **抛 {@link UnsupportedOperationException}** 而不是返回 null——
- * 返回 null 会被调用方当成「配置还没加载，去加载一次」，走进同一个死胡同却没有线索。
+ * The LoggerContext is the anchor for the logging system. It maintains a list of all the loggers requested by
+ * applications and a reference to the Configuration. The Configuration will contain the configured loggers, appenders,
+ * filters, etc and will be atomically updated whenever a reconfigure occurs.
  */
-public class LoggerContext extends org.apache.logging.log4j.core.AbstractLifeCycle
-        implements org.apache.logging.log4j.spi.LoggerContext, java.lang.AutoCloseable,
-        org.apache.logging.log4j.core.config.ConfigurationListener,
-        org.apache.logging.log4j.spi.LoggerContextShutdownEnabled, org.apache.logging.log4j.spi.Terminable {
+public class LoggerContext extends AbstractLifeCycle
+        implements org.apache.logging.log4j.spi.LoggerContext, AutoCloseable, Terminable, ConfigurationListener,
+        LoggerContextShutdownEnabled {
 
+    /**
+     * Property name of the property change event fired if the configuration is changed.
+     */
     public static final String PROPERTY_CONFIG = "config";
 
-    /** 共享实例的持有者：上游按类加载器建/查上下文，我们只有一份日志后端，所以只答一个实例。 */
-    private static final class Shared {
+    private static final Configuration NULL_CONFIGURATION = new NullConfiguration();
 
-        private static final LoggerContext ACTIVE = new LoggerContext("unimute");
+    private final LoggerRegistry<Logger> loggerRegistry = new LoggerRegistry<>();
+    private final CopyOnWriteArrayList<PropertyChangeListener> propertyChangeListeners = new CopyOnWriteArrayList<>();
+    private volatile List<LoggerContextShutdownAware> listeners;
 
-        private Shared() {
-        }
-    }
+    /**
+     * The Configuration is volatile to guarantee that initialization of the Configuration has completed before the
+     * reference is updated.
+     */
+    private volatile Configuration configuration = new DefaultConfiguration();
+    private static final String EXTERNAL_CONTEXT_KEY = "__EXTERNAL_CONTEXT_KEY__";
+    private ConcurrentMap<String, Object> externalMap = new ConcurrentHashMap<>();
+    private String contextName;
+    private volatile URI configLocation;
+    private Cancellable shutdownCallback;
 
-    private final String name;
+    private final Lock configLock = new ReentrantLock();
 
-    /** 键是「名字 + NUL + 消息工厂类名」：上游按「名字 + 工厂」两级登记，这里把两级拼成一个键。 */
-    private final Map<String, Logger> loggers = new ConcurrentHashMap<>();
-
-    /** 上游 {@code spi.LoggerContext} 的「按名字挂对象」：真的表，不是恒答 null 的壳。 */
-    private final Map<String, Object> objects = new ConcurrentHashMap<>();
-
-    /** 收到过的重配置通知次数（诊断用；见 {@link #onChange}）。 */
-    private int reconfigurations;
-
-    /** 上游: 外部上下文（构造参数原样保存）。 */
-    private final Object externalContext;
-
-    /** 上游: 关停通知的监听方（{@code LoggerContextShutdownEnabled}）。 */
-    private final java.util.List<org.apache.logging.log4j.spi.LoggerContextShutdownAware> shutdownListeners =
-            new java.util.concurrent.CopyOnWriteArrayList<>();
-
-    public LoggerContext(String name) {
-        this(name, null);
+    /**
+     * Constructor taking only a name.
+     *
+     * @param name The context name.
+     */
+    public LoggerContext(final String name) {
+        this(name, null, (URI) null);
     }
 
     /**
-     * 上游: {@code AutoCloseable#close} —— 关掉这个上下文。
+     * Constructor taking a name and a reference to an external context.
      *
-     * <p>上游的 close 走 {@code stop(timeout, unit)}；我们同步停完（{@link AbstractLifeCycle#stop()}），
-     * 并逐个通知登记过的关停监听方。
+     * @param name The context name.
+     * @param externalContext The external context.
      */
+    public LoggerContext(final String name, final Object externalContext) {
+        this(name, externalContext, (URI) null);
+    }
+
+    /**
+     * Constructor taking a name, external context and a configuration URI.
+     *
+     * @param name The context name.
+     * @param externalContext The external context.
+     * @param configLocn The location of the configuration as a URI.
+     */
+    public LoggerContext(final String name, final Object externalContext, final URI configLocn) {
+        this.contextName = name;
+        if (externalContext == null) {
+            externalMap.remove(EXTERNAL_CONTEXT_KEY);
+        } else {
+            externalMap.put(EXTERNAL_CONTEXT_KEY, externalContext);
+        }
+        this.configLocation = configLocn;
+    }
+
+    /**
+     * Constructor taking a name external context and a configuration location String. The location must be resolvable
+     * to a File.
+     *
+     * @param name The configuration location.
+     * @param externalContext The external context.
+     * @param configLocn The configuration location.
+     */
+    public LoggerContext(final String name, final Object externalContext, final String configLocn) {
+        this.contextName = name;
+        if (externalContext == null) {
+            externalMap.remove(EXTERNAL_CONTEXT_KEY);
+        } else {
+            externalMap.put(EXTERNAL_CONTEXT_KEY, externalContext);
+        }
+        if (configLocn != null) {
+            URI uri;
+            try {
+                uri = new File(configLocn).toURI();
+            } catch (final Exception ex) {
+                uri = null;
+            }
+            configLocation = uri;
+        } else {
+            configLocation = null;
+        }
+    }
+
+    @Override
+    public void addShutdownListener(LoggerContextShutdownAware listener) {
+        if (listeners == null) {
+            synchronized(this) {
+                if (listeners == null) {
+                    listeners = new CopyOnWriteArrayList<LoggerContextShutdownAware>();
+                }
+            }
+        }
+        listeners.add(listener);
+    }
+
+    @Override
+    public List<LoggerContextShutdownAware> getListeners() {
+        return listeners;
+    }
+
+    /**
+     * Returns the current LoggerContext.
+     * <p>
+     * Avoids the type cast for:
+     * </p>
+     *
+     * <pre>
+     * (LoggerContext) LogManager.getContext();
+     * </pre>
+     *
+     * <p>
+     * WARNING - The LoggerContext returned by this method may not be the LoggerContext used to create a Logger for the
+     * calling class.
+     * </p>
+     *
+     * @return The current LoggerContext.
+     * @see LogManager#getContext()
+     */
+    public static LoggerContext getContext() {
+        return (LoggerContext) LogManager.getContext();
+    }
+
+    /**
+     * Returns a LoggerContext.
+     * <p>
+     * Avoids the type cast for:
+     * </p>
+     *
+     * <pre>
+     * (LoggerContext) LogManager.getContext(currentContext);
+     * </pre>
+     *
+     * @param currentContext if false the LoggerContext appropriate for the caller of this method is returned. For
+     *            example, in a web application if the caller is a class in WEB-INF/lib then one LoggerContext may be
+     *            returned and if the caller is a class in the container's classpath then a different LoggerContext may
+     *            be returned. If true then only a single LoggerContext will be returned.
+     * @return a LoggerContext.
+     * @see LogManager#getContext(boolean)
+     */
+    public static LoggerContext getContext(final boolean currentContext) {
+        return (LoggerContext) LogManager.getContext(currentContext);
+    }
+
+    /**
+     * Returns a LoggerContext.
+     * <p>
+     * Avoids the type cast for:
+     * </p>
+     *
+     * <pre>
+     * (LoggerContext) LogManager.getContext(loader, currentContext, configLocation);
+     * </pre>
+     *
+     * @param loader The ClassLoader for the context. If null the context will attempt to determine the appropriate
+     *            ClassLoader.
+     * @param currentContext if false the LoggerContext appropriate for the caller of this method is returned. For
+     *            example, in a web application if the caller is a class in WEB-INF/lib then one LoggerContext may be
+     *            returned and if the caller is a class in the container's classpath then a different LoggerContext may
+     *            be returned. If true then only a single LoggerContext will be returned.
+     * @param configLocation The URI for the configuration to use.
+     * @return a LoggerContext.
+     * @see LogManager#getContext(ClassLoader, boolean, URI)
+     */
+    public static LoggerContext getContext(final ClassLoader loader, final boolean currentContext,
+            final URI configLocation) {
+        return (LoggerContext) LogManager.getContext(loader, currentContext, configLocation);
+    }
+
+    @Override
+    public void start() {
+        LOGGER.debug("Starting LoggerContext[name={}, {}]...", getName(), this);
+        if (PropertiesUtil.getProperties().getBooleanProperty("log4j.LoggerContext.stacktrace.on.start", false)) {
+            LOGGER.debug("Stack trace to locate invoker",
+                    new Exception("Not a real error, showing stack trace to locate invoker"));
+        }
+        if (configLock.tryLock()) {
+            try {
+                if (this.isInitialized() || this.isStopped()) {
+                    this.setStarting();
+                    reconfigure();
+                    if (this.configuration.isShutdownHookEnabled()) {
+                        setUpShutdownHook();
+                    }
+                    this.setStarted();
+                }
+            } finally {
+                configLock.unlock();
+            }
+        }
+        LOGGER.debug("LoggerContext[name={}, {}] started OK.", getName(), this);
+    }
+
+    /**
+     * Starts with a specific configuration.
+     *
+     * @param config The new Configuration.
+     */
+    public void start(final Configuration config) {
+        LOGGER.debug("Starting LoggerContext[name={}, {}] with configuration {}...", getName(), this, config);
+        if (configLock.tryLock()) {
+            try {
+                if (this.isInitialized() || this.isStopped()) {
+                    if (this.configuration.isShutdownHookEnabled()) {
+                        setUpShutdownHook();
+                    }
+                    this.setStarted();
+                }
+            } finally {
+                configLock.unlock();
+            }
+        }
+        setConfiguration(config);
+        LOGGER.debug("LoggerContext[name={}, {}] started OK with configuration {}.", getName(), this, config);
+    }
+
+    private void setUpShutdownHook() {
+        if (shutdownCallback == null) {
+            final LoggerContextFactory factory = LogManager.getFactory();
+            if (factory instanceof ShutdownCallbackRegistry) {
+                LOGGER.debug(SHUTDOWN_HOOK_MARKER, "Shutdown hook enabled. Registering a new one.");
+                // LOG4J2-1642 preload ExecutorServices as it is used in shutdown hook
+                ExecutorServices.ensureInitialized();
+                try {
+                    final long shutdownTimeoutMillis = this.configuration.getShutdownTimeoutMillis();
+                    this.shutdownCallback = ((ShutdownCallbackRegistry) factory).addShutdownCallback(new Runnable() {
+                        @Override
+                        public void run() {
+                            @SuppressWarnings("resource")
+                            final LoggerContext context = LoggerContext.this;
+                            LOGGER.debug(SHUTDOWN_HOOK_MARKER, "Stopping LoggerContext[name={}, {}]",
+                                    context.getName(), context);
+                            context.stop(shutdownTimeoutMillis, TimeUnit.MILLISECONDS);
+                        }
+
+                        @Override
+                        public String toString() {
+                            return "Shutdown callback for LoggerContext[name=" + LoggerContext.this.getName() + ']';
+                        }
+                    });
+                } catch (final IllegalStateException e) {
+                    throw new IllegalStateException(
+                            "Unable to register Log4j shutdown hook because JVM is shutting down.", e);
+                } catch (final SecurityException e) {
+                    LOGGER.error(SHUTDOWN_HOOK_MARKER, "Unable to register shutdown hook due to security restrictions",
+                            e);
+                }
+            }
+        }
+    }
+
     @Override
     public void close() {
         stop();
     }
 
-    /**
-     * 上游: {@code ConfigurationListener#onChange} —— 配置变了，刷新自己的 logger 表。
-     *
-     * <p>我们的 logger 是按名缓存的薄壳，配置换了不需要重算任何东西（表里那些实例仍然有效），
-     * 所以这里只记录「收到过一次重配置」（不改变任何可见状态）。上游在这一步会重建 logger 的父链。
-     */
-    @Override
-    public void onChange(org.apache.logging.log4j.core.config.Reconfigurable reconfigurable,
-            org.apache.logging.log4j.core.config.Configuration configuration) {
-        this.reconfigurations++;
-    }
-
-    /** 诊断入口：收到过几次重配置通知。 */
-    public int reconfigurations() {
-        return this.reconfigurations;
-    }
-
-    @Override
-    public void addShutdownListener(org.apache.logging.log4j.spi.LoggerContextShutdownAware listener) {
-        this.shutdownListeners.add(java.util.Objects.requireNonNull(listener, "listener"));
-    }
-
-    @Override
-    public java.util.List<org.apache.logging.log4j.spi.LoggerContextShutdownAware> getListeners() {
-        return java.util.List.copyOf(this.shutdownListeners);
-    }
-
-    /** 上游: {@code Terminable#terminate} —— 终止这个上下文（同 close）。 */
     @Override
     public void terminate() {
-        close();
-    }
-
-    @Override
-    public void stop() {
-        super.stop();
-        for (org.apache.logging.log4j.spi.LoggerContextShutdownAware listener : this.shutdownListeners) {
-            listener.contextStopped(this);
-        }
-    }
-
-    public LoggerContext(String name, Object externalContext) {
-        this.name = name == null ? "" : name;
-        this.externalContext = externalContext;
-    }
-
-    /** 上游第 3 个构造器：带配置定位串。我们不做配置加载，委托给 2 参构造器。 */
-    public LoggerContext(String name, Object externalContext, String configLocation) {
-        this(name, externalContext);
-    }
-
-    /** 上游第 4 个构造器：带配置定位 URI。同上。 */
-    public LoggerContext(String name, Object externalContext, java.net.URI configLocn) {
-        this(name, externalContext);
-    }
-
-    /** 上游: {@code LoggerContext#getExternalContext} —— 外部上下文（我们没有，构造时给了什么就是什么）。 */
-    @Override
-    public Object getExternalContext() {
-        return this.externalContext;
+        stop();
     }
 
     /**
-     * 当前上下文（上游 {@code LoggerContext#getContext()} 同签名）。
+     * Blocks until all Log4j tasks have completed execution after a shutdown request and all appenders have shut down,
+     * or the timeout occurs, or the current thread is interrupted, whichever happens first.
+     * <p>
+     * Not all appenders will honor this, it is a hint and not an absolute guarantee that the this method not block longer.
+     * Setting timeout too low increase the risk of losing outstanding log events not yet written to the final
+     * destination.
+     * <p>
+     * Log4j can start threads to perform certain actions like file rollovers, calling this method with a positive timeout will
+     * block until the rollover thread is done.
      *
-     * <p>上游按类加载器建/查，并在没有时**初始化一个**；我们的日志后端只有一份
-     * （{@code java.util.logging} 的全局表），所以这里恒定答同一个实例——这比「每次造一个新的」忠实：
-     * 上游的语义是「当前上下文」，不是「一个新的上下文」。
-     *
-     * <p>拿到的上下文可以真的用：{@link #getLogger(String)} 同名同实例，{@link #getRootLogger()} 是根，
-     * 它们的 {@code name()} 与 JUL 那边同名。{@link #getConfiguration()} 仍然恒抛（见类注释）。
+     * @param timeout the maximum time to wait, or 0 which mean that each apppender uses its default timeout, and don't wait for background
+    tasks
+     * @param timeUnit
+     *            the time unit of the timeout argument
+     * @return {@code true} if the logger context terminated and {@code false} if the timeout elapsed before
+     *         termination.
+     * @since 2.7
      */
-    public static LoggerContext getContext() {
-        return Shared.ACTIVE;
+    @Override
+    public boolean stop(final long timeout, final TimeUnit timeUnit) {
+        LOGGER.debug("Stopping LoggerContext[name={}, {}]...", getName(), this);
+        configLock.lock();
+        try {
+            if (this.isStopped()) {
+                return true;
+            }
+
+            this.setStopping();
+            try {
+                Server.unregisterLoggerContext(getName()); // LOG4J2-406, LOG4J2-500
+            } catch (final LinkageError | Exception e) {
+                // LOG4J2-1506 Hello Android, GAE
+                LOGGER.error("Unable to unregister MBeans", e);
+            }
+            if (shutdownCallback != null) {
+                shutdownCallback.cancel();
+                shutdownCallback = null;
+            }
+            final Configuration prev = configuration;
+            configuration = NULL_CONFIGURATION;
+            updateLoggers();
+            if (prev instanceof LifeCycle2) {
+                ((LifeCycle2) prev).stop(timeout, timeUnit);
+            } else {
+                prev.stop();
+            }
+            externalMap.clear();
+            LogManager.getFactory().removeContext(this);
+        } finally {
+            configLock.unlock();
+            this.setStopped();
+        }
+        if (listeners != null) {
+            for (LoggerContextShutdownAware listener : listeners) {
+                try {
+                    listener.contextShutdown(this);
+                } catch (Exception ex) {
+                    // Ignore the exception.
+                }
+            }
+        }
+        LOGGER.debug("Stopped LoggerContext[name={}, {}] with status {}", getName(), this, true);
+        return true;
     }
 
+    /**
+     * Gets the name.
+     *
+     * @return the name.
+     */
     public String getName() {
-        return name;
-    }
-
-    public Logger getLogger(String loggerName) {
-        return getLogger(loggerName, null);
+        return contextName;
     }
 
     /**
-     * 上游 {@code spi.LoggerContext#getLogger(String, MessageFactory)}：同一个名字配同一个消息工厂
-     * 拿回同一个实例；工厂不同就是另一只日志器（上游按「名字 + 工厂类型」两级登记，这里同一口径）。
+     * Gets the root logger.
      *
-     * <p>返回类型在接口上是 {@code spi.ExtendedLogger}，本类答 {@link Logger}（协变）——上游
-     * {@code core.LoggerContext#getLogger} 也是这么答的。
+     * @return the root logger.
      */
-    @Override
-    public Logger getLogger(String loggerName, org.apache.logging.log4j.message.MessageFactory messageFactory) {
-        String name = loggerName == null ? "" : loggerName;
-        String factoryKey = messageFactory == null ? "" : messageFactory.getClass().getName();
-        return loggers.computeIfAbsent(name + '\u0000' + factoryKey,
-                key -> new Logger(this, name, messageFactory));
-    }
-
-    @Override
-    public boolean hasLogger(String loggerName) {
-        return loggers.containsKey((loggerName == null ? "" : loggerName) + '\u0000');
-    }
-
-    @Override
-    public boolean hasLogger(String loggerName, Class<? extends org.apache.logging.log4j.message.MessageFactory>
-            messageFactoryClass) {
-        return loggers.containsKey((loggerName == null ? "" : loggerName) + '\u0000'
-                + (messageFactoryClass == null ? "" : messageFactoryClass.getName()));
-    }
-
-    @Override
-    public boolean hasLogger(String loggerName, org.apache.logging.log4j.message.MessageFactory messageFactory) {
-        return hasLogger(loggerName, messageFactory == null ? null : messageFactory.getClass());
+    public Logger getRootLogger() {
+        return getLogger(LogManager.ROOT_LOGGER_NAME);
     }
 
     /**
-     * 上游 {@code spi.LoggerContext#getLoggerRegistry()}：本上下文已经造出来的日志器。
+     * Sets the name.
      *
-     * <p>我们答 {@code null}（上游对本类的实现也是答自建的表；但那张表的键是「名字 + 工厂」两级，
-     * 而我们这里只有一张扁平表，硬塞进 {@code LoggerRegistry} 会把同一个名字的两只日志器合成一只）。
-     * 需要枚举时用 {@link #loggerNames()}——它是这张表自己的读法，不是伪造的拷贝。
+     * @param name the new LoggerContext name
+     * @throws NullPointerException if the specified name is {@code null}
      */
-    @Override
-    public org.apache.logging.log4j.spi.LoggerRegistry<? extends org.apache.logging.log4j.Logger> getLoggerRegistry() {
-        return null;
-    }
-
-    /** 本上下文当前持有的日志器名（诊断用：启动摘要那一类用途要的正是这个）。 */
-    public java.util.Set<String> loggerNames() {
-        java.util.Set<String> names = new java.util.LinkedHashSet<>();
-        for (String key : loggers.keySet()) {
-            names.add(key.substring(0, key.indexOf('\u0000')));
-        }
-        return names;
+    public void setName(final String name) {
+    	contextName = Objects.requireNonNull(name);
     }
 
     @Override
     public Object getObject(String key) {
-        return objects.get(key);
+        return externalMap.get(key);
     }
 
     @Override
     public Object putObject(String key, Object value) {
-        return objects.put(key, value);
+        return externalMap.put(key, value);
     }
 
     @Override
     public Object putObjectIfAbsent(String key, Object value) {
-        return objects.putIfAbsent(key, value);
+        return externalMap.putIfAbsent(key, value);
     }
 
     @Override
     public Object removeObject(String key) {
-        return objects.remove(key);
+        return externalMap.remove(key);
     }
 
     @Override
     public boolean removeObject(String key, Object value) {
-        return objects.remove(key, value);
-    }
-
-    /** 上游的根 logger 名字是空串。 */
-    public Logger getRootLogger() {
-        return getLogger("");
+        return externalMap.remove(key, value);
     }
 
     /**
-     * @throws UnsupportedOperationException 恒抛：本宿主没有 log4j-core 的配置对象（见类注释）
+     * Sets the external context.
+     *
+     * @param context The external context.
      */
-    public org.apache.logging.log4j.core.config.Configuration getConfiguration() {
-        throw new UnsupportedOperationException(
-                "org.apache.logging.log4j.core.LoggerContext: 本宿主没有 log4j-core 配置链，getConfiguration() 不可用；"
-                        + "logger 表本身可用（同一个名字拿回同一个实例）");
+    public void setExternalContext(final Object context) {
+        if (context != null) {
+            this.externalMap.put(EXTERNAL_CONTEXT_KEY, context);
+        } else {
+            this.externalMap.remove(EXTERNAL_CONTEXT_KEY);
+        }
     }
-    // region generated by tools/shim-gen from org.apache.logging.log4j:log4j-core:2.19.0 sha256=b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4；不要手改，改请改生成器
-    public void addFilter(org.apache.logging.log4j.core.Filter a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#addFilter(Lorg/apache/logging/log4j/core/Filter;)V");
+
+    /**
+     * Returns the external context.
+     *
+     * @return The external context.
+     */
+    @Override
+    public Object getExternalContext() {
+        return this.externalMap.get(EXTERNAL_CONTEXT_KEY);
     }
-    public java.net.URI getConfigLocation() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#getConfigLocation()Ljava/net/URI;");
+
+    /**
+     * Gets a Logger from the Context.
+     *
+     * @param name The name of the Logger to return.
+     * @return The Logger.
+     */
+    @Override
+    public Logger getLogger(final String name) {
+        return getLogger(name, null);
     }
-    public java.util.Collection getLoggers() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#getLoggers()Ljava/util/Collection;");
+
+    /**
+     * Gets a collection of the current loggers.
+     * <p>
+     * Whether this collection is a copy of the underlying collection or not is undefined. Therefore, modify this
+     * collection at your own risk.
+     * </p>
+     *
+     * @return a collection of the current loggers.
+     */
+    public Collection<Logger> getLoggers() {
+        return loggerRegistry.getLoggers();
     }
-    protected org.apache.logging.log4j.core.Logger newInstance(org.apache.logging.log4j.core.LoggerContext a0, java.lang.String a1, org.apache.logging.log4j.message.MessageFactory a2) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#newInstance(Lorg/apache/logging/log4j/core/LoggerContext;Ljava/lang/String;Lorg/apache/logging/log4j/message/MessageFactory;)Lorg/apache/logging/log4j/core/Logger;");
+
+    /**
+     * Obtains a Logger from the Context.
+     *
+     * @param name The name of the Logger to return.
+     * @param messageFactory The message factory is used only when creating a logger, subsequent use does not change the
+     *            logger but will log a warning if mismatched.
+     * @return The Logger.
+     */
+    @Override
+    public Logger getLogger(final String name, final MessageFactory messageFactory) {
+        // Note: This is the only method where we add entries to the 'loggerRegistry' ivar.
+        Logger logger = loggerRegistry.getLogger(name, messageFactory);
+        if (logger != null) {
+            AbstractLogger.checkMessageFactory(logger, messageFactory);
+            return logger;
+        }
+
+        logger = newInstance(this, name, messageFactory);
+        loggerRegistry.putIfAbsent(name, messageFactory, logger);
+        return loggerRegistry.getLogger(name, messageFactory);
     }
+
+    /**
+     * Gets the LoggerRegistry.
+     *
+     * @return the LoggerRegistry.
+     * @since 2.17.2
+     */
+    public LoggerRegistry<Logger> getLoggerRegistry() {
+        return loggerRegistry;
+    }
+
+    /**
+     * Determines if the specified Logger exists.
+     *
+     * @param name The Logger name to search for.
+     * @return True if the Logger exists, false otherwise.
+     */
+    @Override
+    public boolean hasLogger(final String name) {
+        return loggerRegistry.hasLogger(name);
+    }
+
+    /**
+     * Determines if the specified Logger exists.
+     *
+     * @param name The Logger name to search for.
+     * @return True if the Logger exists, false otherwise.
+     */
+    @Override
+    public boolean hasLogger(final String name, final MessageFactory messageFactory) {
+        return loggerRegistry.hasLogger(name, messageFactory);
+    }
+
+    /**
+     * Determines if the specified Logger exists.
+     *
+     * @param name The Logger name to search for.
+     * @return True if the Logger exists, false otherwise.
+     */
+    @Override
+    public boolean hasLogger(final String name, final Class<? extends MessageFactory> messageFactoryClass) {
+        return loggerRegistry.hasLogger(name, messageFactoryClass);
+    }
+
+	/**
+	 * Returns the current Configuration. The Configuration will be replaced when a reconfigure occurs.
+	 *
+	 * @return The current Configuration, never {@code null}, but may be
+	 * {@link org.apache.logging.log4j.core.config.NullConfiguration}.
+	 */
+	public Configuration getConfiguration() {
+		return configuration;
+	}
+
+    /**
+     * Adds a Filter to the Configuration. Filters that are added through the API will be lost when a reconfigure
+     * occurs.
+     *
+     * @param filter The Filter to add.
+     */
+    public void addFilter(final Filter filter) {
+        configuration.addFilter(filter);
+    }
+
+    /**
+     * Removes a Filter from the current Configuration.
+     *
+     * @param filter The Filter to remove.
+     */
+    public void removeFilter(final Filter filter) {
+        configuration.removeFilter(filter);
+    }
+
+    /**
+     * Sets the Configuration to be used.
+     *
+     * @param config The new Configuration.
+     * @return The previous Configuration.
+     */
+    public Configuration setConfiguration(final Configuration config) {
+        if (config == null) {
+            LOGGER.error("No configuration found for context '{}'.", contextName);
+            // No change, return the current configuration.
+            return this.configuration;
+        }
+        configLock.lock();
+        try {
+            final Configuration prev = this.configuration;
+            config.addListener(this);
+
+            final ConcurrentMap<String, String> map = config.getComponent(Configuration.CONTEXT_PROPERTIES);
+
+            try { // LOG4J2-719 network access may throw android.os.NetworkOnMainThreadException
+                // LOG4J2-2808 don't block unless necessary
+                map.computeIfAbsent("hostName", s -> NetUtils.getLocalHostname());
+            } catch (final Exception ex) {
+                LOGGER.debug("Ignoring {}, setting hostName to 'unknown'", ex.toString());
+                map.putIfAbsent("hostName", "unknown");
+            }
+            map.putIfAbsent("contextName", contextName);
+            config.start();
+            this.configuration = config;
+            updateLoggers();
+            if (prev != null) {
+                prev.removeListener(this);
+                prev.stop();
+            }
+
+            firePropertyChangeEvent(new PropertyChangeEvent(this, PROPERTY_CONFIG, prev, config));
+
+            try {
+                Server.reregisterMBeansAfterReconfigure();
+            } catch (final LinkageError | Exception e) {
+                // LOG4J2-716: Android has no java.lang.management
+                LOGGER.error("Could not reconfigure JMX", e);
+            }
+            // AsyncLoggers update their nanoClock when the configuration changes
+            Log4jLogEvent.setNanoClock(configuration.getNanoClock());
+
+            return prev;
+        } finally {
+            configLock.unlock();
+        }
+    }
+
+    private void firePropertyChangeEvent(final PropertyChangeEvent event) {
+        for (final PropertyChangeListener listener : propertyChangeListeners) {
+            listener.propertyChange(event);
+        }
+    }
+
+    public void addPropertyChangeListener(final PropertyChangeListener listener) {
+        propertyChangeListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    public void removePropertyChangeListener(final PropertyChangeListener listener) {
+        propertyChangeListeners.remove(listener);
+    }
+
+    /**
+     * Returns the initial configuration location or {@code null}. The returned value may not be the location of the
+     * current configuration. Use {@link #getConfiguration()}.{@link Configuration#getConfigurationSource()
+     * getConfigurationSource()}.{@link ConfigurationSource#getLocation() getLocation()} to get the actual source of the
+     * current configuration.
+     *
+     * @return the initial configuration location or {@code null}
+     */
+    public URI getConfigLocation() {
+        return configLocation;
+    }
+
+    /**
+     * Sets the configLocation to the specified value and reconfigures this context.
+     *
+     * @param configLocation the location of the new configuration
+     */
+    public void setConfigLocation(final URI configLocation) {
+        this.configLocation = configLocation;
+        reconfigure(configLocation);
+    }
+
+    /**
+     * Reconfigures the context.
+     */
+    private void reconfigure(final URI configURI) {
+        Object externalContext = externalMap.get(EXTERNAL_CONTEXT_KEY);
+        final ClassLoader cl = ClassLoader.class.isInstance(externalContext) ? (ClassLoader) externalContext : null;
+        LOGGER.debug("Reconfiguration started for context[name={}] at URI {} ({}) with optional ClassLoader: {}",
+                contextName, configURI, this, cl);
+        final Configuration instance = ConfigurationFactory.getInstance().getConfiguration(this, contextName, configURI, cl);
+        if (instance == null) {
+            LOGGER.error("Reconfiguration failed: No configuration found for '{}' at '{}' in '{}'", contextName, configURI, cl);
+        } else {
+            setConfiguration(instance);
+            /*
+             * instance.start(); Configuration old = setConfiguration(instance); updateLoggers(); if (old != null) {
+             * old.stop(); }
+             */
+            final String location = configuration == null ? "?" : String.valueOf(configuration.getConfigurationSource());
+            LOGGER.debug("Reconfiguration complete for context[name={}] at URI {} ({}) with optional ClassLoader: {}",
+                    contextName, location, this, cl);
+        }
+    }
+
+    /**
+     * Reconfigures the context. Log4j does not remove Loggers during a reconfiguration. Log4j will create new
+     * LoggerConfig objects and Log4j will point the Loggers at the new LoggerConfigs. Log4j will free the old
+     * LoggerConfig, along with old Appenders and Filters.
+     */
     public void reconfigure() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#reconfigure()V");
+        reconfigure(configLocation);
     }
-    public void removeFilter(org.apache.logging.log4j.core.Filter a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#removeFilter(Lorg/apache/logging/log4j/core/Filter;)V");
+
+    public void reconfigure(Configuration configuration) {
+        setConfiguration(configuration);
+        ConfigurationSource source = configuration.getConfigurationSource();
+        if (source != null) {
+            URI uri = source.getURI();
+            if (uri != null) {
+                configLocation = uri;
+            }
+        }
     }
-    public void removePropertyChangeListener(java.beans.PropertyChangeListener a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#removePropertyChangeListener(Ljava/beans/PropertyChangeListener;)V");
-    }
-    public org.apache.logging.log4j.core.config.Configuration setConfiguration(org.apache.logging.log4j.core.config.Configuration a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#setConfiguration(Lorg/apache/logging/log4j/core/config/Configuration;)Lorg/apache/logging/log4j/core/config/Configuration;");
-    }
-    public void setName(java.lang.String a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#setName(Ljava/lang/String;)V");
-    }
+
+    /**
+     * Causes all Loggers to be updated against the current Configuration.
+     */
     public void updateLoggers() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 org.apache.logging.log4j.core.LoggerContext#updateLoggers()V");
+        updateLoggers(this.configuration);
     }
-    // endregion generated by tools/shim-gen
+
+    /**
+     * Causes all Logger to be updated against the specified Configuration.
+     *
+     * @param config The Configuration.
+     */
+    public void updateLoggers(final Configuration config) {
+        final Configuration old = this.configuration;
+        for (final Logger logger : loggerRegistry.getLoggers()) {
+            logger.updateConfiguration(config);
+        }
+        firePropertyChangeEvent(new PropertyChangeEvent(this, PROPERTY_CONFIG, old, config));
+    }
+
+    /**
+     * Causes a reconfiguration to take place when the underlying configuration file changes.
+     *
+     * @param reconfigurable The Configuration that can be reconfigured.
+     */
+    @Override
+	public synchronized void onChange(final Reconfigurable reconfigurable) {
+		final long startMillis = System.currentTimeMillis();
+		LOGGER.debug("Reconfiguration started for context {} ({})", contextName, this);
+		initApiModule();
+		final Configuration newConfig = reconfigurable.reconfigure();
+		if (newConfig != null) {
+			setConfiguration(newConfig);
+			LOGGER.debug("Reconfiguration completed for {} ({}) in {} milliseconds.", contextName, this,
+					System.currentTimeMillis() - startMillis);
+		} else {
+			LOGGER.debug("Reconfiguration failed for {} ({}) in {} milliseconds.", contextName, this,
+					System.currentTimeMillis() - startMillis);
+		}
+	}
+
+    private void initApiModule() {
+        ThreadContextMapFactory.init(); // Or make public and call ThreadContext.init() which calls ThreadContextMapFactory.init().
+    }
+
+    // LOG4J2-151: changed visibility from private to protected
+    protected Logger newInstance(final LoggerContext ctx, final String name, final MessageFactory messageFactory) {
+        return new Logger(ctx, name, messageFactory);
+    }
 }

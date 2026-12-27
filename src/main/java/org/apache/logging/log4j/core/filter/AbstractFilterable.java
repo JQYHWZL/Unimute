@@ -1,112 +1,232 @@
-package org.apache.logging.log4j.core.filter;
-
-import java.util.concurrent.TimeUnit;
-import org.apache.logging.log4j.core.AbstractLifeCycle;
-import org.apache.logging.log4j.core.Filter;
-import org.apache.logging.log4j.core.LogEvent;
-import org.apache.logging.log4j.core.config.Property;
-
-/**
- * 机械移植自 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.filter.AbstractFilterable}：
- * 「挂得上过滤器」的组件基类（{@code AbstractFilter}/{@code LoggerConfig} 的父类）。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <p>上游 {@code javap -p} 原文：{@code public abstract class AbstractFilterable extends AbstractLifeCycle
- * implements Filterable}，两个字段（{@code filter}/{@code propertyArray}）与 12 个成员。
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
- * <p><b>语义</b>：一个组件只挂一个过滤器（上游就是这样，不是链）；{@code isFiltered(event)} 在没挂过滤器时
- * 恒 {@code false}（放行），挂了就问过滤器自己的判定；{@code addFilter} 换成新的那个并启动它；
- * {@code removeFilter} 只撤「同一个实例」——撤一个别的实例是静默无操作，上游同样如此。
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
+package org.apache.logging.log4j.core.filter;
+
+import java.util.Iterator;
+import java.util.concurrent.TimeUnit;
+
+import org.apache.logging.log4j.core.AbstractLifeCycle;
+import org.apache.logging.log4j.core.Filter;
+import org.apache.logging.log4j.core.LifeCycle2;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.config.Property;
+import org.apache.logging.log4j.core.config.plugins.PluginElement;
+
+/**
+ * Enhances a Class by allowing it to contain Filters.
+ */
 public abstract class AbstractFilterable extends AbstractLifeCycle implements Filterable {
 
+    /**
+     * Subclasses can extend this abstract Builder.
+     *
+     * @param <B> The type to build.
+     */
+    public abstract static class Builder<B extends Builder<B>> {
+
+        @PluginElement("Filter")
+        private Filter filter;
+
+        // We are calling this attribute propertyArray because we use the more generic "properties" in several places
+        // with different types: Array, Map and List.
+        @PluginElement("Properties")
+        private Property[] propertyArray;
+
+        @SuppressWarnings("unchecked")
+        public B asBuilder() {
+            return (B) this;
+        }
+
+        public Filter getFilter() {
+            return filter;
+        }
+
+        public Property[] getPropertyArray() {
+            return propertyArray;
+        }
+
+        public B setFilter(final Filter filter) {
+            this.filter = filter;
+            return asBuilder();
+        }
+
+        public B setPropertyArray(final Property[] properties) {
+            this.propertyArray = properties;
+            return asBuilder();
+        }
+
+        /**
+         * Sets the filter.
+         *
+         * @param filter The filter
+         * @return this
+         * @deprecated Use {@link #setFilter(Filter)}.
+         */
+        @Deprecated
+        public B withFilter(final Filter filter) {
+            return setFilter(filter);
+        }
+
+    }
+
+    /**
+     * May be null.
+     */
     private volatile Filter filter;
 
+    @PluginElement("Properties")
     private final Property[] propertyArray;
 
     protected AbstractFilterable() {
-        this(null, null);
+        this(null, Property.EMPTY_ARRAY);
     }
 
-    protected AbstractFilterable(Filter filter) {
-        this(filter, null);
+    protected AbstractFilterable(final Filter filter) {
+        this(filter, Property.EMPTY_ARRAY);
     }
 
-    protected AbstractFilterable(Filter filter, Property[] propertyArray) {
+    /**
+     * @since 2.11.2
+     */
+    protected AbstractFilterable(final Filter filter, final Property[] propertyArray) {
         this.filter = filter;
-        this.propertyArray = propertyArray == null ? null : propertyArray.clone();
+        this.propertyArray = propertyArray == null ? Property.EMPTY_ARRAY : propertyArray;
     }
 
+    /**
+     * Adds a filter.
+     * @param filter The Filter to add.
+     */
     @Override
-    public synchronized void addFilter(Filter newFilter) {
-        if (newFilter == null) {
-            throw new IllegalArgumentException("过滤器不得为空：挂一个 null 会在求值时空指针，而没人知道是谁挂的");
+    public synchronized void addFilter(final Filter filter) {
+        if (filter == null) {
+            return;
         }
-        this.filter = newFilter;
-        newFilter.start();
+        if (this.filter == null) {
+            this.filter = filter;
+        } else if (this.filter instanceof CompositeFilter) {
+            this.filter = ((CompositeFilter) this.filter).addFilter(filter);
+        } else {
+            final Filter[] filters = new Filter[] {this.filter, filter};
+            this.filter = CompositeFilter.createFilters(filters);
+        }
     }
 
+    /**
+     * Returns the Filter.
+     * @return the Filter or null.
+     */
     @Override
     public Filter getFilter() {
-        return this.filter;
+        return filter;
     }
 
+    /**
+     * Determines if a Filter is present.
+     * @return false if no Filter is present.
+     */
     @Override
     public boolean hasFilter() {
-        return this.filter != null;
+        return filter != null;
     }
 
-    /** 上游: 没挂过滤器就放行；挂了就问那个过滤器。 */
+    /**
+     * Determine if the LogEvent should be processed or ignored.
+     * @param event The LogEvent.
+     * @return true if the LogEvent should be processed.
+     */
     @Override
-    public boolean isFiltered(LogEvent event) {
-        Filter current = this.filter;
-        return current != null && !current.filter(event).equals(Filter.Result.NEUTRAL);
+    public boolean isFiltered(final LogEvent event) {
+        return filter != null && filter.filter(event) == Filter.Result.DENY;
     }
 
-    /** 上游: 只撤同一个实例（别的实例是静默无操作）。 */
+    /**
+     * Removes a Filter.
+     * @param filter The Filter to remove.
+     */
     @Override
-    public synchronized void removeFilter(Filter removed) {
-        if (this.filter == removed) {
+    public synchronized void removeFilter(final Filter filter) {
+        if (this.filter == null || filter == null) {
+            return;
+        }
+        if (this.filter == filter || this.filter.equals(filter)) {
             this.filter = null;
+        } else if (this.filter instanceof CompositeFilter) {
+            CompositeFilter composite = (CompositeFilter) this.filter;
+            composite = composite.removeFilter(filter);
+            if (composite.size() > 1) {
+                this.filter = composite;
+            } else if (composite.size() == 1) {
+                final Iterator<Filter> iter = composite.iterator();
+                this.filter = iter.next();
+            } else {
+                this.filter = null;
+            }
         }
     }
 
+    /**
+     * Make the Filter available for use.
+     */
     @Override
     public void start() {
-        if (this.filter != null) {
-            this.filter.start();
+        this.setStarting();
+        if (filter != null) {
+            filter.start();
         }
-        super.start();
+        this.setStarted();
     }
 
+    /**
+     * Cleanup the Filter.
+     */
     @Override
-    public boolean stop(long timeout, TimeUnit timeUnit) {
+    public boolean stop(final long timeout, final TimeUnit timeUnit) {
         return stop(timeout, timeUnit, true);
     }
 
     /**
-     * 上游: 带「要不要停过滤器」开关的停止。
-     *
-     * <p>开关的意义：{@code LoggerConfig} 复用一个外部过滤器时不能替别人停它。这里照抄那个语义。
+     * Cleanup the Filter.
      */
-    protected boolean stop(long timeout, TimeUnit timeUnit, boolean changeLifeCycleState) {
-        if (this.filter != null) {
-            this.filter.stop();
+    protected boolean stop(final long timeout, final TimeUnit timeUnit, final boolean changeLifeCycleState) {
+        if (changeLifeCycleState) {
+            this.setStopping();
+        }
+        boolean stopped = true;
+        if (filter != null) {
+            if (filter instanceof LifeCycle2) {
+                stopped = ((LifeCycle2) filter).stop(timeout, timeUnit);
+            } else {
+                filter.stop();
+                stopped = true;
+            }
         }
         if (changeLifeCycleState) {
-            super.stop(timeout, timeUnit);
+            this.setStopped();
         }
-        return true;
+        return stopped;
     }
 
-    /** 上游: 配置里声明的属性（用于插值），没有就是 {@code null}。 */
     public Property[] getPropertyArray() {
-        return this.propertyArray == null ? null : this.propertyArray.clone();
+        return propertyArray;
     }
-    /** 上游 {@code AbstractFilterable.Builder} 壳：只声明类型，无成员实现。 */
-    public static class Builder {
-    }
+
 }

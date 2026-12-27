@@ -1,85 +1,143 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.core.selector;
 
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+
 import org.apache.logging.log4j.core.LoggerContext;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.core.selector.ContextSelector}：
- * 「按调用方类名 + 类加载器挑一个 {@link LoggerContext}」的策略接口。
- *
- * <h2>为什么这一版是手写而不是生成</h2>
- *
- * <p>生成器只能把方法体写成抛 {@code UnsupportedOperationException}。本接口的四个 {@code default}
- * 方法在被实现类**继承**时会被真实调用（{@code hasContext} 一次调用就炸），而且它们的语义很短很确定：
- * 上游 {@code javap -c} 里就是 {@code iconst_0}/{@code iconst_1} 与一次 {@code stop(50, MILLISECONDS)}。
- * 按上游写出来比抛异常更省事，也更安全。
- *
- * <h2>对齐情况（{@code javap -p}/{@code -c} 原文，2.19.0）</h2>
- *
- * <pre>
- * public interface ContextSelector {
- *   long DEFAULT_STOP_TIMEOUT;                                        // 0L
- *   default void shutdown(String, ClassLoader, boolean, boolean);      // hasContext 为真则 stop(50, MILLISECONDS)
- *   default boolean hasContext(String, ClassLoader, boolean);          // false
- *   LoggerContext getContext(String, ClassLoader, boolean);            // abstract
- *   default LoggerContext getContext(String, ClassLoader, Map.Entry, boolean);
- *   LoggerContext getContext(String, ClassLoader, boolean, URI);       // abstract
- *   default LoggerContext getContext(String, ClassLoader, Map.Entry, boolean, URI);
- *   List&lt;LoggerContext&gt; getLoggerContexts();                          // abstract
- *   void removeContext(LoggerContext);                                 // abstract
- *   default boolean isClassLoaderDependent();                          // true
- * }
- * </pre>
- *
- * <p><b>实现了</b>：四条 default 全部按上游字节码的语义实现（{@code stop} 的 50 毫秒超时也照抄）。
- *
- * <p><b>没实现</b>：无——四个抽象方法由实现类（{@link ClassLoaderContextSelector}）提供。
+ * Interface used to locate a LoggerContext.
  */
 public interface ContextSelector {
 
-    /** 上游：停上下文时用的缺省超时（{@code javap -c} 里是 {@code ldc2_w 0L}）。 */
-    long DEFAULT_STOP_TIMEOUT = 0L;
+    long DEFAULT_STOP_TIMEOUT = 50;
 
-    default void shutdown(String fqcn, ClassLoader loader, boolean currentContext, boolean allContexts) {
+    /**
+     * Shuts down the LoggerContext.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * @param allContexts if true all LoggerContexts that can be located will be shutdown.
+     * @since 2.13.0
+     */
+    default void shutdown(final String fqcn, final ClassLoader loader, final boolean currentContext,
+                          final boolean allContexts) {
         if (hasContext(fqcn, loader, currentContext)) {
-            LoggerContext context = getContext(fqcn, loader, currentContext);
-            context.stop(50L, TimeUnit.MILLISECONDS);
+            getContext(fqcn, loader, currentContext).stop(DEFAULT_STOP_TIMEOUT, TimeUnit.MILLISECONDS);
         }
     }
 
+    /**
+     * Checks to see if a LoggerContext is installed. The default implementation returns false.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader The ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @return true if a LoggerContext has been installed, false otherwise.
+     * @since 2.13.0
+     */
     default boolean hasContext(String fqcn, ClassLoader loader, boolean currentContext) {
         return false;
     }
 
+    /**
+     * Returns the LoggerContext.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @return The LoggerContext.
+     */
     LoggerContext getContext(String fqcn, ClassLoader loader, boolean currentContext);
 
-    default LoggerContext getContext(String fqcn, ClassLoader loader, Map.Entry<String, Object> entry,
-            boolean currentContext) {
-        LoggerContext context = getContext(fqcn, loader, currentContext);
-        if (entry != null) {
-            context.putObject(entry.getKey(), entry.getValue());
+    /**
+     * Returns the LoggerContext.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader ClassLoader to use or null.
+     * @param entry An entry for the external Context map.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @return The LoggerContext.
+     */
+    default LoggerContext getContext(String fqcn, ClassLoader loader, Map.Entry<String, Object> entry, boolean currentContext) {
+        LoggerContext lc = getContext(fqcn, loader, currentContext);
+        if (lc != null) {
+            lc.putObject(entry.getKey(), entry.getValue());
         }
-        return context;
+        return lc;
     }
 
+    /**
+     * Returns the LoggerContext.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @param configLocation The location of the configuration for the LoggerContext.
+     * @return The LoggerContext.
+     */
     LoggerContext getContext(String fqcn, ClassLoader loader, boolean currentContext, URI configLocation);
 
+    /**
+     * Returns the LoggerContext.
+     * @param fqcn The fully qualified class name of the caller.
+     * @param loader ClassLoader to use or null.
+     * @param currentContext If true returns the current Context, if false returns the Context appropriate
+     * for the caller if a more appropriate Context can be determined.
+     * @param configLocation The location of the configuration for the LoggerContext.
+     * @return The LoggerContext.
+     */
     default LoggerContext getContext(String fqcn, ClassLoader loader, Map.Entry<String, Object> entry,
             boolean currentContext, URI configLocation) {
-        LoggerContext context = getContext(fqcn, loader, currentContext, configLocation);
-        if (entry != null) {
-            context.putObject(entry.getKey(), entry.getValue());
+        LoggerContext lc = getContext(fqcn, loader, currentContext, configLocation);
+        if (lc != null) {
+            lc.putObject(entry.getKey(), entry.getValue());
         }
-        return context;
+        return lc;
     }
 
+    /**
+     * Returns a List of all the available LoggerContexts.
+     * @return The List of LoggerContexts.
+     */
     List<LoggerContext> getLoggerContexts();
 
+    /**
+     * Remove any references to the LoggerContext.
+     * @param context The context to remove.
+     */
     void removeContext(LoggerContext context);
 
+    /**
+     * Determines whether or not this ContextSelector depends on the callers classloader.
+     * This method should be overridden by implementations, however a default method is provided which always
+     * returns {@code true} to preserve the old behavior.
+     *
+     * @return true if the class loader is required.
+     * @since 2.15.0
+     */
     default boolean isClassLoaderDependent() {
         return true;
     }

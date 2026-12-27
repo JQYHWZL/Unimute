@@ -1,26 +1,62 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.message;
 
 /**
- * upstream: log4j2 <b>2.19.0</b> {@code org.apache.logging.log4j.message.FlowMessageFactory}
- * （{@code interface}，四条方法）。
- *
- * <p>{@code AbstractLogger} 造 {@code traceEntry}/{@code traceExit} 的正文时走这里；上游可由
- * {@code Configuration} 换一份实现，所以它是接口而不是 {@code new}。
- *
- * <p>实现见 {@link DefaultFlowMessageFactory}。两个「带结果」的重载对应 {@code traceExit(entry, result)}：
- * 退出行要同时说出「退出了什么」和「返回了什么」。
+ * Creates flow messages. Implementations can provide different message format syntaxes.
+ * @since 2.6
  */
 public interface FlowMessageFactory {
-
-    /** 进入行。 */
+    
+    /**
+     * Creates a new entry message based on an existing message.
+     *
+     * @param message the original message
+     * @return the new entry message
+     */
     EntryMessage newEntryMessage(Message message);
 
-    /** 退出行（不带返回值）。 */
+    /**
+     * Creates a new exit message based on a return value and an existing message.
+     *
+     * @param result the return value.
+     * @param message the original message
+     * @return the new exit message
+     */
     ExitMessage newExitMessage(Object result, Message message);
 
-    /** 退出行，消息来自进入时拿到的那条凭据。 */
+    /**
+     * Creates a new exit message based on no return value and an existing entry message.
+     *
+     * @param message the original entry message
+     * @return the new exit message
+     */
     ExitMessage newExitMessage(EntryMessage message);
 
-    /** 退出行，消息来自进入凭据、并带上返回值。 */
+    /**
+     * Creates a new exit message based on a return value and an existing entry message.
+     *
+     * @param result the return value.
+     * @param message the original entry message
+     * @return the new exit message
+     */
     ExitMessage newExitMessage(Object result, EntryMessage message);
 }

@@ -1,16 +1,40 @@
-package org.apache.logging.log4j.core.layout;
-
-/**
- * 上游 log4j-core 2.19.0 的 {@code org.apache.logging.log4j.core.layout.Encoder}：
- * 「把一条日志编码进 {@link ByteBufferDestination}」的编码器（{@code Layout} 的父接口之一）。
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
  *
- * <p>上游 {@code javap} 原文只有一个成员：{@code void encode(T, ByteBufferDestination)}。
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
  */
 
 /*
  * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
  */
+package org.apache.logging.log4j.core.layout;
+
+/**
+ * Objects implementing the {@code Encoder} interface know how to convert an object to some binary representation and
+ * write the result to a {@code ByteBuffer}, ideally without creating temporary objects.
+ *
+ * @param <T> the type of objects that the Encoder can encode
+ * @since 2.6
+ */
 public interface Encoder<T> {
 
+    /**
+     * Encodes the specified source object to some binary representation and writes the result to the specified
+     * destination.
+     *
+     * @param source the object to encode.
+     * @param destination holds the ByteBuffer to write into.
+     */
     void encode(T source, ByteBufferDestination destination);
 }
