@@ -15,6 +15,8 @@
 | `forge/1.21.1.tsv` | Forge 52.1.20（MC 1.21.1）注入点面，字节码差异生成 |
 | `neoforge/1.21.1.tsv` | NeoForge 1.21.1（branch `1.21.1` @ `2ffbdab6d4ef`）注入点面，源码补丁生成 |
 | `forge/1.19.2.tsv` | Forge 43.5.2（MC 1.19.2）注入点面，**源码补丁归因**（`extract-from-patches.py`；没有 1.19.2 的 patched client jar，`byte_offset` 为空；560 行、280 未归因见 `.unresolved.tsv`） |
+| `forge/1.16.5.tsv` | Forge 36.2.42（MC 1.16.5）注入点面，源码补丁归因（453 行、228 未归因；旧 SRG 名 `func_/field_`） |
+| `forge/1.14.4.tsv` | Forge 28.2.26（MC 1.14.4）注入点面，源码补丁归因（395 行、201 未归因；旧 SRG 名） |
 | `crossversion/forge-1.20.1-to-1.21.1.tsv` | Forge 跨版本映射（1.20.1 → 1.21.1，逐行带 loader） |
 | `crossversion/neoforge-1.20.1-to-1.21.1.tsv` | NeoForge 跨版本映射（1.20.1 → 1.21.1，逐行带 loader） |
 
