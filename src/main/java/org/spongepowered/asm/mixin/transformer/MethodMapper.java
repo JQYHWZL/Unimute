@@ -114,6 +114,20 @@ class MethodMapper {
         String methodUID = MethodMapper.getMethodUID(method.name, method.desc, !method.isSurrogate());
         return String.format("%s$%s%s%s$%s", prefix, MethodMapper.getMixinSourceId(mixin, "$"), classUID, methodUID, method.name);
     }
+    
+    /**
+     * Get the name for a handler method provided a source mixin method
+     * (0.8.5 signature, owner mixin is carried by the method node)
+     * 
+     * @param method mixin method
+     * @return conformed handler name
+     */
+    public String getHandlerName(MixinMethodNode method) {
+        String prefix = InjectionInfo.getInjectorPrefix(method.getInjectorAnnotation());
+        String classUID = MethodMapper.getClassUID(method.getOwner().getClassRef());
+        String methodUID = MethodMapper.getMethodUID(method.name, method.desc, !method.isSurrogate());
+        return String.format("%s$%s%s$%s", prefix, classUID, methodUID, method.name);
+    }
 
     /**
      * Get a unique name for a method
@@ -129,6 +143,22 @@ class MethodMapper {
         String pattern = preservePrefix ? "%3$s_$md$%2$s%1$s$%4$s" : "md%s$%s%s$%s";
         return String.format(pattern, sessionId.substring(30), MethodMapper.getMixinSourceId(mixin, "$"), method.name, uniqueIndex);
     }
+    
+    /**
+     * Get a unique name for a method
+     * (0.8.5 signature, no mixin source prefix)
+     * 
+     * @param method Method to obtain a unique name for
+     * @param sessionId Session ID, for uniqueness
+     * @param preservePrefix If true, appends the unique part, preserving any
+     *      method name prefix
+     * @return Unique method name
+     */
+    public String getUniqueName(MethodNode method, String sessionId, boolean preservePrefix) {
+        String uniqueIndex = Integer.toHexString(this.nextUniqueMethodIndex++);
+        String pattern = preservePrefix ? "%2$s_$md$%1$s$%3$s" : "md%s$%s$%s";
+        return String.format(pattern, sessionId.substring(30), method.name, uniqueIndex);
+    }
 
     /**
      * Get a unique name for a field
@@ -140,6 +170,19 @@ class MethodMapper {
     public String getUniqueName(MixinInfo mixin, FieldNode field, String sessionId) {
         String uniqueIndex = Integer.toHexString(this.nextUniqueFieldIndex++);
         return String.format("fd%s$%s%s$%s", sessionId.substring(30), MethodMapper.getMixinSourceId(mixin, "$"), field.name, uniqueIndex);
+    }
+    
+    /**
+     * Get a unique name for a field
+     * (0.8.5 signature, no mixin source prefix)
+     * 
+     * @param field Field to obtain a unique name for
+     * @param sessionId Session ID, for uniqueness
+     * @return Unique field name
+     */
+    public String getUniqueName(FieldNode field, String sessionId) {
+        String uniqueIndex = Integer.toHexString(this.nextUniqueFieldIndex++);
+        return String.format("fd%s$%s$%s", sessionId.substring(30), field.name, uniqueIndex);
     }
     
     /**

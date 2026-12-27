@@ -43,6 +43,7 @@ import org.spongepowered.asm.mixin.injection.IInjectionPointContext;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.InjectionPoint;
 import org.spongepowered.asm.mixin.injection.InjectionPoint.RestrictTargetLevel;
+import org.spongepowered.asm.mixin.injection.InjectionPoint.Selector;
 import org.spongepowered.asm.mixin.injection.InjectionPoint.Specifier;
 import org.spongepowered.asm.mixin.injection.modify.LocalVariableDiscriminator;
 import org.spongepowered.asm.mixin.injection.selectors.ITargetSelector;
@@ -155,6 +156,14 @@ public class InjectionPointData {
         
         this.targetRestriction = this.isUnsafe() ? RestrictTargetLevel.ALLOW_ALL : RestrictTargetLevel.METHODS_ONLY;
     }
+    
+    /**
+     * ctor (0.8.5 signature, no flags)
+     */
+    public InjectionPointData(IInjectionPointContext context, String at, List<String> args, String target,
+            String slice, int ordinal, int opcode, String id) {
+        this(context, at, args, target, slice, ordinal, opcode, id, 0);
+    }
 
     private void parseArgs(List<String> args) {
         if (args == null) {
@@ -198,6 +207,20 @@ public class InjectionPointData {
      */
     public Specifier getSpecifier() {
         return this.specifier;
+    }
+    
+    /**
+     * Get the selector value parsed from the injector (0.8.5 signature)
+     */
+    public Selector getSelector() {
+        switch (this.specifier) {
+            case LAST:
+                return Selector.LAST;
+            case ONE:
+                return Selector.ONE;
+            default:
+                return Selector.DEFAULT;
+        }
     }
 
     /**

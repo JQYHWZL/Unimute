@@ -374,6 +374,23 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
         return this.mixins.get(mixinType);
     }
 
+    public Collection<TypeMirror> getMixinsTargeting(TypeMirror targetType) {
+        return this.getMixinsTargeting((TypeElement)((DeclaredType)targetType).asElement());
+    }
+
+    public Collection<TypeMirror> getMixinsTargeting(TypeElement targetType) {
+        List<TypeMirror> minions = new ArrayList<TypeMirror>();
+
+        for (TypeReference mixin : this.targets.getMixinsTargeting(new TypeHandle(targetType, this))) {
+            TypeHandle handle = mixin.getHandle(this);
+            if (handle != null && handle.hasTypeMirror()) {
+                minions.add(handle.getTypeMirror());
+            }
+        }
+
+        return minions;
+    }
+
     public Collection<TypeHandle> getMixinsTargeting(TypeHandle targetType) {
         List<TypeHandle> minions = new ArrayList<TypeHandle>();
 

@@ -31,7 +31,11 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 public final class ModuleLayerHandler implements IModuleLayerManager {
-    record LayerInfo(ModuleLayer layer, ClassLoader cl) {}
+    interface LayerInfoView {
+        ClassLoader cl();
+    }
+
+    record LayerInfo(ModuleLayer layer, ModuleClassLoader cl) implements LayerInfoView {}
 
     interface ClassLoaderFactory {
         ClassLoader create(Configuration configuration, List<ModuleLayer> parentLayers, List<ClassLoader> parentClassLoaders);

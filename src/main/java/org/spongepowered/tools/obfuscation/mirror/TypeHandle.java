@@ -102,6 +102,17 @@ public class TypeHandle {
     }
     
     /**
+     * Ctor for imaginary elements, require the enclosing package and the FQ
+     * name (0.8.5 signature, no provider)
+     * 
+     * @param pkg Package
+     * @param name FQ class name
+     */
+    public TypeHandle(PackageElement pkg, String name) {
+        this(pkg, name, null);
+    }
+    
+    /**
      * Ctor for real elements
      * 
      * @param element ze element
@@ -114,12 +125,38 @@ public class TypeHandle {
     }
     
     /**
+     * Ctor for real elements (0.8.5 signature, no provider)
+     * 
+     * @param element ze element
+     */
+    public TypeHandle(TypeElement element) {
+        this(element, null);
+    }
+    
+    /**
      * Ctor for real elements, instanced via a type mirror
      * 
      * @param type type
      */
     public TypeHandle(DeclaredType type, ITypeHandleProvider typeProvider) {
         this((TypeElement)type.asElement(), typeProvider);
+    }
+    
+    /**
+     * Ctor for real elements, instanced via a type mirror (0.8.5 signature, no
+     * provider)
+     * 
+     * @param type type
+     */
+    public TypeHandle(DeclaredType type) {
+        this(type, null);
+    }
+    
+    private TypeHandle resolveTypeHandle(TypeMirror mirror) {
+        if (this.typeProvider != null) {
+            return this.typeProvider.getTypeHandle(mirror);
+        }
+        return new TypeHandle((DeclaredType)mirror);
     }
     
     /* (non-Javadoc)
@@ -227,7 +264,7 @@ public class TypeHandle {
             return null;
         }
         
-        return typeProvider.getTypeHandle(superClass);
+        return this.resolveTypeHandle(superClass);
     }
     
     /**
@@ -240,7 +277,7 @@ public class TypeHandle {
         
         Builder<TypeHandle> list = ImmutableList.<TypeHandle>builder();
         for (TypeMirror iface : this.getTargetElement().getInterfaces()) {
-            list.add(typeProvider.getTypeHandle(iface));
+            list.add(this.resolveTypeHandle(iface));
         }
         return list.build();
     }

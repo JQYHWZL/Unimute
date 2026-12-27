@@ -61,6 +61,14 @@ public class TypeHandleSimulated extends TypeHandle {
         this.simulatedType = (TypeElement)((DeclaredType)type).asElement();
     }
     
+    public TypeHandleSimulated(String name, TypeMirror type) {
+        this(name, type, null);
+    }
+    
+    public TypeHandleSimulated(PackageElement pkg, String name, TypeMirror type) {
+        this(pkg, name, type, null);
+    }
+    
     /* (non-Javadoc)
      * @see org.spongepowered.tools.obfuscation.mirror.TypeHandle
      *      #getTargetElement()
@@ -195,7 +203,8 @@ public class TypeHandleSimulated extends TypeHandle {
         if (!(target instanceof DeclaredType)) {
             return null;
         }
-        return TypeHandleSimulated.findMethodRecursive(typeProvider.getTypeHandle(target), name, signature, rawSignature, matchCase, typeProvider);
+        TypeHandle handle = typeProvider != null ? typeProvider.getTypeHandle(target) : new TypeHandle((DeclaredType)target);
+        return TypeHandleSimulated.findMethodRecursive(handle, name, signature, rawSignature, matchCase, typeProvider);
     }
     
 }

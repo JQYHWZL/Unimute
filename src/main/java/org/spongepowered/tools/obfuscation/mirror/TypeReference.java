@@ -31,6 +31,9 @@ import org.spongepowered.tools.obfuscation.interfaces.ITypeHandleProvider;
 
 import java.io.Serializable;
 
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.TypeElement;
+
 /**
  * Soft wrapper for a {@link TypeHandle} so that we can serialise it
  */
@@ -83,6 +86,27 @@ public class TypeReference implements Serializable, Comparable<TypeReference> {
     
     /**
      * Fetch or attempt to generate the type handle
+     * 
+     * @param typeHandleProvider provider to create handle if it needs to be
+     *      regenerated
+     * @return type handle
+     */
+    public TypeHandle getHandle(ProcessingEnvironment processingEnv) {
+        if (this.handle == null) {
+            TypeElement element = processingEnv.getElementUtils().getTypeElement(this.getClassName());
+            try {
+                this.handle = new TypeHandle(element);
+            } catch (Exception ex) {
+                // Class probably doesn't exist in scope :/
+                ex.printStackTrace();
+            }
+        }
+        
+        return this.handle;
+    }
+    
+    /**
+     * Fetch or attempt to generate the type handle (0.8.7 provider signature)
      * 
      * @param typeHandleProvider provider to create handle if it needs to be
      *      regenerated
