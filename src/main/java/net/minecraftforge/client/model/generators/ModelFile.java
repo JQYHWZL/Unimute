@@ -1,55 +1,56 @@
 package net.minecraftforge.client.model.generators;
 
-import java.util.Objects;
-import net.minecraft.class_2960;
 
 /**
- * 一个模型文件的引用（对标 Forge 1.20.1 / 47.4.x 的
- * {@code net.minecraftforge.client.model.generators.ModelFile}）。
- *
- * <p>模组在数据生成里到处传它：{@code new ModelFile.UncheckedModelFile("create:block/foo")} 或
- * {@code models().withExistingParent(...)} 的返回值。真机上 Create 的入口点就是因为缺这个类型而
- * {@code MOD_CLASS_UNRESOLVED}——它在模组字节码的描述符里，与「是否真的生成数据」无关。
- *
- * <p>上游形状：抽象类，唯一的实现成员是 {@code getLocation(): ResourceLocation}；子类
- * {@code ExistingModelFile}（已验证存在，带 {@code exists()}）与 {@code UncheckedModelFile}（不检查存在性）。
- * 这里按同一形状实现：位置是构造时给的那个 id，没有「凭空造一个 id」的分支。
+ * upstream: net.minecraftforge:forge:1.20.1-47.4.28（client/model/generators；上游字节 mojmap+SRG→intermediary 投影后反编译移植）
  */
-public abstract class ModelFile {
+import com.google.common.base.Preconditions;
+import net.minecraft.class_2960;
+import net.minecraftforge.client.model.generators.ModelProvider;
+import net.minecraftforge.common.data.ExistingFileHelper;
 
+public abstract class ModelFile {
     protected class_2960 location;
 
     protected ModelFile(class_2960 location) {
-        this.location = Objects.requireNonNull(location, "location");
+        this.location = location;
     }
 
-    /** 这个模型在资源里的位置。 */
+    protected abstract boolean exists();
+
     public class_2960 getLocation() {
-        return location;
+        this.assertExistence();
+        return this.location;
     }
 
-    /**
-     * 已经确认存在的模型文件：构造器收一个 {@code ExistingFileHelper}，上游 {@code exists()} 就是问它。
-     *
-     * <p>形参照抄上游 {@code (ResourceLocation, ExistingFileHelper)}，helper 原样存下来——
-     * 我们的 {@code exists()} 目前还不问它（那需要数据生成产物树，本仓没有输出端），
-     * 但**不能把入参丢掉**：丢了之后 {@code exists()} 永远只能靠猜。
-     */
-    public static class ExistingModelFile extends ModelFile {
+    public void assertExistence() {
+        Preconditions.checkState((boolean)this.exists(), (String)"Model at %s does not exist", (Object)this.location);
+    }
 
-        private final net.minecraftforge.common.data.ExistingFileHelper existingHelper;
+    public class_2960 getUncheckedLocation() {
+        return this.location;
+    }
 
-        public ExistingModelFile(class_2960 location,
-                net.minecraftforge.common.data.ExistingFileHelper existingFileHelper) {
+    public static class ExistingModelFile
+    extends ModelFile {
+        private final ExistingFileHelper existingHelper;
+
+        public ExistingModelFile(class_2960 location, ExistingFileHelper existingHelper) {
             super(location);
-            this.existingHelper = java.util.Objects.requireNonNull(existingFileHelper, "existingFileHelper");
+            this.existingHelper = existingHelper;
         }
 
+        @Override
+        protected boolean exists() {
+            if (this.getUncheckedLocation().method_12832().contains(".")) {
+                return this.existingHelper.exists(this.getUncheckedLocation(), (ExistingFileHelper.IResourceType)ModelProvider.MODEL_WITH_EXTENSION);
+            }
+            return this.existingHelper.exists(this.getUncheckedLocation(), (ExistingFileHelper.IResourceType)ModelProvider.MODEL);
+        }
     }
 
-    /** 不检查存在性的模型文件：模组用它引用「运行时一定有」的模型（原版的、或别的模组生成的）。 */
-    public static class UncheckedModelFile extends ModelFile {
-
+    public static class UncheckedModelFile
+    extends ModelFile {
         public UncheckedModelFile(String location) {
             this(new class_2960(location));
         }
@@ -57,16 +58,11 @@ public abstract class ModelFile {
         public UncheckedModelFile(class_2960 location) {
             super(location);
         }
-    }
-    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
 
-    /** 上游成员 {@code exists()Z}（访问 0x0404 = {@code protected abstract}）；未实现，调用即抛。 */
-    protected boolean exists() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.generators.ModelFile member=exists capability=stub");
-    }
-
-    /** 上游成员 {@code getUncheckedLocation()Lnet/minecraft/resources/ResourceLocation;}；未实现，调用即抛。 */
-    public net.minecraft.class_2960 getUncheckedLocation() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.generators.ModelFile member=getUncheckedLocation capability=stub");
+        @Override
+        protected boolean exists() {
+            return true;
+        }
     }
 }
+

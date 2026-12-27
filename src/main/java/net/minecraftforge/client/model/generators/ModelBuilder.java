@@ -1,282 +1,574 @@
 package net.minecraftforge.client.model.generators;
 
+
+/**
+ * upstream: net.minecraftforge:forge:1.20.1-47.4.28（client/model/generators；上游字节 mojmap+SRG→intermediary 投影后反编译移植）
+ */
+import com.google.common.base.Preconditions;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.stream.Collectors;
+import net.minecraft.class_1047;
+import net.minecraft.class_2350;
 import net.minecraft.class_2960;
+import net.minecraft.class_3532;
+import net.minecraft.class_4590;
+import net.minecraft.class_783;
+import net.minecraft.class_785;
+import net.minecraft.class_787;
+import net.minecraft.class_789;
+import net.minecraft.class_793;
+import net.minecraft.class_804;
+import net.minecraft.class_811;
+import net.minecraftforge.client.model.ForgeFaceData;
+import net.minecraftforge.client.model.generators.CustomLoaderBuilder;
+import net.minecraftforge.client.model.generators.ModelBuilder;
+import net.minecraftforge.client.model.generators.ModelFile;
+import net.minecraftforge.client.model.generators.ModelProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
+import net.minecraftforge.common.util.TransformationHelper;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.VisibleForTesting;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
-/**
- * 模型构建器（对标 Forge 1.20.1 / 47.4.x 的
- * {@code net.minecraftforge.client.model.generators.ModelBuilder<T extends ModelBuilder<T>>}）。
- *
- * <p>上游是链式的：{@code texture(...).parent(...).element()...}，泛型自返回类型擦除后就是
- * {@link ModelBuilder}——模组字节码里的描述符是 {@code (...)Lnet/minecraftforge/client/model/generators/ModelBuilder;}，
- * 所以这里把返回值写成 {@code T}，擦除后与上游一致。
- *
- * <p><b>类层级按上游</b>：它是 {@link ModelFile} 的子类（上游 javap 原文：{@code ModelBuilder<T …>
- * extends ModelFile}）。写成并列会让模组字节里的 {@code checkcast ModelFile} 在验证期失败。
- *
- * <p><b>实现范围</b>：{@link #texture(String, class_2960)} 与 {@link #parent(String)} /
- * {@link #parent(ModelFile)}——它们只是把声明收进这张构建器（模型的父子关系与纹理键值），**不写任何文件**：
- * 我们没有数据生成器的输出端。没实现的成员（{@code loader()}、{@code renderType()} 等）
- * 不在此声明，调用会得到 {@code NoSuchMethodError}，而不是一个静默丢弃的调用。
- *
- * <p><b>本轮补齐的嵌套类型</b>（批次 5b-2）：{@link FaceRotation}、{@link ElementBuilder}、
- * {@link FaceBuilder} 与 {@link RotationBuilder}。它们是**真链式构建器**：每个 setter 记进字段并返回自身，
- * {@code end()} 回到上一层；**不做 JSON 采样**（产物由使用方读）。上游 {@code ElementBuilder} 的 16 个成员
- * 与 {@code FaceBuilder} 的 10 个成员按基线 MEMBER 行逐条声明。
- *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。
- */
-@SuppressWarnings("unchecked")
-public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
-
-    private final ModelFile modelFile;
-
-    /**
-     * 纹理槽位 → 纹理位置。**类型与上游一致是 {@code Map<String, String>}**（javap:
-     * {@code protected final java.util.Map<java.lang.String, java.lang.String> textures}）：
-     * 字段描述符擦除后一样，但模组 {@code getfield} 之后按 {@code String} 用——
-     * 我们存 {@code ResourceLocation} 就会在模组那一侧 {@code ClassCastException}。
-     */
-    protected final Map<String, String> textures = new LinkedHashMap<>();
-
-    /**
-     * 父模型。上游就是这个字段（javap: {@code protected ModelFile parent}），**必须声明**：
-     * 模组直接 {@code getfield} 它时，缺字段是 {@code NoSuchFieldError}，与缺方法是同一族。
-     */
+public class ModelBuilder<T extends ModelBuilder<T>>
+extends ModelFile {
+    @Nullable
     protected ModelFile parent;
-
-    /** 上游同名字段（{@code protected final List<ElementBuilder> elements}）：链式声明的立方体元素。 */
-    protected final List<ElementBuilder> elements = new ArrayList<>();
-
-    /** 上游同名字段（{@code protected boolean ambientOcclusion}）：环境光遮蔽开关，上游默认为真。 */
-    protected boolean ambientOcclusion = true;
-
-    /** 上游同名字段（{@code protected GuiLight guiLight}）：GUI 打光形态，未指定时为空。 */
-    protected net.minecraft.class_793.class_4751 guiLight;
-
-    /** 上游同名字段（{@code protected String renderType}）：普通图形下的渲染层名。 */
-    protected String renderType;
-
-    /** 上游同名字段（{@code protected String renderTypeFast}）：快速图形下的渲染层名。 */
-    protected String renderTypeFast;
-
-    /** 上游同名字段（{@code protected CustomLoaderBuilder<T> customLoader}）：自定义加载器构建器。 */
-    protected CustomLoaderBuilder<T> customLoader;
-
-    /** 上游同名字段（{@code protected final ExistingFileHelper existingFileHelper}）：检查文件是否存在的助手。 */
-    protected final ExistingFileHelper existingFileHelper;
-
-    /** 上游同名字段（{@code protected final TransformsBuilder transforms}）：物品变换构建器。 */
+    protected final Map<String, String> textures = new LinkedHashMap<String, String>();
     protected final TransformsBuilder transforms = new TransformsBuilder();
-
-    /** 上游同名字段（{@code private final RootTransformsBuilder rootTransforms}）：根变换构建器。 */
+    protected final ExistingFileHelper existingFileHelper;
+    protected String renderType = null;
+    protected String renderTypeFast = null;
+    protected boolean ambientOcclusion = true;
+    protected class_793.class_4751 guiLight = null;
+    protected final List<ElementBuilder> elements = new ArrayList<ElementBuilder>();
+    protected CustomLoaderBuilder<T> customLoader = null;
     private final RootTransformsBuilder rootTransforms = new RootTransformsBuilder();
 
-    protected ModelBuilder(ModelFile modelFile) {
-        super(Objects.requireNonNull(modelFile, "modelFile").getLocation());
-        this.modelFile = Objects.requireNonNull(modelFile, "modelFile");
-        this.existingFileHelper = null;
-    }
-
-    /**
-     * 上游 {@code ModelBuilder(ResourceLocation, ExistingFileHelper)}：按位置与文件助手构造。
-     *
-     * <p>文件助手原样存下来，交给 {@link #customLoader(BiFunction)} 转给自定义加载器工厂。
-     */
-    protected ModelBuilder(class_2960 location, ExistingFileHelper existingFileHelper) {
-        super(Objects.requireNonNull(location, "location"));
-        this.modelFile = new ModelFile.UncheckedModelFile(location);
+    protected ModelBuilder(class_2960 outputLocation, ExistingFileHelper existingFileHelper) {
+        super(outputLocation);
         this.existingFileHelper = existingFileHelper;
     }
 
-    /** 这个构建器在往哪个模型文件里写。 */
-    public ModelFile getModel() {
-        return modelFile;
+    private T self() {
+        return (T)this;
     }
 
-    /** 给一个纹理槽位指定纹理位置（{@code "all"}、{@code "particle"} 这类键由模组自己决定）。 */
-    public T texture(String key, String texture) {
-        textures.put(Objects.requireNonNull(key, "key"), Objects.requireNonNull(texture, "texture"));
-        return (T) this;
-    }
-
-    /** 同一个槽位，位置按 {@link class_2960} 给（上游两个重载都在，不合并）。 */
-    public T texture(String key, class_2960 texture) {
-        return texture(key, Objects.requireNonNull(texture, "texture").toString());
-    }
-
-    /** 指定父模型（按位置）。 */
-    public T parent(class_2960 parent) {
-        this.parent = new ModelFile.UncheckedModelFile(Objects.requireNonNull(parent, "parent"));
-        return (T) this;
-    }
-
-    /** 指定父模型（按 {@link ModelFile}）。 */
-    public T parent(ModelFile parent) {
-        this.parent = Objects.requireNonNull(parent, "parent");
-        return (T) this;
-    }
-
-    /** 已经声明的纹理槽位（不可变视图；宿主/工具要读时用这一份）。 */
-    public Map<String, String> declaredTextures() {
-        return java.util.Collections.unmodifiableMap(textures);
-    }
-
-    /** 父模型位置；没指定时为空串（与「指定了但内容为空」不同，后者由 {@link #parent(class_2960)} 拒掉）。 */
-    public String declaredParent() {
-        return parent == null ? "" : parent.getLocation().toString();
-    }
-
-    /** 上游 {@code exists()}：上游字节码恒 {@code iconst_1; ireturn}，这里照抄，不假称做过存在性检查。 */
+    @Override
     protected boolean exists() {
         return true;
     }
 
-    /** 上游 {@code ao(boolean)}：写入环境光遮蔽开关并返回自身。 */
-    public T ao(boolean ao) {
-        this.ambientOcclusion = ao;
-        return (T) this;
+    public T parent(ModelFile parent) {
+        Preconditions.checkNotNull((Object)parent, (Object)"Parent must not be null");
+        parent.assertExistence();
+        this.parent = parent;
+        return this.self();
     }
 
-    /** 上游 {@code guiLight(GuiLight)}：写入 GUI 打光形态并返回自身。 */
-    public T guiLight(net.minecraft.class_793.class_4751 guiLight) {
-        this.guiLight = guiLight;
-        return (T) this;
+    public T texture(String key, String texture) {
+        Preconditions.checkNotNull((Object)key, (Object)"Key must not be null");
+        Preconditions.checkNotNull((Object)texture, (Object)"Texture must not be null");
+        if (texture.charAt(0) == '#') {
+            this.textures.put(key, texture);
+            return this.self();
+        }
+        class_2960 asLoc = texture.contains(":") ? new class_2960(texture) : new class_2960(this.getLocation().method_12836(), texture);
+        return this.texture(key, asLoc);
     }
 
-    /** 上游 {@code renderType(String)}：按字符串造位置后转调 {@link #renderType(class_2960)}。 */
+    public T texture(String key, class_2960 texture) {
+        Preconditions.checkNotNull((Object)key, (Object)"Key must not be null");
+        Preconditions.checkNotNull((Object)texture, (Object)"Texture must not be null");
+        Preconditions.checkArgument((boolean)this.existingFileHelper.exists(texture, (ExistingFileHelper.IResourceType)ModelProvider.TEXTURE), (String)"Texture %s does not exist in any known resource pack", (Object)texture);
+        this.textures.put(key, texture.toString());
+        return this.self();
+    }
+
     public T renderType(String renderType) {
-        return renderType(new class_2960(renderType));
+        Preconditions.checkNotNull((Object)renderType, (Object)"Render type must not be null");
+        return this.renderType(new class_2960(renderType));
     }
 
-    /** 上游 {@code renderType(String, String)}：两条字符串各转成位置后转调两参版。 */
     public T renderType(String renderType, String renderTypeFast) {
-        return renderType(new class_2960(renderType), new class_2960(renderTypeFast));
+        Preconditions.checkNotNull((Object)renderType, (Object)"Render type must not be null");
+        Preconditions.checkNotNull((Object)renderTypeFast, (Object)"Render type for fast graphics must not be null");
+        return this.renderType(new class_2960(renderType), new class_2960(renderTypeFast));
     }
 
-    /** 上游 {@code renderType(ResourceLocation)}：写入普通渲染层，并清掉快速图形渲染层。 */
     public T renderType(class_2960 renderType) {
+        Preconditions.checkNotNull((Object)renderType, (Object)"Render type must not be null");
         this.renderType = renderType.toString();
         this.renderTypeFast = null;
-        return (T) this;
+        return this.self();
     }
 
-    /** 上游 {@code renderType(ResourceLocation, ResourceLocation)}：普通与快速图形两条渲染层都写入。 */
     public T renderType(class_2960 renderType, class_2960 renderTypeFast) {
+        Preconditions.checkNotNull((Object)renderType, (Object)"Render type must not be null");
+        Preconditions.checkNotNull((Object)renderTypeFast, (Object)"Render type for fast graphics must not be null");
         this.renderType = renderType.toString();
         this.renderTypeFast = renderTypeFast.toString();
-        return (T) this;
+        return this.self();
     }
 
-    /** 上游 {@code transforms()}：返回本构建器的物品变换构建器（真实字段，不是空壳）。 */
     public TransformsBuilder transforms() {
-        return transforms;
+        return this.transforms;
     }
 
-    /** 上游 {@code rootTransforms()}：返回本构建器的根变换构建器。 */
-    public RootTransformsBuilder rootTransforms() {
-        return rootTransforms;
+    public T ao(boolean ao) {
+        this.ambientOcclusion = ao;
+        return this.self();
     }
 
-    /** 上游 {@code element()}：新建一个元素构建器、登记进 {@link #elements} 并返回它。 */
+    public T guiLight(class_793.class_4751 light) {
+        this.guiLight = light;
+        return this.self();
+    }
+
     public ElementBuilder element() {
-        ElementBuilder element = new ElementBuilder();
-        elements.add(element);
-        return element;
+        Preconditions.checkState((this.customLoader == null ? 1 : 0) != 0, (Object)"Cannot use elements and custom loaders at the same time");
+        ElementBuilder ret = new ElementBuilder();
+        this.elements.add(ret);
+        return ret;
     }
 
-    /** 上游 {@code element(int)}：按索引取回先前登记的元素构建器。 */
     public ElementBuilder element(int index) {
-        return elements.get(index);
+        Preconditions.checkState((this.customLoader == null ? 1 : 0) != 0, (Object)"Cannot use elements and custom loaders at the same time");
+        Preconditions.checkElementIndex((int)index, (int)this.elements.size(), (String)"Element index");
+        return this.elements.get(index);
     }
 
-    /** 上游 {@code getElementCount()}：已登记的元素个数。 */
     public int getElementCount() {
-        return elements.size();
+        return this.elements.size();
     }
 
-    /** 上游 {@code customLoader(BiFunction)}：把本构建器与文件助手交给工厂，并记住返回的加载器构建器。 */
-    public <L extends CustomLoaderBuilder<T>> L customLoader(BiFunction<T, ExistingFileHelper, L> factory) {
-        L loader = factory.apply((T) this, existingFileHelper);
-        this.customLoader = loader;
-        return loader;
+    public <L extends CustomLoaderBuilder<T>> L customLoader(BiFunction<T, ExistingFileHelper, L> customLoaderFactory) {
+        CustomLoaderBuilder customLoader;
+        Preconditions.checkState((this.elements.size() == 0 ? 1 : 0) != 0, (Object)"Cannot use elements and custom loaders at the same time");
+        Preconditions.checkNotNull(customLoaderFactory, (Object)"customLoaderFactory must not be null");
+        this.customLoader = customLoader = (CustomLoaderBuilder)customLoaderFactory.apply(this.self(), this.existingFileHelper);
+        return (L)customLoader;
     }
 
-    /**
-     * 上游 {@code toJson()}：整份模型 JSON 的序列化。
-     *
-     * <p>它需要写齐父模型、元素、物品变换与自定义加载器，本垫片没有数据生成产物树与
-     * Forge 给原版类打的补丁成员，返回空对象会让模组静默产出没有内容的模型，因此带码抛。
-     */
+    public RootTransformsBuilder rootTransforms() {
+        return this.rootTransforms;
+    }
+
+    @VisibleForTesting
     public JsonObject toJson() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "unimute 垫片未实现 ModelBuilder#toJson：整份模型 JSON 要写齐父模型、元素与变换，"
-                + "本垫片没有数据生成产物树，返回空对象会让模组静默产出没有内容的模型");
+        JsonObject transform;
+        Map<class_811, class_804> transforms;
+        JsonObject root = new JsonObject();
+        if (this.parent != null) {
+            root.addProperty("parent", this.parent.getLocation().toString());
+        }
+        if (!this.ambientOcclusion) {
+            root.addProperty("ambientocclusion", Boolean.valueOf(this.ambientOcclusion));
+        }
+        if (this.guiLight != null) {
+            root.addProperty("gui_light", this.guiLight == class_793.class_4751.field_21858 ? "front" : "side");
+        }
+        if (this.renderType != null) {
+            root.addProperty("render_type", this.renderType);
+        }
+        if (this.renderTypeFast != null) {
+            root.addProperty("render_type_fast", this.renderTypeFast);
+        }
+        if (!(transforms = this.transforms.build()).isEmpty()) {
+            JsonObject display = new JsonObject();
+            for (Map.Entry<class_811, class_804> entry : transforms.entrySet()) {
+                JsonObject transform2 = new JsonObject();
+                class_804 vec = entry.getValue();
+                if (vec.equals((Object)class_804.field_4284)) continue;
+                if (!vec.field_4286.equals(new Vector3f())) {
+                    transform2.add("translation", (JsonElement)this.serializeVector3f(entry.getValue().field_4286));
+                }
+                if (!vec.field_4287.equals(new Vector3f())) {
+                    transform2.add("rotation", (JsonElement)this.serializeVector3f(vec.field_4287));
+                }
+                if (!vec.field_4285.equals(new Vector3f(1.0f, 1.0f, 1.0f))) {
+                    transform2.add("scale", (JsonElement)this.serializeVector3f(entry.getValue().field_4285));
+                }
+                display.add(entry.getKey().method_15434(), (JsonElement)transform2);
+            }
+            root.add("display", (JsonElement)display);
+        }
+        if (!this.textures.isEmpty()) {
+            JsonObject textures = new JsonObject();
+            for (Map.Entry<String, String> entry : this.textures.entrySet()) {
+                textures.addProperty(entry.getKey(), this.serializeLocOrKey(entry.getValue()));
+            }
+            root.add("textures", (JsonElement)textures);
+        }
+        if (!this.elements.isEmpty()) {
+            JsonArray elements = new JsonArray();
+            this.elements.stream().map(ElementBuilder::build).forEach(part -> {
+                JsonObject partObj = new JsonObject();
+                partObj.add("from", (JsonElement)this.serializeVector3f(part.field_4228));
+                partObj.add("to", (JsonElement)this.serializeVector3f(part.field_4231));
+                if (part.field_4232 != null) {
+                    JsonObject rotation = new JsonObject();
+                    rotation.add("origin", (JsonElement)this.serializeVector3f(part.field_4232.comp_1118()));
+                    rotation.addProperty("axis", part.field_4232.comp_1119().method_15434());
+                    rotation.addProperty("angle", (Number)Float.valueOf(part.field_4232.comp_1120()));
+                    if (part.field_4232.comp_1121()) {
+                        rotation.addProperty("rescale", Boolean.valueOf(part.field_4232.comp_1121()));
+                    }
+                    partObj.add("rotation", (JsonElement)rotation);
+                }
+                if (!part.field_4229) {
+                    partObj.addProperty("shade", Boolean.valueOf(part.field_4229));
+                }
+                if (!getFaceData(part).equals((Object)ForgeFaceData.DEFAULT)) {
+                    partObj.add("forge_data", (JsonElement)ForgeFaceData.CODEC.encodeStart((DynamicOps)JsonOps.INSTANCE, getFaceData(part)).result().get());
+                }
+                JsonObject faces = new JsonObject();
+                for (class_2350 dir : class_2350.values()) {
+                    class_783 face = (class_783)part.field_4230.get(dir);
+                    if (face == null) continue;
+                    JsonObject faceObj = new JsonObject();
+                    faceObj.addProperty("texture", this.serializeLocOrKey(face.field_4224));
+                    faceObj.add("uv", new Gson().toJsonTree((Object)face.field_4227.field_4235));
+                    if (face.field_4225 != null) {
+                        faceObj.addProperty("cullface", face.field_4225.method_15434());
+                    }
+                    if (face.field_4227.field_4234 != 0) {
+                        faceObj.addProperty("rotation", (Number)face.field_4227.field_4234);
+                    }
+                    if (face.field_4226 != -1) {
+                        faceObj.addProperty("tintindex", (Number)face.field_4226);
+                    }
+                    if (!getFaceData(face).equals((Object)ForgeFaceData.DEFAULT)) {
+                        faceObj.add("forge_data", (JsonElement)ForgeFaceData.CODEC.encodeStart((DynamicOps)JsonOps.INSTANCE, getFaceData(face)).result().get());
+                    }
+                    faces.add(dir.method_15434(), (JsonElement)faceObj);
+                }
+                if (!part.field_4230.isEmpty()) {
+                    partObj.add("faces", (JsonElement)faces);
+                }
+                elements.add((JsonElement)partObj);
+            });
+            root.add("elements", (JsonElement)elements);
+        }
+        if ((transform = this.rootTransforms.toJson()).size() > 0) {
+            root.add("transform", (JsonElement)transform);
+        }
+        if (this.customLoader != null) {
+            return this.customLoader.toJson(root);
+        }
+        return root;
     }
 
-    /**
-     * 上游 Forge 47.4.28 的 {@code ModelBuilder.FaceRotation}：面 UV 旋转四档。
-     *
-     * <p>顺序照抄上游（{@code ZERO} → {@code CLOCKWISE_90} → {@code COUNTERCLOCKWISE_90} → {@code UPSIDE_DOWN}）。
-     */
-    public enum FaceRotation {
-        ZERO,
-        CLOCKWISE_90,
-        COUNTERCLOCKWISE_90,
-        UPSIDE_DOWN
+    private String serializeLocOrKey(String tex) {
+        if (tex.charAt(0) == '#') {
+            return tex;
+        }
+        return new class_2960(tex).toString();
     }
 
-    /**
-     * 上游 Forge 47.4.28 的 {@code ModelBuilder.ElementBuilder}：立方体元素的链式构建器。
-     *
-     * <p>每个 setter 记进本元素并返回自身；{@link #end()} 回到本 {@code ModelBuilder}；
-     * {@link #face(net.minecraft.class_2350)} 给出面构建器。**不做 JSON 采样**。
-     */
+    private JsonArray serializeVector3f(Vector3f vec) {
+        JsonArray ret = new JsonArray();
+        ret.add(this.serializeFloat(vec.x()));
+        ret.add(this.serializeFloat(vec.y()));
+        ret.add(this.serializeFloat(vec.z()));
+        return ret;
+    }
+
+    private Number serializeFloat(float f) {
+        if ((float)((int)f) == f) {
+            return (int)f;
+        }
+        return Float.valueOf(f);
+    }
+
+    public class TransformsBuilder {
+        private final Map<class_811, ModelBuilder.TransformsBuilder.TransformVecBuilder> transforms = new LinkedHashMap<class_811, ModelBuilder.TransformsBuilder.TransformVecBuilder>();
+
+        public ModelBuilder.TransformsBuilder.TransformVecBuilder transform(class_811 type) {
+            Preconditions.checkNotNull((Object)type, (Object)"Perspective cannot be null");
+            return this.transforms.computeIfAbsent(type, x$0 -> new TransformVecBuilder((class_811)x$0));
+        }
+
+        Map<class_811, class_804> build() {
+            return this.transforms.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> ((TransformVecBuilder)e.getValue()).build(), (k1, k2) -> {
+                throw new IllegalArgumentException();
+            }, LinkedHashMap::new));
+        }
+
+        public T end() {
+            return ModelBuilder.this.self();
+        }
+
+        public class TransformVecBuilder {
+            private Vector3f rotation = new Vector3f();
+            private Vector3f translation = new Vector3f();
+            private Vector3f scale = new Vector3f(1.0f, 1.0f, 1.0f);
+            
+            TransformVecBuilder(class_811 type) {
+            }
+
+            public ModelBuilder.TransformsBuilder.TransformVecBuilder rotation(float x, float y, float z) {
+                this.rotation = new Vector3f(x, y, z);
+                return this;
+            }
+
+            public ModelBuilder.TransformsBuilder.TransformVecBuilder leftRotation(float x, float y, float z) {
+                return this.rotation(x, y, z);
+            }
+
+            public ModelBuilder.TransformsBuilder.TransformVecBuilder translation(float x, float y, float z) {
+                this.translation = new Vector3f(x, y, z);
+                return this;
+            }
+
+            public ModelBuilder.TransformsBuilder.TransformVecBuilder scale(float sc) {
+                return this.scale(sc, sc, sc);
+            }
+
+            public ModelBuilder.TransformsBuilder.TransformVecBuilder scale(float x, float y, float z) {
+                this.scale = new Vector3f(x, y, z);
+                return this;
+            }
+
+            public ModelBuilder.TransformsBuilder.TransformVecBuilder rightRotation(float x, float y, float z) {
+                return this;
+            }
+
+            class_804 build() {
+                return new class_804(this.rotation, this.translation, this.scale);
+            }
+
+            public TransformsBuilder end() {
+                return TransformsBuilder.this;
+            }
+        }
+    }
+
+    public class RootTransformsBuilder {
+        private static final Vector3f ONE = new Vector3f(1.0f, 1.0f, 1.0f);
+        private Vector3f translation = new Vector3f();
+        private Quaternionf leftRotation = new Quaternionf();
+        private Quaternionf rightRotation = new Quaternionf();
+        private Vector3f scale = ONE;
+        @Nullable
+        private TransformationHelper.TransformOrigin origin;
+        @Nullable
+        private Vector3f originVec;
+
+        RootTransformsBuilder() {
+        }
+
+        public RootTransformsBuilder translation(Vector3f translation) {
+            this.translation = (Vector3f)Preconditions.checkNotNull((Object)translation, (Object)"Translation must not be null");
+            return this;
+        }
+
+        public RootTransformsBuilder translation(float x, float y, float z) {
+            return this.translation(new Vector3f(x, y, z));
+        }
+
+        public RootTransformsBuilder rotation(Quaternionf rotation) {
+            this.leftRotation = (Quaternionf)Preconditions.checkNotNull((Object)rotation, (Object)"Rotation must not be null");
+            return this;
+        }
+
+        public RootTransformsBuilder rotation(float x, float y, float z, boolean isDegrees) {
+            return this.rotation(TransformationHelper.quatFromXYZ((float)x, (float)y, (float)z, (boolean)isDegrees));
+        }
+
+        public RootTransformsBuilder leftRotation(Quaternionf leftRotation) {
+            return this.rotation(leftRotation);
+        }
+
+        public RootTransformsBuilder leftRotation(float x, float y, float z, boolean isDegrees) {
+            return this.leftRotation(TransformationHelper.quatFromXYZ((float)x, (float)y, (float)z, (boolean)isDegrees));
+        }
+
+        public RootTransformsBuilder rightRotation(Quaternionf rightRotation) {
+            this.rightRotation = (Quaternionf)Preconditions.checkNotNull((Object)rightRotation, (Object)"Rotation must not be null");
+            return this;
+        }
+
+        public RootTransformsBuilder rightRotation(float x, float y, float z, boolean isDegrees) {
+            return this.rightRotation(TransformationHelper.quatFromXYZ((float)x, (float)y, (float)z, (boolean)isDegrees));
+        }
+
+        public RootTransformsBuilder postRotation(Quaternionf postRotation) {
+            return this.rightRotation(postRotation);
+        }
+
+        public RootTransformsBuilder postRotation(float x, float y, float z, boolean isDegrees) {
+            return this.postRotation(TransformationHelper.quatFromXYZ((float)x, (float)y, (float)z, (boolean)isDegrees));
+        }
+
+        public RootTransformsBuilder scale(float scale) {
+            return this.scale(new Vector3f(scale, scale, scale));
+        }
+
+        public RootTransformsBuilder scale(float xScale, float yScale, float zScale) {
+            return this.scale(new Vector3f(xScale, yScale, zScale));
+        }
+
+        public RootTransformsBuilder scale(Vector3f scale) {
+            this.scale = (Vector3f)Preconditions.checkNotNull((Object)scale, (Object)"Scale must not be null");
+            return this;
+        }
+
+        public RootTransformsBuilder transform(class_4590 transformation) {
+            Preconditions.checkNotNull((Object)transformation, (Object)"Transformation must not be null");
+            this.translation = transformation.method_35865();
+            this.leftRotation = transformation.method_22937();
+            this.rightRotation = transformation.method_35867();
+            this.scale = transformation.method_35866();
+            return this;
+        }
+
+        public RootTransformsBuilder origin(Vector3f origin) {
+            this.originVec = (Vector3f)Preconditions.checkNotNull((Object)origin, (Object)"Origin must not be null");
+            this.origin = null;
+            return this;
+        }
+
+        public RootTransformsBuilder origin(TransformationHelper.TransformOrigin origin) {
+            this.origin = (TransformationHelper.TransformOrigin)Preconditions.checkNotNull((Object)origin, (Object)"Origin must not be null");
+            this.originVec = null;
+            return this;
+        }
+
+        public ModelBuilder<T> end() {
+            return ModelBuilder.this;
+        }
+
+        public JsonObject toJson() {
+            JsonObject transform = new JsonObject();
+            if (!this.translation.equals(0.0f, 0.0f, 0.0f)) {
+                transform.add("translation", (JsonElement)RootTransformsBuilder.writeVec3(this.translation));
+            }
+            if (!this.scale.equals((Object)ONE)) {
+                transform.add("scale", (JsonElement)RootTransformsBuilder.writeVec3(this.scale));
+            }
+            if (!this.leftRotation.equals(0.0f, 0.0f, 0.0f, 1.0f)) {
+                transform.add("rotation", (JsonElement)RootTransformsBuilder.writeQuaternion(this.leftRotation));
+            }
+            if (!this.rightRotation.equals(0.0f, 0.0f, 0.0f, 1.0f)) {
+                transform.add("post_rotation", (JsonElement)RootTransformsBuilder.writeQuaternion(this.rightRotation));
+            }
+            if (this.origin != null) {
+                transform.addProperty("origin", this.origin.method_15434());
+            } else if (this.originVec != null && !this.originVec.equals(0.0f, 0.0f, 0.0f)) {
+                transform.add("origin", (JsonElement)RootTransformsBuilder.writeVec3(this.originVec));
+            }
+            return transform;
+        }
+
+        private static JsonArray writeVec3(Vector3f vector) {
+            JsonArray array = new JsonArray();
+            array.add((Number)Float.valueOf(vector.x()));
+            array.add((Number)Float.valueOf(vector.y()));
+            array.add((Number)Float.valueOf(vector.z()));
+            return array;
+        }
+
+        private static JsonArray writeQuaternion(Quaternionf quaternion) {
+            JsonArray array = new JsonArray();
+            array.add((Number)Float.valueOf(quaternion.x()));
+            array.add((Number)Float.valueOf(quaternion.y()));
+            array.add((Number)Float.valueOf(quaternion.z()));
+            array.add((Number)Float.valueOf(quaternion.w()));
+            return array;
+        }
+    }
+
     public class ElementBuilder {
-
-        private final Map<net.minecraft.class_2350, FaceBuilder> faces = new LinkedHashMap<>();
-
-        private float[] from = {0f, 0f, 0f};
-
-        private float[] to = {16f, 16f, 16f};
-
+        private Vector3f from = new Vector3f();
+        private Vector3f to = new Vector3f(16.0f, 16.0f, 16.0f);
+        private final Map<class_2350, ModelBuilder.ElementBuilder.FaceBuilder> faces = new LinkedHashMap<class_2350, ModelBuilder.ElementBuilder.FaceBuilder>();
+        private ModelBuilder.ElementBuilder.RotationBuilder rotation;
         private boolean shade = true;
+        private int color = -1;
+        private int blockLight = 0;
+        private int skyLight = 0;
+        private boolean hasAmbientOcclusion = true;
+        private boolean calculateNormals = false;
 
-        private int color = 0xFFFFFFFF;
+        private void validateCoordinate(float coord, char name) {
+            Preconditions.checkArgument((!(coord < -16.0f) && !(coord > 32.0f) ? 1 : 0) != 0, (String)("Position " + name + " out of range, must be within [-16, 32]. Found: %d"), (Object)Float.valueOf(coord));
+        }
 
-        private boolean ao = true;
-
-        private boolean calculateNormals;
-
-        private int emissivityBlock;
-
-        private int emissivitySky;
+        private void validatePosition(Vector3f pos) {
+            this.validateCoordinate(pos.x(), 'x');
+            this.validateCoordinate(pos.y(), 'y');
+            this.validateCoordinate(pos.z(), 'z');
+        }
 
         public ElementBuilder from(float x, float y, float z) {
-            this.from = new float[] {x, y, z};
+            this.from = new Vector3f(x, y, z);
+            this.validatePosition(this.from);
             return this;
         }
 
         public ElementBuilder to(float x, float y, float z) {
-            this.to = new float[] {x, y, z};
+            this.to = new Vector3f(x, y, z);
+            this.validatePosition(this.to);
             return this;
         }
 
-        public ElementBuilder ao(boolean ao) {
-            this.ao = ao;
-            return this;
+        public ModelBuilder.ElementBuilder.FaceBuilder face(class_2350 dir) {
+            Preconditions.checkNotNull((Object)dir, (Object)"Direction must not be null");
+            return this.faces.computeIfAbsent(dir, x$0 -> new FaceBuilder((class_2350)x$0));
+        }
+
+        public ModelBuilder.ElementBuilder.RotationBuilder rotation() {
+            if (this.rotation == null) {
+                this.rotation = new RotationBuilder();
+            }
+            return this.rotation;
         }
 
         public ElementBuilder shade(boolean shade) {
             this.shade = shade;
+            return this;
+        }
+
+        public ElementBuilder allFaces(BiConsumer<class_2350, ModelBuilder.ElementBuilder.FaceBuilder> action) {
+            Arrays.stream(class_2350.values()).forEach(d -> action.accept((class_2350)d, (ModelBuilder.ElementBuilder.FaceBuilder)this.face((class_2350)d)));
+            return this;
+        }
+
+        public ElementBuilder faces(BiConsumer<class_2350, ModelBuilder.ElementBuilder.FaceBuilder> action) {
+            this.faces.entrySet().stream().forEach(e -> action.accept((class_2350)e.getKey(), (ModelBuilder.ElementBuilder.FaceBuilder)((FaceBuilder)e.getValue())));
+            return this;
+        }
+
+        public ElementBuilder textureAll(String texture) {
+            return this.allFaces(this.addTexture(texture));
+        }
+
+        public ElementBuilder texture(String texture) {
+            return this.faces(this.addTexture(texture));
+        }
+
+        public ElementBuilder cube(String texture) {
+            return this.allFaces(this.addTexture(texture).andThen((dir, f) -> f.cullface(dir)));
+        }
+
+        public ElementBuilder emissivity(int blockLight, int skyLight) {
+            this.blockLight = blockLight;
+            this.skyLight = skyLight;
             return this;
         }
 
@@ -285,180 +577,140 @@ public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
             return this;
         }
 
-        public ElementBuilder calculateNormals(boolean calculateNormals) {
-            this.calculateNormals = calculateNormals;
+        public ElementBuilder ao(boolean ao) {
+            this.hasAmbientOcclusion = ao;
             return this;
         }
 
-        public ElementBuilder textureAll(String texture) {
-            for (net.minecraft.class_2350 direction : net.minecraft.class_2350.values()) {
-                face(direction).texture(texture);
-            }
+        public ElementBuilder calculateNormals(boolean calc) {
+            this.calculateNormals = calc;
             return this;
         }
 
-        public ElementBuilder texture(String texture) {
-            return textureAll(texture);
+        private BiConsumer<class_2350, ModelBuilder.ElementBuilder.FaceBuilder> addTexture(String texture) {
+            return ($, f) -> f.texture(texture);
         }
 
-        public ElementBuilder cube(String texture) {
-            return textureAll(texture);
+        class_785 build() {
+            Map faces = this.faces.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> ((FaceBuilder)e.getValue()).build(), (k1, k2) -> {
+                throw new IllegalArgumentException();
+            }, LinkedHashMap::new));
+            class_785 built = new class_785(this.from, this.to, faces, this.rotation == null ? null : this.rotation.build(), this.shade);
+            setFaceData(built, new ForgeFaceData(this.color, this.blockLight, this.skyLight, this.hasAmbientOcclusion, this.calculateNormals));
+            return built;
         }
 
-        public ElementBuilder faces(java.util.function.BiConsumer<net.minecraft.class_2350, FaceBuilder> action) {
-            for (Map.Entry<net.minecraft.class_2350, FaceBuilder> entry : faces.entrySet()) {
-                action.accept(entry.getKey(), entry.getValue());
-            }
-            return this;
+        public T end() {
+            return ModelBuilder.this.self();
         }
 
-        public ElementBuilder allFaces(java.util.function.BiConsumer<net.minecraft.class_2350, FaceBuilder> action) {
-            for (net.minecraft.class_2350 direction : net.minecraft.class_2350.values()) {
-                action.accept(direction, face(direction));
-            }
-            return this;
-        }
-
-        public ElementBuilder emissivity(int block, int sky) {
-            this.emissivityBlock = block;
-            this.emissivitySky = sky;
-            return this;
-        }
-
-        public FaceBuilder face(net.minecraft.class_2350 direction) {
-            if (direction == null) {
-                throw new IllegalArgumentException("面方向不得为空：没有方向就没有要构建的面");
-            }
-            return faces.computeIfAbsent(direction, key -> new FaceBuilder());
-        }
-
-        public RotationBuilder rotation() {
-            return new RotationBuilder();
-        }
-
-        public ModelBuilder<T> end() {
-            return ModelBuilder.this;
-        }
-
-        /** 上游 Forge 47.4.28 的 {@code ModelBuilder.ElementBuilder.RotationBuilder}：元素级旋转。 */
-        public class RotationBuilder {
-
-            private float angle;
-
-            private String axis = "y";
-
-            private float[] origin = {8f, 8f, 8f};
-
-            private boolean rescale;
-
-            public RotationBuilder angle(float angle) {
-                this.angle = angle;
-                return this;
-            }
-
-            public RotationBuilder axis(net.minecraft.class_2350.class_2352 axis) {
-                if (axis == null) {
-                    throw new IllegalArgumentException("旋转轴不得为空：没有轴就没有旋转可言");
-                }
-                this.axis = String.valueOf(axis);
-                return this;
-            }
-
-            public RotationBuilder origin(float x, float y, float z) {
-                this.origin = new float[] {x, y, z};
-                return this;
-            }
-
-            public RotationBuilder rescale(boolean rescale) {
-                this.rescale = rescale;
-                return this;
-            }
-
-            public ElementBuilder end() {
-                return ElementBuilder.this;
-            }
-        }
-
-        /**
-         * 上游 Forge 47.4.28 的 {@code ModelBuilder.ElementBuilder.FaceBuilder}：单面构建器。
-         *
-         * <p>构造器按上游是**包内可见**（{@code FaceBuilder(ElementBuilder)} 的 access 是 0）：面由
-         * {@code ElementBuilder#face(direction)} 建，模组不该自己 new 一个游离的面。
-         */
         public class FaceBuilder {
-
-            FaceBuilder() {
-            }
-
-            private String texture = "";
-
+            private class_2350 cullface;
             private int tintindex = -1;
+            private String texture = class_1047.method_4539().toString();
+            private float[] uvs;
+            private FaceRotation rotation = FaceRotation.ZERO;
+            private int color = -1;
+            private int blockLight = 0;
+            private int skyLight = 0;
+            private boolean hasAmbientOcclusion = true;
+            private boolean calculateNormals = false;
 
-            private net.minecraft.class_2350 cullface;
+            FaceBuilder(class_2350 dir) {
+            }
 
-            private int rotation;
-
-            private float[] uvs = {0f, 0f, 16f, 16f};
-
-            private int color = 0xFFFFFFFF;
-
-            private boolean ao = true;
-
-            private boolean calculateNormals;
-
-            private int emissivityBlock;
-
-            private int emissivitySky;
-
-            public FaceBuilder texture(String texture) {
-                this.texture = texture == null ? "" : texture;
+            public ModelBuilder.ElementBuilder.FaceBuilder cullface(@Nullable class_2350 dir) {
+                this.cullface = dir;
                 return this;
             }
 
-            public FaceBuilder tintindex(int tintindex) {
-                this.tintindex = tintindex;
+            public ModelBuilder.ElementBuilder.FaceBuilder tintindex(int index) {
+                this.tintindex = index;
                 return this;
             }
 
-            public FaceBuilder cullface(net.minecraft.class_2350 cullface) {
-                this.cullface = cullface;
+            public ModelBuilder.ElementBuilder.FaceBuilder texture(String texture) {
+                Preconditions.checkNotNull((Object)texture, (Object)"Texture must not be null");
+                this.texture = texture;
                 return this;
             }
 
-            public FaceBuilder rotation(FaceRotation rotation) {
-                this.rotation = rotation == null ? 0 : switch (rotation) {
-                    case ZERO -> 0;
-                    case CLOCKWISE_90 -> 90;
-                    case COUNTERCLOCKWISE_90 -> 270;
-                    case UPSIDE_DOWN -> 180;
-                };
+            public ModelBuilder.ElementBuilder.FaceBuilder uvs(float u1, float v1, float u2, float v2) {
+                this.uvs = new float[]{u1, v1, u2, v2};
                 return this;
             }
 
-            public FaceBuilder uvs(float u1, float v1, float u2, float v2) {
-                this.uvs = new float[] {u1, v1, u2, v2};
+            public ModelBuilder.ElementBuilder.FaceBuilder rotation(FaceRotation rot) {
+                Preconditions.checkNotNull((Object)((Object)rot), (Object)"Rotation must not be null");
+                this.rotation = rot;
                 return this;
             }
 
-            public FaceBuilder color(int color) {
+            public ModelBuilder.ElementBuilder.FaceBuilder emissivity(int blockLight, int skyLight) {
+                this.blockLight = blockLight;
+                this.skyLight = skyLight;
+                return this;
+            }
+
+            public ModelBuilder.ElementBuilder.FaceBuilder color(int color) {
                 this.color = color;
                 return this;
             }
 
-            public FaceBuilder ao(boolean ao) {
-                this.ao = ao;
+            public ModelBuilder.ElementBuilder.FaceBuilder ao(boolean ao) {
+                this.hasAmbientOcclusion = ao;
                 return this;
             }
 
-            public FaceBuilder calculateNormals(boolean calculateNormals) {
-                this.calculateNormals = calculateNormals;
+            public ModelBuilder.ElementBuilder.FaceBuilder calculateNormals(boolean calc) {
+                this.calculateNormals = calc;
                 return this;
             }
 
-            public FaceBuilder emissivity(int block, int sky) {
-                this.emissivityBlock = block;
-                this.emissivitySky = sky;
+            class_783 build() {
+                if (this.texture == null) {
+                    throw new IllegalStateException("A model face must have a texture");
+                }
+                class_783 built = new class_783(this.cullface, this.tintindex, this.texture, new class_787(this.uvs, this.rotation.rotation));
+                setFaceData(built, new ForgeFaceData(this.color, this.blockLight, this.skyLight, this.hasAmbientOcclusion, this.calculateNormals));
+                return built;
+            }
+
+            public ElementBuilder end() {
+                return ElementBuilder.this;
+            }
+        }
+
+        public class RotationBuilder {
+            private Vector3f origin;
+            private class_2350.class_2351 axis;
+            private float angle;
+            private boolean rescale;
+
+            public ModelBuilder.ElementBuilder.RotationBuilder origin(float x, float y, float z) {
+                this.origin = new Vector3f(x, y, z);
                 return this;
+            }
+
+            public ModelBuilder.ElementBuilder.RotationBuilder axis(class_2350.class_2351 axis) {
+                Preconditions.checkNotNull((Object)axis, (Object)"Axis must not be null");
+                this.axis = axis;
+                return this;
+            }
+
+            public ModelBuilder.ElementBuilder.RotationBuilder angle(float angle) {
+                Preconditions.checkArgument((angle == 0.0f || class_3532.method_15379((float)angle) == 22.5f || class_3532.method_15379((float)angle) == 45.0f ? 1 : 0) != 0, (String)"Invalid rotation %f found, only -45/-22.5/0/22.5/45 allowed", (Object)Float.valueOf(angle));
+                this.angle = angle;
+                return this;
+            }
+
+            public ModelBuilder.ElementBuilder.RotationBuilder rescale(boolean rescale) {
+                this.rescale = rescale;
+                return this;
+            }
+
+            class_789 build() {
+                return new class_789(this.origin, this.axis, this.angle, this.rescale);
             }
 
             public ElementBuilder end() {
@@ -467,321 +719,33 @@ public class ModelBuilder<T extends ModelBuilder<T>> extends ModelFile {
         }
     }
 
-    /**
-     * 上游 {@code ModelBuilder.TransformsBuilder}：按显示上下文登记物品变换。
-     *
-     * <p>本垫片声明类型与构造形态，让描述符 {@code ModelBuilder$TransformsBuilder} 可链接；
-     * 各变换条目的序列化由后续批次补齐，这里只给真实字段与回链。
-     */
-    public class TransformsBuilder {
+    public static enum FaceRotation {
+        ZERO(0),
+        CLOCKWISE_90(90),
+        UPSIDE_DOWN(180),
+        COUNTERCLOCKWISE_90(270);
 
-        public TransformsBuilder() {
-        }
+        final int rotation;
 
-        /** 回到父构建器。 */
-        public ModelBuilder<T> end() {
-            return ModelBuilder.this;
-        }
-
-        /**
-         * 上游 {@code transform(ItemDisplayContext)}：按显示上下文开一条物品变换片段。
-         *
-         * <p>物品变换要写进模型 JSON 的 display 节点，本垫片没有序列化输出端；造一个空片段会让模组
-         * 以为变换已登记而静默产出没有 display 的模型，因此带码抛。
-         */
-        public TransformVecBuilder transform(net.minecraft.class_811 context) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.TransformsBuilder#transform：本垫片没有物品变换的序列化输出端，"
-                    + "造一个空片段会让模组以为变换已登记而静默产出没有 display 的模型");
-        }
-
-        /**
-         * 上游 {@code ModelBuilder.TransformsBuilder.TransformVecBuilder}：单个显示上下文的变换片段。
-         *
-         * <p>本垫片声明类型与链式形制，让描述符 {@code ModelBuilder$TransformsBuilder$TransformVecBuilder} 可链接；
-         * 各 setter 没有序列化输出端，一律带码抛，不给会让模组误以为变换已落盘的假值。
-         */
-        public class TransformVecBuilder {
-
-            TransformVecBuilder() {
-            }
-
-            /** 回到 {@link TransformsBuilder}。 */
-            public TransformsBuilder end() {
-                return TransformsBuilder.this;
-            }
-
-            /**
-             * 上游 {@code leftRotation(float, float, float)}：设置左旋转分量。
-             *
-             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为左旋转已登记而静默丢失。
-             */
-            public TransformVecBuilder leftRotation(float x, float y, float z) {
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#leftRotation："
-                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为左旋转已登记而静默丢失");
-            }
-
-            /**
-             * 上游 {@code rightRotation(float, float, float)}：设置右旋转分量。
-             *
-             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为右旋转已登记而静默丢失。
-             */
-            public TransformVecBuilder rightRotation(float x, float y, float z) {
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#rightRotation："
-                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为右旋转已登记而静默丢失");
-            }
-
-            /**
-             * 上游 {@code rotation(float, float, float)}：设置通用旋转分量。
-             *
-             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为旋转已登记而静默丢失。
-             */
-            public TransformVecBuilder rotation(float x, float y, float z) {
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#rotation："
-                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为旋转已登记而静默丢失");
-            }
-
-            /**
-             * 上游 {@code scale(float)}：按单一标量设置缩放。
-             *
-             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
-             */
-            public TransformVecBuilder scale(float scale) {
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#scale："
-                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
-            }
-
-            /**
-             * 上游 {@code scale(float, float, float)}：按三轴分量设置缩放。
-             *
-             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
-             */
-            public TransformVecBuilder scale(float x, float y, float z) {
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#scale(FFF)："
-                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
-            }
-
-            /**
-             * 上游 {@code translation(float, float, float)}：设置平移分量。
-             *
-             * <p>本垫片没有物品变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失。
-             */
-            public TransformVecBuilder translation(float x, float y, float z) {
-                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                        "unimute 垫片未实现 ModelBuilder.TransformsBuilder.TransformVecBuilder#translation："
-                        + "本垫片没有物品变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失");
-            }
+        private FaceRotation(int rotation) {
+            this.rotation = rotation;
         }
     }
 
-    /**
-     * 上游 {@code ModelBuilder.RootTransformsBuilder}：根变换（平移／旋转／缩放／原点）。
-     *
-     * <p>本垫片声明类型，让描述符 {@code ModelBuilder$RootTransformsBuilder} 可链接；
-     * 各 setter 的序列化由后续批次补齐，这里只给真实字段与回链。
-     */
-    public class RootTransformsBuilder {
-
-        RootTransformsBuilder() {
+    private static ForgeFaceData getFaceData(Object element) {
+        try {
+            return (ForgeFaceData) element.getClass().getMethod("getFaceData").invoke(element);
+        } catch (ReflectiveOperationException e) {
+            return ForgeFaceData.DEFAULT;
         }
+    }
 
-        /** 回到父构建器。 */
-        public ModelBuilder<T> end() {
-            return ModelBuilder.this;
-        }
-
-        /**
-         * 上游 {@code leftRotation(float, float, float, boolean)}：按三轴与角度制设置左旋转。
-         *
-         * <p>根变换要写进模型 JSON 的 transform 节点，本垫片没有序列化输出端；返回自身会让模组
-         * 以为根左旋转已登记而静默产出没有该变换的模型，因此带码抛。
-         */
-        public RootTransformsBuilder leftRotation(float x, float y, float z, boolean degrees) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#leftRotation(FFFZ)：本垫片没有根变换的序列化输出端，"
-                    + "返回自身会让模组以为根左旋转已登记而静默产出没有该变换的模型");
-        }
-
-        /**
-         * 上游 {@code leftRotation(Quaternionf)}：按四元数设置左旋转。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根左旋转已登记而静默丢失。
-         */
-        public RootTransformsBuilder leftRotation(org.joml.Quaternionf rotation) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#leftRotation(Quaternionf)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根左旋转已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code origin(TransformOrigin)}：按命名原点设置变换中心。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为原点已登记而静默丢失。
-         */
-        public RootTransformsBuilder origin(net.minecraftforge.common.util.TransformationHelper.TransformOrigin origin) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#origin(TransformOrigin)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为原点已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code origin(Vector3f)}：按向量设置变换中心。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为原点已登记而静默丢失。
-         */
-        public RootTransformsBuilder origin(org.joml.Vector3f origin) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#origin(Vector3f)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为原点已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code postRotation(float, float, float, boolean)}：按三轴与角度制设置后旋转。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根后旋转已登记而静默丢失。
-         */
-        public RootTransformsBuilder postRotation(float x, float y, float z, boolean degrees) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#postRotation(FFFZ)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根后旋转已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code postRotation(Quaternionf)}：按四元数设置后旋转。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根后旋转已登记而静默丢失。
-         */
-        public RootTransformsBuilder postRotation(org.joml.Quaternionf rotation) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#postRotation(Quaternionf)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根后旋转已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code rightRotation(float, float, float, boolean)}：按三轴与角度制设置右旋转。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根右旋转已登记而静默丢失。
-         */
-        public RootTransformsBuilder rightRotation(float x, float y, float z, boolean degrees) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#rightRotation(FFFZ)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根右旋转已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code rightRotation(Quaternionf)}：按四元数设置右旋转。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根右旋转已登记而静默丢失。
-         */
-        public RootTransformsBuilder rightRotation(org.joml.Quaternionf rotation) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#rightRotation(Quaternionf)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根右旋转已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code rotation(float, float, float, boolean)}：按三轴与角度制设置通用旋转。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根旋转已登记而静默丢失。
-         */
-        public RootTransformsBuilder rotation(float x, float y, float z, boolean degrees) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#rotation(FFFZ)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根旋转已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code rotation(Quaternionf)}：按四元数设置通用旋转。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根旋转已登记而静默丢失。
-         */
-        public RootTransformsBuilder rotation(org.joml.Quaternionf rotation) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#rotation(Quaternionf)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根旋转已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code scale(float)}：按单一标量设置缩放。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
-         */
-        public RootTransformsBuilder scale(float scale) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#scale(F)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code scale(float, float, float)}：按三轴分量设置缩放。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
-         */
-        public RootTransformsBuilder scale(float x, float y, float z) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#scale(FFF)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code scale(Vector3f)}：按向量设置缩放。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失。
-         */
-        public RootTransformsBuilder scale(org.joml.Vector3f scale) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#scale(Vector3f)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为缩放已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code toJson()}：把根变换序列化成 JSON 节点。
-         *
-         * <p>根变换要写进模型 JSON 的 transform 节点，本垫片没有序列化输出端；返回空对象会让模组
-         * 静默产出没有根变换的模型，因此带码抛。
-         */
-        public com.google.gson.JsonObject toJson() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#toJson：本垫片没有根变换的序列化输出端，"
-                    + "返回空对象会让模组静默产出没有根变换的模型");
-        }
-
-        /**
-         * 上游 {@code transform(Transformation)}：按完整变换对象设置根变换。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为根变换已登记而静默丢失。
-         */
-        public RootTransformsBuilder transform(net.minecraft.class_4590 transformation) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#transform："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为根变换已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code translation(float, float, float)}：按三轴分量设置平移。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失。
-         */
-        public RootTransformsBuilder translation(float x, float y, float z) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#translation(FFF)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失");
-        }
-
-        /**
-         * 上游 {@code translation(Vector3f)}：按向量设置平移。
-         *
-         * <p>本垫片没有根变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失。
-         */
-        public RootTransformsBuilder translation(org.joml.Vector3f translation) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                    "unimute 垫片未实现 ModelBuilder.RootTransformsBuilder#translation(Vector3f)："
-                    + "本垫片没有根变换的序列化输出端，返回自身会让模组以为平移已登记而静默丢失");
+    private static void setFaceData(Object element, ForgeFaceData data) {
+        try {
+            element.getClass().getMethod("setFaceData", ForgeFaceData.class).invoke(element, data);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("BlockElement 缺少 Forge 的 setFaceData 方法", e);
         }
     }
 }
+

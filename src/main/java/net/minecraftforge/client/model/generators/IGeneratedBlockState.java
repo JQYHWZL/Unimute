@@ -1,18 +1,14 @@
 package net.minecraftforge.client.model.generators;
 
-import com.google.gson.JsonObject;
 
 /**
- * 上游 Forge 47.4.28 的 {@code net.minecraftforge.client.model.generators.IGeneratedBlockState}：
- * 「能吐出一段 blockstate JSON」的东西（{@code BlockStateProvider} 的产物都要实现它）。
- *
- * <h2>语料引用</h2>
- *
- * <p>45 件语料里本接口是**类型引用**；形状按基线 MEMBER 行：只有 {@code toJson()Lcom/google/gson/JsonObject;}。
- *
- * <p><b>实现了</b>：接口本身。<b>没实现</b>：无（接口没有默认体）。
+ * upstream: net.minecraftforge:forge:1.20.1-47.4.28（client/model/generators；上游字节 mojmap+SRG→intermediary 投影后反编译移植）
  */
-public interface IGeneratedBlockState {
+import com.google.gson.JsonObject;
+import org.jetbrains.annotations.VisibleForTesting;
 
-    JsonObject toJson();
+@VisibleForTesting
+public interface IGeneratedBlockState {
+    public JsonObject toJson();
 }
+

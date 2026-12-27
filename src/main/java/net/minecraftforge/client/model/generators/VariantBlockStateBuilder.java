@@ -1,176 +1,237 @@
 package net.minecraftforge.client.model.generators;
 
-import dev.unimute.failure.HostCodes;
-import java.util.Objects;
-import java.util.function.Function;
 
 /**
- * 方块状态生成器骨架（对标 Forge 1.20.1 / 47.4.x 的
- * {@code net.minecraftforge.client.model.generators.VariantBlockStateBuilder}）。
- *
- * <p>模组写 {@code getVariantBuilder(block).forAllStates(state -> ConfiguredModel.builder()...)},
- * 两个重载都返回自己，便于继续链式调用。
- *
- * <p><b>我们必须说清的一件事</b>：这两个方法收下的函数**不会被调用**——我们没有数据生成的输出端，
- * 也没有把状态写进 jar 的那一步。这不是「跑过了但没效果」的模糊状态：第一次收到函数时打一行
- * {@code GAP BLOCKSTATE_GENERATION_UNSUPPORTED}，把「我们没做这件事」写进日志与台账的同一条线上。
- * 返回自己（而不是抛）是为了让模组的数据生成代码能继续执行完——那部分错误该由它自己的日志去说。
- *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
+ * upstream: net.minecraftforge:forge:1.20.1-47.4.28（client/model/generators；上游字节 mojmap+SRG→intermediary 投影后反编译移植）
  */
-public class VariantBlockStateBuilder implements IGeneratedBlockState {
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import net.minecraft.class_2248;
+import net.minecraft.class_2680;
+import net.minecraft.class_2769;
+import net.minecraftforge.client.model.generators.BlockStateProvider;
+import net.minecraftforge.client.model.generators.ConfiguredModel;
+import net.minecraftforge.client.model.generators.IGeneratedBlockState;
+import org.jetbrains.annotations.Nullable;
 
-    /** 上游这个构造器是包私有（只由同包的 BlockStateProvider 造）。 */
-    VariantBlockStateBuilder() {
+public class VariantBlockStateBuilder
+implements IGeneratedBlockState {
+    private final class_2248 owner;
+    private final Map<PartialBlockstate, BlockStateProvider.ConfiguredModelList> models = new LinkedHashMap<PartialBlockstate, BlockStateProvider.ConfiguredModelList>();
+    private final Set<class_2680> coveredStates = new HashSet<class_2680>();
+
+    VariantBlockStateBuilder(class_2248 owner) {
+        this.owner = owner;
     }
 
-    /** 能力缺口码：方块状态生成这一族我们还没承载。 */
+    public Map<PartialBlockstate, BlockStateProvider.ConfiguredModelList> getModels() {
+        return this.models;
+    }
 
-    private static boolean generationReported;
+    public class_2248 getOwner() {
+        return this.owner;
+    }
 
-    private int declaredStates;
+    @Override
+    public JsonObject toJson() {
+        ArrayList missingStates = Lists.newArrayList((Iterable)this.owner.method_9595().method_11662());
+        missingStates.removeAll(this.coveredStates);
+        Preconditions.checkState((boolean)missingStates.isEmpty(), (String)"Blockstate for block %s does not cover all states. Missing: %s", (Object)this.owner, (Object)missingStates);
+        JsonObject variants = new JsonObject();
+        this.getModels().entrySet().stream().sorted(Map.Entry.comparingByKey(PartialBlockstate.comparingByProperties())).forEach(entry -> variants.add(((PartialBlockstate)entry.getKey()).toString(), ((BlockStateProvider.ConfiguredModelList)entry.getValue()).toJSON()));
+        JsonObject main = new JsonObject();
+        main.add("variants", (JsonElement)variants);
+        return main;
+    }
 
-    /** 所有状态用同一个函数生成。 */
-    public VariantBlockStateBuilder forAllStates(Function<Object, ConfiguredModel[]> stateFunction) {
-        Objects.requireNonNull(stateFunction, "stateFunction");
-        declaredStates++;
-        reportGenerationGap();
+    public VariantBlockStateBuilder addModels(PartialBlockstate state, ConfiguredModel ... models) {
+        Preconditions.checkNotNull((Object)state, (Object)"state must not be null");
+        Preconditions.checkArgument((models.length > 0 ? 1 : 0) != 0, (Object)"Cannot set models to empty array");
+        Preconditions.checkArgument((state.getOwner() == this.owner ? 1 : 0) != 0, (String)"Cannot set models for a different block. Found: %s, Current: %s", (Object)state.getOwner(), (Object)this.owner);
+        if (!this.models.containsKey(state)) {
+            Preconditions.checkArgument((boolean)this.disjointToAll(state), (Object)"Cannot set models for a state for which a partial match has already been configured");
+            this.models.put(state, new BlockStateProvider.ConfiguredModelList(models));
+            for (class_2680 fullState : this.owner.method_9595().method_11662()) {
+                if (!state.test(fullState)) continue;
+                this.coveredStates.add(fullState);
+            }
+        } else {
+            this.models.compute(state, ($, cml) -> cml.append(models));
+        }
         return this;
     }
 
-    /**
-     * 除某几个属性外，其余状态用同一个函数生成。
-     *
-     * <p>可变参数的类型必须是 {@code Property<?>...}（上游描述符 {@code [Lnet/minecraft/class_2769;}）。
-     * 之前写成 {@code Object...} 擦除成 {@code Object[]}，模组按 {@code (Function;[Lclass_2769;)V}
-     * 调用就是 {@code NoSuchMethodError}——看起来像「我们没实现」，实际是我们签名写错了。
-     */
-    public VariantBlockStateBuilder forAllStatesExcept(
-            Function<Object, ConfiguredModel[]> stateFunction, net.minecraft.class_2769<?>... ignoredProperties) {
-        Objects.requireNonNull(stateFunction, "stateFunction");
-        Objects.requireNonNull(ignoredProperties, "ignoredProperties");
-        declaredStates++;
-        reportGenerationGap();
+    public VariantBlockStateBuilder setModels(PartialBlockstate state, ConfiguredModel ... model) {
+        Preconditions.checkArgument((!this.models.containsKey(state) ? 1 : 0) != 0, (String)"Cannot set models for a state that has already been configured: %s", (Object)state);
+        this.addModels(state, model);
         return this;
     }
 
-    /**
-     * 上游的逐状态构建入口：{@code partialState()} 交出一份「只描述了一部分属性」的状态描述。
-     *
-     * <p>上游返回值上还有 {@code with(...)}/{@code modelForAllStates(...)} 那一族，它们在本仓**零引用**
-     * （这一批只做 refs>0 的成员），所以 {@link PartialBlockstate} 目前只有类型身份：拿到它再往下链
-     * 得到的是 {@code NoSuchMethodError}，不是假值。方块状态生成本身仍未承载（{@link #HostCodes.BLOCKSTATE_GENERATION_UNSUPPORTED}）。
-     */
+    private boolean disjointToAll(PartialBlockstate newState) {
+        return this.coveredStates.stream().noneMatch(newState);
+    }
+
     public PartialBlockstate partialState() {
-        reportGenerationGap();
-        return new PartialBlockstate(this);
+        return new PartialBlockstate(this.owner, this);
     }
 
-    /** 上游 {@code VariantBlockStateBuilder$PartialBlockstate} 的类型身份（成员见 {@link #partialState()}）。 */
-    public static class PartialBlockstate implements java.util.function.Predicate<net.minecraft.class_2680> {
+    public VariantBlockStateBuilder forAllStates(Function<class_2680, ConfiguredModel[]> mapper) {
+        return this.forAllStatesExcept(mapper, new class_2769[0]);
+    }
 
-        private final VariantBlockStateBuilder owner;
+    public VariantBlockStateBuilder forAllStatesExcept(Function<class_2680, ConfiguredModel[]> mapper, class_2769<?> ... ignored) {
+        HashSet<PartialBlockstate> seen = new HashSet<PartialBlockstate>();
+        for (class_2680 fullState : this.owner.method_9595().method_11662()) {
+            LinkedHashMap propertyValues = Maps.newLinkedHashMap((Map)fullState.method_11656());
+            for (class_2769<?> p : ignored) {
+                propertyValues.remove(p);
+            }
+            PartialBlockstate partialState = new PartialBlockstate(this.owner, propertyValues, this);
+            if (!seen.add(partialState)) continue;
+            this.setModels(partialState, mapper.apply(fullState));
+        }
+        return this;
+    }
 
-        PartialBlockstate(VariantBlockStateBuilder owner) {
-            this.owner = Objects.requireNonNull(owner, "owner");
+    public static class PartialBlockstate
+    implements Predicate<class_2680> {
+        private final class_2248 owner;
+        private final SortedMap<class_2769<?>, Comparable<?>> setStates;
+        @Nullable
+        private final VariantBlockStateBuilder outerBuilder;
+
+        PartialBlockstate(class_2248 owner, @Nullable VariantBlockStateBuilder outerBuilder) {
+            this(owner, ImmutableMap.<class_2769<?>, Comparable<?>>of(), outerBuilder);
         }
 
-        /**
-         * 上游: {@code Predicate<BlockState>} ——「这个方块状态算不算落在我这份 partial 描述里」。
-         *
-         * <p>上游的判据是「{@code setStates} 里钉住的每个属性都与给定状态相同」（空表上 {@code allMatch} 恒真）。
-         * 我们这份 partial 描述<b>不记属性</b>（{@code with(...)} 没落地，见类注释：方块状态生成未承载），
-         * 所以空表上的取值就是 {@code true}——那是上游同一公式在空表上的结果，不是我们编的默认值。
-         */
+        PartialBlockstate(class_2248 owner, Map<class_2769<?>, Comparable<?>> setStates, @Nullable VariantBlockStateBuilder outerBuilder) {
+            this.owner = owner;
+            this.outerBuilder = outerBuilder;
+            for (Map.Entry<class_2769<?>, Comparable<?>> entry : setStates.entrySet()) {
+                class_2769<?> prop = entry.getKey();
+                Comparable<?> value = entry.getValue();
+                Preconditions.checkArgument((boolean)owner.method_9595().method_11659().contains(prop), (String)"Property %s not found on block %s", entry, (Object)this.owner);
+                Preconditions.checkArgument((boolean)prop.method_11898().contains(value), (String)"%s is not a valid value for %s", value, prop);
+            }
+            this.setStates = Maps.newTreeMap(Comparator.comparing(class_2769::method_11899));
+            this.setStates.putAll(setStates);
+        }
+
+        public <T extends Comparable<T>> PartialBlockstate with(class_2769<T> prop, T value) {
+            Preconditions.checkArgument((!this.setStates.containsKey(prop) ? 1 : 0) != 0, (String)"Property %s has already been set", prop);
+            HashMap newState = new HashMap(this.setStates);
+            newState.put(prop, value);
+            return new PartialBlockstate(this.owner, newState, this.outerBuilder);
+        }
+
+        private void checkValidOwner() {
+            Preconditions.checkNotNull((Object)this.outerBuilder, (Object)"Partial blockstate must have a valid owner to perform this action");
+        }
+
+        public ConfiguredModel.Builder<VariantBlockStateBuilder> modelForState() {
+            this.checkValidOwner();
+            return ConfiguredModel.builder(this.outerBuilder, this);
+        }
+
+        public PartialBlockstate addModels(ConfiguredModel ... models) {
+            this.checkValidOwner();
+            this.outerBuilder.addModels(this, models);
+            return this;
+        }
+
+        public VariantBlockStateBuilder setModels(ConfiguredModel ... models) {
+            this.checkValidOwner();
+            return this.outerBuilder.setModels(this, models);
+        }
+
+        public PartialBlockstate partialState() {
+            this.checkValidOwner();
+            return this.outerBuilder.partialState();
+        }
+
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (o == null || this.getClass() != o.getClass()) {
+                return false;
+            }
+            PartialBlockstate that = (PartialBlockstate)o;
+            return this.owner.equals(that.owner) && this.setStates.equals(that.setStates);
+        }
+
+        public int hashCode() {
+            return Objects.hash(this.owner, this.setStates);
+        }
+
+        public class_2248 getOwner() {
+            return this.owner;
+        }
+
+        public SortedMap<class_2769<?>, Comparable<?>> getSetStates() {
+            return this.setStates;
+        }
+
         @Override
-        public boolean test(net.minecraft.class_2680 state) {
-            Objects.requireNonNull(state, "state");
+        public boolean test(class_2680 blockState) {
+            if (blockState.method_26204() != this.getOwner()) {
+                return false;
+            }
+            for (Map.Entry<class_2769<?>, Comparable<?>> entry : this.setStates.entrySet()) {
+                if (blockState.method_11654(entry.getKey()) == entry.getValue()) continue;
+                return false;
+            }
             return true;
         }
 
-        /**
-         * 返回这份 partial 描述当前选中的模型构建器。
-         *
-         * <p>方块状态生成本身未承载，返回 {@code null} 会让模型构建链在下游静默断掉。
-         */
-        public ConfiguredModel.Builder modelForState() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 PartialBlockstate#modelForState：方块状态生成本身未承载，返回 null 会让模型构建链在下游静默断掉");
+        public String toString() {
+            StringBuilder ret = new StringBuilder();
+            for (Map.Entry<class_2769<?>, Comparable<?>> entry : this.setStates.entrySet()) {
+                if (ret.length() > 0) {
+                    ret.append(',');
+                }
+                ret.append(((class_2769<?>) entry.getKey()).method_11899()).append('=').append(((class_2769) entry.getKey()).method_11901(entry.getValue()));
+            }
+            return ret.toString();
         }
 
-        /**
-         * 把一组模型设为这份 partial 描述的状态模型。
-         *
-         * <p>方块状态生成本身未承载，返回构建器会让模组以为模型已登记，实际没有输出端。
-         */
-        public VariantBlockStateBuilder setModels(ConfiguredModel[] models) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 PartialBlockstate#setModels：方块状态生成本身未承载，返回构建器会让模组以为模型已登记，实际没有输出端");
+        public static Comparator<PartialBlockstate> comparingByProperties() {
+            return (s1, s2) -> {
+                java.util.TreeSet<class_2769<?>> propUniverse = new java.util.TreeSet<>(s1.getSetStates().comparator().reversed());
+                propUniverse.addAll(s1.getSetStates().keySet());
+                propUniverse.addAll(s2.getSetStates().keySet());
+                for (class_2769 class_27692 : propUniverse) {
+                    int cmp;
+                    Comparable val1 = (Comparable)s1.getSetStates().get(class_27692);
+                    Comparable val2 = (Comparable)s2.getSetStates().get(class_27692);
+                    if (val1 == null && val2 != null) {
+                        return -1;
+                    }
+                    if (val2 == null && val1 != null) {
+                        return 1;
+                    }
+                    if (val1 == null || val2 == null || (cmp = val1.compareTo(val2)) == 0) continue;
+                    return cmp;
+                }
+                return 0;
+            };
         }
-
-        /**
-         * 钉住一个属性与取值，收窄这份 partial 描述。
-         *
-         * <p>本垫片不记录 partial 属性，返回 {@code this} 会让「钉住的属性」静默丢失，{@link #test} 恒真把每个状态都判成匹配。
-         */
-        public PartialBlockstate with(net.minecraft.class_2769<?> property, Comparable<?> value) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 PartialBlockstate#with：本垫片不记录 partial 属性，返回 this 会让「钉住的属性」静默丢失，test 恒真把每个状态都判成匹配");
-        }
-    }
-
-    /**
-     * 整份 {@code variants} json：{@code {"variants": {"<state>": [model, …], …}}}。
-     *
-     * <p>上游把 {@code forAllStates}/{@code forAllStatesExcept} 收下的函数在这里逐状态求值再序列化。
-     * 我们<b>没有数据生成的输出端</b>（见类注释），所以这里必须响亮：
-     *
-     * <ul>
-     *   <li>一条状态都没声明：{@code IllegalStateException}——写出 {@code {"variants": {}}} 等于交付一份
-     *       空方块状态（方块渲染成空气），日志上什么都没有；</li>
-     *   <li>声明过、但我们没生成：同样抛，并带上缺口码 {@link HostCodes#BLOCKSTATE_GENERATION_UNSUPPORTED}。
-     *       这是<b>我们</b>的债，不是模组写错；抛在这里让数据生成阶段当场停下并指向这一条。</li>
-     * </ul>
-     *
-     * <p>与 {@link MultiPartBlockStateBuilder#toJson()} 同一条判据：宁可当场红，也不交付一份空形态。
-     */
-    public com.google.gson.JsonObject toJson() {
-        if (declaredStates == 0) {
-            throw new IllegalStateException(
-                    "VariantBlockStateBuilder.toJson()：没有任何状态被声明过"
-                            + "（forAllStates/forAllStatesExcept 一次都没调用）。写出空的 variants 数组等于交付一份空方块状态。");
-        }
-        throw new IllegalStateException("VariantBlockStateBuilder.toJson()：" + HostCodes.BLOCKSTATE_GENERATION_UNSUPPORTED
-                + " —— 我们收到了 " + declaredStates + " 条状态生成声明，但没有数据生成的输出端，"
-                + "方块状态不会真的写进 jar；这条缺口属于加载器侧（见类注释与 GAP 日志行）");
-    }
-
-    /** 本构建器收到过的状态生成声明数（诊断用；真正生成是另一件事）。 */
-    public int declaredStates() {
-        return declaredStates;
-    }
-
-    /**
-     * 上游 {@code VariantBlockStateBuilder#getModels()}：当前已登记的状态 → 模型列表映射。
-     *
-     * <p>方块状态生成本身未承载（见类注释），返回空 {@code Map} 会让模组以为「没有状态要写」而静默产出空
-     * 方块状态（方块渲染成空气），因此带码抛。
-     */
-    public java.util.Map<Object, Object> getModels() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 VariantBlockStateBuilder#getModels：方块状态生成本身未承载，返回空表会让模组以为没有状态要写");
-    }
-
-    private static void reportGenerationGap() {
-        if (!generationReported) {
-            generationReported = true;
-            System.out.println("GAP " + HostCodes.BLOCKSTATE_GENERATION_UNSUPPORTED
-                    + " decl=VariantBlockStateBuilder.forAllStates(...)"
-                    + " —— 我们没有数据生成的输出端，方块状态不会真的写进 jar；"
-                    + "模组的数据生成代码继续执行，缺口记在这里");
-        }
-    }
-    // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
-
-    /** 上游成员 {@code getOwner()Lnet/minecraft/world/level/block/Block;}；未实现，调用即抛。 */
-    public net.minecraft.class_2248 getOwner() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.model.generators.VariantBlockStateBuilder member=getOwner capability=stub");
     }
 }
+

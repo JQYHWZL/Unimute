@@ -1,149 +1,380 @@
 package net.minecraftforge.client.model.generators;
 
-import java.util.LinkedHashMap;
+
+/**
+ * upstream: net.minecraftforge:forge:1.20.1-47.4.28（client/model/generators；上游字节 mojmap+SRG→intermediary 投影后反编译移植）
+ */
+import com.google.common.base.Preconditions;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import net.minecraft.class_2405;
 import net.minecraft.class_2960;
+import net.minecraft.class_3264;
 import net.minecraft.class_7403;
 import net.minecraft.class_7784;
+import net.minecraftforge.client.model.generators.ModelBuilder;
+import net.minecraftforge.client.model.generators.ModelFile;
 import net.minecraftforge.common.data.ExistingFileHelper;
+import org.jetbrains.annotations.VisibleForTesting;
 
-/**
- * 模型提供器基类（对标 Forge 1.20.1 / 47.4.x 的
- * {@code net.minecraftforge.client.model.generators.ModelProvider<T extends ModelBuilder<T>>}）。
- *
- * <p>上游 javap 原文：{@code public abstract class ModelProvider<T …> implements net.minecraft.data.DataProvider}，
- * 并且 {@code BlockModelProvider extends ModelProvider<BlockModelBuilder>}、
- * {@code ItemModelProvider extends ModelProvider<ItemModelBuilder>}。
- * **这两条继承关系必须照抄**：模组字节里 {@code withExistingParent}/{@code getBuilder} 的调用点
- * {@code invokevirtual} 的属主就是 {@code ModelProvider}——类型不存在或方法挂错层，运行期是
- * {@code NoClassDefFoundError} / {@code NoSuchMethodError}，而不是「少一个便利方法」。
- *
- * <p><b>实现范围</b>：把声明收进 {@link #generatedModels} 的那几个常用方法
- * （{@link #getBuilder(String)}、{@link #withExistingParent(String, class_2960)} 及其字符串重载、
- * {@link #modLoc}/{@link #mcLoc}）。**不写任何文件**——我们没有数据生成器的输出端。
- *
- * <p><b>{@code run} 为什么抛</b>：上游在数据生成时由它写出一整批 json；我们没有这条链路，
- * 返回一个已完成的 future 就是「假装写了」。按既定口径，未实现的成员宁可抛
- * {@link UnsupportedOperationException} 并带码，也不返回假值——抛出时读的人知道发生了什么，
- * 假值会让数据生成器安静地生成一堆空文件。
- */
-public abstract class ModelProvider<T extends ModelBuilder<T>> implements class_2405 {
-
-    /** 上游的 {@code BLOCK_FOLDER} / {@code ITEM_FOLDER}：模型的资源目录名，也是默认的 {@code folder}。 */
+public abstract class ModelProvider<T extends ModelBuilder<T>>
+implements class_2405 {
     public static final String BLOCK_FOLDER = "block";
-
     public static final String ITEM_FOLDER = "item";
-
-    /**
-     * 「这个成员我们没实现」的码：字面值只在 {@code dev.unimute.failure.HostCodes} 定义一次。
-     *
-     * <p>这里一度自己持有一份字面量（{@code DATAGEN_OUTPUT_UNSUPPORTED}），与码表的登记名分叉——报表按码聚合时
-     * 那批抛出会被算成「未登记码」，一条真实的放弃凭空消失。垫片只留引用。
-     */
-    public static final String DATAGEN_UNSUPPORTED = dev.unimute.failure.HostCodes.DATAGEN_PROVIDERS_UNSUPPORTED;
-
+    protected static final ExistingFileHelper.ResourceType TEXTURE = new ExistingFileHelper.ResourceType(class_3264.field_14188, ".png", "textures");
+    protected static final ExistingFileHelper.ResourceType MODEL = new ExistingFileHelper.ResourceType(class_3264.field_14188, ".json", "models");
+    protected static final ExistingFileHelper.ResourceType MODEL_WITH_EXTENSION = new ExistingFileHelper.ResourceType(class_3264.field_14188, "", "models");
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     protected final class_7784 output;
-
     protected final String modid;
-
     protected final String folder;
-
     protected final Function<class_2960, T> factory;
-
-    public final Map<class_2960, T> generatedModels = new LinkedHashMap<>();
-
+    @VisibleForTesting
+    public final Map<class_2960, T> generatedModels = new HashMap<class_2960, T>();
+    @VisibleForTesting
     public final ExistingFileHelper existingFileHelper;
 
-    public ModelProvider(class_7784 output, String modid, String folder, Function<class_2960, T> factory,
-            ExistingFileHelper existingFileHelper) {
-        this.output = Objects.requireNonNull(output, "output");
-        this.modid = Objects.requireNonNull(modid, "modid");
-        this.folder = Objects.requireNonNull(folder, "folder");
-        this.factory = Objects.requireNonNull(factory, "factory");
-        this.existingFileHelper = Objects.requireNonNull(existingFileHelper, "existingFileHelper");
-    }
-
-    /** 上游的第二个构造器：工厂要拿 {@code ExistingFileHelper} 才能造构建器，这里折成第一个重载。 */
-    public ModelProvider(class_7784 output, String modid, String folder,
-            BiFunction<class_2960, ExistingFileHelper, T> factory, ExistingFileHelper existingFileHelper) {
-        this(output, modid, folder, location -> factory.apply(location, existingFileHelper), existingFileHelper);
-    }
-
-    /** 子类在这里声明自己生成的模型；本类不调用它（数据生成不是我们的链路）。 */
     protected abstract void registerModels();
 
-    /** 一个尚未登记的新构建器，位置是 {@code <modid>:<folder>/<path>}。 */
+    public ModelProvider(class_7784 output, String modid, String folder, Function<class_2960, T> factory, ExistingFileHelper existingFileHelper) {
+        Preconditions.checkNotNull((Object)output);
+        this.output = output;
+        Preconditions.checkNotNull((Object)modid);
+        this.modid = modid;
+        Preconditions.checkNotNull((Object)folder);
+        this.folder = folder;
+        Preconditions.checkNotNull(factory);
+        this.factory = factory;
+        Preconditions.checkNotNull((Object)existingFileHelper);
+        this.existingFileHelper = existingFileHelper;
+    }
+
+    public ModelProvider(class_7784 output, String modid, String folder, BiFunction<class_2960, ExistingFileHelper, T> builderFromModId, ExistingFileHelper existingFileHelper) {
+        this(output, modid, folder, (class_2960 loc) -> builderFromModId.apply((class_2960)loc, existingFileHelper), existingFileHelper);
+    }
+
     public T getBuilder(String path) {
-        Objects.requireNonNull(path, "path");
-        return factory.apply(modLoc(folder + "/" + path));
+        Preconditions.checkNotNull((Object)path, (Object)"Path must not be null");
+        class_2960 outputLoc = this.extendWithFolder(path.contains(":") ? new class_2960(path) : new class_2960(this.modid, path));
+        this.existingFileHelper.trackGenerated(outputLoc, (ExistingFileHelper.IResourceType)MODEL);
+        return (T)(this.generatedModels.computeIfAbsent(outputLoc, this.factory));
     }
 
-    /** 本模组命名空间下的资源位置。 */
+    private class_2960 extendWithFolder(class_2960 rl) {
+        if (rl.method_12832().contains("/")) {
+            return rl;
+        }
+        return new class_2960(rl.method_12836(), this.folder + "/" + rl.method_12832());
+    }
+
     public class_2960 modLoc(String name) {
-        return new class_2960(modid + ":" + name);
+        return new class_2960(this.modid, name);
     }
 
-    /** 原版命名空间下的资源位置。 */
     public class_2960 mcLoc(String name) {
-        return new class_2960("minecraft:" + name);
+        return new class_2960(name);
     }
 
-    /** 引用已有父模型的构建器，父模型按位置给。 */
-    public T withExistingParent(String name, class_2960 parent) {
-        Objects.requireNonNull(parent, "parent");
-        T builder = getBuilder(name);
-        builder.parent(parent);
-        generatedModels.put(builder.getLocation(), builder);
-        return builder;
-    }
-
-    /** 引用已有父模型的构建器，父模型按字符串给（上游把 {@code minecraft:block/cube_all} 这类直接写）。 */
     public T withExistingParent(String name, String parent) {
-        Objects.requireNonNull(parent, "parent");
-        return withExistingParent(name, new class_2960(parent));
+        return this.withExistingParent(name, this.mcLoc(parent));
     }
 
-    /** 六个面同一张纹理的模型（上游 {@code ModelProvider#cubeAll}：父模型 {@code minecraft:block/cube_all}）。 */
-    public T cubeAll(String name, class_2960 texture) {
-        Objects.requireNonNull(texture, "texture");
-        T builder = withExistingParent(name, new class_2960("minecraft:block/cube_all"));
-        builder.texture("all", texture);
-        return builder;
+    public T withExistingParent(String name, class_2960 parent) {
+        return (this.getBuilder(name)).parent(this.getExistingFile(parent));
     }
 
-    /** 单张纹理的模型，纹理挂在模组自己的 {@code block/<name>} 上（上游 {@code singleTexture} 的常用重载）。 */
+    public T cube(String name, class_2960 down, class_2960 up, class_2960 north, class_2960 south, class_2960 east, class_2960 west) {
+        return ((((((this.withExistingParent(name, "cube")).texture("down", down)).texture("up", up)).texture("north", north)).texture("south", south)).texture("east", east)).texture("west", west);
+    }
+
+    private T singleTexture(String name, String parent, class_2960 texture) {
+        return this.singleTexture(name, this.mcLoc(parent), texture);
+    }
+
     public T singleTexture(String name, class_2960 parent, class_2960 texture) {
-        return singleTexture(name, parent, "all", texture);
+        return this.singleTexture(name, parent, "texture", texture);
     }
 
-    /** 单张纹理的模型，槽位由调用方给（上游同名重载）。 */
-    public T singleTexture(String name, class_2960 parent, String slot, class_2960 texture) {
-        Objects.requireNonNull(slot, "slot");
-        Objects.requireNonNull(texture, "texture");
-        T builder = withExistingParent(name, parent);
-        builder.texture(slot, texture);
-        return builder;
+    private T singleTexture(String name, String parent, String textureKey, class_2960 texture) {
+        return this.singleTexture(name, this.mcLoc(parent), textureKey, texture);
     }
 
-    /**
-     * 数据生成的入口：上游在这里把整批 json 写出去。
-     *
-     * @throws UnsupportedOperationException 我们没有数据生成的输出端（{@link #DATAGEN_UNSUPPORTED}）
-     */
-    @Override
+    public T singleTexture(String name, class_2960 parent, String textureKey, class_2960 texture) {
+        return (this.withExistingParent(name, parent)).texture(textureKey, texture);
+    }
+
+    public T cubeAll(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/cube_all", "all", texture);
+    }
+
+    public T cubeTop(String name, class_2960 side, class_2960 top) {
+        return ((this.withExistingParent(name, "block/cube_top")).texture("side", side)).texture("top", top);
+    }
+
+    private T sideBottomTop(String name, String parent, class_2960 side, class_2960 bottom, class_2960 top) {
+        return (((this.withExistingParent(name, parent)).texture("side", side)).texture("bottom", bottom)).texture("top", top);
+    }
+
+    public T cubeBottomTop(String name, class_2960 side, class_2960 bottom, class_2960 top) {
+        return this.sideBottomTop(name, "block/cube_bottom_top", side, bottom, top);
+    }
+
+    public T cubeColumn(String name, class_2960 side, class_2960 end) {
+        return ((this.withExistingParent(name, "block/cube_column")).texture("side", side)).texture("end", end);
+    }
+
+    public T cubeColumnHorizontal(String name, class_2960 side, class_2960 end) {
+        return ((this.withExistingParent(name, "block/cube_column_horizontal")).texture("side", side)).texture("end", end);
+    }
+
+    public T orientableVertical(String name, class_2960 side, class_2960 front) {
+        return ((this.withExistingParent(name, "block/orientable_vertical")).texture("side", side)).texture("front", front);
+    }
+
+    public T orientableWithBottom(String name, class_2960 side, class_2960 front, class_2960 bottom, class_2960 top) {
+        return ((((this.withExistingParent(name, "block/orientable_with_bottom")).texture("side", side)).texture("front", front)).texture("bottom", bottom)).texture("top", top);
+    }
+
+    public T orientable(String name, class_2960 side, class_2960 front, class_2960 top) {
+        return (((this.withExistingParent(name, "block/orientable")).texture("side", side)).texture("front", front)).texture("top", top);
+    }
+
+    public T crop(String name, class_2960 crop) {
+        return this.singleTexture(name, "block/crop", "crop", crop);
+    }
+
+    public T cross(String name, class_2960 cross) {
+        return this.singleTexture(name, "block/cross", "cross", cross);
+    }
+
+    public T stairs(String name, class_2960 side, class_2960 bottom, class_2960 top) {
+        return this.sideBottomTop(name, "block/stairs", side, bottom, top);
+    }
+
+    public T stairsOuter(String name, class_2960 side, class_2960 bottom, class_2960 top) {
+        return this.sideBottomTop(name, "block/outer_stairs", side, bottom, top);
+    }
+
+    public T stairsInner(String name, class_2960 side, class_2960 bottom, class_2960 top) {
+        return this.sideBottomTop(name, "block/inner_stairs", side, bottom, top);
+    }
+
+    public T slab(String name, class_2960 side, class_2960 bottom, class_2960 top) {
+        return this.sideBottomTop(name, "block/slab", side, bottom, top);
+    }
+
+    public T slabTop(String name, class_2960 side, class_2960 bottom, class_2960 top) {
+        return this.sideBottomTop(name, "block/slab_top", side, bottom, top);
+    }
+
+    public T button(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/button", texture);
+    }
+
+    public T buttonPressed(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/button_pressed", texture);
+    }
+
+    public T buttonInventory(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/button_inventory", texture);
+    }
+
+    public T pressurePlate(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/pressure_plate_up", texture);
+    }
+
+    public T pressurePlateDown(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/pressure_plate_down", texture);
+    }
+
+    public T sign(String name, class_2960 texture) {
+        return (this.getBuilder(name)).texture("particle", texture);
+    }
+
+    public T fencePost(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/fence_post", texture);
+    }
+
+    public T fenceSide(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/fence_side", texture);
+    }
+
+    public T fenceInventory(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/fence_inventory", texture);
+    }
+
+    public T fenceGate(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_fence_gate", texture);
+    }
+
+    public T fenceGateOpen(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_fence_gate_open", texture);
+    }
+
+    public T fenceGateWall(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_fence_gate_wall", texture);
+    }
+
+    public T fenceGateWallOpen(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_fence_gate_wall_open", texture);
+    }
+
+    public T wallPost(String name, class_2960 wall) {
+        return this.singleTexture(name, "block/template_wall_post", "wall", wall);
+    }
+
+    public T wallSide(String name, class_2960 wall) {
+        return this.singleTexture(name, "block/template_wall_side", "wall", wall);
+    }
+
+    public T wallSideTall(String name, class_2960 wall) {
+        return this.singleTexture(name, "block/template_wall_side_tall", "wall", wall);
+    }
+
+    public T wallInventory(String name, class_2960 wall) {
+        return this.singleTexture(name, "block/wall_inventory", "wall", wall);
+    }
+
+    private T pane(String name, String parent, class_2960 pane, class_2960 edge) {
+        return ((this.withExistingParent(name, "block/" + parent)).texture("pane", pane)).texture("edge", edge);
+    }
+
+    public T panePost(String name, class_2960 pane, class_2960 edge) {
+        return this.pane(name, "template_glass_pane_post", pane, edge);
+    }
+
+    public T paneSide(String name, class_2960 pane, class_2960 edge) {
+        return this.pane(name, "template_glass_pane_side", pane, edge);
+    }
+
+    public T paneSideAlt(String name, class_2960 pane, class_2960 edge) {
+        return this.pane(name, "template_glass_pane_side_alt", pane, edge);
+    }
+
+    public T paneNoSide(String name, class_2960 pane) {
+        return this.singleTexture(name, "block/template_glass_pane_noside", "pane", pane);
+    }
+
+    public T paneNoSideAlt(String name, class_2960 pane) {
+        return this.singleTexture(name, "block/template_glass_pane_noside_alt", "pane", pane);
+    }
+
+    private T door(String name, String model, class_2960 bottom, class_2960 top) {
+        return ((this.withExistingParent(name, "block/" + model)).texture("bottom", bottom)).texture("top", top);
+    }
+
+    public T doorBottomLeft(String name, class_2960 bottom, class_2960 top) {
+        return this.door(name, "door_bottom_left", bottom, top);
+    }
+
+    public T doorBottomLeftOpen(String name, class_2960 bottom, class_2960 top) {
+        return this.door(name, "door_bottom_left_open", bottom, top);
+    }
+
+    public T doorBottomRight(String name, class_2960 bottom, class_2960 top) {
+        return this.door(name, "door_bottom_right", bottom, top);
+    }
+
+    public T doorBottomRightOpen(String name, class_2960 bottom, class_2960 top) {
+        return this.door(name, "door_bottom_right_open", bottom, top);
+    }
+
+    public T doorTopLeft(String name, class_2960 bottom, class_2960 top) {
+        return this.door(name, "door_top_left", bottom, top);
+    }
+
+    public T doorTopLeftOpen(String name, class_2960 bottom, class_2960 top) {
+        return this.door(name, "door_top_left_open", bottom, top);
+    }
+
+    public T doorTopRight(String name, class_2960 bottom, class_2960 top) {
+        return this.door(name, "door_top_right", bottom, top);
+    }
+
+    public T doorTopRightOpen(String name, class_2960 bottom, class_2960 top) {
+        return this.door(name, "door_top_right_open", bottom, top);
+    }
+
+    public T trapdoorBottom(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_trapdoor_bottom", texture);
+    }
+
+    public T trapdoorTop(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_trapdoor_top", texture);
+    }
+
+    public T trapdoorOpen(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_trapdoor_open", texture);
+    }
+
+    public T trapdoorOrientableBottom(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_orientable_trapdoor_bottom", texture);
+    }
+
+    public T trapdoorOrientableTop(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_orientable_trapdoor_top", texture);
+    }
+
+    public T trapdoorOrientableOpen(String name, class_2960 texture) {
+        return this.singleTexture(name, "block/template_orientable_trapdoor_open", texture);
+    }
+
+    public T torch(String name, class_2960 torch) {
+        return this.singleTexture(name, "block/template_torch", "torch", torch);
+    }
+
+    public T torchWall(String name, class_2960 torch) {
+        return this.singleTexture(name, "block/template_torch_wall", "torch", torch);
+    }
+
+    public T carpet(String name, class_2960 wool) {
+        return this.singleTexture(name, "block/carpet", "wool", wool);
+    }
+
+    public T leaves(String name, class_2960 texture) {
+        return (this.singleTexture(name, "block/leaves", "all", texture)).renderType("cutout_mipped", "solid");
+    }
+
+    public T nested() {
+        return (T)(this.factory.apply(new class_2960("dummy:dummy")));
+    }
+
+    public ModelFile.ExistingModelFile getExistingFile(class_2960 path) {
+        ModelFile.ExistingModelFile ret = new ModelFile.ExistingModelFile(this.extendWithFolder(path), this.existingFileHelper);
+        ret.assertExistence();
+        return ret;
+    }
+
+    protected void clear() {
+        this.generatedModels.clear();
+    }
+
     public CompletableFuture<?> method_10319(class_7403 cache) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + DATAGEN_UNSUPPORTED + ": " + method_10321()
-                + " 不写文件——本加载器没有数据生成的输出端；这条调用不该被走到（数据生成不在启动链路上）");
+        this.clear();
+        this.registerModels();
+        return this.generateAll(cache);
     }
 
-    /** 数据生成器报表里用的名字：模组 + 目录，与上游同一套来源，不另造一份。 */
-    @Override
-    public String method_10321() {
-        return modid + " model provider (" + folder + ")";
+    protected CompletableFuture<?> generateAll(class_7403 cache) {
+        CompletableFuture[] futures = new CompletableFuture[this.generatedModels.size()];
+        int i = 0;
+        for (T model : this.generatedModels.values()) {
+            Path target = this.getPath(model);
+            futures[i++] = class_2405.method_10320((class_7403)cache, (JsonElement)model.toJson(), (Path)target);
+        }
+        return CompletableFuture.allOf(futures);
+    }
+
+    protected Path getPath(T model) {
+        class_2960 loc = ((ModelFile)model).getLocation();
+        return this.output.method_45972(class_7784.class_7490.field_39368).resolve(loc.method_12836()).resolve("models").resolve(loc.method_12832() + ".json");
     }
 }
+

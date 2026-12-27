@@ -89,7 +89,9 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 > - `net/minecraftforge/coremod/` 不含 api（28）——**已实现**（`coremods:5.2.4` 反编译源移植，Nashorn 引擎走 `nashorn-core:15.4` compileOnly）
 > - `net/minecraftforge/client/loading/ForgeLoadingOverlay`（3）——**已实现**（依赖 DisplayWindow）
 >
-> **剩余 deferred = 234 条**：`client/model/generators/` 233（上游是 mojmap 源码，需先做 mojmap→intermediary 投影）+ `srgutils` 1（`MappingFile$Cls#getMethod` 的协变桥接成员，javac 判为 bridge 被 sweep 过滤掉，实际接口可调）。复算（2026-12-28）：`net/minecraftforge/` missing **300**。
+> **第三批（2026-12-28）**：`net/minecraftforge/client/model/generators/`（233）**已实现**——上游 `forge-1.20.1-47.4.28-universal.jar` 的这 30 个 class 先用 `mojmap-srg` + `mojmap-intermediary` 组合出「mojmap 类名 + SRG 成员名 → intermediary」映射，交给 tiny-remapper 投影，再反编译落盘（13 个源文件）；CFR 留下的泛型/Forge 补丁缺口（`ForgeFaceData`、`ItemTransform` 旋转字段、`GuiLight` 名字）按 1.20.1 视图补齐，运行时访问 Forge 补丁成员走反射。
+>
+> **deferred 剩余 = 0**。复算（2026-12-28）：`net/minecraftforge/` missing **67**（全部在其它子族，datagen / srgutils / earlydisplay / binarypatcher / coremod / loading 均已 0）。
 
 ## 上游来源 jar（sha256 前 12 位；全量 sha 见 TSV）
 

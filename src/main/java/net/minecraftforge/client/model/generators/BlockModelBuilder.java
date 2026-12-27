@@ -1,31 +1,23 @@
 package net.minecraftforge.client.model.generators;
 
-import net.minecraft.class_2960;
 
 /**
- * 方块模型构建器（对标 Forge 1.20.1 / 47.4.x 的
- * {@code net.minecraftforge.client.model.generators.BlockModelBuilder}）。
- *
- * <p>上游只比父类多了 {@code element()} 那一簇（元素/面/UV 的结构化建造）。我们没有那条输出链，
- * 所以这里只声明类身份与构造器：模组把它当 {@link ModelBuilder} 用时一切照旧，
- * 用到 {@code element()} 时会得到 {@code NoSuchMethodError}（明确），不是静默丢弃。
- *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
+ * upstream: net.minecraftforge:forge:1.20.1-47.4.28（client/model/generators；上游字节 mojmap+SRG→intermediary 投影后反编译移植）
  */
-public class BlockModelBuilder extends ModelBuilder<BlockModelBuilder> {
+import com.google.gson.JsonObject;
+import net.minecraft.class_2960;
+import net.minecraftforge.client.model.generators.ModelBuilder;
+import net.minecraftforge.common.data.ExistingFileHelper;
 
-    public BlockModelBuilder(ModelFile modelFile) {
-        super(modelFile);
+public class BlockModelBuilder
+extends ModelBuilder<BlockModelBuilder> {
+    public BlockModelBuilder(class_2960 outputLocation, ExistingFileHelper existingFileHelper) {
+        super(outputLocation, existingFileHelper);
     }
 
-    /**
-     * 上游的构造器形状：{@code (ResourceLocation, ExistingFileHelper)}。
-     *
-     * <p>模组子类会按这个形状调 {@code super(...)}，所以它必须存在；位置直接当模型位置，
-     * 与上游「{@code ModelBuilder} 自己就是它写出位置的那个 {@code ModelFile}」一致。
-     */
-    public BlockModelBuilder(class_2960 location, net.minecraftforge.common.data.ExistingFileHelper existingFileHelper) {
-        this(new ModelFile.UncheckedModelFile(location));
+    @Override
+    public JsonObject toJson() {
+        return super.toJson();
     }
 }
+
