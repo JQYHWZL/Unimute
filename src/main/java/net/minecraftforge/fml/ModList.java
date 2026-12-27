@@ -207,6 +207,13 @@ public class ModList {
         return List.copyOf(data);
     }
 
+    /** 上游 {@code ModList.UncaughtModLoadingException}：包装一个未捕获的加载期异常。 */
+    private static class UncaughtModLoadingException extends ModLoadingException {
+        public UncaughtModLoadingException(ModLoadingStage stage, Throwable originalException) {
+            super(null, stage, "fml.modloading.uncaughterror", originalException, new Object[0]);
+        }
+    }
+
     /** 容器视图：把 Fabric 侧的容器（同一份数据）投影成 Forge 侧的形状，不复制出一份新表。 */
     private static final class ForgeContainers {
 

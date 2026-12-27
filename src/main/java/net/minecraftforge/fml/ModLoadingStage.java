@@ -43,4 +43,9 @@ public enum ModLoadingStage {
     public DeferredWorkQueue getDeferredWorkQueue() {
         return deferredWorkQueue;
     }
+
+    /** 上游 {@code currentState(Throwable)}：有异常时进入 {@code ERROR}，否则留在本阶段。 */
+    public ModLoadingStage currentState(Throwable exception) {
+        return exception != null ? ERROR : this;
+    }
 }

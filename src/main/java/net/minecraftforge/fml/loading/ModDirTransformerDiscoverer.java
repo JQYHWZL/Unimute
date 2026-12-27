@@ -8,6 +8,13 @@ package net.minecraftforge.fml.loading;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ModDirTransformerDiscoverer implements cpw.mods.modlauncher.serviceapi.ITransformerDiscoveryService {
+    private static final java.util.List<cpw.mods.modlauncher.api.NamedPath> found = new java.util.ArrayList<>();
+
+    /** 上游 {@code allExcluded}：早发现阶段登记的每个服务的 jar 路径（每个 {@code NamedPath} 取第一条路径）。 */
+    public static java.util.List<java.nio.file.Path> allExcluded() {
+        return found.stream().map(np -> np.paths()[0]).collect(java.util.stream.Collectors.toList());
+    }
+
     public java.util.List candidates(java.nio.file.Path a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ModDirTransformerDiscoverer#candidates(Ljava/nio/file/Path;)Ljava/util/List;");
     }

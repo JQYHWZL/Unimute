@@ -20,7 +20,11 @@ public interface IModStateTransition {
     java.util.function.BiFunction postDispatchHook();
     java.util.function.BiFunction preDispatchHook();
     net.minecraftforge.fml.ThreadSelector threadSelector();
-    public static interface EventGenerator extends java.util.function.Function {
+    public static interface EventGenerator<T extends net.minecraftforge.eventbus.api.Event> extends java.util.function.Function<net.minecraftforge.fml.ModContainer, T> {
+        static <FN extends net.minecraftforge.eventbus.api.Event> EventGenerator<FN> fromFunction(
+                java.util.function.Function<ModContainer, FN> fn) {
+            return fn::apply;
+        }
     }
     default java.util.concurrent.CompletableFuture<java.lang.Void> build(java.lang.String a0, java.util.concurrent.Executor a1, java.util.concurrent.Executor a2, net.minecraftforge.fml.loading.progress.ProgressMeter a3, java.util.function.Function a4, java.util.function.Function a5) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员能力缺口未实现 net.minecraftforge.fml.IModStateTransition#build(Ljava/lang/String;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Lnet/minecraftforge/fml/loading/progress/ProgressMeter;Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/concurrent/CompletableFuture; 上游依赖 eventFunctionStream 流归并与 ModList.gather(List)，本宿主 ModList 无 gather 且 FML 状态机阶段归并未落地，拒绝返回假 completedFuture");

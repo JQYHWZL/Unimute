@@ -38,4 +38,13 @@ public class FMLEnvironment {
     public static final boolean secureJarsEnabled = FMLLoader.isSecureJarEnabled();
 
     public FMLEnvironment() {}
+
+    /**
+     * 上游 {@code FMLEnvironment.Keys}：只登记一个 {@code LOCATORCLASSLOADER} 键
+     * （{@code IEnvironment.buildKey("LOCATORCLASSLOADER", ClassLoader.class)}）。
+     */
+    public static class Keys {
+        public static final java.util.function.Supplier<cpw.mods.modlauncher.api.TypesafeMap.Key<ClassLoader>> LOCATORCLASSLOADER =
+                cpw.mods.modlauncher.api.IEnvironment.buildKey("LOCATORCLASSLOADER", ClassLoader.class);
+    }
 }

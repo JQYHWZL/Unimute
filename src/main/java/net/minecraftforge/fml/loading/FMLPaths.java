@@ -68,6 +68,16 @@ public enum FMLPaths {
     }
 
     /**
+     * 上游 {@code setup(IEnvironment)}：从 ModLauncher 环境读 {@code GAMEDIR} 键挂路径。
+     * 缺这个键时抛 {@code RuntimeException("No game path found")}（与上游同一句）。
+     */
+    public static void setup(cpw.mods.modlauncher.api.IEnvironment env) {
+        Path rootPath = env.getProperty(cpw.mods.modlauncher.api.IEnvironment.Keys.GAMEDIR.get())
+                .orElseThrow(() -> new RuntimeException("No game path found"));
+        FMLPaths.loadAbsolutePaths(rootPath);
+    }
+
+    /**
      * 把全部枚举项的绝对路径挂到 {@code rootPath} 下，并按上游顺序对目录项建目录。
      *
      * <p>上游在这里 {@code catch (IOException)} 后抛 {@code new RuntimeException(e)}，我们也一样：

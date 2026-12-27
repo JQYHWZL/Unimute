@@ -284,6 +284,27 @@ public abstract class ModContainer {
                 dependencies == null ? java.util.List.of() : dependencies);
     }
 
+    /** 上游 {@code buildTransitionHandler}：在 {@code executor} 上跑本容器的活动、投事件、推进阶段。 */
+    public static <T extends net.minecraftforge.eventbus.api.Event> java.util.concurrent.CompletableFuture<Void> buildTransitionHandler(
+            ModContainer target, IModStateTransition.EventGenerator<T> eventGenerator,
+            net.minecraftforge.fml.loading.progress.ProgressMeter progressBar,
+            java.util.function.BiFunction<ModLoadingStage, Throwable, ModLoadingStage> stateChangeHandler,
+            java.util.concurrent.Executor executor) {
+        return java.util.concurrent.CompletableFuture.runAsync(() -> {
+            ModLoadingContext.get().setActiveContainer(target);
+            java.util.Map<ModLoadingStage, Runnable> activities = target.activityMap;
+            if (activities != null) {
+                activities.getOrDefault(target.modLoadingStage, () -> {
+                }).run();
+            }
+            target.acceptEvent(eventGenerator.apply(target));
+        }, executor).whenComplete((mc, exception) -> {
+            target.modLoadingStage = stateChangeHandler.apply(target.modLoadingStage, exception);
+            progressBar.increment();
+            ModLoadingContext.get().setActiveContainer(null);
+        });
+    }
+
     /** 上游抽象方法：这个容器是否持有某个模组实例。 */
     public abstract boolean matches(Object mod);
 

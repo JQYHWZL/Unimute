@@ -1,63 +1,73 @@
 package net.minecraftforge.fml;
 
+import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import org.slf4j.Logger;
 
 /**
- * 上游 fmlcore 1.20.1-47.4.28 的 {@code CrashReportCallables}（{@code javap -p} 原文）：
- * {@code registerCrashCallable(ISystemReportExtender)}、
- * {@code registerCrashCallable(String, Supplier<String>)}、
- * {@code registerCrashCallable(String, Supplier<String>, BooleanSupplier)}、
- * {@code allCrashCallables()}。
+ * 崩溃报告附加栏目的登记表（对标 {@code net.minecraftforge:fmlcore:1.20.1-47.4.28} 里同名类，
+ * 按反编译源对齐）。
  *
- * <p><b>已实现</b>：三条登记与 {@link #allCrashCallables()} 都真的进表，顺序就是登记顺序。
- * <b>未实现</b>：还没有人读这张表——崩溃报告的组装在我们这边没接。给的是真表而不是空表，
- * 将来接上的人读到的就是模组登记过的内容。
- *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
+ * <p>三条登记都真的进表，顺序即登记顺序。两参数与三参数的登记各有一个匿名
+ * {@link ISystemReportExtender}（与上游字节码里的 {@code CrashReportCallables$1}/{@code $2} 同形）：
+ * 三参数那一枚的 {@code isActive} 抛异常时记警告并返回 {@code false}（上游同样如此）。
  */
 public class CrashReportCallables {
-
-    private static final List<ISystemReportExtender> CALLABLES = new ArrayList<>();
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final List<ISystemReportExtender> crashCallables = Collections.synchronizedList(new ArrayList<>());
 
     public CrashReportCallables() {
     }
 
-    public static void registerCrashCallable(ISystemReportExtender extender) {
-        CALLABLES.add(extender);
+    public static void registerCrashCallable(ISystemReportExtender callable) {
+        crashCallables.add(callable);
     }
 
-    public static void registerCrashCallable(String label, Supplier<String> supplier) {
-        registerCrashCallable(new Labeled(label, supplier, () -> true));
+    public static void registerCrashCallable(final String headerName, final Supplier<String> reportGenerator) {
+        CrashReportCallables.registerCrashCallable(new ISystemReportExtender() {
+            @Override
+            public String getLabel() {
+                return headerName;
+            }
+
+            @Override
+            public String get() {
+                return reportGenerator.get();
+            }
+        });
     }
 
-    public static void registerCrashCallable(String label, Supplier<String> supplier, BooleanSupplier active) {
-        registerCrashCallable(new Labeled(label, supplier, active));
+    public static void registerCrashCallable(final String headerName, final Supplier<String> reportGenerator,
+            final BooleanSupplier active) {
+        CrashReportCallables.registerCrashCallable(new ISystemReportExtender() {
+            @Override
+            public String getLabel() {
+                return headerName;
+            }
+
+            @Override
+            public String get() {
+                return reportGenerator.get();
+            }
+
+            @Override
+            public boolean isActive() {
+                try {
+                    return active.getAsBoolean();
+                } catch (Throwable t) {
+                    LOGGER.warn("CrashCallable '{}' threw an exception while checking the active flag, disabling",
+                            headerName, t);
+                    return false;
+                }
+            }
+        });
     }
 
     public static List<ISystemReportExtender> allCrashCallables() {
-        return List.copyOf(CALLABLES);
-    }
-
-    private record Labeled(String label, Supplier<String> supplier, BooleanSupplier active)
-            implements ISystemReportExtender {
-
-        @Override
-        public String getLabel() {
-            return label;
-        }
-
-        @Override
-        public String get() {
-            return supplier.get();
-        }
-
-        @Override
-        public boolean isActive() {
-            return active.getAsBoolean();
-        }
+        return List.copyOf(crashCallables);
     }
 }
