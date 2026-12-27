@@ -62,3 +62,10 @@ patches=661 files=661 declarations=269 unresolved=162 nested_or_body=98 type_dec
 跨多行的签名、以及补丁里不是「声明」而是「改已有成员访问位/加接口实现」的形态。
 **所以它只能是补丁面的下界，不能当 patched 成员表用**（不要塞进 `src/main/resources/patched-members/`
 的 `manifest.properties` 注册表）。
+
+## 2026-12-27 复核
+
+- 复算声明级近似表：`python tools/patched-members/from_patches.py --patches C:/Users/Administrator/.capy/work/neoforge-src/NeoForge-1.20.1/patches --mapping libs/maps/mojmap-intermediary-a577a487.tiny --mc-version 1.20.1 --loader neoforge --loader-version 47.1.x --out ...` → `patches=661 files=661 declarations=269 unresolved=162 nested_or_body=98 type_decls=80`，产出 sha256 `dcf1aafcbbff6e638380049f9e5eb91e6544fe12983e297f4ea0f73ff83f6e5e`，与已落表的 `libs/patched-members/neoforge-1.20.1-from-patches.tsv` 逐字节一致。
+- 本机仍无 patched client jar：`D:/Minecraft/meta/libraries/net/neoforged` 不存在；`~/.gradle` 缓存无 `neoforged` 制品；`~/.m2` 不存在；`~/.capy/work` 与 `D:/Minecraft/meta` 下没有任何 1.20.1 NeoForge patched client jar。
+- 另试一条本地路并确认走不通：用 `client-1.20.1-20230612.114412-srg.jar` 解出目标类 → 本机 `cfr.jar` 反编译 → 套 `.patch`。反编译输出与 Forge 官方反编译源格式不一致（如常量带 `(int)` 强转），且补丁 hunk 是 `@@ -N,M +_,K @@` 无行号格式，`patch` 在第一块就报 `missing line number`。本地输入做不出字节码级差集。
+- 缺的输入（要出字节码表只有这些）：NeoForge 1.20.1 patched client jar（`net/neoforged/neoforge/1.20.1-47.1.x/...-client.jar` 或等效的补丁后客户端）或可离线编译 patched client 的完整 NeoForge 源码 + 依赖（当前只有 `patches/` 树）。
