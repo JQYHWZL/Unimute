@@ -38,7 +38,7 @@ public class SpawnPlacementRegisterEvent extends Event implements IModBusEvent
         register(entityType, null, null, predicate, operation);
     }
 
-    public <T extends class_1297> void register(class_1299<T> entityType, class_1317.class_1319 placementType, class_2902.class_2903 heightmap, class_1317.class_4306<T> predicate, Operation operation)
+    public <T extends class_1297> void register(class_1299<T> entityType, net.minecraft.class_9168 placementType, class_2902.class_2903 heightmap, class_1317.class_4306<T> predicate, Operation operation)
     {
         if (!map.containsKey(entityType))
         {
@@ -78,10 +78,10 @@ public class SpawnPlacementRegisterEvent extends Event implements IModBusEvent
         private final List<class_1317.class_4306<T>> orPredicates;
         private final List<class_1317.class_4306<T>> andPredicates;
         private class_1317.class_4306<T> replacementPredicate;
-        private class_1317.class_1319 spawnType;
+        private net.minecraft.class_9168 spawnType;
         private class_2902.class_2903 heightmapType;
 
-        public MergedSpawnPredicate(class_1317.class_4306<T> originalPredicate, class_1317.class_1319 spawnType, class_2902.class_2903 heightmapType)
+        public MergedSpawnPredicate(class_1317.class_4306<T> originalPredicate, net.minecraft.class_9168 spawnType, class_2902.class_2903 heightmapType)
         {
             this.originalPredicate = originalPredicate;
             this.orPredicates = new ArrayList<>();
@@ -91,7 +91,7 @@ public class SpawnPlacementRegisterEvent extends Event implements IModBusEvent
             this.heightmapType = heightmapType;
         }
 
-        public class_1317.class_1319 getSpawnType()
+        public net.minecraft.class_9168 getSpawnType()
         {
             return spawnType;
         }
@@ -101,7 +101,7 @@ public class SpawnPlacementRegisterEvent extends Event implements IModBusEvent
             return heightmapType;
         }
 
-        private void merge(Operation operation, class_1317.class_4306<T> predicate, class_1317.class_1319 spawnType, class_2902.class_2903 heightmapType)
+        private void merge(Operation operation, class_1317.class_4306<T> predicate, net.minecraft.class_9168 spawnType, class_2902.class_2903 heightmapType)
         {
             if (operation == Operation.AND)
             {

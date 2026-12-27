@@ -157,7 +157,7 @@ public class FabricEntityTypeBuilder {
         public net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder.Mob spawnGroup(net.minecraft.class_1311 a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder.Mob#spawnGroup(Lnet/minecraft/class_1311;)Lnet/fabricmc/fabric/api/object/builder/v1/entity/FabricEntityTypeBuilder$Mob;");
         }
-        public net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder.Mob spawnRestriction(net.minecraft.class_1317.class_1319 a0, net.minecraft.class_2902.class_2903 a1, net.minecraft.class_1317.class_4306 a2) {
+        public net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder.Mob spawnRestriction(net.minecraft.class_9168 a0, net.minecraft.class_2902.class_2903 a1, net.minecraft.class_1317.class_4306 a2) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder.Mob#spawnRestriction(Lnet/minecraft/class_1317$class_1319;Lnet/minecraft/class_2902$class_2903;Lnet/minecraft/class_1317$class_4306;)Lnet/fabricmc/fabric/api/object/builder/v1/entity/FabricEntityTypeBuilder$Mob;");
         }
         public net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder.Mob spawnableFarFromPlayer() {
