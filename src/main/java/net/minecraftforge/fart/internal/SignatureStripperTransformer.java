@@ -21,7 +21,7 @@ package net.minecraftforge.fart.internal;
 
 
 /**
- * <p>upstream: net.minecraftforge:ForgeAutoRenamingTool:0.1.22（Forge 1.20.1 生态固定版本，见 tools/shim-surface/upstream-src.manifest）——
+ * upstream: net.minecraftforge:ForgeAutoRenamingTool:0.1.22（Forge 1.20.1 生态固定版本，见 tools/shim-surface/upstream-src.manifest）——
  * 由上游 sources jar 移植；只做本仓编译期所需的最小改写。
  */
 import net.minecraftforge.fart.api.SignatureStripperConfig;

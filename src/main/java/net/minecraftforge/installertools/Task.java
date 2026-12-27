@@ -6,7 +6,7 @@ package net.minecraftforge.installertools;
 
 
 /**
- * <p>upstream: net.minecraftforge:installertools:1.4.1（Forge 1.20.1 生态固定版本，见 tools/shim-surface/upstream-src.manifest）——
+ * upstream: net.minecraftforge:installertools:1.4.1（Forge 1.20.1 生态固定版本，见 tools/shim-surface/upstream-src.manifest）——
  * 由上游 sources jar 移植；只做本仓编译期所需的最小改写。
  */
 import java.io.IOException;

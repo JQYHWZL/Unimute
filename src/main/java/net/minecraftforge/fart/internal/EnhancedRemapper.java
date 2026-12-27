@@ -21,7 +21,7 @@ package net.minecraftforge.fart.internal;
 
 
 /**
- * <p>upstream: net.minecraftforge:ForgeAutoRenamingTool:0.1.22（Forge 1.20.1 生态固定版本，见 tools/shim-surface/upstream-src.manifest）——
+ * upstream: net.minecraftforge:ForgeAutoRenamingTool:0.1.22（Forge 1.20.1 生态固定版本，见 tools/shim-surface/upstream-src.manifest）——
  * 由上游 sources jar 移植；只做本仓编译期所需的最小改写。
  */
 import java.util.ArrayList;
@@ -149,9 +149,8 @@ class EnhancedRemapper extends Remapper {
     private Optional<MClass> computeClass(String cls) {
         Optional<? extends IClassInfo> icls = this.getInheritance().getClass(cls);
         IMappingFile.IClass mcls = this.map.getClass(cls);
-        if (!icls.isPresent() && mcls == null)
-            return Optional.empty();
-        return Optional.of(new MClass(icls.orElse(null), mcls));
+        return icls.map(info -> new MClass(info, mcls))
+                .or(() -> Optional.ofNullable(mcls).map(owner -> new MClass(null, owner)));
     }
 
     private class MClass {
@@ -190,11 +189,8 @@ class EnhancedRemapper extends Remapper {
             }
 
             for (MClass cls : parents) {
-                for (Optional<MField> fldo : cls.getFields()) {
-                    if (!fldo.isPresent())
-                        continue;
-
-                    MField fld = fldo.orElse(null);
+                for (MField fld : cls.getFields().stream().filter(Optional::isPresent).map(Optional::get).toList()) {
+                    Optional<MField> fldo = Optional.of(fld);
                     Optional<MField> existing = this.fields.get(fld.getKey());
                     if (existing == null || !existing.isPresent()) {
                         /* There are some weird cases where a field will be referenced as if it were owned by the current class,
@@ -215,11 +211,8 @@ class EnhancedRemapper extends Remapper {
                     }
                 }
 
-                for (Optional<MMethod> mtdo: cls.getMethods()) {
-                    if (!mtdo.isPresent())
-                        continue;
-
-                    MMethod mtd = mtdo.orElse(null);
+                for (MMethod mtd : cls.getMethods().stream().filter(Optional::isPresent).map(Optional::get).toList()) {
+                    Optional<MMethod> mtdo = Optional.of(mtd);
                     /* https://docs.oracle.com/javase/specs/jvms/se16/html/jvms-5.html#jvms-5.4.3.3
                      * According to the spec, it does not check access on super classes, but it checks
                      * on interfaces if it is not ACC_PRIVE or ACC_STATIC.
