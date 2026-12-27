@@ -3,7 +3,7 @@
 # source_based net/neoforged/ upstream=C:\Users\Administrator/.capy/work/neoforge-src/NeoForge-1.21.1/src/main/java (no reachable 1.21.1 NeoForge jar; class-level rows only)
 # family	upstream_classes	upstream_public_members	our_same_name_classes	our_public_members_same_name	missing_members	extra_members	absent_classes	own_classes	unresolved_upstream_members	jars	jars_missing
 # net/fabricmc/	2147	8620	2147	9326	202	1476	0	166	0	2	0
-# net/minecraftforge/	1771	9740	1696	10561	291	2571	75	260	0	26	0
+# net/minecraftforge/	1771	9740	1696	10564	288	2571	75	260	0	26	0
 # net/neoforged/	1309	0	1309	0	0	0	0	17	0	0	0
 # org/spongepowered/	634	3804	633	3802	3	80	1	13	0	1	0
 # cpw/mods/	128	595	128	602	0	62	0	13	0	4	0
@@ -10416,15 +10416,15 @@ net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	F	EXTENSION	Ljava
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	<init>	(Ljava/io/File;)V	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	addSet	(Ljava/io/File;Ljava/io/File;Ljava/lang/String;)Lnet/minecraftforge/binarypatcher/Generator;	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	create	()V	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
-net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	createJar	(Ljava/util/Map;)[B	missing	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
+net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	createJar	(Ljava/util/Map;)[B	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	legacy	()Lnet/minecraftforge/binarypatcher/Generator;	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	legacy	(Z)Lnet/minecraftforge/binarypatcher/Generator;	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	loadMappings	(Ljava/io/File;)V	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	loadPatches	(Ljava/io/File;)V	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
-net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	lzma	([B)[B	missing	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
+net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	lzma	([B)[B	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	pack200	()Lnet/minecraftforge/binarypatcher/Generator;	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	pack200	(Z)Lnet/minecraftforge/binarypatcher/Generator;	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
-net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	toJarName	(Ljava/lang/String;)Ljava/lang/String;	missing	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
+net/minecraftforge/	net/minecraftforge/binarypatcher/Generator	M	toJarName	(Ljava/lang/String;)Ljava/lang/String;	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator$1	C			absent-class	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Generator$1	M	write	(I)V	missing	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df
 net/minecraftforge/	net/minecraftforge/binarypatcher/Patch	F	checksum	I	present	net.minecraftforge:binarypatcher:1.2.0	f52c278c1e8e741c79a5f4ab6aa8e9cf63df50c85b4acda5e1f045fc94ff31df

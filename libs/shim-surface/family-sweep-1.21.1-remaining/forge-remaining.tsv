@@ -74,9 +74,6 @@ net/minecraftforge/securemodules/SecureModuleClassLoader$2	C			anonymous/synthet
 net/minecraftforge/server/command/package-info	C			package-info (not a class)
 net/minecraftforge/server/permission/package-info	C			package-info (not a class)
 net/minecraftforge/srgutils/MinecraftVersion$1	C			anonymous/synthetic class name
-net/minecraftforge/binarypatcher/Generator	M	createJar	(Ljava/util/Map;)[B	return-type-conflict / existing same-params member
-net/minecraftforge/binarypatcher/Generator	M	lzma	([B)[B	return-type-conflict / existing same-params member
-net/minecraftforge/binarypatcher/Generator	M	toJarName	(Ljava/lang/String;)Ljava/lang/String;	return-type-conflict / existing same-params member
 net/minecraftforge/binarypatcher/Generator$1	M	write	(I)V	class blocked: anonymous/synthetic class name
 net/minecraftforge/client/ClientCommandSourceStack	M	getAdvancement	(Lnet/minecraft/class_2960;)Lnet/minecraft/class_8779;	new-mc-type: net/minecraft/class_8779
 net/minecraftforge/client/FireworkShapeFactoryRegistry	M	get	(Lnet/minecraft/class_9283$class_1782;)Lnet/minecraftforge/client/FireworkShapeFactoryRegistry$Factory;	new-mc-type: net/minecraft/class_9283$class_1782

@@ -193,7 +193,7 @@ public class Generator {
         return binpatches;
     }
 
-    private String toJarName(String original) {
+    public String toJarName(String original) {
         return original.replace('/', '.') + ".binpatch";
     }
 
@@ -202,7 +202,7 @@ public class Generator {
         return entry == null ? EMPTY_DATA : IOUtils.toByteArray((InputStream)zip.getInputStream(entry));
     }
 
-    private byte[] createJar(Map<String, byte[]> patches) throws IOException {
+    public byte[] createJar(Map<String, byte[]> patches) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (JarOutputStream zout = new JarOutputStream(out);){
             zout.setLevel(0);
@@ -243,7 +243,7 @@ public class Generator {
         throw new IllegalStateException("Decompilation failed");
     }
 
-    private byte[] lzma(byte[] data) throws IOException {
+    public byte[] lzma(byte[] data) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (LzmaOutputStream lzma = new LzmaOutputStream.Builder((OutputStream)out).useEndMarkerMode(true).build();){
             lzma.write(data);
