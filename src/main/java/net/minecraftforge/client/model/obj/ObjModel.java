@@ -1,125 +1,496 @@
 package net.minecraftforge.client.model.obj;
 
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import net.minecraft.class_4590;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import joptsimple.internal.Strings;
+import net.minecraft.class_765;
+import net.minecraft.class_777;
 import net.minecraft.class_1058;
-import net.minecraft.class_1087;
-import net.minecraft.class_1100;
-import net.minecraft.class_2960;
-import net.minecraft.class_3665;
 import net.minecraft.class_4730;
 import net.minecraft.class_7775;
+import net.minecraft.class_3665;
+import net.minecraft.class_1100;
+import net.minecraft.class_2350;
+import net.minecraft.class_2960;
+import net.minecraft.class_3532;
+import net.minecraft.class_241;
+import net.minecraftforge.client.model.IModelBuilder;
+import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
+import net.minecraftforge.client.model.geometry.SimpleUnbakedGeometry;
+import net.minecraftforge.client.model.geometry.UnbakedGeometryHelper;
+import net.minecraftforge.client.model.obj.ObjLoader;
+import net.minecraftforge.client.model.obj.ObjMaterialLibrary;
+import net.minecraftforge.client.model.obj.ObjTokenizer;
+import net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer;
+import net.minecraftforge.client.model.renderable.CompositeRenderable;
+import net.minecraftforge.client.textures.UnitTextureAtlasSprite;
+import org.apache.commons.lang3.tuple.Pair;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.joml.Vector4f;
 
-/**
- * upstream: Forge 47.4.28 {@code net.minecraftforge.client.model.obj.ObjModel}（上游原文：
- * {@code public class ObjModel extends SimpleUnbakedGeometry<ObjModel>}，另含嵌套
- * {@code record ModelSettings}、{@code ModelObject}、{@code ModelGroup}、{@code ModelMesh}）。
- *
- * <p>一个从 {@code .obj} 文件读出来的模型：位置、纹理坐标、法线、顶点色，材质库支持
- * {@code ResourceLocation} 纹理（非标准扩展）。模组通过 {@code forge:obj} 模型加载器（见
- * {@link net.minecraftforge.client.model.generators.loaders.ObjModelBuilder}）引用它，一般不自己 new。
- *
- * <p><b>已实现</b>：
- * <ul>
- *   <li>类身份与上游的有效层级：上游的父类 {@code SimpleUnbakedGeometry} 是 Forge 类型、本仓没有，
- *       所以直接实现它实现的 {@link class_1100}（{@code UnbakedModel}）——模组字节码里
- *       {@code ObjModel} 被当成 {@code UnbakedModel} 传的地方（模型加载器回填、依赖收集）因此能通过校验。</li>
- *   <li>六个公开字段，类型与上游一致：{@code automaticCulling}/{@code shadeQuads}/{@code flipV}/
- *       {@code emissiveAmbient}（{@code boolean}）、{@code mtlOverride}（{@code String}，可为 null）、
- *       {@code modelLocation}（{@code class_2960}）；以及 {@link ModelSettings} 记录本身
- *       （六个分量与上游同名同型，模组可以构造它）。</li>
- * </ul>
- *
- * <p><b>未实现（抛 {@link UnsupportedOperationException} 或干脆不声明，逐条写明原因）</b>：
- * <ul>
- *   <li>{@code parse(ObjTokenizer, ModelSettings)}：解析要 {@code ObjTokenizer}、{@code ObjMaterialLibrary}、
- *       {@code ObjLoader}（同一 {@code obj} 包里）与 {@code QuadBakingVertexConsumer}、{@code IModelBuilder}，
- *       这些类型本仓都还不存在，方法连签名都声明不出来——所以是缺席（调用得到
- *       {@code NoSuchMethodError}），不是返回假模型。</li>
- *   <li>三个 {@link class_1100} 方法：上游的实现体在 {@code SimpleUnbakedGeometry} 里（依赖收集走
- *       {@code ModelObject#getTextures}、烘焙走 {@code QuadBakingVertexConsumer#getQuad}），
- *       那两个类型本仓没有，所以这里抛并写明。</li>
- *   <li>{@code bakeRenderable(IGeometryBakingContext)}、{@code ModelObject}/{@code ModelGroup}/
- *       {@code ModelMesh}：其方法的参数类型（{@code IGeometryBakingContext}、{@code ModelBaker}、
- *       {@code Material}、{@code CompositeRenderable.PartBuilder}、{@code IModelBuilder}）都不在本仓，
- *       一并不声明。</li>
- * </ul>
- *
- * <p>没有公开构造器：上游的构造器是 {@code private ObjModel(ModelSettings)}，唯一的产出路径是
- * {@code parse}。这次交付里那条路径缺席，所以本类只作为类型与配置值的载体存在——不会有一个
- * 「字段全是默认值」的实例流到运行期。
- *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
- */
-public class ObjModel implements class_1100 {
-
+public class ObjModel
+extends SimpleUnbakedGeometry<ObjModel> {
+    private static final Vector4f COLOR_WHITE = new Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
+    private static final class_241[] DEFAULT_COORDS = new class_241[]{new class_241(0.0f, 0.0f), new class_241(0.0f, 1.0f), new class_241(1.0f, 1.0f), new class_241(1.0f, 0.0f)};
+    private final Map<String, ModelGroup> parts = Maps.newLinkedHashMap();
+    private final Set<String> rootComponentNames = Collections.unmodifiableSet(this.parts.keySet());
+    private Set<String> allComponentNames;
+    private final List<Vector3f> positions = Lists.newArrayList();
+    private final List<class_241> texCoords = Lists.newArrayList();
+    private final List<Vector3f> normals = Lists.newArrayList();
+    private final List<Vector4f> colors = Lists.newArrayList();
     public final boolean automaticCulling;
     public final boolean shadeQuads;
     public final boolean flipV;
     public final boolean emissiveAmbient;
-
-    /** 覆盖 OBJ 里 {@code mtllib} 的材质库位置；没覆盖时为 {@code null}（上游同样是可空）。 */
+    @Nullable
     public final String mtlOverride;
-
     public final class_2960 modelLocation;
 
     private ObjModel(ModelSettings settings) {
-        ModelSettings source = Objects.requireNonNull(settings, "settings");
-        this.modelLocation = Objects.requireNonNull(source.modelLocation(), "modelLocation");
-        this.automaticCulling = source.automaticCulling();
-        this.shadeQuads = source.shadeQuads();
-        this.flipV = source.flipV();
-        this.emissiveAmbient = source.emissiveAmbient();
-        this.mtlOverride = source.mtlOverride();
+        this.modelLocation = settings.modelLocation;
+        this.automaticCulling = settings.automaticCulling;
+        this.shadeQuads = settings.shadeQuads;
+        this.flipV = settings.flipV;
+        this.emissiveAmbient = settings.emissiveAmbient;
+        this.mtlOverride = settings.mtlOverride;
     }
 
-    /**
-     * 模型依赖（上游 {@code SimpleUnbakedGeometry} 实现：材质库纹理 + 未解析的子模型）。
-     *
-     * @throws UnsupportedOperationException 没有解析产物，说不清依赖是什么；返回空集会让
-     *         加载器把「我们没解析」当成「它没有依赖」
-     */
+    public static ObjModel parse(ObjTokenizer tokenizer, ModelSettings settings) throws IOException {
+        String[] line;
+        class_2960 modelLocation = settings.modelLocation;
+        String materialLibraryOverrideLocation = settings.mtlOverride;
+        ObjModel model = new ObjModel(settings);
+        String modelDomain = modelLocation.method_12836();
+        String modelPath = modelLocation.method_12832();
+        int lastSlash = modelPath.lastIndexOf(47);
+        modelPath = lastSlash >= 0 ? modelPath.substring(0, lastSlash + 1) : "";
+        ObjMaterialLibrary mtllib = ObjMaterialLibrary.EMPTY;
+        ObjMaterialLibrary.Material currentMat = null;
+        String currentSmoothingGroup = null;
+        ModelObject currentGroup = null;
+        ModelObject currentObject = null;
+        ModelMesh currentMesh = null;
+        boolean objAboveGroup = false;
+        if (materialLibraryOverrideLocation != null) {
+            String lib = materialLibraryOverrideLocation;
+            mtllib = lib.contains(":") ? ObjLoader.INSTANCE.loadMaterialLibrary(new class_2960(lib)) : ObjLoader.INSTANCE.loadMaterialLibrary(new class_2960(modelDomain, modelPath + lib));
+        }
+        while ((line = tokenizer.readAndSplitLine(true)) != null) {
+            switch (line[0]) {
+                case "mtllib": {
+                    if (materialLibraryOverrideLocation != null) break;
+                    String lib = line[1];
+                    if (lib.contains(":")) {
+                        mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(new class_2960(lib));
+                        break;
+                    }
+                    mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(new class_2960(modelDomain, modelPath + lib));
+                    break;
+                }
+                case "usemtl": {
+                    String mat = Strings.join((String[])Arrays.copyOfRange(line, 1, line.length), (String)" ");
+                    ObjMaterialLibrary.Material newMat = mtllib.getMaterial(mat);
+                    if (Objects.equals(newMat, currentMat)) break;
+                    currentMat = newMat;
+                    if (currentMesh != null && currentMesh.mat == null && currentMesh.faces.size() == 0) {
+                        currentMesh.mat = currentMat;
+                        break;
+                    }
+                    currentMesh = null;
+                    break;
+                }
+                case "v": {
+                    model.positions.add(ObjModel.parseVector4To3(line));
+                    break;
+                }
+                case "vt": {
+                    model.texCoords.add(ObjModel.parseVector2(line));
+                    break;
+                }
+                case "vn": {
+                    model.normals.add(ObjModel.parseVector3(line));
+                    break;
+                }
+                case "vc": {
+                    model.colors.add(ObjModel.parseVector4(line));
+                    break;
+                }
+                case "f": {
+                    if (currentMesh == null) {
+                        ObjModel objModel = model;
+                        Objects.requireNonNull(objModel);
+                        currentMesh = objModel.new ModelMesh(currentMat, currentSmoothingGroup);
+                        if (currentObject != null) {
+                            currentObject.meshes.add(currentMesh);
+                        } else {
+                            if (currentGroup == null) {
+                                ObjModel objModel2 = model;
+                                Objects.requireNonNull(objModel2);
+                                currentGroup = objModel2.new ModelGroup("");
+                                model.parts.put("", (ModelGroup)currentGroup);
+                            }
+                            ((ModelGroup)currentGroup).meshes.add(currentMesh);
+                        }
+                    }
+                    int[][] vertices = new int[line.length - 1][];
+                    for (int i = 0; i < vertices.length; ++i) {
+                        String vertexData = line[i + 1];
+                        String[] vertexParts = vertexData.split("/");
+                        int[] vertex = Arrays.stream(vertexParts).mapToInt(num -> Strings.isNullOrEmpty((String)num) ? 0 : Integer.parseInt(num)).toArray();
+                        vertex[0] = vertex[0] < 0 ? model.positions.size() + vertex[0] : vertex[0] - 1;
+                        if (vertex.length > 1) {
+                            vertex[1] = vertex[1] < 0 ? model.texCoords.size() + vertex[1] : vertex[1] - 1;
+                            if (vertex.length > 2) {
+                                vertex[2] = vertex[2] < 0 ? model.normals.size() + vertex[2] : vertex[2] - 1;
+                                if (vertex.length > 3) {
+                                    vertex[3] = vertex[3] < 0 ? model.colors.size() + vertex[3] : vertex[3] - 1;
+                                }
+                            }
+                        }
+                        vertices[i] = vertex;
+                    }
+                    currentMesh.faces.add(vertices);
+                    break;
+                }
+                case "s": {
+                    String smoothingGroup;
+                    String string = smoothingGroup = "off".equals(line[1]) ? null : line[1];
+                    if (Objects.equals(currentSmoothingGroup, smoothingGroup)) break;
+                    currentSmoothingGroup = smoothingGroup;
+                    if (currentMesh != null && currentMesh.smoothingGroup == null && currentMesh.faces.size() == 0) {
+                        currentMesh.smoothingGroup = currentSmoothingGroup;
+                        break;
+                    }
+                    currentMesh = null;
+                    break;
+                }
+                case "g": {
+                    String name = line[1];
+                    if (objAboveGroup) {
+                        ObjModel objModel = model;
+                        Objects.requireNonNull(objModel);
+                        currentObject = objModel.new ModelObject(currentGroup.name() + "/" + name);
+                        ((ModelGroup)currentGroup).parts.put(name, currentObject);
+                    } else {
+                        ObjModel objModel = model;
+                        Objects.requireNonNull(objModel);
+                        currentGroup = objModel.new ModelGroup(name);
+                        model.parts.put(name, (ModelGroup)currentGroup);
+                        currentObject = null;
+                    }
+                    currentMesh = null;
+                    break;
+                }
+                case "o": {
+                    String name = line[1];
+                    if (objAboveGroup || currentGroup == null) {
+                        objAboveGroup = true;
+                        ObjModel objModel = model;
+                        Objects.requireNonNull(objModel);
+                        currentGroup = objModel.new ModelGroup(name);
+                        model.parts.put(name, (ModelGroup)currentGroup);
+                        currentObject = null;
+                    } else {
+                        ObjModel objModel = model;
+                        Objects.requireNonNull(objModel);
+                        currentObject = objModel.new ModelObject(currentGroup.name() + "/" + name);
+                        ((ModelGroup)currentGroup).parts.put(name, currentObject);
+                    }
+                    currentMesh = null;
+                    break;
+                }
+            }
+        }
+        return model;
+    }
+
+    private static Vector3f parseVector4To3(String[] line) {
+        Vector4f vec4 = ObjModel.parseVector4(line);
+        return new Vector3f(vec4.x() / vec4.w(), vec4.y() / vec4.w(), vec4.z() / vec4.w());
+    }
+
+    private static class_241 parseVector2(String[] line) {
+        return switch (line.length) {
+            case 1 -> new class_241(0.0f, 0.0f);
+            case 2 -> new class_241(Float.parseFloat(line[1]), 0.0f);
+            default -> new class_241(Float.parseFloat(line[1]), Float.parseFloat(line[2]));
+        };
+    }
+
+    private static Vector3f parseVector3(String[] line) {
+        return switch (line.length) {
+            case 1 -> new Vector3f();
+            case 2 -> new Vector3f(Float.parseFloat(line[1]), 0.0f, 0.0f);
+            case 3 -> new Vector3f(Float.parseFloat(line[1]), Float.parseFloat(line[2]), 0.0f);
+            default -> new Vector3f(Float.parseFloat(line[1]), Float.parseFloat(line[2]), Float.parseFloat(line[3]));
+        };
+    }
+
+    static Vector4f parseVector4(String[] line) {
+        return switch (line.length) {
+            case 1 -> new Vector4f();
+            case 2 -> new Vector4f(Float.parseFloat(line[1]), 0.0f, 0.0f, 1.0f);
+            case 3 -> new Vector4f(Float.parseFloat(line[1]), Float.parseFloat(line[2]), 0.0f, 1.0f);
+            case 4 -> new Vector4f(Float.parseFloat(line[1]), Float.parseFloat(line[2]), Float.parseFloat(line[3]), 1.0f);
+            default -> new Vector4f(Float.parseFloat(line[1]), Float.parseFloat(line[2]), Float.parseFloat(line[3]), Float.parseFloat(line[4]));
+        };
+    }
+
     @Override
-    public Collection<class_2960> method_4755() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "ObjModel.getDependencies()：上游由 SimpleUnbakedGeometry 与 ModelObject#getTextures 回答，"
-                        + "本仓没有这两个类型的实现，也没有 parse 产物；返回空集等于声称「没有依赖」。"
-                        + " modelLocation=" + modelLocation);
+    protected void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelTransform, class_2960 modelLocation) {
+        this.parts.values().stream().filter(part -> owner.isComponentVisible(part.name(), true)).forEach(part -> part.addQuads(owner, modelBuilder, baker, spriteGetter, modelTransform, modelLocation));
     }
 
-    /**
-     * 解析父模型（上游 {@code SimpleUnbakedGeometry} 默认实现为空操作——因为 OBJ 的子模型是内联的）。
-     *
-     * @throws UnsupportedOperationException 本类没有解析产物可回填；静默空操作会让「没解析」看起来像
-     *         「解析过且没有父模型」
-     */
+    public Set<String> getRootComponentNames() {
+        return this.rootComponentNames;
+    }
+
     @Override
-    public void method_45785(Function<class_2960, class_1100> resolver) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "ObjModel.resolveParents()：上游把每个 ModelObject 的父模型回填进来，"
-                        + "本类没有解析产物（parse 缺席），空操作会让调用方以为回填已完成。"
-                        + " modelLocation=" + modelLocation);
+    public Set<String> getConfigurableComponentNames() {
+        if (this.allComponentNames != null) {
+            return this.allComponentNames;
+        }
+        HashSet<String> names = new HashSet<String>();
+        for (ModelGroup group : this.parts.values()) {
+            group.addNamesRecursively(names);
+        }
+        this.allComponentNames = Collections.unmodifiableSet(names);
+        return this.allComponentNames;
     }
 
-    /**
-     * 烘焙成 {@link class_1087}（{@code BakedModel}）。
-     *
-     * @throws UnsupportedOperationException 上游把每个 mesh 的面经 {@code QuadBakingVertexConsumer}
-     *         变成 quad 再交给 {@code IModelBuilder}，这两个类型本仓没有
-     */
-    @Override
-    public class_1087 method_4753(class_7775 baker,
-            Function<class_4730, class_1058> spriteGetter, class_3665 modelTransform, class_2960 target) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " +
-                "ObjModel.bake()：上游经 QuadBakingVertexConsumer + IModelBuilder 逐面烘焙，"
-                        + "本仓没有这两个类型，也没有解析产物；返回 null 会让加载器把它当成烘焙成功但空白。"
-                        + " modelLocation=" + target);
+    private Pair<class_777, class_2350> makeQuad(int[][] indices, int tintIndex, Vector4f colorTint, Vector4f ambientColor, class_1058 texture, class_4590 transform) {
+        boolean needsNormalRecalculation = false;
+        for (int[] ints : indices) {
+            needsNormalRecalculation |= ints.length < 3;
+        }
+        Vector3f faceNormal = new Vector3f();
+        if (needsNormalRecalculation) {
+            Vector3f a = this.positions.get(indices[0][0]);
+            Vector3f ab = this.positions.get(indices[1][0]);
+            Vector3f ac = this.positions.get(indices[2][0]);
+            Vector3f abs = new Vector3f((Vector3fc)ab);
+            abs.sub((Vector3fc)a);
+            Vector3f acs = new Vector3f((Vector3fc)ac);
+            acs.sub((Vector3fc)a);
+            abs.cross((Vector3fc)acs);
+            abs.normalize();
+            faceNormal = abs;
+        }
+        QuadBakingVertexConsumer.Buffered quadBaker = new QuadBakingVertexConsumer.Buffered();
+        quadBaker.setSprite(texture);
+        quadBaker.setTintIndex(tintIndex);
+        int uv2 = 0;
+        if (this.emissiveAmbient) {
+            int fakeLight = (int)((ambientColor.x() + ambientColor.y() + ambientColor.z()) * 15.0f / 3.0f);
+            uv2 = class_765.method_23687((int)fakeLight, (int)fakeLight);
+            quadBaker.setShade(fakeLight == 0 && this.shadeQuads);
+        } else {
+            quadBaker.setShade(this.shadeQuads);
+        }
+        boolean hasTransform = !transform.isIdentity();
+        class_4590 transformation = hasTransform ? transform.blockCenterToCorner() : transform;
+        Vector4f[] pos = new Vector4f[4];
+        Vector3f[] norm = new Vector3f[4];
+        for (int i = 0; i < 4; ++i) {
+            Vector4f color;
+            Vector3f norm0;
+            int[] index = indices[Math.min(i, indices.length - 1)];
+            Vector4f position = new Vector4f((Vector3fc)this.positions.get(index[0]), 1.0f);
+            class_241 texCoord = index.length >= 2 && this.texCoords.size() > 0 ? this.texCoords.get(index[1]) : DEFAULT_COORDS[i];
+            Vector3f normal = norm0 = !needsNormalRecalculation && index.length >= 3 && this.normals.size() > 0 ? this.normals.get(index[2]) : faceNormal;
+            Vector4f vector4f = color = index.length >= 4 && this.colors.size() > 0 ? this.colors.get(index[3]) : COLOR_WHITE;
+            if (hasTransform) {
+                normal = new Vector3f((Vector3fc)norm0);
+                transformation.transformPosition(position);
+                transformation.transformNormal(normal);
+            }
+            Vector4f tintedColor = new Vector4f(color.x() * colorTint.x(), color.y() * colorTint.y(), color.z() * colorTint.z(), color.w() * colorTint.w());
+            quadBaker.method_22912(position.x(), position.y(), position.z());
+            quadBaker.method_22915(tintedColor.x(), tintedColor.y(), tintedColor.z(), tintedColor.w());
+            quadBaker.method_22913(texture.method_4580((double)(texCoord.field_1343 * 16.0f)), texture.method_4570((double)((this.flipV ? 1.0f - texCoord.field_1342 : texCoord.field_1342) * 16.0f)));
+            quadBaker.method_22916(uv2);
+            quadBaker.method_22914(normal.x(), normal.y(), normal.z());
+            if (i == 0) {
+                quadBaker.setDirection(class_2350.method_10147((float)normal.x(), (float)normal.y(), (float)normal.z()));
+            }
+            quadBaker.method_1344();
+            pos[i] = position;
+            norm[i] = normal;
+        }
+        class_2350 cull = null;
+        if (this.automaticCulling) {
+            if (class_3532.method_15347((float)pos[0].x(), (float)0.0f) && class_3532.method_15347((float)pos[1].x(), (float)0.0f) && class_3532.method_15347((float)pos[2].x(), (float)0.0f) && class_3532.method_15347((float)pos[3].x(), (float)0.0f) && norm[0].x() < 0.0f) {
+                cull = class_2350.WEST;
+            } else if (class_3532.method_15347((float)pos[0].x(), (float)1.0f) && class_3532.method_15347((float)pos[1].x(), (float)1.0f) && class_3532.method_15347((float)pos[2].x(), (float)1.0f) && class_3532.method_15347((float)pos[3].x(), (float)1.0f) && norm[0].x() > 0.0f) {
+                cull = class_2350.EAST;
+            } else if (class_3532.method_15347((float)pos[0].z(), (float)0.0f) && class_3532.method_15347((float)pos[1].z(), (float)0.0f) && class_3532.method_15347((float)pos[2].z(), (float)0.0f) && class_3532.method_15347((float)pos[3].z(), (float)0.0f) && norm[0].z() < 0.0f) {
+                cull = class_2350.NORTH;
+            } else if (class_3532.method_15347((float)pos[0].z(), (float)1.0f) && class_3532.method_15347((float)pos[1].z(), (float)1.0f) && class_3532.method_15347((float)pos[2].z(), (float)1.0f) && class_3532.method_15347((float)pos[3].z(), (float)1.0f) && norm[0].z() > 0.0f) {
+                cull = class_2350.SOUTH;
+            } else if (class_3532.method_15347((float)pos[0].y(), (float)0.0f) && class_3532.method_15347((float)pos[1].y(), (float)0.0f) && class_3532.method_15347((float)pos[2].y(), (float)0.0f) && class_3532.method_15347((float)pos[3].y(), (float)0.0f) && norm[0].y() < 0.0f) {
+                cull = class_2350.DOWN;
+            } else if (class_3532.method_15347((float)pos[0].y(), (float)1.0f) && class_3532.method_15347((float)pos[1].y(), (float)1.0f) && class_3532.method_15347((float)pos[2].y(), (float)1.0f) && class_3532.method_15347((float)pos[3].y(), (float)1.0f) && norm[0].y() > 0.0f) {
+                cull = class_2350.UP;
+            }
+        }
+        return Pair.of((Object)quadBaker.getQuad(), cull);
     }
 
-    /** 一份 OBJ 模型的配置：位置 + 四个开关 + 可选的材质库覆盖。上游就是这一个 record。 */
-    public record ModelSettings(class_2960 modelLocation, boolean automaticCulling, boolean shadeQuads,
-            boolean flipV, boolean emissiveAmbient, String mtlOverride) {
+    public CompositeRenderable bakeRenderable(IGeometryBakingContext configuration) {
+        CompositeRenderable.Builder builder = CompositeRenderable.builder();
+        for (Map.Entry<String, ModelGroup> entry : this.parts.entrySet()) {
+            String name = entry.getKey();
+            ModelGroup part = entry.getValue();
+            part.bake(builder.child(name), configuration);
+        }
+        return builder.get();
+    }
+
+    public record ModelSettings(@NotNull class_2960 modelLocation, boolean automaticCulling, boolean shadeQuads, boolean flipV, boolean emissiveAmbient, @Nullable String mtlOverride) {
+    }
+
+    private class ModelMesh {
+        @Nullable
+        public ObjMaterialLibrary.Material mat;
+        @Nullable
+        public String smoothingGroup;
+        public final List<int[][]> faces = Lists.newArrayList();
+
+        public ModelMesh(@Nullable ObjMaterialLibrary.Material currentMat, String currentSmoothingGroup) {
+            this.mat = currentMat;
+            this.smoothingGroup = currentSmoothingGroup;
+        }
+
+        public void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, Function<class_4730, class_1058> spriteGetter, class_3665 modelTransform) {
+            if (this.mat == null) {
+                return;
+            }
+            class_1058 texture = spriteGetter.apply(UnbakedGeometryHelper.resolveDirtyMaterial(this.mat.diffuseColorMap, owner));
+            int tintIndex = this.mat.diffuseTintIndex;
+            Vector4f colorTint = this.mat.diffuseColor;
+            class_4590 rootTransform = owner.getRootTransform();
+            class_4590 transform = rootTransform.isIdentity() ? modelTransform.method_3509() : modelTransform.method_3509().method_22933(rootTransform);
+            for (int[][] face : this.faces) {
+                Pair<class_777, class_2350> quad = ObjModel.this.makeQuad(face, tintIndex, colorTint, this.mat.ambientColor, texture, transform);
+                if (quad.getRight() == null) {
+                    modelBuilder.addUnculledFace((class_777)quad.getLeft());
+                    continue;
+                }
+                modelBuilder.addCulledFace((class_2350)quad.getRight(), (class_777)quad.getLeft());
+            }
+        }
+
+        public void bake(CompositeRenderable.PartBuilder<?> builder, IGeometryBakingContext configuration) {
+            ObjMaterialLibrary.Material mat = this.mat;
+            if (mat == null) {
+                return;
+            }
+            int tintIndex = mat.diffuseTintIndex;
+            Vector4f colorTint = mat.diffuseColor;
+            ArrayList<class_777> quads = new ArrayList<class_777>();
+            for (int[][] face : this.faces) {
+                Pair<class_777, class_2350> pair = ObjModel.this.makeQuad(face, tintIndex, colorTint, mat.ambientColor, UnitTextureAtlasSprite.INSTANCE, class_4590.method_22931());
+                quads.add((class_777)pair.getLeft());
+            }
+            class_2960 textureLocation = UnbakedGeometryHelper.resolveDirtyMaterial(mat.diffuseColorMap, configuration).method_24147();
+            class_2960 texturePath = new class_2960(textureLocation.method_12836(), "textures/" + textureLocation.method_12832() + ".png");
+            builder.addMesh(texturePath, quads);
+        }
+    }
+
+    public class ModelObject {
+        public final String name;
+        List<ModelMesh> meshes = Lists.newArrayList();
+
+        ModelObject(String name) {
+            this.name = name;
+        }
+
+        public String name() {
+            return this.name;
+        }
+
+        public void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelTransform, class_2960 modelLocation) {
+            for (ModelMesh mesh : this.meshes) {
+                mesh.addQuads(owner, modelBuilder, spriteGetter, modelTransform);
+            }
+        }
+
+        public void bake(CompositeRenderable.PartBuilder<?> builder, IGeometryBakingContext configuration) {
+            for (ModelMesh mesh : this.meshes) {
+                mesh.bake(builder, configuration);
+            }
+        }
+
+        public Collection<class_4730> getTextures(IGeometryBakingContext owner, Function<class_2960, class_1100> modelGetter, Set<com.mojang.datafixers.util.Pair<String, String>> missingTextureErrors) {
+            return this.meshes.stream().flatMap(mesh -> mesh.mat != null ? Stream.of(UnbakedGeometryHelper.resolveDirtyMaterial(mesh.mat.diffuseColorMap, owner)) : Stream.of(new class_4730[0])).collect(Collectors.toSet());
+        }
+
+        protected void addNamesRecursively(Set<String> names) {
+            names.add(this.name());
+        }
+    }
+
+    public class ModelGroup
+    extends ModelObject {
+        final Map<String, ModelObject> parts;
+
+        ModelGroup(String name) {
+            super(name);
+            this.parts = Maps.newLinkedHashMap();
+        }
+
+        @Override
+        public void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, class_7775 baker, Function<class_4730, class_1058> spriteGetter, class_3665 modelTransform, class_2960 modelLocation) {
+            super.addQuads(owner, modelBuilder, baker, spriteGetter, modelTransform, modelLocation);
+            this.parts.values().stream().filter(part -> owner.isComponentVisible(part.name(), true)).forEach(part -> part.addQuads(owner, modelBuilder, baker, spriteGetter, modelTransform, modelLocation));
+        }
+
+        @Override
+        public void bake(CompositeRenderable.PartBuilder<?> builder, IGeometryBakingContext configuration) {
+            super.bake(builder, configuration);
+            for (Map.Entry<String, ModelObject> entry : this.parts.entrySet()) {
+                String name = entry.getKey();
+                ModelObject part = entry.getValue();
+                part.bake(builder.child(name), configuration);
+            }
+        }
+
+        @Override
+        public Collection<class_4730> getTextures(IGeometryBakingContext owner, Function<class_2960, class_1100> modelGetter, Set<com.mojang.datafixers.util.Pair<String, String>> missingTextureErrors) {
+            HashSet combined = Sets.newHashSet();
+            combined.addAll(super.getTextures(owner, modelGetter, missingTextureErrors));
+            for (ModelObject part : this.parts.values()) {
+                combined.addAll(part.getTextures(owner, modelGetter, missingTextureErrors));
+            }
+            return combined;
+        }
+
+        @Override
+        protected void addNamesRecursively(Set<String> names) {
+            super.addNamesRecursively(names);
+            for (ModelObject object : this.parts.values()) {
+                object.addNamesRecursively(names);
+            }
+        }
     }
 }
