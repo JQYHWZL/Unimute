@@ -1,12 +1,15 @@
 package net.fabricmc.fabric.impl.biome;
 
 public abstract class TheEndBiomeData extends java.lang.Object {
-    public abstract class Overrides extends java.lang.Object {
+    public abstract static class Overrides extends java.lang.Object {
         public java.util.Set customBiomes;
         public net.minecraft.class_6880 pick(int a0, int a1, int a2, net.minecraft.class_6544.class_6552 a3, net.minecraft.class_6880 a4) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/TheEndBiomeData$Overrides#pick(IIILnet/minecraft/class_6544$class_6552;Lnet/minecraft/class_6880;)Lnet/minecraft/class_6880;");
         }
+        public Overrides(net.minecraft.class_7871 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk ctor net/fabricmc/fabric/impl/biome/TheEndBiomeData$Overrides#<init>(Lnet/minecraft/class_7871;)V");
     }
+}
     public enum RegistryKeyHashStrategy {        ;
         public static final net.fabricmc.fabric.impl.biome.TheEndBiomeData.RegistryKeyHashStrategy INSTANCE = null;
         public boolean equals(net.minecraft.class_6880 a0, net.minecraft.class_6880 a1) {
