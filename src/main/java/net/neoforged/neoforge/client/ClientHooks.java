@@ -12,6 +12,7 @@ public final class ClientHooks {
     private static boolean initializedClientHooks = false;
     private static final java.util.Map<Object, java.util.function.Supplier<?>> layerDefinitions = new java.util.HashMap<>();
     private static final java.util.List<net.minecraft.class_437> guiLayers = new java.util.ArrayList<>();
+    public static String forgeStatusLine;
 
     private ClientHooks() {
     }
@@ -99,9 +100,44 @@ public final class ClientHooks {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone(p0, p1, p2, p3));
     }
 
-    /** 上游成员 {@code fixItemModelSeams(Ljava/util/List;Lnet/minecraft/class_1058;)Ljava/util/List;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code fixItemModelSeams(Ljava/util/List;Lnet/minecraft/class_1058;)Ljava/util/List;}；按上游语义实现。 */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static java.util.List fixItemModelSeams(java.util.List p0, net.minecraft.class_1058 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=fixItemModelSeams(Ljava/util/List;Lnet/minecraft/class_1058;)Ljava/util/List; capability=stub");
+        float expand = -p1.method_23842();
+        for (Object obj : p0) {
+            net.minecraft.class_785 element = (net.minecraft.class_785) obj;
+            if (element.field_4230.size() != 1) {
+                continue;
+            }
+            java.util.Map.Entry faceEntry = (java.util.Map.Entry) element.field_4230.entrySet().iterator().next();
+            net.minecraft.class_2350 face = (net.minecraft.class_2350) faceEntry.getKey();
+            if (face.method_10166() == net.minecraft.class_2350.class_2351.field_11051) {
+                continue;
+            }
+            element.field_4228.x = net.minecraft.class_3532.method_15363(
+                    net.minecraft.class_3532.method_16439(expand, element.field_4228.x, 8.0F), 0.0F, 16.0F);
+            element.field_4228.y = net.minecraft.class_3532.method_15363(
+                    net.minecraft.class_3532.method_16439(expand, element.field_4228.y, 8.0F), 0.0F, 16.0F);
+            element.field_4231.x = net.minecraft.class_3532.method_15363(
+                    net.minecraft.class_3532.method_16439(expand, element.field_4231.x, 8.0F), 0.0F, 16.0F);
+            element.field_4231.y = net.minecraft.class_3532.method_15363(
+                    net.minecraft.class_3532.method_16439(expand, element.field_4231.y, 8.0F), 0.0F, 16.0F);
+            float[] uv = ((net.minecraft.class_787) ((net.minecraft.class_783) faceEntry.getValue()).comp_2870()).field_4235;
+            if (face.method_10166() == net.minecraft.class_2350.class_2351.field_11052) {
+                float centerU = (uv[0] + uv[0] + uv[2] + uv[2]) / 4.0F;
+                uv[0] = net.minecraft.class_3532.method_15363(
+                        net.minecraft.class_3532.method_16439(expand, uv[0], centerU), 0.0F, 16.0F);
+                uv[2] = net.minecraft.class_3532.method_15363(
+                        net.minecraft.class_3532.method_16439(expand, uv[2], centerU), 0.0F, 16.0F);
+            } else {
+                float centerV = (uv[1] + uv[1] + uv[3] + uv[3]) / 4.0F;
+                uv[1] = net.minecraft.class_3532.method_15363(
+                        net.minecraft.class_3532.method_16439(expand, uv[1], centerV), 0.0F, 16.0F);
+                uv[3] = net.minecraft.class_3532.method_15363(
+                        net.minecraft.class_3532.method_16439(expand, uv[3], centerV), 0.0F, 16.0F);
+            }
+        }
+        return p0;
     }
 
     /** 上游成员 {@code gatherAdditionalRenderers(Lnet/minecraft/class_2338;Lnet/minecraft/class_1937;)Ljava/util/List;}；语义未实现，调用即抛。 */
@@ -312,9 +348,18 @@ public final class ClientHooks {
         net.neoforged.fml.ModLoader.postEvent(new net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted(p0, java.util.Collections.unmodifiableMap(p1), p2));
     }
 
-    /** 上游成员 {@code onModifyBakingResult(Ljava/util/Map;Ljava/util/Map;Lnet/minecraft/class_1088;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onModifyBakingResult(Ljava/util/Map;Ljava/util/Map;Lnet/minecraft/class_1088;)V}；按上游语义实现。 */
     public static void onModifyBakingResult(java.util.Map p0, java.util.Map p1, net.minecraft.class_1088 p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=onModifyBakingResult(Ljava/util/Map;Ljava/util/Map;Lnet/minecraft/class_1088;)V capability=stub");
+        java.util.function.Function<net.minecraft.class_4730, net.minecraft.class_1058> textureGetter = material -> {
+            net.minecraft.class_4724.class_7774 stitchResult =
+                    (net.minecraft.class_4724.class_7774) p1.get(material.method_24144());
+            net.minecraft.class_1058 sprite = stitchResult.method_45869(material.method_24147());
+            if (sprite != null) {
+                return sprite;
+            }
+            return stitchResult.method_45868();
+        };
+        net.neoforged.fml.ModLoader.postEvent(new net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult(p0, textureGetter, p2));
     }
 
     /** 上游成员 {@code onMouseButtonPost(III)V}；语义未实现，调用即抛。 */

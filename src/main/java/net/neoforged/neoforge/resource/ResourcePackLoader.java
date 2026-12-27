@@ -22,8 +22,22 @@ public final class ResourcePackLoader {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.resource.ResourcePackLoader member=populatePackRepository(Lnet/minecraft/class_3283;Lnet/minecraft/class_3264;Z)V capability=stub");
     }
 
-    /** 上游成员 {@code reorderNewlyDiscoveredPacks(Ljava/util/Collection;Ljava/util/Collection;Lnet/minecraft/class_3283;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code reorderNewlyDiscoveredPacks(Ljava/util/Collection;Ljava/util/Collection;Lnet/minecraft/class_3283;)V}；按上游语义实现。 */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void reorderNewlyDiscoveredPacks(java.util.Collection p0, java.util.Collection p1, net.minecraft.class_3283 p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.resource.ResourcePackLoader member=reorderNewlyDiscoveredPacks(Ljava/util/Collection;Ljava/util/Collection;Lnet/minecraft/class_3283;)V capability=stub");
+        java.util.Set<String> added = new java.util.LinkedHashSet<>((java.util.Collection<String>) p0);
+        java.util.Set<String> oldSet = new java.util.LinkedHashSet<>((java.util.Collection<String>) p1);
+        p0.clear();
+        java.util.List<String> newOrder = new java.util.ArrayList<>();
+        for (String s : added) {
+            net.minecraft.class_3288 pack = p2.method_14449(s);
+            if (!oldSet.contains(s) && pack != null
+                    && pack.method_14466() == net.minecraft.class_3288.class_3289.field_14281) {
+                newOrder.add(0, s);
+            } else {
+                newOrder.add(s);
+            }
+        }
+        p0.addAll(newOrder);
     }
 }

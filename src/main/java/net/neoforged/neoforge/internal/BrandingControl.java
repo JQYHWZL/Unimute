@@ -9,12 +9,23 @@ package net.neoforged.neoforge.internal;
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */
 public final class BrandingControl {
+    private static java.util.List<String> overCopyrightBrandings;
+
     private BrandingControl() {
     }
 
-    /** 上游成员 {@code forEachAboveCopyrightLine(Ljava/util/function/BiConsumer;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code forEachAboveCopyrightLine(Ljava/util/function/BiConsumer;)V}；按上游语义实现。 */
     public static void forEachAboveCopyrightLine(java.util.function.BiConsumer p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.internal.BrandingControl member=forEachAboveCopyrightLine(Ljava/util/function/BiConsumer;)V capability=stub");
+        if (overCopyrightBrandings == null) {
+            java.util.List<String> brd = new java.util.ArrayList<>();
+            if (net.neoforged.neoforge.client.ClientHooks.forgeStatusLine != null) {
+                brd.add(net.neoforged.neoforge.client.ClientHooks.forgeStatusLine);
+            }
+            overCopyrightBrandings = brd;
+        }
+        for (int i = 0; i < overCopyrightBrandings.size(); i++) {
+            p0.accept(i, overCopyrightBrandings.get(i));
+        }
     }
 
     /** 上游成员 {@code forEachLine(ZZLjava/util/function/BiConsumer;)V}；语义未实现，调用即抛。 */

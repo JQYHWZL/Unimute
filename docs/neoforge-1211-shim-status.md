@@ -41,15 +41,27 @@
 配套移植的辅助类型：`common/ItemAbility`、`common/ItemAbilities`、`common/util/BlockSnapshot`（还原/保存路径按 1.20.1 API 改写）、
 `fml/LogicalSide`。
 
-## 仍是空壳的成员（51 条 / 48 个类）
+## 类级覆盖归零（2026-12-27）
+
+- 对表口径：上游 `NeoForge-1.21.1/src/main/java` 1,419 个源码类型（含嵌套）vs 我们的 `src/main/java/net/neoforged/**`；
+  `family-sweep-1211.py --family net/neoforged/` 读数由 `absent_cls=902` → `absent_cls=0`（same_name=1419 / own_cls=17）。
+- 生成器：`tools/shim-gen/1211/neoforged-shells.py`（683 个类型壳：661 个原先整缺的顶层类 + 22 个嵌套在既有类里的缺类）。
+  按上游源码树判定 `class / interface / enum / @interface`，嵌套类按真实嵌套层级声明；缺类的父类若是手写类，
+  则单独建 `Outer$Child.java`（`$` 是合法 Java 标识符，二进制名与嵌套声明一致，不改手写文件正文）。
+- 类型壳只保证「类型存在」，成员语义仍未实现。
+
+## 仍是空壳的成员（42 条 / 22 个类）
 
 `libs/neoforge-1211-hook-backlog.tsv` 逐条列出（owner / method / upstream 行号 / 阻塞类型）。
+本轮清掉 10 条：`ClientHooks.fixItemModelSeams` / `onModifyBakingResult`、`DimensionSpecialEffectsManager.getForType`（+`init`）、
+`ClientModLoader.isLoading`、`CommonHooks.getServerChatSubmittedDecorator` / `extractLookupProvider` / `wrapRegistryLookup` /
+`onChunkUnload`、`BrandingControl.forEachAboveCopyrightLine`、`ResourcePackLoader.reorderNewlyDiscoveredPacks`。
 
 | 阻塞类型 | 条数 | 说明 |
 | --- | ---: | --- |
-| `event-dispatch` | 6 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`：总线已就位，事件类仍缺（197 → 19） |
-| `event-types` | 2 | 方法体引用事件类型（不经 EVENT_BUS）（批 56 清掉 3 条：`addAdditionalGeometry`、`renderFireOverlay`、`renderWaterOverlay`） |
-| `subsystem-state` | 53 | 需要上游的子系统状态（注册表 / 附件 / 网络载荷 / 渲染类型缓存等），目前只有类型壳（113 → 106；已清 `Lazy.of`、`ClientTooltipFlag.of`、`KeyModifier` 2 条、`DualStackUtils` 2 条） |
+| `event-dispatch` | 5 | 方法体是 `NeoForge.EVENT_BUS.post(new XxxEvent(...))` 或 `ModLoader.postEvent(...)`，但事件类/依赖的子系统方法仍缺 |
+| `event-types` | 1 | 方法体引用事件类型（不经 EVENT_BUS），依赖的 MC/NeoForge 补丁 API 缺 |
+| `subsystem-state` | 36 | 需要上游子系统状态（注册表 / 数据表 / 网络 Configuration 阶段 / 资源包仓库 / 快照 / 条件编解码器等），或调用 NeoForge 给 MC 打补丁才有的方法（vanilla 1.21.1 视图里没有） |
 
 口径：这些成员**仍是债**（`SHIM_MEMBER_UNIMPLEMENTED` 的空壳不算交付）。真实现按事件族推进：
 先补 `net/neoforged/neoforge/event/**` 事件类（上游 221 个），再逐族改钩子。

@@ -9,6 +9,8 @@ package net.neoforged.neoforge.client.loading;
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */
 public final class ClientModLoader {
+    private static boolean loading = false;
+
     private ClientModLoader() {
     }
 
@@ -17,8 +19,8 @@ public final class ClientModLoader {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.loading.ClientModLoader member=begin(Lnet/minecraft/class_310;Lnet/minecraft/class_3283;Lnet/minecraft/class_3304;)V capability=stub");
     }
 
-    /** 上游成员 {@code isLoading()Z}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code isLoading()Z}；按上游语义实现（读取加载状态位）。 */
     public static boolean isLoading() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.loading.ClientModLoader member=isLoading()Z capability=stub");
+        return loading;
     }
 }

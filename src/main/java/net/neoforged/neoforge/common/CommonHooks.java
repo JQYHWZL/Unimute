@@ -58,9 +58,26 @@ public final class CommonHooks {
         }
     }
 
-    /** 上游成员 {@code extractLookupProvider(Lnet/minecraft/class_6903;)Lnet/minecraft/class_7225.class_7874;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code extractLookupProvider(Lnet/minecraft/class_6903;)Lnet/minecraft/class_7225.class_7874;}；按上游语义实现。 */
     public static net.minecraft.class_7225.class_7874 extractLookupProvider(net.minecraft.class_6903 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=extractLookupProvider(Lnet/minecraft/class_6903;)Lnet/minecraft/class_7225.class_7874; capability=stub");
+        Object adapter = readDeclaredField(p0, "field_40852");
+        if (adapter != null && adapter.getClass().getName().equals("net.minecraft.class_6903$class_9683")) {
+            Object provider = readDeclaredField(adapter, "field_51501");
+            if (provider instanceof net.minecraft.class_7225.class_7874) {
+                return (net.minecraft.class_7225.class_7874) provider;
+            }
+        }
+        throw new IllegalArgumentException("Registry ops has lookup provider " + adapter + " which is not a HolderLookupAdapter");
+    }
+
+    private static Object readDeclaredField(Object target, String name) {
+        try {
+            java.lang.reflect.Field field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(target);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("读取 RegistryOps 字段 " + name + " 失败", failure);
+        }
     }
 
     /** 上游成员 {@code fireBlockBreak(Lnet/minecraft/class_1937;Lnet/minecraft/class_1934;Lnet/minecraft/class_3222;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;)Lnet/neoforged/neoforge/event/level/BlockEvent$BreakEvent;}；语义未实现，调用即抛。 */
@@ -141,9 +158,16 @@ public final class CommonHooks {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=getSerializerId(Lnet/minecraft/class_2941;Lnet/minecraft/class_3513;)I capability=stub");
     }
 
-    /** 上游成员 {@code getServerChatSubmittedDecorator()Lnet/minecraft/class_7492;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code getServerChatSubmittedDecorator()Lnet/minecraft/class_7492;}；按上游语义实现。 */
     public static net.minecraft.class_7492 getServerChatSubmittedDecorator() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=getServerChatSubmittedDecorator()Lnet/minecraft/class_7492; capability=stub");
+        return (sender, message) -> {
+            if (sender == null) {
+                return message;
+            }
+            net.neoforged.neoforge.event.ServerChatEvent event =
+                    new net.neoforged.neoforge.event.ServerChatEvent(sender, message.getString(), message);
+            return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled() ? null : event.getMessage();
+        };
     }
 
     /** 上游成员 {@code handleBlockDrops(Lnet/minecraft/class_3218;Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;Lnet/minecraft/class_2586;Ljava/util/List;Lnet/minecraft/class_1297;Lnet/minecraft/class_1799;)V}；语义未实现，调用即抛。 */
@@ -212,9 +236,39 @@ public final class CommonHooks {
         return p2;
     }
 
-    /** 上游成员 {@code onChunkUnload(Lnet/minecraft/class_4153;Lnet/minecraft/class_2791;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onChunkUnload(Lnet/minecraft/class_4153;Lnet/minecraft/class_2791;)V}；按上游语义实现。 */
     public static void onChunkUnload(net.minecraft.class_4153 p0, net.minecraft.class_2791 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=onChunkUnload(Lnet/minecraft/class_4153;Lnet/minecraft/class_2791;)V capability=stub");
+        net.minecraft.class_1923 chunkPos = p1.method_12004();
+        p0.method_20436(chunkPos);
+        net.minecraft.class_5539 height = (net.minecraft.class_5539) p1;
+        int minSectionY = net.minecraft.class_4076.method_18675(height.method_31607());
+        int sectionsCount = height.method_32890();
+        for (int currentSectionY = 0; currentSectionY < sectionsCount; currentSectionY++) {
+            long sectionPosKey = net.minecraft.class_4076.method_18685(chunkPos.field_9181, minSectionY + currentSectionY, chunkPos.field_9180);
+            invokePoiRemove(p0, sectionPosKey);
+        }
+    }
+
+    private static void invokePoiRemove(net.minecraft.class_4153 poiManager, long sectionPosKey) {
+        java.lang.reflect.Method found = null;
+        for (Class<?> type = poiManager.getClass(); type != null && found == null; type = type.getSuperclass()) {
+            for (java.lang.reflect.Method candidate : type.getDeclaredMethods()) {
+                if (candidate.getName().equals("method_19288")
+                        && candidate.getParameterCount() == 1
+                        && candidate.getParameterTypes()[0] == long.class) {
+                    found = candidate;
+                }
+            }
+        }
+        if (found == null) {
+            throw new IllegalStateException("PoiManager 上找不到 remove(long)（method_19288）");
+        }
+        try {
+            found.setAccessible(true);
+            found.invoke(poiManager, Long.valueOf(sectionPosKey));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("PoiManager.remove(long) 调用失败", failure);
+        }
     }
 
     /** 上游成员 {@code onClientMineHold(Lnet/minecraft/class_1657;Lnet/minecraft/class_2338;Lnet/minecraft/class_2350;)Lnet/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock;}；语义未实现，调用即抛。 */
@@ -438,9 +492,24 @@ public final class CommonHooks {
                 new net.neoforged.neoforge.event.entity.living.EnderManAngerEvent(p0, p1)).isCanceled();
     }
 
-    /** 上游成员 {@code wrapRegistryLookup(Lnet/minecraft/class_7225.class_7226;)Lnet/minecraft/class_7225.class_7226;}；语义未实现，调用即抛。 */
-    public static net.minecraft.class_7225.class_7226 wrapRegistryLookup(net.minecraft.class_7225.class_7226 p0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=wrapRegistryLookup(Lnet/minecraft/class_7225.class_7226;)Lnet/minecraft/class_7225.class_7226; capability=stub");
+    /** 上游成员 {@code wrapRegistryLookup(Lnet/minecraft/class_7225.class_7226;)Lnet/minecraft/class_7225.class_7226;}；按上游语义实现。 */
+    public static net.minecraft.class_7225.class_7226 wrapRegistryLookup(final net.minecraft.class_7225.class_7226 p0) {
+        return new net.minecraft.class_7225.class_7226.class_7875() {
+            @Override
+            public net.minecraft.class_7225.class_7226 method_46725() {
+                return p0;
+            }
+
+            @Override
+            public java.util.stream.Stream method_42020() {
+                return java.util.stream.Stream.empty();
+            }
+
+            @Override
+            public java.util.Optional method_46733(net.minecraft.class_6862 key) {
+                return java.util.Optional.of(net.minecraft.class_6885.method_45924(p0, key));
+            }
+        };
     }
 
     /** 上游成员 {@code writeAdditionalLevelSaveData(Lnet/minecraft/class_5219;Lnet/minecraft/class_2487;)V}；语义未实现，调用即抛。 */
