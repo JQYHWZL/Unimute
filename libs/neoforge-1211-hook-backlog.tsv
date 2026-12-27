@@ -1,15 +1,12 @@
-# unimute neoforge 1.21.1 hook backlog v1 — 57 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
+# unimute neoforge 1.21.1 hook backlog v1 — 54 个仍是 SHIM_MEMBER_UNIMPLEMENTED 的注入钩子
 # columns: owner	method	upstream_line	blocker
 neoforge/client/ClientCommandHandler	mergeServerCommands	61	event-dispatch
-neoforge/client/ClientHooks	addAdditionalGeometry	997	event-types
 neoforge/client/ClientHooks	calculateFaceWithoutAO	523	subsystem-state
 neoforge/client/ClientHooks	fixItemModelSeams	960	subsystem-state
 neoforge/client/ClientHooks	isBlockEntityRendererVisible	947	subsystem-state
 neoforge/client/ClientHooks	onModifyBakingResult	461	event-dispatch
-neoforge/client/ClientHooks	renderFireOverlay	909	event-types
 neoforge/client/ClientHooks	renderMainMenu	388	subsystem-state
 neoforge/client/ClientHooks	renderPistonMovedBlocks	698	subsystem-state
-neoforge/client/ClientHooks	renderWaterOverlay	913	event-types
 neoforge/client/DimensionSpecialEffectsManager	getForType	30	subsystem-state
 neoforge/client/loading/ClientModLoader	begin	51	subsystem-state
 neoforge/client/loading/ClientModLoader	isLoading	145	subsystem-state

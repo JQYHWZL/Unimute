@@ -18,7 +18,14 @@ public final class ClientHooks {
 
     /** 上游成员 {@code addAdditionalGeometry(Ljava/util/List;Ljava/util/function/Function;Lnet/minecraft/class_853;Lnet/minecraft/class_4587;)V}；语义未实现，调用即抛。 */
     public static void addAdditionalGeometry(java.util.List p0, java.util.function.Function p1, net.minecraft.class_853 p2, net.minecraft.class_4587 p3) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=addAdditionalGeometry(Ljava/util/List;Ljava/util/function/Function;Lnet/minecraft/class_853;Lnet/minecraft/class_4587;)V capability=stub");
+        if (p0.isEmpty()) {
+            return;
+        }
+        net.neoforged.neoforge.client.event.AddSectionGeometryEvent.SectionRenderingContext context =
+                new net.neoforged.neoforge.client.event.AddSectionGeometryEvent.SectionRenderingContext(p1, p2, p3);
+        for (Object renderer : p0) {
+            ((net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer) renderer).render(context);
+        }
     }
 
     /** 上游成员 {@code calculateFaceWithoutAO(Lnet/minecraft/class_1920;Lnet/minecraft/class_2680;Lnet/minecraft/class_2338;Lnet/minecraft/class_777;Z[F[I)Z}；语义未实现，调用即抛。 */
@@ -477,9 +484,11 @@ public final class ClientHooks {
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent(p0, p1, p2, p3, p4)).isCanceled();
     }
 
-    /** 上游成员 {@code renderFireOverlay(Lnet/minecraft/class_1657;Lnet/minecraft/class_4587;)Z}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code renderFireOverlay(Lnet/minecraft/class_1657;Lnet/minecraft/class_4587;)Z}；按上游语义派发 FIRE 覆盖层事件。 */
     public static boolean renderFireOverlay(net.minecraft.class_1657 p0, net.minecraft.class_4587 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=renderFireOverlay(Lnet/minecraft/class_1657;Lnet/minecraft/class_4587;)Z capability=stub");
+        return renderBlockOverlay(p0, p1,
+                net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent.OverlayType.FIRE,
+                net.minecraft.class_2246.field_10036.method_9564(), p0.method_24515());
     }
 
     /** 上游成员 {@code renderMainMenu(Lnet/minecraft/class_442;Lnet/minecraft/class_332;Lnet/minecraft/class_327;III)V}；语义未实现，调用即抛。 */
@@ -502,9 +511,11 @@ public final class ClientHooks {
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.RenderHandEvent(p0, p1, p2, p3, p4, p5, p6, p7, p8)).isCanceled();
     }
 
-    /** 上游成员 {@code renderWaterOverlay(Lnet/minecraft/class_1657;Lnet/minecraft/class_4587;)Z}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code renderWaterOverlay(Lnet/minecraft/class_1657;Lnet/minecraft/class_4587;)Z}；按上游语义派发 WATER 覆盖层事件。 */
     public static boolean renderWaterOverlay(net.minecraft.class_1657 p0, net.minecraft.class_4587 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.client.ClientHooks member=renderWaterOverlay(Lnet/minecraft/class_1657;Lnet/minecraft/class_4587;)Z capability=stub");
+        return renderBlockOverlay(p0, p1,
+                net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent.OverlayType.WATER,
+                net.minecraft.class_2246.field_10382.method_9564(), p0.method_24515());
     }
 
     /** 上游成员 {@code resizeGuiLayers(Lnet/minecraft/class_310;II)V}；语义未实现，调用即抛。 */
