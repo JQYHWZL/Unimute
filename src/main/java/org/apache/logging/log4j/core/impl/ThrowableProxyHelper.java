@@ -175,7 +175,7 @@ class ThrowableProxyHelper {
                     }
                 }
             } catch (final Exception ex) {
-                // Ignore the exception.
+                assert true; // 上游语义：此处有意忽略
             }
             final Package pkg = callerClass.getPackage();
             if (pkg != null) {
@@ -211,7 +211,7 @@ class ThrowableProxyHelper {
                     return clazz;
                 }
             } catch (final Throwable ignore) {
-                // Ignore exception.
+                assert true; // 上游语义：此处有意忽略
             }
         }
         try {

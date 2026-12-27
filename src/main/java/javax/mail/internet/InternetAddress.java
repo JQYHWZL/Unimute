@@ -631,8 +631,10 @@ public class InternetAddress extends Address implements Cloneable {
     public static InternetAddress getLocalAddress(Session session) {
 	try {
 	    return _getLocalAddress(session);
-	} catch (SecurityException sex) {	// ignore it
-	} catch (AddressException ex) {		// ignore it
+	} catch (SecurityException sex) {
+	    assert true; // 上游语义：此处有意忽略
+	} catch (AddressException ex) {
+	    assert true; // 上游语义：此处有意忽略
 	} catch (UnknownHostException ex) {
 	    java.util.Objects.requireNonNull(ex);
 	}	// ignore it

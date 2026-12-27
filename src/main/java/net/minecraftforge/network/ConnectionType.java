@@ -6,7 +6,7 @@ import java.util.function.Function;
  * 对端是「装了 Forge 的客户端」还是「原版客户端」
  * （对标 Forge 1.20.1 / 47.4.x 的 {@code net.minecraftforge.network.ConnectionType}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c '…ConnectionType'} 逐条对照。
  *
  * <p><b>上游语义与实现范围</b>：<b>全部实现</b>，没有抛异常的成员。

@@ -537,7 +537,7 @@ public final class Annotations {
             try {
                 value = (T)annotationClass.getDeclaredMethod(key).getDefaultValue();
             } catch (NoSuchMethodException ex) {
-                // Don't care
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return value;

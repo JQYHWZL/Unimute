@@ -6,7 +6,7 @@ import java.lang.ref.WeakReference;
  * 一条计时统计（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.timings.ForgeTimings}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，{@code javap -p -c '…ForgeTimings'} 逐条对照。
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，{@code javap -p -c '…ForgeTimings'} 逐条对照。
  *
  * <p><b>上游语义与实现范围</b>：{@code object} 是**弱引用**（统计不该拦住被统计的对象被回收）；
  * {@link #getAverageTimings()} 把上游给的 {@code rawTimingData} 逐格求和再除以**数组长度**——

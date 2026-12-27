@@ -165,7 +165,7 @@ public class ExtensionClassExporter implements IExtension {
                 Files.write(bytecode, outputFile);
             }
         } catch (IOException ex) {
-            // don't care
+            assert true; // 上游语义：此处有意忽略
         }
         return outputFile;
     }

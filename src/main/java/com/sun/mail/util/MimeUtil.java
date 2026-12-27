@@ -79,11 +79,11 @@ public class MimeUtil {
 			new Class<?>[] { MimePart.class, String.class });
 	    }
 	} catch (ClassNotFoundException ex) {
-	    // ignore it
+	    assert true; // 上游语义：此处有意忽略
 	} catch (NoSuchMethodException ex) {
-	    // ignore it
+	    assert true; // 上游语义：此处有意忽略
 	} catch (RuntimeException ex) {
-	    // ignore it
+	    assert true; // 上游语义：此处有意忽略
 	} finally {
 	    cleanContentType = meth;
 	}

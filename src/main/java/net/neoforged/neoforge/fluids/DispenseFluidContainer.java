@@ -4,7 +4,7 @@ package net.neoforged.neoforge.fluids;
 /**
  * NeoForge 1.21.1 类壳：{@code net.neoforged.neoforge.fluids.DispenseFluidContainer}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/fluids/DispenseFluidContainer.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/fluids/DispenseFluidContainer.java}。
  * <p>本类只有类型声明，成员语义未实现（加载器能力缺口，不是模组写错）。
  */
 public class DispenseFluidContainer {

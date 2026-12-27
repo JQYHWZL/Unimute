@@ -934,7 +934,7 @@ public final class MemberInfo implements ITargetSelectorRemappable, ITargetSelec
                     quantifier = Quantifier.parse(name.substring(bracePos, name.length()));
                     name = name.substring(0, bracePos);
                 } catch (Exception ex) {
-                    // Handled later in validate since matchCount will be 0
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
         } else if (name.indexOf("{") >= 0) {

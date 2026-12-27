@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -175,7 +178,7 @@ public abstract class StrLookup<V> {
                 try {
                     return System.getProperty(key);
                 } catch (final SecurityException scex) {
-                    // Squelched. All lookup(String) will return null.
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
             return null;

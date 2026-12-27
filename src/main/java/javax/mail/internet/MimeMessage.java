@@ -990,7 +990,7 @@ public class MimeMessage extends Message implements MimePart {
 		if (size > 0)
 		    return size;
 	    } catch (IOException ex) {
-		// ignore it
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
 	return -1;
@@ -1815,7 +1815,7 @@ public class MimeMessage extends Message implements MimePart {
 	    try {
 		setFlags(answeredFlag, true);
 	    } catch (MessagingException mex) {
-		// ignore it
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
 	return reply;

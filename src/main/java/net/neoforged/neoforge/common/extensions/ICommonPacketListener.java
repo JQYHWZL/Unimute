@@ -4,7 +4,7 @@ package net.neoforged.neoforge.common.extensions;
 /**
  * NeoForge 1.21.1 注入点面垫片：{@code net.neoforged.neoforge.common.extensions.ICommonPacketListener}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/extensions/ICommonPacketListener.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/extensions/ICommonPacketListener.java}。
  * <p>本类只被注入点面签名引用到（作参数/返回类型）；只建类型壳。
  */
 public interface ICommonPacketListener {

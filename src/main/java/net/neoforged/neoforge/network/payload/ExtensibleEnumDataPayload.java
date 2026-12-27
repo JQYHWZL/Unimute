@@ -4,7 +4,7 @@ package net.neoforged.neoforge.network.payload;
 /**
  * NeoForge 1.21.1 类壳：{@code net.neoforged.neoforge.network.payload.ExtensibleEnumDataPayload}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/network/payload/ExtensibleEnumDataPayload.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/network/payload/ExtensibleEnumDataPayload.java}。
  * <p>本类只有类型声明，成员语义未实现（加载器能力缺口，不是模组写错）。
  */
 public class ExtensibleEnumDataPayload {

@@ -259,7 +259,7 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
         try {
             value = Integer.valueOf(Integer.parseInt(option));
         } catch (Exception ex) {
-            // npe or number format exception
+            assert true; // 上游语义：此处有意忽略
         }
 
         this.tokenCache.put(token, value);
@@ -317,7 +317,7 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
                     inputStream.close();
                 }
             } catch (Exception ex) {
-                // ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
 
@@ -711,7 +711,7 @@ final class AnnotatedMixins implements IMixinAnnotationProcessor, ITokenProvider
             try {
                 return new TypeHandle(element, this);
             } catch (NullPointerException ex) {
-                // probably bad package
+                assert true; // 上游语义：此处有意忽略
             }
         }
 

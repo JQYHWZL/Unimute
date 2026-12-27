@@ -248,7 +248,7 @@ public abstract class ViewportEvent extends Event {
     /**
      * Forge 1.21.1 的上游名：{@code ViewportEvent.ComputeFov}（1.20.1 线里叫 {@link ComputeFog}）。
      *
-     * <p>upstream: MinecraftForge 1.21.1 {@code net/minecraftforge/client/event/ViewportEvent.java:328}。
+     * upstream: MinecraftForge 1.21.1 {@code net/minecraftforge/client/event/ViewportEvent.java:328}。
      * 1.21.1 的注入点面打到了 {@code ComputeFov#getFOV()D}（注入钩子 owner 缺这一条）。
      * 语义与 {@link ComputeFog} 同一套（原始 FOV + 是否来自设置项），这里独立成类而不是别名：
      * 模组的字节码按这个名字引用，别名在链接期仍是另一个 FQN。

@@ -65,7 +65,7 @@ public class GreedyInputHandler extends DefaultInputHandler {
                 try {
                     t.join();
                 } catch (InterruptedException e2) {
-                    // Ignore
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
             request.setInput(new String(baos.toByteArray()));

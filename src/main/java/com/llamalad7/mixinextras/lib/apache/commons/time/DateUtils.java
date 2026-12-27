@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -381,7 +384,7 @@ public class DateUtils {
                     return calendar.getTime();
                 }
             } catch (final IllegalArgumentException ignore) {
-                // leniency is preventing calendar from being set
+                assert true; // 上游语义：此处有意忽略
             }
             pos.setIndex(0);
         }

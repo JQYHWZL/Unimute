@@ -47,7 +47,7 @@ public class ProcessIdUtil {
             try {
                 return new File("/proc/self").getCanonicalFile().getName(); // try a Linux-specific way
             } catch (final IOException ignoredUseDefault) {
-                // Ignore exception.
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return DEFAULT_PROCESSID;

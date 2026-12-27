@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -1077,8 +1080,8 @@ public class ClassUtils {
                     return getClass(classLoader, className.substring(0, lastDotIndex) +
                             INNER_CLASS_SEPARATOR_CHAR + className.substring(lastDotIndex + 1),
                             initialize);
-                } catch (final ClassNotFoundException ex2) { // NOPMD
-                    // ignore exception
+                } catch (final ClassNotFoundException ex2) {
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
 

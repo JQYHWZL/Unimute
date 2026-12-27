@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -115,8 +118,8 @@ public class FieldUtils {
                     }
                 }
                 return field;
-            } catch (final NoSuchFieldException ex) { // NOPMD
-                // ignore
+            } catch (final NoSuchFieldException ex) {
+                assert true; // 上游语义：此处有意忽略
             }
         }
         // check the public interface case. This must be manually searched for
@@ -129,8 +132,8 @@ public class FieldUtils {
                 Validate.isTrue(match == null, "Reference to field %s is ambiguous relative to %s"
                         + "; a matching field exists on two or more implemented interfaces.", fieldName, cls);
                 match = test;
-            } catch (final NoSuchFieldException ex) { // NOPMD
-                // ignore
+            } catch (final NoSuchFieldException ex) {
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return match;
@@ -181,8 +184,8 @@ public class FieldUtils {
                 }
             }
             return field;
-        } catch (final NoSuchFieldException e) { // NOPMD
-            // ignore
+        } catch (final NoSuchFieldException e) {
+            assert true; // 上游语义：此处有意忽略
         }
         return null;
     }

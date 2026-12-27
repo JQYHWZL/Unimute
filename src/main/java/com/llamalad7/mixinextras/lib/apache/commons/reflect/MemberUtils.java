@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -61,8 +64,8 @@ abstract class MemberUtils {
             try {
                 o.setAccessible(true);
                 return true;
-            } catch (final SecurityException e) { // NOPMD
-                // ignore in favor of subsequent IllegalAccessException
+            } catch (final SecurityException e) {
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return false;

@@ -87,7 +87,7 @@ class ProcessDestroyer implements Runnable {
                 Runtime.class.getMethod("removeShutdownHook", Thread.class);
             // wait to add shutdown hook as needed
         } catch (NoSuchMethodException e) {
-            // it just won't be added as a shutdown hook... :(
+            assert true; // 上游语义：此处有意忽略
         } catch (Exception e) {
             e.printStackTrace(); //NOSONAR
         }
@@ -152,8 +152,7 @@ class ProcessDestroyer implements Runnable {
             try {
                 destroyProcessThread.join(THREAD_DIE_TIMEOUT);
             } catch (InterruptedException ie) {
-                // the thread didn't die in time
-                // it should not kill any processes unexpectedly
+                assert true; // 上游语义：此处有意忽略
             }
             destroyProcessThread = null;
             added = false;

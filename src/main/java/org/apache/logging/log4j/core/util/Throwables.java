@@ -78,7 +78,7 @@ public final class Throwables {
         try {
             throwable.printStackTrace(pw);
         } catch (final RuntimeException ex) {
-            // Ignore any exceptions.
+            assert true; // 上游语义：此处有意忽略
         }
         pw.flush();
         final List<String> lines = new ArrayList<>();

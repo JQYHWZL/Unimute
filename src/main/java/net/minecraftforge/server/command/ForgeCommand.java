@@ -9,7 +9,7 @@ import net.minecraft.class_2170;
  * {@code /forge} 这一层（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.command.ForgeCommand}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c -s '…ForgeCommand'} 逐条对照。上游的注册点**就是这个构造函数**：
  * 它在 {@code net.minecraft.commands.Commands} 的构造里被 new 一次，把 {@code /forge} 挂到原版分发器上。
  *

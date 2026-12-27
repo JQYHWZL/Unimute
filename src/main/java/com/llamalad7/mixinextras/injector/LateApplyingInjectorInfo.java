@@ -1,3 +1,6 @@
+/**
+ * upstream: io.github.llamalad7:mixinextras-forge:0.5.4 / mixinextras-common:0.4.1（见 tools/shim-surface/upstream-src.manifest）
+ */
 package com.llamalad7.mixinextras.injector;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

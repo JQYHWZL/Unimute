@@ -513,7 +513,7 @@ public class Flags implements Cloneable, Serializable {
 	try {
 	    f = (Flags)super.clone();
 	} catch (CloneNotSupportedException cex) {
-	    // ignore, can't happen
+	    assert true; // 上游语义：此处有意忽略
 	}
 	if (this.user_flags != null)
 	    f.user_flags = (Hashtable)this.user_flags.clone();

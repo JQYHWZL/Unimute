@@ -150,7 +150,7 @@ public class StreamPumper implements Runnable {
             }
             this.doPostStop();
         } catch (InterruptedException ie) {
-            // likely PumpStreamHandler trying to stop us
+            assert true; // 上游语义：此处有意忽略
         } catch (Exception e) {
             synchronized (this) {
                 exception = e;

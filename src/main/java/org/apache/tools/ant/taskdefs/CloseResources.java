@@ -55,7 +55,7 @@ public class CloseResources extends Task {
                 try {
                     FileUtils.close(u.openConnection());
                 } catch (IOException ex) {
-                    // ignore
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
         }

@@ -4,7 +4,7 @@ package net.neoforged.neoforge.client;
 /**
  * NeoForge 1.21.1 注入点面垫片：{@code net.neoforged.neoforge.client.DimensionSpecialEffectsManager}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/client/DimensionSpecialEffectsManager.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/client/DimensionSpecialEffectsManager.java}。
  * <p>{@code getForType} 按上游语义实现：查已注册维度特效表，缺省回落到 OVERWORLD 默认特效。
  */
 public final class DimensionSpecialEffectsManager {

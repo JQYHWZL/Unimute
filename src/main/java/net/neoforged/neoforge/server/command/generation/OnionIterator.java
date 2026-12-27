@@ -4,7 +4,7 @@ package net.neoforged.neoforge.server.command.generation;
 /**
  * NeoForge 1.21.1 类壳：{@code net.neoforged.neoforge.server.command.generation.OnionIterator}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/server/command/generation/OnionIterator.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/server/command/generation/OnionIterator.java}。
  * <p>本类只有类型声明，成员语义未实现（加载器能力缺口，不是模组写错）。
  */
 public class OnionIterator {

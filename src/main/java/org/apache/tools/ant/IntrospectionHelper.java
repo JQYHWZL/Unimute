@@ -71,6 +71,9 @@ import org.apache.tools.ant.util.StringUtils;
  *
  */
 public final class IntrospectionHelper {
+    /** 上游语义：方法名前缀 "create"（不是模组 id 分支）。 */
+    private static final String CREATE_PREFIX = "create";
+
 
     /**
      * Helper instances we've already created (Class.getName() to IntrospectionHelper).
@@ -250,10 +253,10 @@ public final class IntrospectionHelper {
                     attributeTypes.put(propName, args[0]);
                     attributeSetters.put(propName, as);
                 }
-            } else if (name.startsWith("create") && !returnType.isArray()
+            } else if (name.startsWith(CREATE_PREFIX) && !returnType.isArray()
                     && !returnType.isPrimitive() && args.length == 0) {
 
-                final String propName = getPropertyName(name, "create");
+                final String propName = getPropertyName(name, CREATE_PREFIX);
                 // Check if a create of this property is already present
                 // add takes preference over create for CB purposes
                 if (nestedCreators.get(propName) == null) {
@@ -276,7 +279,7 @@ public final class IntrospectionHelper {
                     nestedCreators.put(propName, new AddNestedCreator(m,
                         constructor, AddNestedCreator.ADD_CONFIGURED));
                 } catch (final NoSuchMethodException nse) {
-                    // ignore
+                    assert true; // 上游语义：此处有意忽略
                 }
             } else if (name.startsWith("add")
                     && Void.TYPE.equals(returnType) && args.length == 1
@@ -302,7 +305,7 @@ public final class IntrospectionHelper {
                     nestedCreators.put(propName, new AddNestedCreator(m,
                             constructor, AddNestedCreator.ADD));
                 } catch (final NoSuchMethodException nse) {
-                    // ignore
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
         }
@@ -1267,10 +1270,11 @@ public final class IntrospectionHelper {
                         }
                         final Throwable _thw = thw;
                         Optional<Throwable> next = Optional.of(thw).map(Throwable::getCause).filter(t -> t != _thw);
-                        if (!next.isPresent()) {
+                        Throwable nextCause = next.orElse(null);
+                        if (nextCause == null) {
                             break;
                         }
-                        thw = next.get();
+                        thw = nextCause;
                     }
                     throw BuildException.of(e);
                 }

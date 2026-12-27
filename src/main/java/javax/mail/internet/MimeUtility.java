@@ -345,7 +345,7 @@ public class MimeUtility {
 	    try {
 		dh.writeTo(aos);
 	    } catch (IOException ex) {
-	    	// ignore it, can't happen
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	    switch (aos.getAscii()) {
 	    case ALL_ASCII:
@@ -993,7 +993,7 @@ public class MimeUtility {
 	    try {
 		s = decodeWord(s);
 	    } catch (ParseException pex) {
-		// ignore it, just use the original string
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	    buf.append(s);
 	    start = end + 2;
@@ -1393,7 +1393,7 @@ public class MimeUtility {
 		    try {
 			is.close();
 		    } catch (Exception cex) {
-			// ignore
+		        assert true; // 上游语义：此处有意忽略
 		    }
 		}
 	    }

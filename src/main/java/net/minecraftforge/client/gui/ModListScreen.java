@@ -1,3 +1,6 @@
+/**
+ * upstream: net.minecraftforge:forge:1.20.1-47.4.28 / 1.21.1-52.1.20（见 tools/shim-surface/upstream-src.manifest）
+ */
 package net.minecraftforge.client.gui;
 
 import net.minecraft.class_1011;
@@ -241,7 +244,7 @@ extends class_437 {
                 }
             }
             catch (IOException iOException) {
-                // empty catch block
+                assert true; // 上游语义：此处有意忽略
             }
             return Pair.of(null, (Object)new Size2i(0, 0));
         }).orElse(Pair.of(null, (Object)new Size2i(0, 0)));

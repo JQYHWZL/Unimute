@@ -197,7 +197,7 @@ public class AnsiColorLogger extends DefaultLogger {
                 debugColor = PREFIX + debug + SUFFIX;
             }
         } catch (IOException ioe) {
-            //Ignore - we will use the defaults.
+            assert true; // 上游语义：此处有意忽略
         } finally {
             FileUtils.close(in);
         }

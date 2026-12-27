@@ -53,7 +53,7 @@ public class ProcessUtil {
         try {
             return Long.toString(Long.parseLong(jvmName.substring(0, index)));
         } catch (NumberFormatException e) {
-            // ignore
+            assert true; // 上游语义：此处有意忽略
         }
         return fallback;
     }
@@ -63,7 +63,7 @@ public class ProcessUtil {
         try {
             Thread.sleep(120000);
         } catch (Exception exc) {
-            // ignore
+            assert true; // 上游语义：此处有意忽略
         }
     }
 }

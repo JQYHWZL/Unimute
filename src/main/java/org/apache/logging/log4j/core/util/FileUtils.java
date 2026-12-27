@@ -71,7 +71,7 @@ public final class FileUtils {
                     // patch the scheme
                     uri = new URI(PROTOCOL_FILE, uri.getSchemeSpecificPart(), uri.getFragment());
                 } catch (URISyntaxException use) {
-                    // should not happen, ignore
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
             try {

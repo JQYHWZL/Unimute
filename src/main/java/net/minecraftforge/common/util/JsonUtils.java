@@ -23,7 +23,7 @@ import net.minecraft.class_3518;
  * JSON 与 NBT 的桥，以及两个「不可变集合」的 Gson 适配器
  * （对标 Forge 1.20.1 / 47.4.x 的 {@code net.minecraftforge.common.util.JsonUtils}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c '…JsonUtils'} 逐条对照。
  *
  * <p><b>上游语义与实现范围</b>

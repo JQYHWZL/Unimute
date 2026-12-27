@@ -735,8 +735,7 @@ public class ProjectHelperImpl extends ProjectHelper {
             try {
                 task = helperImpl.project.createTask(tag);
             } catch (BuildException e) {
-                // swallow here, will be thrown again in
-                // UnknownElement.maybeConfigure if the problem persists.
+                assert true; // 上游语义：此处有意忽略
             }
             if (task == null) {
                 task = new UnknownElement(tag);

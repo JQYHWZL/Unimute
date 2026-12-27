@@ -1,3 +1,6 @@
+/**
+ * upstream: org.apache.maven:maven-artifact:3.8.5
+ */
 package org.apache.maven.artifact.versioning;
 
 /*

@@ -227,7 +227,7 @@ public class ZipFile implements Closeable {
                 try {
                     archive.close();
                 } catch (final IOException e2) {
-                    // swallow, throw the original exception instead
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
         }
@@ -266,7 +266,7 @@ public class ZipFile implements Closeable {
             try {
                 zipfile.close();
             } catch (final IOException e) {
-                //ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
     }

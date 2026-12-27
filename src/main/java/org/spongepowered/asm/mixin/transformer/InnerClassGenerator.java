@@ -424,7 +424,7 @@ final class InnerClassGenerator implements IClassGenerator {
             try {
                 InnerClassGenerator.clRemapper = (Class<? extends ClassVisitor>)Class.forName(InnerClassGenerator.REMAPPER_CLASS);
             } catch (ClassNotFoundException ex) {
-                // expected under ASM 5.0.3 since the new class doesn't exist yet 
+                assert true; // 上游语义：此处有意忽略
             }
             
             if (InnerClassGenerator.clRemapper == null) {

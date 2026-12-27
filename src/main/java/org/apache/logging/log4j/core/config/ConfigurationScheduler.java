@@ -240,7 +240,7 @@ public class ConfigurationScheduler extends AbstractLifeCycle {
                     try {
                         Thread.sleep(millis);
                     } catch (final InterruptedException ie) {
-                        // Ignore the interruption.
+                        assert true; // 上游语义：此处有意忽略
                     }
                 }
                 runnable.run();

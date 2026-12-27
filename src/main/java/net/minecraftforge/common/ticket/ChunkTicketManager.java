@@ -9,7 +9,7 @@ import net.minecraft.class_1923;
  * 一个区块位置上的票据集合（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.common.ticket.ChunkTicketManager}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c '…ChunkTicketManager'} 逐条对照。
  *
  * <p><b>上游语义与实现范围</b>

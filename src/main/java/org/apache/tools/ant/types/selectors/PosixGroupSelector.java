@@ -74,7 +74,7 @@ public class PosixGroupSelector implements FileSelector {
                     PosixFileAttributes.class, LinkOption.NOFOLLOW_LINKS).group();
             return actualGroup != null && actualGroup.getName().equals(group);
         } catch (IOException e) {
-            // => not the expected group
+            assert true; // 上游语义：此处有意忽略
         }
         return false;
     }

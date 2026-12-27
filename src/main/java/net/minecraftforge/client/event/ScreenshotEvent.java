@@ -10,7 +10,7 @@ import net.minecraftforge.eventbus.api.Event;
  * 截图保存前后的可拦截点（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.client.event.ScreenshotEvent}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c '…ScreenshotEvent'} 逐条对照。成员面：{@code DEFAULT_CANCEL_REASON}、
  * 三个私有字段（{@code image} / {@code screenshotFile} / {@code resultMessage}）、构造器与五个访问器。
  *

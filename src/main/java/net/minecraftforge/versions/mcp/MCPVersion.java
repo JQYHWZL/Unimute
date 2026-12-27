@@ -3,7 +3,7 @@ package net.minecraftforge.versions.mcp;
 /**
  * 版本号查询（对标 Forge 1.20.1 / 47.4.x 的 {@code net.minecraftforge.versions.mcp.MCPVersion}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c '…MCPVersion'} 逐条对照。上游的静态初始化顺序是
  * {@code JarVersionLookupHandler.getSpecificationVersion(MCPVersion.class).orElse(FMLLoader.versionInfo().mcVersion())}，
  * 拿不到就抛 {@code RuntimeException("Missing MC version, cannot continue")}；MCP 版本同样从**自己这只 jar 的

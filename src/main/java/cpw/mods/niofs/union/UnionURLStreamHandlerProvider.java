@@ -1,3 +1,6 @@
+/**
+ * upstream: net.minecraftforge:modlauncher:10.2.4 / securejarhandler:2.1.10
+ */
 package cpw.mods.niofs.union;
 
 import java.io.IOException;

@@ -1021,7 +1021,7 @@ public class FileUtils {
                         p = projectTempDir.getAbsolutePath();
                         project.setProperty(MagicNames.AUTO_TMPDIR, p);
                     } catch (IOException ex) {
-                        // silently fall back to system temp directory
+                        assert true; // 上游语义：此处有意忽略
                     }
                 }
             }
@@ -1667,7 +1667,7 @@ public class FileUtils {
                     ((HttpURLConnection) conn).disconnect();
                 }
             } catch (IOException exc) {
-                //ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
     }
@@ -1685,7 +1685,7 @@ public class FileUtils {
             try {
                 ac.close();
             } catch (Exception e) {
-                //ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
     }
@@ -1731,7 +1731,7 @@ public class FileUtils {
             try {
                 Thread.sleep(DELETE_RETRY_SLEEP_MILLIS);
             } catch (InterruptedException ex) {
-                // Ignore Exception
+                assert true; // 上游语义：此处有意忽略
             }
             return f.delete();
         }

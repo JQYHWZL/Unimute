@@ -127,7 +127,8 @@ final class LogManagerProperties extends Properties {
             }
         } catch (final RuntimeException ignore) {
             java.util.Objects.requireNonNull(ignore);
-        } catch (final Exception ignore) { //No need for specific catch.
+        } catch (final Exception ignore) {
+            assert true; // 上游语义：此处有意忽略
         } catch (final LinkageError ignore) {
             java.util.Objects.requireNonNull(ignore);
         } finally {

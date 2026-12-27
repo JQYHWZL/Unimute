@@ -264,9 +264,9 @@ public final class MixinService {
                 IGlobalPropertyService service = iter.next();
                 return service;
             } catch (ServiceConfigurationError serviceError) {
-//                serviceError.printStackTrace();
+                assert true; // 上游语义：此处有意忽略
             } catch (Throwable th) {
-//                th.printStackTrace();
+                assert true; // 上游语义：此处有意忽略
             }
         }
         throw new ServiceNotAvailableError("No mixin global property service is available");

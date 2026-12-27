@@ -4,7 +4,7 @@ package net.minecraftforge.client.event;
 /**
  * Forge 1.21.1 注入点面垫片：{@code net.minecraftforge.client.event.ForgeEventFactoryClient}。
  *
- * <p>upstream: Forge 1.21.1 {@code net/minecraftforge/client/event/ForgeEventFactoryClient.java}。
+ * upstream: Forge 1.21.1 {@code net/minecraftforge/client/event/ForgeEventFactoryClient.java}。
  * <p>本类承载注入点面引用的 23 个成员；语义尚未实现，调用即抛
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */

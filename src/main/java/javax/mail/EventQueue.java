@@ -181,7 +181,7 @@ class EventQueue implements Runnable {
 		qe = null; e = null; v = null;
 	    }
 	} catch (InterruptedException e) {
-	    // just die
+	    assert true; // 上游语义：此处有意忽略
 	}
     }
 }

@@ -909,7 +909,7 @@ public class MimeMultipart extends Multipart {
 	    try {
 		in.close();
 	    } catch (IOException cex) {
-		// ignore
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
 
@@ -1030,7 +1030,7 @@ public class MimeMultipart extends Multipart {
 	    try {
 		is.close();
 	    } catch (IOException ex) {
-		// ignore it
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
     }

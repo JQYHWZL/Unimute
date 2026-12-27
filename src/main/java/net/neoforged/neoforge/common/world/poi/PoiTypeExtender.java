@@ -4,7 +4,7 @@ package net.neoforged.neoforge.common.world.poi;
 /**
  * NeoForge 1.21.1 类壳：{@code net.neoforged.neoforge.common.world.poi.PoiTypeExtender}。
  *
- * <p>upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/world/poi/PoiTypeExtender.java}。
+ * upstream: NeoForge 1.21.1 {@code net/neoforged/neoforge/common/world/poi/PoiTypeExtender.java}。
  * <p>本类只有类型声明，成员语义未实现（加载器能力缺口，不是模组写错）。
  */
 public class PoiTypeExtender {

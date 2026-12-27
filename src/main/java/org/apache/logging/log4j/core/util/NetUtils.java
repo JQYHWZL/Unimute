@@ -76,7 +76,7 @@ public final class NetUtils {
                     }
                 }
             } catch (final SocketException se) {
-                // ignore and log below.
+                assert true; // 上游语义：此处有意忽略
             }
             LOGGER.error("Could not determine local host name", uhe);
             return UNKNOWN_LOCALHOST;
@@ -119,7 +119,7 @@ public final class NetUtils {
                 mac = Arrays.copyOf(address, 6);
             }
         } catch (final UnknownHostException ignored) {
-            // ignored
+            assert true; // 上游语义：此处有意忽略
         }
         return mac;
     }

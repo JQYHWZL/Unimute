@@ -139,8 +139,9 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
      */
     private static final java.util.List<String> GUARD_SHIM_ROOTS = java.util.List.of(
             "org/spongepowered/", "net/fabricmc/", "net/minecraftforge/", "org/apache/logging/", "cpw/mods/",
-            "net/neoforged/",
-            "com/lmax/disruptor/", "org/apache/commons/csv/", "org/apache/tools/", "javax/jms/", "javax/mail/",
+            "net/neoforged/", "com/llamalad7/",
+            "com/lmax/disruptor/", "org/apache/commons/csv/", "org/apache/tools/", "org/apache/maven/",
+            "javax/jms/", "javax/mail/",
             "net/minecraft/launchwrapper/", "com/electronwill/", "javax/activation/", "com/sun/mail/",
             "com/sun/activation/");
 

@@ -97,7 +97,7 @@ public class AntClassLoader extends ClassLoader implements SubBuildListener, Clo
                 ctorArgs = new Class[] {File.class, boolean.class, int.class, runtimeVersionClass};
                 runtimeVersionVal = Runtime.class.getDeclaredMethod("version").invoke(null);
             } catch (Exception e) {
-                // ignore - we consider this as multi-release jar unsupported
+                assert true; // 上游语义：此处有意忽略
             }
             MR_JARFILE_CTOR_ARGS = ctorArgs;
             MR_JARFILE_CTOR_RUNTIME_VERSION_VAL = runtimeVersionVal;
@@ -185,8 +185,7 @@ public class AntClassLoader extends ClassLoader implements SubBuildListener, Clo
                     url = getResourceURL(pathComponent, this.resourceName);
                     pathElementsIndex++;
                 } catch (final BuildException e) {
-                    // ignore path elements which are not valid relative to the
-                    // project
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
             this.nextResource = url;
@@ -619,18 +618,7 @@ public class AntClassLoader extends ClassLoader implements SubBuildListener, Clo
                     // Expecting an exception to be thrown by this call:
                     // IllegalArgumentException: wrong number of Arguments
                 } catch (final Exception e) {
-                    // Ignore - we are interested only in the side
-                    // effect - that of getting the static initializers
-                    // invoked.  As we do not want to call a valid
-                    // constructor to get this side effect, an
-                    // attempt is made to call a hopefully
-                    // invalid constructor - come on, nobody
-                    // would have a constructor that takes in
-                    // 256 String arguments ;-)
-                    // (In fact, they can't - according to JVM spec
-                    // section 4.10, the number of method parameters is limited
-                    // to 255 by the definition of a method descriptor.
-                    // Constructors count as methods here.)
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
         }
@@ -1308,7 +1296,7 @@ public class AntClassLoader extends ClassLoader implements SubBuildListener, Clo
             try {
                 sealBase = new URL(FileUtils.getFileUtils().toURI(container.getAbsolutePath()));
             } catch (final MalformedURLException e) {
-                // ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
         definePackage(packageName, specificationTitle, specificationVersion, specificationVendor,

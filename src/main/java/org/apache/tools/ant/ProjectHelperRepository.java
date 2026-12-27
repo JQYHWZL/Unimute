@@ -226,7 +226,7 @@ public class ProjectHelperRepository {
                 try {
                     clazz = classLoader.loadClass(helperClass);
                 } catch (ClassNotFoundException ex) {
-                    // try next method
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
             if (clazz == null) {

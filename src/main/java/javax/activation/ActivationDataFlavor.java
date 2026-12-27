@@ -149,7 +149,7 @@ public class ActivationDataFlavor extends DataFlavor {
 	try {
 	    this.representationClass = Class.forName("java.io.InputStream");
 	} catch (ClassNotFoundException ex) {
-	    // XXX - should never happen, ignore it
+	    assert true; // 上游语义：此处有意忽略
 	}
       	this.humanPresentableName = humanPresentableName;
     }

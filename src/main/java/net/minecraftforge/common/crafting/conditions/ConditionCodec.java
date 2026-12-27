@@ -4,7 +4,7 @@ package net.minecraftforge.common.crafting.conditions;
 /**
  * Forge 1.21.1 注入点面垫片：{@code net.minecraftforge.common.crafting.conditions.ConditionCodec}。
  *
- * <p>upstream: Forge 1.21.1 {@code net/minecraftforge/common/crafting/conditions/ConditionCodec.java}。
+ * upstream: Forge 1.21.1 {@code net/minecraftforge/common/crafting/conditions/ConditionCodec.java}。
  * <p>本类承载注入点面引用的 1 个成员；语义尚未实现，调用即抛
  * {@code SHIM_MEMBER_UNIMPLEMENTED}（加载器能力缺口，不是模组写错）。
  */

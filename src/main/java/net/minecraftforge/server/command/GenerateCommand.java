@@ -15,7 +15,7 @@ import net.minecraftforge.common.WorldWorkerManager;
  * {@code /forge generate}（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.command.GenerateCommand}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c -s '…GenerateCommand'} 逐条对照（dump 存
  * {@code ~/.capy/work/forge-shims/gen.txt}）。
  *

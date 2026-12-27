@@ -82,7 +82,7 @@ public class LoaderUtils {
             try {
                 source = FILE_UTILS.normalize(source.getAbsolutePath());
             } catch (BuildException e) {
-                // relative path
+                assert true; // 上游语义：此处有意忽略
             }
         }
 

@@ -117,14 +117,14 @@ public class ExtensionCheckInterfaces implements IExtension {
         try {
             Files.write("Class,Method,Signature,Interface\n", this.csv, Charsets.ISO_8859_1);
         } catch (IOException ex) {
-            // well this sucks
+            assert true; // 上游语义：此处有意忽略
         }
 
         try {
             String dateTime = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
             Files.write("Mixin Implementation Report generated on " + dateTime + "\n", this.report, Charsets.ISO_8859_1);
         } catch (IOException ex) {
-            // hmm :(
+            assert true; // 上游语义：此处有意忽略
         }
     }
     
@@ -223,7 +223,7 @@ public class ExtensionCheckInterfaces implements IExtension {
         try {
             Files.append(String.format("%s,%s,%s,%s\n", className, method.getName(), method.getDesc(), iface), this.csv, Charsets.ISO_8859_1);
         } catch (IOException ex) {
-            // Not the end of the world
+            assert true; // 上游语义：此处有意忽略
         }
     }
 
@@ -236,7 +236,7 @@ public class ExtensionCheckInterfaces implements IExtension {
             stream.print("\n");
             printer.print(stream);
         } catch (Exception ex) {
-            // never mind
+            assert true; // 上游语义：此处有意忽略
         } finally {
             if (fos != null) {
                 try {

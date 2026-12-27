@@ -23,7 +23,7 @@ import net.minecraftforge.server.timings.TimeTracker;
  * {@code /forge track}（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.command.TrackCommand}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c -s '…TrackCommand'} 与四个嵌套类逐条对照（dump 存
  * {@code ~/.capy/work/forge-shims/track*.txt}）。
  *

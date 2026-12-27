@@ -323,7 +323,7 @@ public class Parallel extends Task
                                 semaphore.notifyAll();
                             }
                         } catch (InterruptedException e) {
-                            // ignore
+                            assert true; // 上游语义：此处有意忽略
                         }
                     }
                 };

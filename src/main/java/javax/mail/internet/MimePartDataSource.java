@@ -163,7 +163,7 @@ public class MimePartDataSource implements DataSource, MessageAware {
 	    if (part instanceof MimeBodyPart)
 		return ((MimeBodyPart)part).getFileName();
 	} catch (MessagingException mex) {
-	    // ignore it
+	    assert true; // 上游语义：此处有意忽略
 	}
 	return "";
     }

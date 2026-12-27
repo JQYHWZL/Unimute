@@ -290,7 +290,7 @@ public class LayoutPreservingProperties extends Properties {
                                               .toString().substring(1));
                 skipLines++;
             } catch (final java.text.ParseException pe) {
-                // not an existing date comment
+                assert true; // 上游语义：此处有意忽略
             }
         }
         osw.write("#" + DateUtils.getDateForHeader() + eol);

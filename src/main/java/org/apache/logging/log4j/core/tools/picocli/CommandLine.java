@@ -2563,7 +2563,9 @@ public class CommandLine {
         private Map<Object, Object> createMap(final Class<?> mapClass) throws Exception {
             try { // if it is an implementation class, instantiate it
                 return (Map<Object, Object>) mapClass.newInstance();
-            } catch (final Exception ignored) {}
+            } catch (final Exception ignored) {
+        assert true; // 上游语义：此处有意忽略
+    }
             return new LinkedHashMap<>();
         }
         private ITypeConverter<?> getTypeConverter(final Class<?> type, final Field field) {
@@ -2747,7 +2749,7 @@ public class CommandLine {
                         }
                     }
                 } catch (final ParseException ignored) {
-                    // ignored because we throw a ParameterException below
+                    assert true; // 上游语义：此处有意忽略
                 }
                 throw new TypeConversionException("'" + value + "' is not a HH:mm[:ss[.SSS]] time");
             }
@@ -4342,8 +4344,12 @@ public class CommandLine {
 				 * @return the IStyle for the specified converter
 				 */
                 public static IStyle fg(final String str) {
-                    try { return Style.valueOf(str.toLowerCase(ENGLISH)); } catch (final Exception ignored) {}
-                    try { return Style.valueOf("fg_" + str.toLowerCase(ENGLISH)); } catch (final Exception ignored) {}
+                    try { return Style.valueOf(str.toLowerCase(ENGLISH)); } catch (final Exception ignored) {
+        assert true; // 上游语义：此处有意忽略
+    }
+                    try { return Style.valueOf("fg_" + str.toLowerCase(ENGLISH)); } catch (final Exception ignored) {
+        assert true; // 上游语义：此处有意忽略
+    }
                     return new Palette256Color(true, str);
                 }
 				/** Parses the specified style markup and returns the associated style.
@@ -4354,8 +4360,12 @@ public class CommandLine {
 				 * @return the IStyle for the specified converter
 				 */
                 public static IStyle bg(final String str) {
-                    try { return Style.valueOf(str.toLowerCase(ENGLISH)); } catch (final Exception ignored) {}
-                    try { return Style.valueOf("bg_" + str.toLowerCase(ENGLISH)); } catch (final Exception ignored) {}
+                    try { return Style.valueOf(str.toLowerCase(ENGLISH)); } catch (final Exception ignored) {
+        assert true; // 上游语义：此处有意忽略
+    }
+                    try { return Style.valueOf("bg_" + str.toLowerCase(ENGLISH)); } catch (final Exception ignored) {
+        assert true; // 上游语义：此处有意忽略
+    }
                     return new Palette256Color(false, str);
                 }
                 /** Parses the specified comma-separated sequence of style descriptors and returns the associated

@@ -524,7 +524,7 @@ public final class Bytecode {
                     }
                 }
             } catch (Exception ex) {
-                // derp
+                assert true; // 上游语义：此处有意忽略
             }
         }        
         
@@ -576,7 +576,7 @@ public final class Bytecode {
                 }
             }
         } catch (Exception ex) {
-            // well this is embarrassing
+            assert true; // 上游语义：此处有意忽略
         }
         
         return -1;

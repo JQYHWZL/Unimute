@@ -7,7 +7,7 @@ import net.minecraft.class_3176;
  * 专用服务器的命令终端（对标 Forge 1.20.1 / 47.4.x 的
  * {@code net.minecraftforge.server.console.TerminalHandler}）。
  *
- * <p>upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
+ * upstream: {@code forge-1.20.1-47.4.28-universal.jar}，
  * {@code javap -p -c '…TerminalHandler'} 逐条对照。成员面只有一个 {@code private} 构造器与
  * {@code public static boolean handleCommands(DedicatedServer)}。
  *

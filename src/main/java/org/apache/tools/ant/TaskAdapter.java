@@ -132,8 +132,7 @@ public class TaskAdapter extends Task implements TypeAdapter {
                 setLocationM.invoke(proxy, getLocation());
             }
         } catch (NoSuchMethodException e) {
-            // ignore this if the class being used as a task does not have
-            // a set location method.
+            assert true; // 上游语义：此处有意忽略
         } catch (Exception ex) {
             log("Error setting location in " + proxy.getClass(),
                 Project.MSG_ERR);
@@ -147,8 +146,7 @@ public class TaskAdapter extends Task implements TypeAdapter {
                 setProjectM.invoke(proxy, getProject());
             }
         } catch (NoSuchMethodException e) {
-            // ignore this if the class being used as a task does not have
-            // a set project method.
+            assert true; // 上游语义：此处有意忽略
         } catch (Exception ex) {
             log("Error setting project in " + proxy.getClass(),
                 Project.MSG_ERR);

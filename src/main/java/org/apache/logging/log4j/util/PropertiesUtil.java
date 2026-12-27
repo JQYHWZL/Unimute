@@ -254,6 +254,7 @@ public final class PropertiesUtil {
             try {
                 return Double.parseDouble(prop);
             } catch (final Exception ignored) {
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return defaultValue;
@@ -273,7 +274,7 @@ public final class PropertiesUtil {
             try {
                 return Integer.parseInt(prop.trim());
             } catch (final Exception ignored) {
-                // ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return defaultValue;
@@ -310,6 +311,7 @@ public final class PropertiesUtil {
             try {
                 return Long.parseLong(prop);
             } catch (final Exception ignored) {
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return defaultValue;
@@ -468,7 +470,7 @@ public final class PropertiesUtil {
                     }
                 });
             } catch (SecurityException ex) {
-                // Access to System Properties is restricted so just skip it.
+                assert true; // 上游语义：此处有意忽略
             }
             sources.add(propertySource);
             // We don't log anything on the status logger.

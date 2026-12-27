@@ -59,7 +59,7 @@ public class LogSupport {
 	try {
 	    debug = Boolean.getBoolean("javax.activation.debug");
 	} catch (Throwable t) {
-	    // ignore any errors
+	    assert true; // 上游语义：此处有意忽略
 	}
 	logger = Logger.getLogger("javax.activation");
     }

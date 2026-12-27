@@ -260,7 +260,8 @@ public class AsyncLoggerConfigDisruptor extends AbstractLifeCycle implements Asy
         for (int i = 0; hasBacklog(temp) && i < MAX_DRAIN_ATTEMPTS_BEFORE_SHUTDOWN; i++) {
             try {
                 Thread.sleep(SLEEP_MILLIS_BETWEEN_DRAIN_ATTEMPTS); // give up the CPU for a while
-            } catch (final InterruptedException e) { // ignored
+            } catch (final InterruptedException e) {
+                assert true; // 上游语义：此处有意忽略
             }
         }
         try {

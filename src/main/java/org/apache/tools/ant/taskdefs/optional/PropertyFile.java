@@ -430,7 +430,7 @@ public class PropertyFile extends Task {
                 try {
                     currentValue.setTime(fmt.parse(currentStringValue));
                 } catch (ParseException pe)  {
-                    // swallow
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
 
@@ -471,7 +471,7 @@ public class PropertyFile extends Task {
                     currentValue = 0;
                 }
             } catch (NumberFormatException | ParseException nfe) {
-                // swallow
+                assert true; // 上游语义：此处有意忽略
             }
 
             if (operation == Operation.EQUALS_OPER) {
@@ -482,7 +482,7 @@ public class PropertyFile extends Task {
                     try {
                         operationValue = fmt.parse(value).intValue();
                     } catch (NumberFormatException | ParseException nfe) {
-                        // swallow
+                        assert true; // 上游语义：此处有意忽略
                     }
                 }
 

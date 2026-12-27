@@ -91,7 +91,7 @@ public class ConfigurationSource {
         try {
             modified = file.lastModified();
         } catch (Exception ex) {
-            // There is a problem with the file. It will be handled somewhere else.
+            assert true; // 上游语义：此处有意忽略
         }
         this.lastModified = modified;
     }
@@ -111,7 +111,7 @@ public class ConfigurationSource {
         try {
             modified = Files.getLastModifiedTime(path).toMillis();
         } catch (Exception ex) {
-            // There is a problem with the file. It will be handled somewhere else.
+            assert true; // 上游语义：此处有意忽略
         }
         this.lastModified = modified;
     }

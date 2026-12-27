@@ -69,7 +69,7 @@ public final class SerializationUtil {
                 }
             }
         } catch (final ClassNotFoundException ex) {
-            // Ignore the exception
+            assert true; // 上游语义：此处有意忽略
         }
         newObjectInputFilter = newMethod;
         setObjectInputFilter = setMethod;

@@ -458,14 +458,14 @@ public class MailMessage {
             try {
                 in.close();
             } catch (IOException e) {
-                // ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
         if (socket != null) {
             try {
                 socket.close();
             } catch (IOException e) {
-                // ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
     }

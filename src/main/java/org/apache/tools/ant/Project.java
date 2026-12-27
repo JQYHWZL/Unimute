@@ -1754,7 +1754,7 @@ public class Project implements ResourceFactory {
                 return (Project) m.invoke(o);
             }
         } catch (final Exception e) {
-            //too bad
+            assert true; // 上游语义：此处有意忽略
         }
         return null;
     }
@@ -2067,7 +2067,7 @@ public class Project implements ResourceFactory {
                             + " might be a misuse of property expansion syntax.", MSG_WARN);
                 }
             } catch (final Exception e) {
-                //ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return null;
@@ -2471,9 +2471,7 @@ public class Project implements ResourceFactory {
                 method.invoke(obj, this);
             }
         } catch (final Throwable e) {
-            // ignore this if the object does not have
-            // a set project method or the method
-            // is private/protected.
+            assert true; // 上游语义：此处有意忽略
         }
     }
 

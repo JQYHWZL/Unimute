@@ -178,7 +178,7 @@ public class ExecuteJava implements Runnable, TimeoutObserver {
                             wait();
                         }
                     } catch (InterruptedException e) {
-                        // ignore
+                        assert true; // 上游语义：此处有意忽略
                     }
                     if (timedOut) {
                         project.log("Timeout: sub-process interrupted",

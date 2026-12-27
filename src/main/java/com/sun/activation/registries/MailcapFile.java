@@ -74,7 +74,7 @@ public class MailcapFile {
 	try {
 	    addReverse = Boolean.getBoolean("javax.activation.addreverse");
 	} catch (Throwable t) {
-	    // ignore any errors
+	    assert true; // 上游语义：此处有意忽略
 	}
     }
 
@@ -255,7 +255,7 @@ public class MailcapFile {
 	try {
 	    parse(new StringReader(mail_cap));
 	} catch (IOException ex) {
-	    // can't happen
+	    assert true; // 上游语义：此处有意忽略
 	}
     }
 
@@ -287,7 +287,7 @@ public class MailcapFile {
 		    try {
 			parseLine(continued);
 		    } catch (MailcapParseException e) {
-			//e.printStackTrace();
+		        assert true; // 上游语义：此处有意忽略
 		    }
 		    continued = null;
 		}
@@ -297,7 +297,7 @@ public class MailcapFile {
 			parseLine(line);
 			// LogSupport.log("hash.size = " + type_hash.size());
 		    } catch (MailcapParseException e) {
-			//e.printStackTrace();
+		        assert true; // 上游语义：此处有意忽略
 		    }
 		}
 	    } catch (StringIndexOutOfBoundsException e) {

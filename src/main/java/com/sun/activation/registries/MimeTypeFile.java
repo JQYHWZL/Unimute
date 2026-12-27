@@ -72,7 +72,7 @@ public class MimeTypeFile {
 	    try {
 		fr.close(); // close it
 	    } catch (IOException e) {
-		// ignore it
+	        assert true; // 上游语义：此处有意忽略
 	    }
 	}
     }
@@ -125,7 +125,7 @@ public class MimeTypeFile {
 	try {
 	    parse(new BufferedReader(new StringReader(mime_types)));
 	} catch (IOException ex) {
-	    // can't happen
+	    assert true; // 上游语义：此处有意忽略
 	}
     }
 

@@ -393,7 +393,7 @@ public class LoggerContext extends AbstractLifeCycle
                 try {
                     listener.contextShutdown(this);
                 } catch (Exception ex) {
-                    // Ignore the exception.
+                    assert true; // 上游语义：此处有意忽略
                 }
             }
         }

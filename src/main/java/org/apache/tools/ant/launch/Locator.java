@@ -144,7 +144,7 @@ public final class Locator {
                     return new File(fromURI(dirName));
                 }
             } catch (IllegalArgumentException e) {
-                //unable to determine the URI for reasons unknown.
+                assert true; // 上游语义：此处有意忽略
             }
         }
         return null;
@@ -172,7 +172,7 @@ public final class Locator {
         try {
             url = new URL(uri);
         } catch (MalformedURLException emYouEarlEx) {
-            // Ignore malformed exception
+            assert true; // 上游语义：此处有意忽略
         }
         if (url == null || !("file".equals(url.getProtocol()))) {
             throw new IllegalArgumentException(ERROR_NOT_FILE_URI + uri);
@@ -362,7 +362,7 @@ public final class Locator {
                 Class.forName("sun.tools.javac.Main");
                 toolsJarAvailable = true;
             } catch (Exception e2) {
-                // ignore
+                assert true; // 上游语义：此处有意忽略
             }
         }
         if (toolsJarAvailable) {

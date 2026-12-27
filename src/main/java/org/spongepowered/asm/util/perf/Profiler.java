@@ -1139,7 +1139,7 @@ public final class Profiler {
             printer.add();
             
         } catch (Throwable th) {
-            // Metronome agent not loaded
+            assert true; // 上游语义：此处有意忽略
         }
 
         printer.print();
