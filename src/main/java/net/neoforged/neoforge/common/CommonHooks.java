@@ -374,7 +374,7 @@ public final class CommonHooks {
             return false;
         }
         net.minecraft.class_1799 stack = p0.method_6047();
-        return stack.method_7960() || !stack.method_7909().onLeftClickEntity(stack, p0, p1);
+        return stack.method_7960() || !((net.minecraftforge.common.extensions.IForgeItem) (Object) stack.method_7909()).onLeftClickEntity(stack, p0, p1);
     }
 
     /** 上游成员 {@code onPlayerEnchantItem(Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;Ljava/util/List;)V}；语义未实现，调用即抛。 */
