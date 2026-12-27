@@ -72,12 +72,23 @@ public class BlockGeometryBakingContext implements net.minecraftforge.client.mod
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.BlockGeometryBakingContext#<init>(Lnet/minecraft/client/renderer/block/model/BlockModel;)V");
     }
     public static class VisibilityData {
-        public boolean hasCustomVisibility(java.lang.String a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.BlockGeometryBakingContext.VisibilityData#hasCustomVisibility(Ljava/lang/String;)Z");
+        private final java.util.Map<String, Boolean> data = new java.util.HashMap<>();
+
+        public boolean hasCustomVisibility(String part) {
+            return data.containsKey(part);
         }
-        public VisibilityData() {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.BlockGeometryBakingContext.VisibilityData#<init>()V");
+
+        public boolean isVisible(String part, boolean fallback) {
+            return data.getOrDefault(part, fallback);
+        }
+
+        public void setVisibilityState(String partName, boolean type) {
+            data.put(partName, type);
+        }
+
+        public void copyFrom(VisibilityData visibilityData) {
+            data.clear();
+            data.putAll(visibilityData.data);
         }
     }
 }
