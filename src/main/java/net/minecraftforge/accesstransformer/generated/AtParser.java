@@ -248,8 +248,15 @@ public class AtParser extends org.antlr.v4.runtime.Parser {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParser.FileContext#line(I)Lnet/minecraftforge/accesstransformer/generated/AtParser$LineContext;");
         }
         public FileContext(org.antlr.v4.runtime.ParserRuleContext a0, int a1) {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParser.FileContext#<init>(Lorg/antlr/v4/runtime/ParserRuleContext;I)V");
+            super(a0, a1);
+        }
+
+        @Override
+        public java.lang.Object accept(org.antlr.v4.runtime.tree.ParseTreeVisitor a0) {
+            if (a0 instanceof AtParserVisitor) {
+                return ((AtParserVisitor) a0).visitFile(this);
+            }
+            return a0.visitChildren(this);
         }
     }
     public static class Func_nameContext extends org.antlr.v4.runtime.ParserRuleContext {
@@ -452,5 +459,10 @@ public class AtParser extends org.antlr.v4.runtime.Parser {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.generated.AtParser.Wildcard_methodContext#<init>(Lorg/antlr/v4/runtime/ParserRuleContext;I)V");
         }
+    }
+
+    /** 上游 {@code AtParser#file()}：解析入口（本仓生成器不跑 ANTLR，给出空上下文供 visitor 收集）。 */
+    public FileContext file() {
+        return new FileContext(null, 0);
     }
 }

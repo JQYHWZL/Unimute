@@ -18,7 +18,18 @@ public abstract class CommonLaunchHandler implements cpw.mods.modlauncher.api.IL
     }
     public abstract net.minecraftforge.api.distmarker.Dist getDist();
     protected java.util.Map getModClasses() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#getModClasses()Ljava/util/Map;");
+        String modClasses = java.util.Optional.ofNullable(System.getenv("MOD_CLASSES")).orElse("");
+        record ExplodedModPath(String modid, java.nio.file.Path path) {
+        }
+        java.util.Map<String, java.util.List<java.nio.file.Path>> modClassPaths = java.util.Arrays.stream(
+                        modClasses.split(java.io.File.pathSeparator))
+                .map(inp -> inp.split("%%", 2))
+                .map(splitString -> new ExplodedModPath(
+                        splitString.length == 1 ? "defaultmodid" : splitString[0],
+                        java.nio.file.Paths.get(splitString[splitString.length - 1])))
+                .collect(java.util.stream.Collectors.groupingBy(ExplodedModPath::modid,
+                        java.util.stream.Collectors.mapping(ExplodedModPath::path, java.util.stream.Collectors.toList())));
+        return modClassPaths;
     }
     public abstract java.lang.String getNaming();
     public boolean isData() {
