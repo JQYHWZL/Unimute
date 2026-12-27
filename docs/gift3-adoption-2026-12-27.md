@@ -36,3 +36,9 @@
 - **未重跑 family-sweep 的成员级读数**：本机没有对应编译产物；只独立核了 6 个上游 jar 的 sha256/类数与 6 族源码未变。
 - **未实现 6 族暴露的 10,557 条缺失成员 / 1,460 个缺类**：P0 只补齐上游对照面并把缺口量化，垫片实现留给后续批次。
 - 「`staticCheck` 历史 14 条 findings」无法在 `main` 历史中复现出该快照（包内证据显示基线已是 0），本记录不把 14 条当成本轮修掉的条数。
+
+## 随本次推送一并修复的 main CI 红（非 gift3 内容）
+
+- `src/main/java/net/minecraftforge/fluids/capability/templates/EmptyFluidHandler.java` 在 `655e3a42c` 被截断（文件在第 37 行 `r` 处结束，`compileJava` 失败）。按 Forge 47.4.28 上游行为补全 `fill`/`drain` 方法。
+- `src/main/java/net/minecraftforge/accesstransformer/generated/AtLexer.java` 与 `AtParser.java` 的 `_serializedATN` 字面量含未转义的控制字符（0x08/0x0c 等），导致 `tools/audit/run.sh` 行号映射失效（退出码 4）。仅把控制字符转成 Java 转义，字符串值不变。
+
