@@ -10,17 +10,39 @@ public abstract class AbstractModProvider implements net.minecraftforge.forgespi
     protected static final java.lang.String MANIFEST = "META-INF/MANIFEST.MF";
     protected static final java.lang.String MODS_TOML = "META-INF/mods.toml";
     protected java.lang.String getDefaultJarModType() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.AbstractModProvider#getDefaultJarModType()Ljava/lang/String;");
+        return null;
     }
     public boolean isValid(net.minecraftforge.forgespi.locating.IModFile a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.AbstractModProvider#isValid(Lnet/minecraftforge/forgespi/locating/IModFile;)Z");
+        return true;
     }
-    protected net.minecraftforge.forgespi.language.IModFileInfo manifestParser(net.minecraftforge.forgespi.locating.IModFile a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.AbstractModProvider#manifestParser(Lnet/minecraftforge/forgespi/locating/IModFile;)Lnet/minecraftforge/forgespi/language/IModFileInfo;");
+
+    /**
+     * 上游 {@code manifestParser}：从 {@code MANIFEST.MF} 取 {@code LICENSE}，配上一个空配置视图，
+     * 组装 {@link DefaultModFileInfo}。空配置视图是上游源码里的匿名 {@code IConfigurable}
+     * （{@code AbstractModProvider$1}）：{@code getConfigElement} 恒空、{@code getConfigList} 恒空表。
+     */
+    protected net.minecraftforge.forgespi.language.IModFileInfo manifestParser(net.minecraftforge.forgespi.locating.IModFile mod) {
+        java.util.function.Function<String, java.util.Optional<String>> cfg = name ->
+                java.util.Optional.ofNullable(mod.getSecureJar().moduleDataProvider()
+                        .getManifest().getMainAttributes().getValue(name));
+        String license = cfg.apply("LICENSE").orElse("");
+        net.minecraftforge.forgespi.language.IConfigurable dummy =
+                new net.minecraftforge.forgespi.language.IConfigurable() {
+                    @Override
+                    public java.util.Optional<Object> getConfigElement(String... key) {
+                        return java.util.Optional.empty();
+                    }
+
+                    @Override
+                    public java.util.List<Object> getConfigList(String... key) {
+                        return java.util.Collections.emptyList();
+                    }
+                };
+        return new DefaultModFileInfo(mod, license, dummy);
     }
+
     public AbstractModProvider() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.AbstractModProvider#<init>()V");
     }
 
     /**

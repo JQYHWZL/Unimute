@@ -78,6 +78,11 @@ public class FMLConfig {
         public Object defaultValue() {
             return defaultValue;
         }
+
+        /** 上游 {@code updateValue(CommentedFileConfig, T)}：把值写进那张 TOML 表（按 {@code entry} 键）。 */
+        public <T> void updateValue(com.electronwill.nightconfig.core.file.CommentedFileConfig configData, T value) {
+            configData.set(this.entry, value);
+        }
     }
 
     /** 上游的配置表是进程一份的静态状态（见类注释「形态」）。 */

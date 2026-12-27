@@ -20,6 +20,16 @@ public class ModClassVisitor extends org.objectweb.asm.ClassVisitor {
     public org.objectweb.asm.MethodVisitor visitMethod(int a0, java.lang.String a1, java.lang.String a2, java.lang.String a3, java.lang.String[] a4) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor#visitMethod(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)Lorg/objectweb/asm/MethodVisitor;");
     }
+    /**
+     * 上游 {@code buildData} 把解析出的类与注解写进扫描结果的两个集合。
+     * 本宿主的 ASM 注解收集链（{@link ModFieldVisitor}/{@link ModMethodVisitor}/{@link ModAnnotationVisitor}）
+     * 没有承载，扫描由 {@link ModClassScanner} 完成；这里按既定口径带码拒绝，不产出半截数据。
+     */
+    public void buildData(java.util.Set classes, java.util.Set annotations) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ModClassVisitor.buildData：ASM 注解收集链在本宿主未承载，类/注解扫描由 ModClassScanner 完成");
+    }
+
     public ModClassVisitor() {
         super(0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModClassVisitor#<init>()V");

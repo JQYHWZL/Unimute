@@ -47,4 +47,15 @@ public class FMLJavaModLoadingContext extends net.minecraftforge.fml.ModLoadingC
     public IEventBus getModEventBus() {
         return dev.unimute.host.shims.ForgeEventBus.modBus(dev.unimute.host.HostBridge.currentMod());
     }
+
+    /** 上游 {@code getContainer()}（协变返回 {@link FMLModContainer}）：活动容器就是它时返回，否则带码拒绝。 */
+    @Override
+    public FMLModContainer getContainer() {
+        net.minecraftforge.fml.ModContainer container = super.getContainer();
+        if (container instanceof FMLModContainer fml) {
+            return fml;
+        }
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " FMLJavaModLoadingContext#getContainer：本宿主的活动容器是 ForgeModContainers.Container，不是 FMLModContainer（JavaFML 容器链未承载）");
+    }
 }

@@ -8,6 +8,17 @@ package net.minecraftforge.fml.loading.moddiscovery;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ModFileParser {
+    /**
+     * 上游 {@code modsTomlParser(IModFile)}：读 {@code META-INF/mods.toml} 并建 {@code ModFileInfo}。
+     * 本宿主的模组元数据由转换期产物（UMIR）携带，运行期不解析 {@code mods.toml} 原始树，
+     * 也建不出带原始配置树的 {@code ModFileInfo}，按既定口径带码拒绝。
+     */
+    public static net.minecraftforge.forgespi.language.IModFileInfo modsTomlParser(
+            net.minecraftforge.forgespi.locating.IModFile imodFile) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ModFileParser.modsTomlParser：本宿主不解析 FML 的 mods.toml 原始树（模组元数据由 UMIR 携带）");
+    }
+
     public static net.minecraftforge.forgespi.language.IModFileInfo readModList(net.minecraftforge.fml.loading.moddiscovery.ModFile a0, net.minecraftforge.forgespi.locating.ModFileFactory.ModFileInfoParser a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModFileParser#readModList(Lnet/minecraftforge/fml/loading/moddiscovery/ModFile;Lnet/minecraftforge/forgespi/locating/ModFileFactory$ModFileInfoParser;)Lnet/minecraftforge/forgespi/language/IModFileInfo;");
     }

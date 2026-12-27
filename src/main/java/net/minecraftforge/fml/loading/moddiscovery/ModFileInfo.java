@@ -69,6 +69,24 @@ public class ModFileInfo implements IModFileInfo {
     public static final String CLIENT_SIDE_ONLY_PROP = "CLIENT_SIDE_ONLY";
 
     /**
+     * 上游 {@code getConfigElement}：从 {@code mods.toml} 原始树按路径取值。
+     * 原始树在转换期被丢弃，运行期没有真值可答，按既定口径带码拒绝。
+     */
+    public <T> Optional<T> getConfigElement(String... key) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ModFileInfo#getConfigElement：mods.toml 原始树在转换期被丢弃，运行期没有真值可答");
+    }
+
+    /**
+     * 上游 {@code getIssueURL}：{@code mods.toml} 的 {@code issueTrackerURL}。
+     * 原始树在转换期被丢弃，运行期没有真值可答，按既定口径带码拒绝。
+     */
+    public java.net.URL getIssueURL() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ModFileInfo#getIssueURL：mods.toml 的 issueTrackerURL 在转换期被丢弃，运行期没有真值可答");
+    }
+
+    /**
      * 上游的主构造器：接收文件、配置树与配置回调。
      *
      * <p>配置树与回调在转换期被丢弃，无法安全转调；给出静默实现会让模组按「配置已加载」的前提继续跑。

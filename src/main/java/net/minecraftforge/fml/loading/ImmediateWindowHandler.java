@@ -7,6 +7,59 @@ package net.minecraftforge.fml.loading;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ImmediateWindowHandler {
+    private static final org.apache.logging.log4j.Logger LOGGER =
+            org.apache.logging.log4j.LogManager.getLogger();
+    private static net.minecraftforge.fml.loading.ImmediateWindowProvider provider;
+    private static net.minecraftforge.fml.loading.progress.ProgressMeter earlyProgress;
+
+    /**
+     * 上游 {@code load(launchTarget, arguments)}：非客户端目标 / 关闭窗口控制 / 无 provider 名 / 找不到
+     * service 层时按原样记录并跳过；找到同名 provider 就包进 {@link Wrapper}。最后把 provider 名写回配置、
+     * 没有 provider 则用 {@link DummyProvider}。
+     */
+    public static void load(String launchTarget, String[] arguments) {
+        java.lang.ModuleLayer serviceLayer = cpw.mods.modlauncher.Launcher.INSTANCE.findLayerManager()
+                .flatMap(manager -> manager.getLayer(cpw.mods.modlauncher.api.IModuleLayerManager.Layer.SERVICE))
+                .orElse(null);
+        String providerName = FMLConfig.getConfigValue(FMLConfig.ConfigValue.EARLY_WINDOW_PROVIDER);
+        if (!java.util.List.of("forgeclient", "forgeclientuserdev", "forgeclientdev").contains(launchTarget)) {
+            LOGGER.info("ImmediateWindowProvider not loading because launch target is {}", launchTarget);
+        } else if (!FMLConfig.getBoolConfigValue(FMLConfig.ConfigValue.EARLY_WINDOW_CONTROL)) {
+            LOGGER.info("ImmediateWindowProvider not loading because splash screen is disabled");
+        } else if (providerName == null) {
+            LOGGER.info("ImmediateWindowProvider not loading because splash screen provider is null");
+        } else if (serviceLayer == null) {
+            LOGGER.error("Failed to find service layer for ImmediateWindowProvider");
+        } else {
+            LOGGER.info("Loading ImmediateWindowProvider {}", providerName);
+            java.util.Iterator<net.minecraftforge.fml.loading.ImmediateWindowProvider> itr =
+                    java.util.ServiceLoader.load(serviceLayer, net.minecraftforge.fml.loading.ImmediateWindowProvider.class).iterator();
+            while (itr.hasNext()) {
+                try {
+                    net.minecraftforge.fml.loading.ImmediateWindowProvider srvc = itr.next();
+                    if (!providerName.equals(srvc.name())) {
+                        continue;
+                    }
+                    provider = new Wrapper(srvc);
+                    break;
+                } catch (java.util.ServiceConfigurationError e) {
+                    LOGGER.error("Failed to initalize ImmediateWindowProvider Service", e);
+                }
+            }
+            if (provider == null) {
+                LOGGER.info("Failed to find ImmediateWindowProvider {}, disabling", providerName);
+            }
+        }
+        if (provider != null) {
+            FMLConfig.updateConfig(FMLConfig.ConfigValue.EARLY_WINDOW_PROVIDER, provider.name());
+        } else {
+            provider = new DummyProvider();
+        }
+        FMLLoader.progressWindowTick = provider.initialize(arguments);
+        earlyProgress = net.minecraftforge.fml.loading.progress.StartupNotificationManager.addProgressBar("EARLY", 0);
+        earlyProgress.label("Bootstrapping Minecraft");
+    }
+
     public static void acceptGameLayer(java.lang.ModuleLayer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ImmediateWindowHandler#acceptGameLayer(Ljava/lang/ModuleLayer;)V");
     }
