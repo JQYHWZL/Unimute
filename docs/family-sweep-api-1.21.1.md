@@ -53,8 +53,9 @@
 - **`net/neoforged/`**：无可用 1.21.1 NeoForge jar（`maven.neoforged.net` 不可达），上游取
   `~/.capy/work/neoforge-src/NeoForge-1.21.1/src/main/java` 源码类集；类级 1,419 全对上，成员级不进本表。
   1.21.1 注入钩子账本：`libs/neoforge-1211-hook-backlog.tsv` 现存 **42** 条（`SHIM_MEMBER_UNIMPLEMENTED`）。
-- **`com/electronwill/`**：night-config 在运行期由真 jar 随包提供（`build.gradle` implementation + `runtime-libs.sh`），
-  源码里 0 同名类是刻意设计，**parent-jar 非债**，不补。
+- **`com/electronwill/`**：本表（12-28 重扫快照）时 night-config 仍由真 jar 随包提供。12-28 稍后已按上游
+  core/toml 3.6.4 源码整族落 `src/main/java/com/electronwill/nightconfig/**`（146 类 / 1,036 成员），
+  1.20.1 口径缺成员已归零（见 `docs/family-sweep-api.md`）；本 1.21.1 表未重扫。
 - 其余「缺类 1~27」均为 `package-info` / javac 合成匿名类（`$N`）或无公开成员的 package-private 内部类，不可声明。
 
 ## 上游来源 jar（sha256 前 12 位；全量 sha 见 TSV）
