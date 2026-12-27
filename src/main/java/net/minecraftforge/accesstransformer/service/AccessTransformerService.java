@@ -24,4 +24,11 @@ public class AccessTransformerService implements cpw.mods.modlauncher.serviceapi
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.service.AccessTransformerService#<init>()V");
     }
+
+    /** 上游：把 AT 应用到类节点上；改过就返回 256（MODIFIED），没改返回 0。 */
+    @Override
+    public int processClassWithFlags(cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase phase,
+            org.objectweb.asm.tree.ClassNode classNode, org.objectweb.asm.Type classType, String reason) {
+        return net.minecraftforge.accesstransformer.AccessTransformerEngine.INSTANCE.transform(classNode, classType) ? 256 : 0;
+    }
 }
