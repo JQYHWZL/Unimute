@@ -41,6 +41,25 @@ dependencies {
     // `ConsoleCommandCompleter` 的签名里是 `org.jline.reader.LineReader` / `ParsedLine`：上游类文件的真实编译期依赖
     // （MC 1.20.1 自带 jline 3.12.1）。只 compileOnly——不进运行期 classpath、不进产物。
     compileOnly 'org.jline:jline:3.12.1'
+    // log4j-core 2.19.0 的可选依赖（上游 POM 里标 <optional>true</optional>）：它们的类型出现在
+    // 日志类的公开签名里（Producer / ZMQ$Context / BundleContext / XmlMapper / XMLStreamWriter2 等），
+    // 不进编译面就声明不出这些成员。只 compileOnly——不进运行期 classpath、不进产物。
+    compileOnly 'com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.23.0'
+    compileOnly 'com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.23.0'
+    compileOnly 'org.apache.kafka:kafka-clients:1.1.1'
+    compileOnly 'org.zeromq:jeromq:0.5.2'
+    compileOnly 'org.osgi:org.osgi.core:6.0.0'
+    // earlydisplay（Forge 的启动窗口）与 binarypatcher / coremod 的编译期依赖：同样是 compileOnly，
+    // 不进运行期 classpath；上游源码（fmlearlydisplay-1.20.1-47.4.28）与补丁工具类按它们落盘。
+    compileOnly 'org.lwjgl:lwjgl:3.3.1'
+    compileOnly 'org.lwjgl:lwjgl-glfw:3.3.1'
+    compileOnly 'org.lwjgl:lwjgl-opengl:3.3.1'
+    compileOnly 'org.lwjgl:lwjgl-stb:3.3.1'
+    compileOnly 'org.lwjgl:lwjgl-tinyfd:3.3.1'
+    compileOnly 'com.github.jponge:lzma-java:1.3'
+    compileOnly 'commons-io:commons-io:2.11.0'
+    compileOnly 'net.sf.jopt-simple:jopt-simple:5.0.4'
+    compileOnly 'org.openjdk.nashorn:nashorn-core:15.4'
     // ASM 版本必须 ≥ 运行期 JDK 的 class file 版本：这台机器的 run JDK 是 25（major 69），
     // 任何一次意外读到平台字节（jrt 里的 java/lang/*.class）都会要求 ASM 认识 major 69。
     // 9.7.1 只到 major 67，会抛 Unsupported class file major version；9.11.1 已验过读写 69。

@@ -148,4 +148,12 @@ public class NamespacedDefaultedWrapper extends net.minecraftforge.registries.Na
     public int method_10204() {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED capability=iface_fill");
     }
+    // region forge1211gen net/minecraftforge/registries/NamespacedDefaultedWrapper
+    public java.lang.Object get(net.minecraft.class_2960 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedDefaultedWrapper#get(Lnet/minecraft/class_2960;)Ljava/lang/Object;");
+    }
+    public java.util.Optional getRandom(net.minecraft.class_5819 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedDefaultedWrapper#getRandom(Lnet/minecraft/class_5819;)Ljava/util/Optional;");
+    }
+    // endregion forge1211gen
 }

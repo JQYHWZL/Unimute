@@ -25,4 +25,9 @@ public class PlayerDestroyItemEvent extends PlayerEvent
     public class_1799 getOriginal() { return this.original; }
     public class_1268 getHand() { return this.hand; }
 
+    // region forge1211gen net/minecraftforge/event/entity/player/PlayerDestroyItemEvent
+    public net.minecraft.class_1304 getSlot() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.entity.player.PlayerDestroyItemEvent#getSlot()Lnet/minecraft/class_1304;");
+    }
+    // endregion forge1211gen
 }

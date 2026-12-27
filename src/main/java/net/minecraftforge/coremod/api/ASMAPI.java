@@ -12,6 +12,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import javax.script.ScriptException;
+import net.minecraftforge.coremod.CoreModEngine;
+import net.minecraftforge.coremod.CoreModTracker;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.MethodVisitor;
@@ -29,11 +31,6 @@ import org.objectweb.asm.util.TraceClassVisitor;
 import org.objectweb.asm.util.TraceMethodVisitor;
 
 public class ASMAPI {
-
-    /** 上游 CoreModEngine 的同名常量（系统属性控制）；CoreModEngine 本宿主没有，取值按同一属性读。 */
-    private static final boolean DO_NOT_FIX_INSNBEFORE =
-            Boolean.getBoolean("net.minecraftforge.coremod.doNotFixInsnBefore");
-
     public static InsnList listOf(AbstractInsnNode ... nodes) {
         InsnList list = new InsnList();
         for (AbstractInsnNode node : nodes) {
@@ -197,7 +194,7 @@ public class ASMAPI {
 
     @Nullable
     public static AbstractInsnNode findFirstInstructionBefore(MethodNode method, int opCode, @Nullable InsnType type, int startIndex) {
-        return ASMAPI.findFirstInstructionBefore(method, opCode, type, startIndex, !DO_NOT_FIX_INSNBEFORE);
+        return ASMAPI.findFirstInstructionBefore(method, opCode, type, startIndex, !CoreModEngine.DO_NOT_FIX_INSNBEFORE);
     }
 
     @Nullable
@@ -455,16 +452,16 @@ public class ASMAPI {
     }
 
     public static boolean loadFile(String file) throws ScriptException, IOException {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ASMAPI.loadFile：上游委托 CoreModTracker.loadFileByName，本宿主没有 CoreModTracker");
+        return CoreModTracker.loadFileByName(file);
     }
 
     @Nullable
     public static Object loadData(String file) throws ScriptException, IOException {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ASMAPI.loadData：上游委托 CoreModTracker.loadDataByName，本宿主没有 CoreModTracker");
+        return CoreModTracker.loadDataByName(file);
     }
 
     public static void log(String level, String message, Object ... args) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " ASMAPI.log：上游委托 CoreModTracker.log，本宿主没有 CoreModTracker");
+        CoreModTracker.log(level, message, args);
     }
 
     public static String classNodeToString(ClassNode node) {
@@ -580,3 +577,4 @@ public class ASMAPI {
         }
     }
 }
+

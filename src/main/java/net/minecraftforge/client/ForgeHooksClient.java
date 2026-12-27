@@ -694,4 +694,30 @@ public class ForgeHooksClient {
         return net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                 new net.minecraftforge.client.event.RenderBlockScreenEffectEvent(player, mat, type, block, pos));
     }
+    // region forge1211gen net/minecraftforge/client/ForgeHooksClient
+    public  static boolean onClientDisconnect(net.minecraft.class_2535 a0, net.minecraft.class_310 a1, net.minecraft.class_437 a2, net.minecraft.class_2561 a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onClientDisconnect(Lnet/minecraft/class_2535;Lnet/minecraft/class_310;Lnet/minecraft/class_437;Lnet/minecraft/class_2561;)Z");
+    }
+    public  static net.minecraft.class_2561 onClientSystemMessage(net.minecraft.class_2561 a0, boolean a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onClientSystemMessage(Lnet/minecraft/class_2561;Z)Lnet/minecraft/class_2561;");
+    }
+    public  static void onCustomizeChatEvent(net.minecraft.class_332 a0, net.minecraft.class_338 a1, net.minecraft.class_1041 a2, int a3, int a4, int a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onCustomizeChatEvent(Lnet/minecraft/class_332;Lnet/minecraft/class_338;Lnet/minecraft/class_1041;III)V");
+    }
+    public  static void onCustomizeDebugEvent(net.minecraft.class_332 a0, net.minecraft.class_1041 a1, float a2, java.util.List a3, boolean a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onCustomizeDebugEvent(Lnet/minecraft/class_332;Lnet/minecraft/class_1041;FLjava/util/List;Z)V");
+    }
+    public  static boolean onScreenCharTyped(net.minecraft.class_437 a0, char a1, int a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onScreenCharTyped(Lnet/minecraft/class_437;CI)Z");
+    }
+    public  static void onScreenKeyPressed(boolean[] a0, net.minecraft.class_437 a1, int a2, int a3, int a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onScreenKeyPressed([ZLnet/minecraft/class_437;III)V");
+    }
+    public  static void onScreenKeyReleased(boolean[] a0, net.minecraft.class_437 a1, int a2, int a3, int a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onScreenKeyReleased([ZLnet/minecraft/class_437;III)V");
+    }
+    public  static void onScreenMouseDrag(net.minecraft.class_437 a0, double a1, double a2, int a3, double a4, double a5) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ForgeHooksClient#onScreenMouseDrag(Lnet/minecraft/class_437;DDIDD)V");
+    }
+    // endregion forge1211gen
 }

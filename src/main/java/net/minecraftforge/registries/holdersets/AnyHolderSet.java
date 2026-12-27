@@ -82,4 +82,15 @@ public record AnyHolderSet<T>(class_7225.class_7226<T> registryLookup) implement
     public String toString() {
         return "AnySet(" + String.valueOf(this.registryLookup.method_46765()) + ")";
     }
+    // region forge1211gen net/minecraftforge/registries/holdersets/AnyHolderSet
+    public boolean canSerializeIn(net.minecraft.class_7876 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.AnyHolderSet#canSerializeIn(Lnet/minecraft/class_7876;)Z");
+    }
+    public boolean contains(net.minecraft.class_6880 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.AnyHolderSet#contains(Lnet/minecraft/class_6880;)Z");
+    }
+    public java.util.Optional getRandomElement(net.minecraft.class_5819 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.holdersets.AnyHolderSet#getRandomElement(Lnet/minecraft/class_5819;)Ljava/util/Optional;");
+    }
+    // endregion forge1211gen
 }

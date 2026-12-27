@@ -72,5 +72,24 @@ public final class ForgeTextureMetadata {
             }
             return new ForgeTextureMetadata(loader);
         }
+            // region forge1211gen net/minecraftforge/client/textures/ForgeTextureMetadata$Serializer
+        public java.lang.String getMetadataSectionName() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.textures.ForgeTextureMetadata.Serializer#getMetadataSectionName()Ljava/lang/String;");
+        }
+        // endregion forge1211gen
     }
+    // region forge1211gen net/minecraftforge/client/textures/ForgeTextureMetadata
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.textures.ForgeTextureMetadata#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.textures.ForgeTextureMetadata#hashCode()I");
+    }
+    public net.minecraftforge.client.textures.ITextureAtlasSpriteLoader loader() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.textures.ForgeTextureMetadata#loader()Lnet/minecraftforge/client/textures/ITextureAtlasSpriteLoader;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.textures.ForgeTextureMetadata#toString()Ljava/lang/String;");
+    }
+    // endregion forge1211gen
 }

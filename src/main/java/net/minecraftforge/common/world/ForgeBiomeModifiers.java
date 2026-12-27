@@ -51,6 +51,9 @@ public final class ForgeBiomeModifiers {
                     dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                             + " ForgeBiomeModifiers$AddFeaturesBiomeModifier#codec：ForgeMod 的注册表对象字段尚未落地");
         }
+            // region forge1211gen net/minecraftforge/common/world/ForgeBiomeModifiers$AddFeaturesBiomeModifier
+        public static final com.mojang.serialization.MapCodec CODEC = null;
+        // endregion forge1211gen
     }
 
     /**
@@ -81,6 +84,9 @@ public final class ForgeBiomeModifiers {
                     dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                             + " ForgeBiomeModifiers$AddSpawnsBiomeModifier#codec：ForgeMod 的注册表对象字段尚未落地");
         }
+            // region forge1211gen net/minecraftforge/common/world/ForgeBiomeModifiers$AddSpawnsBiomeModifier
+        public static final com.mojang.serialization.MapCodec CODEC = null;
+        // endregion forge1211gen
     }
 
     /**
@@ -112,6 +118,9 @@ public final class ForgeBiomeModifiers {
                     dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                             + " ForgeBiomeModifiers$RemoveFeaturesBiomeModifier#codec：ForgeMod 的注册表对象字段尚未落地");
         }
+            // region forge1211gen net/minecraftforge/common/world/ForgeBiomeModifiers$RemoveFeaturesBiomeModifier
+        public static final com.mojang.serialization.MapCodec CODEC = null;
+        // endregion forge1211gen
     }
 
     /**
@@ -137,5 +146,8 @@ public final class ForgeBiomeModifiers {
                     dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                             + " ForgeBiomeModifiers$RemoveSpawnsBiomeModifier#codec：ForgeMod 的注册表对象字段尚未落地");
         }
+            // region forge1211gen net/minecraftforge/common/world/ForgeBiomeModifiers$RemoveSpawnsBiomeModifier
+        public static final com.mojang.serialization.MapCodec CODEC = null;
+        // endregion forge1211gen
     }
 }

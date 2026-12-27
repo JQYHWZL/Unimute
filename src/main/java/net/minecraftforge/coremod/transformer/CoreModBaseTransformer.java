@@ -1,12 +1,16 @@
 package net.minecraftforge.coremod.transformer;
 
-import net.minecraftforge.coremod.CoreMod;
-import net.minecraftforge.coremod.CoreModTracker;
+
+/**
+ * upstream: net.minecraftforge:coremods:5.2.4（见 tools/shim-surface/upstream-src.manifest）——由上游字节反编译源移植。
+ */
 import cpw.mods.modlauncher.api.ITransformer;
 import cpw.mods.modlauncher.api.ITransformerVotingContext;
 import cpw.mods.modlauncher.api.TransformerVoteResult;
 import java.util.Set;
 import java.util.function.Function;
+import net.minecraftforge.coremod.CoreMod;
+import net.minecraftforge.coremod.CoreModTracker;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.Marker;

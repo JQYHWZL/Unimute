@@ -1,5 +1,9 @@
 package net.minecraftforge.coremod;
 
+
+/**
+ * upstream: net.minecraftforge:coremods:5.2.4（见 tools/shim-surface/upstream-src.manifest）——由上游字节反编译源移植。
+ */
 import cpw.mods.modlauncher.Launcher;
 import cpw.mods.modlauncher.api.ITransformer;
 import cpw.mods.modlauncher.api.TypesafeMap;
@@ -11,6 +15,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
+import net.minecraftforge.coremod.CoreMod;
+import net.minecraftforge.coremod.NashornFactory;
 import net.minecraftforge.forgespi.coremod.ICoreModFile;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;

@@ -270,4 +270,15 @@ public class NetworkRegistry {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " NetworkRegistry.checkListPingCompatibilityForClient：NetworkInstance.tryServerVersionOnClient 未移植");
     }
+    // region forge1211gen net/minecraftforge/network/NetworkRegistry
+    public  static java.util.Map buildChannelVersions() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkRegistry#buildChannelVersions()Ljava/util/Map;");
+    }
+    public  static net.minecraftforge.network.NetworkInstance findTarget(net.minecraft.class_2960 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkRegistry#findTarget(Lnet/minecraft/class_2960;)Lnet/minecraftforge/network/NetworkInstance;");
+    }
+    public  static void onConnectionStart(net.minecraft.class_2535 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkRegistry#onConnectionStart(Lnet/minecraft/class_2535;)V");
+    }
+    // endregion forge1211gen
 }

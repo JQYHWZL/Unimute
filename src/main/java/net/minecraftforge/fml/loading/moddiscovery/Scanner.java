@@ -19,4 +19,21 @@ public class Scanner {
     public ModFileScanData scan() {
         return this.fileToScan.getScanResult();
     }
+    // region forge1211gen net/minecraftforge/fml/loading/moddiscovery/Scanner
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.Scanner#equals(Ljava/lang/Object;)Z");
+    }
+    public net.minecraftforge.fml.loading.moddiscovery.ModFile fileToScan() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.Scanner#fileToScan()Lnet/minecraftforge/fml/loading/moddiscovery/ModFile;");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.Scanner#hashCode()I");
+    }
+    public net.minecraftforge.forgespi.language.ModFileScanData result() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.Scanner#result()Lnet/minecraftforge/forgespi/language/ModFileScanData;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.Scanner#toString()Ljava/lang/String;");
+    }
+    // endregion forge1211gen
 }

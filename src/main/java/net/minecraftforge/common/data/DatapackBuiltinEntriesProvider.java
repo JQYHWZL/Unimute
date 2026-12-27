@@ -16,4 +16,9 @@ public class DatapackBuiltinEntriesProvider extends net.minecraft.class_5475 {
         super((net.minecraft.class_7784) null, (java.util.concurrent.CompletableFuture) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.DatapackBuiltinEntriesProvider#<init>(Lnet/minecraft/data/PackOutput;Ljava/util/concurrent/CompletableFuture;Lnet/minecraft/core/RegistrySetBuilder;Ljava/util/Set;)V");
     }
+    // region forge1211gen net/minecraftforge/common/data/DatapackBuiltinEntriesProvider
+    public java.util.concurrent.CompletableFuture getFullRegistries() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.DatapackBuiltinEntriesProvider#getFullRegistries()Ljava/util/concurrent/CompletableFuture;");
+    }
+    // endregion forge1211gen
 }

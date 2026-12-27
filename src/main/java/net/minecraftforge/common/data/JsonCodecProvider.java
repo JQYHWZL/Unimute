@@ -33,4 +33,12 @@ public class JsonCodecProvider implements net.minecraft.class_2405 {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#<init>(Lnet/minecraft/data/PackOutput;Lnet/minecraftforge/common/data/ExistingFileHelper;Ljava/lang/String;Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Lcom/mojang/serialization/Codec;Ljava/util/Map;)V");
     }
+    // region forge1211gen net/minecraftforge/common/data/JsonCodecProvider
+    public java.lang.String getName() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#getName()Ljava/lang/String;");
+    }
+    public java.util.concurrent.CompletableFuture run(net.minecraft.class_7403 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#run(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;");
+    }
+    // endregion forge1211gen
 }

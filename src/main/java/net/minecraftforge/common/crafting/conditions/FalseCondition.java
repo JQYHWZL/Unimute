@@ -56,4 +56,7 @@ public final class FalseCondition implements ICondition {
             return FalseCondition.NAME;
         }
     }
+    // region forge1211gen net/minecraftforge/common/crafting/conditions/FalseCondition
+    public static final com.mojang.serialization.MapCodec CODEC = null;
+    // endregion forge1211gen
 }

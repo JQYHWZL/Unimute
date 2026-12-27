@@ -402,6 +402,12 @@ public abstract class ScreenEvent extends Event {
             public Pre(class_437 screen, double mouseX, double mouseY, double scrollDelta) {
                 super(screen, mouseX, mouseY, scrollDelta);
             }
+                    // region forge1211gen net/minecraftforge/client/event/ScreenEvent$MouseScrolled$Pre
+            public Pre(net.minecraft.class_437 a0, double a1, double a2, double a3, double a4) {
+                super(null, 0, 0, 0, 0);
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Pre#<init>(Lnet/minecraft/class_437;DDDD)V");
+            }
+            // endregion forge1211gen
         }
 
         /** 原版处理之后（不可取消）。 */
@@ -409,7 +415,25 @@ public abstract class ScreenEvent extends Event {
             public Post(class_437 screen, double mouseX, double mouseY, double scrollDelta) {
                 super(screen, mouseX, mouseY, scrollDelta);
             }
+                    // region forge1211gen net/minecraftforge/client/event/ScreenEvent$MouseScrolled$Post
+            public Post(net.minecraft.class_437 a0, double a1, double a2, double a3, double a4) {
+                super(null, 0, 0, 0, 0);
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Post#<init>(Lnet/minecraft/class_437;DDDD)V");
+            }
+            // endregion forge1211gen
         }
+            // region forge1211gen net/minecraftforge/client/event/ScreenEvent$MouseScrolled
+        public MouseScrolled(net.minecraft.class_437 a0, double a1, double a2, double a3, double a4) {
+            super(null, 0, 0);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ScreenEvent.MouseScrolled#<init>(Lnet/minecraft/class_437;DDDD)V");
+        }
+        public double getDeltaX() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ScreenEvent.MouseScrolled#getDeltaX()D");
+        }
+        public double getDeltaY() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ScreenEvent.MouseScrolled#getDeltaY()D");
+        }
+        // endregion forge1211gen
     }
 
     /** 键盘的公共父类（上游同样是 {@code private static abstract}）。 */

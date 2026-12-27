@@ -8,8 +8,8 @@ package net.minecraftforge.forgespi.coremod;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public interface ICoreModFile {
-    java.io.Reader getAdditionalFile(java.lang.String a0);
+    java.io.Reader getAdditionalFile(java.lang.String a0) throws java.io.IOException;
     java.lang.String getOwnerId();
     java.nio.file.Path getPath();
-    java.io.Reader readCoreMod();
+    java.io.Reader readCoreMod() throws java.io.IOException;
 }

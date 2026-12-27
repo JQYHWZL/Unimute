@@ -19,4 +19,9 @@ public class DummySavedData extends class_18 {
     public class_2487 method_75(class_2487 compound) {
         return null;
     }
+    // region forge1211gen net/minecraftforge/common/util/DummySavedData
+    public net.minecraft.class_2487 save(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.DummySavedData#save(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)Lnet/minecraft/class_2487;");
+    }
+    // endregion forge1211gen
 }

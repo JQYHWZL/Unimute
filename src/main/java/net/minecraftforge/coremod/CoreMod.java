@@ -1,5 +1,9 @@
 package net.minecraftforge.coremod;
 
+
+/**
+ * upstream: net.minecraftforge:coremods:5.2.4（见 tools/shim-surface/upstream-src.manifest）——由上游字节反编译源移植。
+ */
 import cpw.mods.modlauncher.api.ITransformer;
 import java.io.IOException;
 import java.io.Reader;
@@ -15,6 +19,8 @@ import javax.script.Bindings;
 import javax.script.Invocable;
 import javax.script.ScriptEngine;
 import javax.script.ScriptException;
+import net.minecraftforge.coremod.CoreModTracker;
+import net.minecraftforge.coremod.NashornFactory;
 import net.minecraftforge.coremod.api.ASMAPI;
 import net.minecraftforge.coremod.transformer.CoreModClassTransformer;
 import net.minecraftforge.coremod.transformer.CoreModFieldTransformer;
@@ -25,6 +31,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.Marker;
 import org.apache.logging.log4j.MarkerManager;
+import org.jetbrains.annotations.Nullable;
 
 public class CoreMod {
     public static final Marker COREMODLOG = MarkerManager.getMarker((String)"COREMODLOG").addParents(new Marker[]{MarkerManager.getMarker((String)"COREMOD")});
@@ -53,7 +60,7 @@ public class CoreMod {
             CoreModTracker.clearCoreMod();
             this.loaded = true;
         }
-        catch (NoSuchMethodException | ScriptException | RuntimeException e) {
+        catch (IOException | NoSuchMethodException | ScriptException e) {
             this.loaded = false;
             this.error = e;
         }
@@ -74,36 +81,24 @@ public class CoreMod {
         Bindings function = (Bindings)data.get("transformer");
         switch (targetType) {
             case CLASS: {
-                Set<ITransformer.Target> targets = new java.util.HashSet<>();
+                Set<ITransformer.Target> targets;
                 if (targetData.containsKey("names")) {
-                    java.util.function.Function<Object, Object> names =
-                            NashornFactory.getFunction((Bindings) targetData.get("names"));
-                    Object applied = names.apply(targetData);
-                    if (applied instanceof Map<?, ?> map) {
-                        for (Object value : map.values()) {
-                            targets.add(ITransformer.Target.targetClass((String) value));
-                        }
-                    }
+                    Function names = NashornFactory.getFunction((Bindings)targetData.get("names"));
+                    targets = ((Map<?, ?>) names.apply(targetData)).values().stream()
+                            .map(o -> ITransformer.Target.targetClass((String) o))
+                            .collect(Collectors.toSet());
                 } else {
-                    targets.add(ITransformer.Target.targetClass((String) targetData.get("name")));
+                    targets = Stream.of(ITransformer.Target.targetClass((String)((String)targetData.get("name")))).collect(Collectors.toSet());
                 }
-                return new CoreModClassTransformer(this, coreName, targets,
-                        NashornFactory.getFunction(function));
+                return new CoreModClassTransformer(this, coreName, targets, NashornFactory.getFunction(function));
             }
             case METHOD: {
-                Set<ITransformer.Target> targets = Collections.singleton(ITransformer.Target.targetMethod(
-                        (String) targetData.get("class"),
-                        (String) ASMAPI.mapMethod((String) targetData.get("methodName")),
-                        (String) targetData.get("methodDesc")));
-                return new CoreModMethodTransformer(this, coreName, targets,
-                        NashornFactory.getFunction(function));
+                Set<ITransformer.Target> targets = Collections.singleton(ITransformer.Target.targetMethod((String)((String)targetData.get("class")), (String)ASMAPI.mapMethod((String)targetData.get("methodName")), (String)((String)targetData.get("methodDesc"))));
+                return new CoreModMethodTransformer(this, coreName, targets, NashornFactory.getFunction(function));
             }
             case FIELD: {
-                Set<ITransformer.Target> targets = Collections.singleton(ITransformer.Target.targetField(
-                        (String) targetData.get("class"),
-                        (String) ASMAPI.mapField((String) targetData.get("fieldName"))));
-                return new CoreModFieldTransformer(this, coreName, targets,
-                        NashornFactory.getFunction(function));
+                Set<ITransformer.Target> targets = Collections.singleton(ITransformer.Target.targetField((String)((String)targetData.get("class")), (String)ASMAPI.mapField((String)targetData.get("fieldName"))));
+                return new CoreModFieldTransformer(this, coreName, targets, NashornFactory.getFunction(function));
             }
         }
         throw new RuntimeException("Unimplemented target type " + targetData);
@@ -130,7 +125,8 @@ public class CoreMod {
         return true;
     }
 
-        public Object loadAdditionalData(String fileName) throws ScriptException, IOException {
+    @Nullable
+    public Object loadAdditionalData(String fileName) throws ScriptException, IOException {
         int numChars;
         if (this.loaded) {
             return null;

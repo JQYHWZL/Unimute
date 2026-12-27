@@ -90,4 +90,7 @@ public class OrCondition implements ICondition {
             return OrCondition.NAME;
         }
     }
+    // region forge1211gen net/minecraftforge/common/crafting/conditions/OrCondition
+    public static final com.mojang.serialization.MapCodec CODEC = null;
+    // endregion forge1211gen
 }

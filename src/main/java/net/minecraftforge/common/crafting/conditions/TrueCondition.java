@@ -57,4 +57,7 @@ public final class TrueCondition implements ICondition {
             return TrueCondition.NAME;
         }
     }
+    // region forge1211gen net/minecraftforge/common/crafting/conditions/TrueCondition
+    public static final com.mojang.serialization.MapCodec CODEC = null;
+    // endregion forge1211gen
 }

@@ -117,5 +117,10 @@ public class ConditionalAdvancement {
             }
             return json;
         }
+            // region forge1211gen net/minecraftforge/common/crafting/ConditionalAdvancement$Builder
+        public com.google.gson.JsonObject build(net.minecraft.class_7225.class_7874 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalAdvancement.Builder#build(Lnet/minecraft/class_7225$class_7874;)Lcom/google/gson/JsonObject;");
+        }
+        // endregion forge1211gen
     }
 }

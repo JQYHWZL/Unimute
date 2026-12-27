@@ -212,3 +212,15 @@ python <scratch>/varargs_sweep.py
 
 扫描脚本与中间产物（`upstream.json`/`ours.json`/`corpus.json`/`varargs-debt.tsv`）留在
 `~/.capy/work/p1knad/log4j-scan/`；它们是**证据**，不是仓内产物，所以没有进仓。
+
+## 7. 对照面迁移到 2.22.1（2026-12-28）
+
+以上 1–6 节为 2026-12-21 的 2.19.0 历史记录。从 2026-12-28 起，
+`org/apache/logging/**` 的上游对照面改为 log4j 2.22.1
+（`log4j-api-2.22.1` 207 类、`log4j-core-2.22.1` 1211 类、`log4j-slf4j2-impl-2.22.1` 12 类），
+见 `tools/shim-surface/family-sweep.py` 与 `tools/shim-surface/upstream-src.manifest`。
+
+- 源已按 2.22.1 同步；剩余的可选依赖缺件（kafka / jeromq / osgi / jackson-dataformat / stax2）
+  在 `build.gradle` 补 compileOnly 之后按 2.22.1 源落盘。
+- 复算结果：`family-sweep.py --family org/apache/logging/` 缺成员 **0**、
+  缺类 143（全为 `package-info` 与匿名 `$N`，无公开成员）、多出 28、独有 18。

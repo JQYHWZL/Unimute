@@ -61,4 +61,9 @@ public abstract class PartEntity<T extends class_1297> extends class_1297 {
                 "net.minecraftforge.entity.PartEntity#getAddEntityPacket: 上游 47.4.28 的实现本身就是抛 "
                         + "UnsupportedOperationException（子类必须覆盖它给出自己的生成包），本仓保持同一结局并带上这句说明");
     }
+    // region forge1211gen net/minecraftforge/entity/PartEntity
+    public net.minecraft.class_2596 getAddEntityPacket(net.minecraft.class_3231 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.entity.PartEntity#getAddEntityPacket(Lnet/minecraft/class_3231;)Lnet/minecraft/class_2596;");
+    }
+    // endregion forge1211gen
 }

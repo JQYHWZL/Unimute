@@ -261,4 +261,9 @@ public class ConfigTracker {
                     : dev.unimute.failure.Refusals.MOD_CONFIG_LOAD_FAILED, detail);
         }
     }
+    // region forge1211gen net/minecraftforge/fml/config/ConfigTracker
+    public void forceUnload() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.config.ConfigTracker#forceUnload()V");
+    }
+    // endregion forge1211gen
 }

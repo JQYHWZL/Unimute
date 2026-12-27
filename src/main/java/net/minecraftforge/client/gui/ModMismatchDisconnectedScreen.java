@@ -224,5 +224,18 @@ extends class_437 {
 
         public void method_37020(class_6382 output) {
         }
+            // region forge1211gen net/minecraftforge/client/gui/ModMismatchDisconnectedScreen$MismatchInfoPanel
+        public void render(net.minecraft.class_332 a0, int a1, int a2, float a3) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModMismatchDisconnectedScreen.MismatchInfoPanel#render(Lnet/minecraft/class_332;IIF)V");
+        }
+        public void updateNarration(net.minecraft.class_6382 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModMismatchDisconnectedScreen.MismatchInfoPanel#updateNarration(Lnet/minecraft/class_6382;)V");
+        }
+        // endregion forge1211gen
     }
+    // region forge1211gen net/minecraftforge/client/gui/ModMismatchDisconnectedScreen
+    public void render(net.minecraft.class_332 a0, int a1, int a2, float a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModMismatchDisconnectedScreen#render(Lnet/minecraft/class_332;IIF)V");
+    }
+    // endregion forge1211gen
 }

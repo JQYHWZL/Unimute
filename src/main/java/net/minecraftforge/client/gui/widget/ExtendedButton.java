@@ -31,4 +31,9 @@ extends class_4185 {
         class_5348 buttonText = mc.field_1772.ellipsize((class_5348)this.method_25369(), this.field_22758 - 6);
         guiGraphics.method_35719(mc.field_1772, class_2477.method_10517().method_30934(buttonText), this.method_46426() + this.field_22758 / 2, this.method_46427() + (this.field_22759 - 8) / 2, 0xFFFFFF);
     }
+    // region forge1211gen net/minecraftforge/client/gui/widget/ExtendedButton
+    public void renderWidget(net.minecraft.class_332 a0, int a1, int a2, float a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ExtendedButton#renderWidget(Lnet/minecraft/class_332;IIF)V");
+    }
+    // endregion forge1211gen
 }

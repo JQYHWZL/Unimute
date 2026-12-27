@@ -100,4 +100,12 @@ public interface IModFileInfo {
     public record LanguageSpec(String languageName,
             org.apache.maven.artifact.versioning.VersionRange acceptedVersions) {
     }
+    // region forge1211gen net/minecraftforge/forgespi/language/IModFileInfo
+    default boolean isClientSideOnly() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.IModFileInfo#isClientSideOnly()Z");
+    }
+    default boolean showAsDataPack() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.IModFileInfo#showAsDataPack()Z");
+    }
+    // endregion forge1211gen
 }

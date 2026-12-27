@@ -59,4 +59,12 @@ public final class Size2i {
     public String toString() {
         return MoreObjects.toStringHelper(this).add("width", this.width).add("height", this.height).toString();
     }
+    // region forge1211gen net/minecraftforge/common/util/Size2i
+    public int height() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.Size2i#height()I");
+    }
+    public int width() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.Size2i#width()I");
+    }
+    // endregion forge1211gen
 }

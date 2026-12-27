@@ -1,7 +1,13 @@
 package net.minecraftforge.coremod;
 
+
+/**
+ * upstream: net.minecraftforge:coremods:5.2.4（见 tools/shim-surface/upstream-src.manifest）——由上游字节反编译源移植。
+ */
 import java.io.IOException;
 import javax.script.ScriptException;
+import net.minecraftforge.coremod.CoreMod;
+import org.jetbrains.annotations.Nullable;
 
 public class CoreModTracker {
     private static final ThreadLocal<CoreModTracker> LOCAL = ThreadLocal.withInitial(CoreModTracker::new);
@@ -23,7 +29,8 @@ public class CoreModTracker {
         return false;
     }
 
-        public static Object loadDataByName(String file) throws ScriptException, IOException {
+    @Nullable
+    public static Object loadDataByName(String file) throws ScriptException, IOException {
         CoreMod tracked = CoreModTracker.LOCAL.get().tracked;
         if (tracked != null) {
             return tracked.loadAdditionalData(file);

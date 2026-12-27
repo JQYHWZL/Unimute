@@ -100,4 +100,27 @@ public class QuadBakingVertexConsumer implements net.minecraft.class_4588 {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer.Buffered#<init>()V");
         }
     }
+    // region forge1211gen net/minecraftforge/client/model/pipeline/QuadBakingVertexConsumer
+    public net.minecraft.class_4588 addVertex(float a0, float a1, float a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer#addVertex(FFF)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_777 build() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer#build()Lnet/minecraft/class_777;");
+    }
+    public net.minecraft.class_4588 setColor(int a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer#setColor(IIII)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setNormal(float a0, float a1, float a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer#setNormal(FFF)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setUv(float a0, float a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer#setUv(FF)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setUv1(int a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer#setUv1(II)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setUv2(int a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer#setUv2(II)Lnet/minecraft/class_4588;");
+    }
+    // endregion forge1211gen
 }

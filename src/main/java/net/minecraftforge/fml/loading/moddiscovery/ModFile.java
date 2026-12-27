@@ -537,4 +537,12 @@ public class ModFile implements IModFile {
     public String toString() {
         return "Mod File: " + path;
     }
+    // region forge1211gen net/minecraftforge/fml/loading/moddiscovery/ModFile
+    public net.minecraftforge.forgespi.language.ModFileScanData compileContent() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModFile#compileContent()Lnet/minecraftforge/forgespi/language/ModFileScanData;");
+    }
+    public cpw.mods.jarhandling.SecureJar.Status getSecurityStatus() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModFile#getSecurityStatus()Lcpw/mods/jarhandling/SecureJar$Status;");
+    }
+    // endregion forge1211gen
 }

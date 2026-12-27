@@ -451,5 +451,18 @@ extends class_437 {
 
         public void method_37020(class_6382 p_169152_) {
         }
+            // region forge1211gen net/minecraftforge/client/gui/ModListScreen$InfoPanel
+        public void updateNarration(net.minecraft.class_6382 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen.InfoPanel#updateNarration(Lnet/minecraft/class_6382;)V");
+        }
+        // endregion forge1211gen
     }
+    // region forge1211gen net/minecraftforge/client/gui/ModListScreen
+    public void render(net.minecraft.class_332 a0, int a1, int a2, float a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#render(Lnet/minecraft/class_332;IIF)V");
+    }
+    public void resize(net.minecraft.class_310 a0, int a1, int a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.ModListScreen#resize(Lnet/minecraft/class_310;II)V");
+    }
+    // endregion forge1211gen
 }

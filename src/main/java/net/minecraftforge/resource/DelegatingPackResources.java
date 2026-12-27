@@ -39,4 +39,24 @@ public class DelegatingPackResources extends net.minecraft.class_3255 {
         super((java.lang.String) null, false);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.DelegatingPackResources#<init>(Ljava/lang/String;ZLnet/minecraft/server/packs/metadata/pack/PackMetadataSection;Ljava/util/List;)V");
     }
+    // region forge1211gen net/minecraftforge/resource/DelegatingPackResources
+    public java.lang.Object getMetadataSection(net.minecraft.class_3270 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.DelegatingPackResources#getMetadataSection(Lnet/minecraft/class_3270;)Ljava/lang/Object;");
+    }
+    public java.util.Set getNamespaces(net.minecraft.class_3264 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.DelegatingPackResources#getNamespaces(Lnet/minecraft/class_3264;)Ljava/util/Set;");
+    }
+    public net.minecraft.class_7367 getResource(net.minecraft.class_3264 a0, net.minecraft.class_2960 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.DelegatingPackResources#getResource(Lnet/minecraft/class_3264;Lnet/minecraft/class_2960;)Lnet/minecraft/class_7367;");
+    }
+    public net.minecraft.class_7367 getRootResource(java.lang.String[] a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.DelegatingPackResources#getRootResource([Ljava/lang/String;)Lnet/minecraft/class_7367;");
+    }
+    public void listResources(net.minecraft.class_3264 a0, java.lang.String a1, java.lang.String a2, net.minecraft.class_3262.class_7664 a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.DelegatingPackResources#listResources(Lnet/minecraft/class_3264;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/class_3262$class_7664;)V");
+    }
+    public net.minecraft.class_3288.class_7680 supplier() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.DelegatingPackResources#supplier()Lnet/minecraft/class_3288$class_7680;");
+    }
+    // endregion forge1211gen
 }

@@ -193,4 +193,45 @@ public class RecipeWrapper implements class_1263 {
     public void m_5785_(net.minecraft.class_1657 a0) {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.wrapper.RecipeWrapper member=m_5785_ capability=stub");
     }
+    // region forge1211gen net/minecraftforge/items/wrapper/RecipeWrapper
+    public boolean canPlaceItem(int a0, net.minecraft.class_1799 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#canPlaceItem(ILnet/minecraft/class_1799;)Z");
+    }
+    public void clearContent() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#clearContent()V");
+    }
+    public int getContainerSize() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#getContainerSize()I");
+    }
+    public net.minecraft.class_1799 getItem(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#getItem(I)Lnet/minecraft/class_1799;");
+    }
+    public int getMaxStackSize() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#getMaxStackSize()I");
+    }
+    public boolean isEmpty() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#isEmpty()Z");
+    }
+    public net.minecraft.class_1799 removeItem(int a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#removeItem(II)Lnet/minecraft/class_1799;");
+    }
+    public net.minecraft.class_1799 removeItemNoUpdate(int a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#removeItemNoUpdate(I)Lnet/minecraft/class_1799;");
+    }
+    public void setChanged() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#setChanged()V");
+    }
+    public void setItem(int a0, net.minecraft.class_1799 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#setItem(ILnet/minecraft/class_1799;)V");
+    }
+    public void startOpen(net.minecraft.class_1657 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#startOpen(Lnet/minecraft/class_1657;)V");
+    }
+    public boolean stillValid(net.minecraft.class_1657 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#stillValid(Lnet/minecraft/class_1657;)Z");
+    }
+    public void stopOpen(net.minecraft.class_1657 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.RecipeWrapper#stopOpen(Lnet/minecraft/class_1657;)V");
+    }
+    // endregion forge1211gen
 }
