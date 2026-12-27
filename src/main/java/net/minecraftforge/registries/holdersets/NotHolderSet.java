@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import net.minecraft.class_6880;
 import net.minecraft.class_7225;
 import net.minecraft.class_7876;
+import net.minecraft.class_7871;
 import net.minecraft.class_6885;
 import net.minecraft.class_2378;
 import net.minecraft.class_6898;
@@ -34,7 +35,7 @@ implements ICustomHolderSet<T> {
     private List<class_6880<T>> list = null;
 
     public static <T> Codec<? extends ICustomHolderSet<T>> codec(class_5321<? extends class_2378<T>> registryKey, Codec<class_6880<T>> holderCodec, boolean forceList) {
-        return RecordCodecBuilder.create(builder -> builder.group((App)class_6903.retrieveRegistryLookup((class_5321)registryKey).forGetter(NotHolderSet::registryLookup), (App)class_6898.method_40388((class_5321)registryKey, (Codec)holderCodec, (boolean)forceList).fieldOf("value").forGetter(NotHolderSet::value)).apply((Applicative)builder, NotHolderSet::new));
+        return RecordCodecBuilder.create(builder -> builder.group((App)class_6903.method_46636((class_5321)registryKey).forGetter((NotHolderSet<T> set) -> (class_7871)set.registryLookup()), (App)class_6898.method_40388((class_5321)registryKey, (Codec)holderCodec, (boolean)forceList).fieldOf("value").forGetter(NotHolderSet::value)).apply((Applicative)builder, NotHolderSet::new));
     }
 
     public class_7225.class_7226<T> registryLookup() {
@@ -48,7 +49,7 @@ implements ICustomHolderSet<T> {
     public NotHolderSet(class_7225.class_7226<T> registryLookup, class_6885<T> value) {
         this.registryLookup = registryLookup;
         this.value = value;
-        this.value.addInvalidationListener(this::invalidate);
+        ((net.minecraftforge.common.extensions.IForgeHolderSet<T>) this.value).addInvalidationListener(this::invalidate);
     }
 
     @Override
@@ -105,7 +106,7 @@ implements ICustomHolderSet<T> {
     private List<class_6880<T>> getList() {
         List<class_6880<T>> thisList = this.list;
         if (thisList == null) {
-            List<class_6880<T>> list = this.registryLookup.method_42017().filter(holder -> !this.value.method_40241((class_6880)holder)).map(holder -> holder).toList();
+            List<class_6880<T>> list = this.registryLookup.method_42017().filter(holder -> !this.value.method_40241((class_6880<T>) holder)).map(holder -> (class_6880<T>) holder).toList();
             this.list = list;
             return list;
         }

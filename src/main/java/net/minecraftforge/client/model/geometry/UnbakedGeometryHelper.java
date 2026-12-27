@@ -65,7 +65,7 @@ public class UnbakedGeometryHelper {
 
     @ApiStatus.Internal
     public static class_1087 bake(class_793 blockModel, class_7775 modelBaker, class_793 owner, Function<class_4730, class_1058> spriteGetter, class_3665 modelState, class_2960 modelLocation, boolean guiLight3d) {
-        IUnbakedGeometry<?> customModel = blockModel.customData.getCustomGeometry();
+        IUnbakedGeometry customModel = blockModel.customData.getCustomGeometry();
         if (customModel != null) {
             return customModel.bake(blockModel.customData, modelBaker, spriteGetter, modelState, blockModel.getOverrides(modelBaker, owner, spriteGetter), modelLocation);
         }

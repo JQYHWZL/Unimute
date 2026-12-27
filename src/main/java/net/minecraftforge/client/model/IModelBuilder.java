@@ -1,6 +1,7 @@
 package net.minecraftforge.client.model;
 
 import java.util.List;
+import net.minecraftforge.client.RenderTypeGroup;
 import net.minecraft.class_1058;
 import net.minecraft.class_1087;
 import net.minecraft.class_1093;

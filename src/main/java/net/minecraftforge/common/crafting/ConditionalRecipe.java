@@ -166,7 +166,8 @@ public class ConditionalRecipe {
     }
 
     public static class Serializer<T extends class_1860<?>> implements class_1865<T> {
-        public T method_48455(class_2960 recipeId, JsonObject json) {
+        @Override
+        public T method_8121(class_2960 recipeId, JsonObject json) {
             return fromJson(recipeId, json, ICondition.IContext.EMPTY);
         }
 
@@ -187,11 +188,13 @@ public class ConditionalRecipe {
             return null;
         }
 
-        public T method_48456(class_2960 recipeId, class_2540 buffer) {
+        @Override
+        public T method_8122(class_2960 recipeId, class_2540 buffer) {
             return null;
         }
 
-        public void method_48457(class_2540 buffer, T recipe) {
+        @Override
+        public void method_8124(class_2540 buffer, T recipe) {
         }
     }
 }

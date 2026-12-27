@@ -12,11 +12,11 @@ implements StructureModifier {
     public static final NoneStructureModifier INSTANCE = new NoneStructureModifier();
 
     @Override
-    public void modify(class_6880<class_3195> structure, StructureModifier.Phase phase, ModifiableStructureInfo.StructureInfo.Builder builder) {
+    public void modify(class_6880 structure, StructureModifier.Phase phase, ModifiableStructureInfo.StructureInfo.Builder builder) {
     }
 
     @Override
-    public Codec<? extends StructureModifier> codec() {
-        return ForgeMod.NONE_STRUCTURE_MODIFIER_TYPE.get();
+    public Codec codec() {
+        return (Codec) ForgeMod.NONE_STRUCTURE_MODIFIER_TYPE.get();
     }
 }

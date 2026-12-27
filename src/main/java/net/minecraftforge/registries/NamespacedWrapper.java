@@ -81,7 +81,15 @@ public class NamespacedWrapper<T> {
 
     public net.minecraft.class_6880.class_6883<T> method_10272(net.minecraft.class_5321<T> key, T value,
             com.mojang.serialization.Lifecycle lifecycle) {
-        return reg().method_10272(key, value, lifecycle);
+        return writable().method_10272(key, value, lifecycle);
+    }
+
+    private net.minecraft.class_2385<T> writable() {
+        net.minecraft.class_2378<T> registry = reg();
+        if (registry instanceof net.minecraft.class_2385<T> writable) {
+            return writable;
+        }
+        throw new IllegalStateException("NamespacedWrapper 的底层注册表不是可写注册表");
     }
 
     public java.util.Optional method_17966(net.minecraft.class_2960 name) {
@@ -113,7 +121,7 @@ public class NamespacedWrapper<T> {
     }
 
     public boolean method_35863() {
-        return reg().method_35863();
+        return writable().method_35863();
     }
 
     public void method_40257(java.util.Map map) {
@@ -165,7 +173,7 @@ public class NamespacedWrapper<T> {
     }
 
     public net.minecraft.class_7871 method_46769() {
-        return reg().method_46769();
+        return writable().method_46769();
     }
 
     public net.minecraft.class_6880 method_47983(T value) {

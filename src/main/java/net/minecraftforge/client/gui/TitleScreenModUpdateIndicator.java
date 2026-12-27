@@ -44,7 +44,7 @@ extends class_437 {
 
     public static TitleScreenModUpdateIndicator init(class_442 guiMainMenu, class_4185 modButton) {
         TitleScreenModUpdateIndicator titleScreenModUpdateIndicator = new TitleScreenModUpdateIndicator(modButton);
-        titleScreenModUpdateIndicator.method_25410(guiMainMenu.getMinecraft(), guiMainMenu.field_22789, guiMainMenu.field_22790);
+        titleScreenModUpdateIndicator.method_25410(net.minecraft.class_310.method_1551(), guiMainMenu.field_22789, guiMainMenu.field_22790);
         titleScreenModUpdateIndicator.method_25426();
         return titleScreenModUpdateIndicator;
     }

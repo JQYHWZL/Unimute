@@ -20,7 +20,7 @@ import net.minecraftforge.fml.VersionChecker;
 import net.minecraftforge.forgespi.language.IModInfo;
 
 public class ModListWidget
-extends class_4280<ModListWidget.ModEntry> {
+extends class_4280<ModEntry> {
     private static final class_2960 VERSION_CHECK_ICONS = new class_2960("forge", "textures/gui/version_check_icons.png");
     private final int listWidth;
     private final ModListScreen parent;
@@ -46,7 +46,9 @@ extends class_4280<ModListWidget.ModEntry> {
 
     public void refreshList() {
         this.method_25339();
-        this.parent.buildModList(x$0 -> this.method_25321(x$0), mod -> new ModEntry(mod, this.parent));
+        java.util.List<ModEntry> entries = new java.util.ArrayList<>();
+        this.parent.buildModList(entries::add, mod -> new ModEntry((IModInfo)mod, this.parent));
+        this.method_25314(entries);
     }
 
     protected void method_25325(class_332 guiGraphics) {

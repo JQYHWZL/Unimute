@@ -83,25 +83,32 @@ extends class_421 {
     }
 
     public static class LoadingEntryList
-    extends class_4280<LoadingErrorScreen.LoadingEntryList.LoadingMessageEntry> {
+    extends class_4280<LoadingMessageEntry> {
         LoadingEntryList(LoadingErrorScreen parent, List<ModLoadingException> errors, List<ModLoadingWarning> warnings) {
-            super(parent.field_22787, parent.field_22789, parent.field_22790, 35, parent.field_22790 - 50,
-                    Math.max(errors.stream().mapToInt(error -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(error.getMessage() != null ? error.getMessage() : "")), parent.field_22789 - 20).size()).max().orElse(0), warnings.stream().mapToInt(warning -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(warning.formatToString() != null ? warning.formatToString() : "")), parent.field_22789 - 20).size()).max().orElse(0)) * 9 + 8);
-            boolean both = !errors.isEmpty() && !warnings.isEmpty();
+            boolean both;
+            int n = parent.field_22789;
+            int n2 = parent.field_22790;
+            int n3 = parent.field_22790 - 50;
+            int n4 = Math.max(errors.stream().mapToInt(error -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(error.getMessage() != null ? error.getMessage() : "")), parent.field_22789 - 20).size()).max().orElse(0), warnings.stream().mapToInt(warning -> parent.field_22793.method_1728((class_5348)class_2561.method_43470((String)(warning.formatToString() != null ? warning.formatToString() : "")), parent.field_22789 - 20).size()).max().orElse(0));
+            Objects.requireNonNull(((LoadingErrorScreen)parent).field_22787.field_1772);
+            super(Objects.requireNonNull(parent.field_22787), n, n2, 35, n3, n4 * 9 + 8);
+            boolean bl = both = !errors.isEmpty() && !warnings.isEmpty();
+            List<LoadingMessageEntry> entries = new java.util.ArrayList<>();
             if (both) {
-                this.method_25313(new LoadingMessageEntry(parent.errorHeader, true));
+                entries.add(new LoadingMessageEntry(parent.errorHeader, true));
             }
-            errors.forEach(e -> this.method_25313(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)e.formatToString()))));
+            errors.forEach(e -> entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)e.formatToString()))));
             if (both) {
-                int maxChars = (this.field_22742 - 10) / parent.field_22787.field_1772.method_1727("-");
-                this.method_25313(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)("\n" + Strings.repeat((String)"-", (int)maxChars) + "\n"))));
-                this.method_25313(new LoadingMessageEntry(parent.warningHeader, true));
+                int maxChars = (this.field_22742 - 10) / ((LoadingErrorScreen)parent).field_22787.field_1772.method_1727("-");
+                entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)("\n" + Strings.repeat((String)"-", (int)maxChars) + "\n"))));
+                entries.add(new LoadingMessageEntry(parent.warningHeader, true));
             }
-            warnings.forEach(w -> this.method_25313(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)w.formatToString()))));
+            warnings.forEach(w -> entries.add(new LoadingMessageEntry((class_2561)class_2561.method_43470((String)w.formatToString()))));
+            this.method_25314(entries);
         }
 
         protected int method_25329() {
-            return this.getRight() - 6;
+            return this.method_31383() - 6;
         }
 
         public int method_25322() {
@@ -128,7 +135,7 @@ extends class_421 {
 
             public void method_25343(class_332 guiGraphics, int entryIdx, int top, int left, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean p_194999_5_, float partialTick) {
                 class_327 font = class_310.method_1551().field_1772;
-                List<class_5481> strings = font.method_1728((class_5348)this.message, LoadingEntryList.this.field_22742 - 20);
+                List strings = font.method_1728((class_5348)this.message, LoadingEntryList.this.field_22742 - 20);
                 int y = top + 2;
                 for (class_5481 string : strings) {
                     if (this.center) {
