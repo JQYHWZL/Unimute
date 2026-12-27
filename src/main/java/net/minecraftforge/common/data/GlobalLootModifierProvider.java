@@ -19,4 +19,8 @@ public abstract class GlobalLootModifierProvider implements net.minecraft.class_
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.GlobalLootModifierProvider#<init>(Lnet/minecraft/data/PackOutput;Ljava/lang/String;)V");
     }
+
+    public String method_10321() {
+        return "Global Loot Modifiers";
+    }
 }

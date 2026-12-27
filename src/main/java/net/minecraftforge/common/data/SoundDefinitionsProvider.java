@@ -28,4 +28,8 @@ public abstract class SoundDefinitionsProvider implements net.minecraft.class_24
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SoundDefinitionsProvider#<init>(Lnet/minecraft/data/PackOutput;Ljava/lang/String;Lnet/minecraftforge/common/data/ExistingFileHelper;)V");
     }
+
+    public String method_10321() {
+        return "Sound Definitions";
+    }
 }

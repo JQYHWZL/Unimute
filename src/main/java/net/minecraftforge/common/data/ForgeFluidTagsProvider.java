@@ -12,4 +12,8 @@ public final class ForgeFluidTagsProvider extends net.minecraft.class_2469 {
         super((net.minecraft.class_7784) null, (java.util.concurrent.CompletableFuture) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeFluidTagsProvider#<init>(Lnet/minecraft/data/PackOutput;Ljava/util/concurrent/CompletableFuture;Lnet/minecraftforge/common/data/ExistingFileHelper;)V");
     }
+
+    public String method_10321() {
+        return "Tags: forge:fluid";
+    }
 }
