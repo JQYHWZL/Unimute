@@ -165,4 +165,25 @@ public class RegistryManager {
         }
         return colon;
     }
+
+    public static java.util.List<org.apache.commons.lang3.tuple.Pair<String, net.minecraftforge.network.HandshakeMessages.S2CRegistry>> generateRegistryPackets(boolean isLocal) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " RegistryManager.generateRegistryPackets：本宿主不走 FML 握手通道同步注册表");
+    }
+
+    public <V> net.minecraftforge.registries.ForgeRegistry<V> getRegistry(net.minecraft.class_2960 key,
+            net.minecraftforge.registries.RegistryManager other) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " RegistryManager.getRegistry(ResourceLocation, RegistryManager)：本宿主没有跨 stage 的注册表快照");
+    }
+
+    public static void postNewRegistryEvent() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " RegistryManager.postNewRegistryEvent：本宿主没有 NewRegistryEvent 派发链");
+    }
+
+    public java.util.Map<net.minecraft.class_2960, net.minecraftforge.registries.ForgeRegistry.Snapshot> takeSnapshot(boolean savingToDisc) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " RegistryManager.takeSnapshot：本宿主没有注册表快照链");
+    }
 }
