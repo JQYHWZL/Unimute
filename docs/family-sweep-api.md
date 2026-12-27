@@ -1,24 +1,23 @@
 # 全族 API 面扫：上游 public 面 vs 我们的垫片面（2026-12-28 快照）
 
-逐行数据：`libs/shim-surface/family-sweep-20261228.tsv`（54,719 行，含表头注释；上一版
+逐行数据：`libs/shim-surface/family-sweep-20261228.tsv`（54,716 行，含表头注释；上一版
 `family-sweep-20261226.tsv` 留档不再引用）。口径：上游 = `D:/Minecraft/meta/libraries` 与
 `~/.capy/work` 下 pin 住的上游 jar（sha256 见 TSV 每行 `source_sha256`，缺件见 `# jar_missing` 行）；
 我们 = 当前 `src/main/java` 的 javac 编译产物（不跑 gradle、不起 daemon；编译步骤见下方「复算命令」）。
 
-**结论（2026-12-28 全量复算）**：上游有、我们缺的 public 成员共 **4** 条：
-- `net/fabricmc/` **1**：`EnumRuleType#<init>`（不可声明，见下）
-- `org/spongepowered/` **2**：`InjectionNodes.remove/replace` 的 `void` 返回类型（1.20.1 钉的 mixin 0.8.5 形状）
-- `cpw/mods/` **1**：`ModuleLayerHandler$LayerInfo.cl()` 返回 `cpw.mods.cl.ModuleClassLoader`（1.20.1 钉的 modlauncher 10.0.9 形状）
-
-`net/minecraftforge/` **0**、`org/apache/logging/` **0**、`com/llamalad7/` **0**、`org/apache/maven/` **0**、
+**结论（2026-12-28 全量复算）**：上游有、我们缺的 public 成员共 **1** 条。
+除 `net/fabricmc/` 的 1 条外，其余 14 族全部 **0**：`net/minecraftforge/` **0**、`org/spongepowered/` **0**、
+`cpw/mods/` **0**、`org/apache/logging/` **0**、`com/llamalad7/` **0**、`org/apache/maven/` **0**、
 `org/apache/tools/` **0**、`com/lmax/disruptor/` **0**、`javax/jms/` **0**、`javax/mail/` **0**、
 `org/apache/commons/csv/` **0**、`net/minecraft/launchwrapper/` **0**、`com/electronwill/` **0**。
+剩余 1 条是 `EnumRuleType#<init>`（不可声明：参数类型 `net.minecraft.class_1928$class_5199` 在 1.20.1
+intermediary 里是 package-private，跨包 Java 源码无法引用；已登记在
+`libs/shim-surface/fabricmc-in-registry-classes.tsv` 的 `blocked-constructor` / `not-a-gap(private-type)`）。
 
-上面 3 条 mixin/cpw 是**版本线冲突**（同一二进制名在 mixin 0.8.5 / 0.8.7、modlauncher 10.0.9 / 10.2.4
-里描述符不同，Java 源码对一个类只能声明一个返回类型）：`5dce70e5e` 为把 1.21.1 的族表清零，把
-`InjectionNodes.remove/replace` 改成 0.8.7 形状（返回 `InjectionNode`）、把 `LayerInfo.cl` 改回 `ClassLoader`；
-这会让 1.20.1 扫描钉的 0.8.5 / 10.0.9 形状反过来记 missing。**要 1.20.1 也归零需把这三条改回 0.8.5 形状，
-代价是 1.21.1 表多 3 条**（两个目标不能同时满足，需主导者裁定哪条线优先）。
+> **版本线取舍（主导者 2026-12-28 裁定：1.20.1 优先）**：`InjectionNodes.remove/replace` 与
+> `ModuleLayerHandler$LayerInfo.cl` 按 1.20.1 的 mixin 0.8.5 / modlauncher 10.0.9 形状落盘；
+> 1.21.1 的 0.8.7 / 10.2.4 形状（返回 `InjectionNode` / `ClassLoader`）由 UNIM-462 的 `src/shim1211`
+> 版本 overlay 承接，不另打一份 jar。
 
 「缺成员数」= 上游 public 成员在我们同名类里没有同名同描述符的 public 声明；我们根本没有的那个类，其全部
 public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员数」= 我们的 public 成员，上游该类的 public
@@ -67,8 +66,8 @@ public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员�
 | `net/fabricmc/` | 1976 | 7520 | 1959 | 8357 | **1** | 2415 | 17 | 376 | 0 |
 | `net/minecraftforge/` | 1744 | 9554 | 1702 | 10799 | **0** | 2472 | 42 | 254 | 0 |
 | `net/neoforged/` | 0 | 0 | 0 | 0 | 0 | 1769 | 0 | 1119 | 无 jar（本机未取到；1.21.1 线另表） |
-| `org/spongepowered/` | 612 | 3587 | 611 | 3708 | **2** | 359 | 1 | 43 | 0 |
-| `cpw/mods/` | 131 | 607 | 131 | 643 | **1** | 52 | 0 | 11 | 0 |
+| `org/spongepowered/` | 612 | 3587 | 611 | 3708 | **0** | 357 | 1 | 43 | 0 |
+| `cpw/mods/` | 131 | 607 | 131 | 643 | **0** | 51 | 0 | 11 | 0 |
 | `org/apache/logging/` | 1416 | 7964 | 1273 | 7972 | **0** | 28 | 143 | 18 | 0 |
 | `com/llamalad7/` | 127 | 498 | 125 | 1192 | **0** | 3369 | 2 | 328 | 0 |
 | `org/apache/maven/` | 34 | 352 | 33 | 352 | **0** | 0 | 1 | 0 | 0 |
@@ -83,7 +82,7 @@ public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员�
 上游类数与 public 成员数「0」且本机无上游 jar 的行（`net/neoforged/`），**不代表上游没有**：那只是这一轮
 扫描源里没有对应 jar（1.21.1 线见 `docs/family-sweep-api-1.21.1.md`）。
 
-### 剩余 4 条的归因
+### 剩余 1 条的归因
 
 - **`net/fabricmc/` 仅剩 1 条**：`EnumRuleType#<init>`
   `(Ljava/util/function/Function;Ljava/util/function/BiConsumer;[Ljava/lang/Enum;Lnet/minecraft/class_1928$class_5199;)V`
@@ -95,12 +94,10 @@ public 成员也记 `missing` 并另记一行 `absent-class`。「多出成员�
   `RegistrySyncManager.DIRECT_PACKET_HANDLER` 的声明类型已改回上游 1.20.1 的 `RegistryPacketHandler`。
 - **`net/minecraftforge/` 0**：2 条嵌套类构造器（`ModInfo$ModVersion`、`ArgumentList$EntryValue`）去掉 `static`
   成为非静态内部类，javac 自动带出 synthetic outer 参数，描述符与上游一致。
-- **`org/spongepowered/` 2、`cpw/mods/` 1**：`5dce70e5e` 把 `InjectionNodes.remove/replace` 改成 0.8.7 形状
-  （返回 `InjectionNode`）、`LayerInfo.cl` 改回 `ClassLoader`（为 1.21.1 表清零）；1.20.1 扫描钉的是
-  mixin 0.8.5 / modlauncher 10.0.9，于是这三条反向记 missing。`ModuleClassLoader` 是 `ClassLoader` 的子类，
-  `LayerInfo.cl` 若改回 `ModuleClassLoader` 可由 javac 生成 `ClassLoader` bridge 同时满足两条描述符
-  （但 1.21.1 的 `family-sweep-1211.py` 不计 bridge，所以 1.21.1 表会把它记 missing）；
-  `InjectionNodes.remove/replace` 的 `void` vs `InjectionNode` 无法用 bridge 兼顾，只能二选一。
+- **`org/spongepowered/` 0、`cpw/mods/` 0**：按主导者「1.20.1 优先」的裁定，`InjectionNodes.remove/replace`
+  回到 mixin 0.8.5 的 `void`、`LayerInfo.cl` 回到 modlauncher 10.0.9 的 `ModuleClassLoader`（记录组件协变，
+  javac 生成 `ClassLoader` bridge 也满足 10.2.4 的接口签名）。1.21.1 的 0.8.7 / 10.2.4 形状归 UNIM-462 的
+  `src/shim1211` overlay。
 - **`com/electronwill/` 0**：night-config `core` + `toml` 3.6.4 已按上游 sources jar 真实现；6 条
   `absent-class` 是旧版 javac 合成类（`ConfigSpec$1`、`ObjectBinder$1`、`FileWatcher$1`、
   `WriteAsyncFileConfig$1`、`FakeCommentedConfig$1`、`FakeUnmodifiableCommentedConfig$1`），无公开成员。
@@ -229,9 +226,9 @@ python tools/shim-surface/family-sweep.py --repo . --classes-from <compiled main
 
 - **`com/electronwill/` 已清零**：night-config core+toml 3.6.4 已按上游 sources jar 真实现，
   缺成员 0 / 缺类 6（全是旧版 javac 合成、无公开成员的 `$N`）。
-- **`org/spongepowered/` 2 与 `cpw/mods/` 1（版本线冲突）**：`5dce70e5e` 为 1.21.1 表清零把
-  `InjectionNodes.remove/replace` 改成 0.8.7 形状、`LayerInfo.cl` 改回 `ClassLoader`；1.20.1 钉的
-  0.8.5 / 10.0.9 形状因此记 3 条 missing（见上方「剩余归因」）。
+- **`org/spongepowered/` 与 `cpw/mods/` 为 0（1.20.1 优先）**：`InjectionNodes.remove/replace` 与
+  `ModuleLayerHandler$LayerInfo.cl` 按 1.20.1 钉的 mixin 0.8.5 / modlauncher 10.0.9 签名落盘；1.21.1 的
+  0.8.7 / 10.2.4 签名由 UNIM-462 的 `src/shim1211` overlay 承接。
 - **`net/fabricmc/` 只剩 1 条不可声明的构造器**：`EnumRuleType#<init>`，参数类型 `class_1928$class_5199`
   为 package-private，Java 源码跨包无法引用；若要连这条也进表为 0，只能改上游/改编译视图，不作为缺口。
 - **`net/neoforged/`**：`D:/Minecraft/meta/libraries` 下没有 `net/neoforged` jar，该族数字全 0 是「未取到上游」，
