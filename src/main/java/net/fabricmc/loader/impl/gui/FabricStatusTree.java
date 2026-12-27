@@ -125,4 +125,10 @@ public final class FabricStatusTree {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel#isHigherThan(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;)Z");
         }
     }
+
+    public enum FabricBasicButtonType {
+    }
+
+    public static class FabricStatusButton {
+    }
 }

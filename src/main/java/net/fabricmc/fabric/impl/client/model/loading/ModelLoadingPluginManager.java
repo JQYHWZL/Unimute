@@ -18,4 +18,7 @@ public final class ModelLoadingPluginManager {
     public static void registerPlugin(net.fabricmc.fabric.api.client.model.loading.v1.PreparableModelLoadingPlugin.DataLoader a0, net.fabricmc.fabric.api.client.model.loading.v1.PreparableModelLoadingPlugin a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.model.loading.ModelLoadingPluginManager#registerPlugin(Lnet/fabricmc/fabric/api/client/model/loading/v1/PreparableModelLoadingPlugin$DataLoader;Lnet/fabricmc/fabric/api/client/model/loading/v1/PreparableModelLoadingPlugin;)V");
     }
+
+    public static final class PreparablePluginHolder {
+    }
 }

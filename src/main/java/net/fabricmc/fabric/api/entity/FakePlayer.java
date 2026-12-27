@@ -52,4 +52,7 @@ public class FakePlayer extends net.minecraft.class_3222 {
         super((net.minecraft.server.MinecraftServer) null, (net.minecraft.class_3218) null, (com.mojang.authlib.GameProfile) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.entity.FakePlayer#<init>(Lnet/minecraft/class_3218;Lcom/mojang/authlib/GameProfile;)V");
     }
+
+    public static final class FakePlayerKey {
+    }
 }
