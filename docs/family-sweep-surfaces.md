@@ -1,21 +1,22 @@
 # 分族面扫面：补丁面 / 注入点面 / 事件与注册面
 
-日期：2026-12-26　范围：只读扫面（不改 `src/main`、`contracts/**`、`schema/**`）
-产物目录：`libs/surface-family-sweep-20261226/`
+日期：2026-12-27（补丁面增补 Forge 1.21.1 上游差集）　范围：只读扫面（不改 `src/main`、`contracts/**`、`schema/**`）
+产物目录：`libs/surface-family-sweep-20261227/`（上一版 `libs/surface-family-sweep-20261226/` 保留作对照）
 
 ## 复算
 
 ```bash
-python tools/surface-family-sweep/sweep.py --date 20261226
+python tools/surface-family-sweep/sweep.py --date 20261227
 ```
 
-数字全部来自 `libs/surface-family-sweep-20261226/` 各 TSV；上游来源与 sha256 见 `libs/surface-family-sweep-20261226/sources.tsv`（下表）。
+数字全部来自 `libs/surface-family-sweep-20261227/` 各 TSV；上游来源与 sha256 见 `libs/surface-family-sweep-20261227/sources.tsv`（下表）。
 
 ## 数字来源 sha256
 
 | source_id | path | sha256 |
 | --- | --- | --- |
 | forge-patch-surface-1.20.1 | `libs/forge-47.4.28-surface-42b42b9a.tsv` | `42b42b9aace3fc147fceb1055b0177694a16745bdd3bfb1f6eefdda220b0140f` |
+| forge-patch-surface-1.21.1 | `libs/patched-members/forge-1.21.1-52.1.20-surface-ef929657.tsv` | `ef92965727a5e1bfa7f94f488366d4957f530892c54c986671dd5ababa14053e` |
 | forge-patched-members-1.20.1 | `src/main/resources/patched-members/forge-1.20.1-682dbcd6.tsv` | `682dbcd6e6b0f6ada32a42f0637d50e44274dfbd590d569b2cd4c6244bb762b9` |
 | forge-patched-members-1.21.1 | `src/main/resources/patched-members/forge-1.21.1-eefd4286.tsv` | `eefd428692f8a7f5865b4dbb9e6215a1215bdc5f6007702318f1319a529f1e51` |
 | inject-forge-1.20.1 | `libs/injection-point-surface/forge/1.20.1.tsv` | `372e2081447767f86820cad5f64621abc88a9e857bb02d6ad4a1f721b99048b0` |
@@ -32,7 +33,7 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 
 - **补丁面（Forge 1.20.1）**：上游差集 7671 行（`MEMBER_ADDED` 95 / `MEMBER_ACCESS_CHANGED` 552 / `CLASS_ACCESS_CHANGED` 21 / `MEMBER_UNRESOLVED` 7003），我们的 `patched-members` 索引 1632 行；`MEMBER_ADDED` 命中 95/95，缺 **0** 条（`patch-missing-members.tsv` 只剩表头）。
 - **补丁面（NeoForge 1.20.1 / 1.21.1）**：没有 patched client jar，也没有 patched-members 表；按补丁树文件数计，1.20.1 有 661 个 patch 文件、1.21.1 有 747 个，索引 **0**，全量缺口。
-- **补丁面（Forge 1.21.1）**：没有上游差集表；随包索引表 1585 行（按表自身为上游）。
+- **补丁面（Forge 1.21.1）**：上游差集表由 `tools/patched-members/surface.py` 生成（vanilla 1.21.1 vs `forge-1.21.1-52.1.20-client.jar`，intermediary 投影）：2546 行（`MEMBER_ADDED` 1591 / `MEMBER_ACCESS_CHANGED` 432 / `MEMBER_REMOVED` 492 / `CLASS_ACCESS_CHANGED` 29 / `CLASS_REMOVED` 2 / `CLASS_ADDED` 0，跳过 11 个补丁新增匿名类）；我们的索引 1585 行，**缺 6 条**（见下）。
 - **注入点面**：四张表的 target class#method 全部 100% 在宿主索引里（`missing_target=0`）；缺口在补丁插入的钩子 owner 类：Forge 1.20.1 缺 9 行、NeoForge 1.20.1 缺 8 行、Forge 1.21.1 缺 47 行、NeoForge 1.21.1 缺 495/495 行（`net/neoforged/**` 全部没有 shim）。
 - **事件面（Forge 1.20.1）**：上游 379 个事件类，`src/main/java` 有 194 个，缺 **0** 个；事件锚点 12 个 Forge 事件类（24 行）中 4 个有 shim。
 - **注册面（Forge 1.20.1）**：上游 `net/minecraftforge/registries/**` 69 个类，已有 69 个，缺 **0** 个；`ForgeRegistries` + `ForgeRegistries$Keys` 的 76 个 public static 字段 **76/76** 全部在。
@@ -42,7 +43,7 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 口径：
 
 - Forge 1.20.1 上游 = `libs/forge-47.4.28-surface-42b42b9a.tsv`（原版 vs 打完补丁客户端）；我们索引 = `src/main/resources/patched-members/forge-1.20.1-c23138f8.tsv`；`missing = MEMBER_ADDED 行按 (owner,name,descriptor) 不在索引`。
-- Forge 1.21.1 没有差集表，以上游补丁客户端 jar 生成的随包索引表 1585 行为基准。
+- Forge 1.21.1 上游 = `libs/patched-members/forge-1.21.1-52.1.20-surface-ef929657.tsv`（`tools/patched-members/surface.py`：vanilla 1.21.1 vs Forge 1.21.1-52.1.20 客户端，成员名经 official→mojmap→intermediary 投影；与 Forge 1.20.1 同口径）；缺口明细 `libs/patched-members/forge-1.21.1-52.1.20-surface-gaps.tsv`（6 条）。
 - NeoForge 1.20.1 / 1.21.1 没有 patched client jar，没有 patched-members 表；按补丁树（`~/.capy/work/neoforge-src/NeoForge-<ver>/patches`）中 `.patch` 文件数按类族计数，索引记 0。
 - 分母单位在 `upstream_measure` 列写明：`member-diff` / `patched-members-table` / `patch-files`。
 
@@ -102,14 +103,24 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 | 1.21.1 | neoforge | `net/minecraft/util` | 7 | 0 | 7 |
 | 1.21.1 | neoforge | `net/minecraft/world` | 369 | 0 | 369 |
 
-补丁面缺失成员逐条见 `patch-missing-members.tsv`（本次已清零：仅剩表头）。
+补丁面缺失成员逐条见 `patch-missing-members.tsv`（Forge 1.20.1 已清零；2026-12-27 起 includes Forge 1.21.1 的 6 条）：
+
+| mc_version | loader | 族 | 缺 | 明细 |
+| --- | --- | --- | ---: | --- |
+| 1.21.1 | forge | `com/mojang/blaze3d` | 3 | `GlStateManager`：`lastBrightnessX`、`lastBrightnessY`、`_getBlendState` |
+| 1.21.1 | forge | `net/minecraft/client` | 1 | `class_1093`（SimpleBakedModel）`<clinit>()V` |
+| 1.21.1 | forge | `net/minecraft/network` | 1 | `class_2534`（CompressionEncoder）`<clinit>()V` |
+| 1.21.1 | forge | `net/minecraft/world` | 1 | `class_1869`（ShapedRecipe）`<clinit>()V` |
+
+Forge 1.21.1 差集复算：`python tools/patched-members/surface.py --vanilla <vanilla 1.21.1 jar> --patched D:/Minecraft/meta/libraries/net/minecraftforge/forge/1.21.1-52.1.20/forge-1.21.1-52.1.20-client.jar --mapping libs/version-tables/1.21.1/maps/official-mojmap-intermediary-33d365d0.tiny --mc-version 1.21.1 --loader forge --loader-version 52.1.20 --out libs/patched-members/forge-1.21.1-52.1.20-surface-<sha8>.tsv`；缺口表由 `python tools/patched-members/compare.py ...` 产出。
 
 ## 二、NeoForge 1.20.1 补丁面为什么还没取到
 
 - **缺的输入是 patched client jar**：`tools/patched-members/gen.py` 的输入是「补丁后的客户端字节码 + 原版 intermediary jar + 映射表」。Forge 侧有 `D:/Minecraft/meta/libraries/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-client.jar`，NeoForge 侧没有对应制品；`src/main/resources/patched-members/manifest.properties` 里也只有 Forge 的两张表。
 - **本地只有源码补丁树**：`~/.capy/work/neoforge-src/NeoForge-1.20.1/patches`（661 个 `.patch`，11 MB 整棵树），没有构建出的 jar；`patched-members` 不能从 `.patch` 文本直接机械生成，需要打补丁后的字节码才能算成员级差集。
 - **maven / gradle 缓存里没有**：`D:/Minecraft/meta/libraries/net/neoforged` 不存在；`~/.gradle/caches/modules-2/files-2.1` 下没有 `neoforged` 制品；`~/.m2` 不存在。只有 Forge 的 `1.20.1-47.4.28`、`1.21.1-52.1.20`。
-- **能不能补**：现有本地输入**补不出来**（缺 patched client jar）。要补只有两条路：① 用 NeoForge 1.20.1 installer/构建产物拿到 patched client jar（需要联网或完整构建，超出只读扫面）；② 只按源码补丁做「声明级」近似（从 `+` 行抽方法/字段声明），但那是另一种口径，不能冒充字节码差集，本次未做。
+- **试过但走不通的本地路径**：把 1.20.1 srg 客户端 jar 解出目标类、用本机 `cfr.jar` 反编译后再套 `.patch`：反编译输出与 Forge 官方反编译源格式不一致（常量带 `(int)` 强转等），且补丁 hunk 用 `+_` 无行号格式；`patch` 在第一条 hunk 就失败。这条路既不能得到字节码差集，也不能可靠地套源码补丁。
+- **能不能补**：字节码口径在本地**补不出来**（缺 patched client jar）。能就地打出来并已落表的是**声明级近似**：`libs/patched-members/neoforge-1.20.1-from-patches.tsv`（269 条，复算 sha256 `dcf1aafc…`，详见 `docs/neoforge-1201-patched-members.md`），它只是补丁面的下界（拿 Forge 1.20.1 字节码表校对为 12.1% 覆盖），不能注册进 `manifest.properties`，也不能冒充字节码表。要得到字节码口径只有一条路：拿到 NeoForge 1.20.1 的 patched client jar（NeoForge installer / 完整 NeoGradle 构建产物，需要联网或完整构建）。
 
 ## 三、注入点面（injection-point surface）
 
@@ -194,7 +205,7 @@ python tools/surface-family-sweep/sweep.py --date 20261226
 | --- | --- |
 | `sources.tsv` | 全部输入与 sha256 |
 | `patch-surface-families.tsv` | 补丁面按 (mc_version, loader, family) |
-| `patch-missing-members.tsv` | Forge 1.20.1 缺失的 9 条成员 |
+| `patch-missing-members.tsv` | Forge 1.21.1 缺失的 6 条成员（Forge 1.20.1 缺 0） |
 | `injection-point-families.tsv` | 注入点面按 (mc_version, loader, family) |
 | `event-families.tsv` / `event-missing-classes.tsv` / `our-event-classes.tsv` | 事件面计数、缺失清单、已接类 |
 | `registry-families.tsv` / `registry-missing-classes.tsv` / `forge-registries-fields.tsv` / `our-registry-entrypoints.tsv` | 注册面计数、缺失清单、字段与入口 |
