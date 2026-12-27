@@ -152,7 +152,7 @@ public class ModInfo {
     /**
      * 上游 {@code ModInfo.ModVersion}：{@code mods.toml} 里一条 {@code [[dependencies.*]]} 声明。
      */
-    static class ModVersion implements net.minecraftforge.forgespi.language.IModInfo.ModVersion {
+    class ModVersion implements net.minecraftforge.forgespi.language.IModInfo.ModVersion {
         private net.minecraftforge.forgespi.language.IModInfo owner;
         private final String modId;
         private final org.apache.maven.artifact.versioning.VersionRange versionRange;

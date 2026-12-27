@@ -125,7 +125,7 @@ class ArgumentList {
         return ent.getValue();
     }
 
-    private static class EntryValue implements Supplier<String[]> {
+    private class EntryValue implements Supplier<String[]> {
         private final String prefix;
         private final String key;
         private final boolean split;

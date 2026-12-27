@@ -48,7 +48,7 @@ jars = sorted(glob.glob(str(Path(repo) / "libs" / "*.jar")))
 pins = [
     "asm-9.11.1", "asm-tree-9.11.1", "asm-analysis-9.11.1", "asm-commons-9.11.1", "asm-util-9.9.1",
     "jackson-annotations-2.23", "jackson-core-2.23.0", "jackson-databind-2.23.0",
-    "tiny-remapper-0.15.0", "mapping-io-0.7.1", "commons-lang3-3.12.0",
+    "tiny-remapper-0.15.0", "mapping-io-0.7.1", "commons-lang3-3.14.0",
     "annotations-24.0.1", "error_prone_annotations-2.23.0",
     "jline-reader-3.12.1", "jline-terminal-3.12.1", "slf4j-api-2.0.1", "brigadier-1.1.8",
     "jsr305-3.0.2", "checker-qual-3.33.0", "fastutil-8.5.9", "logging-1.1.1",
@@ -73,6 +73,7 @@ for pin in pins:
 # compileOnly deps (binarypatcher / earlydisplay / coremod / opt deps): same coordinates as build.gradle.
 extra_roots = [
     (Path(work) / "cpj", ["lzma-java-1.3.jar", "commons-io-2.11.0.jar", "nashorn-core-15.4.jar"]),
+    (Path(libraries) / "org/apache/commons/commons-lang3/3.14.0", ["commons-lang3-3.14.0.jar"]),
     (Path(work) / "optlibs", None),
     (Path(libraries) / "org/lwjgl/lwjgl/3.3.1", ["lwjgl-3.3.1.jar"]),
     (Path(libraries) / "org/lwjgl/lwjgl-glfw/3.3.1", ["lwjgl-glfw-3.3.1.jar"]),
@@ -160,5 +161,5 @@ done
 echo "[4/4] sweeping"
 EXTRA_ARGS=()
 if [ -n "$FAMILY" ]; then EXTRA_ARGS+=(--family "$FAMILY"); fi
-python "$W_REPO/tools/shim-surface/family-sweep.py" --repo "$W_REPO" --classes-from "$OUTDIR/classes" \
-  --libraries "$LIBRARIES" --work "$WORK" --out "$W_REPO/$OUT" "${EXTRA_ARGS[@]}"
+python "$W_REPO/tools/shim-surface/family-sweep.py" --repo "$W_REPO" --classes-from "$W_OUT/classes" \
+  --libraries "$W_LIB" --work "$W_WORK" --out "$W_REPO/$OUT" "${EXTRA_ARGS[@]}"
