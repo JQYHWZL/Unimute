@@ -83,6 +83,11 @@ public class MixinServiceKnot implements IClassBytecodeProvider, IClassProvider,
     }
 
     @Override
+    public ClassNode getClassNode(String name, boolean runTransformers, int readerFlags) throws ClassNotFoundException, IOException {
+        return host().getBytecodeProvider().getClassNode(name, runTransformers, readerFlags);
+    }
+
+    @Override
     public URL[] getClassPath() {
         return host().getClassProvider().getClassPath();
     }

@@ -18,4 +18,10 @@ public class MixinContainerHandleMod implements org.spongepowered.asm.launch.pla
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.knot.MixinContainerHandleMod#<init>()V");
     }
+    public java.lang.String getId() {
+        return "fabricloader";
+    }
+    public java.lang.String getDescription() {
+        return "Fabric Loader mod container";
+    }
 }
