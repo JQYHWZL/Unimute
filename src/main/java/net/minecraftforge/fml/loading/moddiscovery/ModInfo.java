@@ -148,4 +148,76 @@ public class ModInfo {
                 "net.minecraftforge.fml.loading.moddiscovery.ModInfo#" + member + ": 本仓不解析 mods.toml 的嵌套表，"
                         + "返回空列表/空 Map 会被上层读成「没有依赖」这类结论");
     }
+
+    /**
+     * 上游 {@code ModInfo.ModVersion}：{@code mods.toml} 里一条 {@code [[dependencies.*]]} 声明。
+     */
+    class ModVersion implements net.minecraftforge.forgespi.language.IModInfo.ModVersion {
+        private net.minecraftforge.forgespi.language.IModInfo owner;
+        private final String modId;
+        private final org.apache.maven.artifact.versioning.VersionRange versionRange;
+        private final boolean mandatory;
+        private final net.minecraftforge.forgespi.language.IModInfo.Ordering ordering;
+        private final net.minecraftforge.forgespi.language.IModInfo.DependencySide side;
+        private final Optional<java.net.URL> referralUrl;
+
+        public ModVersion(net.minecraftforge.forgespi.language.IModInfo owner, IConfigurable config) {
+            this.owner = owner;
+            this.modId = (String) config.getConfigElement("modId").orElseThrow(
+                    () -> new InvalidModFileException("Missing required field modid in dependency",
+                            ModInfo.this.getOwningFile()));
+            this.mandatory = (Boolean) config.getConfigElement("mandatory").orElseThrow(
+                    () -> new InvalidModFileException("Missing required field mandatory in dependency",
+                            ModInfo.this.getOwningFile()));
+            this.versionRange = config.getConfigElement("versionRange")
+                    .map(v -> {
+                        try {
+                            return org.apache.maven.artifact.versioning.VersionRange.createFromVersionSpec((String) v);
+                        } catch (org.apache.maven.artifact.versioning.InvalidVersionSpecificationException e) {
+                            throw new IllegalArgumentException(e);
+                        }
+                    })
+                    .orElse(net.minecraftforge.forgespi.language.IModInfo.UNBOUNDED);
+            this.ordering = config.getConfigElement("ordering")
+                    .map(v -> net.minecraftforge.forgespi.language.IModInfo.Ordering.valueOf((String) v))
+                    .orElse(net.minecraftforge.forgespi.language.IModInfo.Ordering.NONE);
+            this.side = config.getConfigElement("side")
+                    .map(v -> net.minecraftforge.forgespi.language.IModInfo.DependencySide.valueOf((String) v))
+                    .orElse(net.minecraftforge.forgespi.language.IModInfo.DependencySide.BOTH);
+            this.referralUrl = config.getConfigElement("referralUrl")
+                    .map(v -> net.minecraftforge.fml.loading.StringUtils.toURL((String) v));
+        }
+
+        public String getModId() {
+            return this.modId;
+        }
+
+        public org.apache.maven.artifact.versioning.VersionRange getVersionRange() {
+            return this.versionRange;
+        }
+
+        public boolean isMandatory() {
+            return this.mandatory;
+        }
+
+        public net.minecraftforge.forgespi.language.IModInfo.Ordering getOrdering() {
+            return this.ordering;
+        }
+
+        public net.minecraftforge.forgespi.language.IModInfo.DependencySide getSide() {
+            return this.side;
+        }
+
+        public void setOwner(net.minecraftforge.forgespi.language.IModInfo owner) {
+            this.owner = owner;
+        }
+
+        public net.minecraftforge.forgespi.language.IModInfo getOwner() {
+            return this.owner;
+        }
+
+        public Optional<java.net.URL> getReferralURL() {
+            return this.referralUrl;
+        }
+    }
 }

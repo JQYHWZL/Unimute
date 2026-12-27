@@ -1,5 +1,7 @@
 package net.minecraftforge.fml.loading;
 
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -26,5 +28,16 @@ public class StringUtils {
 
     public static String parseStringFormat(String input, Map<String, String> properties) {
         return StrSubstitutor.replace(input, properties);
+    }
+
+    public static URL toURL(String string) {
+        if (string == null || string.trim().isEmpty() || string.contains("myurl.me") || string.contains("example.invalid")) {
+            return null;
+        }
+        try {
+            return new URL(string);
+        } catch (MalformedURLException e) {
+            throw new RuntimeException(e);
+        }
     }
 }
