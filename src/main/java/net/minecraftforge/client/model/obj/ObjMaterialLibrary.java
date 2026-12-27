@@ -9,6 +9,15 @@ package net.minecraftforge.client.model.obj;
  */
 public class ObjMaterialLibrary {
     public static final net.minecraftforge.client.model.obj.ObjMaterialLibrary EMPTY = null;
+
+    /**
+     * 上游 {@code getMaterial(String)}：查不到抛 {@link java.util.NoSuchElementException}。
+     * 本垫片的材料库构造链（OBJ {@code mtllib} 解析）未承载，本类没有可查的材料表，因此明确拒绝而不是返回 null。
+     */
+    public Material getMaterial(String mat) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ObjMaterialLibrary#getMaterial：OBJ 材料库解析链未承载（请求材料 " + mat + "）");
+    }
     public ObjMaterialLibrary(net.minecraftforge.client.model.obj.ObjTokenizer a0) {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.obj.ObjMaterialLibrary#<init>(Lnet/minecraftforge/client/model/obj/ObjTokenizer;)V");

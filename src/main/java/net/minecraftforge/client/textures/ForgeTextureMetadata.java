@@ -55,6 +55,11 @@ public final class ForgeTextureMetadata {
             return "forge";
         }
 
+        /** 上游（mojmap 名）的 {@code fromJson}：与 {@link #method_14421(JsonObject)} 是同一个实现。 */
+        public ForgeTextureMetadata fromJson(JsonObject json) {
+            return method_14421(json);
+        }
+
         @Override
         public ForgeTextureMetadata method_14421(JsonObject json) {
             if (!json.has("loader")) {

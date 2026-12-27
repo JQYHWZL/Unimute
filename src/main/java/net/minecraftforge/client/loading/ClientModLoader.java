@@ -8,6 +8,18 @@ package net.minecraftforge.client.loading;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ClientModLoader {
+    /**
+     * 上游 {@code checkForUpdates()}：任一已检查模组过期就答 {@code OUTDATED}，否则答 {@code null}。
+     */
+    public static net.minecraftforge.fml.VersionChecker.Status checkForUpdates() {
+        boolean anyOutdated = net.minecraftforge.fml.ModList.get().getMods().stream()
+                .map(net.minecraftforge.fml.ModContainer::getModInfo)
+                .map(net.minecraftforge.fml.VersionChecker::getResult)
+                .map(net.minecraftforge.fml.VersionChecker.CheckResult::status)
+                .anyMatch(net.minecraftforge.fml.VersionChecker.Status::isOutdated);
+        return anyOutdated ? net.minecraftforge.fml.VersionChecker.Status.OUTDATED : null;
+    }
+
     public static void begin(net.minecraft.class_310 a0, net.minecraft.class_3283 a1, net.minecraft.class_3304 a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.loading.ClientModLoader#begin(Lnet/minecraft/client/Minecraft;Lnet/minecraft/server/packs/repository/PackRepository;Lnet/minecraft/server/packs/resources/ReloadableResourceManager;)V");
     }

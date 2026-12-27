@@ -7,9 +7,19 @@ package net.minecraftforge.common;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class TierSortingRegistry {
+    private static final com.google.common.collect.BiMap<net.minecraft.class_2960, net.minecraft.class_1832> tiers =
+            com.google.common.collect.HashBiMap.create();
+
+    /** 上游 {@code byName}：按名字取等级（未登记返回 null）。 */
     public static net.minecraft.class_1832 byName(net.minecraft.class_2960 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.TierSortingRegistry#byName(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/item/Tier;");
+        return tiers.get(a0);
     }
+
+    /** 上游 {@code getName}：按等级取它登记的名字（未登记返回 null）。 */
+    public static net.minecraft.class_2960 getName(net.minecraft.class_1832 tier) {
+        return tiers.inverse().get(tier);
+    }
+
     public static java.util.List getSortedTiers() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.TierSortingRegistry#getSortedTiers()Ljava/util/List;");
     }
@@ -19,14 +29,38 @@ public class TierSortingRegistry {
     public static boolean isCorrectTierForDrops(net.minecraft.class_1832 a0, net.minecraft.class_2680 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.TierSortingRegistry#isCorrectTierForDrops(Lnet/minecraft/world/item/Tier;Lnet/minecraft/world/level/block/state/BlockState;)Z");
     }
+
+    /** 上游 {@code isTierSorted}：这个名字登记过就算排过序（{@code getName(tier) != null}）。 */
     public static boolean isTierSorted(net.minecraft.class_1832 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.TierSortingRegistry#isTierSorted(Lnet/minecraft/world/item/Tier;)Z");
+        return getName(a0) != null;
     }
-    public static net.minecraft.class_1832 registerTier(net.minecraft.class_1832 a0, net.minecraft.class_2960 a1, java.util.List a2, java.util.List a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.TierSortingRegistry#registerTier(Lnet/minecraft/world/item/Tier;Lnet/minecraft/resources/ResourceLocation;Ljava/util/List;Ljava/util/List;)Lnet/minecraft/world/item/Tier;");
+
+    /** 上游 {@code registerTier} 的登记部分：同名的重复登记直接抛（一个名字只对应一个等级）。 */
+    public static net.minecraft.class_1832 registerTier(net.minecraft.class_1832 tier, net.minecraft.class_2960 name,
+            java.util.List a2, java.util.List a3) {
+        if (tiers.containsKey(name)) {
+            throw new IllegalArgumentException("Tier " + name + " is already registered");
+        }
+        tiers.put(name, tier);
+        return tier;
     }
     public TierSortingRegistry() {
         super();
+    }
+
+    /**
+     * 上游 {@code TierSortingRegistry.ClientEvents}：客户端登入时重算等级顺序。
+     * 本宿主的等级排序图（{@code edges}/{@code sortedTiers} 与重算链）还没有承载，注册一个监听器只会指到
+     * 不存在的重算入口，所以按既定口径带码拒绝。
+     */
+    public static class ClientEvents {
+        private ClientEvents() {
+        }
+
+        public static void init() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " TierSortingRegistry.ClientEvents.init：等级排序图与 recalculateItemTiers 重算链未承载");
+        }
     }
 
     /**

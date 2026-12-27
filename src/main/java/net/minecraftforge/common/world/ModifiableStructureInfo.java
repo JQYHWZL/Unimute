@@ -36,6 +36,26 @@ public class ModifiableStructureInfo {
     }
 
     /**
+     * 上游 {@code applyStructureModifiers}：已改过一次就抛 {@link IllegalStateException}；
+     * 否则按 {@link StructureModifier.Phase} 的先后把所有修饰器跑一遍。
+     */
+    public void applyStructureModifiers(net.minecraft.class_6880<class_3195> structure,
+            java.util.List<StructureModifier> structureModifiers) {
+        if (this.modifiedStructureInfo != null) {
+            throw new IllegalStateException(
+                    String.format(java.util.Locale.ENGLISH, "Structure %s already modified", structure));
+        }
+        StructureInfo original = this.getOriginalStructureInfo();
+        StructureInfo.Builder builder = StructureInfo.Builder.copyOf(original);
+        for (StructureModifier.Phase phase : StructureModifier.Phase.values()) {
+            for (StructureModifier modifier : structureModifiers) {
+                modifier.modify(structure, phase, builder);
+            }
+        }
+        this.modifiedStructureInfo = builder.build();
+    }
+
+    /**
      * 上游 {@code ModifiableStructureInfo.StructureInfo}（record）：一份 {@code Structure.StructureSettings}。
      * 纯数据，record 自带的构造器/访问器/equals/hashCode/toString 与上游字节一致。
      */
@@ -54,15 +74,12 @@ public class ModifiableStructureInfo {
             }
 
             public static Builder copyOf(StructureInfo info) {
-                throw new UnsupportedOperationException(
-                        dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                                + " StructureInfo$Builder#copyOf：StructureSettingsBuilder 在仓里生成的壳上缺上游的 copyOf(StructureSettings)");
+                StructureSettingsBuilder structureBuilder = StructureSettingsBuilder.copyOf(info.structureSettings());
+                return new Builder(structureBuilder);
             }
 
             public StructureInfo build() {
-                throw new UnsupportedOperationException(
-                        dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                                + " StructureInfo$Builder#build：StructureSettingsBuilder 在仓里生成的壳上缺上游的 build()");
+                return new StructureInfo(this.structureSettings.build());
             }
 
             public StructureSettingsBuilder getStructureSettings() {

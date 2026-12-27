@@ -8,6 +8,26 @@ package net.minecraftforge.eventbus.service;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ModLauncherService implements cpw.mods.modlauncher.serviceapi.ILaunchPluginService {
+    private static final java.util.EnumSet<cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase> DOIT =
+            java.util.EnumSet.of(cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase.BEFORE);
+    private static final java.util.EnumSet<cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase> YAY =
+            java.util.EnumSet.of(cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase.AFTER);
+    private static final java.util.EnumSet<cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase> NAY =
+            java.util.EnumSet.noneOf(cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase.class);
+
+    /**
+     * 上游 {@code processClassWithFlags}：只有 {@code classloading} 原因才交给事件总线引擎处理。
+     * 引擎本身（{@link #getEventBusEngine()}）在本垫片里仍未承载，因此这里在取引擎时带码拒绝。
+     */
+    public int processClassWithFlags(cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase phase,
+            org.objectweb.asm.tree.ClassNode classNode, org.objectweb.asm.Type classType, String reason) {
+        if (!"classloading".equals(reason)) {
+            return 0;
+        }
+        net.minecraftforge.eventbus.IEventBusEngine engine = this.getEventBusEngine();
+        return engine.processClass(classNode, classType);
+    }
+
     public net.minecraftforge.eventbus.IEventBusEngine getEventBusEngine() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.service.ModLauncherService#getEventBusEngine()Lnet/minecraftforge/eventbus/IEventBusEngine;");
     }

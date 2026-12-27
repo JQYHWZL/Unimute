@@ -30,9 +30,15 @@ public abstract class SpriteSourceProvider extends net.minecraftforge.common.dat
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider#<init>(Lnet/minecraft/data/PackOutput;Lnet/minecraftforge/common/data/ExistingFileHelper;Ljava/lang/String;)V");
     }
     public static final class SourceList {
+        private final java.util.List<net.minecraft.class_7948> sources = new java.util.ArrayList<>();
+
         protected SourceList() {
-            super();
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.SpriteSourceProvider.SourceList#<init>()V");
+        }
+
+        /** 上游 {@code addSource}：把来源加进表里并返回自身（链式调用）。 */
+        public SourceList addSource(net.minecraft.class_7948 source) {
+            this.sources.add(source);
+            return this;
         }
     }
 }

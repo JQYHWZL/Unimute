@@ -12,6 +12,27 @@ import org.objectweb.asm.tree.MethodNode;
  * 只有模组没有提供时，才落到本类。
  */
 final class Names {
+    static final String SUBSCRIBE_EVENT = "Lnet/minecraftforge/eventbus/api/SubscribeEvent;";
+    static final String HAS_RESULT = "Lnet/minecraftforge/eventbus/api/Event$HasResult;";
+    static final Method HAS_RESULT_M = new Method("hasResult",
+            org.objectweb.asm.Type.getMethodDescriptor(org.objectweb.asm.Type.BOOLEAN_TYPE));
+    static final String CANCELLABLE = "Lnet/minecraftforge/eventbus/api/Cancelable;";
+    static final Method CANCELABLE_M = new Method("isCancelable",
+            org.objectweb.asm.Type.getMethodDescriptor(org.objectweb.asm.Type.BOOLEAN_TYPE));
+    static final String LISTENER_LIST = "Lnet/minecraftforge/eventbus/ListenerList;";
+    static final Method LISTENER_LIST_INIT = new Method("<init>",
+            org.objectweb.asm.Type.getMethodDescriptor(org.objectweb.asm.Type.VOID_TYPE,
+                    org.objectweb.asm.Type.getType("Lnet/minecraftforge/eventbus/ListenerList;")));
+    static final Method LISTENER_LIST_GET = new Method("getListenerList",
+            org.objectweb.asm.Type.getMethodDescriptor(
+                    org.objectweb.asm.Type.getType("Lnet/minecraftforge/eventbus/ListenerList;")));
+    static final Method LISTENER_LIST_F = new Method("LISTENER_LIST", "Lnet/minecraftforge/eventbus/ListenerList;");
+    static final String LISTENER_LIST_HELPER = "Lnet/minecraftforge/eventbus/api/EventListenerHelper;";
+    static final String EVENT = "Lnet/minecraftforge/eventbus/api/Event;";
+    static final Method INIT_M = new Method("<init>",
+            org.objectweb.asm.Type.getMethodDescriptor(org.objectweb.asm.Type.VOID_TYPE));
+    static final Method STATIC_INIT_M = new Method("<clinit>",
+            org.objectweb.asm.Type.getMethodDescriptor(org.objectweb.asm.Type.VOID_TYPE));
 
     private Names() {
     }

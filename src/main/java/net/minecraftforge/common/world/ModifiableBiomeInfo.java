@@ -42,6 +42,25 @@ public class ModifiableBiomeInfo {
     }
 
     /**
+     * 上游 {@code applyBiomeModifiers}：已改过一次就抛 {@link IllegalStateException}（一个群系只许改一次）；
+     * 否则按 {@link BiomeModifier.Phase} 的先后把所有修饰器跑一遍，结果是新的 {@link BiomeInfo}。
+     */
+    public void applyBiomeModifiers(net.minecraft.class_6880<class_1959> biome,
+            java.util.List<BiomeModifier> biomeModifiers) {
+        if (this.modifiedBiomeInfo != null) {
+            throw new IllegalStateException(String.format(java.util.Locale.ENGLISH, "Biome %s already modified", biome));
+        }
+        BiomeInfo original = this.getOriginalBiomeInfo();
+        BiomeInfo.Builder builder = BiomeInfo.Builder.copyOf(original);
+        for (BiomeModifier.Phase phase : BiomeModifier.Phase.values()) {
+            for (BiomeModifier modifier : biomeModifiers) {
+                modifier.modify(biome, phase, builder);
+            }
+        }
+        this.modifiedBiomeInfo = builder.build();
+    }
+
+    /**
      * 上游 {@code ModifiableBiomeInfo.BiomeInfo}（record）：气候、效果、生成设置、刷怪设置四件。
      * 纯数据，构造器/访问器/equals/hashCode/toString 由 javac 生成。
      */

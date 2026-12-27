@@ -108,16 +108,22 @@ public abstract class ModelEvent extends Event {
             return modelBakery;
         }
     }
+    /** 几何加载器登记事件：模组把 {@code name → IGeometryLoader} 交进这张表（上游语义就是写进同一个 Map）。 */
     public static class RegisterGeometryLoaders extends net.minecraftforge.client.event.ModelEvent implements net.minecraftforge.fml.event.IModBusEvent {
 
-        public RegisterGeometryLoaders() {
-            throw new UnsupportedOperationException(
-                    "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.ModelEvent$RegisterGeometryLoaders member=<init>()V capability=stub");
+        private final java.util.Map<class_2960, net.minecraftforge.client.model.geometry.IGeometryLoader> loaders;
+
+        public RegisterGeometryLoaders(java.util.Map<class_2960, net.minecraftforge.client.model.geometry.IGeometryLoader> loaders) {
+            this.loaders = loaders;
         }
 
-        /** 上游成员 {@code register(Ljava/lang/String;Lnet/minecraftforge/client/model/geometry/IGeometryLoader;)V}；未实现，调用即抛。 */
-        public void register(java.lang.String a0, net.minecraftforge.client.model.geometry.IGeometryLoader a1) {
-            throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.ModelEvent$RegisterGeometryLoaders member=register capability=stub");
+        public void register(java.lang.String name, net.minecraftforge.client.model.geometry.IGeometryLoader loader) {
+            class_2960 key = new class_2960(
+                    net.minecraftforge.fml.ModLoadingContext.get().getActiveNamespace(), name);
+            if (this.loaders.containsKey(key)) {
+                throw new IllegalArgumentException("Geometry loader already registered: " + key);
+            }
+            this.loaders.put(key, loader);
         }
     }
 }

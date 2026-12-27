@@ -83,6 +83,27 @@ public enum CapabilityManager {
         return capability;
     }
 
+    /**
+     * 上游 {@code injectCapabilities(List<ModFileScanData>)}：扫出带 {@code @AutoRegisterCapability} 的类，
+     * 按类型名登记进能力表，最后投一个 {@link RegisterCapabilitiesEvent}。
+     */
+    public void injectCapabilities(java.util.List<net.minecraftforge.forgespi.language.ModFileScanData> data) {
+        org.objectweb.asm.Type autoRegister = org.objectweb.asm.Type.getType(
+                "Lnet/minecraftforge/common/capabilities/AutoRegisterCapability;");
+        java.util.List<org.objectweb.asm.Type> autos = data.stream()
+                .flatMap(e -> e.getAnnotations().stream())
+                .filter(a -> autoRegister.equals(a.annotationType()))
+                .map(a -> a.clazz())
+                .distinct()
+                .sorted(java.util.Comparator.comparing(org.objectweb.asm.Type::toString))
+                .collect(java.util.stream.Collectors.toList());
+        for (org.objectweb.asm.Type auto : autos) {
+            this.get(auto.getInternalName(), true);
+        }
+        RegisterCapabilitiesEvent event = new RegisterCapabilitiesEvent();
+        net.minecraftforge.fml.ModLoader.get().postEvent(event);
+    }
+
     /** 内部名与点分名折成同一个键：这是「同一件事两种写法」的唯一入口。 */
     private static String canonical(String typeName) {
         return typeName.replace('/', '.');

@@ -58,6 +58,16 @@ public class QuadBakingVertexConsumer implements net.minecraft.class_4588 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer#<init>(Ljava/util/function/Consumer;)V");
     }
     public static class Buffered extends net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer {
+
+        /**
+         * 上游 {@code getQuad()}：取出最近一次 emit 的 {@link net.minecraft.class_777} 并清空缓冲；
+         * 没有 emit 时抛 {@code NullPointerException}。本垫片的四边形烘焙顶点消费链未承载，按既定口径带码拒绝。
+         */
+        public net.minecraft.class_777 getQuad() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " QuadBakingVertexConsumer.Buffered#getQuad：四边形烘焙顶点消费链未承载");
+        }
+
         public net.minecraft.class_4588 method_1336(int a0, int a1, int a2, int a3) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer.Buffered#method_1336(IIII)Lnet/minecraft/class_4588;");
         }
