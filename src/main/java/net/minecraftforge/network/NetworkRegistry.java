@@ -239,4 +239,23 @@ public class NetworkRegistry {
     public static void lock() {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.network.NetworkRegistry member=lock capability=stub");
     }
+
+    /** 已登记的 network instance 表（本仓简化：按名字索引）。 */
+    private static final java.util.Map<net.minecraft.class_2960, NetworkInstance> instances = new java.util.HashMap<>();
+
+    public static boolean acceptsVanillaClientConnections() {
+        return instances.isEmpty() || getServerNonVanillaNetworkMods().isEmpty();
+    }
+
+    public static boolean canConnectToVanillaServer() {
+        return instances.isEmpty() || getClientNonVanillaNetworkMods().isEmpty();
+    }
+
+    public static boolean checkListPingCompatibilityForClient(java.util.Map<net.minecraft.class_2960, ServerStatusPing.ChannelData> incoming) {
+        if (instances.isEmpty()) {
+            return true;
+        }
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " NetworkRegistry.checkListPingCompatibilityForClient：NetworkInstance.tryServerVersionOnClient 未移植");
+    }
 }
