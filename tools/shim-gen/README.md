@@ -70,7 +70,7 @@ python tools/shim-gen/shim_gen.py selftest                                  # �
 | --- | --- |
 | `~/.capy/artifacts/captain-p1knad/handoffs/UNIM-345/upstream-surface.tsv` | 缺口清单（24061 行，列 `class/member/descriptor/access/priority/we_have_or_parent`），只取 `we_have_or_parent=-` |
 | `tools/shim-surface/upstream-src.manifest` | 上游 jar 的坐标 + 相对路径 + sha256（本机落盘根 `~/.capy/work/shim-libs`、`~/.capy/work/libs1201`） |
-| `tools/shim-gen/upstream-extras.manifest` | 共享清单之外、上游面里确实有成员的那几份 jar（当前只有 log4j-slf4j2-impl） |
+| `tools/shim-gen/upstream-extras.manifest` | 共享清单之外、上游面里确实有成员的那几份 jar（`log4j-slf4j2-impl` 2.19.0，以及为 `family-sweep` 补齐上游对照面追加的 `launchwrapper:1.12`、`disruptor:3.4.4`、`geronimo-jms_1.1_spec:1.1.1`、`javax.mail-api:1.6.2`、`commons-csv:1.10.0`） |
 | `libs/maps/mojmap-intermediary-a577a487.tiny` | forge 一族的签名是 mojmap 名，按它翻成 intermediary（成员名不翻，那是 Forge 自己的 API） |
 | `libs/minecraft-1.20.1-intermediary.jar` | 原版类型是否存在；缺它整族会判「类型解析不到」 |
 | `C:/unimute-tools/jdk17/jmods/*.jmod` | 父类型是 JDK 类时，它要求哪些 abstract 方法 |

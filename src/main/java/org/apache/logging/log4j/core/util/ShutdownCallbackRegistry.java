@@ -24,6 +24,10 @@ package org.apache.logging.log4j.core.util;
  * {@code DefaultShutdownCallbackRegistry.stop()} 被真实调用，把它留在接口上比再造一个
  * {@code LifeCycle2} 更贴近引用面。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public interface ShutdownCallbackRegistry {
 
     String SHUTDOWN_CALLBACK_REGISTRY = "log4j.shutdownCallbackRegistry";

@@ -7,6 +7,10 @@ package org.apache.logging.log4j.core.appender;
  * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public final class FileAppender extends org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender {
     public static final java.lang.String PLUGIN_NAME = "File";
     public static org.apache.logging.log4j.core.appender.FileAppender createAppender(java.lang.String a0, java.lang.String a1, java.lang.String a2, java.lang.String a3, java.lang.String a4, java.lang.String a5, java.lang.String a6, java.lang.String a7, org.apache.logging.log4j.core.Layout a8, org.apache.logging.log4j.core.Filter a9, java.lang.String a10, java.lang.String a11, org.apache.logging.log4j.core.config.Configuration a12) {

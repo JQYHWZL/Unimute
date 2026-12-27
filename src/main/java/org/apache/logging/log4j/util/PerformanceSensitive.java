@@ -1,19 +1,41 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
+
 package org.apache.logging.log4j.util;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /**
- * 标注性能敏感成员（对标 log4j-api 2.19.0 的
- * {@code org.apache.logging.log4j.util.PerformanceSensitive}）。
+ * Indicates that a particular annotated construct was written with certain performance constraints in mind that
+ * should be considered when modifying or testing. Descriptive values should be similar to the conventions used by
+ * {@link SuppressWarnings}. For example, code that should not be allocating objects (like iterators) could use the
+ * description "allocation".
  *
- * <p>上游原文：{@code @Retention(CLASS)}（没有 @Target、没有 @Documented），
- * 元素 {@code String[] value() default ""}。注解默认值与上游一致。
- *
- * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
- * 只有模组没有提供时，才落到本类。
+ * @since 2.6
  */
-@Retention(RetentionPolicy.CLASS)
+// Not @Documented: Do not (yet) make this annotation part of the public API of annotated elements.
+// No @Target: No restrictions yet on what code elements may be annotated or not.
+@Retention(RetentionPolicy.CLASS) // Currently no need to reflectively discover this annotation at runtime.
 public @interface PerformanceSensitive {
+    /** Description of why this is written the way it is. */
     String[] value() default "";
 }

@@ -25,6 +25,10 @@ import java.util.regex.Pattern;
  *
  * <p><b>没实现</b>：无。上游构造器是私有的，取实例的入口就是 {@code createRegexReplacement}。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public final class RegexReplacement {
 
     private final Pattern pattern;

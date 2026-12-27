@@ -1,5 +1,42 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache license, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License. You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the license for the specific language governing permissions and
+ * limitations under the license.
+ */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 package org.apache.logging.log4j.core.net;
 
-/** 上游 log4j-core 的 {@code Protocol} 壳：只声明类型，无成员实现。 */
-public class Protocol {
+/**
+ * Enumerates the supported protocols.
+ */
+public enum Protocol {
+    /** TCP Protocol. */
+    TCP,
+    /** SSL Protocol. */
+    SSL,
+    /** UDP Protocol. */
+    UDP;
+
+    /**
+     * Determines if the String matches this enum.
+     * @param name The enumeration name to check.
+     * @return true if this enumeration has the specified name.
+     */
+    public boolean isEqual(final String name) {
+        return this.name().equalsIgnoreCase(name);
+    }
 }

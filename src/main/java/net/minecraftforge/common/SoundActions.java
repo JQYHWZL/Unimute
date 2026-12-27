@@ -24,5 +24,8 @@ public final class SoundActions {
     /** 岩浆桶装满。 */
     public static final SoundAction BUCKET_FILL_LAVA = new SoundAction("bucket_fill_lava");
 
+    /** 流体蒸发（上游 {@code SoundAction.get("fluid_vaporize")}）。 */
+    public static final SoundAction FLUID_VAPORIZE = new SoundAction("fluid_vaporize");
+
     private SoundActions() {}
 }

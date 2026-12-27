@@ -281,8 +281,9 @@ def main():
             })
 
     add_source("forge-patch-surface-1.20.1", os.path.join(ROOT, "libs", "forge-47.4.28-surface-42b42b9a.tsv"), "upstream patch diff")
+    add_source("forge-patch-surface-1.21.1", os.path.join(ROOT, "libs", "patched-members", "forge-1.21.1-52.1.20-surface-ef929657.tsv"), "upstream patch diff")
     add_source("forge-patched-members-1.20.1", os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.20.1-682dbcd6.tsv"), "our patched-member index")
-    add_source("forge-patched-members-1.21.1", os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.21.1-eefd4286.tsv"), "our patched-member index")
+    add_source("forge-patched-members-1.21.1", os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.21.1-8217c03a.tsv"), "our patched-member index")
     for ver in ["1.20.1", "1.21.1"]:
         for loader in ["forge", "neoforge"]:
             add_source("inject-%s-%s" % (loader, ver), os.path.join(ROOT, "libs", "injection-point-surface", loader, ver + ".tsv"), "upstream injection-point surface")
@@ -305,12 +306,21 @@ def main():
     patch_rows = []
     patch_missing = []
 
-    # Forge 1.20.1: upstream diff table vs our patched-members table
-    surf_path = os.path.join(ROOT, "libs", "forge-47.4.28-surface-42b42b9a.tsv")
-    if os.path.exists(surf_path):
+    # Forge 1.20.1 / 1.21.1: upstream diff table vs our patched-members table
+    forge_surfaces = {
+        "1.20.1": os.path.join(ROOT, "libs", "forge-47.4.28-surface-42b42b9a.tsv"),
+        "1.21.1": os.path.join(ROOT, "libs", "patched-members", "forge-1.21.1-52.1.20-surface-ef929657.tsv"),
+    }
+    forge_indexes = {
+        "1.20.1": os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.20.1-682dbcd6.tsv"),
+        "1.21.1": os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.21.1-8217c03a.tsv"),
+    }
+    for ver in ["1.20.1", "1.21.1"]:
+        surf_path = forge_surfaces[ver]
+        if not os.path.exists(surf_path) or not os.path.exists(forge_indexes[ver]):
+            continue
         surf = read_tsv_rows(surf_path)
-        ours_path = os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.20.1-682dbcd6.tsv")
-        ours_rows = read_tsv_rows(ours_path)
+        ours_rows = read_tsv_rows(forge_indexes[ver])
         ours_keys = set()
         ours_fam = collections.Counter()
         for r in ours_rows:
@@ -318,7 +328,7 @@ def main():
             ours_fam[fam_of(r["owner_mojmap"])] += 1
         agg = collections.defaultdict(lambda: collections.Counter())
         for r in surf:
-            mj = maps["1.20.1"].get(r["class"], r["class"])
+            mj = maps[ver].get(r["class"], r["class"])
             fam = fam_of(mj)
             agg[fam][r["kind"]] += 1
             agg[fam]["rows"] += 1
@@ -326,7 +336,7 @@ def main():
                 if (r["class"], r["member"], r["descriptor"]) not in ours_keys:
                     agg[fam]["missing_added"] += 1
                     patch_missing.append({
-                        "mc_version": "1.20.1", "loader": "forge", "family": fam,
+                        "mc_version": ver, "loader": "forge", "family": fam,
                         "class": r["class"], "class_mojmap": mj,
                         "member": r["member"], "descriptor": r["descriptor"],
                         "kind": "MEMBER_ADDED",
@@ -334,7 +344,7 @@ def main():
         for fam in sorted(set(list(agg.keys()) + list(ours_fam.keys()))):
             c = agg[fam]
             patch_rows.append({
-                "mc_version": "1.20.1", "loader": "forge", "family": fam,
+                "mc_version": ver, "loader": "forge", "family": fam,
                 "upstream_measure": "member-diff",
                 "upstream_rows": c["rows"],
                 "upstream_added_members": c["MEMBER_ADDED"],
@@ -345,27 +355,6 @@ def main():
                 "covered_rows": c["MEMBER_ADDED"] - c["missing_added"],
                 "missing_rows": c["missing_added"],
                 "note": "missing = MEMBER_ADDED rows absent from our patched-members table (owner+name+descriptor)",
-            })
-
-    # Forge 1.21.1: no upstream diff table; our patched-members table is the index.
-    ours_1211 = os.path.join(ROOT, "src", "main", "resources", "patched-members", "forge-1.21.1-eefd4286.tsv")
-    if os.path.exists(ours_1211):
-        fams = collections.Counter()
-        for r in read_tsv_rows(ours_1211):
-            fams[fam_of(r["owner_mojmap"])] += 1
-        for fam in sorted(fams):
-            patch_rows.append({
-                "mc_version": "1.21.1", "loader": "forge", "family": fam,
-                "upstream_measure": "patched-members-table",
-                "upstream_rows": fams[fam],
-                "upstream_added_members": fams[fam],
-                "upstream_access_changed_members": "",
-                "upstream_class_access_changed": "",
-                "upstream_unresolved": "",
-                "indexed_rows": fams[fam],
-                "covered_rows": fams[fam],
-                "missing_rows": 0,
-                "note": "no upstream diff surface table for Forge 1.21.1; upstream additions == our table rows",
             })
 
     # NeoForge 1.20.1 / 1.21.1: only source patch trees exist, no patched client jar,

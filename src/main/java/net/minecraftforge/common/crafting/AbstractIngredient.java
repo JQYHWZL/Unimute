@@ -2,6 +2,11 @@ package net.minecraftforge.common.crafting;
 
 import java.util.stream.Stream;
 import net.minecraft.class_1856;
+import net.minecraft.class_1792;
+import net.minecraft.class_1799;
+import net.minecraft.class_1935;
+import net.minecraft.class_2540;
+import net.minecraft.class_6862;
 
 /**
  * 上游 Forge 47.4.28 的 {@code net.minecraftforge.common.crafting.AbstractIngredient}：

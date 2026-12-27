@@ -23,6 +23,10 @@ package org.apache.logging.log4j.core;
  * <p><b>没有未实现成员</b>：本接口只声明形状，行为由实现方给。本宿主没有 appender 链，
  * 所以除 {@link Appender} 之外的实现方一个都没有——这不是缺口，是这条链我们没建。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public interface LifeCycle {
 
     State getState();

@@ -10,6 +10,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * 交给 {@code java.util.logging}（与 {@link org.apache.logging.log4j.LogManager} 同一个后端），
  * marker 与 MDC 用 slf4j-api 自带的 {@code BasicMarkerFactory}/{@code BasicMDCAdapter}。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public class SLF4JServiceProvider implements org.slf4j.spi.SLF4JServiceProvider {
     public static final java.lang.String REQUESTED_API_VERSION = "2.0.99";
 

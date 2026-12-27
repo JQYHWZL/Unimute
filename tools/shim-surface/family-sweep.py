@@ -59,11 +59,15 @@ FAMILY_JARS = {
     "org/apache/maven/": ["org.apache.maven:maven-artifact:3.8.5"],
     "org/apache/tools/": ["org.apache.ant:ant:1.10.13"],
     "com/electronwill/": ["com.electronwill.night-config:core:3.6.4", "com.electronwill.night-config:toml:3.6.4"],
-    "net/minecraft/launchwrapper/": [],
-    "com/lmax/disruptor/": [],
-    "javax/jms/": [],
-    "javax/mail/": [],
-    "org/apache/commons/csv/": [],
+    "net/minecraft/launchwrapper/": ["net.minecraft:launchwrapper:1.12"],
+    "com/lmax/disruptor/": ["com.lmax:disruptor:3.4.4"],
+    # JMS 1.1 纯接口面：Oracle `javax.jms:jms:1.1` 在公共仓只发 POM 不发 JAR；
+    # Apache Geronimo 的 `geronimo-jms_1.1_spec` 提供完整 `javax/jms/**` JMS 1.1 接口字节码。
+    "javax/jms/": ["org.apache.geronimo.specs:geronimo-jms_1.1_spec:1.1.1"],
+    # 官方纯 API 包；其 `javax/mail/**` 140 个类的 public 成员面与 `com.sun.mail:javax.mail:1.6.2` 完全一致（0 差异）。
+    "javax/mail/": ["javax.mail:javax.mail-api:1.6.2"],
+    # 1.10.0 为 Java 8 兼容线稳定版（单版本字节码，无 META-INF/versions 多版本类）。
+    "org/apache/commons/csv/": ["org.apache.commons:commons-csv:1.10.0"],
 }
 
 # coordinates that are not in upstream-src.manifest
@@ -73,6 +77,22 @@ EXTRA_JARS = {
     "io.github.llamalad7:mixinextras-forge:0.5.4": (
         "io/github/llamalad7/mixinextras-forge/0.5.4/mixinextras-forge-0.5.4.jar", ""),
     "mixinextras-common:0.4.1": ("libs/mixinextras-common-0.4.1.jar", ""),
+    # 以下 5 个坐标同步列在 tools/shim-gen/upstream-extras.manifest，可经 fetch_upstreams.py / fetch-upstream.py 拉取。
+    "net.minecraft:launchwrapper:1.12": (
+        "net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar",
+        "57f402b626d16cc2705bf2a37add7adbb074f0ca3b3102fa6e23aa303dae682f"),
+    "com.lmax:disruptor:3.4.4": (
+        "com/lmax/disruptor/3.4.4/disruptor-3.4.4.jar",
+        "1524ed31f13bcabee1b6146e67be30c6317cb94fcd0c7c2f7c7a1f3e82087c51"),
+    "org.apache.geronimo.specs:geronimo-jms_1.1_spec:1.1.1": (
+        "org/apache/geronimo/specs/geronimo-jms_1.1_spec/1.1.1/geronimo-jms_1.1_spec-1.1.1.jar",
+        "18d9ff7b9066aa99cf89843f5055d2fe58b1abe4346ee9df0daf4ac18ca232d7"),
+    "javax.mail:javax.mail-api:1.6.2": (
+        "javax/mail/javax.mail-api/1.6.2/javax.mail-api-1.6.2.jar",
+        "17489addfc8d7b43afc7775072a56bbaadf32cfb1e9d39fb4b7ece890d6698f1"),
+    "org.apache.commons:commons-csv:1.10.0": (
+        "org/apache/commons/commons-csv/1.10.0/commons-csv-1.10.0.jar",
+        "2d06e6a07a636baf777ad8e659256f2119109dde23551c9b80c5422d424b808c"),
 }
 
 
@@ -112,6 +132,10 @@ def resolve_jar(coordinate, repo, libraries, work):
     candidates = []
     if relative and not relative.startswith("libs/"):
         candidates += [libraries / relative, work / "upstream-src" / relative, work / "aw-verify" / "jars" / base]
+        # 兜底候选（追加在既有候选之后，不改变已命中机器的优先级）：
+        #   work/shim-libs：shim-gen 默认根（fetch_upstreams.py 默认即 ~/.capy/work/shim-libs）；
+        #   repo/upstream-src：官方 scripts/fetch-upstream-src.sh --into upstream-src 的仓库内落盘目录。
+        candidates += [work / "shim-libs" / relative, repo / "upstream-src" / relative]
     if relative.startswith("libs/"):
         candidates.append(repo / relative)
     found = next((c for c in candidates if c.exists()), None)

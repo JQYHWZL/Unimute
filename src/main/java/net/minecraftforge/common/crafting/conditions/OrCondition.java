@@ -1,4 +1,7 @@
 package net.minecraftforge.common.crafting.conditions;
+import com.google.gson.JsonObject;
+import net.minecraft.class_3518;
+import net.minecraftforge.common.crafting.CraftingHelper;
 
 import net.minecraft.class_2960;
 
@@ -51,5 +54,35 @@ public class OrCondition implements ICondition {
             out.append(children[i]);
         }
         return out.toString();
+    }
+    /** 上游 {@code OrCondition.Serializer}：{@code values} 数组，语义与 And 的序列化器同形。 */
+    public static class Serializer implements IConditionSerializer<OrCondition> {
+        public static final Serializer INSTANCE = new Serializer();
+
+        @Override
+        public void write(JsonObject json, OrCondition value) {
+            JsonArray values = new JsonArray();
+            for (ICondition child : value.children) {
+                values.add(CraftingHelper.serialize(child));
+            }
+            json.add("values", values);
+        }
+
+        @Override
+        public OrCondition read(JsonObject json) {
+            List<ICondition> children = new ArrayList<>();
+            for (JsonElement j : class_3518.method_15261(json, "values")) {
+                if (!j.isJsonObject()) {
+                    throw new JsonSyntaxException("Or condition values must be an array of JsonObjects");
+                }
+                children.add(CraftingHelper.getCondition(j.getAsJsonObject()));
+            }
+            return new OrCondition(children.toArray(new ICondition[children.size()]));
+        }
+
+        @Override
+        public class_2960 getID() {
+            return OrCondition.NAME;
+        }
     }
 }

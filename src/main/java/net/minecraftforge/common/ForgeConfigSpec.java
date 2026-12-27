@@ -827,6 +827,105 @@ public class ForgeConfigSpec extends UnmodifiableConfigWrapper<UnmodifiableConfi
     }
 
     /** 一个有上下界的可比较值（上游 {@code ForgeConfigSpec$Range}）。 */
+    /**
+     * 上游 {@code ForgeConfigSpec.BuilderContext}：Builder 处理「下一个声明」的上下文
+     * （待用注释、翻译键、区间、是否要重启世界、值类型）。语义与上游一致：{@code ensureEmpty} 在
+     * 声明读出后拒绝残留状态，{@code buildComment} 在注释全空白时按生产/开发环境分别警告与抛错。
+     */
+    private static class BuilderContext {
+        private final List<String> comment = new LinkedList<>();
+        private String langKey;
+        private Range<?> range;
+        private boolean worldRestart;
+        private Class<?> clazz;
+
+        private BuilderContext() {
+        }
+
+        public void addComment(String value) {
+            comment.add(Objects.requireNonNull(value, "Passed in null value for comment"));
+        }
+
+        public void clearComment() {
+            comment.clear();
+        }
+
+        public boolean hasComment() {
+            return !comment.isEmpty();
+        }
+
+        public String buildComment() {
+            return buildComment(List.of("unknown", "unknown"));
+        }
+
+        public String buildComment(List<String> path) {
+            if (comment.stream().allMatch(String::isBlank)) {
+                if (!net.minecraftforge.fml.loading.FMLEnvironment.production) {
+                    throw new IllegalStateException("Can not build comment for config option " + String.join(".", path)
+                            + " as it comprises entirely of blank lines/whitespace. This is not allowed as it causes a "
+                            + "\"constantly correcting config\" bug with NightConfig in Forge's config system.");
+                }
+                return "A developer of this mod has defined this config option with a blank comment, which causes "
+                        + "obscure bugs in Forge's config system and will cause a crash in the future. Please report this "
+                        + "to the mod author.";
+            }
+            return String.join(LINE_SEPARATOR, comment);
+        }
+
+        public void setTranslationKey(String value) {
+            langKey = value;
+        }
+
+        public String getTranslationKey() {
+            return langKey;
+        }
+
+        public <V extends Comparable<? super V>> void setRange(Range<V> value) {
+            range = value;
+            setClazz(value.getClazz());
+        }
+
+        @SuppressWarnings("unchecked")
+        public <V extends Comparable<? super V>> Range<V> getRange() {
+            return (Range<V>) range;
+        }
+
+        public void worldRestart() {
+            worldRestart = true;
+        }
+
+        public boolean needsWorldRestart() {
+            return worldRestart;
+        }
+
+        public void setClazz(Class<?> clazz) {
+            this.clazz = clazz;
+        }
+
+        public Class<?> getClazz() {
+            return clazz;
+        }
+
+        public void ensureEmpty() {
+            validate(hasComment(), "Non-empty comment when empty expected");
+            validate(langKey, "Non-null translation key when null expected");
+            validate(range, "Non-null range when null expected");
+            validate(worldRestart, "Dangeling world restart value set to true");
+        }
+
+        private void validate(Object value, String message) {
+            if (value != null) {
+                throw new IllegalStateException(message);
+            }
+        }
+
+        private void validate(boolean value, String message) {
+            if (value) {
+                throw new IllegalStateException(message);
+            }
+        }
+    }
+
     public static class Range<V extends Comparable<? super V>> implements Predicate<Object> {
 
         private final Class<? extends V> clazz;

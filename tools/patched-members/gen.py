@@ -438,6 +438,8 @@ def main():
                     moj_key = (name + desc) if kind == "method" else (name + ":" + desc)
                     if moj_key in v_set:
                         continue
+                    if name_int is None:
+                        name_int = int_names.get(name_moj, name_moj)
                 else:
                     if name_int is None:
                         fallback = int_names.get(name_moj)
@@ -528,7 +530,10 @@ def main():
         fh.write("loader=" + args.loader + "\n")
         fh.write("loader_version=" + args.loader_version + "\n")
         fh.write("source.patched.jar.sha256=" + patched_sha + "\n")
-        fh.write("source.vanilla.intermediary.sha256=" + vanilla_sha + "\n")
+        if vanilla_sha:
+            fh.write("source.vanilla.intermediary.sha256=" + vanilla_sha + "\n")
+        if vanilla_mojmap_sha:
+            fh.write("source.vanilla.mojmap.sha256=" + vanilla_mojmap_sha + "\n")
         fh.write("source.mapping.sha256=" + map_sha + "\n")
         fh.write("source.patches.rev=" + args.patches_rev + "\n")
         if args.patches:

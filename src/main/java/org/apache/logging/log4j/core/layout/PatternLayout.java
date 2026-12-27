@@ -14,6 +14,10 @@ package org.apache.logging.log4j.core.layout;
  * {@code newBuilder()}/{@code createLayout()}），我们不提供 builder，也就不该伪造一个能 new 出来的布局。
  * 缺了就是 {@code NoSuchMethodError}，不会得到「格式化出来是空串」。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public final class PatternLayout {
 
     /** 上游缺省模式。 */

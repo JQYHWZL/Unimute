@@ -37,14 +37,14 @@ public class DifferenceIngredient extends AbstractIngredient {
     }
 
     /** 上游语义：被减项为空即返回父材料本身（少一层包装，行为相同）。 */
-    public static class_1856 of(class_1856 parent, class_1856 subtracted) {
-        if (parent == null) {
+    public static DifferenceIngredient of(class_1856 base, class_1856 subtracted) {
+        if (base == null) {
             throw new IllegalArgumentException("父材料不得为空：没有父材料就没有「差」可言");
         }
-        if (subtracted == null || subtracted.method_8103()) {
-            return parent;
+        if (subtracted == null) {
+            throw new IllegalArgumentException("被减材料不得为空");
         }
-        return new DifferenceIngredient(parent, subtracted);
+        return new DifferenceIngredient(base, subtracted);
     }
 
     public class_1856 getParent() {

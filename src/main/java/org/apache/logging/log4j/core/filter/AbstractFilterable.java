@@ -17,6 +17,10 @@ import org.apache.logging.log4j.core.config.Property;
  * 恒 {@code false}（放行），挂了就问过滤器自己的判定；{@code addFilter} 换成新的那个并启动它；
  * {@code removeFilter} 只撤「同一个实例」——撤一个别的实例是静默无操作，上游同样如此。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public abstract class AbstractFilterable extends AbstractLifeCycle implements Filterable {
 
     private volatile Filter filter;

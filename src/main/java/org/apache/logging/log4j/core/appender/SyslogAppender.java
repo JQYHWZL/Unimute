@@ -7,6 +7,10 @@ package org.apache.logging.log4j.core.appender;
  * <p>本类<b>没有</b>实现上游语义：声明的是上游签名，方法体一律抛 {@code UnsupportedOperationException}
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
+
+/*
+ * upstream: Apache Log4j 2.19.0（log4j-api / log4j-core / log4j-slf4j2-impl）；本文件按该版本对标。
+ */
 public class SyslogAppender extends org.apache.logging.log4j.core.appender.SocketAppender {
     protected static final java.lang.String RFC5424 = "RFC5424";
     public static org.apache.logging.log4j.core.appender.SyslogAppender createAppender(java.lang.String a0, int a1, java.lang.String a2, org.apache.logging.log4j.core.net.ssl.SslConfiguration a3, int a4, int a5, boolean a6, java.lang.String a7, boolean a8, boolean a9, org.apache.logging.log4j.core.net.Facility a10, java.lang.String a11, int a12, boolean a13, java.lang.String a14, java.lang.String a15, java.lang.String a16, boolean a17, java.lang.String a18, java.lang.String a19, java.lang.String a20, java.lang.String a21, java.lang.String a22, java.lang.String a23, java.lang.String a24, org.apache.logging.log4j.core.Filter a25, org.apache.logging.log4j.core.config.Configuration a26, java.nio.charset.Charset a27, java.lang.String a28, org.apache.logging.log4j.core.layout.LoggerFields[] a29, boolean a30) {

@@ -5,10 +5,18 @@
 `source_sha256`，缺件见 `# jar_missing` 行）；我们 = 当前 `src/main/java` 的 javac 编译产物
 （不跑 gradle、不起 daemon；编译步骤见下方「复算命令」）。
 
-**结论：上游有、我们没有的 public 成员一共 13,535 条（含缺类的整类成员）。** 逐族读数见下表；
+**结论（原始 2026-12-26 快照）：上游有、我们没有的 public 成员一共 13,535 条（含缺类的整类成员）。** 逐族读数见下表；
 「缺成员数」= 上游 public 成员在我们同名类里没有同名同描述符的 public 声明 + 我们根本没有的那个类里的全部
 public 成员。「多出成员数」= 我们的 public 成员，上游该类的 public 面上没有（同名类里被记成 extra 的
 以及我们独有类的全部 public 成员）。
+
+> **2026-12-27 增量更新（仅 6 个缺上游 jar 的族）**：下表中 `org/apache/tools/`、`net/minecraft/launchwrapper/`、
+> `com/lmax/disruptor/`、`javax/jms/`、`javax/mail/`、`org/apache/commons/csv/` 共 6 行已补齐上游 jar（6 族
+> `jars_missing` 均为 `0`、sha256 全部匹配）并重算为真实对照读数，新增量化上游缺口 **10,557** 条（垫片成员本身尚未补写，
+> 本项只把「上游对照面缺失」补齐并量化）。其余 9 行保留 2026-12-26 快照值不动（其中 fabric / mixinextras 等线正在其他
+> 认领任务推进，且本机缺 `fabric-api:0.92.2+1.20.1` 与 `mixinextras-forge:0.5.4` 两只上游 jar，故未覆写这些行与
+> tracked `libs/shim-surface/family-sweep-20261226.tsv`）。因此**按当前表内 15 行显示值直接相加**为
+> `13,535 - 0 + 10,557 = 24,092` 条（跨快照参考合计；发布前的一致快照以 CI 全量重跑为准）。
 
 ## 每族一行
 
@@ -22,13 +30,13 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 | `org/apache/logging/` | 1407 | 7874 | 1068 | 6321 | **2028** | 531 | 339 | 11 | 0 |
 | `com/llamalad7/` | 127 | 498 | 0 | 0 | **498** | 0 | 127 | 0 | 0 |
 | `org/apache/maven/` | 34 | 352 | 5 | 33 | **319** | 0 | 29 | 0 | 0 |
-| `org/apache/tools/` | 0 | 0 | 0 | 0 | 0 | 116 | 0 | 9 | ant 1.10.13 缺件 |
+| `org/apache/tools/` | 1173 | 8815 | 9 | 116 | **8699** | 0 | 1164 | 0 | 0 |
 | `com/electronwill/` | 152 | 1036 | 0 | 0 | **1036** | 0 | 152 | 0 | 0 |
-| `net/minecraft/launchwrapper/` | 0 | 0 | 0 | 0 | 0 | 24 | 0 | 5 | 本机无上游 jar |
-| `com/lmax/disruptor/` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 本机无上游 jar |
-| `javax/jms/` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 本机无上游 jar |
-| `javax/mail/` | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 4 | 本机无上游 jar |
-| `org/apache/commons/csv/` | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 本机无上游 jar |
+| `net/minecraft/launchwrapper/` | 15 | 69 | 5 | 24 | **50** | 5 | 10 | 0 | 0 |
+| `com/lmax/disruptor/` | 82 | 383 | 2 | 0 | **383** | 0 | 80 | 0 | 0 |
+| `javax/jms/` | 58 | 316 | 5 | 0 | **316** | 0 | 53 | 0 | 0 |
+| `javax/mail/` | 140 | 891 | 4 | 4 | **889** | 2 | 136 | 0 | 0 |
+| `org/apache/commons/csv/` | 19 | 220 | 2 | 2 | **220** | 2 | 17 | 0 | 0 |
 
 上游类数与 public 成员数「0」且 jar 缺件 / 本机无上游 jar 的行，**不代表上游没有**：那只是这一轮
 扫描源里没有对应 jar（`# jar_missing` 行与上面最后一列都写了原因）。
@@ -45,6 +53,12 @@ public 成员。「多出成员数」= 我们的 public 成员，上游该类的
 | `com/llamalad7/` | `io.github.llamalad7:mixinextras-forge:0.5.4` (7922899a121a)、`mixinextras-common:0.4.1` (6a2c6f39f285) |
 | `org/apache/maven/` | maven-artifact 3.8.5 (91172bc294d6) |
 | `com/electronwill/` | night-config core 3.6.4 (1bc71c67b54b)、toml 3.6.4 (3cb3d0ef3352) |
+| `org/apache/tools/` | `org.apache.ant:ant:1.10.13` (befbfc79e744，Maven Central，原共享清单已钉坐标) |
+| `net/minecraft/launchwrapper/` | `net.minecraft:launchwrapper:1.12` (57f402b626d1，Mojang 官方 CDN `https://libraries.minecraft.net`；Forge maven 该路径 404) |
+| `com/lmax/disruptor/` | `com.lmax:disruptor:3.4.4` (1524ed31f13b，版本取自本仓 log4j 2.19.0 POM `<disruptorVersion>3.4.4</disruptorVersion>`) |
+| `javax/jms/` | `org.apache.geronimo.specs:geronimo-jms_1.1_spec:1.1.1` (18d9ff7b9066，纯 `javax.jms` 接口的 JMS 1.1 规范包，58 类全在 `javax/jms/` 前缀下) |
+| `javax/mail/` | `javax.mail:javax.mail-api:1.6.2` (17489addfc8d，纯 API 包，`javax/mail/` 下 140 类与实现包 `com.sun.mail:javax.mail:1.6.2` 成员差集为 0) |
+| `org/apache/commons/csv/` | `org.apache.commons:commons-csv:1.10.0` (2d06e6a07a63，Java 8 兼容线稳定版，19 类无多版本字节码) |
 
 ## 口径细节
 
@@ -93,6 +107,18 @@ cd <repo> && bash tools/shim-surface/family-sweep.sh
 可 `UNIMUTE_MC_LIBRARIES=<树根>` 覆盖；`WORK` 默认 `~/.capy/work`（fabric-api/loader jar 与 aw-verify
 依赖库从那里找）。
 
+**先把上游 jar 拉齐到默认查找目录（含上方 6 个补齐族）**：
+
+```bash
+python3 tools/shim-gen/fetch_upstreams.py
+```
+
+该命令读取共享清单与 `tools/shim-gen/upstream-extras.manifest`（第 4 列为 `cdn` 时按第 5 列直链 URL 下载），
+默认落盘到 `~/.capy/work/shim-libs` 并逐个校验 sha256；`family-sweep.py` 的 `resolve_jar` 已把
+`~/.capy/work/shim-libs` 与仓库内 `upstream-src` 纳入兜底候选（放在原有候选之后，不抢占已存在的 libraries / aw-verify jar）。
+注：同目录下的 `fetch-upstream.py`（连字符版）不拼含 `:classifier` 坐标的分类器文件名，批量拉全量请优先用 `fetch_upstreams.py`（下划线版）；
+单拉 launchwrapper 等特定坐标可用 `fetch-upstream.py --root ~/.capy/work/shim-libs --only net.minecraft:launchwrapper:1.12`。
+
 **只重算数（已编译好 classes 时）**：
 
 ```bash
@@ -104,14 +130,17 @@ python tools/shim-surface/family-sweep.py --repo . --classes-from <compiled main
 
 ## 已知边界
 
-- **ant 缺件**：`org.apache.ant:ant:1.10.13` 在两处根都取不到，`org/apache/tools/` 上游数记 0；
-  我们 9 个类、116 条 public 成员全部只能记 `extra`。
+- **上游 jar 已补齐的 6 族（ant / launchwrapper / disruptor / javax.jms / javax.mail / commons-csv）**：
+  上游坐标已写入 `tools/shim-surface/family-sweep.py` 的 `FAMILY_JARS` 与 `EXTRA_JARS`，并追加进
+  `tools/shim-gen/upstream-extras.manifest` 供 `shim_gen` 直接读取上游类字节。6 族 `jars_missing=0`，上游面已真实量化。
+  注意：补齐上游 jar 后暴露出的垫片成员缺口（合计 10,557 条，含 javac 给空壳类自动补的 `public <init>` 在上游无 public 无参构造器时
+  计为 `extra` 的 4 条：`mail` 2 条、`csv` 2 条）是**真实未补的成员债**，不在本轮代写垫片实现。
+  另注：`src/main/java/org/apache/tools/ant/Project.java` 的类注释写对标 `ant 1.10.15`，但共享清单与本轮任务钉的是 `ant:1.10.13`；
+  本项按钉版清单用 1.10.13 对照（1.10.15 比 1.10.13 略有增量，后续若要追 1.10.15 属独立坐标升版决定）。
 - **net/neoforged**：两处根都没有任何 neoforge jar（`D:/Minecraft/meta/libraries` 下没有
   `net/neoforged` 目录），该族数字全 0 是「未取到上游」，不是「上游没有」。
 - **com/llamalad7**：上游包实际是 `com.llamalad7.mixinextras`（maven 坐标 `io.github.llamalad7`），
-  127 个类 / 498 条 public 成员，我们一个类都没有（`absent-class` 127 条）。
-- **launchwrapper / disruptor / javax.jms / javax.mail / commons-csv**：两处根都没有对应上游 jar，
-  只记我们自己的类与 public 成员（`own-class` / `extra`）。
+  2026-12-26 快照里 127 个类 / 498 条 public 成员，我们一个类都没有（`absent-class` 127 条）。
 - **7 条未完投影**：forge 族有 7 条 SRG 名不在 `libs/maps` 快照里（附录），它们既不计上游成员也不记缺；
   这不改变「我们缺」的结论，只是上游面少算 7 条。
 - 「多出成员」不是缺陷判定（可能上游是 protected 或我们自造的前置 API），只是差异计数。

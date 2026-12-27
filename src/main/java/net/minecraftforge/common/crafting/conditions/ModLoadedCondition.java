@@ -1,4 +1,7 @@
 package net.minecraftforge.common.crafting.conditions;
+import com.google.gson.JsonObject;
+import net.minecraft.class_3518;
+import net.minecraftforge.common.crafting.CraftingHelper;
 
 import net.minecraft.class_2960;
 import net.minecraftforge.fml.ModList;
@@ -35,5 +38,24 @@ public class ModLoadedCondition implements ICondition {
     @Override
     public String toString() {
         return "mod_loaded(" + modid + ")";
+    }
+    /** 上游 {@code ModLoadedCondition.Serializer}：{@code modid} 字段。 */
+    public static class Serializer implements IConditionSerializer<ModLoadedCondition> {
+        public static final Serializer INSTANCE = new Serializer();
+
+        @Override
+        public void write(JsonObject json, ModLoadedCondition value) {
+            json.addProperty("modid", value.modid);
+        }
+
+        @Override
+        public ModLoadedCondition read(JsonObject json) {
+            return new ModLoadedCondition(class_3518.method_15265(json, "modid"));
+        }
+
+        @Override
+        public class_2960 getID() {
+            return ModLoadedCondition.NAME;
+        }
     }
 }

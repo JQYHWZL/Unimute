@@ -40,6 +40,9 @@ public class ServerLifecycleHooks {
     /** 当前在跑的服务端；{@code null} 表示没有（客户端进程里恒为 {@code null}，与上游一致）。 */
     private static volatile MinecraftServer currentServer;
 
+    /** 上游的停止闩：初值为 {@code null}，由 {@link #expectServerStopped()} 挂上，由 {@link #handleServerStopped} 放行并清空。 */
+    private static volatile java.util.concurrent.CountDownLatch exitLatch;
+
     public ServerLifecycleHooks() {}
 
     /** 没有服务端在跑时返回 {@code null}——上游就是这么答的，不是我们缺值。 */
@@ -73,21 +76,34 @@ public class ServerLifecycleHooks {
         MinecraftForge.EVENT_BUS.post(new ServerStoppingEvent(Objects.requireNonNull(server, "server")));
     }
 
-    /** 上游：停完了，发 {@code ServerStoppedEvent} 并摘掉引用。 */
+    /**
+     * 本类自研宿主顺序：当传入实例仍是当前服务端时摘除引用，并派发 {@code ServerStoppedEvent}；
+     * 末尾补上与上游一致的停止闩放行并清空（上游 {@code handleServerStopped} 字节码尾部：
+     * {@code latch = exitLatch; if (latch != null) { latch.countDown(); exitLatch = null; }}，Forge 1.20.1 47.4.28 universal jar）。
+     */
     public static void handleServerStopped(MinecraftServer server) {
         MinecraftServer stopped = Objects.requireNonNull(server, "server");
         if (currentServer == stopped) {
             currentServer = null;
         }
         MinecraftForge.EVENT_BUS.post(new ServerStoppedEvent(stopped));
+        java.util.concurrent.CountDownLatch latch = exitLatch;
+        if (latch != null) {
+            latch.countDown();
+            exitLatch = null;
+        }
     }
 
     /**
-     * 上游是「等服务端真的停完」的闩（开发环境里 {@code exitLatch.await()}）。我们不做进程退出编排，
-     * 只清引用：这条调用表达的是「从现在起没有服务端」，事实如此。
+     * 上游：挂上用于外部等待服务端停下来的 {@code CountDownLatch(1)}，立即返回，<b>不阻塞、也不清空 {@code currentServer}</b>。
+     *
+     * <p>依据：Forge 1.20.1 47.4.28 universal jar 字节码（{@code expectServerStopped()V} 全文）——
+     * {@code new CountDownLatch(1); putstatic exitLatch; return}，方法体内没有 {@code await()}，也不触碰 {@code currentServer}。
+     * 若在此处把 {@code currentServer} 提前清成 null，在 {@code handleServerStopping} 与 {@code handleServerStopped} 之间模组调
+     * {@link #getCurrentServer()} 会误得 null（上游此阶段服务端仍在跑）。进程退出仍由宿主 {@code boot/**} 单一入口决定，本闩只配对状态。
      */
     public static void expectServerStopped() {
-        currentServer = null;
+        exitLatch = new java.util.concurrent.CountDownLatch(1);
     }
 
     /** 未实现：进程退出码由 {@code boot/**} 的唯一一处决定，这里接管会造出第二条退出路径。 */
