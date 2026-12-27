@@ -69,3 +69,11 @@ patches=661 files=661 declarations=269 unresolved=162 nested_or_body=98 type_dec
 - 本机仍无 patched client jar：`D:/Minecraft/meta/libraries/net/neoforged` 不存在；`~/.gradle` 缓存无 `neoforged` 制品；`~/.m2` 不存在；`~/.capy/work` 与 `D:/Minecraft/meta` 下没有任何 1.20.1 NeoForge patched client jar。
 - 另试一条本地路并确认走不通：用 `client-1.20.1-20230612.114412-srg.jar` 解出目标类 → 本机 `cfr.jar` 反编译 → 套 `.patch`。反编译输出与 Forge 官方反编译源格式不一致（如常量带 `(int)` 强转），且补丁 hunk 是 `@@ -N,M +_,K @@` 无行号格式，`patch` 在第一块就报 `missing line number`。本地输入做不出字节码级差集。
 - 缺的输入（要出字节码表只有这些）：NeoForge 1.20.1 patched client jar（`net/neoforged/neoforge/1.20.1-47.1.x/...-client.jar` 或等效的补丁后客户端）或可离线编译 patched client 的完整 NeoForge 源码 + 依赖（当前只有 `patches/` 树）。
+
+## 官方 maven 上有什么（2026-12-27 查）
+
+- NeoForge 1.20.1 的制品挂在 **`net.neoforged:forge`** 坐标下（不是 `net.neoforged:neoforge`；后者只有 20.2+/21.x 的新版）。
+  目录 `https://maven.neoforged.net/releases/net/neoforged/forge/1.20.1-47.1.106/`（1.20.1 最新，2024-05-28）只发布：
+  `changelog.txt`、`installer.jar`、`.pom`、`sources.jar`、`universal.jar`、`userdev.jar` —— **没有 `-client.jar`**（没有 patched client 这一项）。
+- 本地 `D:/Minecraft/meta/libraries/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-client.jar` 是 Forge 的，不是 NeoForge 1.20.1 的补丁树产物；拿它代替会混两张补丁面。
+- 怎么补：从上面目录取 `forge-1.20.1-47.1.106-installer.jar`（LegacyInstaller v3）在联网机器上执行安装（`java -jar …-installer.jar`，或解出里面的 binpatch 用 ApplyBinPatches 对 vanilla 1.20.1 client.jar 打补丁），得到 patched client jar 后，用 `tools/patched-members/gen.py --patched-client <该 jar> --vanilla-intermediary <1.20.1 vanilla intermediary jar> --mapping libs/maps/mojmap-intermediary-a577a487.tiny --srg-named --mojmap-srg libs/maps/mojmap-srg-780bea7c.tiny --mc-version 1.20.1 --loader neoforge --loader-version 47.1.106` 生成，再按 `manifest.properties` 的格式登记。非字节码口径的声明级近似仍保留为下界，不注册。

@@ -1,5 +1,5 @@
 mc_version	loader	family	upstream_rows	upstream_added_members	upstream_access_changed_members	upstream_removed_members	upstream_class_access_changed	indexed_rows	covered_added	missing_added
-1.21.1	forge	com/mojang/blaze3d	19	19	0	0	0	16	16	3
+1.21.1	forge	com/mojang/blaze3d	19	19	0	0	0	19	19	0
 1.21.1	forge	com/mojang/math	3	3	0	0	0	3	3	0
 1.21.1	forge	com/mojang/realmsclient	1	1	0	0	0	1	1	0
 1.21.1	forge	net/minecraft/CrashReportCategory	1	1	0	0	0	1	1	0
@@ -14,17 +14,17 @@ mc_version	loader	family	upstream_rows	upstream_added_members	upstream_access_ch
 1.21.1	forge	net/minecraft/Util$OS$1	1	0	1	0	0	0	0	0
 1.21.1	forge	net/minecraft/Util$OS$2	1	0	1	0	0	0	0	0
 1.21.1	forge	net/minecraft/advancements	1	1	0	0	0	1	1	0
-1.21.1	forge	net/minecraft/client	630	381	94	150	5	380	380	1
+1.21.1	forge	net/minecraft/client	630	381	94	150	5	381	381	0
 1.21.1	forge	net/minecraft/commands	33	11	14	8	0	11	11	0
 1.21.1	forge	net/minecraft/core	78	39	18	21	0	39	39	0
 1.21.1	forge	net/minecraft/data	187	111	23	53	0	111	111	0
 1.21.1	forge	net/minecraft/gametest	9	6	1	2	0	6	6	0
 1.21.1	forge	net/minecraft/locale	4	3	0	1	0	3	3	0
 1.21.1	forge	net/minecraft/nbt	25	11	1	12	1	11	11	0
-1.21.1	forge	net/minecraft/network	160	55	85	20	0	54	54	1
+1.21.1	forge	net/minecraft/network	160	55	85	20	0	55	55	0
 1.21.1	forge	net/minecraft/resources	70	45	5	20	0	45	45	0
 1.21.1	forge	net/minecraft/server	176	107	32	36	1	107	107	0
 1.21.1	forge	net/minecraft/stats	1	1	0	0	0	1	1	0
 1.21.1	forge	net/minecraft/tags	59	54	0	5	0	54	54	0
 1.21.1	forge	net/minecraft/util	2	0	1	0	1	0	0	0
-1.21.1	forge	net/minecraft/world	1054	727	155	151	21	726	726	1
+1.21.1	forge	net/minecraft/world	1054	727	155	151	21	727	727	0
