@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 public class NotHolderSet<T>
 implements ICustomHolderSet<T> {
     private final List<Runnable> owners = new ArrayList<Runnable>();
-    private final class_7225.RegistryLookup<T> registryLookup;
+    private final class_7225.class_7226<T> registryLookup;
     private final class_6885<T> value;
     @Nullable
     private List<class_6880<T>> list = null;
@@ -37,7 +37,7 @@ implements ICustomHolderSet<T> {
         return RecordCodecBuilder.create(builder -> builder.group((App)class_6903.retrieveRegistryLookup((class_5321)registryKey).forGetter(NotHolderSet::registryLookup), (App)class_6898.method_40388((class_5321)registryKey, (Codec)holderCodec, (boolean)forceList).fieldOf("value").forGetter(NotHolderSet::value)).apply((Applicative)builder, NotHolderSet::new));
     }
 
-    public class_7225.RegistryLookup<T> registryLookup() {
+    public class_7225.class_7226<T> registryLookup() {
         return this.registryLookup;
     }
 
@@ -45,7 +45,7 @@ implements ICustomHolderSet<T> {
         return this.value;
     }
 
-    public NotHolderSet(class_7225.RegistryLookup<T> registryLookup, class_6885<T> value) {
+    public NotHolderSet(class_7225.class_7226<T> registryLookup, class_6885<T> value) {
         this.registryLookup = registryLookup;
         this.value = value;
         this.value.addInvalidationListener(this::invalidate);

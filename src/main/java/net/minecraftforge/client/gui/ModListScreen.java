@@ -144,7 +144,7 @@ extends class_437 {
 
     public void method_25393() {
         this.search.method_1865();
-        this.modList.method_20157((class_350.Entry)this.selected);
+        this.modList.method_20157((class_350.class_351)this.selected);
         if (!this.search.method_1882().equals(this.lastFilterText)) {
             this.reloadMods();
             this.sorted = false;
@@ -161,9 +161,9 @@ extends class_437 {
         }
     }
 
-    public <T extends class_4280.Entry<T>> void buildModList(Consumer<T> modListViewConsumer, Function<IModInfo, T> newEntry) {
+    public <T extends class_4280.class_4281<T>> void buildModList(Consumer<T> modListViewConsumer, Function<IModInfo, T> newEntry) {
         for (IModInfo mod : this.mods) {
-            modListViewConsumer.accept((class_4280.Entry)newEntry.apply(mod));
+            modListViewConsumer.accept((class_4280.class_4281)newEntry.apply(mod));
         }
     }
 
@@ -448,8 +448,8 @@ extends class_437 {
             return super.method_25402(mouseX, mouseY, button);
         }
 
-        public class_6379.NarrationPriority method_37018() {
-            return class_6379.NarrationPriority.NONE;
+        public class_6379.class_6380 method_37018() {
+            return class_6379.class_6380.field_33784;
         }
 
         public void method_37020(class_6382 p_169152_) {

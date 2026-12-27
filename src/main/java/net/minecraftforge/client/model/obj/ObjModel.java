@@ -339,17 +339,17 @@ extends SimpleUnbakedGeometry<ObjModel> {
         class_2350 cull = null;
         if (this.automaticCulling) {
             if (class_3532.method_15347((float)pos[0].x(), (float)0.0f) && class_3532.method_15347((float)pos[1].x(), (float)0.0f) && class_3532.method_15347((float)pos[2].x(), (float)0.0f) && class_3532.method_15347((float)pos[3].x(), (float)0.0f) && norm[0].x() < 0.0f) {
-                cull = class_2350.WEST;
+                cull = class_2350.field_11039;
             } else if (class_3532.method_15347((float)pos[0].x(), (float)1.0f) && class_3532.method_15347((float)pos[1].x(), (float)1.0f) && class_3532.method_15347((float)pos[2].x(), (float)1.0f) && class_3532.method_15347((float)pos[3].x(), (float)1.0f) && norm[0].x() > 0.0f) {
-                cull = class_2350.EAST;
+                cull = class_2350.field_11034;
             } else if (class_3532.method_15347((float)pos[0].z(), (float)0.0f) && class_3532.method_15347((float)pos[1].z(), (float)0.0f) && class_3532.method_15347((float)pos[2].z(), (float)0.0f) && class_3532.method_15347((float)pos[3].z(), (float)0.0f) && norm[0].z() < 0.0f) {
-                cull = class_2350.NORTH;
+                cull = class_2350.field_11043;
             } else if (class_3532.method_15347((float)pos[0].z(), (float)1.0f) && class_3532.method_15347((float)pos[1].z(), (float)1.0f) && class_3532.method_15347((float)pos[2].z(), (float)1.0f) && class_3532.method_15347((float)pos[3].z(), (float)1.0f) && norm[0].z() > 0.0f) {
-                cull = class_2350.SOUTH;
+                cull = class_2350.field_11035;
             } else if (class_3532.method_15347((float)pos[0].y(), (float)0.0f) && class_3532.method_15347((float)pos[1].y(), (float)0.0f) && class_3532.method_15347((float)pos[2].y(), (float)0.0f) && class_3532.method_15347((float)pos[3].y(), (float)0.0f) && norm[0].y() < 0.0f) {
-                cull = class_2350.DOWN;
+                cull = class_2350.field_11033;
             } else if (class_3532.method_15347((float)pos[0].y(), (float)1.0f) && class_3532.method_15347((float)pos[1].y(), (float)1.0f) && class_3532.method_15347((float)pos[2].y(), (float)1.0f) && class_3532.method_15347((float)pos[3].y(), (float)1.0f) && norm[0].y() > 0.0f) {
-                cull = class_2350.UP;
+                cull = class_2350.field_11036;
             }
         }
         return Pair.of((Object)quadBaker.getQuad(), cull);

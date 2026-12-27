@@ -154,7 +154,7 @@ implements IUnbakedGeometry<DynamicFluidContainerModel> {
                 String name = ForgeRegistries.FLUIDS.getKey(fluid).toString();
                 if (!this.cache.containsKey(name)) {
                     DynamicFluidContainerModel unbaked = this.parent.withFluid(fluid);
-                    class_1087 bakedModel = unbaked.bake(this.owner, this.baker, class_4730::method_24148, (class_3665)class_1086.X0_Y0, this, new class_2960("forge:bucket_override"));
+                    class_1087 bakedModel = unbaked.bake(this.owner, this.baker, class_4730::method_24148, (class_3665)class_1086.field_5350, this, new class_2960("forge:bucket_override"));
                     this.cache.put(name, bakedModel);
                     return bakedModel;
                 }

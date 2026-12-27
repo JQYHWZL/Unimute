@@ -88,7 +88,7 @@ class_6379 {
             RenderSystem.setShader(class_757::method_34543);
             RenderSystem.setShaderTexture((int)0, (class_2960)class_437.field_44669);
             float texScale = 32.0f;
-            worldr.method_1328(class_293.Mode.QUADS, class_290.field_1575);
+            worldr.method_1328(class_293.class_5596.field_27382, class_290.field_1575);
             worldr.method_22912((double)this.left, (double)this.bottom, 0.0).method_22913((float)this.left / 32.0f, (float)(this.bottom + (int)this.scrollDistance) / 32.0f).method_1336(32, 32, 32, 255).method_1344();
             worldr.method_22912((double)this.right, (double)this.bottom, 0.0).method_22913((float)this.right / 32.0f, (float)(this.bottom + (int)this.scrollDistance) / 32.0f).method_1336(32, 32, 32, 255).method_1344();
             worldr.method_22912((double)this.right, (double)this.top, 0.0).method_22913((float)this.right / 32.0f, (float)(this.top + (int)this.scrollDistance) / 32.0f).method_1336(32, 32, 32, 255).method_1344();
@@ -204,7 +204,7 @@ class_6379 {
             int barBgGreen = this.barBgColor >> 8 & 0xFF;
             int barBgBlue = this.barBgColor & 0xFF;
             RenderSystem.setShader(class_757::method_34540);
-            worldr.method_1328(class_293.Mode.QUADS, class_290.field_1576);
+            worldr.method_1328(class_293.class_5596.field_27382, class_290.field_1576);
             worldr.method_22912((double)this.barLeft, (double)this.bottom, 0.0).method_1336(barBgRed, barBgGreen, barBgBlue, barBgAlpha).method_1344();
             worldr.method_22912((double)(this.barLeft + this.barWidth), (double)this.bottom, 0.0).method_1336(barBgRed, barBgGreen, barBgBlue, barBgAlpha).method_1344();
             worldr.method_22912((double)(this.barLeft + this.barWidth), (double)this.top, 0.0).method_1336(barBgRed, barBgGreen, barBgBlue, barBgAlpha).method_1344();
@@ -214,7 +214,7 @@ class_6379 {
             int barRed = this.barColor >> 16 & 0xFF;
             int barGreen = this.barColor >> 8 & 0xFF;
             int barBlue = this.barColor & 0xFF;
-            worldr.method_1328(class_293.Mode.QUADS, class_290.field_1576);
+            worldr.method_1328(class_293.class_5596.field_27382, class_290.field_1576);
             worldr.method_22912((double)this.barLeft, (double)(barTop + barHeight), 0.0).method_1336(barRed, barGreen, barBlue, barAlpha).method_1344();
             worldr.method_22912((double)(this.barLeft + this.barWidth), (double)(barTop + barHeight), 0.0).method_1336(barRed, barGreen, barBlue, barAlpha).method_1344();
             worldr.method_22912((double)(this.barLeft + this.barWidth), (double)barTop, 0.0).method_1336(barRed, barGreen, barBlue, barAlpha).method_1344();
@@ -224,7 +224,7 @@ class_6379 {
             int barBorderRed = this.barBorderColor >> 16 & 0xFF;
             int barBorderGreen = this.barBorderColor >> 8 & 0xFF;
             int barBorderBlue = this.barBorderColor & 0xFF;
-            worldr.method_1328(class_293.Mode.QUADS, class_290.field_1576);
+            worldr.method_1328(class_293.class_5596.field_27382, class_290.field_1576);
             worldr.method_22912((double)this.barLeft, (double)(barTop + barHeight - 1), 0.0).method_1336(barBorderRed, barBorderGreen, barBorderBlue, barBorderAlpha).method_1344();
             worldr.method_22912((double)(this.barLeft + this.barWidth - 1), (double)(barTop + barHeight - 1), 0.0).method_1336(barBorderRed, barBorderGreen, barBorderBlue, barBorderAlpha).method_1344();
             worldr.method_22912((double)(this.barLeft + this.barWidth - 1), (double)barTop, 0.0).method_1336(barBorderRed, barBorderGreen, barBorderBlue, barBorderAlpha).method_1344();

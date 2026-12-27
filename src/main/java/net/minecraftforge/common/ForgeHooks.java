@@ -472,7 +472,7 @@ public class ForgeHooks {
     @Deprecated
     public static void modifyAttributes() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " ForgeHooks.modifyAttributes：class_5132.Builder 缺 Forge 补成员 combine(AttributeSupplier)，"
+                + " ForgeHooks.modifyAttributes：class_5132.class_5133 缺 Forge 补成员 combine(AttributeSupplier)，"
                 + "无法把修改事件合进默认属性表");
     }
 

@@ -49,7 +49,7 @@ extends class_4280<ModEntry> {
 
     public void refreshList() {
         this.method_25339();
-        this.parent.buildModList(x$0 -> this.method_25491((class_350.Entry)x$0), mod -> new ModEntry((IModInfo)mod, this.parent));
+        this.parent.buildModList(x$0 -> this.method_25491((class_350.class_351)x$0), mod -> new ModEntry((IModInfo)mod, this.parent));
     }
 
     protected void method_25325(class_332 guiGraphics) {
@@ -57,7 +57,7 @@ extends class_4280<ModEntry> {
     }
 
     public class ModEntry
-    extends class_4280.Entry<ModEntry> {
+    extends class_4280.class_4281<ModEntry> {
         private final IModInfo modInfo;
         private final ModListScreen parent;
 
@@ -89,7 +89,7 @@ extends class_4280<ModEntry> {
 
         public boolean method_25402(double p_mouseClicked_1_, double p_mouseClicked_3_, int p_mouseClicked_5_) {
             this.parent.setSelected(this);
-            ModListWidget.this.method_20157((class_350.Entry)this);
+            ModListWidget.this.method_20157((class_350.class_351)this);
             return false;
         }
 

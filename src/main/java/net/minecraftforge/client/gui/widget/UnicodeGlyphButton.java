@@ -13,7 +13,7 @@ extends ExtendedButton {
     public String glyph;
     public float glyphScale;
 
-    public UnicodeGlyphButton(int xPos, int yPos, int width, int height, class_2561 displayString, String glyph, float glyphScale, class_4185.OnPress handler) {
+    public UnicodeGlyphButton(int xPos, int yPos, int width, int height, class_2561 displayString, String glyph, float glyphScale, class_4185.class_4241 handler) {
         super(xPos, yPos, width, height, displayString, handler);
         this.glyph = glyph;
         this.glyphScale = glyphScale;

@@ -9,15 +9,15 @@ import net.minecraft.class_5348;
 
 public class ExtendedButton
 extends class_4185 {
-    public ExtendedButton(int xPos, int yPos, int width, int height, class_2561 displayString, class_4185.OnPress handler) {
+    public ExtendedButton(int xPos, int yPos, int width, int height, class_2561 displayString, class_4185.class_4241 handler) {
         this(xPos, yPos, width, height, displayString, handler, field_40754);
     }
 
-    public ExtendedButton(int xPos, int yPos, int width, int height, class_2561 displayString, class_4185.OnPress handler, class_4185.CreateNarration createNarration) {
+    public ExtendedButton(int xPos, int yPos, int width, int height, class_2561 displayString, class_4185.class_4241 handler, class_4185.class_7841 createNarration) {
         super(xPos, yPos, width, height, displayString, handler, createNarration);
     }
 
-    public ExtendedButton(class_4185.Builder builder) {
+    public ExtendedButton(class_4185.class_7840 builder) {
         super(builder);
     }
 
