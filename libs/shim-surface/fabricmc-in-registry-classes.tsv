@@ -1,293 +1,293 @@
 # net/fabricmc 在册缺失类登记（family-sweep 2026-12-27，missing 792 / absent-class 291）
 # columns: class	kind	disposition	reason
-net/fabricmc/fabric/api/client/keybinding/KeyBindingRegistry$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/client/render/ColorProviderRegistry$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/client/render/ColorProviderRegistry$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/client/rendereregistry/v1/BlockEntityRendererRegistry$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/client/rendereregistry/v1/EntityRendererRegistry$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/itemgroup/v1/FabricItemGroupEntries$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/particle/v1/FabricParticleTypes$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/particle/v1/FabricParticleTypes$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/renderer/v1/mesh/QuadEmitter$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/resource/conditions/v1/DefaultResourceConditions$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/transfer/v1/client/fluid/FluidVariantRendering$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariantAttributes$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariantAttributes$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariantAttributes$3	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/transfer/v1/fluid/base/SingleFluidStorage$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/api/transfer/v1/storage/base/FilteringStorage$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/attachment/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/base/event/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/base/toposort/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/biome/modification/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/biome/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/blockrenderlayer/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/blockview/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/container/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/event/lifecycle/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/indigo/Indigo$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/indigo/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/indigo/renderer/accessor/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/AoCalculator$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/indigo/renderer/helper/GeometryHelper$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/indigo/renderer/helper/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/indigo/renderer/material/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/indigo/renderer/mesh/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/indigo/renderer/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/indigo/renderer/render/BlockRenderContext$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/indigo/renderer/render/ItemRenderContext$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/indigo/renderer/render/TerrainRenderContext$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/indigo/renderer/render/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/itemgroup/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/keybinding/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/model/loading/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/model/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/networking/v0/ClientSidePacketRegistryImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/networking/v0/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/particle/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/registry/sync/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/rendering/ColorProviderRegistryImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/rendering/ColorProviderRegistryImpl$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/rendering/fluid/FluidRenderHandlerRegistryImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/rendering/fluid/FluidRenderHandlerRegistryImpl$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/client/rendering/fluid/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/rendering/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/rendering/v0/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/resource/loader/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/client/screen/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/command/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/command/v1/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/container/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/content/registry/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/content/registry/util/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/datagen/FabricDataGenHelper$1BuilderData	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/datagen/loot/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/datagen/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/dimension/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/event/interaction/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/event/lifecycle/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/event/lifecycle/v0/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/event/lifecycle/v0/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/gamerule/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/gamerule/rule/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/gamerule/widget/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/item/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/itemgroup/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/lookup/block/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/lookup/custom/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/lookup/entity/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/lookup/item/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/lookup/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/loot/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/loot/table/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/mininglevel/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/networking/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/networking/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/networking/server/QueryIdFactory$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/networking/server/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/networking/v0/ServerSidePacketRegistryImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/networking/v0/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/object/builder/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/recipe/ingredient/builtin/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/recipe/ingredient/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/recipe/ingredient/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/registry/sync/DynamicRegistryViewImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/registry/sync/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/registry/sync/packet/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/registry/sync/trackers/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/registry/sync/trackers/vanilla/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/renderer/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$3	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$4	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$5	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/resource/conditions/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/resource/loader/ModNioResourcePack$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/resource/loader/ModResourcePackCreator$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/resource/loader/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/screenhandler/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/screenhandler/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/tag/client/ClientTagsLoader$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/tag/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/tag/convention/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/transfer/TransferApiImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/transfer/TransferApiImpl$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/transfer/TransferApiImpl$3	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/transfer/context/ConstantContainerItemContext$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/transfer/context/InitialContentsContainerItemContext$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/impl/transfer/context/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/transfer/fluid/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/transfer/item/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/transfer/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/impl/transfer/transaction/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/attachment/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/attachment/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/biome/modification/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/biome/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/block/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/blockrenderlayer/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/blockview/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/blockview/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/entity/event/elytra/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/indigo/renderer/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/keybinding/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/message/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/model/loading/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/particle/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/rendering/fluid/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/rendering/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/rendering/shader/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/client/sound/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/command/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/command/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/container/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/content/registry/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/crash/report/info/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/datagen/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/datagen/loot/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/datagen/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/datagen/server/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/dimension/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/entity/event/elytra/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/entity/event/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/event/interaction/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/event/interaction/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/event/lifecycle/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/event/lifecycle/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/event/lifecycle/server/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/gamerule/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/gamerule/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/item/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/item/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/itemgroup/ItemGroupsMixin$1ItemGroupPosition	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/mixin/itemgroup/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/itemgroup/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/lookup/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/loot/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/loot/table/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/message/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/mininglevel/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/networking/accessor/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/networking/client/accessor/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/networking/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/networking/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/object/builder/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/object/builder/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/recipe/ingredient/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/registry/sync/SimpleRegistryMixin$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/mixin/registry/sync/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/registry/sync/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/renderer/client/debughud/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/renderer/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/rendering/data/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/rendering/data/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/resource/conditions/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/resource/loader/client/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/resource/loader/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/resource/loader/server/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/screen/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/screenhandler/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/fabric/mixin/transfer/ChiseledBookshelfBlockEntityMixin$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/fabric/mixin/transfer/package-info	package-info	not-a-gap	包声明类（无公开成员面），按规则登记为非缺口
-net/fabricmc/loader/api/metadata/ModEnvironment$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/FabricLoaderImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/ArgumentModCandidateFinder$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/DirectoryModCandidateFinder$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/ModCandidate$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/ModDiscoverer$ModScanTask$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/ModDiscoverer$ModScanTask$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/ModPrioSorter$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/ModSolver$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/ModSolver$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/ResultAnalyzer$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/discovery/RuntimeModRemapper$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/entrypoint/EntrypointStorage$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/BundlerProcessor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/Log4jLogHandler$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/McVersion$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/McVersionLookup$FieldStringConstantVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodConstantRetVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodConstantVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodStringConstantContainsVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/MinecraftGameProvider$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/Slf4jLogHandler$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/game/minecraft/patch/EntrypointPatchFML125$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/gui/FabricMainWindow$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/gui/FabricMainWindow$CustomTreeNode$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/gui/FabricStatusTree$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/launch/FabricLauncherBase$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/launch/MappingConfiguration$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/launch/knot/DummyClassLoader$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/launch/knot/KnotClassDelegate$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/launch/knot/KnotClassLoader$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/accesswidener/AccessWidener$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/core/EmptyVecInt$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/core/Vec$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/core/VecInt$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$3	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$4	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$6	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$7	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$8	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/AutoDivisionStrategy$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/AutoDivisionStrategy$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/IDataStructurePB$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPbLong$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver$1$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/specs/Constr$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/specs/ILogAble$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/specs/UnitClauseConsumer$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/specs/UnitClauseProvider$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/tools/AbstractClauseSelectorSolver$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/tools/AbstractClauseSelectorSolver$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/sat4j/tools/SolutionFoundListener$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$1$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$3	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$4	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$5	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ImplementsAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/MixinAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/MixinAnnotationVisitor$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor$MixinSecondPassAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor$MixinSecondPassAnnotationVisitor$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtAnnotationVisitor$AtSecondPassAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$3	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$4	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/DescAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/metadata/BuiltinModMetadata$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/metadata/BuiltinModMetadata$Builder$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/metadata/CustomValueImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/metadata/DependencyOverrides$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/metadata/ModOriginImpl$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/metadata/V0ModMetadata$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/metadata/V0ModMetadataParser$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/metadata/V1ModMetadataParser$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$1$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$2	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$3	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/util/Localization$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
-net/fabricmc/loader/impl/util/SimpleClassPath$1	anonymous	undeclarable-anonymous	匿名/合成类（javac 编号 $N），无法用 Java 源码声明；无公开可声明成员
+net/fabricmc/fabric/api/client/keybinding/KeyBindingRegistry$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements KeyBindingRegistry）；missing 2 → 父类型公开方法覆写：KeyBindingRegistry#addCategory、register；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ClientPlayNetworking$PlayChannelHandlerProxy）；missing 2 → 父类型公开方法覆写：ClientPlayNetworking$PlayChannelHandlerProxy#getOriginalHandler；ClientPlayNetworking$PlayChannelHandler#receive；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ClientPlayNetworking$PlayChannelHandlerProxy）；missing 2 → 父类型公开方法覆写：ClientPlayNetworking$PlayChannelHandlerProxy#getOriginalHandler；ClientPlayNetworking$PlayChannelHandler#receive；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/client/render/ColorProviderRegistry$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ColorProviderRegistry）；missing 2 → 父类型公开方法覆写：ColorProviderRegistry#get(擦除/协变)、register(擦除/协变)；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/client/render/ColorProviderRegistry$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ColorProviderRegistry）；missing 2 → 父类型公开方法覆写：ColorProviderRegistry#get(擦除/协变)、register(擦除/协变)；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/client/rendereregistry/v1/BlockEntityRendererRegistry$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements BlockEntityRendererRegistry）；missing 1 → 父类型公开方法覆写：BlockEntityRendererRegistry#register；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/client/rendereregistry/v1/EntityRendererRegistry$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements EntityRendererRegistry）；missing 1 → 父类型公开方法覆写：EntityRendererRegistry#register；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/itemgroup/v1/FabricItemGroupEntries$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ServerPlayNetworking$PlayChannelHandlerProxy）；missing 2 → 父类型公开方法覆写：ServerPlayNetworking$PlayChannelHandlerProxy#getOriginalHandler；ServerPlayNetworking$PlayChannelHandler#receive；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ServerPlayNetworking$PlayChannelHandlerProxy）；missing 2 → 父类型公开方法覆写：ServerPlayNetworking$PlayChannelHandlerProxy#getOriginalHandler；ServerPlayNetworking$PlayChannelHandler#receive；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/particle/v1/FabricParticleTypes$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends class_2400）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/api/particle/v1/FabricParticleTypes$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends class_2396）；missing 1 → 父类型公开方法覆写：class_2396#method_29138(擦除/协变)；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/renderer/v1/mesh/QuadEmitter$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/api/resource/conditions/v1/DefaultResourceConditions$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ConditionJsonProvider）；missing 2 → 父类型公开方法覆写：ConditionJsonProvider#getConditionId、writeParameters；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/transfer/v1/client/fluid/FluidVariantRendering$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object，implements FluidVariantRenderHandler）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariantAttributes$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object，implements FluidVariantAttributeHandler）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariantAttributes$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements FluidVariantAttributeHandler）；missing 2 → 父类型公开方法覆写：FluidVariantAttributeHandler#getEmptySound、getName；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariantAttributes$3	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements FluidVariantAttributeHandler）；missing 5 → 父类型公开方法覆写：FluidVariantAttributeHandler#getEmptySound、getFillSound、getName、getTemperature、getViscosity；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/api/transfer/v1/fluid/base/SingleFluidStorage$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends SingleFluidStorage）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/api/transfer/v1/storage/base/FilteringStorage$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends FilteringStorage）；missing 2 → 父类型公开方法覆写：FilteringStorage#supportsExtraction、supportsInsertion；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/attachment/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/base/event/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/base/toposort/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/biome/modification/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/biome/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/blockrenderlayer/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/blockview/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/container/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/event/lifecycle/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/Indigo$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/renderer/accessor/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/AoCalculator$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/renderer/aocalc/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/renderer/helper/GeometryHelper$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/renderer/helper/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/renderer/material/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/renderer/mesh/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/renderer/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends MutableQuadViewImpl）；missing 1 → 父类型公开方法覆写：MutableQuadViewImpl#emitDirectly；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends MutableQuadViewImpl）；missing 1 → 父类型公开方法覆写：MutableQuadViewImpl#emitDirectly；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/client/indigo/renderer/render/BlockRenderContext$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AoCalculator）；missing 2 → 父类型公开方法覆写：AoCalculator#ao、light；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/client/indigo/renderer/render/ItemRenderContext$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends MutableQuadViewImpl）；missing 1 → 父类型公开方法覆写：MutableQuadViewImpl#emitDirectly；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/client/indigo/renderer/render/TerrainRenderContext$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AoCalculator）；missing 2 → 父类型公开方法覆写：AoCalculator#ao、light；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/client/indigo/renderer/render/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/itemgroup/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/keybinding/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/model/loading/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/model/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/networking/v0/ClientSidePacketRegistryImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements PacketContext）；missing 3 → 父类型公开方法覆写：PacketContext#getPacketEnvironment、getPlayer、getTaskQueue；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/client/networking/v0/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/particle/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/registry/sync/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/rendering/ColorProviderRegistryImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends ColorProviderRegistryImpl）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/impl/client/rendering/ColorProviderRegistryImpl$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends ColorProviderRegistryImpl）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/impl/client/rendering/fluid/FluidRenderHandlerRegistryImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements FluidRenderHandler）；missing 2 → 父类型公开方法覆写：FluidRenderHandler#getFluidColor、getFluidSprites；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/client/rendering/fluid/FluidRenderHandlerRegistryImpl$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements FluidRenderHandler）；missing 1 → 父类型公开方法覆写：FluidRenderHandler#getFluidSprites；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/client/rendering/fluid/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/rendering/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/rendering/v0/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/resource/loader/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/client/screen/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/command/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/command/v1/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/container/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/content/registry/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/content/registry/util/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/datagen/FabricDataGenHelper$1BuilderData	anonymous	undeclarable-anonymous	javac 局部类（Outer$1BuilderData，InnerClasses inner_name=BuilderData，EnclosingMethod=FabricDataGenHelper）；0 条公开 missing、0 个公开成员；非 API 类型，源码不可声明该二进制名
+net/fabricmc/fabric/impl/datagen/loot/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/datagen/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/dimension/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/event/interaction/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/event/lifecycle/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/event/lifecycle/v0/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/event/lifecycle/v0/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/gamerule/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/gamerule/rule/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/gamerule/widget/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/item/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/itemgroup/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/lookup/block/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/lookup/custom/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/lookup/entity/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/lookup/item/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/lookup/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/loot/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/loot/table/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/mininglevel/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/networking/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/networking/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/networking/server/QueryIdFactory$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements QueryIdFactory）；missing 1 → 父类型公开方法覆写：QueryIdFactory#nextId；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/networking/server/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/networking/v0/ServerSidePacketRegistryImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements PacketContext）；missing 3 → 父类型公开方法覆写：PacketContext#getPacketEnvironment、getPlayer、getTaskQueue；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/networking/v0/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/object/builder/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/recipe/ingredient/builtin/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/recipe/ingredient/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/recipe/ingredient/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/registry/sync/DynamicRegistryViewImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements class_5455$class_6890）；missing 3 → 父类型公开方法覆写：class_5455#method_33310、method_40311、method_40316；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/registry/sync/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/registry/sync/packet/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/registry/sync/trackers/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/registry/sync/trackers/vanilla/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/renderer/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ConditionJsonProvider）；missing 2 → 父类型公开方法覆写：ConditionJsonProvider#getConditionId、writeParameters；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ConditionJsonProvider）；missing 2 → 父类型公开方法覆写：ConditionJsonProvider#getConditionId、writeParameters；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$3	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ConditionJsonProvider）；missing 2 → 父类型公开方法覆写：ConditionJsonProvider#getConditionId、writeParameters；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$4	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ConditionJsonProvider）；missing 2 → 父类型公开方法覆写：ConditionJsonProvider#getConditionId、writeParameters；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/resource/conditions/ResourceConditionsImpl$5	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ConditionJsonProvider）；missing 2 → 父类型公开方法覆写：ConditionJsonProvider#getConditionId、writeParameters；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/resource/conditions/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/resource/loader/ModNioResourcePack$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends SimpleFileVisitor）；missing 1 → 父类型公开方法覆写：SimpleFileVisitor#visitFile(擦除/协变)；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/resource/loader/ModResourcePackCreator$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements class_5352）；missing 2 → 父类型公开方法覆写：class_5352#method_45279、method_45282；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/resource/loader/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/screenhandler/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/screenhandler/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/tag/client/ClientTagsLoader$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements class_3497$class_7474）；missing 2 → 父类型公开方法覆写：class_3497$class_7474#method_43949；本地实现成员：direct（含局部实现成员）；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/tag/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/tag/convention/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/transfer/TransferApiImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Storage）；missing 7 → 父类型公开方法覆写：Storage#extract、getVersion、insert、iterator、supportsExtraction、supportsInsertion；Object#toString；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/transfer/TransferApiImpl$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Iterator）；missing 2 → 父类型公开方法覆写：Iterator#hasNext、next；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/transfer/TransferApiImpl$3	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AbstractList）；missing 2 → 父类型公开方法覆写：AbstractList#get(擦除/协变)；AbstractCollection#size；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/transfer/context/ConstantContainerItemContext$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends SingleVariantStorage）；missing 2 → 父类型公开方法覆写：SingleVariantStorage#extract(擦除/协变)、insert(擦除/协变)；源=fabric-api-0.92.2+1.20.1；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/fabric/impl/transfer/context/InitialContentsContainerItemContext$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends SingleVariantStorage）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/impl/transfer/context/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/transfer/fluid/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/transfer/item/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/transfer/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/impl/transfer/transaction/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/attachment/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/attachment/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/biome/modification/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/biome/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/block/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/blockrenderlayer/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/blockview/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/blockview/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/entity/event/elytra/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/indigo/renderer/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/keybinding/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/message/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/model/loading/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/particle/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/rendering/fluid/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/rendering/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/rendering/shader/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/client/sound/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/command/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/command/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/container/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/content/registry/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/crash/report/info/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/datagen/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/datagen/loot/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/datagen/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/datagen/server/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/dimension/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/entity/event/elytra/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/entity/event/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/event/interaction/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/event/interaction/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/event/lifecycle/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/event/lifecycle/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/event/lifecycle/server/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/gamerule/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/gamerule/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/item/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/item/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/itemgroup/ItemGroupsMixin$1ItemGroupPosition	anonymous	undeclarable-anonymous	javac 局部 record（Outer$1ItemGroupPosition，InnerClasses inner_name=ItemGroupPosition，组件 column/page/row，EnclosingMethod=ItemGroupsMixin）；missing 6 → 3 个 record 组件访问器（column/page/row）+ equals/hashCode/toString（覆写 java/lang/Record）；属 Mixin 局部实现细节，非 mod-facing API，源码不可声明该二进制名
+net/fabricmc/fabric/mixin/itemgroup/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/itemgroup/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/lookup/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/loot/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/loot/table/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/message/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/mininglevel/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/networking/accessor/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/networking/client/accessor/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/networking/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/networking/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/object/builder/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/object/builder/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/recipe/ingredient/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/registry/sync/SimpleRegistryMixin$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/mixin/registry/sync/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/registry/sync/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/renderer/client/debughud/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/renderer/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/rendering/data/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/rendering/data/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/resource/conditions/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/resource/loader/client/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/resource/loader/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/resource/loader/server/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/screen/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/screenhandler/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/fabric/mixin/transfer/ChiseledBookshelfBlockEntityMixin$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends SnapshotParticipant）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/fabric/mixin/transfer/package-info	package-info	not-a-gap	package-info（上游字节 0 个公开成员、sweep 0 条 missing）；仅包声明/包注解，无公开可声明 API 面
+net/fabricmc/loader/api/metadata/ModEnvironment$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/FabricLoaderImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/discovery/ArgumentModCandidateFinder$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends SimpleFileVisitor）；missing 2 → 父类型公开方法覆写：SimpleFileVisitor#preVisitDirectory(擦除/协变)、visitFile(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/discovery/DirectoryModCandidateFinder$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends SimpleFileVisitor）；missing 1 → 父类型公开方法覆写：SimpleFileVisitor#visitFile(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/discovery/ModCandidate$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Comparator）；missing 1 → 父类型公开方法覆写：Comparator#compare(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/discovery/ModDiscoverer$ModScanTask$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ModDiscoverer$ZipEntrySource）；missing 2 → 父类型公开方法覆写：ModDiscoverer$ZipEntrySource#getInputStream、getNextEntry；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/discovery/ModDiscoverer$ModScanTask$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ModDiscoverer$ZipEntrySource）；missing 2 → 父类型公开方法覆写：ModDiscoverer$ZipEntrySource#getInputStream、getNextEntry；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/discovery/ModPrioSorter$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Comparator）；missing 1 → 父类型公开方法覆写：Comparator#compare(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/discovery/ModSolver$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements INegator）；missing 2 → 父类型公开方法覆写：INegator#isNegated、unNegate；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/discovery/ModSolver$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/discovery/ResultAnalyzer$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/discovery/RuntimeModRemapper$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/entrypoint/EntrypointStorage$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/game/minecraft/BundlerProcessor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends URLClassLoader）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/game/minecraft/Log4jLogHandler$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements PropertyChangeListener）；missing 1 → 父类型公开方法覆写：PropertyChangeListener#propertyChange；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/game/minecraft/McVersion$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$FieldStringConstantVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends McVersionLookup$InsnFwdMethodVisitor）；missing 2 → 父类型公开方法覆写：McVersionLookup$InsnFwdMethodVisitor#visitFieldInsn、visitLdcInsn；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodConstantRetVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends McVersionLookup$InsnFwdMethodVisitor）；missing 2 → 父类型公开方法覆写：McVersionLookup$InsnFwdMethodVisitor#visitInsn、visitLdcInsn；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodConstantVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends MethodVisitor）；missing 1 → 父类型公开方法覆写：MethodVisitor#visitLdcInsn；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/game/minecraft/McVersionLookup$MethodStringConstantContainsVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends McVersionLookup$InsnFwdMethodVisitor）；missing 2 → 父类型公开方法覆写：McVersionLookup$InsnFwdMethodVisitor#visitLdcInsn、visitMethodInsn；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/game/minecraft/MinecraftGameProvider$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/game/minecraft/Slf4jLogHandler$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/game/minecraft/patch/EntrypointPatchFML125$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends Remapper）；missing 1 → 父类型公开方法覆写：Remapper#map；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/gui/FabricMainWindow$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends WindowAdapter）；missing 1 → 父类型公开方法覆写：WindowAdapter#windowClosed；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/gui/FabricMainWindow$CustomTreeNode$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Enumeration）；missing 2 → 父类型公开方法覆写：Enumeration#hasMoreElements、nextElement(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/gui/FabricStatusTree$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/launch/FabricLauncherBase$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Thread$UncaughtExceptionHandler）；missing 1 → 父类型公开方法覆写：Thread$UncaughtExceptionHandler#uncaughtException；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/launch/MappingConfiguration$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/launch/knot/DummyClassLoader$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Enumeration）；missing 2 → 父类型公开方法覆写：Enumeration#hasMoreElements、nextElement(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/launch/knot/KnotClassDelegate$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends ClassLoader）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/launch/knot/KnotClassLoader$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/lib/accesswidener/AccessWidener$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/lib/mappingio/tree/MappingTreeView$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/lib/sat4j/core/EmptyVecInt$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements IteratorInt）；missing 2 → 父类型公开方法覆写：IteratorInt#hasNext、next；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/core/Vec$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Iterator）；missing 3 → 父类型公开方法覆写：Iterator#hasNext、next、remove；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/core/VecInt$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements IteratorInt）；missing 2 → 父类型公开方法覆写：IteratorInt#hasNext、next；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ISimplifier）；missing 2 → 父类型公开方法覆写：ISimplifier#simplify；Object#toString；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ISimplifier）；missing 2 → 父类型公开方法覆写：ISimplifier#simplify；Object#toString；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$3	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ISimplifier）；missing 2 → 父类型公开方法覆写：ISimplifier#simplify；Object#toString；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$4	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ISimplifier）；missing 2 → 父类型公开方法覆写：ISimplifier#simplify；Object#toString；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$6	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends TimerTask）；missing 1 → 父类型公开方法覆写：TimerTask#run；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$7	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends ConflictTimerAdapter）；missing 1 → 父类型公开方法覆写：ConflictTimerAdapter#run；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver$8	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Comparator）；missing 1 → 父类型公开方法覆写：Comparator#compare(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements AbstractPBDataStructureFactory$INormalizer）；missing 1 → 父类型公开方法覆写：AbstractPBDataStructureFactory$INormalizer#nice；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/AbstractPBDataStructureFactory$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements AbstractPBDataStructureFactory$INormalizer）；missing 1 → 父类型公开方法覆写：AbstractPBDataStructureFactory$INormalizer#nice；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/AutoDivisionStrategy$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends AutoDivisionStrategy）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/AutoDivisionStrategy$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends AutoDivisionStrategy）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/IDataStructurePB$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements IDataStructurePB）；missing 5 → 父类型公开方法覆写：IDataStructurePB#buildConstraintFromMapPb、cuttingPlane、getDegree、saturation、size；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPbLong$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Comparator）；missing 1 → 父类型公开方法覆写：Comparator#compare(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements LearnedConstraintsDeletionStrategy）；missing 7 → 父类型公开方法覆写：LearnedConstraintsDeletionStrategy#getTimer、init、onClauseLearning、onConflictAnalysis、onPropagation、reduce；Object#toString；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver$1$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends ConflictTimerAdapter）；missing 2 → 父类型公开方法覆写：ConflictTimerAdapter#reset、run；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements INegator）；missing 2 → 父类型公开方法覆写：INegator#isNegated、unNegate；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements INegator）；missing 2 → 父类型公开方法覆写：INegator#isNegated、unNegate；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/specs/Constr$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Constr）；missing 19 → 父类型公开方法覆写：Constr#assertConstraint、calcReason、canBeSatisfiedByCountingLiterals、getAssertionLevel、incActivity、isSatisfied 等14个；IConstr#canBePropagatedMultipleTimes、get、getActivity、learnt、size；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/specs/ILogAble$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements ILogAble）；missing 1 → 父类型公开方法覆写：ILogAble#log；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/specs/UnitClauseConsumer$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements UnitClauseConsumer）；missing 1 → 父类型公开方法覆写：UnitClauseConsumer#learnUnit；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/specs/UnitClauseProvider$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements UnitClauseProvider）；missing 1 → 父类型公开方法覆写：UnitClauseProvider#provideUnitClauses；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/tools/AbstractClauseSelectorSolver$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements AbstractClauseSelectorSolver$SelectorState）；missing 3 → 父类型公开方法覆写：AbstractClauseSelectorSolver$SelectorState#isSatisfiable、isSatisfiable、isSatisfiable；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/tools/AbstractClauseSelectorSolver$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements AbstractClauseSelectorSolver$SelectorState）；missing 3 → 父类型公开方法覆写：AbstractClauseSelectorSolver$SelectorState#isSatisfiable、isSatisfiable、isSatisfiable；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/sat4j/tools/SolutionFoundListener$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements SolutionFoundListener）；missing 2 → 父类型公开方法覆写：SolutionFoundListener#onSolutionFound、onUnsatTermination；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/OutputConsumerPath$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends SimpleFileVisitor）；missing 1 → 父类型公开方法覆写：SimpleFileVisitor#visitFile(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends SimpleFileVisitor）；missing 1 → 父类型公开方法覆写：SimpleFileVisitor#visitFile(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$1$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Supplier）；missing 1 → 父类型公开方法覆写：Supplier#get(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends SimpleFileVisitor）；missing 1 → 父类型公开方法覆写：SimpleFileVisitor#visitFile(擦除/协变)；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$3	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends ClassVisitor）；missing 3 → 父类型公开方法覆写：ClassVisitor#visit、visitField、visitMethod；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$4	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements IMappingProvider$MappingAcceptor）；missing 3 → 父类型公开方法覆写：IMappingProvider$MappingAcceptor#acceptClass、acceptField、acceptMethod；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/TinyRemapper$5	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends ClassVisitor）；missing 3 → 父类型公开方法覆写：ClassVisitor#visit、visitField、visitMethod；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/MixinExtension$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/ImplementsAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visitAnnotation；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/MixinAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visit；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/hard/annotation/MixinAnnotationVisitor$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visit；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor$MixinSecondPassAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visit；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/MixinAnnotationVisitor$MixinSecondPassAnnotationVisitor$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visit；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/AtAnnotationVisitor$AtSecondPassAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visit；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visit；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visitAnnotation；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$3	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visitAnnotation；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/CommonInjectionAnnotationVisitor$CommonInjectionSecondPassAnnotationVisitor$4	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visitAnnotation；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/lib/tinyremapper/extension/mixin/soft/annotation/injection/DescAnnotationVisitor$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 2 → 父类型公开方法覆写：AnnotationVisitor#visit、visitEnd；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/metadata/BuiltinModMetadata$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/metadata/BuiltinModMetadata$Builder$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，implements Person）；missing 2 → 父类型公开方法覆写：Person#getContact、getName；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/metadata/CustomValueImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/metadata/DependencyOverrides$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/metadata/ModOriginImpl$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/metadata/V0ModMetadata$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/metadata/V0ModMetadataParser$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/metadata/V1ModMetadataParser$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visitArray；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$1$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends AnnotationVisitor）；missing 1 → 父类型公开方法覆写：AnnotationVisitor#visitAnnotation；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$2	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends FieldVisitor）；missing 1 → 父类型公开方法覆写：FieldVisitor#visitAnnotation；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/transformer/EnvironmentStrippingData$3	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends MethodVisitor）；missing 1 → 父类型公开方法覆写：MethodVisitor#visitAnnotation；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/util/Localization$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0，extends ResourceBundle$Control）；missing 1 → 父类型公开方法覆写：ResourceBundle$Control#newBundle；源=fabric-loader-0.15.11；无独立公开可声明 API 面，源码不可声明该二进制名
+net/fabricmc/loader/impl/util/SimpleClassPath$1	anonymous	undeclarable-anonymous	匿名类（javac $N，InnerClasses inner_name=0；extends Object）；sweep 仅 absent-class、0 条公开 missing 行（无公开非合成成员）；无公开可声明 API 面
