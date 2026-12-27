@@ -51,9 +51,9 @@ FAMILY_JARS = {
     "org/spongepowered/": ["org.spongepowered:mixin:0.8.5"],
     "cpw/mods/": "ALL:cpw.mods:",
     "org/apache/logging/": [
-        "org.apache.logging.log4j:log4j-api:2.19.0",
-        "org.apache.logging.log4j:log4j-core:2.19.0",
-        "org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0",
+        "org.apache.logging.log4j:log4j-api:2.22.1",
+        "org.apache.logging.log4j:log4j-core:2.22.1",
+        "org.apache.logging.log4j:log4j-slf4j2-impl:2.22.1",
     ],
     "com/llamalad7/": ["io.github.llamalad7:mixinextras-forge:0.5.4", "mixinextras-common:0.4.1"],
     "org/apache/maven/": ["org.apache.maven:maven-artifact:3.8.5"],
@@ -72,8 +72,8 @@ FAMILY_JARS = {
 
 # coordinates that are not in upstream-src.manifest
 EXTRA_JARS = {
-    "org.apache.logging.log4j:log4j-slf4j2-impl:2.19.0": (
-        "org/apache/logging/log4j/log4j-slf4j2-impl/2.19.0/log4j-slf4j2-impl-2.19.0.jar", ""),
+    "org.apache.logging.log4j:log4j-slf4j2-impl:2.22.1": (
+        "org/apache/logging/log4j/log4j-slf4j2-impl/2.22.1/log4j-slf4j2-impl-2.22.1.jar", ""),
     "io.github.llamalad7:mixinextras-forge:0.5.4": (
         "io/github/llamalad7/mixinextras-forge/0.5.4/mixinextras-forge-0.5.4.jar", ""),
     "mixinextras-common:0.4.1": ("libs/mixinextras-common-0.4.1.jar", ""),
