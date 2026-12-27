@@ -242,4 +242,27 @@ class_6379 {
     public List<? extends class_364> method_25396() {
         return Collections.emptyList();
     }
+    // region forge1211gen net/minecraftforge/client/gui/widget/ScrollPanel
+    public java.util.List children() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ScrollPanel#children()Ljava/util/List;");
+    }
+    public boolean isMouseOver(double a0, double a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ScrollPanel#isMouseOver(DD)Z");
+    }
+    public boolean mouseClicked(double a0, double a1, int a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ScrollPanel#mouseClicked(DDI)Z");
+    }
+    public boolean mouseDragged(double a0, double a1, int a2, double a3, double a4) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ScrollPanel#mouseDragged(DDIDD)Z");
+    }
+    public boolean mouseReleased(double a0, double a1, int a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ScrollPanel#mouseReleased(DDI)Z");
+    }
+    public boolean mouseScrolled(double a0, double a1, double a2, double a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ScrollPanel#mouseScrolled(DDDD)Z");
+    }
+    public void render(net.minecraft.class_332 a0, int a1, int a2, float a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ScrollPanel#render(Lnet/minecraft/class_332;IIF)V");
+    }
+    // endregion forge1211gen
 }

@@ -73,4 +73,25 @@ public final class ForgeTier implements net.minecraft.class_1832 {
                 + ", tag=" + tag
                 + ", repairIngredient=" + repairIngredient + "]";
     }
+    // region forge1211gen net/minecraftforge/common/ForgeTier
+    public final net.minecraft.class_6862 incorrectBlocks = null;
+    public float getAttackDamageBonus() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#getAttackDamageBonus()F");
+    }
+    public int getEnchantmentValue() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#getEnchantmentValue()I");
+    }
+    public net.minecraft.class_6862 getIncorrectBlocksForDrops() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#getIncorrectBlocksForDrops()Lnet/minecraft/class_6862;");
+    }
+    public net.minecraft.class_1856 getRepairIngredient() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#getRepairIngredient()Lnet/minecraft/class_1856;");
+    }
+    public float getSpeed() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#getSpeed()F");
+    }
+    public int getUses() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#getUses()I");
+    }
+    // endregion forge1211gen
 }

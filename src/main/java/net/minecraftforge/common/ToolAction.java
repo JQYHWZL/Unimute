@@ -62,4 +62,13 @@ public final class ToolAction {
     public String toString() {
         return name;
     }
+    // region forge1211gen net/minecraftforge/common/ToolAction
+    public static final com.mojang.serialization.Codec CODEC = null;
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ToolAction#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ToolAction#hashCode()I");
+    }
+    // endregion forge1211gen
 }

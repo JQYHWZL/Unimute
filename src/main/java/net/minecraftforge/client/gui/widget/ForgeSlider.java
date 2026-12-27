@@ -134,4 +134,9 @@ extends class_357 {
         guiGraphics.blitWithBorder(field_41787, this.method_46426() + (int)(this.field_22753 * (double)(this.field_22758 - 8)), this.method_46427(), 0, this.method_48204(), 8, this.field_22759, 200, 20, 2, 3, 2, 2);
         this.method_49604(guiGraphics, mc.field_1772, 2, 0xFFFFFF | class_3532.method_15386((float)(this.field_22765 * 255.0f)) << 24);
     }
+    // region forge1211gen net/minecraftforge/client/gui/widget/ForgeSlider
+    public void renderWidget(net.minecraft.class_332 a0, int a1, int a2, float a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.gui.widget.ForgeSlider#renderWidget(Lnet/minecraft/class_332;IIF)V");
+    }
+    // endregion forge1211gen
 }

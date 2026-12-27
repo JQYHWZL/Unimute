@@ -166,4 +166,9 @@ public class EventBus implements IEventExceptionHandler, IEventBus {
                 + " error=" + throwable.getClass().getName() + ": " + throwable.getMessage());
         throw new RuntimeException(throwable);
     }
+    // region forge1211gen net/minecraftforge/eventbus/EventBus
+    public EventBus(net.minecraftforge.eventbus.BusBuilderImpl a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.eventbus.EventBus#<init>(Lnet/minecraftforge/eventbus/BusBuilderImpl;)V");
+    }
+    // endregion forge1211gen
 }

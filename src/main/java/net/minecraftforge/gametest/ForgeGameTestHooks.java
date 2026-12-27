@@ -32,4 +32,18 @@ public class ForgeGameTestHooks {
     public ForgeGameTestHooks() {
         super();
     }
+    // region forge1211gen net/minecraftforge/gametest/ForgeGameTestHooks
+    public  static void addTest(java.util.Collection a0, java.util.Set a1, java.util.Set a2, net.minecraft.class_4529 a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.gametest.ForgeGameTestHooks#addTest(Ljava/util/Collection;Ljava/util/Set;Ljava/util/Set;Lnet/minecraft/class_4529;)V");
+    }
+    public  static java.lang.String getTestBatch(java.lang.reflect.Method a0, net.minecraft.class_6302 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.gametest.ForgeGameTestHooks#getTestBatch(Ljava/lang/reflect/Method;Lnet/minecraft/class_6302;)Ljava/lang/String;");
+    }
+    public  static java.lang.String getTestName(java.lang.reflect.Method a0, net.minecraft.class_6302 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.gametest.ForgeGameTestHooks#getTestName(Ljava/lang/reflect/Method;Lnet/minecraft/class_6302;)Ljava/lang/String;");
+    }
+    public  static java.lang.String getTestTemplate(java.lang.reflect.Method a0, net.minecraft.class_6302 a1, java.lang.String a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.gametest.ForgeGameTestHooks#getTestTemplate(Ljava/lang/reflect/Method;Lnet/minecraft/class_6302;Ljava/lang/String;)Ljava/lang/String;");
+    }
+    // endregion forge1211gen
 }

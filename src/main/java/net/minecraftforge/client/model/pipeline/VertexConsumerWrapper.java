@@ -65,4 +65,24 @@ public abstract class VertexConsumerWrapper implements class_4588 {
     public void method_35666() {
         parent.method_35666();
     }
+    // region forge1211gen net/minecraftforge/client/model/pipeline/VertexConsumerWrapper
+    public net.minecraft.class_4588 addVertex(float a0, float a1, float a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.VertexConsumerWrapper#addVertex(FFF)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setColor(int a0, int a1, int a2, int a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.VertexConsumerWrapper#setColor(IIII)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setNormal(float a0, float a1, float a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.VertexConsumerWrapper#setNormal(FFF)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setUv(float a0, float a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.VertexConsumerWrapper#setUv(FF)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setUv1(int a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.VertexConsumerWrapper#setUv1(II)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setUv2(int a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.VertexConsumerWrapper#setUv2(II)Lnet/minecraft/class_4588;");
+    }
+    // endregion forge1211gen
 }

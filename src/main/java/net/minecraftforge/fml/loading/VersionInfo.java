@@ -48,4 +48,24 @@ public record VersionInfo(String forgeVersion, String mcVersion, String mcpVersi
     public String mcAndMCPVersion() {
         return mcVersion + "-" + mcpVersion;
     }
+public class JSON {
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.VersionInfo.JSON#equals(Ljava/lang/Object;)Z");
+    }
+    public java.lang.String forge() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.VersionInfo.JSON#forge()Ljava/lang/String;");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.VersionInfo.JSON#hashCode()I");
+    }
+    public java.lang.String mc() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.VersionInfo.JSON#mc()Ljava/lang/String;");
+    }
+    public java.lang.String mcp() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.VersionInfo.JSON#mcp()Ljava/lang/String;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.VersionInfo.JSON#toString()Ljava/lang/String;");
+    }
+}
 }

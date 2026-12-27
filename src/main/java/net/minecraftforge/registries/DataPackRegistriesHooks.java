@@ -26,4 +26,12 @@ public final class DataPackRegistriesHooks {
     public static java.util.Map grabNetworkableRegistries(com.google.common.collect.ImmutableMap.Builder a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DataPackRegistriesHooks#grabNetworkableRegistries(Lcom/google/common/collect/ImmutableMap$Builder;)Ljava/util/Map;");
     }
+    // region forge1211gen net/minecraftforge/registries/DataPackRegistriesHooks
+    public  static java.util.List grabSynchronizedRegistries(net.minecraft.class_7655.class_7657[] a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DataPackRegistriesHooks#grabSynchronizedRegistries([Lnet/minecraft/class_7655$class_7657;)Ljava/util/List;");
+    }
+    public  static java.util.List grabWorldgenRegistries(net.minecraft.class_7655.class_7657[] a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DataPackRegistriesHooks#grabWorldgenRegistries([Lnet/minecraft/class_7655$class_7657;)Ljava/util/List;");
+    }
+    // endregion forge1211gen
 }

@@ -64,4 +64,8 @@ public class CanToolPerformAction implements class_5341 {
             return new CanToolPerformAction(ToolAction.get(json.get("action").getAsString()));
         }
     }
+    // region forge1211gen net/minecraftforge/common/loot/CanToolPerformAction
+    public static final com.mojang.serialization.MapCodec CODEC = null;
+    public static final net.minecraft.class_5342 TYPE = null;
+    // endregion forge1211gen
 }

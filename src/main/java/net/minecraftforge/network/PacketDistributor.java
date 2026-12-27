@@ -167,6 +167,26 @@ public class PacketDistributor<T> {
                     + "（方向 " + direction + "，包类型 " + packet.getClass().getName()
                     + "）需要真实连接，我们还没有网络层");
         }
+            // region forge1211gen net/minecraftforge/network/PacketDistributor$PacketTarget
+        public PacketTarget(java.util.function.Consumer a0, net.minecraftforge.network.NetworkDirection a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.PacketTarget#<init>(Ljava/util/function/Consumer;Lnet/minecraftforge/network/NetworkDirection;)V");
+        }
+        public net.minecraftforge.network.NetworkDirection direction() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.PacketTarget#direction()Lnet/minecraftforge/network/NetworkDirection;");
+        }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.PacketTarget#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.PacketTarget#hashCode()I");
+        }
+        public java.util.function.Consumer packetConsumer() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.PacketTarget#packetConsumer()Ljava/util/function/Consumer;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.PacketTarget#toString()Ljava/lang/String;");
+        }
+        // endregion forge1211gen
     }
 
     /**
@@ -234,5 +254,39 @@ public class PacketDistributor<T> {
         public class_5321 dimension() {
             return dimension;
         }
+            // region forge1211gen net/minecraftforge/network/PacketDistributor$TargetPoint
+        public net.minecraft.class_5321 dim() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.TargetPoint#dim()Lnet/minecraft/class_5321;");
+        }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.TargetPoint#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.TargetPoint#hashCode()I");
+        }
+        public double r2() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.TargetPoint#r2()D");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor.TargetPoint#toString()Ljava/lang/String;");
+        }
+        // endregion forge1211gen
     }
+    // region forge1211gen net/minecraftforge/network/PacketDistributor
+    public net.minecraftforge.network.NetworkDirection direction() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor#direction()Lnet/minecraftforge/network/NetworkDirection;");
+    }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor#equals(Ljava/lang/Object;)Z");
+    }
+    public java.util.function.BiFunction functor() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor#functor()Ljava/util/function/BiFunction;");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor#hashCode()I");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.PacketDistributor#toString()Ljava/lang/String;");
+    }
+    // endregion forge1211gen
 }

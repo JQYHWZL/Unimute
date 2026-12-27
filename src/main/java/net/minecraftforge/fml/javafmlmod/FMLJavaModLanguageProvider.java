@@ -29,5 +29,22 @@ public class FMLJavaModLanguageProvider implements net.minecraftforge.forgespi.l
         public java.lang.Object loadMod(net.minecraftforge.forgespi.language.IModInfo a0, net.minecraftforge.forgespi.language.ModFileScanData a1, java.lang.ModuleLayer a2) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.javafmlmod.FMLJavaModLanguageProvider.FMLModTarget#loadMod(Lnet/minecraftforge/forgespi/language/IModInfo;Lnet/minecraftforge/forgespi/language/ModFileScanData;Ljava/lang/ModuleLayer;)Ljava/lang/Object;");
         }
+            // region forge1211gen net/minecraftforge/fml/javafmlmod/FMLJavaModLanguageProvider$FMLModTarget
+        public java.lang.String className() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.javafmlmod.FMLJavaModLanguageProvider.FMLModTarget#className()Ljava/lang/String;");
+        }
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.javafmlmod.FMLJavaModLanguageProvider.FMLModTarget#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.javafmlmod.FMLJavaModLanguageProvider.FMLModTarget#hashCode()I");
+        }
+        public java.lang.String modId() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.javafmlmod.FMLJavaModLanguageProvider.FMLModTarget#modId()Ljava/lang/String;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.javafmlmod.FMLJavaModLanguageProvider.FMLModTarget#toString()Ljava/lang/String;");
+        }
+        // endregion forge1211gen
     }
 }

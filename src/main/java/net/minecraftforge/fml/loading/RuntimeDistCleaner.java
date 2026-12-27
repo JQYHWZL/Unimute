@@ -200,4 +200,21 @@ public final class RuntimeDistCleaner implements ILaunchPluginService {
             return this.dynamicLambdaHandles;
         }
     }
+public class Target {
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.RuntimeDistCleaner.Target#equals(Ljava/lang/Object;)Z");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.RuntimeDistCleaner.Target#hashCode()I");
+    }
+    public java.lang.String intf() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.RuntimeDistCleaner.Target#intf()Ljava/lang/String;");
+    }
+    public java.lang.String side() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.RuntimeDistCleaner.Target#side()Ljava/lang/String;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.RuntimeDistCleaner.Target#toString()Ljava/lang/String;");
+    }
+}
 }

@@ -39,4 +39,12 @@ public class TransformingVertexPipeline extends net.minecraftforge.client.model.
         super((net.minecraft.class_4588) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.TransformingVertexPipeline#<init>(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lcom/mojang/math/Transformation;)V");
     }
+    // region forge1211gen net/minecraftforge/client/model/pipeline/TransformingVertexPipeline
+    public net.minecraft.class_4588 addVertex(float a0, float a1, float a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.TransformingVertexPipeline#addVertex(FFF)Lnet/minecraft/class_4588;");
+    }
+    public net.minecraft.class_4588 setNormal(float a0, float a1, float a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.TransformingVertexPipeline#setNormal(FFF)Lnet/minecraft/class_4588;");
+    }
+    // endregion forge1211gen
 }

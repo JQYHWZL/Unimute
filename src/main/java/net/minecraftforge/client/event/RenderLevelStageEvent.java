@@ -159,5 +159,10 @@ public class RenderLevelStageEvent extends Event {
         public static Stage fromRenderType(class_1921 renderType) {
             return RENDER_TYPE_STAGES.get(renderType);
         }
+            // region forge1211gen net/minecraftforge/client/event/RenderLevelStageEvent$Stage
+        public void dispatch(net.minecraft.class_761 a0, org.joml.Matrix4f a1, org.joml.Matrix4f a2, int a3, net.minecraft.class_4184 a4, net.minecraft.class_4604 a5) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.RenderLevelStageEvent.Stage#dispatch(Lnet/minecraft/class_761;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;ILnet/minecraft/class_4184;Lnet/minecraft/class_4604;)V");
+        }
+        // endregion forge1211gen
     }
 }

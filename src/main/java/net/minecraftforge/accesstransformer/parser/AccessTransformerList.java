@@ -95,4 +95,22 @@ public class AccessTransformerList {
             register((AccessTransformer) transformer);
         }
     }
+    // region forge1211gen net/minecraftforge/accesstransformer/parser/AccessTransformerList
+    public void load(java.nio.file.Path a0, java.lang.String a1, java.util.List a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.parser.AccessTransformerList#load(Ljava/nio/file/Path;Ljava/lang/String;Ljava/util/List;)V");
+    }
+    // endregion forge1211gen
+public class Renamer extends org.objectweb.asm.commons.Remapper {
+    public java.lang.String map(java.lang.String a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.parser.AccessTransformerList.Renamer#map(Ljava/lang/String;)Ljava/lang/String;");
+    }
+    public java.lang.String mapFieldName(java.lang.String a0, java.lang.String a1, java.lang.String a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.parser.AccessTransformerList.Renamer#mapFieldName(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+    }
+    public java.lang.String mapMethodName(java.lang.String a0, java.lang.String a1, java.lang.String a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.accesstransformer.parser.AccessTransformerList.Renamer#mapMethodName(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+    }
+    public Renamer() {
+    }
+}
 }

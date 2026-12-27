@@ -157,5 +157,22 @@ public class InterModComms {
         public int characteristics() {
             return java.util.Spliterator.NONNULL;
         }
+            // region forge1211gen net/minecraftforge/fml/InterModComms$QueueFilteringSpliterator
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.InterModComms.QueueFilteringSpliterator#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.InterModComms.QueueFilteringSpliterator#hashCode()I");
+        }
+        public java.util.function.Predicate methodFilter() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.InterModComms.QueueFilteringSpliterator#methodFilter()Ljava/util/function/Predicate;");
+        }
+        public java.util.concurrent.ConcurrentLinkedQueue queue() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.InterModComms.QueueFilteringSpliterator#queue()Ljava/util/concurrent/ConcurrentLinkedQueue;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.InterModComms.QueueFilteringSpliterator#toString()Ljava/lang/String;");
+        }
+        // endregion forge1211gen
     }
 }

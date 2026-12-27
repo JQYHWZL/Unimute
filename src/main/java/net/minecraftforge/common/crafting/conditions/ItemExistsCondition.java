@@ -73,4 +73,7 @@ public class ItemExistsCondition implements ICondition {
             return ItemExistsCondition.NAME;
         }
     }
+    // region forge1211gen net/minecraftforge/common/crafting/conditions/ItemExistsCondition
+    public static final com.mojang.serialization.MapCodec CODEC = null;
+    // endregion forge1211gen
 }

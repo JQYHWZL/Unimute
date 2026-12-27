@@ -137,6 +137,17 @@ public abstract class InputEvent extends Event {
         public double getMouseY() {
             return mouseY;
         }
+            // region forge1211gen net/minecraftforge/client/event/InputEvent$MouseScrollingEvent
+        public MouseScrollingEvent(double a0, double a1, boolean a2, boolean a3, boolean a4, double a5, double a6) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.InputEvent.MouseScrollingEvent#<init>(DDZZZDD)V");
+        }
+        public double getDeltaX() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.InputEvent.MouseScrollingEvent#getDeltaX()D");
+        }
+        public double getDeltaY() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.InputEvent.MouseScrollingEvent#getDeltaY()D");
+        }
+        // endregion forge1211gen
     }
 
     /** 键盘按键（不可取消）。 */

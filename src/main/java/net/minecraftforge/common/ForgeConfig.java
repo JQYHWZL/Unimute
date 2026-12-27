@@ -110,6 +110,10 @@ public class ForgeConfig {
                     .defineInRange("channelListLimit", 1024L, 1L, Long.MAX_VALUE);
             builder.pop();
         }
+            // region forge1211gen net/minecraftforge/common/ForgeConfig$Common
+        public final net.minecraftforge.common.ForgeConfigSpec.BooleanValue fixGameTestBlockPosAsserts = null;
+        public final net.minecraftforge.common.ForgeConfigSpec.EnumValue migrationHelperMode = null;
+        // endregion forge1211gen
     }
 
     /** 客户端配置：渲染与地形相关的开关。 */

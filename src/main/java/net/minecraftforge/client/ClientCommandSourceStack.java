@@ -177,4 +177,27 @@ public class ClientCommandSourceStack extends class_2168 {
     public net.minecraft.class_3218 m_81372_() {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.ClientCommandSourceStack member=m_81372_ capability=stub");
     }
+    // region forge1211gen net/minecraftforge/client/ClientCommandSourceStack
+    public java.util.Collection getAllTeams() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ClientCommandSourceStack#getAllTeams()Ljava/util/Collection;");
+    }
+    public java.util.Collection getOnlinePlayerNames() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ClientCommandSourceStack#getOnlinePlayerNames()Ljava/util/Collection;");
+    }
+    public java.util.stream.Stream getRecipeNames() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ClientCommandSourceStack#getRecipeNames()Ljava/util/stream/Stream;");
+    }
+    public net.minecraft.server.MinecraftServer getServer() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ClientCommandSourceStack#getServer()Lnet/minecraft/server/MinecraftServer;");
+    }
+    public java.util.Set levels() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ClientCommandSourceStack#levels()Ljava/util/Set;");
+    }
+    public net.minecraft.class_5455 registryAccess() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ClientCommandSourceStack#registryAccess()Lnet/minecraft/class_5455;");
+    }
+    public void sendSuccess(java.util.function.Supplier a0, boolean a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.ClientCommandSourceStack#sendSuccess(Ljava/util/function/Supplier;Z)V");
+    }
+    // endregion forge1211gen
 }

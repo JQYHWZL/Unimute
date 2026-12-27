@@ -16,4 +16,9 @@ public final class ForgeFluidTagsProvider extends net.minecraft.class_2469 {
     public String method_10321() {
         return "Tags: forge:fluid";
     }
+    // region forge1211gen net/minecraftforge/common/data/ForgeFluidTagsProvider
+    public void addTags(net.minecraft.class_7225.class_7874 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeFluidTagsProvider#addTags(Lnet/minecraft/class_7225$class_7874;)V");
+    }
+    // endregion forge1211gen
 }

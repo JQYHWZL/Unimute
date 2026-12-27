@@ -57,4 +57,15 @@ public class LevelCapabilityData extends class_18 {
             this.capNBT = null;
         }
     }
+    // region forge1211gen net/minecraftforge/common/util/LevelCapabilityData
+    public  static net.minecraftforge.common.util.LevelCapabilityData compute(net.minecraft.class_26 a0, net.minecraftforge.common.util.INBTSerializable a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.LevelCapabilityData#compute(Lnet/minecraft/class_26;Lnet/minecraftforge/common/util/INBTSerializable;)Lnet/minecraftforge/common/util/LevelCapabilityData;");
+    }
+    public boolean isDirty() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.LevelCapabilityData#isDirty()Z");
+    }
+    public net.minecraft.class_2487 save(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.LevelCapabilityData#save(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)Lnet/minecraft/class_2487;");
+    }
+    // endregion forge1211gen
 }

@@ -189,4 +189,13 @@ public class ModFileInfo implements IModFileInfo {
     public List<String> usesServices() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ModFileInfo#usesServices：服务声明来自 mods.toml 原始树，返回空列表会让模组跳过服务依赖检查");
     }
+    // region forge1211gen net/minecraftforge/fml/loading/moddiscovery/ModFileInfo
+    public static final java.lang.String NOT_A_FORGE_MOD_PROP = "__FORGE__not_a_forge_mod";
+    public boolean isClientSideOnly() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModFileInfo#isClientSideOnly()Z");
+    }
+    public boolean showAsDataPack() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModFileInfo#showAsDataPack()Z");
+    }
+    // endregion forge1211gen
 }

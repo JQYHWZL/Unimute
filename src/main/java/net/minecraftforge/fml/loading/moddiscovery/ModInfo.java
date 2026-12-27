@@ -219,5 +219,50 @@ public class ModInfo {
         public Optional<java.net.URL> getReferralURL() {
             return this.referralUrl;
         }
+            // region forge1211gen net/minecraftforge/fml/loading/moddiscovery/ModInfo$ModVersion
+        public boolean equals(java.lang.Object a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo.ModVersion#equals(Ljava/lang/Object;)Z");
+        }
+        public int hashCode() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo.ModVersion#hashCode()I");
+        }
+        public  static net.minecraftforge.fml.loading.moddiscovery.ModInfo.ModVersion of(net.minecraftforge.forgespi.language.IModInfo a0, net.minecraftforge.forgespi.language.IConfigurable a1) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo.ModVersion#of(Lnet/minecraftforge/forgespi/language/IModInfo;Lnet/minecraftforge/forgespi/language/IConfigurable;)Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo$ModVersion;");
+        }
+        public net.minecraftforge.fml.loading.moddiscovery.ModInfo.Holder owner() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo.ModVersion#owner()Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo$Holder;");
+        }
+        public java.lang.String toString() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo.ModVersion#toString()Ljava/lang/String;");
+        }
+        // endregion forge1211gen
     }
+    // region forge1211gen net/minecraftforge/fml/loading/moddiscovery/ModInfo
+    public ModInfo(net.minecraftforge.fml.loading.moddiscovery.ModFileInfo a0, net.minecraftforge.forgespi.language.IConfigurable a1, java.lang.String a2, java.lang.String a3, org.apache.maven.artifact.versioning.ArtifactVersion a4, java.lang.String a5, java.lang.String a6, java.util.Optional a7, boolean a8, java.util.Optional a9, java.util.Optional a10, net.minecraftforge.fml.loading.moddiscovery.ModInfo.Holder a11, net.minecraftforge.fml.loading.moddiscovery.ModInfo.Holder a12, java.util.Map a13) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#<init>(Lnet/minecraftforge/fml/loading/moddiscovery/ModFileInfo;Lnet/minecraftforge/forgespi/language/IConfigurable;Ljava/lang/String;Ljava/lang/String;Lorg/apache/maven/artifact/versioning/ArtifactVersion;Ljava/lang/String;Ljava/lang/String;Ljava/util/Optional;ZLjava/util/Optional;Ljava/util/Optional;Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo$Holder;Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo$Holder;Ljava/util/Map;)V");
+    }
+    public net.minecraftforge.fml.loading.moddiscovery.ModInfo.Holder dependencies() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#dependencies()Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo$Holder;");
+    }
+    public boolean equals(java.lang.Object a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#equals(Ljava/lang/Object;)Z");
+    }
+    public net.minecraftforge.fml.loading.moddiscovery.ModInfo.Holder forgeFeatures() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#forgeFeatures()Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo$Holder;");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#hashCode()I");
+    }
+    public  static net.minecraftforge.fml.loading.moddiscovery.ModInfo of(net.minecraftforge.fml.loading.moddiscovery.ModFileInfo a0, net.minecraftforge.forgespi.language.IConfigurable a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#of(Lnet/minecraftforge/fml/loading/moddiscovery/ModFileInfo;Lnet/minecraftforge/forgespi/language/IConfigurable;)Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo;");
+    }
+    public java.lang.String toString() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#toString()Ljava/lang/String;");
+    }
+    // endregion forge1211gen
+public class Holder {
+public Holder(java.lang.Object a0) {
+    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo.Holder#<init>(Ljava/lang/Object;)V");
+}
+}
 }

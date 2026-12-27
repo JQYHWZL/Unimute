@@ -11,4 +11,9 @@ package net.minecraftforge.network.config;
 public final class SimpleConfigurationTask {
     private SimpleConfigurationTask() {
     }
+    // region forge1211gen net/minecraftforge/network/config/SimpleConfigurationTask
+    public void start(java.util.function.Consumer a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.config.SimpleConfigurationTask#start(Ljava/util/function/Consumer;)V");
+    }
+    // endregion forge1211gen
 }

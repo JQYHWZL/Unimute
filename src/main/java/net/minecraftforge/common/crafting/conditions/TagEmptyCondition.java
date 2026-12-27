@@ -76,4 +76,7 @@ public class TagEmptyCondition implements ICondition {
             return TagEmptyCondition.NAME;
         }
     }
+    // region forge1211gen net/minecraftforge/common/crafting/conditions/TagEmptyCondition
+    public static final com.mojang.serialization.MapCodec CODEC = null;
+    // endregion forge1211gen
 }

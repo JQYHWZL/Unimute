@@ -26,4 +26,9 @@ public interface IGeometryBakingContext {
     boolean isGui3d();
     boolean useAmbientOcclusion();
     boolean useBlockLight();
+    // region forge1211gen net/minecraftforge/client/model/geometry/IGeometryBakingContext
+    default net.minecraftforge.client.RenderTypeGroup getRenderTypeFast() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.IGeometryBakingContext#getRenderTypeFast()Lnet/minecraftforge/client/RenderTypeGroup;");
+    }
+    // endregion forge1211gen
 }

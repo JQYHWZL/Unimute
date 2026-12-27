@@ -161,4 +161,17 @@ public class LootTableIdCondition implements class_5341 {
             return method_517(json, context);
         }
     }
+    // region forge1211gen net/minecraftforge/common/loot/LootTableIdCondition
+    public static final com.mojang.serialization.MapCodec CODEC = null;
+    public static final net.minecraft.class_5342 TYPE = null;
+    public net.minecraft.class_5342 getType() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.LootTableIdCondition#getType()Lnet/minecraft/class_5342;");
+    }
+    public int hashCode() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.LootTableIdCondition#hashCode()I");
+    }
+    public net.minecraft.class_2960 id() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.LootTableIdCondition#id()Lnet/minecraft/class_2960;");
+    }
+    // endregion forge1211gen
 }

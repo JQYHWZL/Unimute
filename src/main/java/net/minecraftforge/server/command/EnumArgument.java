@@ -150,6 +150,11 @@ public class EnumArgument<T extends Enum<T>> implements ArgumentType<T> {
             public net.minecraft.class_2314 method_41728() {
                 throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info$Template member=method_41728 capability=stub");
             }
+                    // region forge1211gen net/minecraftforge/server/command/EnumArgument$Info$Template
+            public net.minecraft.class_2314 type() {
+                throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.server.command.EnumArgument.Info.Template#type()Lnet/minecraft/class_2314;");
+            }
+            // endregion forge1211gen
         }
 }
 }

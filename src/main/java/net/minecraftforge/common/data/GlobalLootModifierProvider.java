@@ -23,4 +23,15 @@ public abstract class GlobalLootModifierProvider implements net.minecraft.class_
     public String method_10321() {
         return "Global Loot Modifiers";
     }
+    // region forge1211gen net/minecraftforge/common/data/GlobalLootModifierProvider
+    public GlobalLootModifierProvider(net.minecraft.class_7784 a0, java.lang.String a1, java.util.concurrent.CompletableFuture a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.GlobalLootModifierProvider#<init>(Lnet/minecraft/class_7784;Ljava/lang/String;Ljava/util/concurrent/CompletableFuture;)V");
+    }
+    public java.lang.String getName() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.GlobalLootModifierProvider#getName()Ljava/lang/String;");
+    }
+    public java.util.concurrent.CompletableFuture run(net.minecraft.class_7403 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.GlobalLootModifierProvider#run(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;");
+    }
+    // endregion forge1211gen
 }

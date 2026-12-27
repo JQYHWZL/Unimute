@@ -22,4 +22,9 @@ public class ObjectHolderDefinalize implements cpw.mods.modlauncher.serviceapi.I
     /** 上游 {@code ObjectHolderDefinalize.VanillaObjectHolderData}：原版 ObjectHolder 字段的归档记录。 */
     private record VanillaObjectHolderData(String holderClass, String registryName, String registryType) {
     }
+    // region forge1211gen net/minecraftforge/fml/common/asm/ObjectHolderDefinalize
+    public int processClassWithFlags(cpw.mods.modlauncher.serviceapi.ILaunchPluginService.Phase a0, org.objectweb.asm.tree.ClassNode a1, org.objectweb.asm.Type a2, java.lang.String a3) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.common.asm.ObjectHolderDefinalize#processClassWithFlags(Lcpw/mods/modlauncher/serviceapi/ILaunchPluginService$Phase;Lorg/objectweb/asm/tree/ClassNode;Lorg/objectweb/asm/Type;Ljava/lang/String;)I");
+    }
+    // endregion forge1211gen
 }
