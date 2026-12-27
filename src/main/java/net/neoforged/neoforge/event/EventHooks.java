@@ -337,9 +337,28 @@ public final class EventHooks {
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.CreateSpawnPosition(p0, p1)).isCanceled();
     }
 
-    /** 上游成员 {@code onCreativeModeTabBuildContents(Lnet/minecraft/class_1761;Lnet/minecraft/class_5321;Lnet/minecraft/class_1761.class_7914;Lnet/minecraft/class_1761.class_8128;Lnet/minecraft/class_1761.class_7704;)V}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onCreativeModeTabBuildContents(Lnet/minecraft/class_1761;Lnet/minecraft/class_5321;Lnet/minecraft/class_1761.class_7914;Lnet/minecraft/class_1761.class_8128;Lnet/minecraft/class_1761.class_7704;)V}；按上游语义实现。 */
     public static void onCreativeModeTabBuildContents(net.minecraft.class_1761 p0, net.minecraft.class_5321 p1, net.minecraft.class_1761.class_7914 p2, net.minecraft.class_1761.class_8128 p3, net.minecraft.class_1761.class_7704 p4) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.event.EventHooks member=onCreativeModeTabBuildContents(Lnet/minecraft/class_1761;Lnet/minecraft/class_5321;Lnet/minecraft/class_1761.class_7914;Lnet/minecraft/class_1761.class_8128;Lnet/minecraft/class_1761.class_7704;)V capability=stub");
+        final net.neoforged.neoforge.common.util.InsertableLinkedOpenCustomHashSet<net.minecraft.class_1799> parentEntries = new net.neoforged.neoforge.common.util.InsertableLinkedOpenCustomHashSet<>();
+        final net.neoforged.neoforge.common.util.InsertableLinkedOpenCustomHashSet<net.minecraft.class_1799> searchEntries = new net.neoforged.neoforge.common.util.InsertableLinkedOpenCustomHashSet<>();
+        p2.accept(p3, (stack, visibility) -> {
+            if (stack.method_7914() != 1) {
+                throw new IllegalArgumentException("The stack count must be 1");
+            }
+            if (BuildCreativeModeTabContentsEvent.isParentTab(visibility)) {
+                parentEntries.add(stack);
+            }
+            if (BuildCreativeModeTabContentsEvent.isSearchTab(visibility)) {
+                searchEntries.add(stack);
+            }
+        });
+        net.neoforged.fml.ModLoader.postEvent(new BuildCreativeModeTabContentsEvent(p0, p1, p3, parentEntries, searchEntries));
+        for (net.minecraft.class_1799 entry : parentEntries) {
+            p4.method_45417(entry, net.minecraft.class_1761.class_7705.field_40192);
+        }
+        for (net.minecraft.class_1799 entry : searchEntries) {
+            p4.method_45417(entry, net.minecraft.class_1761.class_7705.field_40193);
+        }
     }
 
     /** 上游成员 {@code onEnchantmentLevelSet(Lnet/minecraft/class_1937;Lnet/minecraft/class_2338;IILnet/minecraft/class_1799;I)I}；语义未实现，调用即抛。 */

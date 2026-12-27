@@ -368,9 +368,13 @@ public final class CommonHooks {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=onPlaceItemIntoWorld(Lnet/minecraft/class_1838;)Lnet/minecraft/class_1269; capability=stub");
     }
 
-    /** 上游成员 {@code onPlayerAttackTarget(Lnet/minecraft/class_1657;Lnet/minecraft/class_1297;)Z}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onPlayerAttackTarget(Lnet/minecraft/class_1657;Lnet/minecraft/class_1297;)Z}；按上游语义实现。 */
     public static boolean onPlayerAttackTarget(net.minecraft.class_1657 p0, net.minecraft.class_1297 p1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=onPlayerAttackTarget(Lnet/minecraft/class_1657;Lnet/minecraft/class_1297;)Z capability=stub");
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(p0, p1)).isCanceled()) {
+            return false;
+        }
+        net.minecraft.class_1799 stack = p0.method_6047();
+        return stack.method_7960() || !stack.method_7909().onLeftClickEntity(stack, p0, p1);
     }
 
     /** 上游成员 {@code onPlayerEnchantItem(Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;Ljava/util/List;)V}；语义未实现，调用即抛。 */
@@ -378,9 +382,22 @@ public final class CommonHooks {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEnchantItemEvent(p0, p1, p2));
     }
 
-    /** 上游成员 {@code onPlayerTossEvent(Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;Z)Lnet/minecraft/class_1542;}；语义未实现，调用即抛。 */
+    /** 上游成员 {@code onPlayerTossEvent(Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;Z)Lnet/minecraft/class_1542;}；按上游语义实现。 */
     public static net.minecraft.class_1542 onPlayerTossEvent(net.minecraft.class_1657 p0, net.minecraft.class_1799 p1, boolean p2) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.neoforged.neoforge.common.CommonHooks member=onPlayerTossEvent(Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;Z)Lnet/minecraft/class_1542; capability=stub");
+        ((net.minecraftforge.common.extensions.IForgeEntity) p0).captureDrops(new java.util.ArrayList<>());
+        net.minecraft.class_1542 ret = p0.method_7329(p1, false, p2);
+        ((net.minecraftforge.common.extensions.IForgeEntity) p0).captureDrops(null);
+        if (ret == null) {
+            return null;
+        }
+        net.neoforged.neoforge.event.entity.item.ItemTossEvent event = new net.neoforged.neoforge.event.entity.item.ItemTossEvent(ret, p0);
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
+            return null;
+        }
+        if (!p0.method_37908().method_8608()) {
+            p0.method_37908().method_8649(event.getEntity());
+        }
+        return event.getEntity();
     }
 
     /** 上游成员 {@code onRightClickBlock(Lnet/minecraft/class_1657;Lnet/minecraft/class_1268;Lnet/minecraft/class_2338;Lnet/minecraft/class_3965;)Lnet/neoforged/neoforge/event/entity/player/PlayerInteractEvent$RightClickBlock;}；语义未实现，调用即抛。 */
