@@ -8,6 +8,15 @@ package net.minecraftforge.server.command;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ConfigCommand {
+    /**
+     * 上游 {@code register(CommandDispatcher)}：把 {@code /forge config} 命令树挂进调度器。
+     * 本宿主没有配置落盘与命令树注册链，按既定口径带码拒绝。
+     */
+    public static void register(com.mojang.brigadier.CommandDispatcher dispatcher) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ConfigCommand.register：本宿主没有配置落盘与命令树注册链");
+    }
+
     public ConfigCommand() {
         super();
     }

@@ -8,6 +8,15 @@ package net.minecraftforge.fluids;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class DispenseFluidContainer extends net.minecraft.class_2347 {
+    /**
+     * 上游 {@code dispense}（{@code m_7498_}）：发射器把容器里的流体倒出或从世界抽入。
+     * 本垫片的 FluidUtil 拾取/放置链未承载（相关成员带码拒绝），这里按既定口径带码拒绝。
+     */
+    public net.minecraft.class_1799 method_10135(net.minecraft.class_2342 source, net.minecraft.class_1799 stack) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " DispenseFluidContainer#dispense：FluidUtil 拾取/放置链未承载");
+    }
+
     public static net.minecraftforge.fluids.DispenseFluidContainer getInstance() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.DispenseFluidContainer#getInstance()Lnet/minecraftforge/fluids/DispenseFluidContainer;");
     }

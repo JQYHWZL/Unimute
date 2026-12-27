@@ -11,6 +11,19 @@ public class BlockWrapper extends net.minecraftforge.fluids.capability.templates
     protected net.minecraft.class_2338 blockPos;
     protected net.minecraft.class_2680 state;
     protected net.minecraft.class_1937 world;
+    /** 上游 {@code fill}：给方块补满 1000 mB 水，执行时毁掉该位置并放上水方块。 */
+    public int fill(net.minecraftforge.fluids.FluidStack resource,
+            net.minecraftforge.fluids.capability.IFluidHandler.FluidAction action) {
+        if (resource.getAmount() < 1000) {
+            return 0;
+        }
+        if (action.execute()) {
+            net.minecraftforge.fluids.FluidUtil.destroyBlockOnFluidPlacement(this.world, this.blockPos);
+            this.world.method_8652(this.blockPos, this.state, 11);
+        }
+        return 1000;
+    }
+
     public BlockWrapper(net.minecraft.class_2680 a0, net.minecraft.class_1937 a1, net.minecraft.class_2338 a2) {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.capability.wrappers.BlockWrapper#<init>(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V");
@@ -19,6 +32,22 @@ public class BlockWrapper extends net.minecraftforge.fluids.capability.templates
         protected net.minecraft.class_2338 blockPos;
         protected net.minecraft.class_2402 liquidContainer;
         protected net.minecraft.class_1937 world;
+        /** 上游 {@code fill}：液体容器可接收时放入 1000 mB 流体。 */
+        @Override
+        public int fill(net.minecraftforge.fluids.FluidStack resource,
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction action) {
+            net.minecraft.class_2680 state = this.world.method_8320(this.blockPos);
+            if (resource.getAmount() >= 1000
+                    && this.liquidContainer.method_10310(this.world, this.blockPos, state, resource.getFluid())) {
+                if (action.execute()) {
+                    this.liquidContainer.method_10311(this.world, this.blockPos, state,
+                            resource.getFluid().method_15785());
+                }
+                return 1000;
+            }
+            return 0;
+        }
+
         public LiquidContainerBlockWrapper(net.minecraft.class_2402 a0, net.minecraft.class_1937 a1, net.minecraft.class_2338 a2) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.capability.wrappers.BlockWrapper.LiquidContainerBlockWrapper#<init>(Lnet/minecraft/world/level/block/LiquidBlockContainer;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V");

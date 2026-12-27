@@ -131,6 +131,19 @@ public interface IModInfo {
         SERVER,
         BOTH;
 
+        /** 上游 {@code isCorrectSide}：本依赖侧是否与当前运行侧相符（{@code BOTH} 恒真）。 */
+        public boolean isCorrectSide() {
+            if (this == BOTH) {
+                return true;
+            }
+            Dist side = this == CLIENT ? Dist.CLIENT : Dist.DEDICATED_SERVER;
+            net.minecraftforge.forgespi.Environment environment = net.minecraftforge.forgespi.Environment.get();
+            if (environment == null) {
+                throw new IllegalStateException("Environment 尚未建立：读不到当前侧别");
+            }
+            return environment.getDist().equals(side);
+        }
+
         /**
          * 判断给定运行侧是否落在本依赖侧范围内（上游 Forge/fml 1.20.1 {@code DependencySide.isContained(Dist)}）。
          *

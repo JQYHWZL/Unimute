@@ -28,6 +28,15 @@ import net.minecraft.class_1799;
  */
 public class ItemHandlerHelper {
 
+    /**
+     * 上游 {@code giveItemToPlayer}：给玩家发物品（优先指定槽，塞不进就掉在地上）。
+     * 玩家背包与掉落物的那条链本宿主未承载，按既定口径带码拒绝。
+     */
+    public static void giveItemToPlayer(class_1657 player, class_1799 stack, int preferredSlot) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ItemHandlerHelper.giveItemToPlayer：玩家背包/掉落物链未承载");
+    }
+
     public ItemHandlerHelper() {}
 
     /**

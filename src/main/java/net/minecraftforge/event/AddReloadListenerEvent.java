@@ -87,4 +87,26 @@ public class AddReloadListenerEvent extends Event {
     public class_5455 getRegistryAccess() {
         return registryAccess;
     }
+
+    /**
+     * 上游包内包装：{@code ModLoader.isLoadingStateValid()} 为假时跳过被包的重载器，直接完成。
+     */
+    private static class WrappedStateAwareListener implements class_3302 {
+        private final class_3302 wrapped;
+
+        private WrappedStateAwareListener(class_3302 wrapped) {
+            this.wrapped = wrapped;
+        }
+
+        public java.util.concurrent.CompletableFuture<Void> method_25931(class_3302.class_4045 stage,
+                net.minecraft.class_3300 resourceManager, net.minecraft.class_3695 preparationsProfiler,
+                net.minecraft.class_3695 reloadProfiler, java.util.concurrent.Executor backgroundExecutor,
+                java.util.concurrent.Executor gameExecutor) {
+            if (net.minecraftforge.fml.ModLoader.isLoadingStateValid()) {
+                return this.wrapped.method_25931(stage, resourceManager, preparationsProfiler, reloadProfiler,
+                        backgroundExecutor, gameExecutor);
+            }
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        }
+    }
 }

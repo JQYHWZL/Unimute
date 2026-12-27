@@ -628,6 +628,14 @@ public class FluidType {
 
         private boolean canHydrate = false;
 
+        private boolean canExtinguish = false;
+
+        /** 上游 {@code canExtinguish(boolean)}：链式设置「能否熄灭实体」。 */
+        public Properties canExtinguish(boolean canExtinguish) {
+            this.canExtinguish = canExtinguish;
+            return this;
+        }
+
         private boolean air = false;
 
         private boolean lighterThanAir = false;

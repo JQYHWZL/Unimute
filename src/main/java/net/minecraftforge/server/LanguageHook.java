@@ -8,6 +8,15 @@ package net.minecraftforge.server;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class LanguageHook {
+    /**
+     * 上游 {@code loadForgeAndMCLangs}：把 mods 的语言表并进原版语言资源。
+     * 本宿主没有 FML 的 mods 语言表装配链，按既定口径带码拒绝。
+     */
+    public static void loadForgeAndMCLangs() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " LanguageHook.loadForgeAndMCLangs：本宿主没有 FML 的模组语言表装配链");
+    }
+
     public static void captureLanguageMap(java.util.Map a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.server.LanguageHook#captureLanguageMap(Ljava/util/Map;)V");
     }

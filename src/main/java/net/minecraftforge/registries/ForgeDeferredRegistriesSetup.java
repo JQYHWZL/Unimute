@@ -8,6 +8,15 @@ package net.minecraftforge.registries;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ForgeDeferredRegistriesSetup {
+    /**
+     * 上游 {@code setup(IEventBus)}：往模组总线挂一组延迟注册表的落地监听器。
+     * 本宿主的延迟注册由 RegistryBridge 落地、不经事件总线，注册表集合固定，按既定口径带码拒绝。
+     */
+    public static void setup(net.minecraftforge.eventbus.api.IEventBus bus) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ForgeDeferredRegistriesSetup.setup：本宿主不经事件总线做延迟注册表的动态装配");
+    }
+
     public ForgeDeferredRegistriesSetup() {
         super();
     }

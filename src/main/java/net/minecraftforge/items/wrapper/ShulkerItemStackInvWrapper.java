@@ -8,6 +8,14 @@ package net.minecraftforge.items.wrapper;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ShulkerItemStackInvWrapper implements net.minecraftforge.items.IItemHandlerModifiable, net.minecraftforge.common.capabilities.ICapabilityProvider {
+    /**
+     * 上游 {@code createDefaultProvider}：给潜影盒物品栈建默认能力提供者（非潜影盒返回 null）。
+     * 本垫片的潜影盒物品表未承载，按既定口径带码拒绝。
+     */
+    public static net.minecraftforge.common.capabilities.ICapabilityProvider createDefaultProvider(net.minecraft.class_1799 itemStack) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ShulkerItemStackInvWrapper.createDefaultProvider：潜影盒物品表未承载");
+    }
     public net.minecraft.class_1799 extractItem(int a0, int a1, boolean a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.ShulkerItemStackInvWrapper#extractItem(IIZ)Lnet/minecraft/world/item/ItemStack;");
     }

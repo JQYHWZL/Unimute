@@ -26,6 +26,15 @@ public class DelegatingPackResources extends net.minecraft.class_3255 {
     public net.minecraft.class_7367 method_14410(java.lang.String[] a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.DelegatingPackResources#method_14410([Ljava/lang/String;)Lnet/minecraft/class_7367;");
     }
+    /**
+     * 上游 {@code getMetadataSection}：委派资源包的元数据段。本类的构造链（委派表）未承载，
+     * 按既定口径带码拒绝而不是返回 null。
+     */
+    public Object method_14407(net.minecraft.class_3270 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " DelegatingPackResources#method_14407：委派资源包构造链未承载");
+    }
+
     public DelegatingPackResources(java.lang.String a0, boolean a1, net.minecraft.class_3272 a2, java.util.List a3) {
         super((java.lang.String) null, false);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.resource.DelegatingPackResources#<init>(Ljava/lang/String;ZLnet/minecraft/server/packs/metadata/pack/PackMetadataSection;Ljava/util/List;)V");

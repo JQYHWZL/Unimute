@@ -61,6 +61,15 @@ public class DeferredRegister<T> {
     private final Map<RegistryObject<T>, Supplier<? extends T>> entrySuppliers = new LinkedHashMap<>();
     private final Map<class_6862<T>, Set<? extends Supplier<T>>> optionalTagDefaults = new LinkedHashMap<>();
 
+    /**
+     * 上游 {@code makeRegistry(Supplier)}：动态建一张新注册表。本宿主的注册表集合是固定的（RegistryBridge），
+     * 没有动态建表入口，按既定口径带码拒绝。
+     */
+    public Supplier<IForgeRegistry<T>> makeRegistry(Supplier sup) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " DeferredRegister.makeRegistry：本宿主的注册表集合固定，没有动态建表入口");
+    }
+
     private DeferredRegister(IForgeRegistry<T> registry, String namespace) {
         this.registry = registry;
         @SuppressWarnings("unchecked")

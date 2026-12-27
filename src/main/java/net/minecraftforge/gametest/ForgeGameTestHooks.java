@@ -8,6 +8,15 @@ package net.minecraftforge.gametest;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ForgeGameTestHooks {
+    /**
+     * 上游 {@code registerGametests}：收模组的 {@code @GameTestHolder} 方法并注册进原版 GameTestRegistry。
+     * 本宿主没有 GameTest 注册链，按既定口径带码拒绝。
+     */
+    public static void registerGametests() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ForgeGameTestHooks.registerGametests：本宿主没有 GameTestRegistry 注册链");
+    }
+
     public static java.lang.String getTemplateNamespace(java.lang.reflect.Method a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.gametest.ForgeGameTestHooks#getTemplateNamespace(Ljava/lang/reflect/Method;)Ljava/lang/String;");
     }

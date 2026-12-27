@@ -8,6 +8,13 @@ package net.minecraftforge.registries;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ForgeRegistryTag implements net.minecraftforge.registries.tags.ITag {
+    private net.minecraft.class_6862 key;
+    private Object contents;
+
+    /** 上游 {@code toString()}：{@code Tag[key=<key>, contents=<contents>]}。 */
+    public String toString() {
+        return "Tag[key=" + this.key + ", contents=" + this.contents + "]";
+    }
     public boolean contains(java.lang.Object a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.ForgeRegistryTag#contains(Ljava/lang/Object;)Z");
     }

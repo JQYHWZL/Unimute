@@ -8,6 +8,17 @@ package net.minecraftforge.forge.snapshots;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ForgeSnapshotsModClient {
+    /**
+     * 上游 {@code renderMainMenuWarning}：在主菜单画「这是 Forge 快照版」的警告。
+     * 本宿主不做 Forge 品牌渲染、也没有该图形链，按既定口径带码拒绝。
+     */
+    public static void renderMainMenuWarning(net.minecraftforge.fml.VersionChecker.Status status,
+            net.minecraft.class_442 screen, net.minecraft.class_332 graphics, net.minecraft.class_327 font,
+            int x, int y, int width) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " ForgeSnapshotsModClient.renderMainMenuWarning：本宿主不做 Forge 快照版主菜单警告渲染");
+    }
+
     public ForgeSnapshotsModClient() {
         super();
     }

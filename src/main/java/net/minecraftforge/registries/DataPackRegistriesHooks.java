@@ -8,6 +8,15 @@ package net.minecraftforge.registries;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class DataPackRegistriesHooks {
+    /**
+     * 上游 {@code getDataPackRegistriesWithDimensions}：自定义数据包注册表 + 维度相关的注册表数据。
+     * 本宿主没有 RegistryDataLoader 的注册表数据链，按既定口径带码拒绝。
+     */
+    public static java.util.stream.Stream getDataPackRegistriesWithDimensions() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " DataPackRegistriesHooks.getDataPackRegistriesWithDimensions：RegistryDataLoader 注册表数据链未承载");
+    }
+
     public static java.util.List getDataPackRegistries() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DataPackRegistriesHooks#getDataPackRegistries()Ljava/util/List;");
     }

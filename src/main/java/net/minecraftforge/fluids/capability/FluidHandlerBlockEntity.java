@@ -12,6 +12,14 @@ public class FluidHandlerBlockEntity extends net.minecraft.class_2586 {
     public net.minecraftforge.common.util.LazyOptional getCapability(net.minecraftforge.common.capabilities.Capability a0, net.minecraft.class_2350 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.capability.FluidHandlerBlockEntity#getCapability(Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional;");
     }
+    /**
+     * 上游 {@code load(CompoundTag)}：先交给父类，再让流体罐按 NBT 读回。
+     */
+    public void method_11014(net.minecraft.class_2487 tag) {
+        super.method_11014(tag);
+        this.tank.readFromNBT(tag);
+    }
+
     public FluidHandlerBlockEntity(net.minecraft.class_2591 a0, net.minecraft.class_2338 a1, net.minecraft.class_2680 a2) {
         super((net.minecraft.class_2591) null, (net.minecraft.class_2338) null, (net.minecraft.class_2680) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.capability.FluidHandlerBlockEntity#<init>(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V");

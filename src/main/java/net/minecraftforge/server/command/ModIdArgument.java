@@ -17,6 +17,11 @@ public class ModIdArgument implements com.mojang.brigadier.arguments.ArgumentTyp
     public java.lang.String parse(com.mojang.brigadier.StringReader a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.server.command.ModIdArgument#parse(Lcom/mojang/brigadier/StringReader;)Ljava/lang/String;");
     }
+    /** 上游 {@code modIdArgument()}：返回一个新的参数类型实例。 */
+    public static ModIdArgument modIdArgument() {
+        return new ModIdArgument();
+    }
+
     public ModIdArgument() {
         super();
     }
