@@ -358,6 +358,23 @@ def only1201 = prefixes1201.findAll { !prefixes1211.contains(it) }
 def only1211Sources = ['dev/unimute/host/shims/NeoForgeEventBus.java']
 def view1211Jar = layout.buildDirectory.file('mc-views/minecraft-1.21.1-intermediary.jar')
 
+// ── 1.21.1 线全量 overlay（源集 shim1211）─────────────────────────────────────────────────
+// 1.21.1 形态的垫片与 1.20.1 形态**同名不同形**（例：class_2960 构造器在 1.21.1 是 private、
+// class_1319 变成独立的 class_9168、class_1856 变成 final、VertexConsumer 的 float/double 换形），
+// 同一个源码文件编不出两线。所以覆盖层 `src/shim1211/java` 只放**被 fork 的那些类**：
+// 相对路径与 src/main/java 相同，上是 1.21.1 形状；其余 3,000+ 个文件两线共用一份，不复制。
+// 同路径两处都有时，本源集取覆盖层那一份（main 的那份按 closure 排除）。
+def overlay1211Dir = file('src/shim1211/java')
+def overlay1211Paths = overlay1211Dir.exists()
+        ? fileTree(overlay1211Dir) { include '**/*.java' }.files
+            .collect { overlay1211Dir.toPath().relativize(it.toPath()).toString().replace('\\', '/') } as Set
+        : ([] as Set)
+def isShadowedBy1211Overlay = { FileTreeElement e ->
+    if (e.isDirectory()) return false
+    if (e.file.toPath().toAbsolutePath().startsWith(overlay1211Dir.toPath().toAbsolutePath())) return false
+    return overlay1211Paths.contains(e.relativePath.pathString.replace('\\', '/'))
+}
+
 sourceSets {
     main {
         java {
@@ -373,9 +390,25 @@ sourceSets {
             exclude only1201.collect { it + '**' }
         }
     }
+    // 覆盖层源集 = 1.21.1 线里「1.20.1 线也有的」那些前缀（@base），按 1.21.1 视图编译；
+    // 与 neoforge1211 一起构成整条 1.21.1 线。产物留在 build/classes/java/shim1211，不并入
+    // build/classes/java/main——那里装着 1.20.1 形态的同名类，并进去就是把 1.20.1 线覆盖坏。
+    shim1211 {
+        java {
+            srcDirs = [overlay1211Dir, file('src/main/java')]
+            include (prefixes1211 - only1211).collect { it + '**' }
+            exclude only1201.collect { it + '**' }
+            exclude only1211Sources
+            exclude { FileTreeElement e -> isShadowedBy1211Overlay(e) }
+        }
+    }
 }
 configurations {
     neoforge1211Implementation.extendsFrom implementation
+    shim1211Implementation.extendsFrom neoforge1211Implementation
+}
+tasks.named('compileShim1211Java') {
+    dependsOn 'build1211View', 'compileJava'
 }
 tasks.register('build1211View', Exec) {
     group = 'build'
