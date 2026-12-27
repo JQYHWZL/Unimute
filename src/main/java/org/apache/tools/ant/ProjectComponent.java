@@ -1,87 +1,177 @@
+/*
+ *  Licensed to the Apache Software Foundation (ASF) under one or more
+ *  contributor license agreements.  See the NOTICE file distributed with
+ *  this work for additional information regarding copyright ownership.
+ *  The ASF licenses this file to You under the Apache License, Version 2.0
+ *  (the "License"); you may not use this file except in compliance with
+ *  the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+/*
+ * upstream: Apache Ant 1.10.13（org.apache.ant:ant:1.10.13，jar sha256=befbfc79e744e9892cfa7db96df3b6e82dc17d2571af42aa427976fc22299838）+ ant-launcher 1.10.13；本文件按该版本源码对标。
+ */
+
 package org.apache.tools.ant;
 
 /**
- * 上游 {@code ant} 1.10.15 的 {@code org.apache.tools.ant.ProjectComponent}：带「所属项目 + 位置 +
- * 描述」的抽象基类，{@code Task} 与 {@code types.DataType} 都从它派生。
+ * Base class for components of a project, including tasks and data types.
+ * Provides common facilities.
  *
- * <h2>为什么这一层必须存在</h2>
- *
- * <p>{@code CppTask}（{@code jcpp-1.4.14.jar}，见 {@link BuildException} 的语料证据）在字节码里
- * {@code extends org/apache/tools/ant/taskdefs/Copy}，而上游的 {@code Copy → Task → ProjectComponent}。
- * 继承链上少一环，{@code CppTask} 自身就加载不起来——它调用的 {@code getProject()} 是这一层的方法。
- *
- * <h2>对齐情况（{@code javap -p} 原文，ant 1.10.15）</h2>
- *
- * <pre>
- * public abstract class org.apache.tools.ant.ProjectComponent implements java.lang.Cloneable {
- *   protected org.apache.tools.ant.Project project;
- *   protected org.apache.tools.ant.Location location;
- *   protected java.lang.String description;
- *   public void setProject(org.apache.tools.ant.Project);
- *   public org.apache.tools.ant.Project getProject();
- *   public org.apache.tools.ant.Location getLocation();
- *   public void setLocation(org.apache.tools.ant.Location);
- *   public void setDescription(java.lang.String);
- *   public java.lang.String getDescription();
- *   public void log(java.lang.String);
- *   public void log(java.lang.String, int);
- *   public java.lang.Object clone() throws java.lang.CloneNotSupportedException;
- * }
- * </pre>
- *
- * <p><b>实现了</b>：上表全部成员。<b>没实现</b>：无（本类不含宿主能力）。
- *
- * <p>一处与上游的**有意偏离**，写在明处：上游 {@link #log(String)} 在 {@code project == null} 时
- * 抛 {@code NullPointerException}（直接调 {@code project.log(...)}）。我们改成抛
- * {@link IllegalStateException} 并带上「哪个组件没有项目」——同样是失败，但读日志的人不用再猜
- * NPE 是谁的。这里不允许「项目为空就静默丢日志」：那会让 ant 任务的告警无声消失。
  */
 public abstract class ProjectComponent implements Cloneable {
 
+    // CheckStyle:VisibilityModifier OFF - bc
+    /**
+     * Project object of this component.
+     * @deprecated since 1.6.x.
+     *             You should not be directly accessing this variable directly.
+     *             You should access project object via the getProject()
+     *             or setProject() accessor/mutators.
+     */
+    @Deprecated
     protected Project project;
 
-    protected Location location;
+    /**
+     * Location within the build file of this task definition.
+     * @deprecated since 1.6.x.
+     *             You should not be accessing this variable directly.
+     *             Please use the {@link #getLocation()} method.
+     */
+    @Deprecated
+    protected Location location = Location.UNKNOWN_LOCATION;
 
+    /**
+     * Description of this component, if any.
+     * @deprecated since 1.6.x.
+     *             You should not be accessing this variable directly.
+     */
+    @Deprecated
     protected String description;
+    // CheckStyle:VisibilityModifier ON
 
+    /** Sole constructor. */
+    public ProjectComponent() {
+    }
+
+    /**
+     * Sets the project object of this component. This method is used by
+     * Project when a component is added to it so that the component has
+     * access to the functions of the project. It should not be used
+     * for any other purpose.
+     *
+     * @param project Project in whose scope this component belongs.
+     *                Must not be <code>null</code>.
+     */
     public void setProject(Project project) {
         this.project = project;
     }
 
+    /**
+     * Returns the project to which this component belongs.
+     *
+     * @return the components's project.
+     */
     public Project getProject() {
         return project;
     }
 
+    /**
+     * Returns the file/location where this task was defined.
+     *
+     * @return the file/location where this task was defined.
+     *         Should not return <code>null</code>. Location.UNKNOWN_LOCATION
+     *         is used for unknown locations.
+     *
+     * @see Location#UNKNOWN_LOCATION
+     */
     public Location getLocation() {
         return location;
     }
 
+    /**
+     * Sets the file/location where this task was defined.
+     *
+     * @param location The file/location where this task was defined.
+     *                 Should not be <code>null</code>--use
+     *                 Location.UNKNOWN_LOCATION if the location isn't known.
+     *
+     * @see Location#UNKNOWN_LOCATION
+     */
     public void setLocation(Location location) {
         this.location = location;
     }
 
-    public void setDescription(String description) {
-        this.description = description;
+    /**
+     * Sets a description of the current action. This may be used for logging
+     * purposes.
+     *
+     * @param desc Description of the current action.
+     *             May be <code>null</code>, indicating that no description is
+     *             available.
+     *
+     */
+    public void setDescription(String desc) {
+        description = desc;
     }
 
+    /**
+     * Returns the description of the current action.
+     *
+     * @return the description of the current action, or <code>null</code> if
+     *         no description is available.
+     */
     public String getDescription() {
         return description;
     }
 
-    public void log(String message) {
-        log(message, Project.MSG_INFO);
+    /**
+     * Logs a message with the default (INFO) priority.
+     *
+     * @param msg The message to be logged. Should not be <code>null</code>.
+     */
+    public void log(String msg) {
+        log(msg, Project.MSG_INFO);
     }
 
-    public void log(String message, int level) {
-        if (project == null) {
-            throw new IllegalStateException(
-                    getClass().getName() + " has no project: setProject(Project) must be called before log(...)");
+    /**
+     * Logs a message with the given priority.
+     *
+     * @param msg The message to be logged. Should not be <code>null</code>.
+     * @param msgLevel the message priority at which this message is
+     *                 to be logged.
+     */
+    public void log(String msg, int msgLevel) {
+        if (getProject() != null) {
+            getProject().log(msg, msgLevel);
+        } else {
+            // 'reasonable' default, if the component is used without
+            // a Project (for example as a standalone Bean).
+            // Most ant components can be used this way.
+            if (msgLevel <= Project.MSG_INFO) {
+                System.err.println(msg);
+            }
         }
-        project.log(message, level);
     }
 
+    /**
+     * @since Ant 1.7
+     * @return a shallow copy of this projectcomponent.
+     * @throws CloneNotSupportedException does not happen,
+     *                                    but is declared to allow subclasses to do so.
+     */
     @Override
     public Object clone() throws CloneNotSupportedException {
-        return super.clone();
+        ProjectComponent pc = (ProjectComponent) super.clone();
+        pc.setLocation(getLocation());
+        pc.setProject(getProject());
+        return pc;
     }
 }

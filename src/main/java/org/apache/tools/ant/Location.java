@@ -1,125 +1,179 @@
+/*
+ *  Licensed to the Apache Software Foundation (ASF) under one or more
+ *  contributor license agreements.  See the NOTICE file distributed with
+ *  this work for additional information regarding copyright ownership.
+ *  The ASF licenses this file to You under the Apache License, Version 2.0
+ *  (the "License"); you may not use this file except in compliance with
+ *  the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+
+/*
+ * upstream: Apache Ant 1.10.13（org.apache.ant:ant:1.10.13，jar sha256=befbfc79e744e9892cfa7db96df3b6e82dc17d2571af42aa427976fc22299838）+ ant-launcher 1.10.13；本文件按该版本源码对标。
+ */
+
 package org.apache.tools.ant;
 
 import java.io.Serializable;
+import java.util.Objects;
+
+import org.apache.tools.ant.util.FileUtils;
 import org.xml.sax.Locator;
 
 /**
- * 上游 {@code ant} 1.10.15 的 {@code org.apache.tools.ant.Location}：一条「文件 + 行 + 列」位置。
+ * Stores the location of a piece of text within a file (file name,
+ * line number and column number). Note that the column number is
+ * currently ignored.
  *
- * <h2>谁会踩到它</h2>
- *
- * <p>语料证据：{@code iris-1.7.6+mc1.20.1.jar!/META-INF/jars/jcpp-1.4.14.jar} 的
- * {@code org/anarres/cpp/CppTask} 常量池里有
- * {@code Methodref org/apache/tools/ant/BuildException.<init>(Ljava/lang/String;Ljava/lang/Throwable;Lorg/apache/tools/ant/Location;)V}。
- * 描述符里带着本类型，所以它必须在运行期存在，否则链接期就是 {@code NoClassDefFoundError}。
- *
- * <h2>对齐情况（{@code javap -p} 原文，ant 1.10.15）</h2>
- *
- * <pre>
- * public class org.apache.tools.ant.Location implements java.io.Serializable {
- *   public static final org.apache.tools.ant.Location UNKNOWN_LOCATION;
- *   public org.apache.tools.ant.Location(java.lang.String);
- *   public org.apache.tools.ant.Location(org.xml.sax.Locator);
- *   public org.apache.tools.ant.Location(java.lang.String, int, int);
- *   public java.lang.String getFileName();
- *   public int getLineNumber();
- *   public int getColumnNumber();
- *   public java.lang.String toString();
- *   public boolean equals(java.lang.Object);
- *   public int hashCode();
- * }
- * </pre>
- *
- * <p><b>实现了</b>：上表全部公开成员。本类是纯数据，语义可以逐字照抄，不存在「做不到」的成员。
- * <b>没实现</b>：上游的私有 ctor {@code (String,int,int,String)} 与私有静态 {@code FILE_UTILS} ——
- * 前者只被 {@code toString} 的缓存路径用到，后者用于路径规范化；两者都不进公开面，也不影响观察到的行为。
- *
- * <p>两个细节按上游写死：未知行/列是 {@code -1}（不是 {@code 0}，上游 {@code UNKNOWN_LOCATION}
- * 就是 {@code (null, -1, -1)}）；{@code toString()} 在文件名非空时末尾带 {@code ": "}，
- * 因为上游拿它直接拼在异常文本前面。
  */
 public class Location implements Serializable {
-
     private static final long serialVersionUID = 1L;
 
-    /** 上游唯一的「没有位置」实例：文件名空、行列为 {@code -1}。 */
-    public static final Location UNKNOWN_LOCATION = new Location();
-
-    private static final int UNKNOWN = -1;
-
+    /** Name of the file. */
     private final String fileName;
-
+    /** Line number within the file. */
     private final int lineNumber;
-
+    /** Column number within the file. */
     private final int columnNumber;
 
+    /** Location to use when one is needed but no information is available */
+    public static final Location UNKNOWN_LOCATION = new Location();
+
+    private static final FileUtils FILE_UTILS = FileUtils.getFileUtils();
+
+    /**
+     * Creates an "unknown" location.
+     */
     private Location() {
-        this(null, UNKNOWN, UNKNOWN);
+        this(null, 0, 0);
     }
 
+    /**
+     * Creates a location consisting of a file name but no line number or
+     * column number.
+     *
+     * @param fileName The name of the file. May be <code>null</code>,
+     *                 in which case the location is equivalent to
+     *                 {@link #UNKNOWN_LOCATION UNKNOWN_LOCATION}.
+     */
     public Location(String fileName) {
-        this(fileName, UNKNOWN, UNKNOWN);
+        this(fileName, 0, 0);
     }
 
-    /** 从 SAX 定位器取一行位置；{@code locator} 为 {@code null} 时上游同样落成 {@link #UNKNOWN_LOCATION} 的形态。 */
-    public Location(Locator locator) {
-        this(locator == null ? null : locator.getSystemId(),
-                locator == null ? UNKNOWN : locator.getLineNumber(),
-                locator == null ? UNKNOWN : locator.getColumnNumber());
+    /**
+     * Creates a location from the SAX locator using the system ID as
+     * the filename.
+     *
+     * @param loc Must not be <code>null</code>.
+     *
+     * @since Ant 1.6
+     */
+    public Location(Locator loc) {
+        this(loc.getSystemId(), loc.getLineNumber(), loc.getColumnNumber());
     }
 
+    /**
+     * Creates a location consisting of a file name, line number and
+     * column number.
+     *
+     * @param fileName The name of the file. May be <code>null</code>,
+     *                 in which case the location is equivalent to
+     *                 {@link #UNKNOWN_LOCATION UNKNOWN_LOCATION}.
+     *
+     * @param lineNumber Line number within the file. Use 0 for unknown
+     *                   positions within a file.
+     * @param columnNumber Column number within the line.
+     */
     public Location(String fileName, int lineNumber, int columnNumber) {
-        this.fileName = fileName;
+        if (fileName != null && fileName.startsWith("file:")) {
+            this.fileName = FILE_UTILS.fromURI(fileName);
+        } else {
+            this.fileName = fileName;
+        }
         this.lineNumber = lineNumber;
         this.columnNumber = columnNumber;
     }
 
+    /**
+     * @return the filename portion of the location
+     * @since Ant 1.6
+     */
     public String getFileName() {
         return fileName;
     }
 
+    /**
+     * @return the line number
+     * @since Ant 1.6
+     */
     public int getLineNumber() {
         return lineNumber;
     }
 
+    /**
+     * @return the column number
+     * @since Ant 1.7
+     */
     public int getColumnNumber() {
         return columnNumber;
     }
 
+    /**
+     * Returns the file name, line number, a colon and a trailing space.
+     * An error message can be appended easily. For unknown locations, an
+     * empty string is returned.
+     *
+     * @return a String of the form <code>"fileName:lineNumber: "</code>
+     *         if both file name and line number are known,
+     *         <code>"fileName: "</code> if only the file name is known,
+     *         and the empty string for unknown locations.
+     */
     @Override
     public String toString() {
-        StringBuilder text = new StringBuilder();
+        StringBuilder buf = new StringBuilder();
+
         if (fileName != null) {
-            text.append(fileName);
-            if (lineNumber != UNKNOWN) {
-                text.append(':').append(lineNumber);
-                if (columnNumber != UNKNOWN) {
-                    text.append(':').append(columnNumber);
-                }
+            buf.append(fileName);
+
+            if (lineNumber != 0) {
+                buf.append(":");
+                buf.append(lineNumber);
             }
-            text.append(": ");
+
+            buf.append(": ");
         }
-        return text.toString();
+
+        return buf.toString();
     }
 
+    /**
+     * Equality operation.
+     * @param other the object to compare to.
+     * @return true if the other object contains the same information
+     *              as this object.
+     * @since Ant 1.6.3
+     */
     @Override
     public boolean equals(Object other) {
-        if (this == other) {
-            return true;
-        }
-        if (!(other instanceof Location)) {
-            return false;
-        }
-        Location that = (Location) other;
-        return lineNumber == that.lineNumber
-                && columnNumber == that.columnNumber
-                && (fileName == null ? that.fileName == null : fileName.equals(that.fileName));
+        return this == other || other != null && other.getClass() == getClass()
+                && toString().equals(other.toString());
     }
 
+    /**
+     * Hash operation.
+     * @return a hash code value for this location.
+     * @since Ant 1.6.3
+     */
     @Override
     public int hashCode() {
-        int hash = fileName == null ? 0 : fileName.hashCode();
-        hash = 31 * hash + lineNumber;
-        return 31 * hash + columnNumber;
+        return Objects.hash(fileName, lineNumber);
     }
 }

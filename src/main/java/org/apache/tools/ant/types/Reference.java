@@ -1,89 +1,142 @@
+/*
+ *  Licensed to the Apache Software Foundation (ASF) under one or more
+ *  contributor license agreements.  See the NOTICE file distributed with
+ *  this work for additional information regarding copyright ownership.
+ *  The ASF licenses this file to You under the Apache License, Version 2.0
+ *  (the "License"); you may not use this file except in compliance with
+ *  the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+
+/*
+ * upstream: Apache Ant 1.10.13（org.apache.ant:ant:1.10.13，jar sha256=befbfc79e744e9892cfa7db96df3b6e82dc17d2571af42aa427976fc22299838）+ ant-launcher 1.10.13；本文件按该版本源码对标。
+ */
+
 package org.apache.tools.ant.types;
 
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 
 /**
- * 上游 {@code ant} 1.10.15 的 {@code org.apache.tools.ant.types.Reference}：「按 id 引用另一个
- * 已定义对象」的载体，{@code DataType#setRefid} 的参数类型。
+ * Class to hold a reference to another object in the project.
  *
- * <h2>对齐情况（{@code javap -p} 原文，ant 1.10.15）</h2>
- *
- * <pre>
- * public class org.apache.tools.ant.types.Reference {
- *   public org.apache.tools.ant.types.Reference();
- *   public org.apache.tools.ant.types.Reference(java.lang.String);
- *   public org.apache.tools.ant.types.Reference(org.apache.tools.ant.Project, java.lang.String);
- *   public void setRefId(java.lang.String);
- *   public java.lang.String getRefId();
- *   public void setProject(org.apache.tools.ant.Project);
- *   public org.apache.tools.ant.Project getProject();
- *   public &lt;T&gt; T getReferencedObject(org.apache.tools.ant.Project) throws org.apache.tools.ant.BuildException;
- *   public &lt;T&gt; T getReferencedObject() throws org.apache.tools.ant.BuildException;
- * }
- * </pre>
- *
- * <p><b>实现了</b>：两个构造器、{@link #setRefId}、{@link #getRefId}、{@link #setProject}、
- * {@link #getProject} —— 都是纯数据，按上游语义（id 可以为 {@code null}，上游不校验）。
- *
- * <p><b>没实现</b>：两个 {@code getReferencedObject(...)}。上游的语义是
- * 「拿 {@code project.getReference(refid)} 把对象取回来」，而本宿主的 {@code Project} 没有引用表
- * （见 {@code org.apache.tools.ant.Project} 的「没实现」清单）。这里**抛
- * {@link UnsupportedOperationException} 并说明原因**，不返回 {@code null}：
- * 一个 {@code null} 会被调用方当成「引用没配」，而真实原因是「我们根本没有引用表」，
- * 两种状态在调用方那里会走不同的分支。
  */
 public class Reference {
 
     private String refid;
-
     private Project project;
 
+    /**
+     * Create a reference.
+     * @deprecated since 1.7.
+     *             Please use {@link Reference#Reference(Project,String)}
+     *             instead.
+     */
+    @Deprecated
     public Reference() {
     }
 
-    public Reference(String refid) {
-        this.refid = refid;
+    /**
+     * Create a reference to a named ID.
+     * @param id the name of this reference
+     * @deprecated since 1.7.
+     *             Please use {@link Reference#Reference(Project,String)}
+     *             instead.
+     */
+    @Deprecated
+    public Reference(String id) {
+        setRefId(id);
     }
 
-    public Reference(Project project, String refid) {
-        this.project = project;
-        this.refid = refid;
+    /**
+     * Create a reference to a named ID in a particular project.
+     * @param p the project this reference is associated with
+     * @param id the name of this reference
+     * @since Ant 1.6.3
+     */
+    public Reference(Project p, String id) {
+        setRefId(id);
+        setProject(p);
     }
 
-    public void setRefId(String refid) {
-        this.refid = refid;
+    /**
+     * Set the reference id. Should not normally be necessary;
+     * use {@link Reference#Reference(Project, String)}.
+     * @param id the reference id to use
+     */
+    public void setRefId(String id) {
+        refid = id;
     }
 
+    /**
+     * Get the reference id of this reference.
+     * @return the reference id
+     */
     public String getRefId() {
         return refid;
     }
 
-    public void setProject(Project project) {
-        this.project = project;
+    /**
+     * Set the associated project. Should not normally be necessary;
+     * use {@link Reference#Reference(Project,String)}.
+     * @param p the project to use
+     * @since Ant 1.6.3
+     */
+    public void setProject(Project p) {
+        this.project = p;
     }
 
+    /**
+     * Get the associated project, if any; may be null.
+     * @return the associated project
+     * @since Ant 1.6.3
+     */
     public Project getProject() {
         return project;
     }
 
     /**
-     * @throws UnsupportedOperationException 恒抛：本宿主没有 ant 的对象引用表（见类注释）
+     * Resolve the reference, using the associated project if
+     * it set, otherwise use the passed in project.
+     * @param <T> desired object type
+     * @param fallback the fallback project to use if the project attribute of
+     *                 reference is not set.
+     * @return the dereferenced object.
+     * @throws BuildException if the reference cannot be dereferenced.
      */
     public <T> T getReferencedObject(Project fallback) throws BuildException {
-        throw unsupported();
+        if (refid == null) {
+            throw new BuildException("No reference specified");
+        }
+
+        T o = project == null ? fallback.getReference(refid) : project.getReference(refid);
+        if (o == null) {
+            throw new BuildException("Reference " + refid + " not found.");
+        }
+        return o;
     }
 
     /**
-     * @throws UnsupportedOperationException 恒抛：本宿主没有 ant 的对象引用表（见类注释）
+     * Resolve the reference, looking in the associated project.
+     * @see Project#getReference
+     * @param <T> desired object type
+     * @return the dereferenced object.
+     * @throws BuildException if the project is null or the reference cannot be dereferenced
+     * @since Ant 1.6.3
      */
     public <T> T getReferencedObject() throws BuildException {
-        throw unsupported();
+        if (project == null) {
+            throw new BuildException("No project set on reference to " + refid);
+        }
+        return getReferencedObject(project);
     }
 
-    private UnsupportedOperationException unsupported() {
-        return new UnsupportedOperationException(
-                "org.apache.tools.ant.types.Reference: 本宿主没有 ant 的对象引用表（Project#getReference 未实现），"
-                        + "refid=" + refid + " 无法解析");
-    }
 }
