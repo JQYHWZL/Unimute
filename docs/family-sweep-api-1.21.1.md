@@ -2,7 +2,7 @@
 
 逐行数据：`libs/shim-surface/family-sweep-1.21.1.tsv`（53,471 行，其中 `#` 头 21 行）。
 **余量逐条理由**：`libs/shim-surface/family-sweep-1.21.1-remaining/*-remaining.tsv`
-（`forge` 367 行、`fabricmc` 202 行、`logging` 143 行、`spongepowered` 4 行、`neoforged` 35 行）。
+（`forge` 366 行、`fabricmc` 202 行、`logging` 143 行、`spongepowered` 4 行、`neoforged` 35 行）。
 口径与 1.20.1 的 `docs/family-sweep-api.md` 一致：上游 = 1.21.1 对应上游 jar 的
 `ACC_PUBLIC` 且非 synthetic/bridge 成员（`<init>` 算，`<clinit>` 不算）；我们 = 当前 `src/main/java`
 （除 `net/neoforged/**`）在 1.20.1 加宽视图下的 javac 直编 class（6,479 个源文件 / 10,853 个 class，含
@@ -12,21 +12,21 @@
 `org/spongepowered` / `org/apache/logging` 五族逐族清完，`libs/shim-surface/family-sweep-1.21.1-remaining/`
 登记逐条理由）。旧版 TSV（`b7ca62b2`）里的 forge 1,369 是 03:56 旧快照的读数（含已补的 233 条 deferred）。
 
-**一句话读数**：`net/fabricmc`（202）、`net/minecraftforge`（292 + 75 类）、`org/spongepowered`（3 + 1 类）、
+**一句话读数**：`net/fabricmc`（202）、`net/minecraftforge`（291 + 75 类）、`org/spongepowered`（3 + 1 类）、
 `org/apache/logging`（0 + 143 类）剩下的**全部**是「不可声明」——1.21.1 独有的 MC 类型、匿名/合成类、
 `package-info`、同名同参返回类型冲突、字段名冲突、缺整个外部依赖类型；逐条理由在上表。
 `net/neoforged` 类级 0 缺类（1,309 / 1,309 对上，`package-info` 不再当类），1.21.1 注入钩子账本
 `libs/neoforge-1211-hook-backlog.tsv` **42 → 35** 条（另 6 条换真实现，1 条是表头数目的订正：实际数据行一直是 41）。
 其余族（`cpw/mods`、`com/llamalad7`、`org/apache/maven`、`org/apache/tools`、`net/minecraft/launchwrapper`、
 `com/lmax/disruptor`、`javax/jms`、`javax/mail`、`org/apache/commons/csv`）仍是 **0 缺成员**；
-`com/electronwill/` 的 1,036 条按设计由运行期真 jar 提供（parent-jar，非债）。
+`com/electronwill/` 已由 12-28 的 night-config 整族落盘（1,036 成员 0 缺，6 个缺类是匿名/package-info）。
 
 ## 每族一行
 
 | 族 | 上游类数 | 上游 public 成员数 | 我们同名类数 | 我们同名类 public 成员数 | 缺成员数 | 多出成员数 | 缺类数 | 我们独有类数 | 上游 jar 缺件 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `net/fabricmc/` | 2147 | 8620 | 2147 | 9326 | **202** | 1476 | 0 | 166 | 0 |
-| `net/minecraftforge/` | 1771 | 9740 | 1696 | 10561 | **292** | 2572 | **75** | 260 | 0 |
+| `net/minecraftforge/` | 1771 | 9740 | 1696 | 10561 | **291** | 2571 | **75** | 260 | 0 |
 | `net/neoforged/` | 1309 | —（源码类级） | 1309 | — | 0 类 | — | 0 | 17 | 0（无 jar，源码对照） |
 | `org/spongepowered/` | 634 | 3804 | 633 | 3802 | **3** | 80 | 1 | 13 | 0 |
 | `cpw/mods/` | 128 | 595 | 128 | 602 | **0** | 62 | 0 | 13 | 0 |
@@ -34,15 +34,16 @@
 | `com/llamalad7/` | 127 | 498 | 125 | 1192 | **0** | 3369 | 2 | 328 | 0 |
 | `org/apache/maven/` | 34 | 352 | 33 | 352 | **0** | 0 | 1 | 0 | 0 |
 | `org/apache/tools/` | 1173 | 8815 | 1146 | 8815 | **0** | 22 | 27 | 4 | 0 |
-| `com/electronwill/` | 152 | 1036 | 0 | 0 | **1036** | 0 | 152 | 0 | 0 |
+| `com/electronwill/` | 152 | 1036 | 146 | 1036 | **0** | 0 | 6 | 0 | 0 |
 | `net/minecraft/launchwrapper/` | 15 | 69 | 15 | 77 | **0** | 8 | 0 | 0 | 0 |
 | `com/lmax/disruptor/` | 82 | 383 | 81 | 383 | **0** | 0 | 1 | 0 | 0 |
 | `javax/jms/` | 58 | 316 | 58 | 316 | **0** | 0 | 0 | 0 | 0 |
 | `javax/mail/` | 140 | 891 | 139 | 891 | **0** | 0 | 1 | 0 | 0 |
 | `org/apache/commons/csv/` | 19 | 220 | 18 | 220 | **0** | 0 | 1 | 0 | 0 |
 
-与上一版（`b7ca62b2`）的差：forge 1369+187 → 292+75；fabricmc 206 → 202；logging 297+211 → 0+143
+与上一版（`b7ca62b2`）的差：forge 1369+187 → 291+75；fabricmc 206 → 202；logging 297+211 → 0+143
 （可选依赖补进本地编译后按 2.22.1 口径的真实读数）；`net/neoforged` 类级 1419 → 1309（`package-info` 不再算类）。
+
 
 ## 剩余缺口逐族说明（全是「不可声明」）
 
@@ -59,11 +60,11 @@
 
 ### 逐族
 
-- **`net/minecraftforge/`：缺成员 292 / 缺类 75（`forge-remaining.tsv` 367 行）**
+- **`net/minecraftforge/`：缺成员 291 / 缺类 75（`forge-remaining.tsv` 366 行）**
   140 条 class blocked、103 条 `new-mc-type`、65 条 anonymous/synthetic（成员）+ 53 条匿名类、
   28+1 条 return-type-conflict、7 条 field name conflict、13 条 package-info、5 条外部类型不可解析、
   2 条 enum ctor、2 条 enum-final-method、1 条 outer 被阻断。
-  本轮清掉 1140−292 = **848** 条成员、187−75 = **110** 个缺类（重扫后 185→75，其中 110 个真缺类新建、
+  本轮清掉 1140−291 = **849** 条成员、187−75 = **110** 个缺类（重扫后 185→75，其中 110 个真缺类新建、
   另有 109 个既有类补成员；含 deferred 子族的 DataGen/fart/securemodules/unsafe/installertools/binarypatcher 等）。
 - **`net/fabricmc/`：缺 202 成员，0 缺类（`fabricmc-remaining.tsv` 202 行）**
   180 条 `new-mc-type`、20 条 `return-type-overload-conflict`、2 条 `dangling-ref`
@@ -87,8 +88,9 @@
   经 `IBlockEntityRendererExtension` 取渲染包围盒、`MonsterRoomHooks.getRandomMonsterRoomMob` 走原版
   `WeightedRandom`），剩 35 条保持 `SHIM_MEMBER_UNIMPLEMENTED`（subsystem-state 30 / event-dispatch 4 / event-types 1），
   逐条 blocker 见 `neoforge-remaining.tsv`。
-- **`com/electronwill/`**：night-config 在运行期由真 jar 随包提供（`build.gradle` implementation + `runtime-libs.sh`），
-  源码里 0 同名类是刻意设计，**parent-jar 非债**，不补。
+- **`com/electronwill/`**：12-28 另一线程按上游 night-config core/toml 3.6.4 源码整族落盘（146 个同名类 / 1,036 成员），
+  本表重扫后缺成员 0、缺类 6（匿名/package-info）；parent-jar 那条旧说明作废。
+
 - 其余「缺类 1~27」均为 `package-info` / javac 合成匿名类（`$N`）或无公开成员的 package-private 内部类，不可声明。
 
 ## 上游来源 jar（sha256 前 12 位；全量 sha 见 TSV）

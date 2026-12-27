@@ -28,6 +28,7 @@ Usage:
 """
 import argparse
 import hashlib
+import struct
 import types
 import io
 import re
@@ -216,15 +217,46 @@ def scan_upstream(prefix, jars, helper, class_map, srg_methods, srg_fields):
 
 
 def scan_ours(prefix, classes_dir, helper):
-    classes = {}
+    classes, bridges = {}, {}
     root = Path(classes_dir)
     for path in sorted(root.rglob("*.class")):
         internal = path.relative_to(root).as_posix()[:-6]
         if not internal.startswith(prefix) or internal.endswith("module-info"):
             continue
-        owner, _access, _super, _interfaces, members = helper.read_class(path.read_bytes())
+        data = path.read_bytes()
+        owner, _access, _super, _interfaces, members = helper.read_class(data)
         classes[owner] = members
-    return classes
+        bridges[owner] = read_ours_bridge_members(data, helper)
+    return classes, bridges
+
+
+def read_ours_bridge_members(data, helper):
+    """Like helper.read_class, but keeps public bridge methods (javac 为协变返回自动生成的那条)。"""
+    pos, utf8, classes = helper._constant_pool(data)
+    (access, this_class, super_class, interface_count) = struct.unpack_from(">HHHH", data, pos)
+    pos += 8 + 2 * interface_count
+    def skip_attributes(at):
+        (count,) = struct.unpack_from(">H", data, at)
+        at += 2
+        for _ in range(count):
+            (length,) = struct.unpack_from(">I", data, at + 2)
+            at += 6 + length
+        return at
+    (field_count,) = struct.unpack_from(">H", data, pos)
+    pos += 2
+    for _ in range(field_count):
+        pos = skip_attributes(pos + 6)
+    (method_count,) = struct.unpack_from(">H", data, pos)
+    pos += 2
+    out = {}
+    for _ in range(method_count):
+        (flags, name_index, descriptor_index) = struct.unpack_from(">HHH", data, pos)
+        pos += 6
+        name = utf8[name_index]
+        if (flags & ACC_PUBLIC) and (flags & ACC_BRIDGE):
+            out[("M", name, utf8[descriptor_index])] = flags
+        pos = skip_attributes(pos)
+    return out
 
 
 def is_public(flags):
@@ -233,7 +265,7 @@ def is_public(flags):
 
 def sweep_family(prefix, jars, ours_dir, helper, class_map, srg_methods, srg_fields, unresolved_jar):
     upstream, unresolved = scan_upstream(prefix, jars, helper, class_map, srg_methods, srg_fields)
-    ours = scan_ours(prefix, ours_dir, helper)
+    ours, bridges = scan_ours(prefix, ours_dir, helper)
 
     rows = []
     summary = {
@@ -256,9 +288,13 @@ def sweep_family(prefix, jars, ours_dir, helper, class_map, srg_methods, srg_fie
         if cls in ours:
             summary["our_same_name_classes"] += 1
             mine = {key: flags for key, flags in ours[cls].items() if is_public(flags)}
+            # 我们的 public bridge 方法（协变返回类型由 javac 自动生成）在字节码里是可调用的真实方法，
+            # 上游同名描述符若由 bridge 提供，应算 present（extra 仍只数非 bridge 的声明）。
+            mine_bridge = set(bridges.get(cls, {}))
             summary["our_public_members_same_name"] += len(mine)
             for (kind, member, descriptor), _flags in sorted(up_public.items()):
-                status = "present" if (kind, member, descriptor) in mine else "missing"
+                key = (kind, member, descriptor)
+                status = "present" if key in mine or key in mine_bridge else "missing"
                 if status == "missing":
                     summary["missing_members"] += 1
                 rows.append((prefix, cls, kind, member, descriptor, status, up.jar, up.sha))

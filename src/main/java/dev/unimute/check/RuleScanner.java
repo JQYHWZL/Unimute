@@ -124,7 +124,8 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
     private static final java.util.List<String> SHIM_ROOTS = java.util.List.of(
             "org/spongepowered/", "net/fabricmc/", "net/minecraftforge/", "org/apache/logging/", "cpw/mods/",
             "com/lmax/disruptor/", "org/apache/commons/csv/", "org/apache/tools/", "javax/jms/", "javax/mail/",
-            "net/minecraft/launchwrapper/", "javax/activation/", "com/sun/mail/", "com/sun/activation/");
+            "net/minecraft/launchwrapper/", "com/electronwill/", "javax/activation/", "com/sun/mail/",
+            "com/sun/activation/");
 
     /**
      * SC002/SC003/SC004 的垫片豁免根：与 SC010 裸名豁免根 {@link #SHIM_ROOTS} <b>分开维护</b>，
@@ -140,7 +141,8 @@ final class RuleScanner extends TreePathScanner<Void, Void> {
             "org/spongepowered/", "net/fabricmc/", "net/minecraftforge/", "org/apache/logging/", "cpw/mods/",
             "net/neoforged/",
             "com/lmax/disruptor/", "org/apache/commons/csv/", "org/apache/tools/", "javax/jms/", "javax/mail/",
-            "net/minecraft/launchwrapper/", "javax/activation/", "com/sun/mail/", "com/sun/activation/");
+            "net/minecraft/launchwrapper/", "com/electronwill/", "javax/activation/", "com/sun/mail/",
+            "com/sun/activation/");
 
     /** 豁免的规则：垫片的 null 守卫 / 吞异常 / 兜底返回。SC001、SC005–SC011 一律不豁免。 */
     private static final java.util.Set<RuleId> SHIM_EXEMPT_RULES =

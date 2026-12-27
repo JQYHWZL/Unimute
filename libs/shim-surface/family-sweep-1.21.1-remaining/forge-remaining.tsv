@@ -365,4 +365,3 @@ net/minecraftforge/securemodules/SecureModuleClassLoader$1	M	nextElement	()Ljava
 net/minecraftforge/securemodules/SecureModuleClassLoader$2	M	close	()V	class blocked: anonymous/synthetic class name
 net/minecraftforge/securemodules/SecureModuleClassLoader$2	M	find	(Ljava/lang/String;)Ljava/util/Optional;	class blocked: anonymous/synthetic class name
 net/minecraftforge/securemodules/SecureModuleClassLoader$2	M	list	()Ljava/util/stream/Stream;	class blocked: anonymous/synthetic class name
-net/minecraftforge/srgutils/MappingFile$Cls	M	getMethod	(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraftforge/srgutils/MappingFile$Cls$Method;	return-type-conflict / existing same-params member
