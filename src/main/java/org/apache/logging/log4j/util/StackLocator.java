@@ -148,7 +148,11 @@ public final class StackLocator {
             throw new IndexOutOfBoundsException(Integer.toString(depth));
         }
         if (GET_CALLER_CLASS_METHOD == null) {
-            return DEFAULT_CALLER_CLASS;
+            return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
+                    .walk(frames -> frames.skip(depth)
+                            .findFirst()
+                            .map(StackWalker.StackFrame::getDeclaringClass)
+                            .orElse(DEFAULT_CALLER_CLASS));
         }
         // note that we need to add 1 to the depth value to compensate for this method, but not for the Method.invoke
         // since Reflection.getCallerClass ignores the call to Method.invoke()

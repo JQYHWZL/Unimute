@@ -59,8 +59,8 @@ class ShimOptionTableTest {
 
     @Test
     void theConstantTableMatchesUpstreamAndPropertiesAreNamespacedUnderTheirParent() {
-        assertEquals(30, MixinEnvironment.Option.values().length,
-                "上游 0.8.5 是 30 个开关：少一个，模组引用它就是 NoSuchFieldError");
+        assertEquals(32, MixinEnvironment.Option.values().length,
+                "上游 0.8.7 是 32 个开关：少一个，模组引用它就是 NoSuchFieldError");
         assertEquals("false", MixinEnvironment.Option.DEBUG_ALL.toString(),
                 "布尔开关的 toString 印布尔值（上游 toString 就是 isFlag ? 布尔 : 字符串）");
 

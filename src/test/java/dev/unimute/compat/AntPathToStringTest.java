@@ -2,7 +2,7 @@ package dev.unimute.compat;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.File;
 import org.apache.tools.ant.BuildException;
@@ -14,63 +14,71 @@ import org.junit.jupiter.api.Test;
 /**
  * {@code Path#toString()} 是隐式调用面：日志、异常消息、调试器都会打印它。
  *
- * <p>上游（ant 1.10.13，{@code javap -c} 原文）的 {@code toString()} 先看 {@code isReference()}：
- * 是引用就委托 {@code getRef().toString()}，否则把分量表拼回去。<b>它永远走不到
- * {@code noChildrenAllowed()} 那条抛异常的支路</b>，而我们此前的实现无条件调 {@code list()}，
- * 于是打印一条引用形态的 Path 就抛 {@code BuildException}——一行日志炸掉整场加载。
+ * <p>上游（ant 1.10.13）的 {@code toString()} 在引用形态下委托被引用的对象
+ * （{@code isReference() ? getRef().toString() : union == null ? "" : union.toString()}），
+ * 所以引用形态能不能打印取决于引用表里有没有那个名字——这与 ant 自己完全一致。
  *
- * <p>本宿主没有 ant 的对象引用表，委托不到被引用的对象，所以引用形态打印 {@code refid=<id>}：
- * 说出「这是一条引用、id 是什么」，不编一条看起来真的路径。
+ * <p>本组用例按上游真实现钉住三条：登记过的引用打印被引用对象本身、未登记/无 id 的引用按上游
+ * 抛 {@code BuildException} 且消息点名 id、普通形态按项目 baseDir 解析后以平台分隔符拼回。
  */
 class AntPathToStringTest {
 
-    private static Path referencePath(String refid) {
+    private static Project project() {
         Project project = new Project();
         project.setBaseDir(new File(System.getProperty("java.io.tmpdir")));
-        Path path = new Path(project);
+        return project;
+    }
+
+    private static Path referencePath(String refid) {
+        Path path = new Path(project());
         path.setRefid(new Reference(refid));
         return path;
     }
 
-    /** 修前红的这一条：引用形态打印即抛。 */
+    /** 引用形态打印走被引用对象：登记过就正常打印，不抛。 */
     @Test
     void referencePathToStringDoesNotThrow() {
-        Path referenced = referencePath("shared.path");
+        Project project = project();
+        Path target = new Path(project, "shared");
+        project.addReference("shared.path", target);
+        Path referenced = new Path(project);
+        referenced.setRefid(new Reference("shared.path"));
 
         String rendered = assertDoesNotThrow(referenced::toString,
-                "toString() 是隐式调用面，不许抛（上游在 isReference() 时就分出去了，走不到 noChildrenAllowed）");
+                "引用形态的 toString() 委托被引用对象，登记过的引用不该抛");
 
-        assertEquals("refid=shared.path", rendered, "委托不到被引用对象时，至少要说清引用的是哪个 id");
+        assertEquals(target.toString(), rendered, "打印的是被引用对象自己的字符串");
     }
 
-    /** 引用 id 为空时仍然是可打印的：这是一条「能读的日志」，不是一次崩溃。 */
+    /** 引用 id 为空时：上游 {@code Reference.getReferencedObject()} 直接以 {@code BuildException} 拒绝。 */
     @Test
     void referenceWithoutAnIdStillPrints() {
         Path referenced = referencePath(null);
 
-        assertTrue(assertDoesNotThrow(referenced::toString).startsWith("refid="),
-                "没有 id 时也说「这是引用」，不编造路径");
+        BuildException refused = assertThrows(BuildException.class, referenced::toString,
+                "没有引用 id 时上游没有可摘的对象：按上游抛 BuildException，不编造一段路径");
+        assertEquals("No reference specified", refused.getMessage(), "上游原话");
     }
 
-    /** 普通形态的形状不变：仍是上游那条「分量用平台分隔符拼回去」。 */
+    /** 普通形态：相对分量按项目 baseDir 解析成绝对路径，再用平台分隔符拼回去。 */
     @Test
     void plainPathStillJoinsElementsWithThePlatformSeparator() {
-        Path plain = new Path(new Project());
-        plain.append(new Path(new Project(), "a"));
-        plain.append(new Path(new Project(), "b"));
+        File base = new File(System.getProperty("java.io.tmpdir"));
+        Project project = new Project();
+        project.setBaseDir(base);
+        Path plain = new Path(project, "a" + File.pathSeparator + "b");
 
-        String rendered = plain.toString();
-
-        assertEquals("a" + File.pathSeparator + "b", rendered, "上游普通形态就是 list() 拼回去");
+        assertEquals(new File(base, "a").getPath() + File.pathSeparator + new File(base, "b").getPath(),
+                plain.toString(), "上游普通形态按 baseDir 解析后拼回去");
     }
 
-    /** 记录的边界：{@code list()} 自身在引用形态上仍抛（那是 UNIM-362 的类形状批要处理的委派，本批不动）。 */
+    /** 未登记的引用：{@code list()} 同样走引用（{@code getRef().list()}），以"找不到"为原话抛。 */
     @Test
     void listStillRejectsReferenceShapes() {
         Path referenced = referencePath("shared.path");
 
-        BuildException blocked = org.junit.jupiter.api.Assertions.assertThrows(BuildException.class, referenced::list);
-        assertEquals("You must not specify nested elements when using refid", blocked.getMessage(),
-                "上游原话；这条边界留在明面上，等引用表落地时再改成委派");
+        BuildException blocked = assertThrows(BuildException.class, referenced::list);
+        assertEquals("Reference shared.path not found.", blocked.getMessage(),
+                "上游原话；引用确实不存在时就该说找不到它");
     }
 }

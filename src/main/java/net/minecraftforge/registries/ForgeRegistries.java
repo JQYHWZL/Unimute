@@ -179,10 +179,6 @@ public class ForgeRegistries {
         private static class_5321<?> key(String namespace, String path) {
             return class_5321.method_29180(new class_2960(namespace, path));
         }
-            // region forge1211gen net/minecraftforge/registries/ForgeRegistries$Keys
-        public static final net.minecraft.class_5321 CONDITION_SERIALIZERS = null;
-        public static final net.minecraft.class_5321 INGREDIENT_SERIALIZERS = null;
-        // endregion forge1211gen
     }
 
     public ForgeRegistries() {}
@@ -214,8 +210,4 @@ public class ForgeRegistries {
     private static Supplier<IForgeRegistry<Object>> standalone(String registryName) {
         return () -> StandaloneForgeRegistry.of(registryName);
     }
-    // region forge1211gen2 net/minecraftforge/registries/ForgeRegistries
-    public static final net.minecraftforge.registries.DeferredRegister.RegistryHolder CONDITION_SERIALIZERS = null;
-    public static final net.minecraftforge.registries.DeferredRegister.RegistryHolder INGREDIENT_SERIALIZERS = null;
-    // endregion forge1211gen2
 }

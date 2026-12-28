@@ -69,7 +69,7 @@ class ShimSurfaceParityTest {
 
     @Test
     void injectShimDeclaresTheShapeFixturesWrite() {
-        // 换真实现之后 @Inject 是上游 0.8.5 的完整元素面（12 个）；不再只有夹具写的那 4 个。
+        // 换真实现之后 @Inject 是上游 0.8.7 的完整元素面（13 个，含 order）；不再只有夹具写的那 4 个。
         assertEquals(expected(
                         "allow", "int",
                         "at", "At[]",
@@ -79,6 +79,7 @@ class ShimSurfaceParityTest {
                         "id", "String",
                         "locals", "LocalCapture",
                         "method", "String[]",
+                        "order", "int",
                         "remap", "boolean",
                         "require", "int",
                         "slice", "Slice[]",

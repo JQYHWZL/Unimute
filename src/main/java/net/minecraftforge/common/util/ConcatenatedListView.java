@@ -10,7 +10,6 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Spliterator;
 import java.util.Spliterators;
-import java.util.function.Supplier;
 
 /**
  * 上游 Forge 47.4.28 的 {@code net.minecraftforge.common.util.ConcatenatedListView}：
@@ -254,26 +253,20 @@ public final class ConcatenatedListView<T> extends AbstractList<T> {
 
     @Override
     public Object[] toArray() {
-        return concatenate(ArrayList::new).toArray();
+        return flattened().toArray();
     }
 
     @Override
     public <T1> T1[] toArray(T1[] array) {
-        return concatenate(ArrayList::new).toArray(array);
+        return flattened().toArray(array);
     }
 
-    /** 上游：把若干个「取集合」的供应者拼起来（{@code Collection} 视角，只读）。 */
-    private @SafeVarargs
-    static <T> Collection<T> concatenate(Supplier<? extends Collection<T>>... suppliers) {
-        Objects.requireNonNull(suppliers, "suppliers");
-        List<List<T>> segments = new ArrayList<>(suppliers.length);
-        for (Supplier<? extends Collection<T>> supplier : suppliers) {
-            Collection<T> segment = supplier.get();
-            if (segment == null) {
-                throw new IllegalArgumentException("拼接来源之一返回了 null：拼接视图的每一段都必须是一张真表");
-            }
-            segments.add(List.copyOf(segment));
+    /** 按段展开成一份新列表：只在真要把内容整体取走时调用，视图本身仍然不复制。 */
+    private List<T> flattened() {
+        List<T> copy = new ArrayList<>(size());
+        for (List<T> segment : lists) {
+            copy.addAll(segment);
         }
-        return new ConcatenatedListView<>(segments);
+        return copy;
     }
 }

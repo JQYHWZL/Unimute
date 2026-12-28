@@ -255,6 +255,8 @@ dependencies {
     // 而报错点落在 `RegistryBridge.vanillaRegistries` 那种「反射读原版类字段」的地方——看起来像我们读坏了，
     // 其实是测试运行期少库。用仓里同一份 vendored jar（不新增数据资产、不动版本）。
     testImplementation files('libs/logging-1.1.1.jar', 'libs/slf4j-api-2.0.1.jar')
+    // 1.20.1 的 AccessTransformer 解析器是 antlr 生成的（AtParser 一族）；forge 真实现一进来测试运行期就要它。
+    testRuntimeOnly files('libs/antlr4-runtime-4.9.1.jar')
 
     // joml 同理，但它是**运行期**才要：原版类的静态初始化会走到 `class_5699.<clinit>`（方向轴）
     // 与 `class_3542$class_7292`，那里用的是 `org.joml.Vector3f`；这个包只在 compileOnly 里，
@@ -776,7 +778,7 @@ tasks.named('test') {
     // `Native memory allocation (malloc) failed … Chunk::new` 半途死掉，而「死在 163/797 个用例上」
     // 在报表里与「真红」长得一样——已经因此浪费过两轮完整验收。
     // 设界之后测试要么跑完、要么红，不会以「进程死了」这种既非通过也非失败的状态收场。
-    maxHeapSize = '2g'
+    maxHeapSize = '3g'
     forkEvery = 200
     maxParallelForks = 1
     // 门禁的输入必须显式声明：契约、监测清单、决策记录与交付文档任一变化都要让测试任务重跑。

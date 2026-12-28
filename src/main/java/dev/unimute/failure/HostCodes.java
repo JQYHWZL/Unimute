@@ -395,9 +395,6 @@ public final class HostCodes {
     /** datagen 未承载：save 无接收方 */
     public static final String ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED = "ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED";
 
-    /** 方块状态生成（datagen）整族未承载 */
-    public static final String BLOCKSTATE_GENERATION_UNSUPPORTED = "BLOCKSTATE_GENERATION_UNSUPPORTED";
-
     /** IForgeBlock/IForgeBaseRailBlock 六个成员恒抛（上游实现在补丁后的原版类里） */
     public static final String BLOCK_EXTENSION_UNIMPLEMENTED = "BLOCK_EXTENSION_UNIMPLEMENTED";
 
@@ -652,7 +649,6 @@ public final class HostCodes {
 
         // 第四批：Forge 垫片运行期自报（H11 / UNIM-228）。归因只写两档：「加载器侧能力缺口」与「加载器侧内部缺陷」。
         table.put(ADVANCEMENT_BUILDER_SAVE_UNSUPPORTED, new String[] {"datagen 未承载：save 无接收方", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
-        table.put(BLOCKSTATE_GENERATION_UNSUPPORTED, new String[] {"方块状态生成（datagen）整族未承载", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(BLOCK_EXTENSION_UNIMPLEMENTED, new String[] {"IForgeBlock/IForgeBaseRailBlock 六个成员恒抛（上游实现在补丁后的原版类里）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(CAPABILITIES_UNSUPPORTED, new String[] {"gatherCapabilities 需要 AttachCapabilitiesEvent 派发点，未接", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(CLIENT_COMMAND_DISPATCHER_ABSENT, new String[] {"客户端命令派发器没建：加载器侧状态错，不是模组问题", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});

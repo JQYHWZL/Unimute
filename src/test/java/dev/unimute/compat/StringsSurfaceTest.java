@@ -29,10 +29,11 @@ class StringsSurfaceTest {
 
     @Test
     void nullPassesThroughThePureStringHelpers() {
-        assertNull(Strings.dquote(null), "上游：dquote(null) 答 null，不是 \"\"\"\"");
-        assertNull(Strings.quote(null), "上游：quote(null) 答 null");
+        assertEquals("\"null\"", Strings.dquote(null), "上游 2.22.1 直接把参数拼进引号：null 也拼成 \"null\"，不特判");
+        assertEquals("'null'", Strings.quote(null), "上游 2.22.1 直接把参数拼进引号：null 也拼成 'null'");
         assertNull(Strings.left(null, 3), "上游：left(null, n) 答 null");
-        assertNull(Strings.toRootLowerCase(null), "上游：大小写转换对 null 原样返回");
+        org.junit.jupiter.api.Assertions.assertThrows(NullPointerException.class,
+                () -> Strings.toRootLowerCase(null), "上游 2.22.1 直接调 toLowerCase，null 上 NPE");
         assertNull(Strings.trimToNull("   "), "上游：只含空白时 trimToNull 答 null");
         assertEquals("abc", Strings.concat(null, "abc"), "上游：concat 一边为 null 时答另一边");
         assertEquals("abc", Strings.concat("abc", null), "上游：concat 另一边为 null 时答另一边");

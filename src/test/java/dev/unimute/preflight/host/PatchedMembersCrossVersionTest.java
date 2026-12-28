@@ -69,7 +69,7 @@ class PatchedMembersCrossVersionTest {
                 .filter(row -> row.mcVersion().equals("1.21.1") && row.loader().equals("forge"))
                 .toList();
         assertEquals(1632, forge1201.size());
-        assertEquals(1585, forge1211.size());
+        assertEquals(1591, forge1211.size());
         assertTrue(forge1201.stream().allMatch(row -> row.loaderVersion().equals("47.4.28")));
         assertTrue(forge1211.stream().allMatch(row -> row.loaderVersion().equals("52.1.20")));
         assertTrue(
