@@ -15,11 +15,11 @@ public class ConditionBlockLootTableGenerator extends net.minecraft.class_7788 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.datagen.loot.ConditionBlockLootTableGenerator#method_45988(Lnet/minecraft/class_2248;Lnet/minecraft/class_52$class_53;)V");
     }
     public ConditionBlockLootTableGenerator(net.minecraft.class_7788 a0, net.fabricmc.fabric.api.resource.conditions.v1.ConditionJsonProvider[] a1) {
-        super((java.util.Set) null, (net.minecraft.class_7699) null);
+        super((java.util.Set) null, (net.minecraft.class_7699) null, (net.minecraft.class_7225.class_7874) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.datagen.loot.ConditionBlockLootTableGenerator#<init>(Lnet/minecraft/class_7788;[Lnet/fabricmc/fabric/api/resource/conditions/v1/ConditionJsonProvider;)V");
     }
         public ConditionBlockLootTableGenerator(net.minecraft.class_7788 a0, net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition[] a1) {
-            super((java.util.Set) null, (net.minecraft.class_7699) null);
+            super((java.util.Set) null, (net.minecraft.class_7699) null, (net.minecraft.class_7225.class_7874) null);
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.datagen.loot.ConditionBlockLootTableGenerator#<init>(Lnet/minecraft/class_7788;[Lnet/fabricmc/fabric/api/resource/conditions/v1/ResourceCondition;)V");
         }
 }

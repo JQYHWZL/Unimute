@@ -22,7 +22,7 @@ public abstract class FabricBlockLootTableProvider extends net.minecraft.class_7
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootTableProvider#method_10399(Ljava/util/function/BiConsumer;)V");
     }
     protected FabricBlockLootTableProvider(net.fabricmc.fabric.api.datagen.v1.FabricDataOutput a0) {
-        super((java.util.Set) null, (net.minecraft.class_7699) null);
+        super((java.util.Set) null, (net.minecraft.class_7699) null, (net.minecraft.class_7225.class_7874) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootTableProvider#<init>(Lnet/fabricmc/fabric/api/datagen/v1/FabricDataOutput;)V");
     }
 }

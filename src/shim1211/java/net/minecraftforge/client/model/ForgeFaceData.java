@@ -30,7 +30,7 @@ public record ForgeFaceData(int color, int blockLight, int skyLight, boolean amb
 
     public static final ForgeFaceData DEFAULT = new ForgeFaceData(-1, 0, 0, true, false);
 
-    public static final Codec<Integer> COLOR = new class_5699.class_6495<>(Codec.INT, Codec.STRING)
+    public static final Codec<Integer> COLOR = Codec.either(Codec.INT, Codec.STRING)
             .xmap(either -> either.map(Function.identity(), string -> (int) Long.parseLong(string, 16)),
                     value -> Either.right(Integer.toHexString(value)));
 

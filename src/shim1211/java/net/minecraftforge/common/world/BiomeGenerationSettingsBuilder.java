@@ -74,7 +74,9 @@ public class BiomeGenerationSettingsBuilder extends class_5485.class_7868 {
      */
     public List<class_6880<class_6796>> getFeatures(class_2893.class_2895 decoration) {
         Objects.requireNonNull(decoration, "decoration");
-        method_46672(decoration.ordinal());
+        while (field_40897.size() <= decoration.ordinal()) {
+            field_40897.add(new ArrayList<>());
+        }
         return field_40897.get(decoration.ordinal());
     }
 
