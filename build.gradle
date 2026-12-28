@@ -413,6 +413,13 @@ sourceSets {
             exclude 'net/minecraftforge/common/crafting/PartialNBTIngredient.java'
             exclude 'net/minecraftforge/common/crafting/StrictNBTIngredient.java'
             exclude 'net/minecraftforge/common/crafting/VanillaIngredientSerializer.java'
+            // Fabric API 1.21.1 只有 loot v2/v3，v1 的两个注册表与 LootTableLoadingCallback 已删；
+            // 其签名里的 class_5335 / class_60 在 1.21.1 视图里不存在。1.21.1 线不编这批（1.20.1 线照旧）。
+            exclude 'net/fabricmc/fabric/api/loot/v1/LootEntryTypeRegistry.java'
+            exclude 'net/fabricmc/fabric/api/loot/v1/event/LootTableLoadingCallback.java'
+            exclude 'net/fabricmc/fabric/impl/loot/table/LootEntryTypeRegistryImpl.java'
+            exclude 'net/fabricmc/fabric/api/registry/LootEntryTypeRegistry.java'
+            exclude 'net/fabricmc/fabric/impl/content/registry/LootEntryTypeRegistryImpl.java'
             exclude { FileTreeElement e -> isShadowedBy1211Overlay(e) }
         }
     }
