@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "ff319e7c169d383b457be5a019fb9c4e635c9f71d03a85c2f1f2074336540bb3",
+  "sha256" : "3a195a76b23a77e687453113a15b595dfbd45defb251d997f9a4410556613497",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 shim1211 源集再排除 5 个 fabric loot v1 类（1.21.1 已搬走）；依据 CLS-016",
-  "chainVersion" : "1.2.486"
+  "lastChangeReason" : "新增 0 项、变更 2 项、移除 0 项：build.gradle 的 test maxHeapSize 抬到 3g 与测试依赖补 antlr4 运行时；docs/refusal-codes.json 注销 BLOCKSTATE_GENERATION_UNSUPPORTED；依据 CLS-016",
+  "chainVersion" : "1.2.487"
 }

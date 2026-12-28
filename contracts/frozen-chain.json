@@ -5142,5 +5142,17 @@
     "changed" : [ "build.gradle" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 shim1211 源集再排除 5 个 fabric loot v1 类（1.21.1 已搬走）；依据 CLS-016"
+  }, {
+    "seq" : 460,
+    "version" : "1.2.487",
+    "manifestSha256" : "3a195a76b23a77e687453113a15b595dfbd45defb251d997f9a4410556613497",
+    "anchorSha256" : "140cb15b87a8bd99ee5cc5310abcf7807c6635ecf205a78522c5ff07c2539113",
+    "previousEntrySha256" : "ad1401ae595fef7e6beeac552334b7ccda6fac035f49be67ed3b0b174238dc80",
+    "commit" : "d269e87920f6e7ca506f859827d10da836217983",
+    "parentCommit" : "d9b150bd157dec16541f2b01f073ad9655b7591f",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "docs/refusal-codes.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 2 项、移除 0 项：build.gradle 的 test maxHeapSize 抬到 3g 与测试依赖补 antlr4 运行时；docs/refusal-codes.json 注销 BLOCKSTATE_GENERATION_UNSUPPORTED；依据 CLS-016"
   } ]
 }
