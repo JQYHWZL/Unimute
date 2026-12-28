@@ -5,9 +5,8 @@ import net.minecraft.class_1792;
 import net.minecraft.class_1799;
 import net.minecraft.class_1856;
 import net.minecraft.class_1856.class_1859;
+import net.minecraft.class_1935;
 import net.minecraft.class_6862;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ItemLike;
 
 public abstract class AbstractIngredient extends net.minecraft.class_1856 {
 
@@ -25,11 +24,11 @@ public abstract class AbstractIngredient extends net.minecraft.class_1856 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.crafting.ingredients.AbstractIngredient#of，语义未实现");
     }
-    public static net.minecraft.class_1856 of(net.minecraft.world.level.ItemLike[] a0) {
+    public static net.minecraft.class_1856 of(net.minecraft.class_1935[] a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.crafting.ingredients.AbstractIngredient#of，语义未实现");
     }
-    public static net.minecraft.class_1856 of(net.minecraft.world.item.ItemStack[] a0) {
+    public static net.minecraft.class_1856 of(net.minecraft.class_1799[] a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.crafting.ingredients.AbstractIngredient#of，语义未实现");
     }
