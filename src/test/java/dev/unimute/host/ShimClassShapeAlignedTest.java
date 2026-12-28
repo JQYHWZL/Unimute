@@ -337,6 +337,11 @@ class ShimClassShapeAlignedTest {
                     }
 
                     @Override
+                    public String getTargetClassName() {
+                        return "";
+                    }
+
+                    @Override
                     public String getTargetClassRef() {
                         return "";
                     }
@@ -381,6 +386,11 @@ class ShimClassShapeAlignedTest {
             @Override
             public String remap(String reference) {
                 return reference;
+            }
+
+            @Override
+            public String getElementDescription() {
+                return "";
             }
         };
     }

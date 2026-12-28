@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class ItemModelBuilderOverrideSurfaceTest {
 
     private static ItemModelBuilder newParent() {
-        return new ItemModelBuilder(new ModelFile.UncheckedModelFile(new class_2960("unimute:probe_item")));
+        return new ItemModelBuilder(new class_2960("unimute:probe_item"), null);
     }
 
     @Test
