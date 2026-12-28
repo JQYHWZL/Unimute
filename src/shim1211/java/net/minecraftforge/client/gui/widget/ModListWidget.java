@@ -4,6 +4,7 @@ package net.minecraftforge.client.gui.widget;
 public abstract class ModListWidget extends net.minecraft.class_4280<net.minecraftforge.client.gui.widget.ModListWidget.ModEntry> {
 
     public ModListWidget() {
+        super((net.minecraft.class_310) null, 0, 0, 0, 0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.client.gui.widget.ModListWidget 构造，语义未实现");
     }
@@ -16,6 +17,10 @@ public abstract class ModListWidget extends net.minecraft.class_4280<net.minecra
                 + " 1.21.1 上游 net.minecraftforge.client.gui.widget.ModListWidget#refreshList，语义未实现");
     }
     public static class ModEntry extends net.minecraft.class_4280.class_4281<net.minecraftforge.client.gui.widget.ModListWidget.ModEntry> {
+        public net.minecraft.class_2561 method_37006() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 1.21.1 上游 ModListWidget$ModEntry#method_37006，语义未实现");
+        }
         public net.minecraft.class_2561 getNarration() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                     + " 1.21.1 上游 net.minecraftforge.client.gui.widget.ModListWidget$ModEntry#getNarration，语义未实现");

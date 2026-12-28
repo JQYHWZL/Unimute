@@ -81,7 +81,7 @@ public class NamespacedWrapper<T> {
 
     public net.minecraft.class_6880.class_6883<T> method_10272(net.minecraft.class_5321<T> key, T value,
             com.mojang.serialization.Lifecycle lifecycle) {
-        return writable().method_10272(key, value, lifecycle);
+        return writable().method_10272(key, value, new net.minecraft.class_9248(java.util.Optional.empty(), lifecycle));
     }
 
     private net.minecraft.class_2385<T> writable() {
@@ -113,7 +113,8 @@ public class NamespacedWrapper<T> {
     }
 
     public com.mojang.serialization.Lifecycle method_31139(T value) {
-        return reg().method_31139(value);
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 1.21.1 的 Registry 已无 method_31139，语义未实现");
     }
 
     public boolean method_35842(net.minecraft.class_5321<T> key) {
