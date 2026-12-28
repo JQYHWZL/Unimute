@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.485",
+  "frozenVersion" : "1.2.486",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 shim1211 源集排除 1.21.1 已搬走的旧路径 ingredient 家族；依据 CLS-016",
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 shim1211 源集再排除 5 个 fabric loot v1 类（1.21.1 已搬走）；依据 CLS-016",
     "added" : [ ],
-    "changed" : [ "build.gradle（bb84fbfa2ef78d901e7fccfc56827bfc9cec4aa13a84dbee1720100bd474ef05 → 309575baa49a516397f5024e988dee3c7adce2e5dae40e6718622fff9a304160）" ],
+    "changed" : [ "build.gradle（309575baa49a516397f5024e988dee3c7adce2e5dae40e6718622fff9a304160 → 9b3d3c2218431fd941294c5a66c32173aeea7c23798f6ae29f1ecc395a7a2815）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2338,6 +2338,11 @@
     "added" : [ ],
     "changed" : [ "build.gradle（bb84fbfa2ef78d901e7fccfc56827bfc9cec4aa13a84dbee1720100bd474ef05 → 309575baa49a516397f5024e988dee3c7adce2e5dae40e6718622fff9a304160）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 shim1211 源集再排除 5 个 fabric loot v1 类（1.21.1 已搬走）；依据 CLS-016",
+    "added" : [ ],
+    "changed" : [ "build.gradle（309575baa49a516397f5024e988dee3c7adce2e5dae40e6718622fff9a304160 → 9b3d3c2218431fd941294c5a66c32173aeea7c23798f6ae29f1ecc395a7a2815）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3544,7 +3549,7 @@
   },
   "files" : [ {
     "path" : "build.gradle",
-    "sha256" : "309575baa49a516397f5024e988dee3c7adce2e5dae40e6718622fff9a304160"
+    "sha256" : "9b3d3c2218431fd941294c5a66c32173aeea7c23798f6ae29f1ecc395a7a2815"
   }, {
     "path" : "contracts/clauses.json",
     "sha256" : "00baf1a5a79f0f2766916f0431e09c3a8c4bb41c0e549718bcd600ee6fc93689"

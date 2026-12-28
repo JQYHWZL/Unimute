@@ -5130,5 +5130,17 @@
     "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 shim1211 源集排除 1.21.1 已搬走的旧路径 ingredient 家族；依据 CLS-016"
+  }, {
+    "seq" : 459,
+    "version" : "1.2.486",
+    "manifestSha256" : "ff319e7c169d383b457be5a019fb9c4e635c9f71d03a85c2f1f2074336540bb3",
+    "anchorSha256" : "648c08ee239f0d25c606eb3f0cb28cb648b7f1f062526b4fda9b1bf611411fe0",
+    "previousEntrySha256" : "6971b92fc78091fa1f3b4cdd99d2a2b91bdd912305986864000cf9cc9e53aaab",
+    "commit" : "8760f7627f485f12b5cc90699b18b3e8512a22ca",
+    "parentCommit" : "762b483a64254e41ecb886d3d2bae70b75df8b29",
+    "added" : [ ],
+    "changed" : [ "build.gradle" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 shim1211 源集再排除 5 个 fabric loot v1 类（1.21.1 已搬走）；依据 CLS-016"
   } ]
 }
