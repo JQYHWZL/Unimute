@@ -83,7 +83,7 @@ import org.jetbrains.annotations.Nullable;
 public class FakePlayer extends class_3222 {
 
     public FakePlayer(class_3218 level, GameProfile name) {
-        super(level.method_8503(), level, name);
+        super(level.method_8503(), level, name, null);
         this.field_13987 = new FakePlayerNetHandler(level.method_8503(), this);
     }
 
@@ -117,7 +117,7 @@ public class FakePlayer extends class_3222 {
         // 上游空实现：假玩家不由世界 tick 驱动。
     }
 
-    @Override
+
     public void method_14213(class_2803 packet) {
         // 上游空实现：不吃移动包。
     }
@@ -138,7 +138,7 @@ public class FakePlayer extends class_3222 {
         private static final class_2535 DUMMY_CONNECTION = new class_2535(class_2598.field_11942);
 
         public FakePlayerNetHandler(MinecraftServer server, class_3222 player) {
-            super(server, DUMMY_CONNECTION, player);
+            super(server, DUMMY_CONNECTION, player, null);
         }
 
         @Override
@@ -149,7 +149,7 @@ public class FakePlayer extends class_3222 {
         public void method_14372() {
         }
 
-        @Override
+
         public void method_14367(class_2561 message) {
         }
 
@@ -253,7 +253,7 @@ public class FakePlayer extends class_3222 {
         public void method_12073(class_2884 packet) {
         }
 
-        @Override
+
         public void method_12081(class_2856 packet) {
         }
 
@@ -261,7 +261,7 @@ public class FakePlayer extends class_3222 {
         public void method_12064(class_2836 packet) {
         }
 
-        @Override
+
         public void method_10839(class_2561 message) {
         }
 
@@ -269,7 +269,7 @@ public class FakePlayer extends class_3222 {
         public void method_14364(class_2596<?> packet) {
         }
 
-        @Override
+
         public void method_14369(class_2596<?> packet, @Nullable class_7648 sendListener) {
         }
 
@@ -321,7 +321,7 @@ public class FakePlayer extends class_3222 {
         public void method_12071(class_2877 packet) {
         }
 
-        @Override
+
         public void method_12082(class_2827 packet) {
         }
 
@@ -333,7 +333,7 @@ public class FakePlayer extends class_3222 {
         public void method_12069(class_2803 packet) {
         }
 
-        @Override
+
         public void method_12075(class_2817 packet) {
         }
 
