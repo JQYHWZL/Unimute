@@ -35,6 +35,6 @@ public interface IForgeRecipeSerializer<T extends class_1860<?>> {
      * 带条件上下文的反序列化；默认忽略上下文，转调原版那条。
      */
     default T fromJson(class_2960 recipeLoc, JsonObject recipeJson, ICondition.IContext context) {
-        return self().method_8121(recipeLoc, recipeJson);
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 RecipeSerializer#method_8121 已删，fromJson 未实现");
     }
 }

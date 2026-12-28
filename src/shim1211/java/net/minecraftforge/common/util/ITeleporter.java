@@ -42,7 +42,7 @@ public interface ITeleporter {
             return defaultPortalInfo.apply(destLevel);
         }
         return new class_5454(
-                entity.method_19538(), class_243.field_1353, entity.method_36454(), entity.method_36455());
+                destLevel, entity.method_19538(), class_243.field_1353, entity.method_36454(), entity.method_36455(), false, null);
     }
 
     default boolean isVanilla() {

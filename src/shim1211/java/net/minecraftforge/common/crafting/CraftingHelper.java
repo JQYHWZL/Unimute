@@ -245,7 +245,7 @@ public class CraftingHelper {
             outer.method_10566("tag", tag);
             outer.method_10582("id", itemName);
             outer.method_10569("Count", count);
-            return class_1799.method_7915(outer);
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 ItemStack 已无 NBT（method_7915 已删），CraftingHelper 的 NBT 读取未实现");
         }
         return new class_1799(item, count);
     }

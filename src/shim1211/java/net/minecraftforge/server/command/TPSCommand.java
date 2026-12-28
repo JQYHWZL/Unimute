@@ -71,7 +71,10 @@ class TPSCommand {
                     for (class_3218 dim : ctx.getSource().method_9211().method_3738()) {
                         sendTime(ctx.getSource(), dim);
                     }
-                    double meanTickTime = mean(ctx.getSource().method_9211().field_4573) * 1.0E-6D;
+                    if (Boolean.TRUE) {
+                        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 MinecraftServer 已无 field_4573（tickTimes），TPS 未实现");
+                    }
+                    double meanTickTime = 0.0D;
                     double meanTPS = Math.min(1000.0D / meanTickTime, 20);
                     ctx.getSource().method_9226(() -> class_2561.method_43469("commands.forge.tps.summary.all",
                             TIME_FORMATTER.format(meanTickTime), TIME_FORMATTER.format(meanTPS)), false);

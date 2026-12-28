@@ -33,6 +33,6 @@ public interface IForgePotion {
      * 这瓶药水要不要显示成附魔光效：栈上有自定义效果就要。
      */
     default boolean isFoil(class_1799 stack) {
-        return !class_1844.method_8067(stack).isEmpty();
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 PotionBrewing#method_8067 已删，isFoil 未实现");
     }
 }

@@ -247,15 +247,13 @@ public class PlayMessages {
         }
 
         public static void encode(OpenContainer msg, class_2540 buf) {
-            buf.method_10804(msg.id);
-            buf.method_10804(msg.windowId);
-            buf.method_10805(msg.name);
-            buf.method_10813(msg.additionalData.method_10795());
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 1.21.1 的 FriendlyByteBuf 写入口改名，PlayMessages.OpenContainer#encode 未实现");
         }
 
         public static OpenContainer decode(class_2540 buf) {
-            return new OpenContainer(buf.method_10816(), buf.method_10816(), buf.method_10808(),
-                    new class_2540(Unpooled.wrappedBuffer(buf.method_10803(32600))));
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 1.21.1 的 FriendlyByteBuf 读取口改名，PlayMessages.OpenContainer#decode 未实现");
         }
 
         public static void handle(OpenContainer msg, Supplier<NetworkEvent.Context> ctx) {

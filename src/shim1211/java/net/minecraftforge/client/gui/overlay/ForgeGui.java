@@ -319,7 +319,9 @@ public class ForgeGui extends class_329 {
             regen = this.field_2042 % class_3532.method_15386(healthMax + 5.0F);
         }
 
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 Gui#method_37298 是 private，子类无法转调");
+        if (Boolean.TRUE) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 Gui#method_37298 是 private，子类无法转调");
+        }
 
         RenderSystem.disableBlend();
         minecraft.method_16011().method_15407();

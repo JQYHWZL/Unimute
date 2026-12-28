@@ -164,4 +164,12 @@ public class NamespacedDefaultedWrapper extends net.minecraftforge.registries.Na
     public java.util.Optional<net.minecraft.class_6880.class_6883> method_55841(net.minecraft.class_2960 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 Registry#get(ResourceLocation) 新签名，语义未实现");
     }
+    public java.util.Optional<net.minecraft.class_6880.class_6883> method_60385() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 1.21.1 的 Registry#method_60385，语义未实现");
+    }
+    public java.util.Optional<net.minecraft.class_9248> method_57058(net.minecraft.class_5321 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 1.21.1 的 Registry#method_57058，语义未实现");
+    }
 }

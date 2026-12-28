@@ -17,7 +17,7 @@ public class RemappingVertexPipeline implements net.minecraft.class_4588 {
     public void method_22901(int a0, int a1, int a2, int a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.RemappingVertexPipeline#method_22901(IIII)V");
     }
-    public net.minecraft.class_4588 method_22912(double a0, double a1, double a2) {
+    public net.minecraft.class_4588 method_22912(float a0, float a1, float a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.RemappingVertexPipeline#method_22912(DDD)Lnet/minecraft/class_4588;");
     }
     public net.minecraft.class_4588 method_22913(float a0, float a1) {

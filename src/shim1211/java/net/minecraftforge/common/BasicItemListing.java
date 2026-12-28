@@ -102,9 +102,9 @@ public class BasicItemListing implements net.minecraft.class_3853.class_1652 {
     @Override
     public class_1914 method_7246(net.minecraft.class_1297 trader, net.minecraft.class_5819 random) {
         if (price2.method_7960()) {
-            return new class_1914(price.method_7972(), forSale.method_7972(), maxTrades, xp, priceMult);
+            return new class_1914(new net.minecraft.class_9306(price.method_7909()), forSale.method_7972(), maxTrades, xp, priceMult);
         }
-        return new class_1914(price.method_7972(), price2.method_7972(), forSale.method_7972(), maxTrades, xp,
-                priceMult);
+        return new class_1914(new net.minecraft.class_9306(price.method_7909()),
+                java.util.Optional.of(new net.minecraft.class_9306(price2.method_7909())), forSale.method_7972(), maxTrades, xp, priceMult);
     }
 }
