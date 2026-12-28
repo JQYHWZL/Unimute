@@ -9,11 +9,11 @@ package net.fabricmc.fabric.mixin.gamerule.client;
  */
 public abstract class EditGameRulesScreenRuleListWidgetMixin extends net.minecraft.class_350 {
     public EditGameRulesScreenRuleListWidgetMixin(net.minecraft.class_310 a0, int a1, int a2, int a3, int a4, int a5) {
-        super((net.minecraft.class_310) null, 0, 0, 0, 0, 0);
+        super((net.minecraft.class_310) null, 0, 0, 0, 0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.gamerule.client.EditGameRulesScreenRuleListWidgetMixin#<init>(Lnet/minecraft/class_310;IIIII)V");
     }
         public EditGameRulesScreenRuleListWidgetMixin(net.minecraft.class_310 a0, int a1, int a2, int a3, int a4) {
-            super((net.minecraft.class_310) null, 0, 0, 0, 0, 0);
+            super((net.minecraft.class_310) null, 0, 0, 0, 0);
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.gamerule.client.EditGameRulesScreenRuleListWidgetMixin#<init>(Lnet/minecraft/class_310;IIII)V");
         }
 }

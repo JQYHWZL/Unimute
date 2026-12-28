@@ -4,6 +4,8 @@ package net.minecraftforge.common.data;
 public abstract class ForgeRecipeProvider extends net.minecraft.class_7803 {
 
     public ForgeRecipeProvider() {
+
+        super(null, null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.data.ForgeRecipeProvider 构造，语义未实现");
     }

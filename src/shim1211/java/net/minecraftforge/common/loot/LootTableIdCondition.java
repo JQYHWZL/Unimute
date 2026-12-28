@@ -31,8 +31,4 @@ public abstract class LootTableIdCondition implements net.minecraft.class_5341 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.loot.LootTableIdCondition#id，语义未实现");
     }
-    public boolean test(java.lang.Object a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 1.21.1 上游 net.minecraftforge.common.loot.LootTableIdCondition#test，语义未实现");
-    }
 }

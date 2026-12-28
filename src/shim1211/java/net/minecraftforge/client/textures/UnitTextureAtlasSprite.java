@@ -9,6 +9,8 @@ public abstract class UnitTextureAtlasSprite extends net.minecraft.class_1058 {
     net.minecraftforge.client.textures.UnitTextureAtlasSprite INSTANCE = null;
 
     public UnitTextureAtlasSprite() {
+
+        super(null, null, 0, 0, 0, 0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.client.textures.UnitTextureAtlasSprite 构造，语义未实现");
     }
