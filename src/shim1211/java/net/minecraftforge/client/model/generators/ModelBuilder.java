@@ -241,16 +241,16 @@ extends ModelFile {
                     class_783 face = (class_783)part.field_4230.get(dir);
                     if (face == null) continue;
                     JsonObject faceObj = new JsonObject();
-                    faceObj.addProperty("texture", this.serializeLocOrKey(face.field_4224));
-                    faceObj.add("uv", new Gson().toJsonTree((Object)face.field_4227.field_4235));
-                    if (face.field_4225 != null) {
-                        faceObj.addProperty("cullface", face.field_4225.method_15434());
+                    faceObj.addProperty("texture", this.serializeLocOrKey(face.comp_2869()));
+                    faceObj.add("uv", new Gson().toJsonTree((Object)face.comp_2870().field_4235));
+                    if (face.comp_2867() != null) {
+                        faceObj.addProperty("cullface", face.comp_2867().method_15434());
                     }
-                    if (face.field_4227.field_4234 != 0) {
-                        faceObj.addProperty("rotation", (Number)face.field_4227.field_4234);
+                    if (face.comp_2870().field_4234 != 0) {
+                        faceObj.addProperty("rotation", (Number)face.comp_2870().field_4234);
                     }
-                    if (face.field_4226 != -1) {
-                        faceObj.addProperty("tintindex", (Number)face.field_4226);
+                    if (face.comp_2868() != -1) {
+                        faceObj.addProperty("tintindex", (Number)face.comp_2868());
                     }
                     if (!getFaceData(face).equals((Object)ForgeFaceData.DEFAULT)) {
                         faceObj.add("forge_data", (JsonElement)ForgeFaceData.CODEC.encodeStart((DynamicOps)JsonOps.INSTANCE, getFaceData(face)).result().get());

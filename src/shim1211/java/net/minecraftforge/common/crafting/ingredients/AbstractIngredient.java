@@ -15,14 +15,8 @@ public abstract class AbstractIngredient extends net.minecraft.class_1856 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.crafting.ingredients.AbstractIngredient 构造，语义未实现");
     }
-    public boolean isSimple() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 1.21.1 上游 net.minecraftforge.common.crafting.ingredients.AbstractIngredient#isSimple，语义未实现");
-    }
-    public net.minecraftforge.common.crafting.ingredients.IIngredientSerializer<? extends net.minecraft.class_1856> serializer() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 1.21.1 上游 net.minecraftforge.common.crafting.ingredients.AbstractIngredient#serializer，语义未实现");
-    }
+    public abstract boolean isSimple();
+    public abstract net.minecraftforge.common.crafting.ingredients.IIngredientSerializer<? extends net.minecraft.class_1856> serializer();
     public static net.minecraft.class_1856 fromValues(java.util.stream.Stream<? extends net.minecraft.class_1856.class_1859> a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.crafting.ingredients.AbstractIngredient#fromValues，语义未实现");

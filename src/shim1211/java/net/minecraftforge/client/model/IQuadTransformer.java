@@ -13,10 +13,7 @@ public interface IQuadTransformer {
     int UV2 = 0;
     int NORMAL = 0;
 
-    default void processInPlace(net.minecraft.class_777 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 1.21.1 上游 net.minecraftforge.client.model.IQuadTransformer#processInPlace，语义未实现");
-    }
+    void processInPlace(net.minecraft.class_777 a0);
     default void processInPlace(java.util.List<net.minecraft.class_777> a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.client.model.IQuadTransformer#processInPlace，语义未实现");
