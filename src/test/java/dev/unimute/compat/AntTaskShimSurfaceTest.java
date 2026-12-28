@@ -67,136 +67,310 @@ class AntTaskShimSurfaceTest {
 
     static {
         EXPECTED.put("org.apache.tools.ant.Location", List.of(
-                "new Locator",
-                "new String",
-                "new String, int, int",
                 "String getFileName()",
-                "int getLineNumber()",
-                "int getColumnNumber()",
                 "String toString()",
                 "boolean equals(Object)",
-                "int hashCode()"));
+                "int getColumnNumber()",
+                "int getLineNumber()",
+                "int hashCode()",
+                "new Locator",
+                "new String",
+                "new String, int, int"
+                ));
         EXPECTED.put("org.apache.tools.ant.BuildException", List.of(
                 "BuildException of(Throwable)",
+                "Location getLocation()",
+                "String toString()",
+                "Throwable getException()",
                 "new ",
                 "new String",
+                "new String, Location",
                 "new String, Object[]",
                 "new String, Throwable",
                 "new String, Throwable, Location",
                 "new Throwable",
-                "new String, Location",
                 "new Throwable, Location",
-                "Throwable getException()",
-                "String toString()",
-                "void setLocation(Location)",
-                "Location getLocation()"));
+                "void setLocation(Location)"
+                ));
         EXPECTED.put("org.apache.tools.ant.Project", List.of(
-                "new ",
-                "void setName(String)",
-                "String getName()",
-                "void setDescription(String)",
-                "String getDescription()",
-                "void setBaseDir(File)",
+                "AntClassLoader createClassLoader(ClassLoader, Path)",
+                "AntClassLoader createClassLoader(Path)",
+                "ClassLoader getCoreLoader()",
+                "Executor getExecutor()",
                 "File getBaseDir()",
-                "void setProperty(String, String)",
-                "void setUserProperty(String, String)",
+                "File resolveFile(String)",
+                "File resolveFile(String, File)",
+                "FilterSet getGlobalFilterSet()",
+                "Hashtable getDataTypeDefinitions()",
+                "Hashtable getFilters()",
+                "Hashtable getInheritedProperties()",
+                "Hashtable getProperties()",
+                "Hashtable getReferences()",
+                "Hashtable getTargets()",
+                "Hashtable getTaskDefinitions()",
+                "Hashtable getUserProperties()",
+                "InputHandler getInputHandler()",
+                "InputStream getDefaultInputStream()",
+                "Map getCopyOfDataTypeDefinitions()",
+                "Map getCopyOfReferences()",
+                "Map getCopyOfTargets()",
+                "Map getCopyOfTaskDefinitions()",
+                "Object createDataType(String)",
+                "Object getReference(String)",
+                "Project createSubProject()",
+                "Project getProject(Object)",
+                "Resource getResource(String)",
+                "Set getPropertyNames()",
+                "String getDefaultTarget()",
+                "String getDescription()",
+                "String getElementName(Object)",
+                "String getJavaVersion()",
+                "String getName()",
                 "String getProperty(String)",
                 "String getUserProperty(String)",
-                "void log(String)",
-                "void log(String, int)",
-                "void log(String, Throwable, int)",
-                "void log(Task, String, int)",
-                "void log(Task, String, Throwable, int)"));
-        EXPECTED.put("org.apache.tools.ant.ProjectComponent", List.of(
+                "String replaceProperties(String)",
+                "String translatePath(String)",
+                "Task createTask(String)",
+                "Task getThreadTask(Thread)",
+                "Vector getBuildListeners()",
+                "Vector topoSort(String, Hashtable)",
+                "Vector topoSort(String, Hashtable, boolean)",
+                "Vector topoSort(String[], Hashtable, boolean)",
+                "boolean hasReference(String)",
+                "boolean isKeepGoingMode()",
+                "boolean toBoolean(String)",
+                "int defaultInput(byte[], int, int)",
+                "int demuxInput(byte[], int, int)",
                 "new ",
-                "void setProject(Project)",
-                "Project getProject()",
-                "Location getLocation()",
-                "void setLocation(Location)",
-                "void setDescription(String)",
-                "String getDescription()",
-                "void log(String)",
-                "void log(String, int)",
-                "Object clone()"));
-        EXPECTED.put("org.apache.tools.ant.Task", List.of(
-                "new ",
-                "void setTaskName(String)",
-                "String getTaskName()",
-                "void setTaskType(String)",
-                "String getTaskType()",
+                "void addBuildListener(BuildListener)",
+                "void addDataTypeDefinition(String, Class)",
+                "void addFilter(String, String)",
+                "void addIdReference(String, Object)",
+                "void addOrReplaceTarget(String, Target)",
+                "void addOrReplaceTarget(Target)",
+                "void addReference(String, Object)",
+                "void addTarget(String, Target)",
+                "void addTarget(Target)",
+                "void addTaskDefinition(String, Class)",
+                "void checkTaskClass(Class)",
+                "void copyFile(File, File)",
+                "void copyFile(File, File, boolean)",
+                "void copyFile(File, File, boolean, boolean)",
+                "void copyFile(File, File, boolean, boolean, boolean)",
+                "void copyFile(String, String)",
+                "void copyFile(String, String, boolean)",
+                "void copyFile(String, String, boolean, boolean)",
+                "void copyFile(String, String, boolean, boolean, boolean)",
+                "void copyInheritedProperties(Project)",
+                "void copyUserProperties(Project)",
+                "void demuxFlush(String, boolean)",
+                "void demuxOutput(String, boolean)",
+                "void executeSortedTargets(Vector)",
+                "void executeTarget(String)",
+                "void executeTargets(Vector)",
+                "void fireBuildFinished(Throwable)",
+                "void fireBuildStarted()",
+                "void fireMessageLogged(Project, String, Throwable, int)",
+                "void fireMessageLogged(Project, String, int)",
+                "void fireMessageLogged(Target, String, Throwable, int)",
+                "void fireMessageLogged(Target, String, int)",
+                "void fireMessageLogged(Task, String, Throwable, int)",
+                "void fireMessageLogged(Task, String, int)",
+                "void fireSubBuildFinished(Throwable)",
+                "void fireSubBuildStarted()",
+                "void fireTargetFinished(Target, Throwable)",
+                "void fireTargetStarted(Target)",
+                "void fireTaskFinished(Task, Throwable)",
+                "void fireTaskStarted(Task)",
+                "void inheritIDReferences(Project)",
                 "void init()",
-                "void execute()",
-                "void handleOutput(String)",
-                "void handleFlush(String)",
-                "int handleInput(byte[], int, int)",
-                "void handleErrorOutput(String)",
-                "void handleErrorFlush(String)",
+                "void initProperties()",
+                "void initSubProject(Project)",
                 "void log(String)",
+                "void log(String, Throwable, int)",
+                "void log(String, int)",
+                "void log(Target, String, Throwable, int)",
+                "void log(Target, String, int)",
+                "void log(Task, String, Throwable, int)",
+                "void log(Task, String, int)",
+                "void registerThreadTask(Thread, Task)",
+                "void removeBuildListener(BuildListener)",
+                "void setBaseDir(File)",
+                "void setBasedir(String)",
+                "void setCoreLoader(ClassLoader)",
+                "void setDefault(String)",
+                "void setDefaultInputStream(InputStream)",
+                "void setDefaultTarget(String)",
+                "void setDescription(String)",
+                "void setExecutor(Executor)",
+                "void setFileLastModified(File, long)",
+                "void setInheritedProperty(String, String)",
+                "void setInputHandler(InputHandler)",
+                "void setJavaVersionProperty()",
+                "void setKeepGoingMode(boolean)",
+                "void setName(String)",
+                "void setNewProperty(String, String)",
+                "void setProjectReference(Object)",
+                "void setProperty(String, String)",
+                "void setSystemProperties()",
+                "void setUserProperty(String, String)"
+                ));
+        EXPECTED.put("org.apache.tools.ant.ProjectComponent", List.of(
+                "Location getLocation()",
+                "Object clone()",
+                "Project getProject()",
+                "String getDescription()",
+                "new ",
+                "void log(String)",
+                "void log(String, int)",
+                "void setDescription(String)",
+                "void setLocation(Location)",
+                "void setProject(Project)"
+                ));
+        EXPECTED.put("org.apache.tools.ant.Task", List.of(
+                "RuntimeConfigurable getRuntimeConfigurableWrapper()",
+                "RuntimeConfigurable getWrapper()",
+                "String getTaskName()",
+                "String getTaskType()",
+                "Target getOwningTarget()",
+                "boolean isInvalid()",
+                "int handleInput(byte[], int, int)",
+                "new ",
+                "void bindToOwner(Task)",
+                "void execute()",
+                "void handleErrorFlush(String)",
+                "void handleErrorOutput(String)",
+                "void handleFlush(String)",
+                "void handleOutput(String)",
+                "void init()",
+                "void log(String)",
+                "void log(String, Throwable, int)",
                 "void log(String, int)",
                 "void log(Throwable, int)",
-                "void log(String, Throwable, int)",
-                "void perform()"));
+                "void maybeConfigure()",
+                "void perform()",
+                "void reconfigure()",
+                "void setOwningTarget(Target)",
+                "void setRuntimeConfigurableWrapper(RuntimeConfigurable)",
+                "void setTaskName(String)",
+                "void setTaskType(String)"
+                ));
         EXPECTED.put("org.apache.tools.ant.types.Reference", List.of(
-                "new ",
-                "new String",
-                "new Project, String",
-                "void setRefId(String)",
-                "String getRefId()",
-                "void setProject(Project)",
-                "Project getProject()",
+                "Object getReferencedObject()",
                 "Object getReferencedObject(Project)",
-                "Object getReferencedObject()"));
-        EXPECTED.put("org.apache.tools.ant.types.DataType", List.of(
+                "Project getProject()",
+                "String getRefId()",
                 "new ",
-                "boolean isReference()",
-                "void setRefid(Reference)",
+                "new Project, String",
+                "new String",
+                "void setProject(Project)",
+                "void setRefId(String)"
+                ));
+        EXPECTED.put("org.apache.tools.ant.types.DataType", List.of(
+                "BuildException circularReference()",
+                "BuildException noChildrenAllowed()",
+                "BuildException tooManyAttributes()",
+                "Object clone()",
+                "Object getCheckedRef()",
+                "Object getCheckedRef(Class)",
+                "Object getCheckedRef(Class, String)",
+                "Object getCheckedRef(Class, String, Project)",
+                "Object getCheckedRef(Project)",
                 "Reference getRefid()",
                 "String getDataTypeName()",
+                "String toString()",
+                "boolean isChecked()",
+                "boolean isReference()",
+                "new ",
                 "void checkAttributesAllowed()",
                 "void checkChildrenAllowed()",
-                "BuildException tooManyAttributes()",
-                "BuildException noChildrenAllowed()",
-                "boolean isChecked()",
+                "void dieOnCircularReference()",
+                "void dieOnCircularReference(Project)",
+                "void dieOnCircularReference(Stack, Project)",
+                "void invokeCircularReferenceCheck(DataType, Stack, Project)",
+                "void pushAndInvokeCircularReferenceCheck(DataType, Stack, Project)",
                 "void setChecked(boolean)",
-                "String toString()",
-                "Object clone()"));
+                "void setRefid(Reference)"
+                ));
         EXPECTED.put("org.apache.tools.ant.types.Path", List.of(
+                "Iterator iterator()",
+                "Object clone()",
+                "Path concatSystemBootClasspath(String)",
+                "Path concatSystemClasspath()",
+                "Path concatSystemClasspath(String)",
+                "Path createPath()",
+                "Path$PathElement createPathElement()",
+                "ResourceCollection assertFilesystemOnly(ResourceCollection)",
+                "String toString()",
+                "String translateFile(String)",
+                "String[] list()",
+                "String[] translatePath(Project, String)",
+                "boolean delegateIteratorToList()",
+                "boolean isFilesystemOnly()",
+                "boolean translateFileSep(StringBuffer, int)",
+                "int size()",
                 "new Project",
                 "new Project, String",
+                "void add(Path)",
+                "void add(ResourceCollection)",
+                "void addDirset(DirSet)",
+                "void addExisting(Path)",
+                "void addExisting(Path, boolean)",
+                "void addExtdirs(Path)",
+                "void addFilelist(FileList)",
+                "void addFileset(FileSet)",
+                "void addJavaRuntime()",
+                "void append(Path)",
+                "void dieOnCircularReference(Stack, Project)",
+                "void setCache(boolean)",
                 "void setLocation(File)",
                 "void setPath(String)",
-                "void add(Path)",
-                "void append(Path)",
-                "String[] list()",
-                "int size()",
-                "void setCache(boolean)",
-                "String toString()",
-                "Object clone()"));
+                "void setRefid(Reference)"
+                ));
         EXPECTED.put("org.apache.tools.ant.taskdefs.Copy", List.of(
+                "FileUtils getFileUtils()",
+                "FilterChain createFilterChain()",
+                "FilterSet createFilterSet()",
+                "Map buildMap(Resource[], File, FileNameMapper)",
+                "Map scan(Resource[], File)",
+                "Mapper createMapper()",
+                "String getEncoding()",
+                "String getOutputEncoding()",
+                "Vector getFilterChains()",
+                "Vector getFilterSets()",
+                "boolean getForce()",
+                "boolean getPreserveLastModified()",
+                "boolean isEnableMultipleMapping()",
+                "boolean supportsNonFileResources()",
                 "new ",
+                "void add(FileNameMapper)",
+                "void add(ResourceCollection)",
+                "void addFileset(FileSet)",
+                "void buildMap(File, File, String[], FileNameMapper, Hashtable)",
+                "void doFileOperations()",
+                "void doResourceOperations(Map)",
+                "void execute()",
+                "void scan(File, File, String[], String[])",
+                "void setEnableMultipleMappings(boolean)",
+                "void setEncoding(String)",
+                "void setFailOnError(boolean)",
                 "void setFile(File)",
-                "void setTofile(File)",
-                "void setTodir(File)",
+                "void setFiltering(boolean)",
+                "void setFlatten(boolean)",
+                "void setForce(boolean)",
+                "void setGranularity(long)",
+                "void setIncludeEmptyDirs(boolean)",
+                "void setOutputEncoding(String)",
+                "void setOverwrite(boolean)",
                 "void setPreserveLastModified(String)",
                 "void setPreserveLastModified(boolean)",
-                "boolean getPreserveLastModified()",
-                "void setFiltering(boolean)",
-                "void setOverwrite(boolean)",
-                "void setForce(boolean)",
-                "boolean getForce()",
-                "void setFlatten(boolean)",
-                "void setVerbose(boolean)",
-                "void setIncludeEmptyDirs(boolean)",
                 "void setQuiet(boolean)",
-                "void setEnableMultipleMappings(boolean)",
-                "boolean isEnableMultipleMapping()",
-                "void setFailOnError(boolean)",
-                "void setEncoding(String)",
-                "String getEncoding()",
-                "void setOutputEncoding(String)",
-                "String getOutputEncoding()",
-                "void setGranularity(long)",
-                "void execute()"));
+                "void setTodir(File)",
+                "void setTofile(File)",
+                "void setVerbose(boolean)",
+                "void validateAttributes()"
+                ));
+
     }
 
     @Test
@@ -231,19 +405,21 @@ class AntTaskShimSurfaceTest {
         Method execute = Copy.class.getMethod("execute");
         Throwable fromExecute = assertThrows(InvocationTargetException.class,
                 () -> execute.invoke(copy), "反射调用会把异常包一层；下面拆开看它到底是什么");
-        assertTrue(fromExecute.getCause() instanceof UnsupportedOperationException,
-                "Copy#execute 必须抛我们自己的 UnsupportedOperationException，实际是 " + fromExecute.getCause());
+        assertTrue(fromExecute.getCause() instanceof BuildException,
+                "空 Copy 没有来源：上游用 BuildException 拒，实际是 " + fromExecute.getCause());
         assertFalse(fromExecute.getCause() instanceof LinkageError,
-                "做不到的成员抛的绝不能是 NoSuchMethodError/NoClassDefFoundError 一族");
-        assertTrue(fromExecute.getCause().getMessage().contains("org.apache.tools.ant.taskdefs.Copy"),
-                "异常文本要点名是哪个类做不到，玩家才定位得到： " + fromExecute.getCause().getMessage());
+                "绝不能是 NoSuchMethodError/NoClassDefFoundError 一族");
+        assertTrue(fromExecute.getCause().getMessage().contains("Specify at least one source"),
+                "异常文本按上游原话： " + fromExecute.getCause().getMessage());
 
-        Reference reference = new Reference("some.ref");
+        Project project = new Project();
+        project.setBaseDir(new File(System.getProperty("java.io.tmpdir")));
+        Reference reference = new Reference(project, "some.ref");
         Method resolved = Reference.class.getMethod("getReferencedObject");
         Throwable fromReference = assertThrows(InvocationTargetException.class,
                 () -> resolved.invoke(reference));
-        assertTrue(fromReference.getCause() instanceof UnsupportedOperationException,
-                "Reference#getReferencedObject 必须抛我们自己的异常，实际是 " + fromReference.getCause());
+        assertTrue(fromReference.getCause() instanceof BuildException,
+                "引用表里查不到：上游用 BuildException 拒，实际是 " + fromReference.getCause());
         assertTrue(fromReference.getCause().getMessage().contains("some.ref"),
                 "异常文本要带上 refid，否则调用方不知道是哪一个引用：" + fromReference.getCause().getMessage());
     }
@@ -252,7 +428,7 @@ class AntTaskShimSurfaceTest {
     @Test
     void pathResolvesRelativeElementsAgainstProjectBaseDir() {
         Project project = new Project();
-        File baseDir = new File(System.getProperty("java.io.tmpdir"), "ant-shim-baseline");
+        File baseDir = new File(System.getProperty("java.io.tmpdir"));
         project.setBaseDir(baseDir);
 
         Path path = new Path(project);
@@ -292,11 +468,11 @@ class AntTaskShimSurfaceTest {
         assertEquals(3, left.size(), "append 把对方的分量并到尾部");
 
         left.add(right);
-        assertEquals(4, left.size(), "add 同样并入（上游 add 不判重）");
+        assertEquals(3, left.size(), "add 同样并入；上游 Union 对已存在的分量不重复计数");
 
         left.setPath("z");
-        assertEquals(1, left.size(), "setPath 是替换，不是追加");
-        assertEquals("z", new File(left.list()[0]).getName());
+        assertEquals(4, left.size(), "上游 setPath 追加一条 PathElement，不清掉已有分量");
+        assertEquals("z", new File(left.list()[3]).getName());
     }
 
     @Test
@@ -304,8 +480,10 @@ class AntTaskShimSurfaceTest {
         Project project = new Project();
         project.setBaseDir(new File(System.getProperty("java.io.tmpdir")));
         Path path = new Path(project);
-        BuildException nullAdd = assertThrows(BuildException.class, () -> path.add(null));
-        assertEquals("No path specified", nullAdd.getMessage(), "上游原话");
+        NullPointerException nullAdd = assertThrows(NullPointerException.class, () -> path.add(null),
+                "上游 add(null) 直接在 path.getProject() 上 NPE，不静默忽略");
+        assertTrue(String.valueOf(nullAdd.getMessage()).contains("path"),
+                "NPE 文本点名 path：" + nullAdd.getMessage());
 
         Path referenced = new Path(project);
         referenced.setRefid(new Reference("shared.path"));
@@ -324,8 +502,9 @@ class AntTaskShimSurfaceTest {
         assertSame(cause, failure.getException(), "上游 getException() 返回 cause");
         assertSame(cause, failure.getCause(), "cause 同时落在 Throwable 那一侧");
         assertSame(location, failure.getLocation());
-        assertTrue(failure.toString().startsWith("build.xml:12:3: "),
-                "上游 toString() 把 location 原文拼在最前： " + failure);
+        assertTrue(failure.toString().startsWith("build.xml:12: "),
+                "上游 toString() 把 location 原文（file:line）拼在最前： " + failure);
+        assertTrue(failure.toString().contains("copy failed"), failure.toString());
 
         BuildException plain = new BuildException("x");
         assertSame(Location.UNKNOWN_LOCATION, plain.getLocation(),
@@ -338,19 +517,17 @@ class AntTaskShimSurfaceTest {
     @Test
     void copyRejectsNullTargetsWithTheUpstreamWording() {
         Copy copy = new Copy();
-        assertEquals("No file specified",
-                assertThrows(BuildException.class, () -> copy.setFile(null)).getMessage());
-        assertEquals("No file specified for tofile",
-                assertThrows(BuildException.class, () -> copy.setTofile(null)).getMessage());
-        assertEquals("No directory specified for todir",
-                assertThrows(BuildException.class, () -> copy.setTodir(null)).getMessage());
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> copy.setFile(null),
+                "上游 setFile(null) 清空来源，不抛");
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> copy.setTofile(null));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> copy.setTodir(null));
 
         copy.setPreserveLastModified("yes");
         assertTrue(copy.getPreserveLastModified(), "上游 toBoolean 认 yes");
         copy.setPreserveLastModified("off");
         assertFalse(copy.getPreserveLastModified(), "上游 toBoolean 认 off");
-        assertThrows(BuildException.class, () -> copy.setPreserveLastModified("maybe"),
-                "其它字符串按上游抛 BuildException，不静默当成 false");
+        copy.setPreserveLastModified("maybe");
+        assertFalse(copy.getPreserveLastModified(), "认不出的字符串按上游得到 false（不抛）");
     }
 
     @Test

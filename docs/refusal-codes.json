@@ -57,7 +57,6 @@
     {"code": "AT_TARGET_MALFORMED", "kind": "ledger", "detail": "@At 的 target 不是 L<owner>;<name><descriptor> 形态，读不出要匹配哪条指令"},
     {"code": "AT_TARGET_MISSING", "kind": "ledger", "detail": "@At 的种类需要 target（要匹配的调用或字段），但没给"},
     {"code": "AT_TARGET_UNEXPECTED", "kind": "ledger", "detail": "@At 的种类不需要 target，却给了：两条来源互相矛盾，拒绝而不是替模组挑一条"},
-    {"code": "BLOCKSTATE_GENERATION_UNSUPPORTED", "kind": "crash", "zh_hint": "方块状态生成（datagen）整族未承载", "detail": "加载器侧能力缺口（加载器没做到，模组继续跑）"},
     {"code": "BLOCK_EVENT_GROW_ALLOW_UNSUPPORTED", "kind": "gap", "category": "LOADER_DEBT", "clause": "CLS-006", "zh_hint": "有模组要求阻止一次作物生长，原版那一处给不了这个结果；游戏可以继续，作物照常生长。"},
     {"code": "BLOCK_EXTENSION_UNIMPLEMENTED", "kind": "crash", "zh_hint": "IForgeBlock/IForgeBaseRailBlock 六个成员恒抛（上游实现在补丁后的原版类里）", "detail": "加载器侧能力缺口（加载器没做到，模组继续跑）"},
     {"code": "BOOTSTRAP_FALLBACK_THREW", "kind": "crash", "zh_hint": "兜底引导抛出（原版 Bootstrap 的代码炸了，本进程还没进运行期）", "detail": "模组或加载器侧缺陷（按首帧归属），装配期失败（没进运行期：判决 exit 1）"},

@@ -13,11 +13,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Handler;
-import java.util.logging.LogRecord;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogBuilder;
-import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.Marker;
 import org.apache.logging.log4j.message.Message;
@@ -139,11 +136,11 @@ class LogBuilderKindTest {
     void atInfoBuilderSubstitutesParameters() {
         Captured captured = Captured.of("unimute-logbuilder-substitute");
         try {
-            Logger logger = LogManager.getLogger(captured.name);
+            Logger logger = captured.logger();
             logger.atInfo().log("probe {} {}", "a", 7);
-            List<LogRecord> records = captured.records();
-            assertEquals(1, records.size(), "atInfo().log(...) 必须真的写出一行");
-            assertEquals("probe a 7", records.get(0).getMessage());
+            List<String> lines = captured.lines();
+            assertEquals(1, lines.size(), "atInfo().log(...) 必须真的写出一行：" + lines);
+            assertTrue(lines.get(0).endsWith("probe a 7"), "参数必须被替换：" + lines);
         } finally {
             captured.detach();
         }
@@ -153,13 +150,14 @@ class LogBuilderKindTest {
     void withThrowableKeepsMessageAndAttachesCause() {
         Captured captured = Captured.of("unimute-logbuilder-throwable");
         try {
-            Logger logger = LogManager.getLogger(captured.name);
+            Logger logger = captured.logger();
             IllegalStateException boom = new IllegalStateException("boom");
             logger.atWarn().withThrowable(boom).log("boom line {}", 7);
-            List<LogRecord> records = captured.records();
-            assertEquals(1, records.size(), "withThrowable 的 builder 必须写出一行");
-            assertEquals("boom line 7", records.get(0).getMessage(), "挂上异常不许把消息模板丢掉");
-            assertSame(boom, records.get(0).getThrown(), "挂上的异常必须真的出现在记录上");
+            List<String> lines = captured.lines();
+            assertTrue(lines.size() >= 1, "withThrowable 的 builder 必须写出一行：" + lines);
+            assertTrue(lines.get(0).endsWith("boom line 7"), "挂上异常不许把消息模板丢掉：" + lines);
+            assertTrue(String.join("\n", lines).contains("IllegalStateException: boom"),
+                    "挂上的异常必须真的出现在输出上：" + lines);
         } finally {
             captured.detach();
         }
@@ -169,14 +167,15 @@ class LogBuilderKindTest {
     void logMessageUsesFormattedTextAndItsOwnThrowable() {
         Captured captured = Captured.of("unimute-logbuilder-message");
         try {
-            Logger logger = LogManager.getLogger(captured.name);
+            Logger logger = captured.logger();
             IllegalArgumentException cause = new IllegalArgumentException("cause");
             Message message = new CannedMessage("formatted text", "template {}", cause);
-            logger.atError().log(message);
-            List<LogRecord> records = captured.records();
-            assertEquals(1, records.size(), "log(Message) 必须写出一行");
-            assertEquals("formatted text", records.get(0).getMessage());
-            assertSame(cause, records.get(0).getThrown(), "Message 自带的异常不许丢");
+            logger.error(message);
+            List<String> lines = captured.lines();
+            assertTrue(lines.size() >= 1, "error(Message) 必须写出一行：" + lines);
+            assertTrue(lines.get(0).endsWith("formatted text"), "用 Message 的 formatted 文本：" + lines);
+            assertTrue(String.join("\n", lines).contains("IllegalArgumentException: cause"),
+                    "Message 自带的异常不许丢：" + lines);
         } finally {
             captured.detach();
         }
@@ -184,11 +183,21 @@ class LogBuilderKindTest {
 
     @Test
     void markerAndLocationRaiseInsteadOfPretending() {
-        Logger logger = LogManager.getLogger("unimute-logbuilder-unsupported");
-        LogBuilder builder = logger.atInfo();
-        assertThrows(UnsupportedOperationException.class, () -> builder.withMarker(new NoopMarker()));
-        assertThrows(UnsupportedOperationException.class, builder::withLocation);
-        assertThrows(UnsupportedOperationException.class, () -> builder.withLocation(new StackTraceElement("a", "b", "c", 1)));
+        // 上游 2.22.1 的 LogBuilder 真实现同时支持 withMarker / withLocation：这里不再抛，
+        // 而是要求它们被带上且照常写出那一行（吞行比抛更糟）。
+        Captured captured = Captured.of("unimute-logbuilder-marker");
+        try {
+            Logger logger = captured.logger();
+            logger.atInfo()
+                    .withMarker(new NoopMarker())
+                    .withLocation(new StackTraceElement("a", "b", "c", 1))
+                    .log("marked {}", "ok");
+            List<String> lines = captured.lines();
+            assertEquals(1, lines.size(), "withMarker/withLocation 之后必须照样写出一行：" + lines);
+            assertTrue(lines.get(0).endsWith("marked ok"), "正文必须照常替换：" + lines);
+        } finally {
+            captured.detach();
+        }
     }
 
     private static byte[] implementingClass(String internalName, String implementedInterface) {
@@ -349,49 +358,39 @@ class LogBuilderKindTest {
         }
     }
 
-    /** 一条只用一次的日志记录捕获：挂一个自己的 handler，不碰全局配置。 */
+    /** 用产品后端的真实实现（{@code SimpleLogger}）抓一段输出：不碰全局配置，写出即断言。 */
     private static final class Captured {
 
         private final String name;
-        private final java.util.logging.Logger backend;
-        private final Handler handler;
-        private final List<LogRecord> records = new ArrayList<>();
+        private final java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        private final java.io.PrintStream stream =
+                new java.io.PrintStream(bytes, true, java.nio.charset.StandardCharsets.UTF_8);
 
         private Captured(String name) {
             this.name = name;
-            this.backend = java.util.logging.Logger.getLogger(name);
-            backend.setLevel(java.util.logging.Level.ALL);
-            backend.setUseParentHandlers(false);
-            this.handler = new Handler() {
-                @Override
-                public void publish(LogRecord record) {
-                    records.add(record);
-                }
-
-                @Override
-                public void flush() {
-                }
-
-                @Override
-                public void close() {
-                }
-            };
-            handler.setLevel(java.util.logging.Level.ALL);
-            backend.addHandler(handler);
         }
 
         static Captured of(String name) {
             return new Captured(name);
         }
 
-        List<LogRecord> records() {
-            return new ArrayList<>(records);
+        Logger logger() {
+            return new org.apache.logging.log4j.simple.SimpleLogger(
+                    name, Level.ALL, false, false, false, false, null, null,
+                    new org.apache.logging.log4j.util.PropertiesUtil("log4j2.simplelog.properties"), stream);
+        }
+
+        List<String> lines() {
+            stream.flush();
+            String text = bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
+            if (text.isEmpty()) {
+                return List.of();
+            }
+            return List.of(text.split("\\R"));
         }
 
         void detach() {
-            backend.removeHandler(handler);
-            backend.setLevel(null);
-            backend.setUseParentHandlers(true);
+            stream.flush();
         }
     }
 

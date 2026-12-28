@@ -6,9 +6,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.logging.Handler;
-import java.util.logging.LogRecord;
-import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
@@ -97,36 +94,21 @@ class LoggerSurfaceTest {
 
     @Test
     void placeholdersAreReplacedInsteadOfSwallowed() {
-        StringBuilder output = new StringBuilder();
-        Handler capture = new Handler() {
-            @Override
-            public void publish(LogRecord record) {
-                output.append(record.getMessage()).append('\n');
-            }
-
-            @Override
-            public void flush() {
-            }
-
-            @Override
-            public void close() {
-            }
-        };
-        java.util.logging.Logger jul = java.util.logging.Logger.getLogger("");
-        jul.addHandler(capture);
-        try {
-            Logger logger = LogManager.getLogger("surface-probe");
-            logger.warn("first {} second {}", "A", "B");
-            logger.error("only {}", "C");
-        } finally {
-            jul.removeHandler(capture);
-        }
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        java.io.PrintStream stream = new java.io.PrintStream(bytes, true, java.nio.charset.StandardCharsets.UTF_8);
+        Logger logger = new org.apache.logging.log4j.simple.SimpleLogger(
+                "surface-probe", org.apache.logging.log4j.Level.ALL, false, false, false, false, null, null,
+                new org.apache.logging.log4j.util.PropertiesUtil("log4j2.simplelog.properties"), stream);
+        logger.warn("first {} second {}", "A", "B");
+        logger.error("only {}", "C");
+        stream.flush();
+        String output = bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
 
         assertTrue(
-                output.toString().contains("first A second B"),
+                output.contains("first A second B"),
                 "两个占位符都必须被换掉（吞掉参数等于把现场一起吞掉）：实际输出=" + output);
         assertTrue(
-                output.toString().contains("only C"),
+                output.contains("only C"),
                 "单参数那条同样必须替换：实际输出=" + output);
     }
 

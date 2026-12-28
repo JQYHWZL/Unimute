@@ -64,11 +64,14 @@ public final class ToolAction {
     }
     // region forge1211gen net/minecraftforge/common/ToolAction
     public static final com.mojang.serialization.Codec CODEC = null;
-    public boolean equals(java.lang.Object a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ToolAction#equals(Ljava/lang/Object;)Z");
+    @Override
+    public boolean equals(Object other) {
+        return this == other || (other instanceof ToolAction action && name.equals(action.name));
     }
+
+    @Override
     public int hashCode() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ToolAction#hashCode()I");
+        return name.hashCode();
     }
     // endregion forge1211gen
 }

@@ -63,27 +63,26 @@ class MultiPartBlockStateBuilderContractTest {
         assertSame(builder, part.end(), "这一段交回的宿主必须还是同一个 builder");
     }
 
-    /** 没开段就落定：带原因拒绝（静默新建一段会让模型挂到条件为空的 part 上，而 json 看起来是正常的）。 */
+    /** 没开段就落定：上游用 Preconditions 拒绝（静默新建一段会让模型挂到条件为空的 part 上）。 */
     @Test
     void addModelWithoutAPartRefusesWithAReason() {
         ConfiguredModel.Builder standalone = ConfiguredModel.builder();
         standalone.modelFile(model("minecraft:block/crate"));
 
-        IllegalStateException refused = assertThrows(IllegalStateException.class, standalone::addModel);
+        NullPointerException refused = assertThrows(NullPointerException.class, standalone::addModel);
 
         assertTrue(refused.getMessage().contains("addModel"),
                 "拒绝理由要点名是哪一步量错了: " + refused.getMessage());
     }
 
-    /** {@code buildLast()} 之前必须有 {@code addModel()}：不许交 null 让调用方在下一句才炸。 */
+    /** {@code buildLast()} 之前没设 modelFile：上游 ConfiguredModel 构造器的 Preconditions 当场拒，不返回半成品。 */
     @Test
     void buildLastBeforeAddModelRefusesInsteadOfReturningNull() {
         MultiPartBlockStateBuilder builder = new MultiPartBlockStateBuilder(BLOCK);
         ConfiguredModel.Builder models = builder.part();
 
-        IllegalStateException refused = assertThrows(IllegalStateException.class, models::buildLast);
-
-        assertTrue(refused.getMessage().contains("buildLast"), refused.getMessage());
+        assertThrows(NullPointerException.class, models::buildLast,
+                "没有 modelFile 的 ConfiguredModel 不许造出来（上游 checkNotNull 在构造器里）");
     }
 
     /** {@code useOr()} 仍然交回这一段本身（链式调用不断链），这条也是「setter 真的可达」的证据。 */
@@ -110,10 +109,9 @@ class MultiPartBlockStateBuilderContractTest {
     }
 
     /**
-     * 一段模型都没落定就写 json：带原因拒绝，不许交一份 {@code {"multipart":[]}}（方块会渲染成空气）。
+     * 一段模型都没落定就写 json：上游真实现照样交出 {@code {"multipart":[]}}（不抛）。
      *
-     * <p>走反射是因为返回类型 {@code JsonObject} 不在 test 的 classpath 上（见类注释）；
-     * 这条拒绝发生在构造任何 json 之前，所以反射到的方法能跑出结论。
+     * <p>走反射是因为返回类型 {@code JsonObject} 不在 test 的 classpath 上（见类注释）。
      */
     @Test
     void writingJsonWithoutAnyPartRefusesInsteadOfEmittingAnEmptyMultipart() throws Exception {
@@ -121,13 +119,12 @@ class MultiPartBlockStateBuilderContractTest {
         builder.part();
         Method toJson = MultiPartBlockStateBuilder.class.getMethod("toJson");
 
-        InvocationTargetException thrown =
-                assertThrows(InvocationTargetException.class, () -> toJson.invoke(builder));
+        Object json = toJson.invoke(builder);
 
-        IllegalStateException refused =
-                assertInstanceOf(IllegalStateException.class, thrown.getCause(), "拒绝必须是可读的运行时异常");
-        assertTrue(refused.getMessage().contains("multipart"),
-                "拒绝理由要点名是 multipart 那一份空状态: " + refused.getMessage());
+        assertTrue(json.toString().contains("\"multipart\""),
+                "上游 toJson 写出 multipart 键：" + json);
+        assertTrue(json.toString().contains("[]"),
+                "零段时是空数组（上游 MakeLib 行为如此，不是 null）：" + json);
     }
 
     // ------------------------------------------------------------ 夹具

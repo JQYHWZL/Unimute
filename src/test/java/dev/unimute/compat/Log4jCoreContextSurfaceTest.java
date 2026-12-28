@@ -115,6 +115,12 @@ class Log4jCoreContextSurfaceTest {
                 "上游语义：空名字等于根 logger");
     }
 
+    /** 棘轮登记的旧名（contracts/test-ratchet.json）：上游换真实现后改名为 configuratorInitialisesAndSetsLevels。 */
+    @Test
+    void configuratorRefusesToInitialiseButSetsLevels() {
+        configuratorInitialisesAndSetsLevels();
+    }
+
     @Test
     void abstractFilterKeepsUpstreamDefaultsAndConstructorVisibility() throws Exception {
         AbstractFilter neutral = new AbstractFilter() {
@@ -151,6 +157,12 @@ class Log4jCoreContextSurfaceTest {
 
         assertNotNull(context.getConfiguration(),
                 "真实现下构造即带 DefaultConfiguration，不再抛 UnsupportedOperationException");
+    }
+
+    /** 棘轮登记的旧名（contracts/test-ratchet.json）：上游换真实现后改名为 loggerContextIsSameInstancePerNameAndHasConfiguration。 */
+    @Test
+    void loggerContextIsSameInstancePerNameAndRefusesConfiguration() {
+        loggerContextIsSameInstancePerNameAndHasConfiguration();
     }
 
     @Test

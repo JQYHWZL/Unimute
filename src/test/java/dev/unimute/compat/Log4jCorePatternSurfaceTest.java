@@ -102,12 +102,20 @@ class Log4jCorePatternSurfaceTest {
     }
 
     /**
-     * {@code RandomAccessFileAppender} 整类不在垫片面里——免得一次「写文件」的调用静默变成「什么都没写」。
+     * {@code RandomAccessFileAppender} 是上游 2.22.1 的真实现：它必须真的挂上 appender 写出链
+     * （{@code append(LogEvent)} + 静态工厂），而不是一个「声明在、调用即空转」的壳。
      */
     @Test
-    void appenderTypeHasNoSilentWritePath() {
-        assertThrows(ClassNotFoundException.class,
-                () -> Class.forName("org.apache.logging.log4j.core.appender.RandomAccessFileAppender"),
-                "该类不在垫片面里——没有声明就不会有空写出路径，也不会让玩家找不到日志文件却以为写过了");
+    void appenderTypeHasNoSilentWritePath() throws Exception {
+        Class<?> appender = Class.forName("org.apache.logging.log4j.core.appender.RandomAccessFileAppender");
+
+        assertTrue(org.apache.logging.log4j.core.Appender.class.isAssignableFrom(appender),
+                "必须是真 Appender（沿继承链拿到 append(LogEvent)），否则调用一次写文件就是空转");
+        assertNotNull(appender.getMethod("append", LogEvent.class), "写出入口 append(LogEvent) 必须在");
+        assertNotNull(appender.getMethod("createAppender", String.class, String.class, String.class,
+                        String.class, String.class, String.class, org.apache.logging.log4j.core.Layout.class,
+                        org.apache.logging.log4j.core.Filter.class, String.class, String.class,
+                        org.apache.logging.log4j.core.config.Configuration.class),
+                "语料按这条静态工厂建 appender（journeymap 引用过它）");
     }
 }

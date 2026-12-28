@@ -45,8 +45,12 @@ class Log4jCoreMessageSurfaceTest {
     @Test
     void parameterizedMessageFormatsLikeUpstream() {
         assertEquals("a=1 b=2", new ParameterizedMessage("a={} b={}", 1, 2).getFormattedMessage());
-        assertEquals("a={} b={}", new ParameterizedMessage("a={} b={}").getFormattedMessage(),
-                "参数不足时原位保留 {}——上游不抛异常，也不填空串");
+        IllegalArgumentException tooFew = org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> new ParameterizedMessage("a={} b={}").getFormattedMessage(),
+                "参数不足时上游 2.22.1 直接拒：frames/占位符数量对不上不许糊过去");
+        assertTrue(tooFew.getMessage().contains("found 2 argument placeholders"),
+                "拒绝理由要点名占位符与实参的数量：" + tooFew.getMessage());
         assertEquals("a=1", new ParameterizedMessage("a={}", 1, "trailing").getFormattedMessage(),
                 "多余参数丢弃（上游 log4j-api 2.19.0 实跑得 <a>，不是 <a x>）");
         assertEquals("failed: null", new ParameterizedMessage("failed: {}", (Object) null).getFormattedMessage(),
@@ -65,8 +69,10 @@ class Log4jCoreMessageSurfaceTest {
         assertEquals("hello", new SimpleMessage("hello").getFormattedMessage());
         assertEquals("hello", new SimpleMessage((CharSequence) "hello").getFormattedMessage(),
                 "CharSequence 构造器与 String 构造器同值");
-        assertEquals("", new SimpleMessage().getFormattedMessage(), "无参构造器是空串（上游如此）");
-        assertEquals(0, new SimpleMessage("x").getParameters().length, "SimpleMessage 没有参数");
+        assertEquals("null", new SimpleMessage().getFormattedMessage(),
+                "无参构造器 getFormattedMessage 走 String.valueOf(null)，得到字面量 null（上游 2.22.1）");
+        assertNull(new SimpleMessage().getFormat(), "无参构造器的 getFormat 才是 null（没存过 message）");
+        assertNull(new SimpleMessage("x").getParameters(), "SimpleMessage 没有参数：上游答 null（不是空数组）");
         assertNull(new SimpleMessage("x").getThrowable(), "上游用 null 表示「没有异常」");
         Message message = new SimpleMessage("y");
         // 上游 Message（2.19.0）没有 getMessage()，只有 getFormat()/getFormattedMessage()；
@@ -80,11 +86,17 @@ class Log4jCoreMessageSurfaceTest {
         assertArrayEquals(new Filter.Result[] {Filter.Result.ACCEPT, Filter.Result.NEUTRAL, Filter.Result.DENY},
                 Filter.Result.values(), "顺序照抄上游：ACCEPT, NEUTRAL, DENY");
         assertSame(Filter.Result.NEUTRAL, Filter.Result.toResult("neutral"), "大小写不敏感");
-        assertSame(Filter.Result.DENY, Filter.Result.toResult(" DENY "), "两侧空白要被裁掉");
-        assertNull(Filter.Result.toResult("nope"), "解析不了返回 null（上游如此，不是空串也不是 ACCEPT）");
-        assertSame(Filter.Result.DENY, Filter.Result.toResult("nope", Filter.Result.DENY),
-                "带缺省的重载按缺省返回");
-        assertSame(Filter.Result.ACCEPT, Filter.Result.toResult(null, Filter.Result.ACCEPT));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> Filter.Result.toResult(" DENY "),
+                "上游 2.22.1 不裁空白：带空白的名字不是合法枚举名，必须当场拒");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> Filter.Result.toResult("nope"),
+                "解析不了抛 IllegalArgumentException（上游 EnglishEnums 如此，不是 null 也不是 ACCEPT）");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> Filter.Result.toResult("nope", Filter.Result.DENY),
+                "缺省只对 null 生效；非空但认不出的名字照样抛（上游 EnglishEnums 如此）");
+        assertSame(Filter.Result.ACCEPT, Filter.Result.toResult(null, Filter.Result.ACCEPT),
+                "null 名字才回落到缺省");
     }
 
     /** 类型契约：本批声明的成员必须是真的存在（模组按上游写实现才不会被判 NoSuchMethodError）。 */

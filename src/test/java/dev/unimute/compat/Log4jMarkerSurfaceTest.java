@@ -76,11 +76,13 @@ class Log4jMarkerSurfaceTest {
         Marker parent = MarkerManager.getMarker("parent").setParents(grandparent);
         Marker child = MarkerManager.getMarker("child").setParents(parent);
 
-        assertTrue(child.remove(grandparent), "父链的父链上挂着它，也要算摘到过");
-        assertFalse(child.isInstanceOf(grandparent), "摘掉之后不许再命中——否则实例判据形同虚设");
-        assertFalse(
-                parent.isInstanceOf(grandparent),
-                "上游语义：摘链沿父链递归，被走到的父链也会断开——这里不是「只摘我自己那一格」");
+        assertFalse(child.remove(grandparent),
+                "上游 2.22.1 的 remove 只摘直接挂着的父：grandparent 不在 child 的 parents 里，不能报摘到");
+        assertTrue(child.isInstanceOf(grandparent), "没被摘过，链上仍命中");
+
+        assertTrue(parent.remove(grandparent), "直接挂着的父可以摘掉");
+        assertFalse(parent.isInstanceOf(grandparent), "摘掉之后不许再命中——否则实例判据形同虚设");
+        assertFalse(child.isInstanceOf(grandparent), "父链断开后，子链上也命中不到祖父");
         assertTrue(sibling.isInstanceOf(grandparent), "没被走到的那条链上的挂载不受影响");
     }
 

@@ -2,14 +2,16 @@ package org.apache.logging.log4j;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.logging.Handler;
-import java.util.logging.LogRecord;
+import java.util.function.Consumer;
+import org.apache.logging.log4j.simple.SimpleLogger;
+import org.apache.logging.log4j.util.PropertiesUtil;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -49,12 +51,10 @@ class LoggerFixedArityTest {
 
     @Test
     void fixedArityKeepsTheSamePlaceholderRuleAsTheVarargsForm() {
-        List<LogRecord> fixed = capture(() -> logger().log(Level.INFO, "a {} b {}", 1, 2));
+        List<String> fixed = capture(logger -> logger.log(Level.INFO, "a {} b {}", 1, 2));
 
         assertEquals(1, fixed.size(), "定长调用必须写出一行：" + fixed);
-        assertEquals(
-                "a 1 b 2",
-                fixed.get(0).getMessage(),
+        assertEquals("INFO a 1 b 2", fixed.get(0),
                 "定长族与 varargs 族落到同一个写出点：{} 替换规则必须逐字一致");
     }
 
@@ -62,49 +62,25 @@ class LoggerFixedArityTest {
     void aTrailingThrowableStaysAnExceptionAndNeverEntersTheMessage() {
         IllegalStateException boom = new IllegalStateException("trailing");
 
-        List<LogRecord> records = capture(() -> logger().log(Level.WARN, "bad {}", "value", boom));
+        List<String> lines = capture(logger -> logger.log(Level.WARN, "bad {}", "value", boom));
 
-        assertEquals(1, records.size(), "带异常的那次调用必须写出一行：" + records);
-        assertEquals("bad value", records.get(0).getMessage(), "异常不许被当成 {} 的实参塞进正文");
-        assertSame(boom, records.get(0).getThrown(), "末位那个异常必须挂在记录上，不许丢掉");
+        assertTrue(lines.size() >= 1, "带异常的那次调用必须写出一行：" + lines);
+        assertEquals("WARN bad value", lines.get(0), "异常不许被当成 {} 的实参塞进正文");
+        assertTrue(String.join("\n", lines).contains("IllegalStateException: trailing"),
+                "末位那个异常必须出现在输出里，不许丢掉：" + lines);
     }
 
-    private static Logger logger() {
-        return LogManager.getLogger(NAME);
-    }
-
-    /** 抓后端（java.util.logging）写出的记录：与产品用同一条链，不另造 logger。 */
-    private static List<LogRecord> capture(Runnable action) {
-        java.util.logging.Logger backend = java.util.logging.Logger.getLogger(NAME);
-        java.util.logging.Level original = backend.getLevel();
-        List<LogRecord> records = new ArrayList<>();
-        Handler handler = new Handler() {
-            @Override
-            public void publish(LogRecord record) {
-                records.add(record);
-            }
-
-            @Override
-            public void flush() {
-                // 内存收集，没有缓冲要刷。
-            }
-
-            @Override
-            public void close() {
-                // 没有外部资源要释放。
-            }
-        };
-        handler.setLevel(java.util.logging.Level.ALL);
-        backend.setUseParentHandlers(false);
-        backend.setLevel(java.util.logging.Level.ALL);
-        backend.addHandler(handler);
-        try {
-            action.run();
-        } finally {
-            backend.removeHandler(handler);
-            backend.setLevel(original);
+    private static List<String> capture(Consumer<Logger> action) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        PrintStream stream = new PrintStream(bytes, true, StandardCharsets.UTF_8);
+        Logger logger = new SimpleLogger(NAME, Level.ALL, false, false, false, false, null, null,
+                new PropertiesUtil("log4j2.simplelog.properties"), stream);
+        action.accept(logger);
+        stream.flush();
+        String text = bytes.toString(StandardCharsets.UTF_8);
+        if (text.isEmpty()) {
+            return List.of();
         }
-        assertTrue(records.size() <= 1, "一次调用最多一行，实际 " + records.size());
-        return records;
+        return List.of(text.split("\\R"));
     }
 }

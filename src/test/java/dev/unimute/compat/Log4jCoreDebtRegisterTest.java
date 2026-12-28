@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.apache.logging.log4j.core.LoggerContext;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.apache.logging.log4j.core.config.ConfigurationFactory;
 import org.apache.logging.log4j.core.config.ConfigurationSource;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,20 @@ import org.junit.jupiter.api.io.TempDir;
  * （没有默认实现，所以没有人能拿到一个「看起来成功」的假配置）。
  */
 class Log4jCoreDebtRegisterTest {
+
+    private static org.apache.logging.log4j.spi.LoggerContextFactory previousFactory;
+
+    @BeforeAll
+    static void installCoreFactory() {
+        previousFactory = org.apache.logging.log4j.LogManager.getFactory();
+        org.apache.logging.log4j.LogManager.setFactory(
+                new org.apache.logging.log4j.core.impl.Log4jContextFactory());
+    }
+
+    @AfterAll
+    static void restoreFactory() {
+        org.apache.logging.log4j.LogManager.setFactory(previousFactory);
+    }
 
     @Test
     void getContextAnswersOneUsableContext() {

@@ -12,7 +12,10 @@
       "rows": {
         "classes": 8269,
         "members": 111338
-      }
+      },
+      "version": "1.21.1",
+      "from": "mojmap",
+      "to": "srg"
     },
     {
       "file": "official-mojmap-intermediary-33d365d0.tiny",
@@ -25,7 +28,10 @@
       "rows": {
         "classes": 8254,
         "members": 76989
-      }
+      },
+      "version": "1.21.1",
+      "from": "official",
+      "to": "intermediary"
     },
     {
       "file": "srg-intermediary-a4bc5988.tiny",
@@ -37,7 +43,10 @@
       "rows": {
         "classes": 8254,
         "members": 78922
-      }
+      },
+      "version": "1.21.1",
+      "from": "srg",
+      "to": "intermediary"
     }
   ]
 }
