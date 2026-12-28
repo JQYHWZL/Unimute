@@ -8,15 +8,15 @@ package net.fabricmc.fabric.impl.networking;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class AbstractNetworkAddon {
-    protected org.slf4j.Logger logger;
-    protected net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry receiver;
+    protected final org.slf4j.Logger logger;
+    protected final net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry receiver;
     public java.lang.Object getHandler(net.minecraft.class_2960 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractNetworkAddon#getHandler(Lnet/minecraft/class_2960;)Ljava/lang/Object;");
     }
     public java.util.Set getReceivableChannels() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractNetworkAddon#getReceivableChannels()Ljava/util/Set;");
     }
-    public void handleDisconnect() {
+    public final void handleDisconnect() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractNetworkAddon#handleDisconnect()V");
     }
     protected abstract void handleRegistration(net.minecraft.class_2960 a0);

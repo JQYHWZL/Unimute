@@ -40,19 +40,19 @@ public abstract class MemoryMappingTree extends java.lang.Object implements net.
         }
     }
     public abstract class Entry extends java.lang.Object implements net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.ElementMapping {
-        public java.lang.String getComment() {
+        public final java.lang.String getComment() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$Entry#getComment()Ljava/lang/String;");
         }
-        public java.lang.String getDstName(int a0) {
+        public final java.lang.String getDstName(int a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$Entry#getDstName(I)Ljava/lang/String;");
         }
         public net.fabricmc.loader.impl.lib.mappingio.MappedElementKind getKind() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$Entry#getKind()Lnet/fabricmc/loader/impl/lib/mappingio/MappedElementKind;");
         }
-        public java.lang.String getSrcName() {
+        public final java.lang.String getSrcName() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$Entry#getSrcName()Ljava/lang/String;");
         }
-        public void setComment(java.lang.String a0) {
+        public final void setComment(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$Entry#setComment(Ljava/lang/String;)V");
         }
         public void setDstName(java.lang.String a0, int a1) {
@@ -82,10 +82,10 @@ public abstract class MemoryMappingTree extends java.lang.Object implements net.
         }
     }
     public abstract class MemberEntry extends net.fabricmc.loader.impl.lib.mappingio.tree.MemoryMappingTree.Entry implements net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree.MemberMapping {
-        public net.fabricmc.loader.impl.lib.mappingio.tree.MemoryMappingTree.ClassEntry getOwner() {
+        public final net.fabricmc.loader.impl.lib.mappingio.tree.MemoryMappingTree.ClassEntry getOwner() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$MemberEntry#getOwner()Lnet/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$ClassEntry;");
         }
-        public java.lang.String getSrcDesc() {
+        public final java.lang.String getSrcDesc() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/mappingio/tree/MemoryMappingTree$MemberEntry#getSrcDesc()Ljava/lang/String;");
         }
         public net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree getTree() {

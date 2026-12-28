@@ -14,9 +14,9 @@ public class FabricMainWindow {
         }
     }
     public static class CustomTreeNode implements javax.swing.tree.TreeNode {
-        public java.util.List displayedChildren;
-        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode node;
-        public javax.swing.tree.TreeNode parent;
+        public final java.util.List displayedChildren = null;
+        public final net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode node = null;
+        public final javax.swing.tree.TreeNode parent = null;
         public java.util.Enumeration children() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricMainWindow.CustomTreeNode#children()Ljava/util/Enumeration;");
         }
@@ -46,8 +46,8 @@ public class FabricMainWindow {
         }
     }
     public static final class IconInfo {
-        public java.lang.String[] decor;
-        public java.lang.String mainPath;
+        public final java.lang.String[] decor = null;
+        public final java.lang.String mainPath = null;
         public static net.fabricmc.loader.impl.gui.FabricMainWindow.IconInfo fromNode(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricMainWindow.IconInfo#fromNode(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;)Lnet/fabricmc/loader/impl/gui/FabricMainWindow$IconInfo;");
         }

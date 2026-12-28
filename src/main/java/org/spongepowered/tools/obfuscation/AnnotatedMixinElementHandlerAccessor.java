@@ -228,10 +228,14 @@ class AnnotatedMixinElementHandlerAccessor extends AnnotatedMixinElementHandler 
         elem.setTargetName(targetName);
 
         for (TypeHandle target : this.mixin.getTargets()) {
+            boolean attached = false;
             try {
                 elem.attach(target);
+                attached = true;
             } catch (Exception ex) {
                 elem.printMessage(this.ap, MessageType.ACCESSOR_ATTACH_ERROR, ex.getMessage());
+            }
+            if (!attached) {
                 continue;
             }
             if (elem.getAccessorType() == AccessorType.OBJECT_FACTORY) {

@@ -26,7 +26,7 @@ public abstract class AbstractRenderContext implements net.fabricmc.fabric.api.r
     public void pushTransform(net.fabricmc.fabric.api.renderer.v1.render.RenderContext.QuadTransform a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.render.AbstractRenderContext#pushTransform(Lnet/fabricmc/fabric/api/renderer/v1/render/RenderContext$QuadTransform;)V");
     }
-    protected boolean transform(net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView a0) {
+    protected final boolean transform(net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.render.AbstractRenderContext#transform(Lnet/fabricmc/fabric/api/renderer/v1/mesh/MutableQuadView;)Z");
     }
 }

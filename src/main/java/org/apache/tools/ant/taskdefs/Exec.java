@@ -172,6 +172,7 @@ public class Exec extends Task {
         } catch (IOException ioe) {
             throw new BuildException("Error exec: " + command, ioe, getLocation());
         } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
             assert true; // 上游语义：此处有意忽略
         }
 
@@ -276,6 +277,7 @@ public class Exec extends Task {
                         sleep(SLEEP_TIME);
                     }
                 } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
                     assert true; // 上游语义：此处有意忽略
                 }
                 din.close();

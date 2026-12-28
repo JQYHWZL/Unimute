@@ -92,7 +92,7 @@ public class TagEmptyCondition implements ICondition {
     public int hashCode() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.TagEmptyCondition#hashCode()I");
     }
-    public net.minecraft.class_6862 tag() {
+    private net.minecraft.class_6862 tag() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.TagEmptyCondition#tag()Lnet/minecraft/class_6862;");
     }
     public boolean test(net.minecraftforge.common.crafting.conditions.ICondition.IContext a0, com.mojang.serialization.DynamicOps a1) {

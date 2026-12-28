@@ -8,9 +8,9 @@ package net.fabricmc.fabric.impl.resource.loader;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class GroupResourcePack implements net.minecraft.class_3262 {
-    protected java.util.Map namespacedPacks;
-    protected java.util.List packs;
-    protected net.minecraft.class_3264 type;
+    protected final java.util.Map namespacedPacks;
+    protected final java.util.List packs;
+    protected final net.minecraft.class_3264 type;
     public void appendResources(net.minecraft.class_3264 a0, net.minecraft.class_2960 a1, java.util.List a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.GroupResourcePack#appendResources(Lnet/minecraft/class_3264;Lnet/minecraft/class_2960;Ljava/util/List;)V");
     }

@@ -173,6 +173,7 @@ public class WaitFor extends ConditionBase {
                 Thread.sleep(checkEveryMillis);
             }
         } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             log("Task " + getTaskName()
                     + " interrupted, treating as timed out.");
         }

@@ -503,6 +503,7 @@ public class Execute {
             try {
                 Thread.sleep(ONE_SECOND);
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 project.log("interruption in the sleep after having spawned a"
                             + " process", Project.MSG_VERBOSE);
             }
@@ -534,6 +535,7 @@ public class Execute {
             process.waitFor();
             setExitValue(process.exitValue());
         } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             process.destroy();
         }
     }

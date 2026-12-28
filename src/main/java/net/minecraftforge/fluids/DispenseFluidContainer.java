@@ -25,4 +25,7 @@ public class DispenseFluidContainer extends net.minecraft.class_2347 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.DispenseFluidContainer#execute(Lnet/minecraft/class_2342;Lnet/minecraft/class_1799;)Lnet/minecraft/class_1799;");
     }
     // endregion forge1211gen
+
+    private DispenseFluidContainer() {
+    }
 }

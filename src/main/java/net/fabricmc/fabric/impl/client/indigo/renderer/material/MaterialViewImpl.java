@@ -26,7 +26,7 @@ public class MaterialViewImpl implements net.fabricmc.fabric.api.renderer.v1.mat
     protected static final int GLINT_BIT_LENGTH = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/client/indigo/renderer/material/MaterialViewImpl#GLINT_BIT_LENGTH");
     protected static final int GLINT_BIT_OFFSET = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/client/indigo/renderer/material/MaterialViewImpl#GLINT_BIT_OFFSET");
     protected static final int GLINT_MASK = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/client/indigo/renderer/material/MaterialViewImpl#GLINT_MASK");
-    public static final int TOTAL_BIT_LENGTH = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/client/indigo/renderer/material/MaterialViewImpl#TOTAL_BIT_LENGTH");
+    protected static final int TOTAL_BIT_LENGTH = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/impl/client/indigo/renderer/material/MaterialViewImpl#TOTAL_BIT_LENGTH");
     protected int bits;
     public net.fabricmc.fabric.api.util.TriState ambientOcclusion() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.material.MaterialViewImpl#ambientOcclusion()Lnet/fabricmc/fabric/api/util/TriState;");

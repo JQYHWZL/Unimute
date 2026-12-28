@@ -228,7 +228,7 @@ public class NetworkRegistry {
      * <p>这里给一份真实构造的数据（命名空间 {@code forge}、名字 {@code absent}、版本空串、非必需），
      * 身份稳定，可供 {@code ==} 比较；它不是 fake 值——比较语义完全一致。
      */
-    public static final ServerStatusPing.ChannelData ABSENT =
+    public static ServerStatusPing.ChannelData ABSENT =
             new ServerStatusPing.ChannelData(new class_2960("forge", "absent"), "", false);
     // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
 
@@ -271,10 +271,10 @@ public class NetworkRegistry {
                 + " NetworkRegistry.checkListPingCompatibilityForClient：NetworkInstance.tryServerVersionOnClient 未移植");
     }
     // region forge1211gen net/minecraftforge/network/NetworkRegistry
-    public  static java.util.Map buildChannelVersions() {
+      static java.util.Map buildChannelVersions() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkRegistry#buildChannelVersions()Ljava/util/Map;");
     }
-    public  static net.minecraftforge.network.NetworkInstance findTarget(net.minecraft.class_2960 a0) {
+      static net.minecraftforge.network.NetworkInstance findTarget(net.minecraft.class_2960 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkRegistry#findTarget(Lnet/minecraft/class_2960;)Lnet/minecraftforge/network/NetworkInstance;");
     }
     public  static void onConnectionStart(net.minecraft.class_2535 a0) {
@@ -282,7 +282,7 @@ public class NetworkRegistry {
     }
     // endregion forge1211gen
     // region forge1211gen2 net/minecraftforge/network/NetworkRegistry
-    public  static net.minecraftforge.network.NetworkContext.NetworkMismatchData validateChannels(java.util.Map a0, boolean a1) {
+    private  static net.minecraftforge.network.NetworkContext.NetworkMismatchData validateChannels(java.util.Map a0, boolean a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkRegistry#validateChannels(Ljava/util/Map;Z)Lnet/minecraftforge/network/NetworkContext$NetworkMismatchData;");
     }
     // endregion forge1211gen2

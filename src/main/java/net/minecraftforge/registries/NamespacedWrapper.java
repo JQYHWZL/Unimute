@@ -5,7 +5,7 @@ public class NamespacedWrapper<T> {
 
     private final java.lang.Object delegate;
 
-    public NamespacedWrapper(java.lang.Object a0, java.lang.Object a1, java.lang.Object a2) {
+     NamespacedWrapper(java.lang.Object a0, java.lang.Object a1, java.lang.Object a2) {
         this.delegate = a0;
     }
 
@@ -216,10 +216,10 @@ public class NamespacedWrapper<T> {
     public java.lang.Object get(net.minecraft.class_5321 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#get(Lnet/minecraft/class_5321;)Ljava/lang/Object;");
     }
-    public java.util.Optional getHolder(net.minecraft.class_2960 a0) {
+     java.util.Optional getHolder(net.minecraft.class_2960 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getHolder(Lnet/minecraft/class_2960;)Ljava/util/Optional;");
     }
-    public java.util.Optional getHolder(net.minecraft.class_5321 a0) {
+     java.util.Optional getHolder(net.minecraft.class_5321 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getHolder(Lnet/minecraft/class_5321;)Ljava/util/Optional;");
     }
     public java.util.Optional getOptional(net.minecraft.class_2960 a0) {
@@ -257,7 +257,7 @@ public class NamespacedWrapper<T> {
     public net.minecraft.class_2378 freeze() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#freeze()Lnet/minecraft/class_2378;");
     }
-    public java.util.Optional getHolder(int a0) {
+     java.util.Optional getHolder(int a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getHolder(I)Ljava/util/Optional;");
     }
     public int getId(java.lang.Object a0) {
@@ -275,13 +275,13 @@ public class NamespacedWrapper<T> {
     public java.util.stream.Stream getTags() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#getTags()Ljava/util/stream/Stream;");
     }
-    public java.util.stream.Stream holders() {
+    private java.util.stream.Stream holders() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#holders()Ljava/util/stream/Stream;");
     }
     public boolean isEmpty() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#isEmpty()Z");
     }
-    public boolean isIntrusive() {
+     boolean isIntrusive() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#isIntrusive()Z");
     }
     public java.util.Set keySet() {
@@ -290,7 +290,7 @@ public class NamespacedWrapper<T> {
     public java.util.Set registryKeySet() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#registryKeySet()Ljava/util/Set;");
     }
-    public com.mojang.serialization.Lifecycle registryLifecycle() {
+     com.mojang.serialization.Lifecycle registryLifecycle() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedWrapper#registryLifecycle()Lcom/mojang/serialization/Lifecycle;");
     }
     public void resetTags() {

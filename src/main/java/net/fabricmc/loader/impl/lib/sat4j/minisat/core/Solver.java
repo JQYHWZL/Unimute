@@ -57,7 +57,7 @@ public abstract class Solver extends java.lang.Object implements net.fabricmc.lo
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#printStat(Ljava/io/PrintWriter;Ljava/lang/String;)V");
     }
 
-    public net.fabricmc.loader.impl.lib.sat4j.specs.Constr propagate() {
+    public final net.fabricmc.loader.impl.lib.sat4j.specs.Constr propagate() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#propagate()Lnet/fabricmc/loader/impl/lib/sat4j/specs/Constr;");
     }
 
@@ -65,7 +65,7 @@ public abstract class Solver extends java.lang.Object implements net.fabricmc.lo
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#reset()V");
     }
 
-    public void setDataStructureFactory(net.fabricmc.loader.impl.lib.sat4j.minisat.core.DataStructureFactory a0) {
+    public final void setDataStructureFactory(net.fabricmc.loader.impl.lib.sat4j.minisat.core.DataStructureFactory a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#setDataStructureFactory(Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/DataStructureFactory;)V");
     }
 
@@ -96,15 +96,15 @@ public abstract class Solver extends java.lang.Object implements net.fabricmc.lo
     public net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt unsatExplanation() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#unsatExplanation()Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;");
     }
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier EXPENSIVE_SIMPLIFICATION;
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier EXPENSIVE_SIMPLIFICATION_WLONLY;
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier NO_SIMPLIFICATION;
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier SIMPLE_SIMPLIFICATION;
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy activity_based;
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy activity_based_low_memory;
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy age_based;
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy lbd_based;
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy size_based;
+    public final net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier EXPENSIVE_SIMPLIFICATION;
+    public final net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier EXPENSIVE_SIMPLIFICATION_WLONLY;
+    public static final net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier NO_SIMPLIFICATION = null;
+    public final net.fabricmc.loader.impl.lib.sat4j.minisat.core.ISimplifier SIMPLE_SIMPLIFICATION;
+    public final net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy activity_based;
+    public final net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy activity_based_low_memory;
+    public final net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy age_based;
+    public final net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy lbd_based;
+    public final net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy size_based;
     public net.fabricmc.loader.impl.lib.sat4j.specs.IConstr addAtLeast(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0, int a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#addAtLeast(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;I)Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;");
     }
@@ -120,7 +120,7 @@ public abstract class Solver extends java.lang.Object implements net.fabricmc.lo
     public int currentDecisionLevel() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#currentDecisionLevel()I");
     }
-    public int decisionLevel() {
+    public final int decisionLevel() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/minisat/core/Solver#decisionLevel()I");
     }
     public boolean enqueue(int a0) {

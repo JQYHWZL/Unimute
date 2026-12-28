@@ -13,13 +13,13 @@ public abstract class BlockStateResolverHolder {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/BlockStateResolverHolder#resolver()Lnet/fabricmc/fabric/api/client/model/loading/v1/BlockStateResolver;");
     }
 
-    public java.lang.String toString() {
+    public final java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/BlockStateResolverHolder#toString()Ljava/lang/String;");
     }
-    public boolean equals(java.lang.Object a0) {
+    public final boolean equals(java.lang.Object a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/BlockStateResolverHolder#equals(Ljava/lang/Object;)Z");
     }
-    public int hashCode() {
+    public final int hashCode() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/BlockStateResolverHolder#hashCode()I");
     }
 }

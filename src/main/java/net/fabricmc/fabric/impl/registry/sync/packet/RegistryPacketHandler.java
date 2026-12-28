@@ -8,14 +8,14 @@ package net.fabricmc.fabric.impl.registry.sync.packet;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class RegistryPacketHandler {
-    protected void computeBufSize(net.minecraft.class_2540 a0) {
+    protected final void computeBufSize(net.minecraft.class_2540 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler#computeBufSize(Lnet/minecraft/class_2540;)V");
     }
-    public int getDeflatedBufSize() {
+    public final int getDeflatedBufSize() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler#getDeflatedBufSize()I");
     }
     public abstract net.minecraft.class_2960 getPacketId();
-    public int getRawBufSize() {
+    public final int getRawBufSize() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler#getRawBufSize()I");
     }
     public abstract java.util.Map getSyncedRegistryMap();
@@ -23,7 +23,7 @@ public abstract class RegistryPacketHandler {
     public abstract boolean isPacketFinished();
     public abstract void receivePacket(net.minecraft.class_2540 a0);
     public abstract void sendPacket(net.minecraft.class_3222 a0, java.util.Map a1);
-    protected void sendPacket(net.minecraft.class_3222 a0, net.minecraft.class_2540 a1) {
+    protected final void sendPacket(net.minecraft.class_3222 a0, net.minecraft.class_2540 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.registry.sync.packet.RegistryPacketHandler#sendPacket(Lnet/minecraft/class_3222;Lnet/minecraft/class_2540;)V");
     }
     public RegistryPacketHandler() {

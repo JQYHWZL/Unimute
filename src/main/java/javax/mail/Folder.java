@@ -768,11 +768,15 @@ public abstract class Folder implements AutoCloseable {
 	int newmsgs = 0;
 	int total = getMessageCount();
 	for (int i = 1; i <= total; i++) {
+	    boolean newmsgsRemoved = false;
 	    try {
 		if (getMessage(i).isSet(Flags.Flag.RECENT))
 		    newmsgs++;
 	    } catch (MessageRemovedException me) {
 		// This is an expunged message, ignore it.
+		newmsgsRemoved = true;
+	    }
+	    if (newmsgsRemoved) {
 		continue;
 	    }
 	}
@@ -814,11 +818,15 @@ public abstract class Folder implements AutoCloseable {
 	int unread = 0;
 	int total = getMessageCount();
 	for (int i = 1; i <= total; i++) {
+	    boolean unreadRemoved = false;
 	    try {
 		if (!getMessage(i).isSet(Flags.Flag.SEEN))
 		    unread++;
 	    } catch (MessageRemovedException me) {
 		// This is an expunged message, ignore it.
+		unreadRemoved = true;
+	    }
+	    if (unreadRemoved) {
 		continue;
 	    }
 	}
@@ -860,11 +868,15 @@ public abstract class Folder implements AutoCloseable {
 	int deleted = 0;
 	int total = getMessageCount();
 	for (int i = 1; i <= total; i++) {
+	    boolean deletedRemoved = false;
 	    try {
 		if (getMessage(i).isSet(Flags.Flag.DELETED))
 		    deleted++;
 	    } catch (MessageRemovedException me) {
 		// This is an expunged message, ignore it.
+		deletedRemoved = true;
+	    }
+	    if (deletedRemoved) {
 		continue;
 	    }
 	}

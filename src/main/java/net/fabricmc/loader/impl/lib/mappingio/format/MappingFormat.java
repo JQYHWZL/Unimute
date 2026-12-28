@@ -11,13 +11,13 @@ public enum MappingFormat {
     CSRG_FILE, ENIGMA_DIR, ENIGMA_FILE, PROGUARD_FILE, SRG_FILE, TINY_2_FILE, TINY_FILE, TSRG_2_FILE, TSRG_FILE, XSRG_FILE, INTELLIJ_MIGRATION_MAP_FILE, JAM_FILE, JOBF_FILE, RECAF_SIMPLE_FILE;
     private MappingFormat() {
     }
-    public java.lang.String fileExt;
-    public boolean hasFieldDescriptors;
-    public boolean hasNamespaces;
-    public java.lang.String name;
-    public boolean supportsArgs;
-    public boolean supportsComments;
-    public boolean supportsLocals;
+    public final java.lang.String fileExt = null;
+    public final boolean hasFieldDescriptors = false;
+    public final boolean hasNamespaces = false;
+    public final java.lang.String name = null;
+    public final boolean supportsArgs = false;
+    public final boolean supportsComments = false;
+    public final boolean supportsLocals = false;
         public boolean hasWriter;
         public net.fabricmc.loader.impl.lib.mappingio.format.FeatureSet features() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.format.MappingFormat#features()Lnet/fabricmc/loader/impl/lib/mappingio/format/FeatureSet;");

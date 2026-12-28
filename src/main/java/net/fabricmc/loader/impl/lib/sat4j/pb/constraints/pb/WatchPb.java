@@ -77,7 +77,7 @@ public abstract class WatchPb extends java.lang.Object implements java.io.Serial
     public boolean simplify() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#simplify()Z");
     }
-    public int size() {
+    public final int size() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/constraints/pb/WatchPb#size()I");
     }
 }

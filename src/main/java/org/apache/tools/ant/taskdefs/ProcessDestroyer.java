@@ -152,6 +152,7 @@ class ProcessDestroyer implements Runnable {
             try {
                 destroyProcessThread.join(THREAD_DIE_TIMEOUT);
             } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
                 assert true; // 上游语义：此处有意忽略
             }
             destroyProcessThread = null;

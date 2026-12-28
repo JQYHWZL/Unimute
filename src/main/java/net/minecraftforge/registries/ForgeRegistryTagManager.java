@@ -35,4 +35,7 @@ public class ForgeRegistryTagManager implements net.minecraftforge.registries.ta
     public java.util.stream.Stream stream() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.ForgeRegistryTagManager#stream()Ljava/util/stream/Stream;");
     }
+
+    ForgeRegistryTagManager() {
+    }
 }

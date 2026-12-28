@@ -14,7 +14,7 @@ public class FluidRendererHookContainer {
     public boolean hasOverlay;
     public net.minecraft.class_1058 overlay;
     public net.minecraft.class_2338 pos;
-    public net.minecraft.class_1058[] sprites;
+    public final net.minecraft.class_1058[] sprites;
     public net.minecraft.class_1920 view;
     public void clear() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.fluid.FluidRendererHookContainer#clear()V");

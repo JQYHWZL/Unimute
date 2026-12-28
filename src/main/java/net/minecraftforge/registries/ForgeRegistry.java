@@ -144,7 +144,7 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
 
         private final Codec<T> delegate;
 
-        RegistryCodec(Codec<T> delegate) {
+        private RegistryCodec(Codec<T> delegate) {
             this.delegate = delegate;
         }
 
@@ -820,10 +820,12 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
 
     /** 上游包内 record {@code ForgeRegistry.DumpRow}：{@code /forge dump} 输出的一行（id / key / value）。纯数据。 */
     record DumpRow(String id, String key, String value) {
+
     }
 
     /** 上游包内 record {@code ForgeRegistry.OverrideOwner}：被别的模组改写归属的注册项（owner + key）。纯数据。 */
     record OverrideOwner<V>(String owner, net.minecraft.class_5321<V> key) {
+
     }
     // region forge1211gen2 net/minecraftforge/registries/ForgeRegistry
     public java.lang.Object getSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey a0) {

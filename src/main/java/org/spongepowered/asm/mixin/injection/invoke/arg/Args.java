@@ -91,7 +91,12 @@ public abstract class Args {
      * @throws ArgumentIndexOutOfBoundsException if the specified argument index
      *      is outside the range of available arguments
      */
-    public abstract <T> void set(int index, T value);
+    public <T> void set(int index, T value) {
+        if (index < 0 || index >= this.values.length) {
+            throw new ArgumentIndexOutOfBoundsException(index);
+        }
+        this.values[index] = value;
+    }
 
     /**
      * Set (modify) all argument values. The number and type of arguments
@@ -100,6 +105,11 @@ public abstract class Args {
      * 
      * @param values Argument values to set
      */
-    public abstract void setAll(Object... values);
+    public void setAll(Object... values) {
+        if (values.length != this.values.length) {
+            throw new ArgumentCountException(values.length, this.values.length, "Args");
+        }
+        System.arraycopy(values, 0, this.values, 0, values.length);
+    }
     
 }

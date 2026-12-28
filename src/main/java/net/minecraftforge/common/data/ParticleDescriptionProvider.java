@@ -8,8 +8,8 @@ package net.minecraftforge.common.data;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class ParticleDescriptionProvider implements net.minecraft.class_2405 {
-    protected java.util.Map descriptions;
-    protected net.minecraftforge.common.data.ExistingFileHelper fileHelper;
+    protected final java.util.Map descriptions;
+    protected final net.minecraftforge.common.data.ExistingFileHelper fileHelper;
     protected abstract void addDescriptions();
     protected void sprite(net.minecraft.class_2396 type, net.minecraft.class_2960 texture) {
         this.spriteSet(type, texture, new net.minecraft.class_2960[0]);

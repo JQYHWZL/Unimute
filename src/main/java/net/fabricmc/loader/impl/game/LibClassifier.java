@@ -26,16 +26,16 @@ public final class LibClassifier {
     public boolean has(java.lang.Enum a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.LibClassifier#has(Ljava/lang/Enum;)Z");
     }
-    public boolean is(java.nio.file.Path a0, java.lang.Enum[] a1) {
+    public final boolean is(java.nio.file.Path a0, java.lang.Enum[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.LibClassifier#is(Ljava/nio/file/Path;[Ljava/lang/Enum;)Z");
     }
-    public void process(java.lang.Iterable a0, java.lang.Enum[] a1) {
+    public final void process(java.lang.Iterable a0, java.lang.Enum[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.LibClassifier#process(Ljava/lang/Iterable;[Ljava/lang/Enum;)V");
     }
     public void process(java.net.URL a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.LibClassifier#process(Ljava/net/URL;)V");
     }
-    public void process(java.nio.file.Path a0, java.lang.Enum[] a1) {
+    public final void process(java.nio.file.Path a0, java.lang.Enum[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.LibClassifier#process(Ljava/nio/file/Path;[Ljava/lang/Enum;)V");
     }
     public boolean remove(java.nio.file.Path a0) {

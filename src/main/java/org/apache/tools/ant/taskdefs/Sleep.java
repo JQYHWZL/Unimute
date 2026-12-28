@@ -119,6 +119,7 @@ public class Sleep extends Task {
         try {
             Thread.sleep(millis);
         } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
             assert true; // 上游语义：此处有意忽略
         }
     }

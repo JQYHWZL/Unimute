@@ -309,7 +309,7 @@ public abstract class CapabilityProvider<B extends ICapabilityProviderImpl<B>> i
      *
      * <p>本容器没有打包成 {@link CapabilityDispatcher}，返回 {@code false} 会让模组把两份等价的能力容器判成冲突。
      */
-    public boolean areCapsCompatible(CapabilityDispatcher other) {
+    public final boolean areCapsCompatible(CapabilityDispatcher other) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 CapabilityProvider#areCapsCompatible(CapabilityDispatcher)：本容器没有打包成 CapabilityDispatcher，返回 false 会让模组把两份等价的能力容器判成冲突");
     }
 

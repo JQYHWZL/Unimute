@@ -16,7 +16,7 @@ public class FabricKeyBinding extends net.minecraft.class_304 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.keybinding.FabricKeyBinding#<init>(Lnet/minecraft/class_2960;Lnet/minecraft/class_3675$class_307;ILjava/lang/String;)V");
     }
     public static class Builder {
-        protected net.fabricmc.fabric.api.client.keybinding.FabricKeyBinding binding;
+        protected final net.fabricmc.fabric.api.client.keybinding.FabricKeyBinding binding;
         public net.fabricmc.fabric.api.client.keybinding.FabricKeyBinding build() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.keybinding.FabricKeyBinding.Builder#build()Lnet/fabricmc/fabric/api/client/keybinding/FabricKeyBinding;");
         }

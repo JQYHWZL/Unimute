@@ -8,7 +8,7 @@ package net.fabricmc.loader.impl.lib.mappingio.adapter;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class ForwardingMappingVisitor implements net.fabricmc.loader.impl.lib.mappingio.MappingVisitor {
-    protected net.fabricmc.loader.impl.lib.mappingio.MappingVisitor next;
+    protected final net.fabricmc.loader.impl.lib.mappingio.MappingVisitor next;
     public java.util.Set getFlags() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.mappingio.adapter.ForwardingMappingVisitor#getFlags()Ljava/util/Set;");
     }

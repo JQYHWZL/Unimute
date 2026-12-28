@@ -75,43 +75,43 @@ public class HandshakeHandler {
     }
     // 上游 HandshakeHandler 的 7 个握手消费者（NetworkInitialization 里以方法引用挂到通道上）。
     // 本宿主不走 FML 的握手协议，逐条按「未实现」显式拒绝。
-    public static void handleClientAck(HandshakeHandler handler, java.util.function.IntSupplier message,
+     static void handleClientAck(HandshakeHandler handler, java.util.function.IntSupplier message,
             java.util.function.Supplier<NetworkEvent.Context> contextSupplier) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " HandshakeHandler.handleClientAck：本宿主不走 FML 握手协议");
     }
 
-    public static void handleModData(HandshakeHandler handler, java.util.function.IntSupplier message,
+     static void handleModData(HandshakeHandler handler, java.util.function.IntSupplier message,
             java.util.function.Supplier<NetworkEvent.Context> contextSupplier) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " HandshakeHandler.handleModData：本宿主不走 FML 握手协议");
     }
 
-    public static void handleServerModListOnClient(HandshakeHandler handler, java.util.function.IntSupplier message,
+     static void handleServerModListOnClient(HandshakeHandler handler, java.util.function.IntSupplier message,
             java.util.function.Supplier<NetworkEvent.Context> contextSupplier) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " HandshakeHandler.handleServerModListOnClient：本宿主不走 FML 握手协议");
     }
 
-    public static void handleClientModListOnServer(HandshakeHandler handler, java.util.function.IntSupplier message,
+     static void handleClientModListOnServer(HandshakeHandler handler, java.util.function.IntSupplier message,
             java.util.function.Supplier<NetworkEvent.Context> contextSupplier) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " HandshakeHandler.handleClientModListOnServer：本宿主不走 FML 握手协议");
     }
 
-    public static void handleRegistryMessage(HandshakeHandler handler, java.util.function.IntSupplier message,
+     static void handleRegistryMessage(HandshakeHandler handler, java.util.function.IntSupplier message,
             java.util.function.Supplier<NetworkEvent.Context> contextSupplier) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " HandshakeHandler.handleRegistryMessage：本宿主不走 FML 握手协议");
     }
 
-    public static void handleConfigSync(HandshakeHandler handler, java.util.function.IntSupplier message,
+     static void handleConfigSync(HandshakeHandler handler, java.util.function.IntSupplier message,
             java.util.function.Supplier<NetworkEvent.Context> contextSupplier) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " HandshakeHandler.handleConfigSync：本宿主不走 FML 握手协议");
     }
 
-    public static void handleModMismatchData(HandshakeHandler handler, java.util.function.IntSupplier message,
+     static void handleModMismatchData(HandshakeHandler handler, java.util.function.IntSupplier message,
             java.util.function.Supplier<NetworkEvent.Context> contextSupplier) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " HandshakeHandler.handleModMismatchData：本宿主不走 FML 握手协议");

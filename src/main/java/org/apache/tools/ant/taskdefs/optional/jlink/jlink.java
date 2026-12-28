@@ -183,7 +183,7 @@ public class jlink {
     public static void main(String[] args) {
         // jlink output input1 ... inputN
         if (args.length < 2) {
-            System.out.println("usage: jlink output input1 ... inputN");
+            System.out.println("FAIL: usage: jlink output input1 ... inputN");
             System.exit(1);
         }
         jlink linker = new jlink();
@@ -222,6 +222,7 @@ public class jlink {
 
                 if (index < 0) {
                     //META-INF not found in the name of the entry. Go ahead and process it.
+                    boolean duplicateEntry = false;
                     try {
                         output.putNextEntry(processEntry(zipf, inputEntry));
                     } catch (ZipException ex) {
@@ -233,11 +234,15 @@ public class jlink {
                         //next entry.
                         if (ex.getMessage().contains("duplicate")) {
                             //It was the duplicate entry.
-                            continue;
+                            duplicateEntry = true;
+                        } else {
+                            // I hate to admit it, but we don't know what happened
+                            // here.  Throw the Exception.
+                            throw ex;
                         }
-                        // I hate to admit it, but we don't know what happened
-                        // here.  Throw the Exception.
-                        throw ex;
+                    }
+                    if (duplicateEntry) {
+                        continue;
                     }
 
                     try (InputStream in = zipf.getInputStream(inputEntry)) {

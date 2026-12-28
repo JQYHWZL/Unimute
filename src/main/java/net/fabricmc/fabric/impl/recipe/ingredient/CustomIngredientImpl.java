@@ -8,7 +8,7 @@ public abstract class CustomIngredientImpl {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#getCustomIngredient()Lnet/fabricmc/fabric/api/recipe/v1/ingredient/CustomIngredient;");
     }
 
-    public net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer getSerializer(net.minecraft.class_2960 a0) {
+    public static net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer getSerializer(net.minecraft.class_2960 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#getSerializer(Lnet/minecraft/class_2960;)Lnet/fabricmc/fabric/api/recipe/v1/ingredient/CustomIngredientSerializer;");
     }
 
@@ -20,7 +20,7 @@ public abstract class CustomIngredientImpl {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#method_8105()[Lnet/minecraft/class_1799;");
     }
 
-    public void registerSerializer(net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer a0) {
+    public static void registerSerializer(net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/recipe/ingredient/CustomIngredientImpl#registerSerializer(Lnet/fabricmc/fabric/api/recipe/v1/ingredient/CustomIngredientSerializer;)V");
     }
     public static final int PACKET_MARKER = -1;

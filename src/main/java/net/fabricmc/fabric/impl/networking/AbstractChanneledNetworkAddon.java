@@ -8,10 +8,10 @@ package net.fabricmc.fabric.impl.networking;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class AbstractChanneledNetworkAddon extends net.fabricmc.fabric.impl.networking.AbstractNetworkAddon implements net.fabricmc.fabric.api.networking.v1.PacketSender {
-    protected net.minecraft.class_2535 connection;
-    protected net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry receiver;
-    protected java.util.Set sendableChannels;
-    protected java.util.Set sendableChannelsView;
+    protected final net.minecraft.class_2535 connection;
+    protected final net.fabricmc.fabric.impl.networking.GlobalReceiverRegistry receiver;
+    protected final java.util.Set sendableChannels;
+    protected final java.util.Set sendableChannelsView;
     protected net.minecraft.class_2540 createRegistrationPacket(java.util.Collection a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.networking.AbstractChanneledNetworkAddon#createRegistrationPacket(Ljava/util/Collection;)Lnet/minecraft/class_2540;");
     }

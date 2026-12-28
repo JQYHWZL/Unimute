@@ -8,9 +8,9 @@ package net.fabricmc.fabric.impl.client.indigo.renderer.aocalc;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class AoCalculator {
-    public float[] ao;
-    protected net.fabricmc.fabric.impl.client.indigo.renderer.render.BlockRenderInfo blockInfo;
-    public int[] light;
+    public final float[] ao;
+    protected final net.fabricmc.fabric.impl.client.indigo.renderer.render.BlockRenderInfo blockInfo;
+    public final int[] light;
     public abstract float ao(net.minecraft.class_2338 a0, net.minecraft.class_2680 a1);
     public void clear() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.aocalc.AoCalculator#clear()V");

@@ -41,8 +41,11 @@ public class NetworkInstance {
     public net.minecraftforge.network.NetworkInstance addChild(net.minecraft.class_2960 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkInstance#addChild(Lnet/minecraft/class_2960;)Lnet/minecraftforge/network/NetworkInstance;");
     }
-    public boolean dispatch(net.minecraftforge.event.network.CustomPayloadEvent a0) {
+     boolean dispatch(net.minecraftforge.event.network.CustomPayloadEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkInstance#dispatch(Lnet/minecraftforge/event/network/CustomPayloadEvent;)Z");
     }
     // endregion forge1211gen
+
+    NetworkInstance() {
+    }
 }

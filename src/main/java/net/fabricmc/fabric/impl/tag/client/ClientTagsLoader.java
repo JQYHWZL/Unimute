@@ -5,10 +5,10 @@ public abstract class ClientTagsLoader extends java.lang.Object {
         public java.util.Set completeIds() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/tag/client/ClientTagsLoader$LoadedTag#completeIds()Ljava/util/Set;");
         }
-        public boolean equals(java.lang.Object a0) {
+        public final boolean equals(java.lang.Object a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/tag/client/ClientTagsLoader$LoadedTag#equals(Ljava/lang/Object;)Z");
         }
-        public int hashCode() {
+        public final int hashCode() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/tag/client/ClientTagsLoader$LoadedTag#hashCode()I");
         }
         public java.util.Set immediateChildIds() {
@@ -17,7 +17,7 @@ public abstract class ClientTagsLoader extends java.lang.Object {
         public java.util.Set immediateChildTags() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/tag/client/ClientTagsLoader$LoadedTag#immediateChildTags()Ljava/util/Set;");
         }
-        public java.lang.String toString() {
+        public final java.lang.String toString() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/tag/client/ClientTagsLoader$LoadedTag#toString()Ljava/lang/String;");
         }
         public LoadedTag(java.util.Set a0, java.util.Set a1, java.util.Set a2) {

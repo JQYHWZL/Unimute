@@ -21,10 +21,10 @@ public final class FabricStatusTree {
     public static final java.lang.String ICON_TYPE_PACKAGE = "package";
     public static final java.lang.String ICON_TYPE_TICK = "tick";
     public static final java.lang.String ICON_TYPE_UNKNOWN_FILE = "file";
-    public java.util.List buttons;
-    public java.lang.String mainText;
-    public java.util.List tabs;
-    public java.lang.String title;
+    public final java.util.List buttons;
+    public final java.lang.String mainText;
+    public final java.util.List tabs;
+    public final java.lang.String title;
     public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusTab addTab(java.lang.String a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree#addTab(Ljava/lang/String;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusTab;");
     }
@@ -40,7 +40,7 @@ public final class FabricStatusTree {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree#<init>(Ljava/lang/String;Ljava/lang/String;)V");
     }
     public static final class FabricStatusNode {
-        public java.util.List children;
+        public final java.util.List children;
         public java.lang.String details;
         public boolean expandByDefault;
         public java.lang.String iconType;
@@ -94,7 +94,7 @@ public final class FabricStatusTree {
     }
     public static final class FabricStatusTab {
         public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel filterLevel;
-        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode node;
+        public final net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode node;
         public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusNode addChild(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusTab#addChild(Ljava/lang/String;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusNode;");
         }
@@ -114,7 +114,7 @@ public final class FabricStatusTree {
         ERROR, INFO, NONE, WARN;
         private FabricTreeWarningLevel() {
         }
-        public java.lang.String lowerCaseName;
+        public final java.lang.String lowerCaseName = null;
         public static net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel getHighest(net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel a0, net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.gui.FabricStatusTree.FabricTreeWarningLevel#getHighest(Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;)Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricTreeWarningLevel;");
         }
@@ -136,8 +136,8 @@ public final class FabricStatusTree {
         public java.lang.String clipboard;
         public boolean shouldClose;
         public boolean shouldContinue;
-        public java.lang.String text;
-        public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricBasicButtonType type;
+        public final java.lang.String text;
+        public final net.fabricmc.loader.impl.gui.FabricStatusTree.FabricBasicButtonType type;
         public net.fabricmc.loader.impl.gui.FabricStatusTree.FabricStatusButton makeClose() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton#makeClose()Lnet/fabricmc/loader/impl/gui/FabricStatusTree$FabricStatusButton;");
         }

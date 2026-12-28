@@ -9,7 +9,7 @@ package net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.cnf;
  */
 public class UnitClause implements net.fabricmc.loader.impl.lib.sat4j.specs.Constr {
     protected double activity;
-    protected int literal;
+    protected final int literal;
     public void assertConstraint(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.cnf.UnitClause#assertConstraint(Lnet/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener;)V");
     }

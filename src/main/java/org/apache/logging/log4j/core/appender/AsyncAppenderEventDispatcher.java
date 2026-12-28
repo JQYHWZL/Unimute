@@ -85,6 +85,7 @@ class AsyncAppenderEventDispatcher extends Log4jThread {
             try {
                 event = queue.take();
             } catch (final InterruptedException ignored) {
+                Thread.currentThread().interrupt();
                 // Restore the interrupted flag cleared when the exception is caught.
                 interrupt();
                 break;

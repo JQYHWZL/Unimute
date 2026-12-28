@@ -23,4 +23,7 @@ public final class ColorResolverManager {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " ColorResolverManager.init：本宿主运行期未接这条初始化链");
     }
+
+    private ColorResolverManager() {
+    }
 }

@@ -6,10 +6,10 @@ public abstract class PlayerInventoryStorageImpl extends net.fabricmc.fabric.imp
             public long amount() {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/transfer/item/PlayerInventoryStorageImpl$DroppedStacks$Entry#amount()J");
             }
-            public boolean equals(java.lang.Object a0) {
+            public final boolean equals(java.lang.Object a0) {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/transfer/item/PlayerInventoryStorageImpl$DroppedStacks$Entry#equals(Ljava/lang/Object;)Z");
             }
-            public int hashCode() {
+            public final int hashCode() {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/transfer/item/PlayerInventoryStorageImpl$DroppedStacks$Entry#hashCode()I");
             }
             public net.fabricmc.fabric.api.transfer.v1.item.ItemVariant key() {
@@ -21,7 +21,7 @@ public abstract class PlayerInventoryStorageImpl extends net.fabricmc.fabric.imp
             public boolean throwRandomly() {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/transfer/item/PlayerInventoryStorageImpl$DroppedStacks$Entry#throwRandomly()Z");
             }
-            public java.lang.String toString() {
+            public final java.lang.String toString() {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/transfer/item/PlayerInventoryStorageImpl$DroppedStacks$Entry#toString()Ljava/lang/String;");
             }
         }

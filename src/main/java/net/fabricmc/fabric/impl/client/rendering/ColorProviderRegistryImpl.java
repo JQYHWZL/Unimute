@@ -16,7 +16,7 @@ public abstract class ColorProviderRegistryImpl implements net.fabricmc.fabric.a
     public void initialize(java.lang.Object a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.ColorProviderRegistryImpl#initialize(Ljava/lang/Object;)V");
     }
-    public void register(java.lang.Object a0, java.lang.Object[] a1) {
+    public final void register(java.lang.Object a0, java.lang.Object[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.rendering.ColorProviderRegistryImpl#register(Ljava/lang/Object;[Ljava/lang/Object;)V");
     }
     public ColorProviderRegistryImpl() {

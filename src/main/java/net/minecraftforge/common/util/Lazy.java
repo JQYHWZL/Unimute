@@ -36,7 +36,7 @@ public interface Lazy<T> extends Supplier<T> {
         }
 
         @Override
-        public T get() {
+        public final T get() {
             if (supplier != null) {
                 instance = supplier.get();
                 supplier = null;
@@ -56,7 +56,7 @@ public interface Lazy<T> extends Supplier<T> {
         }
 
         @Override
-        public T get() {
+        public final T get() {
             Object localLock = lock;
             if (supplier != null) {
                 synchronized (localLock) {

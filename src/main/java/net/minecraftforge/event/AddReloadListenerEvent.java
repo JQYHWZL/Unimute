@@ -124,7 +124,7 @@ public class AddReloadListenerEvent extends Event {
         public java.lang.String toString() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent.WrappedStateAwareListener#toString()Ljava/lang/String;");
         }
-        public net.minecraft.class_3302 wrapped() {
+        private net.minecraft.class_3302 wrapped() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AddReloadListenerEvent.WrappedStateAwareListener#wrapped()Lnet/minecraft/class_3302;");
         }
         // endregion forge1211gen2

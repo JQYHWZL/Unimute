@@ -17,4 +17,7 @@ public final class GeometryLoaderManager {
     public static void init() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.GeometryLoaderManager#init()V");
     }
+
+    private GeometryLoaderManager() {
+    }
 }

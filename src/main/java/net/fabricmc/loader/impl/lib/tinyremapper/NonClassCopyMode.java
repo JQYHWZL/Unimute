@@ -11,5 +11,5 @@ public enum NonClassCopyMode {
     FIX_META_INF, SKIP_META_INF, UNCHANGED;
     private NonClassCopyMode() {
     }
-    public java.util.List remappers;
+    public final java.util.List remappers = null;
 }

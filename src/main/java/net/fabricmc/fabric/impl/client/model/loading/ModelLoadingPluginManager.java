@@ -20,10 +20,10 @@ public final class ModelLoadingPluginManager {
     }
 
     public static final class PreparablePluginHolder {
-        public boolean equals(java.lang.Object a0) {
+        public final boolean equals(java.lang.Object a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/ModelLoadingPluginManager$PreparablePluginHolder#equals(Ljava/lang/Object;)Z");
         }
-        public int hashCode() {
+        public final int hashCode() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/ModelLoadingPluginManager$PreparablePluginHolder#hashCode()I");
         }
         public net.fabricmc.fabric.api.client.model.loading.v1.PreparableModelLoadingPlugin.DataLoader loader() {
@@ -32,7 +32,7 @@ public final class ModelLoadingPluginManager {
         public net.fabricmc.fabric.api.client.model.loading.v1.PreparableModelLoadingPlugin plugin() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/ModelLoadingPluginManager$PreparablePluginHolder#plugin()Lnet/fabricmc/fabric/api/client/model/loading/v1/PreparableModelLoadingPlugin;");
         }
-        public java.lang.String toString() {
+        public final java.lang.String toString() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/model/loading/ModelLoadingPluginManager$PreparablePluginHolder#toString()Ljava/lang/String;");
         }
     }

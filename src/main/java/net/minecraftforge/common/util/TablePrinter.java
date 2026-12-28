@@ -35,8 +35,7 @@ public class TablePrinter<T> {
         return this;
     }
 
-    @SafeVarargs
-    public final TablePrinter<T> add(T row, T... more) {
+    public TablePrinter<T> add(T row, T... more) {
         add(row);
         for (T each : more) {
             add(each);

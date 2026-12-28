@@ -73,6 +73,7 @@ public class ConfigurationScheduler extends AbstractLifeCycle {
                 try {
                     executorService.awaitTermination(timeout, timeUnit);
                 } catch (final InterruptedException inner) {
+                    Thread.currentThread().interrupt();
                     LOGGER.warn("{} stopped but some scheduled services may not have completed.", name);
                 }
                 // Preserve interrupt status
@@ -240,6 +241,7 @@ public class ConfigurationScheduler extends AbstractLifeCycle {
                     try {
                         Thread.sleep(millis);
                     } catch (final InterruptedException ie) {
+                        Thread.currentThread().interrupt();
                         assert true; // 上游语义：此处有意忽略
                     }
                 }

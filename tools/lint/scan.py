@@ -1948,6 +1948,15 @@ SHIM_ROOTS = (
     "org/spongepowered/",
     "org/apache/",
     "cpw/mods/",
+    "com/llamalad7/",
+    "com/lmax/disruptor/",
+    "javax/jms/",
+    "javax/mail/",
+    "net/minecraft/launchwrapper/",
+    "com/electronwill/",
+    "javax/activation/",
+    "com/sun/mail/",
+    "com/sun/activation/",
 )
 
 

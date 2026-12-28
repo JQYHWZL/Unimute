@@ -69,7 +69,7 @@ public class SeparateTransformsModel implements net.minecraftforge.client.model.
         public boolean isCustomRenderer() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#isCustomRenderer()Z");
         }
-        public boolean isGui3d() {
+        private boolean isGui3d() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Baked#isGui3d()Z");
         }
         public boolean useAmbientOcclusion() {
@@ -85,6 +85,9 @@ public class SeparateTransformsModel implements net.minecraftforge.client.model.
         public net.minecraftforge.client.model.SeparateTransformsModel read(com.google.gson.JsonObject a0, com.google.gson.JsonDeserializationContext a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SeparateTransformsModel.Loader#read(Lcom/google/gson/JsonObject;Lcom/google/gson/JsonDeserializationContext;)Lnet/minecraftforge/client/model/SeparateTransformsModel;");
         }
+
+    private Loader() {
+    }
     }
     // region forge1211gen2 net/minecraftforge/client/model/SeparateTransformsModel
     public net.minecraft.class_1087 bake(net.minecraftforge.client.model.geometry.IGeometryBakingContext a0, net.minecraft.class_7775 a1, java.util.function.Function a2, net.minecraft.class_3665 a3, net.minecraft.class_806 a4) {

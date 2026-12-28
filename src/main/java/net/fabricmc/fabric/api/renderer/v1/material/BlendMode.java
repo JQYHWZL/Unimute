@@ -10,8 +10,9 @@ package net.fabricmc.fabric.api.renderer.v1.material;
 public enum BlendMode {
     CUTOUT, CUTOUT_MIPPED, DEFAULT, SOLID, TRANSLUCENT;
     private BlendMode() {
+        this.blockRenderLayer = null;
     }
-    public net.minecraft.class_1921 blockRenderLayer;
+    public final net.minecraft.class_1921 blockRenderLayer;
     public static net.fabricmc.fabric.api.renderer.v1.material.BlendMode fromRenderLayer(net.minecraft.class_1921 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.renderer.v1.material.BlendMode#fromRenderLayer(Lnet/minecraft/class_1921;)Lnet/fabricmc/fabric/api/renderer/v1/material/BlendMode;");
     }

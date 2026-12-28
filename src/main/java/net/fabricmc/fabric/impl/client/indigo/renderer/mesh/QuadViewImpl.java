@@ -10,13 +10,13 @@ package net.fabricmc.fabric.impl.client.indigo.renderer.mesh;
 public class QuadViewImpl implements net.fabricmc.fabric.api.renderer.v1.mesh.QuadView {
     protected int baseIndex;
     protected int[] data;
-    protected org.joml.Vector3f faceNormal;
+    protected final org.joml.Vector3f faceNormal;
     protected boolean isGeometryInvalid;
     protected net.minecraft.class_2350 nominalFace;
     public int color(int a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#color(I)I");
     }
-    public int colorIndex() {
+    public final int colorIndex() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#colorIndex()I");
     }
     protected void computeGeometry() {
@@ -31,10 +31,10 @@ public class QuadViewImpl implements net.fabricmc.fabric.api.renderer.v1.mesh.Qu
     public org.joml.Vector2f copyUv(int a0, org.joml.Vector2f a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#copyUv(ILorg/joml/Vector2f;)Lorg/joml/Vector2f;");
     }
-    public net.minecraft.class_2350 cullFace() {
+    public final net.minecraft.class_2350 cullFace() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#cullFace()Lnet/minecraft/class_2350;");
     }
-    public org.joml.Vector3f faceNormal() {
+    public final org.joml.Vector3f faceNormal() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#faceNormal()Lorg/joml/Vector3f;");
     }
     public int geometryFlags() {
@@ -52,7 +52,7 @@ public class QuadViewImpl implements net.fabricmc.fabric.api.renderer.v1.mesh.Qu
     public boolean hasVertexNormals() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#hasVertexNormals()Z");
     }
-    public net.minecraft.class_2350 lightFace() {
+    public final net.minecraft.class_2350 lightFace() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#lightFace()Lnet/minecraft/class_2350;");
     }
     public int lightmap(int a0) {
@@ -61,16 +61,16 @@ public class QuadViewImpl implements net.fabricmc.fabric.api.renderer.v1.mesh.Qu
     public void load() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#load()V");
     }
-    public net.fabricmc.fabric.impl.client.indigo.renderer.material.RenderMaterialImpl material() {
+    public final net.fabricmc.fabric.impl.client.indigo.renderer.material.RenderMaterialImpl material() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#material()Lnet/fabricmc/fabric/impl/client/indigo/renderer/material/RenderMaterialImpl;");
     }
-    public net.minecraft.class_2350 nominalFace() {
+    public final net.minecraft.class_2350 nominalFace() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#nominalFace()Lnet/minecraft/class_2350;");
     }
     public int normalFlags() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#normalFlags()I");
     }
-    protected int normalIndex(int a0) {
+    protected final int normalIndex(int a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#normalIndex(I)I");
     }
     public float normalX(int a0) {
@@ -82,16 +82,16 @@ public class QuadViewImpl implements net.fabricmc.fabric.api.renderer.v1.mesh.Qu
     public float normalZ(int a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#normalZ(I)F");
     }
-    public int packedFaceNormal() {
+    public final int packedFaceNormal() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#packedFaceNormal()I");
     }
     public float posByIndex(int a0, int a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#posByIndex(II)F");
     }
-    public int tag() {
+    public final int tag() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#tag()I");
     }
-    public void toVanilla(int[] a0, int a1) {
+    public final void toVanilla(int[] a0, int a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl#toVanilla([II)V");
     }
     public float u(int a0) {

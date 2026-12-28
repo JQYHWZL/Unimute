@@ -11,4 +11,7 @@ public class TextComponentHelper {
     public static net.minecraft.class_5250 createComponentTranslation(net.minecraft.class_2165 a0, java.lang.String a1, java.lang.Object[] a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.server.command.TextComponentHelper#createComponentTranslation(Lnet/minecraft/commands/CommandSource;Ljava/lang/String;[Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;");
     }
+
+    private TextComponentHelper() {
+    }
 }

@@ -412,6 +412,7 @@ public class ForgeHooks {
             lastEnd = end;
             String url = string.substring(start, end);
             class_5250 link = class_2561.method_43470(url);
+            boolean uriValid = true;
             try {
                 if (new java.net.URI(url).getScheme() != null) {
                     // 已有 scheme，直接做成链接
@@ -431,6 +432,9 @@ public class ForgeHooks {
                 } else {
                     ichat.method_27693(url);
                 }
+                uriValid = false;
+            }
+            if (!uriValid) {
                 continue;
             }
             class_2558 click = new class_2558(class_2558.class_2559.field_11749, url);

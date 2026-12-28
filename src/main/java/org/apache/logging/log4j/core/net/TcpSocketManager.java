@@ -322,6 +322,7 @@ public class TcpSocketManager extends AbstractSocketManager {
             try {
                 latch.await();
             } catch (final InterruptedException ex) {
+                Thread.currentThread().interrupt();
                 assert true; // 上游语义：此处有意忽略
             }
         }
@@ -337,6 +338,7 @@ public class TcpSocketManager extends AbstractSocketManager {
                     sleep(reconnectionDelayMillis);
                     reconnect();
                 } catch (final InterruptedException ie) {
+                    Thread.currentThread().interrupt();
                     LOGGER.debug("Reconnection interrupted.");
                 } catch (final ConnectException ex) {
                     LOGGER.debug("{}:{} refused connection", host, port);

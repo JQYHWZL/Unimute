@@ -110,6 +110,7 @@ public class Mkdir extends Task {
                 Thread.sleep(MKDIR_RETRY_SLEEP_MILLIS);
                 return f.mkdirs();
             } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
                 return f.mkdirs();
             }
         }

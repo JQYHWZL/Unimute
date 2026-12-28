@@ -79,7 +79,7 @@ public class LootTableIdCondition implements class_5341 {
 
     private final class_2960 targetLootTableId;
 
-    public LootTableIdCondition(class_2960 targetLootTableId) {
+    private LootTableIdCondition(class_2960 targetLootTableId) {
         this.targetLootTableId = targetLootTableId;
     }
 

@@ -1005,6 +1005,7 @@ public class Redirector {
                     }
                     wait(STREAMPUMPER_WAIT_INTERVAL);
                 } catch (final InterruptedException eyeEx) {
+                    Thread.currentThread().interrupt();
                     final Thread[] thread = new Thread[threadGroup.activeCount()];
                     threadGroup.enumerate(thread);
                     for (int i = 0; i < thread.length && thread[i] != null; i++) {

@@ -62,9 +62,11 @@ public class GreedyInputHandler extends DefaultInputHandler {
             try {
                 t.join();
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 try {
                     t.join();
                 } catch (InterruptedException e2) {
+                    Thread.currentThread().interrupt();
                     assert true; // 上游语义：此处有意忽略
                 }
             }

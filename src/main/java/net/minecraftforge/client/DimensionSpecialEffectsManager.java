@@ -16,4 +16,7 @@ public final class DimensionSpecialEffectsManager {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " DimensionSpecialEffectsManager.init：本宿主运行期未接这条初始化链");
     }
+
+    private DimensionSpecialEffectsManager() {
+    }
 }

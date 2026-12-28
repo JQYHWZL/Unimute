@@ -161,6 +161,7 @@ public class OutputStreamFunneler {
                             now = System.currentTimeMillis();
                         }
                     } catch (InterruptedException eyeEx) {
+                        Thread.currentThread().interrupt();
                         assert true; // 上游语义：此处有意忽略
                     }
                 }

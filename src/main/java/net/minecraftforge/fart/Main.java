@@ -66,7 +66,7 @@ public class Main {
         try {
             options = parser.parse(expandArgs(args));
         } catch (OptionException ex) {
-            System.err.println("Error: " + ex.getMessage());
+            System.err.println("FAIL: " + ex.getMessage());
             System.err.println();
             parser.printHelpOn(System.err);
             System.exit(1);

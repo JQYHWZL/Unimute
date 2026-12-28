@@ -345,6 +345,7 @@ public class RollingFileManager extends FileManager {
                         LOGGER.debug("RollingFileManager shutting down but some asynchronous services may not have completed");
                     }
                 } catch (final InterruptedException inner) {
+                    Thread.currentThread().interrupt();
                     LOGGER.warn("RollingFileManager stopped but some asynchronous services may not have completed.");
                 }
             }
@@ -356,6 +357,7 @@ public class RollingFileManager extends FileManager {
                     LOGGER.debug("All asynchronous threads have terminated");
                 }
             } catch (final InterruptedException inner) {
+                Thread.currentThread().interrupt();
                 LOGGER.warn("RollingFileManager stopped but some asynchronous services may not have completed.");
             }
             // Preserve interrupt status
@@ -498,6 +500,7 @@ public class RollingFileManager extends FileManager {
             semaphore.acquire();
             releaseRequired = true;
         } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
             logError("Thread interrupted while attempting to check rollover", e);
             return false;
         }

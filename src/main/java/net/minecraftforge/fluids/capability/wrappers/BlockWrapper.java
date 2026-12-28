@@ -8,9 +8,9 @@ package net.minecraftforge.fluids.capability.wrappers;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class BlockWrapper extends net.minecraftforge.fluids.capability.templates.VoidFluidHandler {
-    protected net.minecraft.class_2338 blockPos;
-    protected net.minecraft.class_2680 state;
-    protected net.minecraft.class_1937 world;
+    protected final net.minecraft.class_2338 blockPos;
+    protected final net.minecraft.class_2680 state;
+    protected final net.minecraft.class_1937 world;
     /** 上游 {@code fill}：给方块补满 1000 mB 水，执行时毁掉该位置并放上水方块。 */
     public int fill(net.minecraftforge.fluids.FluidStack resource,
             net.minecraftforge.fluids.capability.IFluidHandler.FluidAction action) {
@@ -29,9 +29,9 @@ public class BlockWrapper extends net.minecraftforge.fluids.capability.templates
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.capability.wrappers.BlockWrapper#<init>(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V");
     }
     public static class LiquidContainerBlockWrapper extends net.minecraftforge.fluids.capability.templates.VoidFluidHandler {
-        protected net.minecraft.class_2338 blockPos;
-        protected net.minecraft.class_2402 liquidContainer;
-        protected net.minecraft.class_1937 world;
+        protected final net.minecraft.class_2338 blockPos;
+        protected final net.minecraft.class_2402 liquidContainer;
+        protected final net.minecraft.class_1937 world;
         /** 上游 {@code fill}：液体容器可接收时放入 1000 mB 流体。 */
         @Override
         public int fill(net.minecraftforge.fluids.FluidStack resource,

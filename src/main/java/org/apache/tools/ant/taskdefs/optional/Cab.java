@@ -282,6 +282,7 @@ public class Cab extends MatchingTask {
                     errPump.waitFor();
                     errLog.close();
                 } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
                     log("Thread interrupted: " + ie);
                 }
 

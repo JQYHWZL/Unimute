@@ -8,7 +8,7 @@ package net.fabricmc.fabric.api.transfer.v1.storage.base;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class FilteringStorage implements net.fabricmc.fabric.api.transfer.v1.storage.Storage {
-    protected java.util.function.Supplier backingStorage;
+    protected final java.util.function.Supplier backingStorage;
     protected boolean canExtract(java.lang.Object a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.transfer.v1.storage.base.FilteringStorage#canExtract(Ljava/lang/Object;)Z");
     }

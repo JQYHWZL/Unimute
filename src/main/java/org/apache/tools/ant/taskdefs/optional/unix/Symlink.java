@@ -209,6 +209,7 @@ public class Symlink extends DispatchTask {
             final Properties links = loadLinks(fileSets);
             for (final String link : links.stringPropertyNames()) {
                 final String resource = links.getProperty(link);
+                boolean failedLinkCheck = false;
                 try {
                     if (Files.isSymbolicLink(Paths.get(link)) &&
                             new File(link).getCanonicalPath().equals(new File(resource).getCanonicalPath())) {
@@ -226,6 +227,9 @@ public class Symlink extends DispatchTask {
                     }
                     // log and continue
                     log(errMessage, Project.MSG_INFO);
+                    failedLinkCheck = true;
+                }
+                if (failedLinkCheck) {
                     continue;
                 }
                 // create the link
@@ -550,16 +554,20 @@ public class Symlink extends DispatchTask {
                 File inc = new File(dir, name);
                 File pf = inc.getParentFile();
                 Properties links = new Properties();
+                boolean skippedInclude = false;
                 try (InputStream is = new BufferedInputStream(
                     Files.newInputStream(inc.toPath()))) {
                     links.load(is);
                     pf = pf.getCanonicalFile();
                 } catch (FileNotFoundException fnfe) {
                     handleError("Unable to find " + name + "; skipping it.");
-                    continue;
+                    skippedInclude = true;
                 } catch (IOException ioe) {
                     handleError("Unable to open " + name
                         + " or its parent dir; skipping it.");
+                    skippedInclude = true;
+                }
+                if (skippedInclude) {
                     continue;
                 }
                 try {

@@ -2118,6 +2118,7 @@ public class Javadoc extends Task {
             }
             if (link == null) {
                 // is the href a valid URL
+                boolean invalidLink = false;
                 try {
                     final URL base = new URL("file://.");
                     // created for the side effect of throwing a MalformedURLException
@@ -2128,6 +2129,9 @@ public class Javadoc extends Task {
                     log("Link href \"" + la.getHref()
                         + "\" is not a valid url - skipping link",
                         Project.MSG_WARN);
+                    invalidLink = true;
+                }
+                if (invalidLink) {
                     continue;
                 }
             }

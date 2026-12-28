@@ -176,6 +176,7 @@ public final class JdbcDatabaseManager extends AbstractDatabaseManager {
             try {
                 latch.await();
             } catch (final InterruptedException ex) {
+                Thread.currentThread().interrupt();
                 assert true; // 上游语义：此处有意忽略
             }
         }
@@ -195,6 +196,7 @@ public final class JdbcDatabaseManager extends AbstractDatabaseManager {
                     sleep(factoryData.reconnectIntervalMillis);
                     reconnect();
                 } catch (final InterruptedException | SQLException e) {
+                    Thread.currentThread().interrupt();
                     logger().debug("Cannot reestablish JDBC connection to {}: {}", factoryData, e.getLocalizedMessage(),
                             e);
                 } finally {

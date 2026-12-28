@@ -9,8 +9,8 @@ package net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.card;
  */
 public class MinWatchCard implements java.io.Serializable, net.fabricmc.loader.impl.lib.sat4j.minisat.core.Undoable, net.fabricmc.loader.impl.lib.sat4j.specs.Constr, net.fabricmc.loader.impl.lib.sat4j.specs.Propagatable {
     protected int degree;
-    protected int[] lits;
-    protected int maxUnsatisfied;
+    protected final int[] lits;
+    protected final int maxUnsatisfied;
     protected int watchCumul;
     public void assertConstraint(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.card.MinWatchCard#assertConstraint(Lnet/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener;)V");
@@ -48,7 +48,7 @@ public class MinWatchCard implements java.io.Serializable, net.fabricmc.loader.i
     public static net.fabricmc.loader.impl.lib.sat4j.specs.Constr minWatchCardNew(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0, net.fabricmc.loader.impl.lib.sat4j.minisat.core.ILits a1, net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a2, boolean a3, int a4) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.card.MinWatchCard#minWatchCardNew(Lnet/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener;Lnet/fabricmc/loader/impl/lib/sat4j/minisat/core/ILits;Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;ZI)Lnet/fabricmc/loader/impl/lib/sat4j/specs/Constr;");
     }
-    public void normalize() {
+    public final void normalize() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.card.MinWatchCard#normalize()V");
     }
     public boolean propagate(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0, int a1) {

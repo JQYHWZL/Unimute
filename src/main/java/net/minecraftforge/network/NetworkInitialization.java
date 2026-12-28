@@ -15,7 +15,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import net.minecraftforge.registries.RegistryManager;
 
 public class NetworkInitialization {
-    public NetworkInitialization() {
+     NetworkInitialization() {
     }
 
     public static SimpleChannel getHandshakeChannel() {

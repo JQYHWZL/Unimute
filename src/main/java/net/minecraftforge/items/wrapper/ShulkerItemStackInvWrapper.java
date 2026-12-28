@@ -40,4 +40,7 @@ public class ShulkerItemStackInvWrapper implements net.minecraftforge.items.IIte
     public void setStackInSlot(int a0, net.minecraft.class_1799 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.wrapper.ShulkerItemStackInvWrapper#setStackInSlot(ILnet/minecraft/world/item/ItemStack;)V");
     }
+
+    private ShulkerItemStackInvWrapper() {
+    }
 }

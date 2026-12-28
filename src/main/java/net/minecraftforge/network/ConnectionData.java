@@ -133,4 +133,7 @@ public class ConnectionData {
                             java.util.Map.Entry::getValue));
         }
     }
+
+    ConnectionData() {
+    }
 }

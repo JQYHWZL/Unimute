@@ -493,7 +493,8 @@ public class Copy extends Task {
                 // Step (1) - beware of the ZipFileSet
                 if (rc instanceof FileSet && rc.isFilesystemOnly()) {
                     final FileSet fs = (FileSet) rc;
-                    DirectoryScanner ds;
+                    DirectoryScanner ds = null;
+                    boolean skipped = false;
                     try {
                         ds = fs.getDirectoryScanner(getProject());
                     } catch (final BuildException e) {
@@ -505,6 +506,9 @@ public class Copy extends Task {
                         if (!quiet) {
                             log("Warning: " + getMessage(e), Project.MSG_ERR);
                         }
+                        skipped = true;
+                    }
+                    if (skipped) {
                         continue;
                     }
                     final File fromDir = fs.getDir(getProject());

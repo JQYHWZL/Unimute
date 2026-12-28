@@ -8,10 +8,10 @@ final class ItemGroupsMixin$1ItemGroupPosition {
     public int column() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.ItemGroupsMixin$1ItemGroupPosition#column()I");
     }
-    public boolean equals(java.lang.Object a0) {
+    public final boolean equals(java.lang.Object a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.ItemGroupsMixin$1ItemGroupPosition#equals(Ljava/lang/Object;)Z");
     }
-    public int hashCode() {
+    public final int hashCode() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.ItemGroupsMixin$1ItemGroupPosition#hashCode()I");
     }
     public int page() {
@@ -20,7 +20,7 @@ final class ItemGroupsMixin$1ItemGroupPosition {
     public net.minecraft.class_1761.class_7915 row() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.ItemGroupsMixin$1ItemGroupPosition#row()Lnet/minecraft/class_1761$class_7915;");
     }
-    public java.lang.String toString() {
+    public final java.lang.String toString() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.mixin.itemgroup.ItemGroupsMixin$1ItemGroupPosition#toString()Ljava/lang/String;");
     }
 }

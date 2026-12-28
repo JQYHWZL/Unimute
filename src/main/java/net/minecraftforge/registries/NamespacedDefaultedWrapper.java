@@ -14,7 +14,7 @@ public class NamespacedDefaultedWrapper extends net.minecraftforge.registries.Na
     public net.minecraft.class_6880 method_10273(int a0, net.minecraft.class_5321 a1, java.lang.Object a2, com.mojang.serialization.Lifecycle a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedDefaultedWrapper#method_10273(ILnet/minecraft/class_5321;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/class_6880;");
     }
-    public NamespacedDefaultedWrapper() {
+     NamespacedDefaultedWrapper() {
         super((net.minecraftforge.registries.ForgeRegistry) null, (java.util.function.Function) null, (net.minecraftforge.registries.RegistryManager) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.NamespacedDefaultedWrapper#<init>()V");
     }

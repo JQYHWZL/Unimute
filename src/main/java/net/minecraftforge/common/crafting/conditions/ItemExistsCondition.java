@@ -86,7 +86,7 @@ public class ItemExistsCondition implements ICondition {
     public int hashCode() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ItemExistsCondition#hashCode()I");
     }
-    public net.minecraft.class_2960 item() {
+    private net.minecraft.class_2960 item() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ItemExistsCondition#item()Lnet/minecraft/class_2960;");
     }
     public boolean test(net.minecraftforge.common.crafting.conditions.ICondition.IContext a0, com.mojang.serialization.DynamicOps a1) {

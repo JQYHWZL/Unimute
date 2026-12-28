@@ -203,6 +203,7 @@ public final class AsyncAppender extends AbstractAppender {
             // wait for free slots in the queue
             queue.put(logEvent);
         } catch (final InterruptedException ignored) {
+            Thread.currentThread().interrupt();
             final boolean appendSuccessful = handleInterruptedException(logEvent);
             logToErrorAppenderIfNecessary(appendSuccessful, logEvent);
         }

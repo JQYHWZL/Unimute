@@ -8,7 +8,7 @@ package net.fabricmc.fabric.api.datagen.v1.provider;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class FabricLanguageProvider implements net.minecraft.class_2405 {
-    protected net.fabricmc.fabric.api.datagen.v1.FabricDataOutput dataOutput;
+    protected final net.fabricmc.fabric.api.datagen.v1.FabricDataOutput dataOutput;
     public abstract void generateTranslations(net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider.TranslationBuilder a0);
     public java.util.concurrent.CompletableFuture method_10319(net.minecraft.class_7403 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider#method_10319(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;");

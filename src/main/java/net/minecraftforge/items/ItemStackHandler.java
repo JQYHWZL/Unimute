@@ -208,7 +208,7 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
     // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
 
     /** 上游成员 {@code onLoad()V}；未实现，调用即抛。 */
-    public void onLoad() {
+    protected void onLoad() {
         throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.ItemStackHandler member=onLoad capability=stub");
     }
     // region forge1211gen2 net/minecraftforge/items/ItemStackHandler

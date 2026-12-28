@@ -93,6 +93,7 @@ public class BackgroundScanHandler {
                 this.status = this.modContentScanner.awaitTermination(50L, TimeUnit.MILLISECONDS)
                         ? ScanStatus.COMPLETE : ScanStatus.RUNNING;
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 this.status = ScanStatus.INTERRUPTED;
             }
             if (!timeoutActive || !Instant.now().isAfter(deadline)) {

@@ -27,7 +27,7 @@ public final class GameProviderHelper {
         public java.lang.String name;
         public java.nio.file.Path path;
     }
-    public net.fabricmc.loader.impl.game.GameProviderHelper.FindResult findFirst(java.util.List a0, java.util.Map a1, boolean a2, java.lang.String[] a3) {
+    public static net.fabricmc.loader.impl.game.GameProviderHelper.FindResult findFirst(java.util.List a0, java.util.Map a1, boolean a2, java.lang.String[] a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/game/GameProviderHelper#findFirst(Ljava/util/List;Ljava/util/Map;Z[Ljava/lang/String;)Lnet/fabricmc/loader/impl/game/GameProviderHelper$FindResult;");
     }
         public static void addLibrary(java.lang.String a0, java.util.List a1) {

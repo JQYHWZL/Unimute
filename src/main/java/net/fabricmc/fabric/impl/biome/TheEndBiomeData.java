@@ -2,7 +2,7 @@ package net.fabricmc.fabric.impl.biome;
 
 public abstract class TheEndBiomeData extends java.lang.Object {
     public abstract static class Overrides extends java.lang.Object {
-        public java.util.Set customBiomes;
+        public final java.util.Set customBiomes;
         public net.minecraft.class_6880 pick(int a0, int a1, int a2, net.minecraft.class_6544.class_6552 a3, net.minecraft.class_6880 a4) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/biome/TheEndBiomeData$Overrides#pick(IIILnet/minecraft/class_6544$class_6552;Lnet/minecraft/class_6880;)Lnet/minecraft/class_6880;");
         }

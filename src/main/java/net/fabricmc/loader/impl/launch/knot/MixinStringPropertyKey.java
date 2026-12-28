@@ -8,7 +8,7 @@ package net.fabricmc.loader.impl.launch.knot;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class MixinStringPropertyKey implements org.spongepowered.asm.service.IPropertyKey {
-    public java.lang.String key;
+    public final java.lang.String key;
     public MixinStringPropertyKey(java.lang.String a0) {
         super();
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.launch.knot.MixinStringPropertyKey#<init>(Ljava/lang/String;)V");

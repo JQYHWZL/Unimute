@@ -48,7 +48,7 @@ public class DefaultArtifactVersion implements ArtifactVersion {
     }
 
     @Override
-    public void parseVersion(String version) {
+    public final void parseVersion(String version) {
         this.version = version == null ? "" : version;
         this.majorVersion = 0;
         this.minorVersion = 0;

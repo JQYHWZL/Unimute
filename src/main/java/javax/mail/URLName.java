@@ -615,11 +615,15 @@ public class URLName {
 		out.append((char)c);
 	    } else {
 		// convert to external encoding before hex conversion
+		boolean writeFailed = false;
 		try {
 		    writer.write(c);
 		    writer.flush();
 		} catch(IOException e) {
 		    buf.reset();
+		    writeFailed = true;
+		}
+		if (writeFailed) {
 		    continue;
 		}
 		byte[] ba = buf.toByteArray();

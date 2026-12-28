@@ -17,7 +17,7 @@ public abstract class CommonLaunchHandler implements cpw.mods.modlauncher.api.IL
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#dataService([Ljava/lang/String;Ljava/lang/ModuleLayer;)V");
     }
     public abstract net.minecraftforge.api.distmarker.Dist getDist();
-    protected java.util.Map getModClasses() {
+    protected final java.util.Map getModClasses() {
         String modClasses = java.util.Optional.ofNullable(System.getenv("MOD_CLASSES")).orElse("");
         record ExplodedModPath(String modid, java.nio.file.Path path) {
         }

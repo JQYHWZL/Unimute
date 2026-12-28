@@ -126,7 +126,7 @@ public class EnumArgument<T extends Enum<T>> implements ArgumentType<T> {
         }
             public static class Template implements net.minecraft.class_2314.class_7217 {
 
-            public Template() {
+             Template() {
                 throw new UnsupportedOperationException(
                         "SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.server.command.EnumArgument$Info$Template member=<init>()V capability=stub");
             }

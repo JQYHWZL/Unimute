@@ -610,6 +610,7 @@ public final class Diagnostics {
             out.println("Failed to create a temporary file in the temp dir " + tempdir);
             out.println("File  " + tempFile + " could not be created/written to");
         } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             ignoreThrowable(e);
             out.println("Failed to check whether tempdir is writable");
         } finally {

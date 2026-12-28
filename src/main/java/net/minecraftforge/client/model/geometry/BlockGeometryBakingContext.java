@@ -8,9 +8,9 @@ package net.minecraftforge.client.model.geometry;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class BlockGeometryBakingContext implements net.minecraftforge.client.model.geometry.IGeometryBakingContext {
-    public net.minecraft.class_793 owner;
+    public final net.minecraft.class_793 owner;
     private net.minecraftforge.client.model.geometry.IUnbakedGeometry<?> customGeometry;
-    public net.minecraftforge.client.model.geometry.BlockGeometryBakingContext.VisibilityData visibilityData;
+    public final net.minecraftforge.client.model.geometry.BlockGeometryBakingContext.VisibilityData visibilityData;
     public net.minecraft.class_1087 bake(net.minecraft.class_7775 a0, java.util.function.Function a1, net.minecraft.class_3665 a2, net.minecraft.class_806 a3, net.minecraft.class_2960 a4) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.geometry.BlockGeometryBakingContext#bake(Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lnet/minecraft/client/renderer/block/model/ItemOverrides;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel;");
     }

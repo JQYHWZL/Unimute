@@ -8,15 +8,15 @@ package net.minecraftforge.common.data;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class JsonCodecProvider implements net.minecraft.class_2405 {
-    protected com.mojang.serialization.Codec codec;
+    protected final com.mojang.serialization.Codec codec;
     protected java.util.Map conditions;
-    protected java.lang.String directory;
-    protected com.mojang.serialization.DynamicOps dynamicOps;
-    protected java.util.Map entries;
-    protected net.minecraftforge.common.data.ExistingFileHelper existingFileHelper;
-    protected java.lang.String modid;
-    protected net.minecraft.class_7784 output;
-    protected net.minecraft.class_3264 packType;
+    protected final java.lang.String directory;
+    protected final com.mojang.serialization.DynamicOps dynamicOps;
+    protected final java.util.Map entries;
+    protected final net.minecraftforge.common.data.ExistingFileHelper existingFileHelper;
+    protected final java.lang.String modid;
+    protected final net.minecraft.class_7784 output;
+    protected final net.minecraft.class_3264 packType;
     protected void gather(java.util.function.BiConsumer a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.JsonCodecProvider#gather(Ljava/util/function/BiConsumer;)V");
     }

@@ -69,6 +69,7 @@ public class RuntimeDecompilerAsync extends RuntimeDecompiler implements Runnabl
                 File file = this.queue.take();
                 super.decompile(file);
             } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
                 this.run = false;
             } catch (Exception ex) {
                 ex.printStackTrace();

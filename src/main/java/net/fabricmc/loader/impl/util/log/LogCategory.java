@@ -24,9 +24,9 @@ public final class LogCategory {
     public static final net.fabricmc.loader.impl.util.log.LogCategory RESOLUTION = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/loader/impl/util/log/LogCategory#RESOLUTION");
     public static final java.lang.String SEPARATOR = "/";
     public static final net.fabricmc.loader.impl.util.log.LogCategory TEST = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/loader/impl/util/log/LogCategory#TEST");
-    public java.lang.String context;
+    public final java.lang.String context = null;
     public java.lang.Object data;
-    public java.lang.String name;
+    public final java.lang.String name = null;
     public static net.fabricmc.loader.impl.util.log.LogCategory create(java.lang.String[] a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.util.log.LogCategory#create([Ljava/lang/String;)Lnet/fabricmc/loader/impl/util/log/LogCategory;");
     }

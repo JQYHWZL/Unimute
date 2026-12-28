@@ -246,6 +246,7 @@ public class Get extends Task {
         try {
             getThread.join(maxTime * 1000);
         } catch (final InterruptedException ie) {
+            Thread.currentThread().interrupt();
             log("interrupted waiting for GET to finish",
                 Project.MSG_VERBOSE);
         }

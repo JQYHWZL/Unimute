@@ -46,13 +46,13 @@ public interface IModelBuilder<T extends IModelBuilder<T>> {
         private final RenderTypeGroup renderTypes;
         private final RenderTypeGroup renderTypesFast;
 
-        Simple(boolean hasAmbientOcclusion, boolean usesBlockLight, boolean isGui3d, class_809 transforms,
+        private Simple(boolean hasAmbientOcclusion, boolean usesBlockLight, boolean isGui3d, class_809 transforms,
                 class_806 overrides, class_1058 particle, RenderTypeGroup renderTypes) {
             this(hasAmbientOcclusion, usesBlockLight, isGui3d, transforms, overrides, particle,
                     renderTypes, RenderTypeGroup.EMPTY);
         }
 
-        Simple(boolean hasAmbientOcclusion, boolean usesBlockLight, boolean isGui3d, class_809 transforms,
+        private Simple(boolean hasAmbientOcclusion, boolean usesBlockLight, boolean isGui3d, class_809 transforms,
                 class_806 overrides, class_1058 particle, RenderTypeGroup renderTypes, RenderTypeGroup renderTypesFast) {
             this.builder = new class_1093.class_1094(hasAmbientOcclusion, usesBlockLight, isGui3d, transforms, overrides)
                     .method_4747(particle);
@@ -81,7 +81,7 @@ public interface IModelBuilder<T extends IModelBuilder<T>> {
     final class Collecting implements IModelBuilder<Collecting> {
         private final List<class_777> quads;
 
-        Collecting(List<class_777> quads) {
+        private Collecting(List<class_777> quads) {
             this.quads = quads;
         }
 

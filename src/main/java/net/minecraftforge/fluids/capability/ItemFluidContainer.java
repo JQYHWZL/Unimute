@@ -8,7 +8,7 @@ package net.minecraftforge.fluids.capability;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ItemFluidContainer extends net.minecraft.class_1792 {
-    protected int capacity;
+    protected final int capacity;
     public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(net.minecraft.class_1799 a0, net.minecraft.class_2487 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fluids.capability.ItemFluidContainer#initCapabilities(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraftforge/common/capabilities/ICapabilityProvider;");
     }

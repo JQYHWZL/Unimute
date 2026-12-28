@@ -286,4 +286,7 @@ public abstract class MixinServiceAbstract implements IMixinService {
         }
     }
 
+
+    protected MixinServiceAbstract() {
+    }
 }

@@ -323,6 +323,7 @@ public class Parallel extends Task
                                 semaphore.notifyAll();
                             }
                         } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
                             assert true; // 上游语义：此处有意忽略
                         }
                     }
@@ -363,6 +364,7 @@ public class Parallel extends Task
                     stillRunning = false;
                 }
             } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
                 interrupted = true;
             }
 

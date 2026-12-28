@@ -492,6 +492,7 @@ public class Funtest extends Task {
                 worker.waitUntilFinished(shutdownTimeMillis);
             }
         } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             //success, something interrupted the shutdown. There may be a leaked
             //worker;
             log(SHUTDOWN_INTERRUPTED, e, Project.MSG_VERBOSE);

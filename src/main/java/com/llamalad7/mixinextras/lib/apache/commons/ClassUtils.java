@@ -1176,10 +1176,13 @@ public class ClassUtils {
             if (!Modifier.isPublic(candidateClass.getModifiers())) {
                 continue;
             }
-            final Method candidateMethod;
+            Method candidateMethod = null;
             try {
                 candidateMethod = candidateClass.getMethod(methodName, parameterTypes);
             } catch (final NoSuchMethodException ex) {
+                candidateMethod = null;
+            }
+            if (candidateMethod == null) {
                 continue;
             }
             if (Modifier.isPublic(candidateMethod.getDeclaringClass().getModifiers())) {

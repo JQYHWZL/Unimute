@@ -133,6 +133,7 @@ public class AwaitUnconditionallyReliabilityStrategy implements ReliabilityStrat
             try {
                 Thread.sleep(SLEEP_MILLIS);
             } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
                 StatusLogger.getLogger().warn("Sleep before stop configuration was interrupted.");
             }
         }

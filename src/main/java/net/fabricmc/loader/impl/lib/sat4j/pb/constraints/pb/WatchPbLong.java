@@ -75,7 +75,7 @@ public abstract class WatchPbLong implements java.io.Serializable, net.fabricmc.
     public boolean simplify() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.pb.constraints.pb.WatchPbLong#simplify()Z");
     }
-    public int size() {
+    public final int size() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.pb.constraints.pb.WatchPbLong#size()I");
     }
     public long slackConstraint() {

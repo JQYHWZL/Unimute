@@ -8,9 +8,9 @@ package net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.card;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class AtLeast implements java.io.Serializable, net.fabricmc.loader.impl.lib.sat4j.minisat.core.Undoable, net.fabricmc.loader.impl.lib.sat4j.specs.Constr, net.fabricmc.loader.impl.lib.sat4j.specs.Propagatable {
-    protected int[] lits;
+    protected final int[] lits;
     protected int maxUnsatisfied;
-    protected net.fabricmc.loader.impl.lib.sat4j.minisat.core.ILits voc;
+    protected final net.fabricmc.loader.impl.lib.sat4j.minisat.core.ILits voc;
     public void assertConstraint(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.card.AtLeast#assertConstraint(Lnet/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener;)V");
     }

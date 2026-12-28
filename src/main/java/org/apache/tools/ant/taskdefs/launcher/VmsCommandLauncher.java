@@ -130,6 +130,7 @@ public class VmsCommandLauncher extends Java13CommandLauncher {
             try {
                 p.waitFor();
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 assert true; // 上游语义：此处有意忽略
             }
             FileUtils.delete(f);

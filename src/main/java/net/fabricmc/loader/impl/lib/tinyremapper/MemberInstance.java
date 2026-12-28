@@ -13,7 +13,7 @@ public abstract class MemberInstance extends java.lang.Object implements net.fab
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/MemberInstance#getId()Ljava/lang/String;");
     }
 
-    public java.lang.String getMethodId(java.lang.String a0, java.lang.String a1) {
+    public static java.lang.String getMethodId(java.lang.String a0, java.lang.String a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/tinyremapper/MemberInstance#getMethodId(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
     }
 

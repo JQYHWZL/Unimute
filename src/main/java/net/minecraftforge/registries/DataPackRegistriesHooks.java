@@ -39,4 +39,7 @@ public final class DataPackRegistriesHooks {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DataPackRegistriesHooks#grabNetworkableRegistries(Ljava/util/function/Supplier;)Ljava/util/Set;");
     }
     // endregion forge1211gen2
+
+    private DataPackRegistriesHooks() {
+    }
 }

@@ -565,6 +565,7 @@ public class DisplayWindow implements ImmediateWindowProvider {
                         crashElegantly("We seem to be having trouble handing off the window, tried for 1 second");
                     }
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 Thread.interrupted();
             }
         } while (!renderlockticket);

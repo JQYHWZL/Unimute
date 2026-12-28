@@ -26,4 +26,7 @@ public abstract class AbstractBlockRenderContext extends net.fabricmc.fabric.imp
     public boolean isFaceCulled(net.minecraft.class_2350 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/impl/client/indigo/renderer/render/AbstractBlockRenderContext#isFaceCulled(Lnet/minecraft/class_2350;)Z");
     }
+
+    protected AbstractBlockRenderContext() {
+    }
 }

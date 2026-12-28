@@ -54,16 +54,16 @@ public class FakePlayer extends net.minecraft.class_3222 {
     }
 
     public static final class FakePlayerKey {
-        public boolean equals(java.lang.Object a0) {
+        public final boolean equals(java.lang.Object a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/entity/FakePlayer$FakePlayerKey#equals(Ljava/lang/Object;)Z");
         }
-        public int hashCode() {
+        public final int hashCode() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/entity/FakePlayer$FakePlayerKey#hashCode()I");
         }
         public com.mojang.authlib.GameProfile profile() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/entity/FakePlayer$FakePlayerKey#profile()Lcom/mojang/authlib/GameProfile;");
         }
-        public java.lang.String toString() {
+        public final java.lang.String toString() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/entity/FakePlayer$FakePlayerKey#toString()Ljava/lang/String;");
         }
         public net.minecraft.class_3218 world() {

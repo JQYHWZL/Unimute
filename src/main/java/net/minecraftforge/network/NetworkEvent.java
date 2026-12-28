@@ -202,7 +202,7 @@ public class NetworkEvent extends net.minecraftforge.eventbus.api.Event {
     }
     public static class PacketDispatcher {
 
-        public PacketDispatcher() {
+         PacketDispatcher() {
         }
 
         /** 上游成员 {@code sendPacket(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)V}；未实现，调用即抛。 */

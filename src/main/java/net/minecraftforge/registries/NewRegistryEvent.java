@@ -96,10 +96,14 @@ public class NewRegistryEvent extends Event implements IModBusEvent {
         public IForgeRegistry<V> get() {
             return registry;
         }
+
+    private RegistryHolder() {
+    }
     }
 
     /** 上游包内 record {@code NewRegistryEvent.RegistryData}：一条建表请求（builder + 持有者 + 回调）。纯数据。 */
     record RegistryData<V>(RegistryBuilder<V> builder, RegistryHolder<V> registryHolder,
             java.util.function.Consumer<IForgeRegistry<V>> onFill) {
+
     }
 }

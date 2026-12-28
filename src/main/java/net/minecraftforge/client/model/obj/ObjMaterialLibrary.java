@@ -29,7 +29,7 @@ public class ObjMaterialLibrary {
         public java.lang.String diffuseColorMap;
         public int diffuseTintIndex;
         public float dissolve;
-        public java.lang.String name;
+        public final java.lang.String name;
         public org.joml.Vector4f specularColor;
         public java.lang.String specularColorMap;
         public float specularHighlight;

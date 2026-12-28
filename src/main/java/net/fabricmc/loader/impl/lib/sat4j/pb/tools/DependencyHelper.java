@@ -45,8 +45,8 @@ public abstract class DependencyHelper extends java.lang.Object {
     public java.util.Set why() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#why()Ljava/util/Set;");
     }
-    public net.fabricmc.loader.impl.lib.sat4j.pb.tools.INegator BASIC_NEGATION;
-    public net.fabricmc.loader.impl.lib.sat4j.pb.tools.INegator NO_NEGATION;
+    public static final net.fabricmc.loader.impl.lib.sat4j.pb.tools.INegator BASIC_NEGATION = null;
+    public static final net.fabricmc.loader.impl.lib.sat4j.pb.tools.INegator NO_NEGATION = null;
     public net.fabricmc.loader.impl.lib.sat4j.pb.tools.ImplicationNamer atMost(int a0, java.lang.Object[] a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/tools/DependencyHelper#atMost(I[Ljava/lang/Object;)Lnet/fabricmc/loader/impl/lib/sat4j/pb/tools/ImplicationNamer;");
     }

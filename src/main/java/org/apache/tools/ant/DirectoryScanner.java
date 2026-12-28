@@ -1089,6 +1089,7 @@ public class DirectoryScanner
                     try {
                         slowScanLock.wait();
                     } catch (final InterruptedException e) {
+                        Thread.currentThread().interrupt();
                         assert true; // 上游语义：此处有意忽略
                     }
                 }

@@ -35,8 +35,8 @@ public interface GameProvider {
     boolean requiresUrlClassLoader();
     void unlockClassPath(net.fabricmc.loader.impl.launch.FabricLauncher a0);
     public static class BuiltinMod {
-        public net.fabricmc.loader.api.metadata.ModMetadata metadata;
-        public java.util.List paths;
+        public final net.fabricmc.loader.api.metadata.ModMetadata metadata;
+        public final java.util.List paths;
         public BuiltinMod(java.util.List a0, net.fabricmc.loader.api.metadata.ModMetadata a1) {
             super();
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.game.GameProvider.BuiltinMod#<init>(Ljava/util/List;Lnet/fabricmc/loader/api/metadata/ModMetadata;)V");

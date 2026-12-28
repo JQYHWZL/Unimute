@@ -11,5 +11,5 @@ public enum MappedElementKind {
     CLASS, FIELD, METHOD, METHOD_ARG, METHOD_VAR;
     private MappedElementKind() {
     }
-    public int level;
+    public final int level = 0;
 }

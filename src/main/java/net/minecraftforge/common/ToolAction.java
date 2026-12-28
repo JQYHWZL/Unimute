@@ -33,7 +33,7 @@ public final class ToolAction {
 
     private final String name;
 
-    public ToolAction(String name) {
+    private ToolAction(String name) {
         this.name = name;
     }
 

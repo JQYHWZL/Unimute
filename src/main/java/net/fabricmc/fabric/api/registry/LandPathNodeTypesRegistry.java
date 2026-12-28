@@ -32,7 +32,7 @@ public final class LandPathNodeTypesRegistry {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry$StaticPathNodeTypeProvider#getPathNodeType(Lnet/minecraft/class_2680;Z)Lnet/minecraft/class_7;");
         }
     }
-    public net.fabricmc.fabric.api.registry.LandPathNodeTypesRegistry.PathNodeTypeProvider getPathNodeTypeProvider(net.minecraft.class_2248 a0) {
+    public static net.fabricmc.fabric.api.registry.LandPathNodeTypesRegistry.PathNodeTypeProvider getPathNodeTypeProvider(net.minecraft.class_2248 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry#getPathNodeTypeProvider(Lnet/minecraft/class_2248;)Lnet/fabricmc/fabric/api/registry/LandPathNodeTypesRegistry$PathNodeTypeProvider;");
     }
 }

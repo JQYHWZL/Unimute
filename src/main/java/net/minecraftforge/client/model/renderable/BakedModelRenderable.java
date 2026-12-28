@@ -56,4 +56,7 @@ public class BakedModelRenderable {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.renderable.BakedModelRenderable#of(Lnet/minecraft/class_1091;)Lnet/minecraftforge/client/model/renderable/BakedModelRenderable;");
     }
     // endregion forge1211gen2
+
+    private BakedModelRenderable() {
+    }
 }

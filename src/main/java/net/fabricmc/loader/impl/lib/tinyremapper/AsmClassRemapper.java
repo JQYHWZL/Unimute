@@ -34,8 +34,8 @@ public final class AsmClassRemapper extends net.fabricmc.loader.impl.lib.tinyrem
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.AsmClassRemapper#<init>()V");
     }
     public static class AsmAnnotationRemapper extends org.objectweb.asm.AnnotationVisitor {
-        protected java.lang.String descriptor;
-        protected net.fabricmc.loader.impl.lib.tinyremapper.AsmRemapper remapper;
+        protected final java.lang.String descriptor;
+        protected final net.fabricmc.loader.impl.lib.tinyremapper.AsmRemapper remapper;
         public org.objectweb.asm.AnnotationVisitor createAnnotationRemapper(java.lang.String a0, org.objectweb.asm.AnnotationVisitor a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.AsmClassRemapper.AsmAnnotationRemapper#createAnnotationRemapper(Ljava/lang/String;Lorg/objectweb/asm/AnnotationVisitor;)Lorg/objectweb/asm/AnnotationVisitor;");
         }
@@ -56,8 +56,8 @@ public final class AsmClassRemapper extends net.fabricmc.loader.impl.lib.tinyrem
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.AsmClassRemapper.AsmAnnotationRemapper#<init>()V");
         }
         public static class AsmArrayAttributeAnnotationRemapper extends net.fabricmc.loader.impl.lib.tinyremapper.AsmClassRemapper.AsmAnnotationRemapper {
-            protected java.lang.String arrayName;
-            protected java.util.function.Function avSupplier;
+            protected final java.lang.String arrayName;
+            protected final java.util.function.Function avSupplier;
             public void visit(java.lang.String a0, java.lang.Object a1) {
                 throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.tinyremapper.AsmClassRemapper.AsmAnnotationRemapper.AsmArrayAttributeAnnotationRemapper#visit(Ljava/lang/String;Ljava/lang/Object;)V");
             }

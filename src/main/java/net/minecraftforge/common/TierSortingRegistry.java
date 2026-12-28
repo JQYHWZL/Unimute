@@ -74,5 +74,6 @@ public class TierSortingRegistry {
                 buffer.method_10812(tier);
             }
         }
+
     }
 }

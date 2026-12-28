@@ -12,7 +12,7 @@ public abstract class Event {
     public void addPhaseOrdering(net.minecraft.class_2960 a0, net.minecraft.class_2960 a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.event.Event#addPhaseOrdering(Lnet/minecraft/class_2960;Lnet/minecraft/class_2960;)V");
     }
-    public java.lang.Object invoker() {
+    public final java.lang.Object invoker() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.event.Event#invoker()Ljava/lang/Object;");
     }
     public abstract void register(java.lang.Object a0);

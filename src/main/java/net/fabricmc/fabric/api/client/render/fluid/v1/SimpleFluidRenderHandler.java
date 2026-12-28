@@ -13,11 +13,11 @@ public class SimpleFluidRenderHandler implements net.fabricmc.fabric.api.client.
     public static final net.minecraft.class_2960 WATER_FLOWING = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/client/render/fluid/v1/SimpleFluidRenderHandler#WATER_FLOWING");
     public static final net.minecraft.class_2960 WATER_OVERLAY = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/client/render/fluid/v1/SimpleFluidRenderHandler#WATER_OVERLAY");
     public static final net.minecraft.class_2960 WATER_STILL = dev.unimute.host.ShimSurface.unsupported("net/fabricmc/fabric/api/client/render/fluid/v1/SimpleFluidRenderHandler#WATER_STILL");
-    protected net.minecraft.class_2960 flowingTexture;
-    protected net.minecraft.class_2960 overlayTexture;
-    protected net.minecraft.class_1058[] sprites;
-    protected net.minecraft.class_2960 stillTexture;
-    protected int tint;
+    protected final net.minecraft.class_2960 flowingTexture;
+    protected final net.minecraft.class_2960 overlayTexture;
+    protected final net.minecraft.class_1058[] sprites;
+    protected final net.minecraft.class_2960 stillTexture;
+    protected final int tint;
     public static net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler coloredWater(int a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler#coloredWater(I)Lnet/fabricmc/fabric/api/client/render/fluid/v1/SimpleFluidRenderHandler;");
     }

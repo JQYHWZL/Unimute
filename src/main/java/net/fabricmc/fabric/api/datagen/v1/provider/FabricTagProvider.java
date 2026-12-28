@@ -53,13 +53,13 @@ public abstract class FabricTagProvider extends net.minecraft.class_2474 {
         public net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder add(net.minecraft.class_5321 a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder#add(Lnet/minecraft/class_5321;)Lnet/fabricmc/fabric/api/datagen/v1/provider/FabricTagProvider$FabricTagBuilder;");
         }
-        public net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder add(java.lang.Object[] a0) {
+        public final net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder add(java.lang.Object[] a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder#add([Ljava/lang/Object;)Lnet/fabricmc/fabric/api/datagen/v1/provider/FabricTagProvider$FabricTagBuilder;");
         }
         public net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder add(net.minecraft.class_2960[] a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder#add([Lnet/minecraft/class_2960;)Lnet/fabricmc/fabric/api/datagen/v1/provider/FabricTagProvider$FabricTagBuilder;");
         }
-        public net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder add(net.minecraft.class_5321[] a0) {
+        public final net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder add(net.minecraft.class_5321[] a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder#add([Lnet/minecraft/class_5321;)Lnet/fabricmc/fabric/api/datagen/v1/provider/FabricTagProvider$FabricTagBuilder;");
         }
         public net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder addOptional(net.minecraft.class_2960 a0) {

@@ -161,6 +161,7 @@ public class JmsManager extends AbstractManager {
             try {
                 latch.await();
             } catch (final InterruptedException ex) {
+                Thread.currentThread().interrupt();
                 assert true; // 上游语义：此处有意忽略
             }
         }
@@ -191,6 +192,7 @@ public class JmsManager extends AbstractManager {
                     sleep(configuration.getReconnectIntervalMillis());
                     reconnect();
                 } catch (final InterruptedException | JMSException | NamingException e) {
+                    Thread.currentThread().interrupt();
                     logger().debug("Cannot reestablish JMS connection to {}: {}", configuration, e.getLocalizedMessage(),
                             e);
                 } finally {

@@ -11,4 +11,7 @@ public final class PresetEditorManager {
     public static net.minecraft.class_5293 get(net.minecraft.class_5321 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.PresetEditorManager#get(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/client/gui/screens/worldselection/PresetEditor;");
     }
+
+    private PresetEditorManager() {
+    }
 }

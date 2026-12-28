@@ -8,7 +8,7 @@ package net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.cnf;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class UnitClauses implements net.fabricmc.loader.impl.lib.sat4j.specs.Constr {
-    protected int[] literals;
+    protected final int[] literals;
     public void assertConstraint(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.cnf.UnitClauses#assertConstraint(Lnet/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener;)V");
     }

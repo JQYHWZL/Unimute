@@ -100,7 +100,7 @@ public class AndCondition implements ICondition {
     public AndCondition(java.util.List a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.AndCondition#<init>(Ljava/util/List;)V");
     }
-    public java.util.List children() {
+    private java.util.List children() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.AndCondition#children()Ljava/util/List;");
     }
     public com.mojang.serialization.MapCodec codec() {

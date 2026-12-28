@@ -263,7 +263,7 @@ public final class ConcatenatedListView<T> extends AbstractList<T> {
     }
 
     /** 上游：把若干个「取集合」的供应者拼起来（{@code Collection} 视角，只读）。 */
-    @SafeVarargs
+    private @SafeVarargs
     static <T> Collection<T> concatenate(Supplier<? extends Collection<T>>... suppliers) {
         Objects.requireNonNull(suppliers, "suppliers");
         List<List<T>> segments = new ArrayList<>(suppliers.length);

@@ -71,7 +71,7 @@ public class ModLoadedCondition implements ICondition {
     public int hashCode() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ModLoadedCondition#hashCode()I");
     }
-    public java.lang.String modid() {
+    private java.lang.String modid() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.conditions.ModLoadedCondition#modid()Ljava/lang/String;");
     }
     public boolean test(net.minecraftforge.common.crafting.conditions.ICondition.IContext a0, com.mojang.serialization.DynamicOps a1) {

@@ -9,8 +9,8 @@ package net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.cnf;
  */
 public abstract class WLClause implements java.io.Serializable, net.fabricmc.loader.impl.lib.sat4j.specs.Constr, net.fabricmc.loader.impl.lib.sat4j.specs.Propagatable {
     protected double activity;
-    protected int[] lits;
-    protected net.fabricmc.loader.impl.lib.sat4j.minisat.core.ILits voc;
+    protected final int[] lits;
+    protected final net.fabricmc.loader.impl.lib.sat4j.minisat.core.ILits voc;
     public void assertConstraint(net.fabricmc.loader.impl.lib.sat4j.specs.UnitPropagationListener a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.lib.sat4j.minisat.constraints.cnf.WLClause#assertConstraint(Lnet/fabricmc/loader/impl/lib/sat4j/specs/UnitPropagationListener;)V");
     }

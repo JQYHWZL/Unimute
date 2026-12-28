@@ -172,6 +172,7 @@ public class AwaitCompletionReliabilityStrategy implements ReliabilityStrategy, 
                     try {
                         noLogEvents.await(retries + 1, TimeUnit.SECONDS);
                     } catch (final InterruptedException ie) {
+                        Thread.currentThread().interrupt();
                         if (++retries > MAX_RETRIES) {
                             break;
                         }

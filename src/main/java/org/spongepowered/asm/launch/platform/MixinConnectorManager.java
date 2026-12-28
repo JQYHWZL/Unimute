@@ -78,6 +78,9 @@ public class MixinConnectorManager {
                 connectorClass = (Class<IMixinConnector>)clazz;
             } catch (ClassNotFoundException ex) {
                 MixinConnectorManager.logger.catching(ex);
+                connectorClass = null;
+            }
+            if (connectorClass == null) {
                 continue;
             }
             

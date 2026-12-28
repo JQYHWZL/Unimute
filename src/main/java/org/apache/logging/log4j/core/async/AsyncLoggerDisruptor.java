@@ -163,6 +163,7 @@ class AsyncLoggerDisruptor extends AbstractLifeCycle {
             try {
                 Thread.sleep(SLEEP_MILLIS_BETWEEN_DRAIN_ATTEMPTS); // give up the CPU for a while
             } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
                 assert true; // 上游语义：此处有意忽略
             }
         }

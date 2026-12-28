@@ -115,6 +115,7 @@ public class Launcher {
             if (launchDiag) {
                 System.out.println("Exit code: " + exitCode);
             }
+            System.err.println("FAIL: ant launcher exit code " + exitCode);
             System.exit(exitCode);
         }
     }

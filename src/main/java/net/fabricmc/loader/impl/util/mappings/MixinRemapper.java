@@ -8,9 +8,9 @@ package net.fabricmc.loader.impl.util.mappings;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class MixinRemapper implements org.spongepowered.asm.mixin.extensibility.IRemapper {
-    protected int fromId;
-    protected net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree mappings;
-    protected int toId;
+    protected final int fromId;
+    protected final net.fabricmc.loader.impl.lib.mappingio.tree.MappingTree mappings;
+    protected final int toId;
     public java.lang.String map(java.lang.String a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.loader.impl.util.mappings.MixinRemapper#map(Ljava/lang/String;)Ljava/lang/String;");
     }

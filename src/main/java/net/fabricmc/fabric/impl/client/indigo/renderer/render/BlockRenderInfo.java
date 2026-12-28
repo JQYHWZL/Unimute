@@ -11,7 +11,7 @@ public class BlockRenderInfo {
     public net.minecraft.class_2338 blockPos;
     public net.minecraft.class_2680 blockState;
     public net.minecraft.class_1920 blockView;
-    public java.util.function.Supplier randomSupplier;
+    public final java.util.function.Supplier randomSupplier;
     public void prepareForBlock(net.minecraft.class_2680 a0, net.minecraft.class_2338 a1, boolean a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.indigo.renderer.render.BlockRenderInfo#prepareForBlock(Lnet/minecraft/class_2680;Lnet/minecraft/class_2338;Z)V");
     }

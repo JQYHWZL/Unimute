@@ -161,7 +161,8 @@ else
 fi
 
 # ---- otherfail：非理由类失败不许被分类器吞掉 ----
-out=$(run_gate "新增 2 项（contracts/compat.json、records/x.json）、变更 1 项、移除 0 项；影响 CLS-012" "$TMP/compile-failure.sh")
+reason="新增 2 项（contracts/compat.json、records/x.json）、变更 1 项、移除 0 项；影响 CLS-012"
+out=$(run_gate "$reason" "$TMP/compile-failure.sh")
 if [ "$(tail -1 <<< "$out")" = "RC=1" ] && ! grep -q 'FREEZE_REASON_INVALID' <<< "$out"; then
   pass "otherfail：编译失败原样透出（rc 1），没被伪装成理由问题"
 else
@@ -174,7 +175,8 @@ else
 fi
 
 # ---- ok ----
-out=$(run_gate "新增 2 项（contracts/compat.json、records/x.json）、变更 1 项、移除 0 项；影响 CLS-012" "$TMP/ok.sh")
+reason="新增 2 项（contracts/compat.json、records/x.json）、变更 1 项、移除 0 项；影响 CLS-012"
+out=$(run_gate "$reason" "$TMP/ok.sh")
 if [ "$(tail -1 <<< "$out")" = "RC=0" ] && grep -q 'FREEZE_REASON_OK' <<< "$out"; then
   pass "ok：合格理由重算成功（rc 0）"
 else

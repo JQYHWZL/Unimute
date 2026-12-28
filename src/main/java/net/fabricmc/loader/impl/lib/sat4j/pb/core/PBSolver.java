@@ -16,7 +16,7 @@ public abstract class PBSolver extends net.fabricmc.loader.impl.lib.sat4j.minisa
     public void setObjectiveFunction(net.fabricmc.loader.impl.lib.sat4j.pb.ObjectiveFunction a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver#setObjectiveFunction(Lnet/fabricmc/loader/impl/lib/sat4j/pb/ObjectiveFunction;)V");
     }
-    public net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy objectiveFunctionBased;
+    public final net.fabricmc.loader.impl.lib.sat4j.minisat.core.LearnedConstraintsDeletionStrategy objectiveFunctionBased;
     public net.fabricmc.loader.impl.lib.sat4j.specs.IConstr addAtLeast(net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a0, net.fabricmc.loader.impl.lib.sat4j.specs.IVecInt a1, int a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/sat4j/pb/core/PBSolver#addAtLeast(Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;Lnet/fabricmc/loader/impl/lib/sat4j/specs/IVecInt;I)Lnet/fabricmc/loader/impl/lib/sat4j/specs/IConstr;");
     }

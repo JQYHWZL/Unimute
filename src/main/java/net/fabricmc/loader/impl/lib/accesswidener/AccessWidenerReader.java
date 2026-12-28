@@ -29,7 +29,7 @@ public final class AccessWidenerReader {
     }
     public static class Header {
     }
-    public net.fabricmc.loader.impl.lib.accesswidener.AccessWidenerReader.Header readHeader(java.io.BufferedReader a0) {
+    public static net.fabricmc.loader.impl.lib.accesswidener.AccessWidenerReader.Header readHeader(java.io.BufferedReader a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " bulk shim net/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader#readHeader(Ljava/io/BufferedReader;)Lnet/fabricmc/loader/impl/lib/accesswidener/AccessWidenerReader$Header;");
     }
 }

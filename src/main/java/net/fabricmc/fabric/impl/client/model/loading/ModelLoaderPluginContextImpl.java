@@ -8,7 +8,7 @@ package net.fabricmc.fabric.impl.client.model.loading;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public class ModelLoaderPluginContextImpl implements net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.Context {
-    public java.util.function.Function modelGetter;
+    public final java.util.function.Function modelGetter;
     public void addModels(java.util.Collection a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.client.model.loading.ModelLoaderPluginContextImpl#addModels(Ljava/util/Collection;)V");
     }

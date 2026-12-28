@@ -78,7 +78,7 @@ public class CanToolPerformAction implements class_5341 {
     public static final net.minecraft.class_5342 TYPE = null;
     // endregion forge1211gen
     // region forge1211gen2 net/minecraftforge/common/loot/CanToolPerformAction
-    public net.minecraftforge.common.ToolAction action() {
+     net.minecraftforge.common.ToolAction action() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.loot.CanToolPerformAction#action()Lnet/minecraftforge/common/ToolAction;");
     }
     public boolean equals(java.lang.Object a0) {

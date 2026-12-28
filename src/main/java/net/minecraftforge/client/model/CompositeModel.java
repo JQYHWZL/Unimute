@@ -293,7 +293,7 @@ implements IUnbakedGeometry<CompositeModel> {
         public boolean isCustomRenderer() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Baked#isCustomRenderer()Z");
         }
-        public boolean isGui3d() {
+        private boolean isGui3d() {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.CompositeModel.Baked#isGui3d()Z");
         }
         public boolean useAmbientOcclusion() {
