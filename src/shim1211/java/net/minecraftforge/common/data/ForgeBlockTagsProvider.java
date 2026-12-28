@@ -9,19 +9,15 @@ package net.minecraftforge.common.data;
  */
 public final class ForgeBlockTagsProvider extends net.minecraftforge.common.data.BlockTagsProvider {
     public void method_10514(net.minecraft.class_7225.class_7874 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBlockTagsProvider#method_10514(Lnet/minecraft/class_7225$class_7874;)V");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBlockTagsProvider#method_10514(Lnet/minecraft/class_7225.class_7874;)V");
     }
     public ForgeBlockTagsProvider(net.minecraft.class_7784 a0, java.util.concurrent.CompletableFuture a1, net.minecraftforge.common.data.ExistingFileHelper a2) {
         super((net.minecraft.class_7784) null, (java.util.concurrent.CompletableFuture) null, (java.lang.String) null, (net.minecraftforge.common.data.ExistingFileHelper) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBlockTagsProvider#<init>(Lnet/minecraft/data/PackOutput;Ljava/util/concurrent/CompletableFuture;Lnet/minecraftforge/common/data/ExistingFileHelper;)V");
     }
-
-    public String method_10321() {
-        return "Tags: forge:block";
-    }
     // region forge1211gen net/minecraftforge/common/data/ForgeBlockTagsProvider
     public void addTags(net.minecraft.class_7225.class_7874 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBlockTagsProvider#addTags(Lnet/minecraft/class_7225$class_7874;)V");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeBlockTagsProvider#addTags(Lnet/minecraft/class_7225.class_7874;)V");
     }
     // endregion forge1211gen
     // region forge1211gen2 net/minecraftforge/common/data/ForgeBlockTagsProvider

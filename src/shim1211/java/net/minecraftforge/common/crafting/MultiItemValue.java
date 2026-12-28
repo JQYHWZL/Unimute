@@ -40,18 +40,6 @@ public class MultiItemValue implements net.minecraft.class_1856.class_1859 {
         return items;
     }
 
-    /** 上游的 JSON 形态：一个数组，元素按原顺序。 */
-    @Override
-    public JsonObject method_8109() {
-        JsonObject json = new JsonObject();
-        com.google.gson.JsonArray array = new com.google.gson.JsonArray();
-        for (net.minecraft.class_1799 item : items) {
-            array.add(String.valueOf(item));
-        }
-        json.add("items", array);
-        return json;
-    }
-
     /** 元素数（宿主/用例自证「收进来了多少」）。 */
     public int size() {
         return items.size();

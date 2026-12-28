@@ -1297,7 +1297,7 @@ public class ForgeEventFactory {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onPlayerDestroyItem(Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;Lnet/minecraft/class_1304;)V");
     }
     public  static java.util.List onResourceReload(net.minecraft.class_5350 a0, net.minecraft.class_7225.class_7874 a1, net.minecraft.class_5455 a2) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onResourceReload(Lnet/minecraft/class_5350;Lnet/minecraft/class_7225$class_7874;Lnet/minecraft/class_5455;)Ljava/util/List;");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.ForgeEventFactory#onResourceReload(Lnet/minecraft/class_5350;Lnet/minecraft/class_7225.class_7874;Lnet/minecraft/class_5455;)Ljava/util/List;");
     }
     // endregion forge1211gen2
 }

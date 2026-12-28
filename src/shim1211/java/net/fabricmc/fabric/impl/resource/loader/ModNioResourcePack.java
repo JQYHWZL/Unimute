@@ -44,4 +44,7 @@ public class ModNioResourcePack implements net.minecraft.class_3262, net.fabricm
         public net.fabricmc.fabric.impl.resource.loader.ModNioResourcePack createOverlay(java.lang.String a0) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModNioResourcePack#createOverlay(Ljava/lang/String;)Lnet/fabricmc/fabric/impl/resource/loader/ModNioResourcePack;");
         }
+    public net.minecraft.class_9224 method_56926() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 新增的 ResourcePack#knownPacks()，语义未实现");
+    }
 }

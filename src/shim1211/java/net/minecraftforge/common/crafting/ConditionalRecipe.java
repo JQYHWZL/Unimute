@@ -252,7 +252,7 @@ public static class Wrapper implements net.minecraft.class_1860 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Wrapper#canCraftInDimensions(II)Z");
     }
     public net.minecraft.class_1799 getResultItem(net.minecraft.class_7225.class_7874 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Wrapper#getResultItem(Lnet/minecraft/class_7225$class_7874;)Lnet/minecraft/class_1799;");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Wrapper#getResultItem(Lnet/minecraft/class_7225.class_7874;)Lnet/minecraft/class_1799;");
     }
     public net.minecraft.class_1865 getSerializer() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.crafting.ConditionalRecipe.Wrapper#getSerializer()Lnet/minecraft/class_1865;");
@@ -283,4 +283,10 @@ public static class Wrapper implements net.minecraft.class_1860 {
     }
 
 }
+    public net.minecraft.class_9139 method_56104() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 RecipeSerializer#streamCodec，语义未实现");
+    }
+    public net.minecraft.class_1799 method_8110(net.minecraft.class_7225.class_7874 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 Recipe#assemble 新签名，语义未实现");
+    }
 }

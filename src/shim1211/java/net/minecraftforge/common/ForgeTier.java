@@ -45,11 +45,6 @@ public final class ForgeTier implements net.minecraft.class_1832 {
     }
 
     @Override
-    public int method_8024() {
-        return level;
-    }
-
-    @Override
     public int method_8026() {
         return enchantmentValue;
     }
@@ -99,4 +94,7 @@ public final class ForgeTier implements net.minecraft.class_1832 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeTier#<init>(IFFILnet/minecraft/class_6862;Ljava/util/function/Supplier;Lnet/minecraft/class_6862;)V");
     }
     // endregion forge1211gen2
+    public net.minecraft.class_6862<net.minecraft.class_2248> method_58419() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 Tier#getTag()，语义未实现");
+    }
 }

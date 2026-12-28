@@ -8,11 +8,11 @@ package net.fabricmc.fabric.api.particle.v1;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public final class FabricParticleTypes {
-    public static net.minecraft.class_2396 complex(net.minecraft.class_2394.class_2395 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#complex(Lnet/minecraft/class_2394$class_2395;)Lnet/minecraft/class_2396;");
+    public static <T extends net.minecraft.class_2394> net.minecraft.class_2396<T> complex(com.mojang.serialization.MapCodec<T> a0, net.minecraft.class_9139<? super net.minecraft.class_9129, T> a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#complex(Lcom/mojang/serialization/MapCodec;Lnet/minecraft/class_9139;)Lnet/minecraft/class_2396;");
     }
-    public static net.minecraft.class_2396 complex(boolean a0, net.minecraft.class_2394.class_2395 a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#complex(ZLnet/minecraft/class_2394$class_2395;)Lnet/minecraft/class_2396;");
+    public static <T extends net.minecraft.class_2394> net.minecraft.class_2396<T> complex(boolean a0, com.mojang.serialization.MapCodec<T> a1, net.minecraft.class_9139<? super net.minecraft.class_9129, T> a2) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#complex(ZLcom/mojang/serialization/MapCodec;Lnet/minecraft/class_9139;)Lnet/minecraft/class_2396;");
     }
     public static net.minecraft.class_2400 simple() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#simple()Lnet/minecraft/class_2400;");
@@ -20,10 +20,10 @@ public final class FabricParticleTypes {
     public static net.minecraft.class_2400 simple(boolean a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#simple(Z)Lnet/minecraft/class_2400;");
     }
-        public static net.minecraft.class_2396 complex(java.util.function.Function a0, java.util.function.Function a1) {
+        public static <T extends net.minecraft.class_2394> net.minecraft.class_2396<T> complex(java.util.function.Function a0, java.util.function.Function a1) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#complex(Ljava/util/function/Function;Ljava/util/function/Function;)Lnet/minecraft/class_2396;");
         }
-        public static net.minecraft.class_2396 complex(boolean a0, java.util.function.Function a1, java.util.function.Function a2) {
+        public static <T extends net.minecraft.class_2394> net.minecraft.class_2396<T> complex(boolean a0, java.util.function.Function a1, java.util.function.Function a2) {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.particle.v1.FabricParticleTypes#complex(ZLjava/util/function/Function;Ljava/util/function/Function;)Lnet/minecraft/class_2396;");
         }
 }

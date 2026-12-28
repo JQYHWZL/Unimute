@@ -22,13 +22,9 @@ public class ForgeEntityTypeTagsProvider extends net.minecraft.class_2467 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " ForgeEntityTypeTagsProvider：DataGen 标签生成链未承载");
     }
-
-    public String method_10321() {
-        return "Tags: forge:entity_type";
-    }
     // region forge1211gen net/minecraftforge/common/data/ForgeEntityTypeTagsProvider
     public void addTags(net.minecraft.class_7225.class_7874 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeEntityTypeTagsProvider#addTags(Lnet/minecraft/class_7225$class_7874;)V");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.ForgeEntityTypeTagsProvider#addTags(Lnet/minecraft/class_7225.class_7874;)V");
     }
     // endregion forge1211gen
     // region forge1211gen2 net/minecraftforge/common/data/ForgeEntityTypeTagsProvider

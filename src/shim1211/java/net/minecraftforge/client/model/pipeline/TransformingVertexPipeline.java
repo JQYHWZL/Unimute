@@ -47,4 +47,7 @@ public class TransformingVertexPipeline extends net.minecraftforge.client.model.
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.pipeline.TransformingVertexPipeline#setNormal(FFF)Lnet/minecraft/class_4588;");
     }
     // endregion forge1211gen
+    public net.minecraft.class_4588 method_60796(int a0, int a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 VertexConsumer.setUv2，语义未实现");
+    }
 }

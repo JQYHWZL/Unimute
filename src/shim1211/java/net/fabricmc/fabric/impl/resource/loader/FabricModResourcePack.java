@@ -24,4 +24,7 @@ public class FabricModResourcePack extends net.fabricmc.fabric.impl.resource.loa
         super((net.minecraft.class_3264) null, (java.util.List) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.FabricModResourcePack#<init>(Lnet/minecraft/class_3264;Ljava/util/List;)V");
     }
+    public net.minecraft.class_9224 method_56926() {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 新增的 ResourcePack#knownPacks()，语义未实现");
+    }
 }

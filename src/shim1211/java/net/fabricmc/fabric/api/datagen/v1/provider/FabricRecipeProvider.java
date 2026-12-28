@@ -28,6 +28,6 @@ public abstract class FabricRecipeProvider extends net.minecraft.class_2446 {
             throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider#<init>(Lnet/fabricmc/fabric/api/datagen/v1/FabricDataOutput;Ljava/util/concurrent/CompletableFuture;)V");
         }
         public java.util.concurrent.CompletableFuture method_56888(net.minecraft.class_7403 a0, net.minecraft.class_7225.class_7874 a1) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider#method_56888(Lnet/minecraft/class_7403;Lnet/minecraft/class_7225$class_7874;)Ljava/util/concurrent/CompletableFuture;");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider#method_56888(Lnet/minecraft/class_7403;Lnet/minecraft/class_7225.class_7874;)Ljava/util/concurrent/CompletableFuture;");
         }
 }

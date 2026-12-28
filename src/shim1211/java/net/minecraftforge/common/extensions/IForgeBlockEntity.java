@@ -155,10 +155,10 @@ public interface IForgeBlockEntity extends ICapabilitySerializable<class_2487> {
     }
     // region forge1211gen2 net/minecraftforge/common/extensions/IForgeBlockEntity
     default void handleUpdateTag(net.minecraft.class_2487 a0, net.minecraft.class_7225.class_7874 a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeBlockEntity#handleUpdateTag(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225$class_7874;)V");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeBlockEntity#handleUpdateTag(Lnet/minecraft/class_2487;Lnet/minecraft/class_7225.class_7874;)V");
     }
     default void onDataPacket(net.minecraft.class_2535 a0, net.minecraft.class_2622 a1, net.minecraft.class_7225.class_7874 a2) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeBlockEntity#onDataPacket(Lnet/minecraft/class_2535;Lnet/minecraft/class_2622;Lnet/minecraft/class_7225$class_7874;)V");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.extensions.IForgeBlockEntity#onDataPacket(Lnet/minecraft/class_2535;Lnet/minecraft/class_2622;Lnet/minecraft/class_7225.class_7874;)V");
     }
     // endregion forge1211gen2
 }

@@ -27,4 +27,10 @@ public final class ModResourcePackFactory implements net.minecraft.class_3288.cl
     public net.minecraft.class_3262 open(java.lang.String a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 1.21.1 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.resource.loader.ModResourcePackFactory#open(Ljava/lang/String;)Lnet/minecraft/class_3262;");
     }
+    public net.minecraft.class_3262 method_52425(net.minecraft.class_9224 a0, net.minecraft.class_3288.class_7679 a1) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 新增的 ResourcePackProfile 工厂签名，语义未实现");
+    }
+    public net.minecraft.class_3262 method_52424(net.minecraft.class_9224 a0) {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 ResourcePackLoader 工厂签名，语义未实现");
+    }
 }
