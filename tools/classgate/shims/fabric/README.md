@@ -72,7 +72,7 @@ jar 缓存在 `~/.capy/work/fabric-version-scan/cache/`（不写进仓库）。`
    上游 1.20.1 全是 `default`（`javap` 原文 `public default …`）。判据：
 
    ```bash
-   python tools/classgate/shims/fabric/check_modifiers.py --baseline libs/shim-upstream-surface-fe28d5b9.tsv.gz
+   python tools/classgate/shims/fabric/check_modifiers.py --baseline libs/shim-upstream-surface-c852bd8c.tsv.gz
    # OK: compared=5715 mismatches=N
    ```
 

@@ -19,7 +19,7 @@
 
 - `tools/classgate/upstream/manifest.tsv:19`：`"NeoForge 1.20.1 的 FML：**包名仍是 net.minecraftforge/fml**（源码全树 173 个 java 无一在 net/neoforged 下）"`
 - `tools/classgate/upstream/manifest.tsv:20`：`"NeoForge 1.20.1 本体：653 个 java 全在 net/minecraftforge 下；build.gradle:249 依赖 net.minecraftforge:forgespi"`
-- `libs/shim-upstream-surface-fe28d5b9.tsv.gz`（25 只真实上游 jar、3932 个类）里 `^net/neoforged` 命中 **0**。
+- `libs/shim-upstream-surface-c852bd8c.tsv.gz`（25 只真实上游 jar、3932 个类）里 `^net/neoforged` 命中 **0**。
 - `contracts/version-identity.json` 的 `neoforge` 身份：`"1.20.1 一代的 NeoForge 仍以 net.neoforged:forge 发布……从 1.20.2 起才换包名"`。
 
 ## 排除了哪些「假缺口」解释

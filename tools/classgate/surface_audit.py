@@ -19,7 +19,7 @@
 
 用法：
     python3 classgate/surface_audit.py \
-        --surface unimute-src/libs/shim-upstream-surface-fe28d5b9.tsv.gz \
+        --surface unimute-src/libs/shim-upstream-surface-c852bd8c.tsv.gz \
         --shims unimute-src/src/main/java \
         --gaps unimute-src/libs/shim-surface/shim-surface-gaps.tsv \
         --features classgate/features.tsv \

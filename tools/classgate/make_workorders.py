@@ -16,7 +16,7 @@
 用法：
     python3 tools/classgate/make_workorders.py \
         --report reports/1201-42件/classgate-report.json \
-        --surface libs/shim-upstream-surface-fe28d5b9.tsv.gz \
+        --surface libs/shim-upstream-surface-c852bd8c.tsv.gz \
         --gaps libs/shim-surface/shim-surface-gaps.tsv \
         --out tools/classgate/workorders/shims-to-fill.tsv
 """

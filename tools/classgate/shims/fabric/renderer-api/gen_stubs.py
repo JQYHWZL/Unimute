@@ -7,7 +7,7 @@
 
 用法：
     python tools/classgate/shims/fabric/renderer-api/gen_stubs.py \
-        --surface libs/shim-upstream-surface-fe28d5b9.tsv.gz \
+        --surface libs/shim-upstream-surface-c852bd8c.tsv.gz \
         --prefix net/fabricmc/fabric/api/renderer/ --out <目录>
 """
 
