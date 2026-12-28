@@ -216,10 +216,10 @@ implements IGeneratedBlockState {
                 java.util.TreeSet<class_2769<?>> propUniverse = new java.util.TreeSet<>(s1.getSetStates().comparator().reversed());
                 propUniverse.addAll(s1.getSetStates().keySet());
                 propUniverse.addAll(s2.getSetStates().keySet());
-                for (class_2769 class_27692 : propUniverse) {
+                for (class_2769<?> property : propUniverse) {
                     int cmp;
-                    Comparable val1 = (Comparable)s1.getSetStates().get(class_27692);
-                    Comparable val2 = (Comparable)s2.getSetStates().get(class_27692);
+                    Comparable val1 = (Comparable)s1.getSetStates().get(property);
+                    Comparable val2 = (Comparable)s2.getSetStates().get(property);
                     if (val1 == null && val2 != null) {
                         return -1;
                     }
