@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "3cc5041f508ad1073e55c7775430f552796bbc2a60cf7bdd0b82f5fc6d6920aa",
+  "sha256" : "0fe49f9b7474eb90207e65336248fd9e60894978e878fadd7328efe77633be09",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 新增 shim1211 覆盖层源集（1.21.1 线全量 overlay），并修正 include 的拼接写法；依据 CLS-016",
-  "chainVersion" : "1.2.484"
+  "lastChangeReason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 shim1211 源集排除 1.21.1 已搬走的旧路径 ingredient 家族；依据 CLS-016",
+  "chainVersion" : "1.2.485"
 }

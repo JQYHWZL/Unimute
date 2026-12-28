@@ -8,14 +8,14 @@ import net.minecraft.class_1856.class_1859;
 import net.minecraft.class_1935;
 import net.minecraft.class_6862;
 
-public abstract class AbstractIngredient extends net.minecraft.class_1856 {
+public abstract class AbstractIngredient {
 
     public AbstractIngredient() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.crafting.ingredients.AbstractIngredient 构造，语义未实现");
     }
     public abstract boolean isSimple();
-    public abstract net.minecraftforge.common.crafting.ingredients.IIngredientSerializer<? extends net.minecraft.class_1856> serializer();
+    public abstract net.minecraftforge.common.crafting.ingredients.IIngredientSerializer serializer();
     public static net.minecraft.class_1856 fromValues(java.util.stream.Stream<? extends net.minecraft.class_1856.class_1859> a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.crafting.ingredients.AbstractIngredient#fromValues，语义未实现");

@@ -11,11 +11,11 @@ public interface IClientMobEffectExtensions {
 
     net.minecraftforge.client.extensions.common.IClientMobEffectExtensions DEFAULT = null;
 
-    default static net.minecraftforge.client.extensions.common.IClientMobEffectExtensions of(net.minecraft.class_1293 a0) {
+    static net.minecraftforge.client.extensions.common.IClientMobEffectExtensions of(net.minecraft.class_1293 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.client.extensions.common.IClientMobEffectExtensions#of，语义未实现");
     }
-    default static net.minecraftforge.client.extensions.common.IClientMobEffectExtensions of(net.minecraft.class_1291 a0) {
+    static net.minecraftforge.client.extensions.common.IClientMobEffectExtensions of(net.minecraft.class_1291 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.client.extensions.common.IClientMobEffectExtensions#of，语义未实现");
     }

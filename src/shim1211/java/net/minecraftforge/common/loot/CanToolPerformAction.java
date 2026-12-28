@@ -6,7 +6,7 @@ import net.minecraft.class_47;
 import net.minecraft.class_5341.class_210;
 import net.minecraft.class_5342;
 
-public abstract class CanToolPerformAction extends java.lang.Record implements net.minecraft.class_5341 {
+public abstract class CanToolPerformAction implements net.minecraft.class_5341 {
 
     com.mojang.serialization.MapCodec<net.minecraftforge.common.loot.CanToolPerformAction> CODEC = null;
     net.minecraft.class_5342 TYPE = null;
@@ -34,9 +34,5 @@ public abstract class CanToolPerformAction extends java.lang.Record implements n
     public net.minecraftforge.common.ToolAction action() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.loot.CanToolPerformAction#action，语义未实现");
-    }
-    public boolean test(java.lang.Object a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 1.21.1 上游 net.minecraftforge.common.loot.CanToolPerformAction#test，语义未实现");
     }
 }

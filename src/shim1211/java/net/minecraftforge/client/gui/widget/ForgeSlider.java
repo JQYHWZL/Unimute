@@ -6,6 +6,8 @@ import net.minecraft.class_332;
 public abstract class ForgeSlider extends net.minecraft.class_357 {
 
     public ForgeSlider() {
+
+        super(0, 0, 0, 0, (net.minecraft.class_2561) null, 0.0D);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.client.gui.widget.ForgeSlider 构造，语义未实现");
     }

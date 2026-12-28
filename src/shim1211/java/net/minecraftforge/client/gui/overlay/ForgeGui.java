@@ -65,8 +65,10 @@ public class ForgeGui extends class_329 {
 
     private final class_310 minecraft;
 
+    private static final class_2960 GUI_ICONS = class_2960.method_60654("textures/gui/icons.png");
+
     public ForgeGui(class_310 mc) {
-        super(mc, mc.method_1480());
+        super(mc);
         this.minecraft = mc;
     }
 
@@ -106,9 +108,9 @@ public class ForgeGui extends class_329 {
      * 每帧抛一次；而「原版那些不由我们重绘」这件事已经由 {@link #note} 一次性说清，不是静默。
      */
     @Override
-    public void method_1753(class_332 guiGraphics, float partialTick) {
-        super.method_1753(guiGraphics, partialTick);
-        renderModOverlays(guiGraphics, partialTick);
+    public void method_1753(class_332 guiGraphics, net.minecraft.class_9779 deltaTracker) {
+        super.method_1753(guiGraphics, deltaTracker);
+        renderModOverlays(guiGraphics, deltaTracker.method_60636());
     }
 
     /**
@@ -317,7 +319,7 @@ public class ForgeGui extends class_329 {
             regen = this.field_2042 % class_3532.method_15386(healthMax + 5.0F);
         }
 
-        this.method_37298(guiGraphics, player, left, top, rowHeight, regen, healthMax, health, healthLast, absorb, highlight);
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 1.21.1 的 Gui#method_37298 是 private，子类无法转调");
 
         RenderSystem.disableBlend();
         minecraft.method_16011().method_15407();
@@ -333,11 +335,11 @@ public class ForgeGui extends class_329 {
         int level = minecraft.field_1724.method_6096();
         for (int i = 1; level > 0 && i < 20; i += 2) {
             if (i < level) {
-                guiGraphics.method_25302(class_329.field_44654, left, top, 34, 9, 9, 9);
+                guiGraphics.method_25302(GUI_ICONS, left, top, 34, 9, 9, 9);
             } else if (i == level) {
-                guiGraphics.method_25302(class_329.field_44654, left, top, 25, 9, 9, 9);
+                guiGraphics.method_25302(GUI_ICONS, left, top, 25, 9, 9, 9);
             } else if (i > level) {
-                guiGraphics.method_25302(class_329.field_44654, left, top, 16, 9, 9, 9);
+                guiGraphics.method_25302(GUI_ICONS, left, top, 16, 9, 9, 9);
             }
             left += 8;
         }
@@ -377,12 +379,12 @@ public class ForgeGui extends class_329 {
                 y = top + (field_2034.method_43048(3) - 1);
             }
 
-            guiGraphics.method_25302(class_329.field_44654, x, y, 16 + background * 9, 27, 9, 9);
+            guiGraphics.method_25302(GUI_ICONS, x, y, 16 + background * 9, 27, 9, 9);
 
             if (idx < level)
-                guiGraphics.method_25302(class_329.field_44654, x, y, icon + 36, 27, 9, 9);
+                guiGraphics.method_25302(GUI_ICONS, x, y, icon + 36, 27, 9, 9);
             else if (idx == level)
-                guiGraphics.method_25302(class_329.field_44654, x, y, icon + 45, 27, 9, 9);
+                guiGraphics.method_25302(GUI_ICONS, x, y, icon + 45, 27, 9, 9);
         }
         RenderSystem.disableBlend();
         minecraft.method_16011().method_15407();

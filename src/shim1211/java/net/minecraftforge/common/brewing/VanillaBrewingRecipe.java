@@ -3,7 +3,7 @@ package net.minecraftforge.common.brewing;
 
 import net.minecraft.class_1799;
 
-public abstract class VanillaBrewingRecipe implements net.minecraftforge.common.brewing.IBrewingRecipe {
+public class VanillaBrewingRecipe implements net.minecraftforge.common.brewing.IBrewingRecipe {
 
     public VanillaBrewingRecipe() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED

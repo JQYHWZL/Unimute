@@ -5,7 +5,7 @@ import net.minecraft.class_2960;
 import net.minecraft.class_47;
 import net.minecraft.class_5342;
 
-public abstract class LootTableIdCondition extends java.lang.Record implements net.minecraft.class_5341 {
+public abstract class LootTableIdCondition implements net.minecraft.class_5341 {
 
     com.mojang.serialization.MapCodec<net.minecraftforge.common.loot.LootTableIdCondition> CODEC = null;
     net.minecraft.class_5342 TYPE = null;
@@ -31,8 +31,10 @@ public abstract class LootTableIdCondition extends java.lang.Record implements n
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.loot.LootTableIdCondition#id，语义未实现");
     }
-    public boolean test(java.lang.Object a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " 1.21.1 上游 net.minecraftforge.common.loot.LootTableIdCondition#test，语义未实现");
+    public static class Builder implements net.minecraft.class_5341.class_210 {
+        public net.minecraft.class_5341 build() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 1.21.1 上游 net.minecraftforge.common.loot.LootTableIdCondition$Builder#build，语义未实现");
+        }
     }
 }

@@ -23,4 +23,26 @@ public abstract class NoteBlockEvent extends net.minecraftforge.event.level.Bloc
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.event.level.NoteBlockEvent#setNote，语义未实现");
     }
+    public static class Change extends net.minecraftforge.event.level.NoteBlockEvent {
+        public net.minecraftforge.event.level.NoteBlockEvent.Note getOldNote() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 1.21.1 上游 net.minecraftforge.event.level.NoteBlockEvent$Change#getOldNote，语义未实现");
+        }
+        public net.minecraftforge.event.level.NoteBlockEvent.Octave getOldOctave() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 1.21.1 上游 net.minecraftforge.event.level.NoteBlockEvent$Change#getOldOctave，语义未实现");
+        }
+    }
+    public enum Note { }
+    public enum Octave { }
+    public static class Play extends net.minecraftforge.event.level.NoteBlockEvent {
+        public net.minecraft.class_2766 getInstrument() {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 1.21.1 上游 net.minecraftforge.event.level.NoteBlockEvent$Play#getInstrument，语义未实现");
+        }
+        public void setInstrument(net.minecraft.class_2766 a0) {
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " 1.21.1 上游 net.minecraftforge.event.level.NoteBlockEvent$Play#setInstrument，语义未实现");
+        }
+    }
 }

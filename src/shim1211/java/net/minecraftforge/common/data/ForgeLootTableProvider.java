@@ -6,6 +6,8 @@ import net.minecraft.class_2438.class_7790;
 public abstract class ForgeLootTableProvider extends net.minecraft.class_2438 {
 
     public ForgeLootTableProvider() {
+
+        super(null, null, null, null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.common.data.ForgeLootTableProvider 构造，语义未实现");
     }

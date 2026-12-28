@@ -12,7 +12,7 @@ public class FabricEntityType extends net.minecraft.class_1299 {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.object.builder.FabricEntityType#method_18389()Z");
     }
     public FabricEntityType(net.minecraft.class_1299.class_4049 a0, net.minecraft.class_1311 a1, boolean a2, boolean a3, boolean a4, boolean a5, com.google.common.collect.ImmutableSet a6, net.minecraft.class_4048 a7, int a8, int a9, java.lang.Boolean a10, net.minecraft.class_7699 a11) {
-        super((net.minecraft.class_1299.class_4049) null, (net.minecraft.class_1311) null, false, false, false, false, (com.google.common.collect.ImmutableSet) null, (net.minecraft.class_4048) null, 0, 0, (net.minecraft.class_7699) null);
+        super(null, null, false, false, false, false, null, null, 0.0F, 0, 0, null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.fabricmc.fabric.impl.object.builder.FabricEntityType#<init>(Lnet/minecraft/class_1299$class_4049;Lnet/minecraft/class_1311;ZZZZLcom/google/common/collect/ImmutableSet;Lnet/minecraft/class_4048;IILjava/lang/Boolean;Lnet/minecraft/class_7699;)V");
     }
 }

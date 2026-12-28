@@ -402,6 +402,17 @@ sourceSets {
             include 'cpw/mods/**'
             exclude only1201.collect { it + '**' }
             exclude only1211Sources
+            // 1.21.1 上游已把 ingredient 家族搬到 net/minecraftforge/common/crafting/ingredients/，
+            // 旧路径（common/crafting/*Ingredient）不再是 1.21.1 的 API；而它们 extend 的
+            // class_1856（Ingredient）在 1.21.1 vanilla 里是 final，原样编不过。
+            // 1.21.1 线不编这批旧路径文件（1.20.1 线照旧）。
+            exclude 'net/minecraftforge/common/crafting/AbstractIngredient.java'
+            exclude 'net/minecraftforge/common/crafting/CompoundIngredient.java'
+            exclude 'net/minecraftforge/common/crafting/DifferenceIngredient.java'
+            exclude 'net/minecraftforge/common/crafting/IntersectionIngredient.java'
+            exclude 'net/minecraftforge/common/crafting/PartialNBTIngredient.java'
+            exclude 'net/minecraftforge/common/crafting/StrictNBTIngredient.java'
+            exclude 'net/minecraftforge/common/crafting/VanillaIngredientSerializer.java'
             exclude { FileTreeElement e -> isShadowedBy1211Overlay(e) }
         }
     }

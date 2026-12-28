@@ -27,4 +27,11 @@ public abstract class PistonEvent extends net.minecraftforge.event.level.BlockEv
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.event.level.PistonEvent#getStructureHelper，语义未实现");
     }
+    public enum PistonMoveType { }
+    public static class Post extends net.minecraftforge.event.level.PistonEvent {
+
+    }
+    public static class Pre extends net.minecraftforge.event.level.PistonEvent {
+
+    }
 }

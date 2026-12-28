@@ -5118,5 +5118,17 @@
     "changed" : [ "build.gradle" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 新增 shim1211 覆盖层源集（1.21.1 线全量 overlay），并修正 include 的拼接写法；依据 CLS-016"
+  }, {
+    "seq" : 458,
+    "version" : "1.2.485",
+    "manifestSha256" : "0fe49f9b7474eb90207e65336248fd9e60894978e878fadd7328efe77633be09",
+    "anchorSha256" : "f742510bb6961011b7dfa61f3b836261bdf38fd3a080364dbecba7629f1fb860",
+    "previousEntrySha256" : "b0f78c21355762f64ba2c65dc2b2603483fcfaf8a254f73c9512dfbff6242b04",
+    "commit" : "2b99dc00e9f94b4cacb8aff0a03d4e69b23e741c",
+    "parentCommit" : "c676659f44af0e4a60c6f8e278d4b1d6411f4e14",
+    "added" : [ ],
+    "changed" : [ "build.gradle", "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：build.gradle 的 shim1211 源集排除 1.21.1 已搬走的旧路径 ingredient 家族；依据 CLS-016"
   } ]
 }
