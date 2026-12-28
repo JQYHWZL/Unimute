@@ -17,4 +17,7 @@ public abstract class FireworkShapeFactoryRegistry {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.client.FireworkShapeFactoryRegistry#get，语义未实现");
     }
+    public static interface Factory {
+        void build(net.minecraft.class_677.class_681 a0, boolean a1, boolean a2, int[] a3, int[] a4);
+    }
 }
