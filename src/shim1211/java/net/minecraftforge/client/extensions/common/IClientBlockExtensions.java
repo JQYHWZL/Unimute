@@ -15,11 +15,11 @@ public interface IClientBlockExtensions {
 
     net.minecraftforge.client.extensions.common.IClientBlockExtensions DEFAULT = null;
 
-    default static net.minecraftforge.client.extensions.common.IClientBlockExtensions of(net.minecraft.class_2680 a0) {
+    static net.minecraftforge.client.extensions.common.IClientBlockExtensions of(net.minecraft.class_2680 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.client.extensions.common.IClientBlockExtensions#of，语义未实现");
     }
-    default static net.minecraftforge.client.extensions.common.IClientBlockExtensions of(net.minecraft.class_2248 a0) {
+    static net.minecraftforge.client.extensions.common.IClientBlockExtensions of(net.minecraft.class_2248 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.client.extensions.common.IClientBlockExtensions#of，语义未实现");
     }

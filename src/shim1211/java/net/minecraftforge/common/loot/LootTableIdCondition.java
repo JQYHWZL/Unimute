@@ -5,7 +5,7 @@ import net.minecraft.class_2960;
 import net.minecraft.class_47;
 import net.minecraft.class_5342;
 
-public abstract class LootTableIdCondition extends java.lang.Record implements net.minecraft.class_5341 {
+public abstract class LootTableIdCondition implements net.minecraft.class_5341 {
 
     com.mojang.serialization.MapCodec<net.minecraftforge.common.loot.LootTableIdCondition> CODEC = null;
     net.minecraft.class_5342 TYPE = null;

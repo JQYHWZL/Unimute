@@ -6,7 +6,7 @@ import net.minecraft.class_47;
 import net.minecraft.class_5341.class_210;
 import net.minecraft.class_5342;
 
-public abstract class CanToolPerformAction extends java.lang.Record implements net.minecraft.class_5341 {
+public abstract class CanToolPerformAction implements net.minecraft.class_5341 {
 
     com.mojang.serialization.MapCodec<net.minecraftforge.common.loot.CanToolPerformAction> CODEC = null;
     net.minecraft.class_5342 TYPE = null;
