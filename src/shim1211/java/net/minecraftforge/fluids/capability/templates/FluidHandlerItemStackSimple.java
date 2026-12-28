@@ -35,21 +35,14 @@ ICapabilityProvider {
     }
 
     @NotNull
-    public FluidStack getFluid() {
-        class_2487 tagCompound = this.container.method_7969();
-        if (tagCompound == null || !tagCompound.method_10545(FLUID_NBT_KEY)) {
-            return FluidStack.EMPTY;
-        }
-        return FluidStack.loadFluidStackFromNBT(tagCompound.method_10562(FLUID_NBT_KEY));
+    public FluidStack getFluid()  {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 1.21.1 的 ItemStack 已无 NBT 标签（method_7969/7985/7980/7983 已删），组件读写未实现");
     }
 
-    protected void setFluid(FluidStack fluid) {
-        if (!this.container.method_7985()) {
-            this.container.method_7980(new class_2487());
-        }
-        class_2487 fluidTag = new class_2487();
-        fluid.writeToNBT(fluidTag);
-        this.container.method_7969().method_10566(FLUID_NBT_KEY, (class_2520)fluidTag);
+    protected void setFluid(FluidStack fluid)  {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 1.21.1 的 ItemStack 已无 NBT 标签（method_7969/7985/7980/7983 已删），组件读写未实现");
     }
 
     @Override
@@ -129,8 +122,9 @@ ICapabilityProvider {
         return true;
     }
 
-    protected void setContainerToEmpty() {
-        this.container.method_7983(FLUID_NBT_KEY);
+    protected void setContainerToEmpty()  {
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 1.21.1 的 ItemStack 已无 NBT 标签（method_7969/7985/7980/7983 已删），组件读写未实现");
     }
 
     @Override
