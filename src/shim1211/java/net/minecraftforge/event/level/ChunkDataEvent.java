@@ -6,6 +6,8 @@ import net.minecraft.class_2487;
 public abstract class ChunkDataEvent extends net.minecraftforge.event.level.ChunkEvent {
 
     public ChunkDataEvent() {
+
+        super((net.minecraft.class_2791) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.event.level.ChunkDataEvent 构造，语义未实现");
     }

@@ -6,6 +6,8 @@ import net.minecraft.class_1293;
 public abstract class MobEffectEvent extends net.minecraftforge.event.entity.living.LivingEvent {
 
     public MobEffectEvent() {
+
+        super((net.minecraft.class_1309) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.event.entity.living.MobEffectEvent 构造，语义未实现");
     }

@@ -11,6 +11,8 @@ import net.minecraft.class_7367;
 public abstract class DelegatingPackResources extends net.minecraft.class_3255 {
 
     public DelegatingPackResources() {
+
+        super((net.minecraft.class_9224) null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.resource.DelegatingPackResources 构造，语义未实现");
     }

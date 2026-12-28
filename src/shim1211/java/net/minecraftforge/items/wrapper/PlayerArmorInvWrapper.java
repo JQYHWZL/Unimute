@@ -7,6 +7,8 @@ import net.minecraft.class_1799;
 public abstract class PlayerArmorInvWrapper extends net.minecraftforge.items.wrapper.RangedWrapper {
 
     public PlayerArmorInvWrapper() {
+
+        super(null, 0, 0);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.items.wrapper.PlayerArmorInvWrapper 构造，语义未实现");
     }

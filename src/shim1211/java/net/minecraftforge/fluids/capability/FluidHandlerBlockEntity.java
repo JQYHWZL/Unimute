@@ -6,6 +6,8 @@ import net.minecraft.class_2350;
 public abstract class FluidHandlerBlockEntity extends net.minecraft.class_2586 {
 
     public FluidHandlerBlockEntity() {
+
+        super(null, null, null);
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
                 + " 1.21.1 上游 net.minecraftforge.fluids.capability.FluidHandlerBlockEntity 构造，语义未实现");
     }

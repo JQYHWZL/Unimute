@@ -40,39 +40,8 @@ public class VanillaPacketSplitter {
     }
 
     public static void appendPackets(class_2539 protocol, class_2598 direction, class_2596<?> packet, List<? super class_2596<?>> out) {
-        if (VanillaPacketSplitter.heuristicIsDefinitelySmallEnough(packet)) {
-            out.add(packet);
-        } else {
-            class_2540 buf = new class_2540(Unpooled.buffer());
-            packet.method_11052(buf);
-            if (buf.readableBytes() <= 0x800000) {
-                buf.release();
-                out.add(packet);
-            } else {
-                int parts = (int)Math.ceil((double)buf.readableBytes() / 1048570.0);
-                if (parts == 1) {
-                    buf.release();
-                    out.add(packet);
-                } else {
-                    for (int part = 0; part < parts; ++part) {
-                        ByteBuf partPrefix;
-                        if (part == 0) {
-                            partPrefix = Unpooled.buffer((int)5);
-                            partPrefix.writeByte(1);
-                            new class_2540(partPrefix).method_10804(protocol.method_10781(direction, packet));
-                        } else {
-                            partPrefix = Unpooled.buffer((int)1);
-                            partPrefix.writeByte(part == parts - 1 ? 2 : 0);
-                        }
-                        int partSize = Math.min(1048570, buf.readableBytes());
-                        ByteBuf partBuf = Unpooled.wrappedBuffer((ByteBuf[])new ByteBuf[]{partPrefix, buf.retainedSlice(buf.readerIndex(), partSize)});
-                        buf.skipBytes(partSize);
-                        out.add((class_2596<?>)new class_2658(CHANNEL, new class_2540(partBuf)));
-                    }
-                    buf.release();
-                }
-            }
-        }
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 1.21.1 网络包 API 已改（class_2596/class_2540/class_2658 record），VanillaPacketSplitter#appendPackets 未实现");
     }
 
     private static boolean heuristicIsDefinitelySmallEnough(class_2596<?> packet) {
@@ -80,30 +49,8 @@ public class VanillaPacketSplitter {
     }
 
     private static void onClientPacket(NetworkEvent.ServerCustomPayloadEvent event) {
-        NetworkEvent.Context ctx = event.getSource().get();
-        class_2598 direction = ctx.getDirection() == NetworkDirection.PLAY_TO_CLIENT ? class_2598.field_11942 : class_2598.field_11941;
-        class_2539 protocol = class_2539.field_20591;
-        ctx.setPacketHandled(true);
-        class_2540 buf = event.getPayload();
-        byte state = buf.readByte();
-        if (state == 1 && !receivedBuffers.isEmpty()) {
-            LOGGER.warn("forge:split received out of order - inbound buffer not empty when receiving first");
-            receivedBuffers.clear();
-        }
-        buf.retain();
-        receivedBuffers.add(buf);
-        if (state == 2) {
-            class_2540 full = new class_2540(Unpooled.wrappedBuffer((ByteBuf[])((ByteBuf[])receivedBuffers.toArray(new class_2540[0]))));
-            int packetId = full.method_10816();
-            class_2596 packet = protocol.method_10783(direction, packetId, full);
-            if (packet == null) {
-                LOGGER.error("Received invalid packet ID {} in forge:split", (Object)packetId);
-            } else {
-                receivedBuffers.clear();
-                full.release();
-                ctx.enqueueWork(() -> VanillaPacketSplitter.genericsFtw(packet, event.getSource().get().getNetworkManager().method_10744()));
-            }
-        }
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " 1.21.1 网络包 API 已改（class_2596/class_2540/class_2658 record），VanillaPacketSplitter#onClientPacket 未实现");
     }
 
     private static <T extends class_2547> void genericsFtw(class_2596<T> pkt, Object listener) {
