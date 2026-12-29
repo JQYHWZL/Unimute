@@ -328,6 +328,10 @@ public final class SrgMapping {
                 label + " 的 srg→intermediary 那一半");
         HostNameMappings mojmapPair = pairOf(mojmapSrg, "mojmap", "srg", label);
         java.util.Set<String> knownClasses = new java.util.HashSet<>(mojmapPair.classTable().keySet());
+        java.util.Set<String> tableRoots = new java.util.HashSet<>();
+        for (String known : knownClasses) {
+            tableRoots.add(classRoot(known));
+        }
         Map<String, String> intermediaryClassBySrgClass = new HashMap<>(1 << 13);
         pairOf(srgIntermediary, "srg", "intermediary", label).classTable().forEach((srgClass, intermediaryClass) -> {
             if (!srgClass.equals(intermediaryClass)) {
@@ -341,7 +345,7 @@ public final class SrgMapping {
                     .add(new TinyRow(kindOf(row.descriptor()), row.descriptor(), row.mappedName()));
         }
         return new SrgMapping(Map.of(), Map.of(),
-                new TinyChain(intermediaryClassBySrgClass, rowsBySrgMember, knownClasses));
+                new TinyChain(intermediaryClassBySrgClass, rowsBySrgMember, knownClasses, tableRoots));
     }
 
     /** 一对命名空间的成员行，按 (owner, 名字, 描述符) 去重（{@code pair()} 把同一份表喂给两个 map）。 */
@@ -352,6 +356,16 @@ public final class SrgMapping {
             distinct.putIfAbsent(row.owner() + ' ' + row.name() + ' ' + row.descriptor(), row);
         }
         return List.copyOf(distinct.values());
+    }
+
+    /** 类名的最外层包根（前两段路径）：表覆盖的命名空间根由表本身数出来，不硬编码。 */
+    private static String classRoot(String internalName) {
+        int first = internalName.indexOf('/');
+        if (first < 0) {
+            return internalName;
+        }
+        int second = internalName.indexOf('/', first + 1);
+        return second < 0 ? internalName : internalName.substring(0, second);
     }
 
     private static HostNameMappings pairOf(
@@ -556,14 +570,17 @@ public final class SrgMapping {
         private final Map<String, String> intermediaryClassBySrgClass;
         private final Map<String, List<TinyRow>> rowsBySrgMember;
         private final java.util.Set<String> knownClasses;
+        private final java.util.Set<String> tableRoots;
 
         private TinyChain(
                 Map<String, String> intermediaryClassBySrgClass,
                 Map<String, List<TinyRow>> rowsBySrgMember,
-                java.util.Set<String> knownClasses) {
+                java.util.Set<String> knownClasses,
+                java.util.Set<String> tableRoots) {
             this.intermediaryClassBySrgClass = intermediaryClassBySrgClass;
             this.rowsBySrgMember = rowsBySrgMember;
             this.knownClasses = knownClasses;
+            this.tableRoots = tableRoots;
         }
 
         /**
@@ -592,8 +609,10 @@ public final class SrgMapping {
             String name = field
                     ? normalized.substring(0, colon)
                     : (method ? normalized.substring(0, paren) : normalized);
-            // 类根本不在第一张表里时不许按名字单独命中（查不到 ≠ 不存在，类都不认识就不是继承）。
-            if (!knownClasses.contains(mojmapClass)) {
+            // 类根本不在第一张表里时：若它落在表覆盖的命名空间根里（net/minecraft、com/mojang），
+            // 那就是「这个类不存在」——不许按名字单独命中（查不到 ≠ 不存在，类都不认识就不是继承）。
+            // 表外的命名空间是模组自己的类（refmap 常把继承成员写在目标类上），仍走下面的全局唯一回退。
+            if (!knownClasses.contains(mojmapClass) && tableRoots.contains(classRoot(mojmapClass))) {
                 return Optional.empty();
             }
             // refmap / 选择器常写**目标类**而不是**声明类**：`ClientLevel m_46942_(F)F` 的 m_46942_ 声明在
