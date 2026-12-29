@@ -100,14 +100,25 @@ public abstract class InputEvent extends Event {
 
         private final boolean rightDown;
 
+        private final double deltaX;
+
+        private final double deltaY;
+
         public MouseScrollingEvent(double scrollDelta, boolean leftDown, boolean middleDown, boolean rightDown,
                 double mouseX, double mouseY) {
+            this(scrollDelta, leftDown, middleDown, rightDown, mouseX, mouseY, 0.0D, scrollDelta);
+        }
+
+        private MouseScrollingEvent(double scrollDelta, boolean leftDown, boolean middleDown, boolean rightDown,
+                double mouseX, double mouseY, double deltaX, double deltaY) {
             this.scrollDelta = scrollDelta;
             this.leftDown = leftDown;
             this.middleDown = middleDown;
             this.rightDown = rightDown;
             this.mouseX = mouseX;
             this.mouseY = mouseY;
+            this.deltaX = deltaX;
+            this.deltaY = deltaY;
         }
 
         /** 滚动量（正数向上）。 */
@@ -138,14 +149,18 @@ public abstract class InputEvent extends Event {
             return mouseY;
         }
             // region forge1211gen net/minecraftforge/client/event/InputEvent$MouseScrollingEvent
-        public MouseScrollingEvent(double a0, double a1, boolean a2, boolean a3, boolean a4, double a5, double a6) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.InputEvent.MouseScrollingEvent#<init>(DDZZZDD)V");
+        /** 上游 1.21 面：{@code (mouseX, mouseY, left, middle, right, deltaX, deltaY)}。 */
+        public MouseScrollingEvent(double mouseX, double mouseY, boolean leftDown, boolean middleDown,
+                boolean rightDown, double deltaX, double deltaY) {
+            this(deltaY, leftDown, middleDown, rightDown, mouseX, mouseY, deltaX, deltaY);
         }
+
         public double getDeltaX() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.InputEvent.MouseScrollingEvent#getDeltaX()D");
+            return deltaX;
         }
+
         public double getDeltaY() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.InputEvent.MouseScrollingEvent#getDeltaY()D");
+            return deltaY;
         }
         // endregion forge1211gen
     }

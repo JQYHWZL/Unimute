@@ -828,11 +828,16 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
 
     }
     // region forge1211gen2 net/minecraftforge/registries/ForgeRegistry
-    public java.lang.Object getSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.ForgeRegistry#getSlaveMap(Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;)Ljava/lang/Object;");
+    public java.lang.Object getSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey key) {
+        synchronized (this.slaves) {
+            return this.slaves.get(key.name());
+        }
     }
-    public void setSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey a0, java.lang.Object a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.ForgeRegistry#setSlaveMap(Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;Ljava/lang/Object;)V");
+
+    public void setSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey key, java.lang.Object value) {
+        synchronized (this.slaves) {
+            this.slaves.put(key.name(), value);
+        }
     }
     // endregion forge1211gen2
 }

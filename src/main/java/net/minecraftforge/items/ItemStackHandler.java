@@ -181,18 +181,40 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
         return true;
     }
 
-    /** 内存容器可用、落盘不可用：抛并写明这一刀切在哪（只抛不说是又一次归因错误）。 */
+    /** 上游 {@code serializeNBT()}：空槽略过，每条写 {@code Slot} 与物品栈自身 save 出的 NBT，再写 {@code Size}。 */
     @Override
     public class_2487 serializeNBT() {
-        throw new UnsupportedOperationException(HostCodes.ITEM_HANDLER_NBT_UNSUPPORTED
-                + ": 内存容器（getSlots/insertItem/extractItem/setStackInSlot）可用，但 NBT 落盘不可用——"
-                + "我们还没有「物品栈 ↔ NBT」的完整链路；这次调用没有写任何东西");
+        net.minecraft.class_2499 list = new net.minecraft.class_2499();
+        for (int index = 0; index < this.stacks.size(); index++) {
+            class_1799 stack = this.stacks.get(index);
+            if (stack.method_7960()) {
+                continue;
+            }
+            class_2487 itemTag = new class_2487();
+            itemTag.method_10569("Slot", index);
+            stack.method_7953(itemTag);
+            list.add(itemTag);
+        }
+        class_2487 nbt = new class_2487();
+        nbt.method_10566("Items", list);
+        nbt.method_10569("Size", this.stacks.size());
+        return nbt;
     }
 
+    /** 上游 {@code deserializeNBT(CompoundTag)}：按 {@code Size} 定大小、逐条读回槽位，最后调 {@code onLoad()}。 */
     @Override
-    public void deserializeNBT(class_2487 tag) {
-        throw new UnsupportedOperationException(HostCodes.ITEM_HANDLER_NBT_UNSUPPORTED
-                + ": 内存容器可用，但从 NBT 读回不可用——还没有「NBT ↔ 物品栈」的完整链路；这次调用没有改任何槽");
+    public void deserializeNBT(class_2487 nbt) {
+        this.setSize(nbt.method_10573("Size", 3) ? nbt.method_10550("Size") : this.stacks.size());
+        net.minecraft.class_2499 list = nbt.method_10554("Items", 10);
+        for (int index = 0; index < list.size(); index++) {
+            class_2487 itemTags = list.method_10602(index);
+            int slot = itemTags.method_10550("Slot");
+            if (slot < 0 || slot >= this.stacks.size()) {
+                continue;
+            }
+            this.stacks.set(slot, class_1799.method_7915(itemTags));
+        }
+        this.onLoad();
     }
 
     protected void validateSlotIndex(int slot) {
@@ -207,16 +229,16 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
     }
     // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
 
-    /** 上游成员 {@code onLoad()V}；未实现，调用即抛。 */
+    /** 上游 {@code onLoad()}：读盘完成后给子类覆写的钩子，默认空。 */
     protected void onLoad() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.ItemStackHandler member=onLoad capability=stub");
     }
     // region forge1211gen2 net/minecraftforge/items/ItemStackHandler
     public void deserializeNBT(net.minecraft.class_7225.class_7874 a0, net.minecraft.class_2487 a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.ItemStackHandler#deserializeNBT(Lnet/minecraft/class_7225$class_7874;Lnet/minecraft/class_2487;)V");
+        deserializeNBT(a1);
     }
+
     public net.minecraft.class_2487 serializeNBT(net.minecraft.class_7225.class_7874 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.ItemStackHandler#serializeNBT(Lnet/minecraft/class_7225$class_7874;)Lnet/minecraft/class_2487;");
+        return serializeNBT();
     }
     // endregion forge1211gen2
 }

@@ -248,8 +248,10 @@ public class DeferredRegister<T> {
             register.addEntries(event);
         }
             // region forge1211gen2 net/minecraftforge/registries/DeferredRegister$EventDispatcher
+        /** 上游：收到建表事件时把自己的表建起来；我们的动态建表入口未承载（见 {@code makeRegistry}），带码拒绝。 */
         public void createRegistry(net.minecraftforge.registries.NewRegistryEvent a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DeferredRegister.EventDispatcher#createRegistry(Lnet/minecraftforge/registries/NewRegistryEvent;)V");
+            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                    + " DeferredRegister.EventDispatcher.createRegistry：本宿主注册表集合固定，动态建表（makeRegistry）未承载");
         }
         // endregion forge1211gen2
     }
@@ -273,7 +275,7 @@ public class DeferredRegister<T> {
         }
             // region forge1211gen2 net/minecraftforge/registries/DeferredRegister$RegistryHolder
         public net.minecraft.class_5321 getKey() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DeferredRegister.RegistryHolder#getKey()Lnet/minecraft/class_5321;");
+            return registryKey;
         }
         // endregion forge1211gen2
     }
@@ -383,8 +385,10 @@ public class DeferredRegister<T> {
                 + " registry=" + (registry != null ? registry.getRegistryName() : registryKey) + "]";
     }
     // region forge1211gen2 net/minecraftforge/registries/DeferredRegister
-    public  static net.minecraftforge.registries.DeferredRegister create(net.minecraftforge.registries.DeferredRegister.RegistryHolder a0, java.lang.String a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.DeferredRegister#create(Lnet/minecraftforge/registries/DeferredRegister$RegistryHolder;Ljava/lang/String;)Lnet/minecraftforge/registries/DeferredRegister;");
+    /** 上游 1.21 面：按 {@code RegistryHolder}（表句柄供应者）建延迟注册器。 */
+    public static <B> DeferredRegister<B> create(net.minecraftforge.registries.DeferredRegister.RegistryHolder<B> holder,
+            String namespace) {
+        return new DeferredRegister<>(holder.getKey(), namespace, false);
     }
     // endregion forge1211gen2
 }

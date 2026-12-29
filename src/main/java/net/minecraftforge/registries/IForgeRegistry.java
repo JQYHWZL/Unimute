@@ -214,32 +214,30 @@ public interface IForgeRegistry<T> extends Iterable<T> {
 
         void onValidate(IForgeRegistryInternal<V> owner, RegistryManager stage, int id, class_2960 key, V obj);
     }
-public class SlaveKey {
-public SlaveKey(net.minecraft.class_2960 a0) {
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#<init>(Lnet/minecraft/class_2960;)V");
-}
-    public  static net.minecraftforge.registries.IForgeRegistry.SlaveKey create(java.lang.String a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#create(Ljava/lang/String;)Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;");
+    /** 上游 1.21 的「从属表」键（等价于上游 record SlaveKey(ResourceLocation name)）。 */
+    record SlaveKey(class_2960 name) {
+
+        public SlaveKey {
+            java.util.Objects.requireNonNull(name, "name");
+        }
+
+        public static SlaveKey create(String name) {
+            return new SlaveKey(new class_2960(name));
+        }
+
+        public static SlaveKey create(class_2960 name) {
+            return new SlaveKey(name);
+        }
+
+        @Override
+        public String toString() {
+            return "SlaveKey[" + name + "]";
+        }
     }
-    public  static net.minecraftforge.registries.IForgeRegistry.SlaveKey create(net.minecraft.class_2960 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#create(Lnet/minecraft/class_2960;)Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;");
-    }
-    public boolean equals(java.lang.Object a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#equals(Ljava/lang/Object;)Z");
-    }
-    public int hashCode() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#hashCode()I");
-    }
-    public net.minecraft.class_2960 name() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#name()Lnet/minecraft/class_2960;");
-    }
-    public java.lang.String toString() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry.SlaveKey#toString()Ljava/lang/String;");
-    }
-}
+
     // region forge1211gen2 net/minecraftforge/registries/IForgeRegistry
-    default java.lang.Object getSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.registries.IForgeRegistry#getSlaveMap(Lnet/minecraftforge/registries/IForgeRegistry$SlaveKey;)Ljava/lang/Object;");
+    default java.lang.Object getSlaveMap(net.minecraftforge.registries.IForgeRegistry.SlaveKey key) {
+        return getSlaveMap(key.name(), Object.class);
     }
     // endregion forge1211gen2
 }
