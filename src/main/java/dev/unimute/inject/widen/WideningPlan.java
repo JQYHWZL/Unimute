@@ -337,9 +337,24 @@ public final class WideningPlan {
             List<WideningRule> matched = rules.stream()
                     .filter(rule -> rule.target() == kind && rule.coversMember(name, descriptor))
                     .toList();
+            // AW 的 extendable 是**整类**语义：类被声明为可继承时，它自己的方法也随之非 final、非 private
+            // （上游 AccessWidener v2 的类级 extendable，不是「只摘类头上的 final」）。漏了这一步的症状是
+            // 模组子类覆盖了某个方法，而那条方法上还留着 Forge AT 的 +f → IncompatibleClassChangeError。
+            List<WideningRule> viaClass = kind == WideningRule.Target.METHOD
+                    ? rules.stream()
+                            .filter(rule -> rule.target() == WideningRule.Target.CLASS
+                                    && rule.finalMode() == WideningRule.Final.REMOVE)
+                            .toList()
+                    : List.of();
+            if (!viaClass.isEmpty()) {
+                List<WideningRule> combined = new ArrayList<>(matched.size() + viaClass.size());
+                combined.addAll(matched);
+                combined.addAll(viaClass);
+                matched = combined;
+            }
             for (WideningRule rule : matched) {
                 // 只登记「没写描述符」的那一档：写了描述符还命中，说明匹配是精确的，没有歧义可言。
-                if (rule.descriptor().isEmpty()) {
+                if (rule.target() == kind && rule.descriptor().isEmpty()) {
                     nameOnlyHits.computeIfAbsent(rule.key(), unused -> new java.util.LinkedHashSet<>())
                             .add(name + descriptor);
                 }

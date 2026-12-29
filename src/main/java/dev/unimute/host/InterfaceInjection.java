@@ -435,6 +435,7 @@ final class InterfaceInjection {
         ClassWriter writer = new ClassWriter(reader, 0);
         List<String> added = List.copyOf(missing);
         String replacedSuper = superNext;
+        String originalSuper = reader.getSuperName();
         ClassVisitor adder = new ClassVisitor(Opcodes.ASM9, writer) {
             @Override
             public void visit(int version, int access, String name, String signature, String superName,
@@ -446,6 +447,38 @@ final class InterfaceInjection {
                 merged.addAll(added);
                 super.visit(version, access, name, signature, replacedSuper == null ? superName : replacedSuper,
                         merged.toArray(new String[0]));
+            }
+
+            @Override
+            public org.objectweb.asm.MethodVisitor visitMethod(
+                    int access, String name, String descriptor, String signature, String[] exceptions) {
+                org.objectweb.asm.MethodVisitor base =
+                        super.visitMethod(access, name, descriptor, signature, exceptions);
+                if (replacedSuper == null || !"<init>".equals(name)) {
+                    return base;
+                }
+                // 换父类之后构造器里那句 invokespecial originalSuper.<init>()V 必须改指向新父类：
+                // 校验器要求 <init> 只许调直接父类的构造器（否则 VerifyError: Bad <init> method call）。
+                // 新父类（CapabilityProvider）有无参构造，原调用正是无参形态；其它描述符一律当场拒绝，
+                // 不写一条到运行期才炸的字节。
+                return new org.objectweb.asm.MethodVisitor(Opcodes.ASM9, base) {
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String methodName, String methodDescriptor,
+                            boolean isInterface) {
+                        if (opcode == Opcodes.INVOKESPECIAL && "<init>".equals(methodName)
+                                && owner.equals(originalSuper)) {
+                            if (!"()V".equals(methodDescriptor)) {
+                                throw new IllegalStateException(
+                                        "INTERFACE_INJECTION_SUPER_CTOR_SHAPE: " + internalName
+                                                + " 的构造器调 " + originalSuper + ".<init>" + methodDescriptor
+                                                + "，换父类后无法改写（新父类只有无参构造）");
+                            }
+                            super.visitMethodInsn(opcode, replacedSuper, methodName, methodDescriptor, isInterface);
+                            return;
+                        }
+                        super.visitMethodInsn(opcode, owner, methodName, methodDescriptor, isInterface);
+                    }
+                };
             }
         };
         reader.accept(adder, 0);

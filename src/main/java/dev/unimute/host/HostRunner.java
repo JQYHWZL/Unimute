@@ -570,10 +570,34 @@ public final class HostRunner implements AutoCloseable {
             Map<String, byte[]> injectionProducts,
             Consumer<String> out)
             throws IOException {
+        return run(mods, jarsByFileName, parent, arguments, declarations, ticks, classes,
+                injectionProducts, out, null);
+    }
+
+    /**
+     * 同上一个，另带**本次运行的启动目录**（{@code FabricLoader.getGameDir()} 的唯一来源）。
+     *
+     * <p>{@code --run} 不是「没有启动目录」：它是一条真的把模组初始化跑完的产品路径，模组在入口点里
+     * 读自己的配置目录是常态（cloth-config / modmenu / cardinal-components 都在 onInitialize 里读）。
+     * 启动目录留空时这些正常模组会在第一行就撞 {@code IllegalStateException}，却按加载器缺口记账。
+     * 夹具（没有游戏目录这条概念）传 {@code null}，此时 {@code getGameDir()} 按原样抛。
+     */
+    public static Outcome run(
+            List<UmIr.Mod> mods,
+            Map<String, Path> jarsByFileName,
+            ClassLoader parent,
+            EntrypointArgumentProvider arguments,
+            Map<String, ModDeclarations> declarations,
+            int ticks,
+            LoadClassSet classes,
+            Map<String, byte[]> injectionProducts,
+            Consumer<String> out,
+            Path gameDir)
+            throws IOException {
         Objects.requireNonNull(out, "out");
         Objects.requireNonNull(injectionProducts, "injectionProducts");
         try (HostRunner runner = new HostRunner(arguments, classes, injectionProducts)) {
-            return runner.execute(byModId(mods), jarsByFileName, parent, declarations, ticks, out);
+            return runner.execute(byModId(mods), jarsByFileName, parent, declarations, ticks, out, gameDir);
         }
     }
 
@@ -1051,13 +1075,61 @@ public final class HostRunner implements AutoCloseable {
         return pending;
     }
 
+    /**
+     * {@code --run} 路径的入口点前置：把原版 {@code Bootstrap.bootStrap()} 补跑一次。
+     *
+     * <p>游戏路径由 {@code net.minecraft.client.main.Main} 自己调它，然后 ② 的 RETURN 注入点火；
+     * 命令行路径没有主类，此前直接点火入口点，于是任何在静态初始化里碰原版注册表的模组都会撞
+     * {@code IllegalStateException: Not bootstrapped}（实测：Botania / balm / curios / registry-sync）。
+     * 这里与 {@link HostLauncher} 的兜底同一件事：反射调同一个 {@code method_12851()V}，再置引导标记。
+     *
+     * @param loader 宿主加载器；不是 {@link HostClassLoader} 的调用方（夹具、单元测试）没有游戏类，直接返回空
+     * @return 引导失败时的带码拒绝；成功或无游戏类可导时空
+     */
+    static Optional<LoadRefusal> bootstrapRegistries(ClassLoader loader) {
+        if (!(loader instanceof HostClassLoader)) {
+            return Optional.empty();
+        }
+        String reference = "原版引导 net.minecraft.class_2966#method_12851()V";
+        try {
+            // Main 在调 bootStrap() 之前先调 SharedConstants.tryDetectVersion()（class_155#method_36208）：
+            // 少了它，注册表里的 GameVersion 为 null，Entities/Items 的静态初始化抛 "Game version not set"。
+            java.lang.reflect.Method detectVersion = Class.forName("net.minecraft.class_155", false, loader)
+                    .getMethod("method_36208");
+            detectVersion.invoke(null);
+            Class<?> bootstrap = Class.forName("net.minecraft.class_2966", false, loader);
+            java.lang.reflect.Method bootStrap = bootstrap.getMethod("method_12851");
+            bootStrap.invoke(null);
+            PendingEntrypoints.triggerFromBootstrap();
+            return Optional.empty();
+        } catch (java.lang.reflect.InvocationTargetException thrown) {
+            Throwable cause = thrown.getCause() == null ? thrown : thrown.getCause();
+            return Optional.of(HostFailure.refuseLoaderGap(
+                    "bootstrap",
+                    HostFailure.REGISTRY_NOT_BOOTSTRAPPED,
+                    "CLS-022",
+                    reference,
+                    reference + " 抛出，入口点执行前注册表未引导：" + EntrypointInvoker.describe(cause))
+                    .asRefusal());
+        } catch (ReflectiveOperationException | LinkageError failure) {
+            return Optional.of(HostFailure.refuseLoaderGap(
+                    "bootstrap",
+                    HostFailure.REGISTRY_NOT_BOOTSTRAPPED,
+                    "CLS-022",
+                    reference,
+                    reference + " 无法执行，入口点执行前注册表未引导：" + EntrypointInvoker.describe(failure))
+                    .asRefusal());
+        }
+    }
+
     private Outcome execute(
             List<UmIr.Mod> mods,
             Map<String, Path> jarsByFileName,
             ClassLoader parent,
             Map<String, ModDeclarations> declarations,
             int ticks,
-            Consumer<String> out)
+            Consumer<String> out,
+            Path gameDir)
             throws IOException {
         List<String> registered = new ArrayList<>();
         List<String> subscribed = new ArrayList<>();
@@ -1076,13 +1148,16 @@ public final class HostRunner implements AutoCloseable {
         // 注册桥的记录换成这一次运行的新一套：上一次的延迟项与缺口不带过来。
         RegistryBridge.install();
         ModByteProjection.resetGaps();
+        // 入口点之前把原版引导补上（--run 没有 Main 来调 Bootstrap.bootStrap()），否则碰注册表的入口点
+        // 一律撞 Not bootstrapped。必须放在 openModLoaders 之后：宿主类（class_1937 等）的接口/父链解析
+        // 需要模组类来源（Fabric API 的接口）已经暴露给宿主加载器。失败按加载器缺口带码拒绝。
+        bootstrapRegistries(parent).ifPresent(failures::add);
         failures.addAll(bind(mods, declarations, registered, subscribed, clientHookLines, gaps));
         // 扫描面在绑定之后取：它读的是适配层交上来的字节扫描结果，与注册表绑定不共享状态。
         // 认出来却没有执行路径的入口、以及我们认不出的形如注册的调用，在这里逐条变成带码缺口。
         // 加载器身份查询的唯一数据源：与上面同一批模组、同一张 jar 表，不另算一份。
-        // 命令行路径没有启动目录可记（它不是一次游戏进程），所以目录留空——
-        // FabricLoader.getGameDir() 在这种情形下抛，而不是编一个默认目录。
-        FabricModIndex.install(mods, jarsByFileName, null);
+        // 启动目录由调用方给（命令行产品路径是进程工作目录）；夹具没有这一项，传 null 时 getGameDir 抛。
+        FabricModIndex.install(mods, jarsByFileName, gameDir);
         RegistryScan scan = scanRegistrations(
                 mods, declarations, RegistryBridge.Route.CLI, RegistryBridge.Landing.DONE);
         gaps.addAll(scan.gaps());

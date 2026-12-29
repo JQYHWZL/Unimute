@@ -2514,7 +2514,17 @@ public final class LoaderMain {
         ClassTransforms.install();
         // 往原版类里补成员：与接缝同一个装配点、同一个时机（任何原版类被定义之前）。
         // 与接缝同一条：装配点先重建补丁面产物，define 前的字节从产物里读回来。
-        dev.unimute.host.patch.HostPatches.install(mods.size(), hostClasses);
+        try {
+            dev.unimute.host.patch.HostPatches.install(mods.size(), hostClasses,
+                    List.copyOf(jarsByFileName.values()));
+        } catch (dev.unimute.host.patch.UpstreamPatchLayer.Refused conflict) {
+            // 同一条接缝口径：两件制品对同一目标要求相反的终态 → 冲突类，带码拒绝并停。
+            dev.unimute.host.HostFailure failure = new dev.unimute.host.HostFailure(
+                    conflict.code(), "assembly", "CLS-001", conflict.getMessage(),
+                    new dev.unimute.failure.Attribution.LoaderInternal(
+                            "upstream-patch", conflict.getMessage(), true));
+            return refuse(failure.asRefusal(), out);
+        }
         // Forge 的 interface injection：给原版类补 implements IForge*（方法体不写，接口上是 default）。
         // 表由 L3 从补丁 jar 与 vanilla jar 的 implements 差集反推；没给表时启动摘要打 table=absent，
         // 不静默跳过——否则模组撞到的 NoSuchMethodError 会被读成它自己的问题。
@@ -2639,10 +2649,12 @@ public final class LoaderMain {
             dev.unimute.host.timings.PhaseTimings.begin("register+dispatch");
             dev.unimute.host.timings.PhaseTimings.beginStage(
                     dev.unimute.host.timings.PhaseTimings.STAGE_REGISTER_EVENTS);
+            // 启动目录 = 本次进程的工作目录（run-45.sh 每次 cd 到该件的独立目录）：模组在这里读/写配置。
+            java.nio.file.Path runGameDir = java.nio.file.Path.of("").toAbsolutePath();
             // 出口传进去：入口点记录表与落地记录表走同一条流，不在这里写死 System.out。
             outcome = HostRunner.run(
                     mods, jarsByFileName, hostLoader, arguments, declarations(mods, jarsByFileName), TRACE_TICKS,
-                    classes, modClassProducts, out::println);
+                    classes, modClassProducts, out::println, runGameDir);
             dev.unimute.host.timings.PhaseTimings.endStage(
                     dev.unimute.host.timings.PhaseTimings.STAGE_REGISTER_EVENTS);
             dev.unimute.host.timings.PhaseTimings.end("register+dispatch");
