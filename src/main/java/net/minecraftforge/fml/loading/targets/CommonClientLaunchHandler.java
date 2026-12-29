@@ -9,16 +9,18 @@ package net.minecraftforge.fml.loading.targets;
  */
 public abstract class CommonClientLaunchHandler extends net.minecraftforge.fml.loading.targets.CommonLaunchHandler {
     public net.minecraftforge.api.distmarker.Dist getDist() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonClientLaunchHandler#getDist()Lnet/minecraftforge/api/distmarker/Dist;");
+        return net.minecraftforge.api.distmarker.Dist.CLIENT;
     }
     public net.minecraftforge.fml.loading.targets.CommonLaunchHandler.LocatedPaths getMinecraftPaths() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonClientLaunchHandler#getMinecraftPaths()Lnet/minecraftforge/fml/loading/targets/CommonLaunchHandler$LocatedPaths;");
     }
+    /** 上游答 {@code srg}；我们的运行期类是 intermediary，答与 {@code FMLLoader.getNaming()} 同一套。 */
     public java.lang.String getNaming() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonClientLaunchHandler#getNaming()Ljava/lang/String;");
+        return net.minecraftforge.fml.loading.FMLLoader.getNaming();
     }
+    /** 上游字节码 {@code iconst_1; ireturn}。 */
     public boolean isProduction() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonClientLaunchHandler#isProduction()Z");
+        return true;
     }
     protected cpw.mods.modlauncher.api.ServiceRunner makeService(java.lang.String[] a0, java.lang.ModuleLayer a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonClientLaunchHandler#makeService([Ljava/lang/String;Ljava/lang/ModuleLayer;)Lcpw/mods/modlauncher/api/ServiceRunner;");
@@ -26,6 +28,5 @@ public abstract class CommonClientLaunchHandler extends net.minecraftforge.fml.l
     protected abstract void processMCStream(net.minecraftforge.fml.loading.VersionInfo a0, java.util.stream.Stream.Builder a1, java.util.stream.Stream.Builder a2);
     public CommonClientLaunchHandler() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonClientLaunchHandler#<init>()V");
     }
 }

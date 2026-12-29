@@ -64,7 +64,7 @@ public class ImmediateWindowHandler {
     }
 
     public static void acceptGameLayer(java.lang.ModuleLayer a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ImmediateWindowHandler#acceptGameLayer(Ljava/lang/ModuleLayer;)V");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 唯一主导原则：启动窗口归我们的宿主，不启用 Forge 的 ImmediateWindow 早期窗口 provider；本成员无 provider 可转 net.minecraftforge.fml.loading.ImmediateWindowHandler#acceptGameLayer(Ljava/lang/ModuleLayer;)V");
     }
     public static java.lang.String getGLVersion() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ImmediateWindowHandler#getGLVersion()Ljava/lang/String;");
@@ -76,10 +76,10 @@ public class ImmediateWindowHandler {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ImmediateWindowHandler#positionWindow(Ljava/util/Optional;Ljava/util/function/IntConsumer;Ljava/util/function/IntConsumer;Ljava/util/function/IntConsumer;Ljava/util/function/IntConsumer;)Z");
     }
     public static void renderTick() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ImmediateWindowHandler#renderTick()V");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 唯一主导原则：启动窗口归我们的宿主，不启用 Forge 的 ImmediateWindow 早期窗口 provider；本成员无 provider 可转 net.minecraftforge.fml.loading.ImmediateWindowHandler#renderTick()V");
     }
     public static long setupMinecraftWindow(java.util.function.IntSupplier a0, java.util.function.IntSupplier a1, java.util.function.Supplier a2, java.util.function.LongSupplier a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ImmediateWindowHandler#setupMinecraftWindow(Ljava/util/function/IntSupplier;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;Ljava/util/function/LongSupplier;)J");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 唯一主导原则：启动窗口归我们的宿主，不启用 Forge 的 ImmediateWindow 早期窗口 provider；本成员无 provider 可转 net.minecraftforge.fml.loading.ImmediateWindowHandler#setupMinecraftWindow(Ljava/util/function/IntSupplier;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;Ljava/util/function/LongSupplier;)J");
     }
     public static void updateFBSize(java.util.function.IntConsumer a0, java.util.function.IntConsumer a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.ImmediateWindowHandler#updateFBSize(Ljava/util/function/IntConsumer;Ljava/util/function/IntConsumer;)V");

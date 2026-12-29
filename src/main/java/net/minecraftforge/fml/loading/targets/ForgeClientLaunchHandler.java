@@ -9,13 +9,12 @@ package net.minecraftforge.fml.loading.targets;
  */
 public class ForgeClientLaunchHandler extends net.minecraftforge.fml.loading.targets.CommonClientLaunchHandler {
     public java.lang.String name() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeClientLaunchHandler#name()Ljava/lang/String;");
+        return "forgeclient";
     }
     protected void processMCStream(net.minecraftforge.fml.loading.VersionInfo a0, java.util.stream.Stream.Builder a1, java.util.stream.Stream.Builder a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeClientLaunchHandler#processMCStream(Lnet/minecraftforge/fml/loading/VersionInfo;Ljava/util/stream/Stream$Builder;Ljava/util/stream/Stream$Builder;)V");
     }
     public ForgeClientLaunchHandler() {
         super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.ForgeClientLaunchHandler#<init>()V");
     }
 }

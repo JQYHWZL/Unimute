@@ -7,11 +7,13 @@ package net.minecraftforge.fml.loading.targets;
  * （码 {@code SHIM_MEMBER_UNIMPLEMENTED}）。要给它真语义，改生成器的输入，不要改本文件。
  */
 public abstract class CommonLaunchHandler implements cpw.mods.modlauncher.api.ILaunchHandlerService {
+    /** 上游：客户端接入点；本宿主不启用 modlauncher 启动服务（自己拉起游戏），按能力缺口带码拒绝。 */
     protected void clientService(java.lang.String[] a0, java.lang.ModuleLayer a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#clientService([Ljava/lang/String;Ljava/lang/ModuleLayer;)V");
+        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
+                + " CommonLaunchHandler.clientService：本宿主自建类加载器与启动入口，不跑 modlauncher 的 launch service");
     }
+    /** 上游就是空实现（{@code return}），照抄。 */
     public void configureTransformationClassLoader(cpw.mods.modlauncher.api.ITransformingClassLoaderBuilder a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#configureTransformationClassLoader(Lcpw/mods/modlauncher/api/ITransformingClassLoaderBuilder;)V");
     }
     protected void dataService(java.lang.String[] a0, java.lang.ModuleLayer a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#dataService([Ljava/lang/String;Ljava/lang/ModuleLayer;)V");
@@ -32,11 +34,13 @@ public abstract class CommonLaunchHandler implements cpw.mods.modlauncher.api.IL
         return modClassPaths;
     }
     public abstract java.lang.String getNaming();
+    /** 上游字节码 {@code iconst_0; ireturn}。 */
     public boolean isData() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#isData()Z");
+        return false;
     }
+    /** 上游字节码 {@code iconst_0; ireturn}（生产性由子类覆盖）。 */
     public boolean isProduction() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#isProduction()Z");
+        return false;
     }
     public cpw.mods.modlauncher.api.ServiceRunner launchService(java.lang.String[] a0, java.lang.ModuleLayer a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#launchService([Ljava/lang/String;Ljava/lang/ModuleLayer;)Lcpw/mods/modlauncher/api/ServiceRunner;");
@@ -48,9 +52,8 @@ public abstract class CommonLaunchHandler implements cpw.mods.modlauncher.api.IL
     protected void serverService(java.lang.String[] a0, java.lang.ModuleLayer a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#serverService([Ljava/lang/String;Ljava/lang/ModuleLayer;)V");
     }
+    /** 上游构造器就是 {@code super()}。 */
     public CommonLaunchHandler() {
-        super();
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.targets.CommonLaunchHandler#<init>()V");
     }
 
     /**
