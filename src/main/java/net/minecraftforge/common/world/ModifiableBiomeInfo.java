@@ -92,7 +92,7 @@ public class ModifiableBiomeInfo {
                 return new Builder(
                         ClimateSettingsBuilder.copyOf(info.climateSettings()),
                         BiomeSpecialEffectsBuilder.copyOf(info.effects()),
-                        BiomeGenerationSettingsBuilder.copyOf(info.generationSettings()),
+                        new BiomeGenerationSettingsBuilder(info.generationSettings()),
                         new MobSpawnSettingsBuilder(info.mobSpawnSettings()));
             }
 

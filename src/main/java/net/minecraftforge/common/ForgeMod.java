@@ -349,9 +349,6 @@ public class ForgeMod {
     public void serverStopping(net.minecraftforge.event.server.ServerStoppingEvent a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeMod#serverStopping(Lnet/minecraftforge/event/server/ServerStoppingEvent;)V");
     }
-    private ForgeMod() {
-    }
-
     /** 上游 1.21 面构造器（收 JavaFML 上下文）；ForgeMod 本体没有实例状态要装。 */
     public ForgeMod(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext a0) {
     }
