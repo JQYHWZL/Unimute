@@ -15,6 +15,9 @@ import net.minecraft.class_1799;
  * {@code setCount}=`method_7939`、{@code grow}=`method_7933`、{@code hasTag}=`method_7963`、
  * {@code getTag}=`method_7969`、{@code isSameItem}=`method_7984`、{@code getMaxStackSize}=`method_7914`。
  *
+ * <p>upstream: {@code net.minecraftforge:forge:1.20.1-47.4.28}（{@code ItemHandlerHelper}）——
+ * {@code calcRedstoneFromInventory} 的「{@code null} → {@code 0}」与 {@code giveItemToPlayer} 的槽位分配均取自上游字节码。
+ *
  * <p><b>与上游的唯一差异</b>：上游 {@code canItemStacksStack} 末尾还比一次
  * {@code a.areCapsCompatible(b)}——那是 Forge 给 {@code ItemStack} 打的补丁，比较两份物品的能力挂载。
  * 我们的物品栈没有能力挂载这一维（能力由 {@code ForgeCapabilities} 按对象另行给出），
