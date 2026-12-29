@@ -645,7 +645,7 @@ public final class MixinClassReader {
 
         private static String derive(String methodName) {
             String simple = methodName.substring(methodName.lastIndexOf('$') + 1);
-            for (String prefix : new String[] {"get", "set", "is", "call"}) {
+            for (String prefix : new String[] {"get", "set", "is", "call", "invoke", "new", "create"}) {
                 if (simple.length() > prefix.length()
                         && simple.startsWith(prefix)
                         && Character.isUpperCase(simple.charAt(prefix.length()))) {

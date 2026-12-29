@@ -934,6 +934,19 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                     + " 规则=全部重复都出自嵌套 jar（随包携带的库），按 sha256 字典序取最小");
             return chosen;
         }
+        // 同一个 jar 里声明了两个 modId（Forge 的 `[[mods]]` 多入口，embeddium + rubidium 就是这样一份制品）：
+        // 两件模组共用同一份字节，它不是「两个模组带着同名类」，是同一个类被同一件制品声明了两次。
+        // 按 jar 路径判同一件制品，不按 modId 判：不同 jar 的同名类仍走下面的硬拒。
+        java.util.Set<java.nio.file.Path> jars = new java.util.LinkedHashSet<>();
+        for (ModClassLoader owner : owners) {
+            jars.add(owner.jar().toAbsolutePath().normalize());
+        }
+        if (jars.size() == 1) {
+            HostJournal.out().println("modclass-merge name=" + binaryName + " mods="
+                    + owners.stream().map(ModClassLoader::modId).toList() + " families=" + families
+                    + " 决定=同一制品 jar 内多 modId 共用一份字节（" + jars.iterator().next().getFileName() + "）");
+            return owners.get(0);
+        }
         if (families.size() < owners.size()) {
             throw new IllegalStateException("类名冲突：" + binaryName + " 同时出现在 " + described
                     + " 的制品里，且其中两件是同一来源格式；冲突不降级——先到者胜会让另一个模组的 instanceof 静默失效");

@@ -499,6 +499,9 @@ public final class InjectionWiring {
         // 引擎拿不到，让它去猜就是把归属判成谜。
         Map<String, String> ownerByClass = new LinkedHashMap<>();
         Map<String, String> modName = new LinkedHashMap<>();
+        // 跨父同名库（`NESTED_LIBRARY_UNISOLATED`）：两件父制品各带一份同名库，同一个 FQCN 的混合类会在 IR 里
+        // 出现两次。它在同一个类空间里本来就只有一份字节，登记两次等于同一条注入被写两次调用、台账里记重。
+        java.util.Set<String> seenMixinSources = new java.util.HashSet<>();
         for (UmIr.Mod mod : mods) {
             java.util.Optional<ArtifactSources.Source> artifact =
                     ArtifactSources.resolve(jarsByFileName, mod.artifact().fileName());
@@ -552,6 +555,9 @@ public final class InjectionWiring {
                     }
                 }
                 for (UmIr.MixinClass mixin : config.mixins()) {
+                    if (!seenMixinSources.add(mixin.className())) {
+                        continue;
+                    }
                     byte[] bytes = artifact.get().bytesOf(mixin.classEntry()).orElse(null);
                     if (bytes == null) {
                         gaps.add(new HostRunner.Gap(

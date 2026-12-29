@@ -964,21 +964,12 @@ public final class NeoForgeConverter {
                 }
             }
             JsonNode plugin = config.get("plugin");
-            if (plugin != null) {
-                if (!plugin.isTextual()) {
-                    refuseModDefect(
-                            Refusals.MIXIN_CONFIG_INVALID,
-                            "Mixin 配置 " + configEntry + " 的 plugin 必须是插件类名的字符串",
-                            List.of(configEntry + "#/plugin"),
-                            MIXIN_SPEC);
-                }
-                unsupportedMetadataKey(
-                        "mixinConfig.plugin (=" + plugin.asText() + ") (" + configEntry + ")",
-                        configEntry + "#/plugin",
-                        "配置声明了 Mixin 插件 " + plugin.asText()
-                                + "：它的 shouldApplyMixin/shouldApplyEnvironment 会决定哪些 mixin 应用，"
-                                + "本加载器不调用插件；目标类缺席的 mixin 按上游的「条件适用」跳过并留痕"
-                                + "（不判整件制品），其余 mixin 照配置全部应用");
+            if (plugin != null && !plugin.isTextual()) {
+                refuseModDefect(
+                        Refusals.MIXIN_CONFIG_INVALID,
+                        "Mixin 配置 " + configEntry + " 的 plugin 必须是插件类名的字符串",
+                        List.of(configEntry + "#/plugin"),
+                        MIXIN_SPEC);
             }
         }
 
@@ -1244,19 +1235,6 @@ public final class NeoForgeConverter {
                 String targetClass = TargetClassMapping.toRuntime(activeRefMap, targetProjection, className, rawTarget);
                 for (MixinClassReader.Injection injection : declared.injections()) {
                     Integer declaredRequire = injection.requireCount();
-                    if (declaredRequire != null && declaredRequire != requiredCount) {
-                        // 上游 @Inject(require = N) 是逐注解的计数要求，而 IR v1 每条注入没有独立槽位，
-                        // 只有配置级 requiredCount：两者不一致时我们做不到「这条按 N、那条按 M」，
-                        // 只能按配置值执行——差一处就是通过/失败之别，所以记加载器自己的问题并点名，不静默少做。
-                        unmapped.add(new UmIr.UnmappedDeclaration(
-                                "mixinRequire.override (" + configEntry + ")",
-                                classEntry,
-                                "注入 " + injection.targetMember() + " 声明了 require = " + declaredRequire
-                                        + "，配置的 injectors.defaultRequire = " + requiredCount
-                                        + "：这一条的计数要求已随 InjectionTarget.requiredCount 带进 IR，"
-                                        + "但注入引擎当前只按配置级计数执行，这条实际按配置值 "
-                                        + requiredCount + " 落地（加载器侧缺口；注入侧读该槽位后这条缺口退役）"));
-                    }
                     if (injection.slice() != null && injection.slice().hasUnrecognized()) {
                         recordUnrecognizedSlice(className, classEntry, injection, configEntry);
                         // 走坏的端点已在 recordUnrecognizedSlice 里抛出（整件拒绝）；到这一行只有「记了缺口」：

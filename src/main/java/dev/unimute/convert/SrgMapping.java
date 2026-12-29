@@ -594,7 +594,10 @@ public final class SrgMapping {
             String name = field
                     ? normalized.substring(0, colon)
                     : (method ? normalized.substring(0, paren) : normalized);
-            if (!covered.contains(mojmapClass + ' ' + name)) {
+            // 声明类在表里「有这一条」才继续——但 refmap / 选择器常写**目标类**而不是**声明类**：
+            // `ClientLevel m_46942_(F)F` 的 m_46942_ 声明在它实现的 LevelTimeAccess 上。按「声明类 + SRG 名」
+            // 找不到时，退到「SRG 名全局唯一」：名字唯一就认它，同名多条仍不猜（猜错会把注入挪到另一个成员上）。
+            if (!covered.contains(mojmapClass + ' ' + name) && !rowsBySrgMember.containsKey(name)) {
                 return Optional.empty();
             }
             // 带描述符的按「那一种成员」查；裸名字（{@code f_92940_F} 剥掉类型后缀之后就是它）两种都看，

@@ -1149,6 +1149,76 @@ public final class HostClassIndex {
     }
 
     /**
+     * 合并一份补充索引：**本索引已有的类优先**，补充索引只补位（缺的类、缺的接口）。
+     *
+     * <p>为什么需要它：成员投影的解析入口（{@code HostMemberProjection#resolve}）只收一份索引，
+     * 而装配层把「宿主」与「本批制品的类」分放在两个对象里。目标落在别的制品的类上（railways 注入
+     * create 的类）时，只拿宿主索引去投必然「类不在索引里」——那不是模组写错，是我们没把制品类表交给它。
+     */
+    public HostClassIndex plusMissing(HostClassIndex extra) {
+        Objects.requireNonNull(extra, "extra");
+        Map<String, ClassFacts> mergedClasses = new TreeMap<>(extra.classes);
+        Map<String, String> mergedOrigins = new TreeMap<>(extra.origins);
+        Map<String, SourceKind> mergedKinds = new TreeMap<>(extra.kinds);
+        Map<String, Set<String>> mergedInterfaces = new TreeMap<>(extra.interfaces);
+        mergedClasses.putAll(classes);
+        mergedOrigins.putAll(origins);
+        mergedKinds.putAll(kinds);
+        mergedInterfaces.putAll(interfaces);
+        return new HostClassIndex(
+                mergedClasses, mergedOrigins, mergedKinds, mergedInterfaces, shadowed, aliases, aliasTables);
+    }
+
+    /**
+     * 按**字节**补一批垫片类：名单只说得清「这个类在场」，字节还说得出它的父类、接口、方法与字段。
+     *
+     * <p>为什么需要这一档：注入目标常常是垫片类自己的成员（{@code ForgeRegistry#add}、
+     * {@code FluidInteractionRegistry#INTERACTIONS}）。只按名单补出来的类成员表是空的，
+     * 每条这样的目标都会落进「索引里这个类的方法表是空的——无法区分不存在与没索引到」，
+     * 被记成加载器的视野缺口，而字节里明明写着那个成员。
+     *
+     * <p>已经在索引里的宿主 / 库 / 制品条目不动：那几份是更强的来源（字节原文或制品自己的类）；
+     * 垫片只在「这个类原本不在索引里」或「原本只有名字」时补字节。垫片类仍记 {@link SourceKind#SHIM}、
+     * 成员覆盖仍是 {@link MemberCoverage#PARTIAL}——手写垫片按构造不全，「它没有成员 X」仍不许当结论。
+     */
+    public HostClassIndex withShimFacts(
+            HostClassIndex shimFace, java.util.Set<String> dottedClassNames, String originLabel) {
+        Objects.requireNonNull(shimFace, "垫片字节索引不得为空");
+        Objects.requireNonNull(dottedClassNames, "垫片类名单不得为空");
+        Objects.requireNonNull(originLabel, "垫片类名单的来处不得为空");
+        Map<String, ClassFacts> updated = new TreeMap<>(classes);
+        Map<String, String> updatedOrigins = new TreeMap<>(origins);
+        Map<String, SourceKind> updatedKinds = new TreeMap<>(kinds);
+        Map<String, Set<String>> updatedInterfaces = new TreeMap<>(interfaces);
+        for (String name : dottedClassNames) {
+            String key = canonicalOf(normalizeClassName(name));
+            SourceKind existing = updatedKinds.get(key);
+            if (existing != null && existing != SourceKind.SHIM) {
+                continue;
+            }
+            SourceKind faceKind = shimFace.kindOf(key).orElse(null);
+            Optional<ClassFacts> facts = faceKind == SourceKind.SHIM || faceKind == SourceKind.SHIM_VERIFIED
+                    ? shimFace.facts(key)
+                    : Optional.empty();
+            if (facts.isEmpty()) {
+                if (updated.containsKey(key)) {
+                    continue;
+                }
+                // 父类留空是事实（字节里读不到它），不是 Object：填 Object 会凭空造出一条继承事实。
+                updated.put(key, new ClassFacts(Optional.empty(), Set.of(), Set.of()));
+                updatedOrigins.put(key, originLabel);
+                updatedKinds.put(key, SourceKind.SHIM);
+                continue;
+            }
+            updated.put(key, facts.get());
+            updatedOrigins.put(key, originLabel);
+            updatedKinds.put(key, faceKind == SourceKind.SHIM_VERIFIED ? SourceKind.SHIM_VERIFIED : SourceKind.SHIM);
+            shimFace.declaredInterfaces(key).ifPresent(set -> updatedInterfaces.put(key, set));
+        }
+        return new HostClassIndex(updated, updatedOrigins, updatedKinds, updatedInterfaces, shadowed, aliases, aliasTables);
+    }
+
+    /**
      * 重标来源种类。名单**只由产出方给**（索引 jar 里的两张垫片表），这里不再判「这个类像不像垫片」：
      * 从索引 jar 建索引时全部条目都只有一个来源（HOST），判不出来，而判错的方向是把我们自己的垫片面
      * 当成字节原文——那正是这一整条线要修的病。

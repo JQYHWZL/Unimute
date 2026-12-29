@@ -1418,6 +1418,10 @@ public final class MixinPreflight {
             probeKeys.add(probe.modId() + '\u0000' + probe.target());
         }
         Map<String, List<SlotClaim>> bySlot = new TreeMap<>();
+        // 同一条声明只占一格：跨父同名库（`NESTED_LIBRARY_UNISOLATED`，两件制品各带一份同名库）会在 IR 里
+        // 出现两个同 modId、同名 mixin 类，逐份展开会把同一条注入计划记两次——trace 自检随即判「记重」并崩。
+        // 身份键与 LoadTrace 的登记表键同一份拼法：插槽 | 模组 | 声明者 | 成员 | 策略 | 来源。
+        Set<String> claimKeys = new TreeSet<>();
         List<PluginGatedMixin> pluginGated = new ArrayList<>();
         List<PluginMixinGate.Decision> pluginDecisions = new ArrayList<>();
         for (UmIr.Mod mod : mods) {
@@ -1455,8 +1459,14 @@ public final class MixinPreflight {
                             identities = List.of(new SlotIdentity(host.hostClass(), host.hostMember()));
                         }
                         for (SlotIdentity identity : identities) {
-                            bySlot.computeIfAbsent(identity.hostClass() + "#" + identity.hostMember(),
-                                            ignored -> new ArrayList<>())
+                            String slotKey = identity.hostClass() + "#" + identity.hostMember();
+                            String claimKey = slotKey + '|' + mod.mod().id() + '|' + mixinClass.className()
+                                    + '|' + identity.hostMember() + '|' + target.strategy() + '|'
+                                    + target.origin().pointer();
+                            if (!claimKeys.add(claimKey)) {
+                                continue;
+                            }
+                            bySlot.computeIfAbsent(slotKey, ignored -> new ArrayList<>())
                                     .add(new SlotClaim(
                                             mod.mod().id(),
                                             identity.hostClass(),

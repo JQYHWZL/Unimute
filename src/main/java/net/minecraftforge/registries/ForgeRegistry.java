@@ -88,6 +88,15 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
     /** 这张表的键（{@code minecraft:item}），宿主侧内部名字。 */
     private final String registryName;
 
+    /**
+     * 上游同名字段：{@code private final IForgeRegistry.AddCallback<V> add}（{@code javap -p -s} 实测）。
+     *
+     * <p>模组的 {@code @Accessor("add")} 直接打在这个字段上（PuzzlesLib 的注册表扩展就这么拿）：
+     * 不声明它，访问器只能落到「成员不存在」——那会把一条正常声明记成加载器的视野缺口。
+     * 我们的装填期还没接（没有任何地方会调这个回调），所以它保持 null，语义与「注册表装填期回调未接线」一致。
+     */
+    private final IForgeRegistry.AddCallback<T> add;
+
     /** 标签管理面：懒建、按实例缓存。 */
     private net.minecraftforge.registries.tags.ITagManager<T> tagManager;
 
@@ -130,6 +139,7 @@ public class ForgeRegistry<T> implements IForgeRegistryInternal<T>, IForgeRegist
      */
     protected ForgeRegistry(String registryName) {
         this.registryName = Objects.requireNonNull(registryName, "registryName");
+        this.add = null;
         this.codec = new RegistryCodec<>(new ForgeRegistryCodec<>(registryName, this, this::getValue, this::getID));
     }
 

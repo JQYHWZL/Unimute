@@ -216,6 +216,9 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * 一条指向我们自己的假债。
      */
     private final Optional<HostClassIndex> artifactIndex;
+
+    /** 成员投影解析用的合并索引（宿主 + 制品类表）；首次用到时算一次，见 {@link #resolutionIndex()}。 */
+    private volatile HostClassIndex resolutionIndex;
     private final Optional<HostMemberProjection> projection;
     private final Optional<HostSrgMappings> srgNames;
     private final AccessWidenerView accessWideners;
@@ -596,7 +599,10 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      */
     public JarInjectionTargetRegistry withShimSource(Path location) throws IOException {
         Objects.requireNonNull(location, "垫片源位置不得为空");
-        return withShimClasses(ShimFace.classNames(location), ShimFace.ORIGIN_BYTES + ":" + location.getFileName());
+        return withShimFace(
+                ShimFace.classNames(location),
+                ShimFace.ORIGIN_BYTES + ":" + location.getFileName(),
+                ShimFace.indexOf(location, index));
     }
 
     /**
@@ -607,13 +613,38 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      */
     public JarInjectionTargetRegistry withShimList(Path distJar) throws IOException {
         Objects.requireNonNull(distJar, "发行件路径不得为空");
-        return withShimClasses(
-                HostIndexProvenance.shimClassesOf(distJar), "shim-list:" + distJar.getFileName());
+        return withShimFace(
+                HostIndexProvenance.shimClassesOf(distJar),
+                "shim-list:" + distJar.getFileName(),
+                ShimFace.indexOf(distJar, index));
     }
 
     private JarInjectionTargetRegistry withShimFace(ShimSource face) {
+        return withShimFace(face.classes(), face.origin(), null);
+    }
+
+    /**
+     * 收垫片源的唯一落点：名单定「哪些类算垫片」，{@code byteFace} 给出这些类的字节事实（父类、接口、成员表）。
+     *
+     * <p>只有名单时成员表是空的，每条「注入目标是垫片类自己的成员」都会落到「索引里这个类的方法表是空的」；
+     * 字节在手上时这份事实必须并进去，否则那句拒绝是在说我们没看一个我们其实发得出去的类。
+     */
+    private JarInjectionTargetRegistry withShimFace(
+            java.util.Set<String> names, String origin, HostClassIndex byteFace) {
+        java.util.Set<String> face = new TreeSet<>();
+        for (String name : names) {
+            if (HostIndexJarBuilder.isShimPackage(name)) {
+                face.add(name);
+            }
+        }
+        if (face.isEmpty()) {
+            return this;
+        }
+        HostClassIndex merged = byteFace == null
+                ? index.withNamedShimClasses(face, origin)
+                : index.withShimFacts(byteFace, face, origin);
         JarInjectionTargetRegistry copy = new JarInjectionTargetRegistry(
-                index.withNamedShimClasses(face.classes(), face.origin()),
+                merged,
                 artifactIndex,
                 projection.orElse(null),
                 srgNames.orElse(null),
@@ -621,7 +652,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
                 libraryInventory,
                 coverage,
                 indexProvenance);
-        copy.shimSource = Optional.of(face);
+        copy.shimSource = Optional.of(new ShimSource(face, origin));
         copy.aliasAudit = aliasAudit;
         return copy;
     }
@@ -2304,7 +2335,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             for (String memberNamespace :
                     List.of(translator.intermediaryNamespace(), translator.mojmapNamespace())) {
                 HostMemberProjection.Resolution candidate = translator.resolve(
-                        index, translator.mojmapNamespace(), memberNamespace, className, memberText);
+                        resolutionIndex(), translator.mojmapNamespace(), memberNamespace, className, memberText);
                 if (candidate instanceof HostMemberProjection.Resolution.Resolved resolved) {
                     if (!inNamespace(resolved.member(), namespace)) {
                         continue;
@@ -2631,6 +2662,16 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
      * 「这个成员确实不存在」误报成「继承推断不支持」——一句指向错误方向的结论。
      * 平台类不属于宿主 jar 的清单，所以不进索引；但它的形状是运行期事实，可以现取。
      */
+    /** 成员投影解析用的索引：宿主索引 + 本批制品类（制品只给宿主没有的名字补位）。 */
+    private HostClassIndex resolutionIndex() {
+        HostClassIndex ready = resolutionIndex;
+        if (ready == null) {
+            ready = artifactIndex.map(index::plusMissing).orElse(index);
+            resolutionIndex = ready;
+        }
+        return ready;
+    }
+
     private Optional<HostClassIndex.ClassFacts> factsOf(String type) {
         Optional<HostClassIndex.ClassFacts> indexed = index.facts(type);
         if (indexed.isPresent()) {
@@ -3585,7 +3626,7 @@ public final class JarInjectionTargetRegistry implements InjectionTargetRegistry
             for (String memberNamespace :
                     List.of(translator.intermediaryNamespace(), translator.mojmapNamespace())) {
                 HostMemberProjection.Resolution candidate = translator.resolve(
-                        index, translator.mojmapNamespace(), memberNamespace, className, memberText);
+                        resolutionIndex(), translator.mojmapNamespace(), memberNamespace, className, memberText);
                 if (candidate instanceof HostMemberProjection.Resolution.Unresolved unresolved
                         && unresolved.reason() != HostMemberProjection.Reason.MEMBER_MALFORMED) {
                     return Optional.of(unresolved);

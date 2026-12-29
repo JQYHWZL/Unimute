@@ -423,15 +423,19 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
     @Override
     public Outcome translate(String requestedInternalName) {
         Objects.requireNonNull(requestedInternalName, "requestedInternalName");
-        if (hostClasses.containsKey(requestedInternalName)) {
-            return new Outcome.Translated(requestedInternalName);
+        // `@Mixin` 的 value/targets 由扫描器规范成点分名（与上游 Mixin 的注释同形），而宿主类表与映射表
+        // 的键都是内部名。不先归一，所有 mojmap 目标都会落进 ModOwnClass，随后成员表查不到这个类，
+        // 被记成 TARGET_CLASS_ABSENT——看上去像模组写错了类名。
+        String requested = requestedInternalName.replace('.', '/');
+        if (hostClasses.containsKey(requested)) {
+            return new Outcome.Translated(requested);
         }
         // 源→目标：模组按 mojmap / SRG 写的名字，投影到 intermediary（宿主是那套命名空间时命中）。
         for (HostNameMappings table : tables) {
-            if (!table.covers(requestedInternalName)) {
+            if (!table.covers(requested)) {
                 continue;
             }
-            String mapped = table.classNameOrSame(requestedInternalName);
+            String mapped = table.classNameOrSame(requested);
             if (hostClasses.containsKey(mapped)) {
                 return new Outcome.Translated(mapped);
             }
@@ -439,17 +443,17 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         // 目标→源：我们自己写的 intermediary 名，宿主是 mojmap 时命中。同名的恒等行也算命中
         // （`MinecraftServer` 这类从未混淆的类在表里有一行、两侧同名），所以判据用 reverse 表而不是「名字变了」。
         for (HostNameMappings table : tables) {
-            Optional<String> reversed = table.sourceClassName(requestedInternalName);
+            Optional<String> reversed = table.sourceClassName(requested);
             if (reversed.isPresent() && hostClasses.containsKey(reversed.get())) {
                 return new Outcome.Translated(reversed.get());
             }
         }
-        if (requestedInternalName.startsWith(ModByteProjection.officialPrefix())) {
+        if (requested.startsWith(ModByteProjection.officialPrefix())) {
             // 是原版类的形态，但两张表都落不进本次宿主类表：我们的视野没覆盖它，不是模组写错。
-            return new Outcome.NotIndexed(requestedInternalName,
+            return new Outcome.NotIndexed(requested,
                     "映射表 tables=" + tables.size() + "、宿主类表 classes=" + hostClasses.size()
                             + "，两个方向都翻不出这个类；宿主索引的命名空间可能与制品不一致");
         }
-        return new Outcome.ModOwnClass(requestedInternalName);
+        return new Outcome.ModOwnClass(requested);
     }
 }
