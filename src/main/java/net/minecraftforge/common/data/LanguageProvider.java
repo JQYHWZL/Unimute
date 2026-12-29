@@ -154,10 +154,11 @@ public abstract class LanguageProvider implements class_2405 {
     }
     // region forge1211gen net/minecraftforge/common/data/LanguageProvider
     public java.lang.String getName() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.LanguageProvider#getName()Ljava/lang/String;");
+        return method_10321();
     }
+
     public java.util.concurrent.CompletableFuture run(net.minecraft.class_7403 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.data.LanguageProvider#run(Lnet/minecraft/class_7403;)Ljava/util/concurrent/CompletableFuture;");
+        return method_10319(a0);
     }
     // endregion forge1211gen
 }

@@ -54,11 +54,14 @@ public final class SimpleModelState implements class_3665 {
         return uvLocked;
     }
     // region forge1211gen2 net/minecraftforge/client/model/SimpleModelState
+    /** 上游 1.21 命名（同 {@code method_3509}）。 */
     public net.minecraft.class_4590 getRotation() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SimpleModelState#getRotation()Lnet/minecraft/class_4590;");
+        return method_3509();
     }
+
+    /** 上游 1.21 命名（同 {@code method_3512}）。 */
     public boolean isUvLocked() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.SimpleModelState#isUvLocked()Z");
+        return method_3512();
     }
     // endregion forge1211gen2
 }

@@ -85,11 +85,14 @@ public class AnvilUpdateEvent extends Event
         return this.player;
     }
     // region forge1211gen2 net/minecraftforge/event/AnvilUpdateEvent
-    public AnvilUpdateEvent(net.minecraft.class_1799 a0, net.minecraft.class_1799 a1, java.lang.String a2, long a3, net.minecraft.class_1657 a4) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AnvilUpdateEvent#<init>(Lnet/minecraft/class_1799;Lnet/minecraft/class_1799;Ljava/lang/String;JLnet/minecraft/class_1657;)V");
+    /** 上游 1.21 面构造器（{@code cost} 为 {@code long}；本类字段仍是 1.20.1 的 {@code int}）。 */
+    public AnvilUpdateEvent(net.minecraft.class_1799 left, net.minecraft.class_1799 right, java.lang.String name,
+            long cost, net.minecraft.class_1657 player) {
+        this(left, right, name, Math.toIntExact(cost), player);
     }
-    public void setCost(long a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.AnvilUpdateEvent#setCost(J)V");
+
+    public void setCost(long cost) {
+        this.setCost(Math.toIntExact(cost));
     }
     // endregion forge1211gen2
 }

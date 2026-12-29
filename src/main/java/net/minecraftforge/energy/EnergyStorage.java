@@ -104,10 +104,11 @@ public class EnergyStorage implements IEnergyStorage, INBTSerializable<class_252
     }
     // region forge1211gen2 net/minecraftforge/energy/EnergyStorage
     public void deserializeNBT(net.minecraft.class_7225.class_7874 a0, net.minecraft.class_2520 a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.energy.EnergyStorage#deserializeNBT(Lnet/minecraft/class_7225$class_7874;Lnet/minecraft/class_2520;)V");
+        deserializeNBT(a1);
     }
+
     public net.minecraft.class_2520 serializeNBT(net.minecraft.class_7225.class_7874 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.energy.EnergyStorage#serializeNBT(Lnet/minecraft/class_7225$class_7874;)Lnet/minecraft/class_2520;");
+        return serializeNBT();
     }
     // endregion forge1211gen2
 }

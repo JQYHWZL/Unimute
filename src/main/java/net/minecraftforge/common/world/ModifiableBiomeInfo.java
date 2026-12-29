@@ -89,16 +89,19 @@ public class ModifiableBiomeInfo {
             }
 
             public static Builder copyOf(BiomeInfo info) {
-                throw new UnsupportedOperationException(
-                        dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                                + " BiomeInfo$Builder#copyOf：MobSpawnSettingsBuilder 在仓里生成的壳上缺上游构造器 (MobSpawnSettings)，"
-                                + "造不出构建器");
+                return new Builder(
+                        ClimateSettingsBuilder.copyOf(info.climateSettings()),
+                        BiomeSpecialEffectsBuilder.copyOf(info.effects()),
+                        BiomeGenerationSettingsBuilder.copyOf(info.generationSettings()),
+                        new MobSpawnSettingsBuilder(info.mobSpawnSettings()));
             }
 
             public BiomeInfo build() {
-                throw new UnsupportedOperationException(
-                        dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                                + " BiomeInfo$Builder#build：MobSpawnSettingsBuilder 在仓里生成的壳上缺上游的 build()（m_48381_ / method_...）");
+                return new BiomeInfo(
+                        climateSettings.build(),
+                        effects.method_24391(),
+                        generationSettings.method_46671(),
+                        mobSpawnSettings.method_31007());
             }
 
             public ClimateSettingsBuilder getClimateSettings() {

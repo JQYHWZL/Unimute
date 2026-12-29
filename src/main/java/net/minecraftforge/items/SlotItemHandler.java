@@ -181,67 +181,67 @@ public class SlotItemHandler extends class_1735 {
 
     /** 上游成员 {@code m_5857_(Lnet/minecraft/world/item/ItemStack;)Z}；未实现，调用即抛。 */
     public boolean m_5857_(net.minecraft.class_1799 a0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_5857_ capability=stub");
+        return method_7680(a0);
     }
 
     /** 上游成员 {@code m_7993_()Lnet/minecraft/world/item/ItemStack;}；未实现，调用即抛。 */
     public net.minecraft.class_1799 m_7993_() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_7993_ capability=stub");
+        return method_7677();
     }
 
     /** 上游成员 {@code m_5852_(Lnet/minecraft/world/item/ItemStack;)V}；未实现，调用即抛。 */
     public void m_5852_(net.minecraft.class_1799 a0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_5852_ capability=stub");
+        method_7673(a0);
     }
 
     /** 上游成员 {@code m_40234_(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V}；未实现，调用即抛。 */
     public void m_40234_(net.minecraft.class_1799 a0, net.minecraft.class_1799 a1) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_40234_ capability=stub");
+        method_7670(a0, a1);
     }
 
     /** 上游成员 {@code m_6641_()I}；未实现，调用即抛。 */
     public int m_6641_() {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_6641_ capability=stub");
+        return method_7675();
     }
 
     /** 上游成员 {@code m_5866_(Lnet/minecraft/world/item/ItemStack;)I}；未实现，调用即抛。 */
     public int m_5866_(net.minecraft.class_1799 a0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_5866_ capability=stub");
+        return method_7676(a0);
     }
 
     /** 上游成员 {@code m_8010_(Lnet/minecraft/world/entity/player/Player;)Z}；未实现，调用即抛。 */
     public boolean m_8010_(net.minecraft.class_1657 a0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_8010_ capability=stub");
+        return method_7674(a0);
     }
 
     /** 上游成员 {@code m_6201_(I)Lnet/minecraft/world/item/ItemStack;}；未实现，调用即抛。 */
     public net.minecraft.class_1799 m_6201_(int a0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.items.SlotItemHandler member=m_6201_ capability=stub");
+        return method_7671(a0);
     }
     // region forge1211gen net/minecraftforge/items/SlotItemHandler
     public net.minecraft.class_1799 getItem() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.SlotItemHandler#getItem()Lnet/minecraft/class_1799;");
+        return method_7677();
     }
     public int getMaxStackSize() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.SlotItemHandler#getMaxStackSize()I");
+        return method_7675();
     }
     public int getMaxStackSize(net.minecraft.class_1799 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.SlotItemHandler#getMaxStackSize(Lnet/minecraft/class_1799;)I");
+        return method_7676(a0);
     }
     public boolean mayPickup(net.minecraft.class_1657 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.SlotItemHandler#mayPickup(Lnet/minecraft/class_1657;)Z");
+        return method_7674(a0);
     }
     public boolean mayPlace(net.minecraft.class_1799 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.SlotItemHandler#mayPlace(Lnet/minecraft/class_1799;)Z");
+        return method_7680(a0);
     }
     public void onQuickCraft(net.minecraft.class_1799 a0, net.minecraft.class_1799 a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.SlotItemHandler#onQuickCraft(Lnet/minecraft/class_1799;Lnet/minecraft/class_1799;)V");
+        method_7670(a0, a1);
     }
     public net.minecraft.class_1799 remove(int a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.SlotItemHandler#remove(I)Lnet/minecraft/class_1799;");
+        return method_7671(a0);
     }
     public void set(net.minecraft.class_1799 a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.items.SlotItemHandler#set(Lnet/minecraft/class_1799;)V");
+        method_7673(a0);
     }
     // endregion forge1211gen
 }

@@ -77,6 +77,11 @@ public class MobSpawnSettingsBuilder extends class_5483.class_5496 {
         return this;
     }
 
+    /** 上游 1.20.1 {@code build()}（{@code method_31007}）：把这个构建器折成不可变的 {@code MobSpawnSettings}。 */
+    public class_5483 build() {
+        return method_31007();
+    }
+
     @SuppressWarnings("unchecked")
     private Map<class_1311, List<class_5483.class_1964>> spawners() {
         return (Map<class_1311, List<class_5483.class_1964>>) read(SPAWNERS, this);
