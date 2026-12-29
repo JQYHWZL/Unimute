@@ -22,7 +22,7 @@ extends ModelProvider<BlockModelBuilder> {
     }
     // region forge1211gen2 net/minecraftforge/client/model/generators/BlockModelProvider
     public java.lang.String getName() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.model.generators.BlockModelProvider#getName()Ljava/lang/String;");
+        return method_10321();
     }
     // endregion forge1211gen2
 }

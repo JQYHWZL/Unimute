@@ -29,7 +29,7 @@ public class NetworkInstance {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkInstance#addListener(Ljava/util/function/Consumer;)V");
     }
     public net.minecraft.class_2960 getChannelName() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkInstance#getChannelName()Lnet/minecraft/resources/ResourceLocation;");
+        return this.channelName;
     }
     public void registerObject(java.lang.Object a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.network.NetworkInstance#registerObject(Ljava/lang/Object;)V");

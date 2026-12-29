@@ -40,7 +40,7 @@ public abstract class ModelEvent extends Event {
         }
             // region forge1211gen2 net/minecraftforge/client/event/ModelEvent$RegisterAdditional
         public void register(net.minecraft.class_1091 a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.client.event.ModelEvent.RegisterAdditional#register(Lnet/minecraft/class_1091;)V");
+            register((class_2960) Objects.requireNonNull(a0, "modelLocation"));
         }
         // endregion forge1211gen2
     }

@@ -33,8 +33,21 @@ public class ItemHandlerHelper {
      * 玩家背包与掉落物的那条链本宿主未承载，按既定口径带码拒绝。
      */
     public static void giveItemToPlayer(class_1657 player, class_1799 stack, int preferredSlot) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " ItemHandlerHelper.giveItemToPlayer：玩家背包/掉落物链未承载");
+        if (stack.method_7960()) {
+            return;
+        }
+        net.minecraftforge.items.wrapper.PlayerMainInvWrapper inventory =
+                new net.minecraftforge.items.wrapper.PlayerMainInvWrapper(player.method_31548());
+        class_1799 remainder = stack;
+        if (preferredSlot >= 0 && preferredSlot < inventory.getSlots()) {
+            remainder = inventory.insertItem(preferredSlot, stack, false);
+        }
+        if (!remainder.method_7960()) {
+            remainder = insertItemStacked(inventory, remainder, false);
+        }
+        if (!remainder.method_7960()) {
+            player.method_7328(remainder, false);
+        }
     }
 
     public ItemHandlerHelper() {}
@@ -123,7 +136,21 @@ public class ItemHandlerHelper {
      * <p>读取容器容量给比较器的链路未接通，返回 {@code 0} 会让比较器把满容器判成空。
      */
     public static int calcRedstoneFromInventory(IItemHandler handler) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ItemHandlerHelper#calcRedstoneFromInventory：红石比较器读取容器容量的链路未接通，返回 0 会让比较器把满容器判成空");
+        if (handler == null) {
+            return 0;
+        }
+        int itemsFound = 0;
+        float proportion = 0.0f;
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            class_1799 stack = handler.getStackInSlot(slot);
+            if (stack.method_7960()) {
+                continue;
+            }
+            proportion += (float) stack.method_7947() / (float) Math.min(handler.getSlotLimit(slot), stack.method_7914());
+            itemsFound++;
+        }
+        return net.minecraft.class_3532.method_15375((proportion / (float) handler.getSlots()) * 14.0f)
+                + (itemsFound > 0 ? 1 : 0);
     }
 
     /**
@@ -132,6 +159,6 @@ public class ItemHandlerHelper {
      * <p>玩家背包与物品给予链路未接通，静默返回会让模组以为物品已发放。
      */
     public static void giveItemToPlayer(class_1657 player, class_1799 stack) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "unimute 垫片未实现 ItemHandlerHelper#giveItemToPlayer：玩家背包与物品给予链路未接通，静默返回会让模组以为物品已发放");
+        giveItemToPlayer(player, stack, -1);
     }
 }

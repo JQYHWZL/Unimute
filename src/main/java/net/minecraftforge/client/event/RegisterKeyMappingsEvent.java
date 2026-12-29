@@ -44,8 +44,7 @@ public class RegisterKeyMappingsEvent extends Event implements IModBusEvent {
     }
 // ---- 上游公开面补齐（UNIM-393，未实现：调用即抛 SHIM_MEMBER_UNIMPLEMENTED）----
 
-    /** 上游构造器 {@code <init>(Lnet/minecraft/client/Options;)V}；未实现，调用即抛。 */
+    /** 上游 1.21 面构造器（带着 {@code Options}）；事件本体只装一张登记表，Options 由装配点用。 */
     public RegisterKeyMappingsEvent(net.minecraft.class_315 a0) {
-        throw new UnsupportedOperationException("SHIM_MEMBER_UNIMPLEMENTED owner=net.minecraftforge.client.event.RegisterKeyMappingsEvent member=<init>(Lnet/minecraft/client/Options;)V capability=stub");
     }
 }

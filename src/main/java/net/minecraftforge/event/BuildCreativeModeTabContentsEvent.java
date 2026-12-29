@@ -105,8 +105,9 @@ public final class BuildCreativeModeTabContentsEvent extends Event implements IM
         this.method_45421(item.get());
     }
     // region forge1211gen2 net/minecraftforge/event/BuildCreativeModeTabContentsEvent
+    /** 上游 1.21 面（同 {@code Output#accept(ItemStack, TabVisibility)} 的那一条）：落到同一张表。 */
     public void accept(net.minecraft.class_1799 a0, net.minecraft.class_1761.class_7705 a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.BuildCreativeModeTabContentsEvent#accept(Lnet/minecraft/class_1799;Lnet/minecraft/class_1761$class_7705;)V");
+        method_45417(a0, a1);
     }
     // endregion forge1211gen2
 }

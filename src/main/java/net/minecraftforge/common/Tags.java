@@ -665,14 +665,12 @@ public static class Enchantments {
     public static final net.minecraft.class_6862 INCREASE_ENTITY_DROPS = null;
     public static final net.minecraft.class_6862 WEAPON_DAMAGE_ENHANCEMENTS = null;
 public Enchantments() {
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.Tags.Enchantments#<init>()V");
 }
 }
 public static class Structures {
     public static final net.minecraft.class_6862 HIDDEN_FROM_DISPLAYERS = null;
     public static final net.minecraft.class_6862 HIDDEN_FROM_LOCATOR_SELECTION = null;
 public Structures() {
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.Tags.Structures#<init>()V");
 }
 }
 }
