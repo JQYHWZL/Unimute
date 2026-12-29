@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.490",
+  "frozenVersion" : "1.2.491",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 0 项、移除 0 项 CLS-016",
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：docs/refusal-codes.json 注销 ITEM_HANDLER_NBT_UNSUPPORTED（ItemStackHandler NBT 已真实现）；依据 CLS-016",
     "added" : [ ],
-    "changed" : [ ],
+    "changed" : [ "docs/refusal-codes.json（65e57d0369ca5c9f69fdc057a644f025353cf5136ef3aee4993fa2a4d709a68a → fcacc15870cf1c07287c32e3826db8b6592a6c83b775793923497b902449c6bc）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2363,6 +2363,11 @@
     "added" : [ ],
     "changed" : [ ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：docs/refusal-codes.json 注销 ITEM_HANDLER_NBT_UNSUPPORTED（ItemStackHandler NBT 已真实现）；依据 CLS-016",
+    "added" : [ ],
+    "changed" : [ "docs/refusal-codes.json（65e57d0369ca5c9f69fdc057a644f025353cf5136ef3aee4993fa2a4d709a68a → fcacc15870cf1c07287c32e3826db8b6592a6c83b775793923497b902449c6bc）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3590,7 +3595,7 @@
     "sha256" : "46bf7c4618c5b1494cd76b2e5c1649a855ee1852b9c9d666d7b0dfd8a2c35d9c"
   }, {
     "path" : "docs/refusal-codes.json",
-    "sha256" : "65e57d0369ca5c9f69fdc057a644f025353cf5136ef3aee4993fa2a4d709a68a"
+    "sha256" : "fcacc15870cf1c07287c32e3826db8b6592a6c83b775793923497b902449c6bc"
   }, {
     "path" : "records/round1/monitoring-1001.json",
     "sha256" : "a123e33e2fd9a0a381d2071572a269c6818f751640ec22bd8d3e258004f3b6c1"

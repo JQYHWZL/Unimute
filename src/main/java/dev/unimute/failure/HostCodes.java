@@ -497,8 +497,6 @@ public final class HostCodes {
     /** 标签集解包两侧都空：加载器侧定位错 */
     public static final String HOLDER_SET_SERIALIZATION_UNRESOLVED = "HOLDER_SET_SERIALIZATION_UNRESOLVED";
 
-    /** ItemStackHandler 落盘/读盘未实现（内存可用） */
-    public static final String ITEM_HANDLER_NBT_UNSUPPORTED = "ITEM_HANDLER_NBT_UNSUPPORTED";
 
     /** 缺 jline 前置：终端控制台不启用 */
     public static final String JLINE_ABSENT = "JLINE_ABSENT";
@@ -683,7 +681,6 @@ public final class HostCodes {
         table.put(FORGE_MILK_FLUID_UNSUPPORTED, new String[] {"牛奶流体整族未承载", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(FORGE_PATCH_MEMBER_ABSENT, new String[] {"补丁面成员缺席（IForgeEntity#getFluidTypeHeight 等）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(HOLDER_SET_SERIALIZATION_UNRESOLVED, new String[] {"标签集解包两侧都空：加载器侧定位错", "加载器侧内部缺陷（INTERNAL_DEFECT；本码只标哪一步坏了，进程出口由它逃出加载器时的崩溃档决定）"});
-        table.put(ITEM_HANDLER_NBT_UNSUPPORTED, new String[] {"ItemStackHandler 落盘/读盘未实现（内存可用）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(JLINE_ABSENT, new String[] {"缺 jline 前置：终端控制台不启用", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(LEVEL_SUMMARY_LIFECYCLE_UNIMPLEMENTED, new String[] {"LevelSettings#getLifecycle 是补丁成员，未承载", "加载器侧能力缺口（加载器没做到，模组继续跑）"});
         table.put(LISTENER_FAILED, new String[] {"EventDispatch 隔离的监听器失败（注释自称已登记，实际没有）", "加载器侧能力缺口（加载器没做到，模组继续跑）"});

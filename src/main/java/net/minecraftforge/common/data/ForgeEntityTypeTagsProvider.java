@@ -24,7 +24,7 @@ public class ForgeEntityTypeTagsProvider extends class_2467 {
     }
 
     @Override
-    protected void method_10514(class_7225.class_7874 lookupProvider) {
+    public void method_10514(class_7225.class_7874 lookupProvider) {
         addTags(lookupProvider);
     }
 

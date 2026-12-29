@@ -5178,5 +5178,17 @@
     "changed" : [ ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 0 项、移除 0 项：清单与锚文件版本推进到 1.2.490（无内容变更），锚点为该次冻结前的 HEAD 53ea29ff4；依据 CLS-016"
+  }, {
+    "seq" : 463,
+    "version" : "1.2.491",
+    "manifestSha256" : "b845edd73e5f71ba41c75cd7f4c7bfbc47e35f1dc72f6f6ded2fee11d6e6da76",
+    "anchorSha256" : "77912e75ca48851e4d74a36f1efa0582a574262b5ee5d55419c4edc9b3871386",
+    "previousEntrySha256" : "307df9335e7ea623b29820a59357f32353e400627d497ac4aa9ff8c1402e1e14",
+    "commit" : "78e6a99b47f23408953ff4a54bd1e4b34cdbaf2a",
+    "parentCommit" : "a23cd928ad2552ac0e98cc5b35859accfc7e197a",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "docs/refusal-codes.json" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：docs/refusal-codes.json 注销 ITEM_HANDLER_NBT_UNSUPPORTED（ItemStackHandler NBT 已真实现）；依据 CLS-016"
   } ]
 }

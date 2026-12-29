@@ -24,8 +24,7 @@ import net.minecraftforge.common.util.INBTSerializable;
  * **行为未做字节码核验**（我们手头的索引 jar 没有 Code 属性，真客户端 jar 是混淆名）——
  * 这一条写在 javadoc 里而不是留在心里：名字核了、行为没核。
  *
- * <p><b>没做的</b>：{@link #serializeNBT()} / {@link #deserializeNBT(class_2487)} 抛
- * {@code ITEM_HANDLER_NBT_UNSUPPORTED} 并写明「内存容器可用、落盘不可用」。
+ * <p><b>落盘</b>：{@link #serializeNBT()} / {@link #deserializeNBT(class_2487)} 已按上游 47.4.28 语义实现（NBT 往返）。
  * 上游的 `protected NonNullList stacks` 字段也不声明（我们不知道 `class_2371` 的强制类型工厂名），
  * 依赖它的子类会拿到 {@code NoSuchFieldError}——那是成员缺口，比一个类型对不上的假字段好查。
  *
