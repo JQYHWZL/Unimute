@@ -2745,7 +2745,7 @@ public final class LoaderMain {
             return EXIT_REFUSED;
         }
         if (outcome instanceof HostRunner.Outcome.Refused refused) {
-            out.println("RUN-REFUSED");
+            out.println("REFUSED");
             for (LoadRefusal refusal : refused.failures()) {
                 out.println("refusal " + refusal);
             }
