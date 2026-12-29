@@ -1093,14 +1093,12 @@ public final class HostRunner implements AutoCloseable {
         }
         String reference = "原版引导 " + VanillaBootstrapAnchors.BOOTSTRAP_CLASS + "#"
                 + VanillaBootstrapAnchors.BOOTSTRAP_METHOD + "()V";
+        if (!loader.supplies(VanillaBootstrapAnchors.BOOTSTRAP_CLASS)) {
+            // 宿主里没有原版引导类（最小宿主夹具/无游戏类可导）：没有注册表需要引导，直接返回空。
+            return Optional.empty();
+        }
         try {
-            Class<?> bootstrap;
-            try {
-                bootstrap = Class.forName(VanillaBootstrapAnchors.BOOTSTRAP_CLASS, false, loader);
-            } catch (ClassNotFoundException absent) {
-                // 宿主里没有原版引导类（最小宿主夹具/无游戏类可导）：没有注册表需要引导，直接返回空。
-                return Optional.empty();
-            }
+            Class<?> bootstrap = Class.forName(VanillaBootstrapAnchors.BOOTSTRAP_CLASS, false, loader);
             // Main 在调 bootStrap() 之前先调 SharedConstants.tryDetectVersion()：
             // 少了它，注册表里的 GameVersion 为 null，Entities/Items 的静态初始化抛 "Game version not set"。
             java.lang.reflect.Method detectVersion = Class.forName(
