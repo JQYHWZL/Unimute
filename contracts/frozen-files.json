@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.487",
+  "frozenVersion" : "1.2.489",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 2 项、移除 0 项：build.gradle 的 test maxHeapSize 抬到 3g 与测试依赖补 antlr4 运行时；docs/refusal-codes.json 注销 BLOCKSTATE_GENERATION_UNSUPPORTED；依据 CLS-016",
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/compat.json 的 loader 项 sha256 按当前 build.gradle 现值重出；依据 CLS-016",
     "added" : [ ],
-    "changed" : [ "build.gradle（9b3d3c2218431fd941294c5a66c32173aeea7c23798f6ae29f1ecc395a7a2815 → 53fa2362bff02e3a37af6a8bcca930a1a0392aa6fa359fb88f3e3a13ca5ef5db）", "docs/refusal-codes.json（59d4b6a66ca42dc5f7e9b3e5e1db41f7e97a162109582562f2f29209a9785d19 → 65e57d0369ca5c9f69fdc057a644f025353cf5136ef3aee4993fa2a4d709a68a）" ],
+    "changed" : [ "contracts/compat.json（3b908e4e992b54e57f4fcb21218b9067c92dd0dabc56a82dcaa5b6d340b6caec → bbc479f6521ec09b7b1d24f06b064a603e204fc41110f293610ab2bf968da9bf）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2348,6 +2348,16 @@
     "added" : [ ],
     "changed" : [ "build.gradle（9b3d3c2218431fd941294c5a66c32173aeea7c23798f6ae29f1ecc395a7a2815 → 53fa2362bff02e3a37af6a8bcca930a1a0392aa6fa359fb88f3e3a13ca5ef5db）", "docs/refusal-codes.json（59d4b6a66ca42dc5f7e9b3e5e1db41f7e97a162109582562f2f29209a9785d19 → 65e57d0369ca5c9f69fdc057a644f025353cf5136ef3aee4993fa2a4d709a68a）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "探针 新增 0 项、变更 0 项、移除 0 项 CLS-016",
+    "added" : [ ],
+    "changed" : [ ],
+    "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/compat.json 的 loader 项 sha256 按当前 build.gradle 现值重出；依据 CLS-016",
+    "added" : [ ],
+    "changed" : [ "contracts/compat.json（3b908e4e992b54e57f4fcb21218b9067c92dd0dabc56a82dcaa5b6d340b6caec → bbc479f6521ec09b7b1d24f06b064a603e204fc41110f293610ab2bf968da9bf）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3560,7 +3570,7 @@
     "sha256" : "00baf1a5a79f0f2766916f0431e09c3a8c4bb41c0e549718bcd600ee6fc93689"
   }, {
     "path" : "contracts/compat.json",
-    "sha256" : "3b908e4e992b54e57f4fcb21218b9067c92dd0dabc56a82dcaa5b6d340b6caec"
+    "sha256" : "bbc479f6521ec09b7b1d24f06b064a603e204fc41110f293610ab2bf968da9bf"
   }, {
     "path" : "contracts/domain-ledgers.json",
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
