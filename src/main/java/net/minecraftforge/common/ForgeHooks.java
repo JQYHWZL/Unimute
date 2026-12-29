@@ -532,8 +532,22 @@ public class ForgeHooks {
     public static java.util.Map getAttributesView() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#getAttributesView()Ljava/util/Map;");
     }
-    public static int getBurnTime(net.minecraft.class_1799 a0, net.minecraft.class_3956 a1) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#getBurnTime(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/crafting/RecipeType;)I");
+    /**
+     * 上游 47.4.28：空堆给 0；否则取原版燃料表（{@code AbstractFurnaceBlockEntity.getFuel}）里的 tick 数，
+     * 再经 {@code ForgeEventFactory.getItemBurnTime}（{@code FurnaceFuelBurnTimeEvent}）。
+     *
+     * <p>少了上游 {@code ItemStack#getBurnTime(RecipeType)} 这个 Forge 补丁方法（模组可在
+     * {@code IForgeItem} 上覆写它）：本视图里没有那个补丁，退到原版表；事件仍是唯一的覆写口。
+     */
+    public static int getBurnTime(net.minecraft.class_1799 stack, net.minecraft.class_3956 recipeType) {
+        if (stack.method_7960()) {
+            return 0;
+        }
+        if (VANILLA_BURNS.isEmpty()) {
+            updateBurns();
+        }
+        int ret = VANILLA_BURNS.getOrDefault(stack.method_7909(), 0);
+        return ForgeEventFactory.getItemBurnTime(stack, ret, recipeType);
     }
     public static net.minecraft.class_1799 getCraftingRemainingItem(net.minecraft.class_1799 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#getCraftingRemainingItem(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;");
@@ -600,11 +614,63 @@ public class ForgeHooks {
     public static boolean hasNoElements(net.minecraft.class_1856 a0) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#hasNoElements(Lnet/minecraft/world/item/crafting/Ingredient;)Z");
     }
-    public static java.util.Optional isLivingOnLadder(net.minecraft.class_2680 a0, net.minecraft.class_1937 a1, net.minecraft.class_2338 a2, net.minecraft.class_1309 a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#isLivingOnLadder(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/LivingEntity;)Ljava/util/Optional;");
+    /**
+     * 上游 47.4.28：旁观者不算在梯子上；配置 {@code fullBoundingBoxLadders} 关时只看给定位置，
+     * 开时扫实体包围盒覆盖的每个方块。梯子的判据在 1.20.1 视图里用原版 {@code BlockTags.CLIMBABLE}
+     * 标签（{@code BlockState#is(TagKey)}），上游那个 Forge 补丁的 {@code BlockState#isLadder} 这里没有。
+     */
+    public static java.util.Optional isLivingOnLadder(net.minecraft.class_2680 state, net.minecraft.class_1937 level,
+            net.minecraft.class_2338 pos, net.minecraft.class_1309 entity) {
+        if (entity instanceof net.minecraft.class_1657 && entity.method_7325()) {
+            return java.util.Optional.empty();
+        }
+        if (!ForgeConfig.SERVER.fullBoundingBoxLadders.get()) {
+            return state.method_26164(net.minecraft.class_3481.field_22414)
+                    ? java.util.Optional.of(pos) : java.util.Optional.empty();
+        }
+        net.minecraft.class_238 bb = entity.method_5829();
+        int minX = net.minecraft.class_3532.method_15357(bb.field_1323);
+        int minY = net.minecraft.class_3532.method_15357(bb.field_1322);
+        int minZ = net.minecraft.class_3532.method_15357(bb.field_1321);
+        for (int y = minY; (double) y < bb.field_1325; y++) {
+            for (int x = minX; (double) x < bb.field_1320; x++) {
+                for (int z = minZ; (double) z < bb.field_1324; z++) {
+                    net.minecraft.class_2338 tmp = new net.minecraft.class_2338(x, y, z);
+                    if (level.method_8320(tmp).method_26164(net.minecraft.class_3481.field_22414)) {
+                        return java.util.Optional.of(tmp);
+                    }
+                }
+            }
+        }
+        return java.util.Optional.empty();
     }
-    public static net.minecraft.class_52 loadLootTable(com.google.gson.Gson a0, net.minecraft.class_2960 a1, com.google.gson.JsonElement a2, boolean a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#loadLootTable(Lcom/google/gson/Gson;Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonElement;Z)Lnet/minecraft/world/level/storage/loot/LootTable;");
+    /** 反序列化期间压住的战利品表上下文栈（{@code LootTableContext} 被 {@code LootPool} 等读取）。 */
+    private static final ThreadLocal<java.util.Deque<LootTableContext>> LOOT_CONTEXT =
+            ThreadLocal.withInitial(java.util.ArrayDeque::new);
+
+    /**
+     * 上游 47.4.28：压上下文 → {@code gson.fromJson} → 弹出；非 custom 表过
+     * {@code ForgeEventFactory.loadLootTable}（{@code LootTableLoadEvent}）。
+     *
+     * <p>上游还有 {@code ret.setLootTableId(name)} 与 {@code ret.freeze()} 两句 Forge 补丁方法，
+     * 这两个成员在本视图的 {@code class_52} 上不存在，因此这里不做（表上下文仍由本方法维持）。
+     */
+    public static net.minecraft.class_52 loadLootTable(com.google.gson.Gson gson, net.minecraft.class_2960 name,
+            com.google.gson.JsonElement data, boolean custom) {
+        net.minecraft.class_52 ret;
+        java.util.Deque<LootTableContext> que = LOOT_CONTEXT.get();
+        try {
+            que.push(new LootTableContext(name, custom));
+            ret = gson.fromJson(data, net.minecraft.class_52.class);
+        } catch (com.google.gson.JsonParseException e) {
+            throw e;
+        } finally {
+            que.pop();
+        }
+        if (!custom) {
+            ret = ForgeEventFactory.loadLootTable(name, ret);
+        }
+        return ret;
     }
     public static net.minecraft.class_1291 loadMobEffect(net.minecraft.class_2487 a0, java.lang.String a1, net.minecraft.class_1291 a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#loadMobEffect(Lnet/minecraft/nbt/CompoundTag;Ljava/lang/String;Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/world/effect/MobEffect;");
@@ -624,8 +690,50 @@ public class ForgeHooks {
     public static float onAnvilRepair(net.minecraft.class_1657 a0, net.minecraft.class_1799 a1, net.minecraft.class_1799 a2, net.minecraft.class_1799 a3) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onAnvilRepair(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)F");
     }
-    public static int onBlockBreakEvent(net.minecraft.class_1937 a0, net.minecraft.class_1934 a1, net.minecraft.class_3222 a2, net.minecraft.class_2338 a3) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onBlockBreakEvent(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/GameType;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;)I");
+    /**
+     * 上游 47.4.28：判定「这锤子能不能砸这个方块」的三档（手空着 / 工具能不能采 / 游戏模式的限制），
+     * 发 {@code BlockEvent.BreakEvent}，被取消时给玩家回一份方块更新与方块实体更新包，返回掉落经验或 -1。
+     */
+    public static int onBlockBreakEvent(net.minecraft.class_1937 level, net.minecraft.class_1934 gameType,
+            net.minecraft.class_3222 entityPlayer, net.minecraft.class_2338 pos) {
+        boolean preCancelEvent = false;
+        net.minecraft.class_1799 itemstack = entityPlayer.method_6047();
+        if (!itemstack.method_7960()
+                && !itemstack.method_7909().method_7885(level.method_8320(pos), level, pos, entityPlayer)) {
+            preCancelEvent = true;
+        }
+        if (gameType.method_8387()) {
+            if (gameType == net.minecraft.class_1934.field_9219) {
+                preCancelEvent = true;
+            }
+            if (!(entityPlayer.method_7294()
+                    || !itemstack.method_7960()
+                            && itemstack.method_7940(
+                                    net.minecraft.class_7923.field_41175,
+                                    new net.minecraft.class_2694(level, pos, false)))) {
+                preCancelEvent = true;
+            }
+        }
+        if (level.method_8321(pos) == null) {
+            entityPlayer.field_13987.method_14364(new net.minecraft.class_2626(pos,
+                    level.method_8316(pos).method_15759()));
+        }
+        net.minecraft.class_2680 state = level.method_8320(pos);
+        net.minecraftforge.event.level.BlockEvent.BreakEvent event =
+                new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, state, entityPlayer);
+        event.setCanceled(preCancelEvent);
+        MinecraftForge.EVENT_BUS.post(event);
+        if (event.isCanceled()) {
+            entityPlayer.field_13987.method_14364(new net.minecraft.class_2626(level, pos));
+            net.minecraft.class_2586 blockEntity = level.method_8321(pos);
+            if (blockEntity != null) {
+                net.minecraft.class_2596<?> pkt = blockEntity.method_38235();
+                if (pkt != null) {
+                    entityPlayer.field_13987.method_14364(pkt);
+                }
+            }
+        }
+        return event.isCanceled() ? -1 : event.getExpToDrop();
     }
     public static net.minecraft.class_1934 onChangeGameType(net.minecraft.class_1657 a0, net.minecraft.class_1934 a1, net.minecraft.class_1934 a2) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.ForgeHooks#onChangeGameType(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/GameType;Lnet/minecraft/world/level/GameType;)Lnet/minecraft/world/level/GameType;");

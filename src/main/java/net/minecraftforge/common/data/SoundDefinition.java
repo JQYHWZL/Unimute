@@ -146,6 +146,14 @@ public final class SoundDefinition {
             this.type = type;
         }
 
+        class_2960 name() {
+            return this.name;
+        }
+
+        SoundType type() {
+            return this.type;
+        }
+
         /** 入口：声音资源位置 + 事件类型。 */
         public static Sound sound(class_2960 name, SoundType type) {
             return new Sound(name, type);

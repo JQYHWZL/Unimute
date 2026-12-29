@@ -116,24 +116,8 @@ public class ModFileScanData {
     public void addModFileInfo(IModFileInfo modFileInfo) {
         modFileInfos.add(modFileInfo);
     }
-public static class EnumData {
-public EnumData(org.objectweb.asm.Type a0, java.lang.String a1) {
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.ModFileScanData.EnumData#<init>(Lorg/objectweb/asm/Type;Ljava/lang/String;)V");
-}
-    public org.objectweb.asm.Type clazz() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.ModFileScanData.EnumData#clazz()Lorg/objectweb/asm/Type;");
+    /** 上游的枚举值扫描记录（{@code record EnumData(Type clazz, String value)}）：字段即访问器。 */
+    public record EnumData(org.objectweb.asm.Type clazz, String value) {
     }
-    public boolean equals(java.lang.Object a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.ModFileScanData.EnumData#equals(Ljava/lang/Object;)Z");
-    }
-    public int hashCode() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.ModFileScanData.EnumData#hashCode()I");
-    }
-    public java.lang.String toString() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.ModFileScanData.EnumData#toString()Ljava/lang/String;");
-    }
-    public java.lang.String value() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.forgespi.language.ModFileScanData.EnumData#value()Ljava/lang/String;");
-    }
-}
+
 }
