@@ -1088,12 +1088,12 @@ public final class HostRunner implements AutoCloseable {
      * @return 引导失败时的带码拒绝；成功或无游戏类可导时空
      */
     static Optional<LoadRefusal> bootstrapRegistries(ClassLoader loader) {
-        if (!(loader instanceof HostClassLoader)) {
+        if (!(loader instanceof HostClassLoader host)) {
             return Optional.empty();
         }
         String reference = "原版引导 " + VanillaBootstrapAnchors.BOOTSTRAP_CLASS + "#"
                 + VanillaBootstrapAnchors.BOOTSTRAP_METHOD + "()V";
-        if (!loader.supplies(VanillaBootstrapAnchors.BOOTSTRAP_CLASS)) {
+        if (!host.supplies(VanillaBootstrapAnchors.BOOTSTRAP_CLASS)) {
             // 宿主里没有原版引导类（最小宿主夹具/无游戏类可导）：没有注册表需要引导，直接返回空。
             return Optional.empty();
         }
