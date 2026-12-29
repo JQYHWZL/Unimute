@@ -5190,5 +5190,17 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "docs/refusal-codes.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：docs/refusal-codes.json 注销 ITEM_HANDLER_NBT_UNSUPPORTED（ItemStackHandler NBT 已真实现）；依据 CLS-016"
+  }, {
+    "seq" : 464,
+    "version" : "1.2.492",
+    "manifestSha256" : "b9651fdf3be402c7124c143f60a4829584d78cf5d5b5ba65a1467a015b4ae15d",
+    "anchorSha256" : "5523703c0c8548404813df8126455b58c4c89805d0452f9af0b83951ab038663",
+    "previousEntrySha256" : "488dc9c9dc13a0ccca551d080057689cc9ca86aa2bc62180f82712cc73129ebf",
+    "commit" : "280487f13be46eb8c8a4708ef86a3a698388fca9",
+    "parentCommit" : "01ab51c30d17e37cbf6fb501a6b4e9d57d2f4e86",
+    "added" : [ ],
+    "changed" : [ "src/test/resources/host/intermediary-literal-baseline.tsv" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：src/test/resources/host/intermediary-literal-baseline.tsv 删掉已归零的 BootstrapHook 行（HostRunner 改用 VanillaBootstrapAnchors 常量）；依据 CLS-016"
   } ]
 }
