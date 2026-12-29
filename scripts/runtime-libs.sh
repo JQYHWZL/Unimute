@@ -33,7 +33,7 @@ if [ -n "${UNIMUTE_RUNTIME_CLASSPATH:-}" ]; then
     resolved=$UNIMUTE_RUNTIME_CLASSPATH
 else
     resolved=$(cd "$TREE" && JAVA_HOME="$JAVA_HOME" GRADLE_OPTS="-Xmx1200m" \
-        ./gradlew -q printRuntimeClasspath 2>/dev/null)
+        ./gradlew -q printRuntimeClasspath 2>/dev/null | tail -n1)
     status=$?
     if [ "$status" -ne 0 ] || [ -z "${resolved// /}" ]; then
         echo "解析运行时 classpath 失败（gradlew 退出 $status，没有输出）。入口 jar 的打包集合不能靠猜。" >&2

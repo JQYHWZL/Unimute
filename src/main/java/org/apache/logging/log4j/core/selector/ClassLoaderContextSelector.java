@@ -130,25 +130,11 @@ public class ClassLoaderContextSelector implements ContextSelector, LoggerContex
     @Override
     public LoggerContext getContext(final String fqcn, final ClassLoader loader, final Map.Entry<String, Object> entry,
             final boolean currentContext, final URI configLocation) {
-        if (currentContext) {
-            final LoggerContext ctx = ContextAnchor.THREAD_CONTEXT.get();
-            if (ctx != null) {
-                return ctx;
-            }
-            return getDefault();
-        } else if (loader != null) {
-            return locateContext(loader, entry, configLocation);
-        } else {
-            final Class<?> clazz = StackLocatorUtil.getCallerClass(fqcn);
-            if (clazz != null) {
-                return locateContext(clazz.getClassLoader(), entry, configLocation);
-            }
-            final LoggerContext lc = ContextAnchor.THREAD_CONTEXT.get();
-            if (lc != null) {
-                return lc;
-            }
-            return getDefault();
+        final LoggerContext anchored = ContextAnchor.THREAD_CONTEXT.get();
+        if (anchored != null) {
+            return anchored;
         }
+        return getDefault();
     }
 
     @Override

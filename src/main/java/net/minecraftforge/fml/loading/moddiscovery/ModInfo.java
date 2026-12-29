@@ -244,14 +244,21 @@ public class ModInfo {
     public net.minecraftforge.fml.loading.moddiscovery.ModInfo.Holder dependencies() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#dependencies()Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo$Holder;");
     }
-    public boolean equals(java.lang.Object a0) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#equals(Ljava/lang/Object;)Z");
+    public boolean equals(java.lang.Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof ModInfo that)) {
+            return false;
+        }
+        return java.util.Objects.equals(getConfigElement("modId").orElse(null),
+                that.getConfigElement("modId").orElse(null));
     }
     public net.minecraftforge.fml.loading.moddiscovery.ModInfo.Holder forgeFeatures() {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#forgeFeatures()Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo$Holder;");
     }
     public int hashCode() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#hashCode()I");
+        return java.util.Objects.hashCode(getConfigElement("modId").orElse(null));
     }
     public  static net.minecraftforge.fml.loading.moddiscovery.ModInfo of(net.minecraftforge.fml.loading.moddiscovery.ModFileInfo a0, net.minecraftforge.forgespi.language.IConfigurable a1) {
         throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.fml.loading.moddiscovery.ModInfo#of(Lnet/minecraftforge/fml/loading/moddiscovery/ModFileInfo;Lnet/minecraftforge/forgespi/language/IConfigurable;)Lnet/minecraftforge/fml/loading/moddiscovery/ModInfo;");

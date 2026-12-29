@@ -96,9 +96,14 @@ public final class HostUnjoinedExposureMain {
                         HostIndexCoverageMain.memberNamespace(projection, member, classNamespace);
                 HostMemberProjection.Resolution resolution =
                         projection.resolve(skeletonIndex, classNamespace, memberNamespace, owner, member);
-                String reason = resolution instanceof HostMemberProjection.Resolution.Resolved
-                        ? "RESOLVED"
-                        : ((HostMemberProjection.Resolution.Unresolved) resolution).reason().name();
+                String reason;
+                if (resolution instanceof HostMemberProjection.Resolution.Resolved) {
+                    reason = "RESOLVED";
+                } else if (resolution instanceof HostMemberProjection.Resolution.Multiple) {
+                    reason = "MULTIPLE";
+                } else {
+                    reason = ((HostMemberProjection.Resolution.Unresolved) resolution).reason().name();
+                }
                 byReason.computeIfAbsent(reason, ignored -> new TreeSet<>()).add(owner + "#" + member);
             }
         }
