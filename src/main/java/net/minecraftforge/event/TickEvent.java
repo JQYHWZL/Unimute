@@ -84,14 +84,12 @@ public class TickEvent extends Event {
         }
     public static class Post extends net.minecraftforge.event.TickEvent.ServerTickEvent {
 public Post(java.util.function.BooleanSupplier a0, net.minecraft.server.MinecraftServer a1) {
-    super(null, null, null);
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.TickEvent.ServerTickEvent.Post#<init>(Ljava/util/function/BooleanSupplier;Lnet/minecraft/server/MinecraftServer;)V");
+    super(Phase.END, a0, a1);
 }
 }
     public static class Pre extends net.minecraftforge.event.TickEvent.ServerTickEvent {
 public Pre(java.util.function.BooleanSupplier a0, net.minecraft.server.MinecraftServer a1) {
-    super(null, null, null);
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.TickEvent.ServerTickEvent.Pre#<init>(Ljava/util/function/BooleanSupplier;Lnet/minecraft/server/MinecraftServer;)V");
+    super(Phase.START, a0, a1);
 }
 }
     }
@@ -104,14 +102,12 @@ public Pre(java.util.function.BooleanSupplier a0, net.minecraft.server.Minecraft
         }
     public static class Post extends net.minecraftforge.event.TickEvent.ClientTickEvent {
 public Post() {
-    super(null);
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.TickEvent.ClientTickEvent.Post#<init>()V");
+    super(Phase.END);
 }
 }
     public static class Pre extends net.minecraftforge.event.TickEvent.ClientTickEvent {
 public Pre() {
-    super(null);
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.TickEvent.ClientTickEvent.Pre#<init>()V");
+    super(Phase.START);
 }
 }
     }
@@ -130,14 +126,12 @@ public Pre() {
         }
     public static class Post extends net.minecraftforge.event.TickEvent.PlayerTickEvent {
 public Post(net.minecraft.class_1657 a0) {
-    super(null, null);
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.TickEvent.PlayerTickEvent.Post#<init>(Lnet/minecraft/class_1657;)V");
+    super(Phase.END, a0);
 }
 }
     public static class Pre extends net.minecraftforge.event.TickEvent.PlayerTickEvent {
 public Pre(net.minecraft.class_1657 a0) {
-    super(null, null);
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.TickEvent.PlayerTickEvent.Pre#<init>(Lnet/minecraft/class_1657;)V");
+    super(Phase.START, a0);
 }
 }
     }
@@ -180,14 +174,12 @@ public Pre(net.minecraft.class_1657 a0) {
         }
     public static class Post extends net.minecraftforge.event.TickEvent.LevelTickEvent {
 public Post(net.minecraftforge.fml.LogicalSide a0, net.minecraft.class_1937 a1, java.util.function.BooleanSupplier a2) {
-    super(null, null, null, null);
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.TickEvent.LevelTickEvent.Post#<init>(Lnet/minecraftforge/fml/LogicalSide;Lnet/minecraft/class_1937;Ljava/util/function/BooleanSupplier;)V");
+    super(a0, Phase.END, a1, a2);
 }
 }
     public static class Pre extends net.minecraftforge.event.TickEvent.LevelTickEvent {
 public Pre(net.minecraftforge.fml.LogicalSide a0, net.minecraft.class_1937 a1, java.util.function.BooleanSupplier a2) {
-    super(null, null, null, null);
-    throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.event.TickEvent.LevelTickEvent.Pre#<init>(Lnet/minecraftforge/fml/LogicalSide;Lnet/minecraft/class_1937;Ljava/util/function/BooleanSupplier;)V");
+    super(a0, Phase.START, a1, a2);
 }
 }
     }

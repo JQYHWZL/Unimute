@@ -70,19 +70,19 @@ public class ForgeSoundType extends class_2498 {
     }
     // region forge1211gen net/minecraftforge/common/util/ForgeSoundType
     public net.minecraft.class_3414 getBreakSound() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ForgeSoundType#getBreakSound()Lnet/minecraft/class_3414;");
+        return method_10595();
     }
     public net.minecraft.class_3414 getFallSound() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ForgeSoundType#getFallSound()Lnet/minecraft/class_3414;");
+        return method_10593();
     }
     public net.minecraft.class_3414 getHitSound() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ForgeSoundType#getHitSound()Lnet/minecraft/class_3414;");
+        return method_10596();
     }
     public net.minecraft.class_3414 getPlaceSound() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ForgeSoundType#getPlaceSound()Lnet/minecraft/class_3414;");
+        return method_10598();
     }
     public net.minecraft.class_3414 getStepSound() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " 本成员由 shim-gen 生成、语义未实现 net.minecraftforge.common.util.ForgeSoundType#getStepSound()Lnet/minecraft/class_3414;");
+        return method_10594();
     }
     // endregion forge1211gen
 }
