@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.492",
+  "frozenVersion" : "1.2.493",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项：src/test/resources/host/intermediary-literal-baseline.tsv 删掉已归零的 BootstrapHook 行（HostRunner 改用 VanillaBootstrapAnchors 常量）；依据 CLS-016",
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/test-ratchet.json 按现状重出（91 包 / 1201 文件 / 4729 用例）；依据 CLS-016",
     "added" : [ ],
-    "changed" : [ "src/test/resources/host/intermediary-literal-baseline.tsv（b9555386ee338a068a17493b9de1dc23ca0ab237c1ba51d7d8c3f196a0de6cec → d5d40fb0c718dcff03655289e856383fca7970486e15da1a23df74825a2ae35f）" ],
+    "changed" : [ "contracts/test-ratchet.json（82a90c4e05fdeced3596baeee36e8da8fde3d1732b408895fd3336425756779d → d48e90f883af58b2da09b2f3dc95b4e4046748dbdb00e70421a3c74205e3218d）" ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2373,6 +2373,11 @@
     "added" : [ ],
     "changed" : [ "src/test/resources/host/intermediary-literal-baseline.tsv（b9555386ee338a068a17493b9de1dc23ca0ab237c1ba51d7d8c3f196a0de6cec → d5d40fb0c718dcff03655289e856383fca7970486e15da1a23df74825a2ae35f）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/test-ratchet.json 按现状重出（91 包 / 1201 文件 / 4729 用例）；依据 CLS-016",
+    "added" : [ ],
+    "changed" : [ "contracts/test-ratchet.json（82a90c4e05fdeced3596baeee36e8da8fde3d1732b408895fd3336425756779d → d48e90f883af58b2da09b2f3dc95b4e4046748dbdb00e70421a3c74205e3218d）" ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -3591,7 +3596,7 @@
     "sha256" : "39cfeae275c677d0e17dd9886093fe4b9ac696e57b1ee99369ac53f322f9f91c"
   }, {
     "path" : "contracts/test-ratchet.json",
-    "sha256" : "82a90c4e05fdeced3596baeee36e8da8fde3d1732b408895fd3336425756779d"
+    "sha256" : "d48e90f883af58b2da09b2f3dc95b4e4046748dbdb00e70421a3c74205e3218d"
   }, {
     "path" : "contracts/verification-commands.json",
     "sha256" : "1685ed20bb9dc06c4133f3edce9dfd54bfc99a295b53ecb06991b11fd6f1394c"
