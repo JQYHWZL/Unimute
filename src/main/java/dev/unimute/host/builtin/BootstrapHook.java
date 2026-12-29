@@ -1,5 +1,6 @@
 package dev.unimute.host.builtin;
 
+import dev.unimute.boot.VanillaBootstrapAnchors;
 import dev.unimute.host.PendingEntrypoints;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,10 +33,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public final class BootstrapHook {
 
     /** 原版引导类的 intermediary 名（mojmap {@code net.minecraft.server.Bootstrap}）。 */
-    public static final String TARGET_CLASS = "net.minecraft.class_2966";
+    public static final String TARGET_CLASS = VanillaBootstrapAnchors.BOOTSTRAP_CLASS;
 
     /** {@code bootStrap()V} 的 intermediary 名；兜底路径按它反射调用，与注入点同一个方法。 */
-    public static final String BOOT_STRAP = "method_12851";
+    public static final String BOOT_STRAP = VanillaBootstrapAnchors.BOOTSTRAP_METHOD;
 
     /** 引导方法的描述符：无参无返回，因此注入点不消耗任何栈上的值。 */
     public static final String BOOT_STRAP_DESCRIPTOR = "()V";
@@ -46,7 +47,7 @@ public final class BootstrapHook {
      * <p>必须是 {@code static}：目标是静态方法 {@code bootStrap()V}，注入层对「静态方法里调实例处理器」直接拒绝
      * （{@code MERGE_INSTANCE_HANDLER_IN_STATIC_METHOD}）——那是对的，因为静态方法里根本没有 {@code this} 可传。
      */
-    @Inject(method = "method_12851()V", at = @At("RETURN"))
+    @Inject(method = VanillaBootstrapAnchors.BOOTSTRAP_METHOD + "()V", at = @At("RETURN"))
     public static void inject(CallbackInfo ci) {
         PendingEntrypoints.triggerFromBootstrap();
     }

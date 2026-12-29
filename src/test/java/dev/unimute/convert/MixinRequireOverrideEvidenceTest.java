@@ -2,7 +2,6 @@ package dev.unimute.convert;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.failure.CapabilityGap;
@@ -25,24 +24,24 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 
 /**
- * {@code mixinRequire.override} 的证据行必须说清那个计数要求是<b>谁给的</b>：制品写了
- * {@code injectors.defaultRequire}，就引它的原文；制品没写，就必须明说这个缺省 0 是我们按上游
- * {@code MixinConfig#defaultRequireValue} 填的。
+ * {@code @Inject(require = N)} 与配置级 {@code injectors.defaultRequire} 是两个独立槽位，不再互相覆盖：
+ * 注解级落到每条 {@link dev.unimute.ir.UmIr.InjectionTarget#requiredCount()}，配置级落到
+ * {@link dev.unimute.ir.UmIr.MixinConfig#requiredCount()}。
  *
- * <p>来由：证据行此前一律写成「配置的 injectors.defaultRequire = 0」，于是**制品根本没写过这个键**时，
- * 我们等于替制品署名了一条它没有的声明。模组作者照着这行去查自己的配置会找不到，归因也就跟着错——
- * 那句话是给开发者复核用的，它必须指得出原文在哪里。
+ * <p>来由：注入引擎只能读配置级计数时，转换期把两者不一致记成 {@code mixinRequire.override} 能力缺口；
+ * 注入引擎现在按逐注解 {@code require} 执行，这条缺口已退役。本用例钉住退役后的真行为：
+ * 两条来源各自承载、不折算，也不再产出那条缺口。
  *
- * <p>两条用例的唯一变量是「有没有 {@code injectors} 块」；注入点的 {@code require = 2} 与配置值不等，
- * 所以两条都产出同一条 {@code mixinRequire.override} 缺口，数值相同、措辞必须不同。
+ * <p>两条来源用例的唯一变量是「有没有 {@code injectors} 块」；注入点的 {@code require = 2} 与配置值不等，
+ * 改造前这里会产出同一条 {@code mixinRequire.override} 缺口，改造后两条都只留下 IR 里的两个计数。
  */
 class MixinRequireOverrideEvidenceTest {
 
     private static final String MIXIN_CONFIG_ENTRY = "requiremod.mixins.json";
-    private static final String GAP_DECLARATION = "mixinRequire.override (" + MIXIN_CONFIG_ENTRY + ")";
 
     @Test
-    void writtenDefaultRequireIsQuotedAsTheArtifactsOwnDeclaration(@TempDir Path directory) throws IOException {
+    void writtenDefaultRequireLandsOnTheConfigAndThePerInjectionRequireOnTheTarget(@TempDir Path directory)
+            throws IOException {
         Evidence evidence = convert(directory, "declared.json", """
                 {
                   "package": "com.example.mixin",
@@ -51,14 +50,14 @@ class MixinRequireOverrideEvidenceTest {
                 }
                 """);
 
-        assertEquals(0, evidence.requiredCount(), "制品显式写的 0 落到 requiredCount");
-        assertTrue(
-                evidence.reason().contains("制品在 " + MIXIN_CONFIG_ENTRY + " 里写了 injectors.defaultRequire = 0"),
-                "制品真写了这个键时证据行必须引它的原文，实际是: " + evidence.reason());
+        assertEquals(0, evidence.configRequired(), "制品显式写的 0 落到 MixinConfig.requiredCount");
+        assertEquals(2, evidence.targetRequired(), "@Inject(require = 2) 落到 InjectionTarget.requiredCount");
+        assertNoOverrideGap(evidence);
     }
 
     @Test
-    void absentInjectorsBlockSaysTheZeroIsOurFilledUpstreamDefault(@TempDir Path directory) throws IOException {
+    void absentInjectorsBlockLeavesTheConfigDefaultAtZeroAndStillCarriesTheAnnotationRequire(@TempDir Path directory)
+            throws IOException {
         Evidence evidence = convert(directory, "absent.json", """
                 {
                   "package": "com.example.mixin",
@@ -66,17 +65,13 @@ class MixinRequireOverrideEvidenceTest {
                 }
                 """);
 
-        assertEquals(0, evidence.requiredCount(), "没写这个键时我们按上游缺省填 0");
-        assertTrue(
-                evidence.reason().contains("制品没有写 injectors.defaultRequire"),
-                "没写这个键时证据行必须说清那个 0 是我们填的，实际是: " + evidence.reason());
-        assertTrue(
-                evidence.reason().contains("defaultRequireValue"),
-                "填缺省时必须点出依据（上游 MixinConfig 的 defaultRequireValue），实际是: " + evidence.reason());
+        assertEquals(0, evidence.configRequired(), "没写这个键时配置级按上游缺省 0 承载");
+        assertEquals(2, evidence.targetRequired(), "配置缺省 0 不许把注解自己写的 require = 2 折成 0");
+        assertNoOverrideGap(evidence);
     }
 
     @Test
-    void twoSourcesCarryTheSameNumberUnderDifferentWording(@TempDir Path directory) throws IOException {
+    void twoSourcesKeepTheSameConfigCountWithoutAGap(@TempDir Path directory) throws IOException {
         Evidence declared = convert(directory, "same-declared.json", """
                 {
                   "package": "com.example.mixin",
@@ -92,16 +87,24 @@ class MixinRequireOverrideEvidenceTest {
                 """);
 
         assertEquals(
-                declared.requiredCount(),
-                absent.requiredCount(),
-                "两条来源算出来的计数要求必须相同——措辞分开是为了归因，不是为了改数值");
-        assertNotEquals(
-                declared.reason(),
-                absent.reason(),
-                "数值相同但来源不同，证据行不许长得一样：那正是把我们的缺省冒充成制品声明的地方");
+                declared.configRequired(),
+                absent.configRequired(),
+                "两条来源算出来的配置级计数必须相同——措辞分开是为了归因，不是为了改数值");
+        assertEquals(
+                declared.targetRequired(),
+                absent.targetRequired(),
+                "注解里的 require = 2 在两条来源上都必须原样带进 IR");
+        assertNoOverrideGap(declared);
+        assertNoOverrideGap(absent);
     }
 
-    private record Evidence(int requiredCount, String reason) {}
+    private record Evidence(int configRequired, int targetRequired, List<CapabilityGap> gaps) {}
+
+    private static void assertNoOverrideGap(Evidence evidence) {
+        assertTrue(
+                evidence.gaps().stream().noneMatch(gap -> gap.declaration().startsWith("mixinRequire.override")),
+                "逐注解 require 已由注入引擎读取，转换期不再产出 mixinRequire.override 缺口：" + evidence.gaps());
+    }
 
     private static Evidence convert(Path directory, String fileName, String mixinConfig) throws IOException {
         Map<String, byte[]> entries = new LinkedHashMap<>();
@@ -132,13 +135,17 @@ class MixinRequireOverrideEvidenceTest {
         FabricConverter.Outcome.Converted converted =
                 assertInstanceOf(FabricConverter.Outcome.Converted.class, new FabricConverter().convert(jar));
         assertEquals(1, converted.ir().mixins().size(), "样本里只有一份 mixin 配置");
-        // 缺口台账把这条未承载声明折成 CapabilityGap：证据行就落在它的 reason 里，下游报表读的也是这一份。
-        List<CapabilityGap> overrides = converted.gaps().stream()
-                .filter(gap -> gap.declaration().startsWith(GAP_DECLARATION))
-                .toList();
-        assertEquals(1, overrides.size(), "@Inject(require = 2) 与配置值不等，必须产出一条计数覆盖缺口");
+        List<dev.unimute.ir.UmIr.InjectionTarget> targets =
+                converted.ir().mixins().get(0).mixins().get(0).injectionTargets();
+        assertEquals(1, targets.size(), "样本里只有一条注入声明");
+        assertEquals(
+                Integer.valueOf(2),
+                targets.get(0).requiredCount(),
+                "@Inject(require = 2) 必须随注入点带进 IR（不再只停在配置级）");
         return new Evidence(
-                converted.ir().mixins().get(0).requiredCount(), overrides.get(0).reason());
+                converted.ir().mixins().get(0).requiredCount(),
+                targets.get(0).requiredCount(),
+                converted.gaps());
     }
 
     private static byte[] plainClass() {

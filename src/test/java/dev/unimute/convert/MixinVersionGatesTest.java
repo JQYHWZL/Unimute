@@ -13,12 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 三条「上游会因此跳过或改写、我们照旧应用」的声明：{@code minVersion}、{@code plugin}、
- * {@code compatibilityLevel}。
+ * 「上游会因此跳过或改写、我们照旧应用」的声明：{@code minVersion} 与 {@code compatibilityLevel}。
  *
- * <p>它们不是「已经支持」——上游在自身 Mixin 版本低于 {@code minVersion} 时会跳过整个配置，{@code plugin}
- * 的 {@code shouldApplyMixin} 会决定哪些 mixin 真正应用。我们照配置全文应用，所以每条都要以缺口键留痕
+ * <p>它们不是「已经支持」——上游在自身 Mixin 版本低于 {@code minVersion} 时会跳过整个配置，
+ * {@code compatibilityLevel} 约束注入后字节码的目标级别。我们照配置全文应用，所以每条都要以缺口键留痕
  * （我方债），而不是静默放行、也不是写进 {@code ignoredKeys}（那一栏是「没认出来、丢了」）。
+ *
+ * <p>{@code plugin} 已不再属于这一栏：插件类名随配置带进 IR，由宿主的插件门（{@code PluginMixinGate}）
+ * 按 {@code shouldApplyMixin}/{@code shouldApplyEnvironment} 逐类判定，因此不记转换期缺口。
  */
 class MixinVersionGatesTest {
 
@@ -63,7 +65,7 @@ class MixinVersionGatesTest {
     }
 
     @Test
-    void configPluginIsACapabilityGapNamingThePluginClass(@TempDir Path directory) throws IOException {
+    void configPluginIsCarriedIntoTheIrInsteadOfBeingACapabilityGap(@TempDir Path directory) throws IOException {
         FabricConverter.Outcome.Converted converted = convert(directory, """
                 {
                   "package": "com.example.mixin",
@@ -72,11 +74,17 @@ class MixinVersionGatesTest {
                 }
                 """);
 
+        UmIr.MixinConfig config = converted.ir().mixins().get(0);
+        assertEquals(
+                "com.example.mixin.ExamplePlugin",
+                config.plugin(),
+                "插件类名必须随配置带进 IR，宿主插件门据此逐类判定：");
         assertTrue(
-                converted.gaps().stream()
-                        .anyMatch(gap -> gap.declaration().contains("com.example.mixin.ExamplePlugin")
-                                && gap.code().equals(CapabilityGapCodes.Code.MIXIN_PLUGIN_UNSUPPORTED.code())),
-                "插件的 shouldApplyMixin 决定哪些 mixin 应用，我们不调用它：必须是缺口并点名插件类：" + converted.gaps());
+                config.pluginGated(),
+                "pluginGated 只由 IR 里的 plugin 字段回答：");
+        assertTrue(
+                converted.gaps().stream().noneMatch(gap -> gap.declaration().startsWith("mixinConfig.plugin")),
+                "插件宿主已执行 shouldApplyMixin，转换期不再把这当作缺口：" + converted.gaps());
     }
 
     @Test

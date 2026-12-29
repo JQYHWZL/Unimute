@@ -326,10 +326,8 @@ public final class SrgMapping {
         requireNamespaces(mojmapSrg.namespaces(), List.of("mojmap", "srg"), label + " 的 mojmap→srg 那一半");
         requireNamespaces(srgIntermediary.namespaces(), List.of("srg", "intermediary"),
                 label + " 的 srg→intermediary 那一半");
-        java.util.Set<String> covered = new java.util.HashSet<>(1 << 16);
-        for (HostNameMappings.MemberEntry row : rowsOf(mojmapSrg, "mojmap", "srg", label)) {
-            covered.add(row.owner() + ' ' + row.mappedName());
-        }
+        HostNameMappings mojmapPair = pairOf(mojmapSrg, "mojmap", "srg", label);
+        java.util.Set<String> knownClasses = new java.util.HashSet<>(mojmapPair.classTable().keySet());
         Map<String, String> intermediaryClassBySrgClass = new HashMap<>(1 << 13);
         pairOf(srgIntermediary, "srg", "intermediary", label).classTable().forEach((srgClass, intermediaryClass) -> {
             if (!srgClass.equals(intermediaryClass)) {
@@ -343,7 +341,7 @@ public final class SrgMapping {
                     .add(new TinyRow(kindOf(row.descriptor()), row.descriptor(), row.mappedName()));
         }
         return new SrgMapping(Map.of(), Map.of(),
-                new TinyChain(intermediaryClassBySrgClass, rowsBySrgMember, covered));
+                new TinyChain(intermediaryClassBySrgClass, rowsBySrgMember, knownClasses));
     }
 
     /** 一对命名空间的成员行，按 (owner, 名字, 描述符) 去重（{@code pair()} 把同一份表喂给两个 map）。 */
@@ -479,8 +477,8 @@ public final class SrgMapping {
     /**
      * 裸名 SRG 名的<b>全部</b>投影候选（只读；不碰 {@link #projectMember} 的既有语义）。
      *
-     * <p>为什么不复用 {@link #projectMember}：那条路要求 owner 是 <b>mojmap</b> 类名（{@code covered} 的键是
-     * {@code mojmapClass + ' ' + srgName}），而注入侧的 targetClass 是 <b>intermediary</b>——直接调会一律 miss，
+     * <p>为什么不复用 {@link #projectMember}：那条路要求 owner 是 <b>mojmap</b> 类名（{@code knownClasses}
+     * 的键是 mojmap 类），而注入侧的 targetClass 是 <b>intermediary</b>——直接调会一律 miss，
      * 不是逻辑错，是命名空间对不上。SRG 名本身全局唯一，裸名查询不需要类名。
      */
     public BareLookup projectBareCandidates(String srgName) {
@@ -548,7 +546,7 @@ public final class SrgMapping {
     private record TinyRow(char kind, String descriptor, String intermediaryName) {}
 
     /**
-     * 两表合成链：{@code covered} 是「mojmap 类 + SRG 名」的存在证明，{@code rows} 是 SRG 名 → 运行时名。
+     * 两表合成链：{@code knownClasses} 是「第一张表里登记过的 mojmap 类」，{@code rows} 是 SRG 名 → 运行时名。
      *
      * <p>唯一性靠 SRG 名的分配方式（按成员、全局唯一），但「同名多条一律不猜」这条边界仍然要写进代码：
      * 猜错落点会让注入静默挪到另一个成员上，比查不到更糟。
@@ -557,19 +555,19 @@ public final class SrgMapping {
 
         private final Map<String, String> intermediaryClassBySrgClass;
         private final Map<String, List<TinyRow>> rowsBySrgMember;
-        private final java.util.Set<String> covered;
+        private final java.util.Set<String> knownClasses;
 
         private TinyChain(
                 Map<String, String> intermediaryClassBySrgClass,
                 Map<String, List<TinyRow>> rowsBySrgMember,
-                java.util.Set<String> covered) {
+                java.util.Set<String> knownClasses) {
             this.intermediaryClassBySrgClass = intermediaryClassBySrgClass;
             this.rowsBySrgMember = rowsBySrgMember;
-            this.covered = covered;
+            this.knownClasses = knownClasses;
         }
 
         /**
-         * 裸名（无描述符）的全部候选：只查 {@code rowsBySrgMember}，不看 {@code covered}（那需要 mojmap 类名）。
+         * 裸名（无描述符）的全部候选：只查 {@code rowsBySrgMember}，不看 {@code knownClasses}（那需要 mojmap 类名）。
          *
          * <p>返回 0 条与多条都原样交给调用方——**歧义必须能被上层看见**，在表这一层折成空会让
          * 「查不到」与「同名多条」变成同一个答案。
@@ -594,12 +592,13 @@ public final class SrgMapping {
             String name = field
                     ? normalized.substring(0, colon)
                     : (method ? normalized.substring(0, paren) : normalized);
-            // 声明类在表里「有这一条」才继续——但 refmap / 选择器常写**目标类**而不是**声明类**：
-            // `ClientLevel m_46942_(F)F` 的 m_46942_ 声明在它实现的 LevelTimeAccess 上。按「声明类 + SRG 名」
-            // 找不到时，退到「SRG 名全局唯一」：名字唯一就认它，同名多条仍不猜（猜错会把注入挪到另一个成员上）。
-            if (!covered.contains(mojmapClass + ' ' + name) && !rowsBySrgMember.containsKey(name)) {
+            // 类根本不在第一张表里时不许按名字单独命中（查不到 ≠ 不存在，类都不认识就不是继承）。
+            if (!knownClasses.contains(mojmapClass)) {
                 return Optional.empty();
             }
+            // refmap / 选择器常写**目标类**而不是**声明类**：`ClientLevel m_46942_(F)F` 的 m_46942_ 声明在
+            // 它实现的 LevelTimeAccess 上。此时退到「SRG 名全局唯一」：名字唯一就认它，同名多条仍不猜
+            // （猜错会把注入挪到另一个成员上）。
             // 带描述符的按「那一种成员」查；裸名字（{@code f_92940_F} 剥掉类型后缀之后就是它）两种都看，
             // 仍然只接受唯一候选——写的是字段名还是方法名，这里不猜。
             char expectedKind = field ? 'f' : (method ? 'm' : 0);

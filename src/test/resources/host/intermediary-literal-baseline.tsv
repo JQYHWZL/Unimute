@@ -9,7 +9,6 @@ src/main/java/dev/unimute/host/RegistryBridge.java	27
 src/main/java/dev/unimute/host/RegistryCallRedirect.java	5
 src/main/java/dev/unimute/host/RegistryReadbackWiring.java	1
 src/main/java/dev/unimute/host/RegistrySiteScanner.java	7
-src/main/java/dev/unimute/host/builtin/BootstrapHook.java	3
 src/main/java/dev/unimute/host/builtin/ChorusFlowerGrowHook.java	23
 src/main/java/dev/unimute/host/builtin/ChunkTicketLevelHook.java	9
 src/main/java/dev/unimute/host/builtin/ChunkUnWatchHook.java	12

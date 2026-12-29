@@ -1,6 +1,7 @@
 package dev.unimute.host;
 
 import dev.unimute.failure.CapabilityGapCodes;
+import dev.unimute.boot.VanillaBootstrapAnchors;
 import dev.unimute.adapt.client.ClientBinder;
 import dev.unimute.adapt.client.ClientRule;
 import dev.unimute.adapt.client.UnmappedClientDeclaration;
@@ -1090,15 +1091,23 @@ public final class HostRunner implements AutoCloseable {
         if (!(loader instanceof HostClassLoader)) {
             return Optional.empty();
         }
-        String reference = "原版引导 net.minecraft.class_2966#method_12851()V";
+        String reference = "原版引导 " + VanillaBootstrapAnchors.BOOTSTRAP_CLASS + "#"
+                + VanillaBootstrapAnchors.BOOTSTRAP_METHOD + "()V";
         try {
-            // Main 在调 bootStrap() 之前先调 SharedConstants.tryDetectVersion()（class_155#method_36208）：
+            Class<?> bootstrap;
+            try {
+                bootstrap = Class.forName(VanillaBootstrapAnchors.BOOTSTRAP_CLASS, false, loader);
+            } catch (ClassNotFoundException absent) {
+                // 宿主里没有原版引导类（最小宿主夹具/无游戏类可导）：没有注册表需要引导，直接返回空。
+                return Optional.empty();
+            }
+            // Main 在调 bootStrap() 之前先调 SharedConstants.tryDetectVersion()：
             // 少了它，注册表里的 GameVersion 为 null，Entities/Items 的静态初始化抛 "Game version not set"。
-            java.lang.reflect.Method detectVersion = Class.forName("net.minecraft.class_155", false, loader)
-                    .getMethod("method_36208");
+            java.lang.reflect.Method detectVersion = Class.forName(
+                            VanillaBootstrapAnchors.DETECT_VERSION_CLASS, false, loader)
+                    .getMethod(VanillaBootstrapAnchors.DETECT_VERSION_METHOD);
             detectVersion.invoke(null);
-            Class<?> bootstrap = Class.forName("net.minecraft.class_2966", false, loader);
-            java.lang.reflect.Method bootStrap = bootstrap.getMethod("method_12851");
+            java.lang.reflect.Method bootStrap = bootstrap.getMethod(VanillaBootstrapAnchors.BOOTSTRAP_METHOD);
             bootStrap.invoke(null);
             PendingEntrypoints.triggerFromBootstrap();
             return Optional.empty();

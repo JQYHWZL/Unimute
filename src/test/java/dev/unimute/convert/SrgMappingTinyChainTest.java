@@ -26,8 +26,8 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <ol>
  *   <li>字段与方法的正常投影（方法描述符里的类名必须翻成 intermediary）；
- *   <li>SRG 名在第二张表里有、但第一张表里不属于这个 mojmap 类 ⇒ 拒（不许跨类猜）；
- *   <li>两个人表都查不到 ⇒ 拒（查不到就是查不到，交给调用方记缺口）；
+ *   <li>SRG 名声明在另一个类上时，按全局唯一回退认它（继承成员常写在目标类上）；类不在第一张表里仍是查不到；
+ *   <li>两张表都查不到 ⇒ 拒（查不到就是查不到，交给调用方记缺口）；
  *   <li>两张表的命名空间不对 ⇒ 抛（拿错表查会整批查空，而看起来完全正常）。
  * </ol>
  */
@@ -68,7 +68,7 @@ class SrgMappingTinyChainTest {
     }
 
     @Test
-    void srgNameFromAnotherClassIsNotBorrowed(@TempDir Path directory) throws IOException {
+    void inheritedMemberIsResolvedByItsGloballyUniqueSrgName(@TempDir Path directory) throws IOException {
         SrgMapping mapping = chain(directory);
 
         assertEquals(
@@ -76,9 +76,9 @@ class SrgMappingTinyChainTest {
                 mapping.projectMember("net.minecraft.world.entity.Entity", "m_6075_()V"),
                 "正例：这个 SRG 名在第一张表里就属于 Entity");
         assertEquals(
-                Optional.empty(),
+                Optional.of("method_15401()V"),
                 mapping.projectMember("net.minecraft.client.Options", "m_6075_()V"),
-                "反向：同一个 SRG 名在第二张表里能查到，但第一张表里它属于另一个类，不许跨类借用");
+                "继承形态：目标类写的是继承者、SRG 名声明在另一个类上；SRG 名全局唯一，回退认它");
     }
 
     @Test
