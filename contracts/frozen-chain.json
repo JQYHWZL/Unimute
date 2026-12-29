@@ -5156,27 +5156,15 @@
     "reason" : "新增 0 项、变更 2 项、移除 0 项：build.gradle 的 test maxHeapSize 抬到 3g 与测试依赖补 antlr4 运行时；docs/refusal-codes.json 注销 BLOCKSTATE_GENERATION_UNSUPPORTED；依据 CLS-016"
   }, {
     "seq" : 461,
-    "version" : "1.2.488",
-    "manifestSha256" : "c51e7a164b53f6d5ea80e912314c452dc0d979c843da8985b05a98b59f49e6c1",
-    "anchorSha256" : "e06ac315c05c3fe4d5aa1ab523f78bc51fc0fada2914b77e99d412410c7cc113",
+    "version" : "1.2.490",
+    "manifestSha256" : "3789f471a5766b0c071db02bcfa085dd5d22573945b845e1874ae4b80d66a653",
+    "anchorSha256" : "3f7ef094c845b9d7eda572db5e0b3e27b8850d8ffe859fbf2283c45e19705b49",
     "previousEntrySha256" : "7ad832e08f6331c34636012b81ca447d44327f7f839c92c7d89c6d8ab7755ea6",
-    "commit" : "cc84e70138ebf8dcb4363f7557b752e9904f5859",
-    "parentCommit" : "60a60921116493af92c336bd8ddfd3bfd20048db",
-    "added" : [ ],
-    "changed" : [ ],
-    "removed" : [ ],
-    "reason" : "探针 新增 0 项、变更 0 项、移除 0 项 CLS-016"
-  }, {
-    "seq" : 462,
-    "version" : "1.2.489",
-    "manifestSha256" : "c04b7f066d65180d119b23a4f6c04a7714e2ce2c7db82f9fa90aef8ecfe7c9ea",
-    "anchorSha256" : "b6eb0d99fc999e2b24a60aa2f63bc341f50ed0dca2d512c8b3add583fa3a4bcb",
-    "previousEntrySha256" : "17594868d8650a8621ecdef1562312f9c8092928c8742c7fe0f170c997e06924",
-    "commit" : "cc84e70138ebf8dcb4363f7557b752e9904f5859",
-    "parentCommit" : "60a60921116493af92c336bd8ddfd3bfd20048db",
+    "commit" : "53ea29ff4c761b60696d9edc7a089a2c5a95f53c",
+    "parentCommit" : "45c6ea0d14fc97ecbd63940473435f891af3168e",
     "added" : [ ],
     "changed" : [ "contracts/compat.json" ],
     "removed" : [ ],
-    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/compat.json 的 loader 项 sha256 按当前 build.gradle 现值重出；依据 CLS-016"
+    "reason" : "新增 0 项、变更 0 项、移除 0 项 CLS-016"
   } ]
 }

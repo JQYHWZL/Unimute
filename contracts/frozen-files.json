@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.489",
+  "frozenVersion" : "1.2.490",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/compat.json 的 loader 项 sha256 按当前 build.gradle 现值重出；依据 CLS-016",
+    "reason" : "新增 0 项、变更 0 项、移除 0 项 CLS-016",
     "added" : [ ],
-    "changed" : [ "contracts/compat.json（3b908e4e992b54e57f4fcb21218b9067c92dd0dabc56a82dcaa5b6d340b6caec → bbc479f6521ec09b7b1d24f06b064a603e204fc41110f293610ab2bf968da9bf）" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2357,6 +2357,11 @@
     "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/compat.json 的 loader 项 sha256 按当前 build.gradle 现值重出；依据 CLS-016",
     "added" : [ ],
     "changed" : [ "contracts/compat.json（3b908e4e992b54e57f4fcb21218b9067c92dd0dabc56a82dcaa5b6d340b6caec → bbc479f6521ec09b7b1d24f06b064a603e204fc41110f293610ab2bf968da9bf）" ],
+    "removed" : [ ]
+  }, {
+    "reason" : "新增 0 项、变更 0 项、移除 0 项 CLS-016",
+    "added" : [ ],
+    "changed" : [ ],
     "removed" : [ ]
   } ],
   "testMethods" : {
