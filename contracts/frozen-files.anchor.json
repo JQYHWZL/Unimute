@@ -1,8 +1,8 @@
 {
   "algorithm" : "sha256",
   "path" : "contracts/frozen-files.json",
-  "sha256" : "b845edd73e5f71ba41c75cd7f4c7bfbc47e35f1dc72f6f6ded2fee11d6e6da76",
+  "sha256" : "b9651fdf3be402c7124c143f60a4829584d78cf5d5b5ba65a1467a015b4ae15d",
   "note" : "清单自身的哈希（清单无法登记自己）。改清单必须同时改本文件，两次改动都会出现在 diff 中——本机制要求人工复核这一对改动。lastChangeReason 是本次重算理由的副本：只改清单里的理由会让两侧不一致。",
-  "lastChangeReason" : "新增 0 项、变更 1 项、移除 0 项：docs/refusal-codes.json 注销 ITEM_HANDLER_NBT_UNSUPPORTED（ItemStackHandler NBT 已真实现）；依据 CLS-016",
-  "chainVersion" : "1.2.491"
+  "lastChangeReason" : "新增 0 项、变更 1 项、移除 0 项：src/test/resources/host/intermediary-literal-baseline.tsv 删掉已归零的 BootstrapHook 行（HostRunner 改用 VanillaBootstrapAnchors 常量）；依据 CLS-016",
+  "chainVersion" : "1.2.492"
 }
