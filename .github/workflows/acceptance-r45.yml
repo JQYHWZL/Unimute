@@ -40,7 +40,7 @@ jobs:
         uses: ./.github/actions/gradle-cache
       - name: Compile (loader-dist 要求 build/classes/java/main 先存在)
         run: >
-          ./gradlew --no-daemon
+          bash scripts/gradle-with-retry.sh --no-daemon
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
           compileJava compileNeoforge1211Java
