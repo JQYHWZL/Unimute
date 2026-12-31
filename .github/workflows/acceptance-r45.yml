@@ -43,7 +43,7 @@ jobs:
           bash scripts/gradle-with-retry.sh --no-daemon
           --max-workers=2
           -Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m"
-          compileJava compileNeoforge1211Java
+          compileJava compileNeoforge1211Java processResources
       - name: Build loader-dist
         run: bash scripts/loader-dist.sh
       - name: Upload loader-dist
