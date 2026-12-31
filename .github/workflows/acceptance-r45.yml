@@ -93,8 +93,8 @@ jobs:
         uses: ./.github/actions/mc-inputs
       - name: python alias (run-45/verdict-of 调的是 `python`)
         run: command -v python >/dev/null 2>&1 || sudo ln -sf "$(command -v python3)" /usr/local/bin/python
-      - name: Mojang inputs (client.jar)
-        run: bash scripts/fetch-mojang-inputs.sh
+      - name: Mojang inputs (1.20.1 mojmap 链路，连 client.jar 一起产出)
+        run: bash scripts/fetch-mojang-inputs.sh --require 1.20.1/mojmap
       - name: Download loader-dist
         uses: actions/download-artifact@v4
         with:
