@@ -1,0 +1,172 @@
+name: acceptance-r45
+
+# run-45 全量验收的 CI 分片：一个构建 job 出 loader-dist，其余件并行跑，汇总 job 合并读数。
+#
+# 为什么手动派：一组一件、每件 1~3 分钟，matrix 并行后一次派大约一个构建的时长；
+# 挂 push 会把每次推送都乘上件数。默认只派断点续跑剩下的 7 件（本机已完成的 29 件
+# 读数在 run45-r8/master.tsv，与 CI 件的合并由人肉/后续任务做）。
+#
+# 与 ci.yml 的 batch-acceptance 分工：那条判计划面（转换 + 预检，不装载），本条是
+# docs/acceptance/run-45.sh 的**装载面全流程**（真启动、入口点、注册、注入逐件带证据），
+# 判读统一走 docs/acceptance/check-true-pass.py（判据唯一实现，谁也不许自己 grep）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      labels:
+        description: '件标签（逗号分隔，不带 .jar）。留空 = run-45 剩余 7 件'
+        required: false
+        default: 'indium-1.0.36+mc1.20.1,jei-1.20.1-fabric-15.75.0.243,sodium-extra-0.5.9+mc1.20.1,supplementaries-1.20-3.1.45-fabric,trinkets-3.7.2,waystones-forge-1.20.1-14.1.21,yet_another_config_lib_v3-3.6.6+1.20.1-fabric'
+      timeout_seconds:
+        description: '单件 java 上限（秒）'
+        required: false
+        default: '240'
+
+jobs:
+  loader-dist:
+    name: build loader-dist
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache Gradle
+        uses: ./.github/actions/gradle-cache
+      - name: Build loader-dist
+        run: bash scripts/loader-dist.sh
+      - name: Upload loader-dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: loader-dist-r45
+          path: build/loader-dist
+          retention-days: 7
+          if-no-files-found: error
+
+  labels:
+    name: split labels
+    runs-on: ubuntu-latest
+    outputs:
+      labels: ${{ steps.split.outputs.labels }}
+    steps:
+      - id: split
+        run: |
+          set -euo pipefail
+          list='${{ inputs.labels }}'
+          if [ -z "$list" ]; then
+            echo "LABELS_EMPTY" >&2; exit 3
+          fi
+          json=$(printf '%s\n' "$(tr ',' '\n' <<< "$list")" | jq -R . | jq -s -c .)
+          echo "labels=$json" >> "$GITHUB_OUTPUT"
+
+  run-item:
+    name: run ${{ matrix.label }}
+    needs: [loader-dist, labels]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        label: ${{ fromJSON(needs.labels.outputs.labels) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: CI inputs (Mojang libraries + 1.20.1 corpus)
+        uses: ./.github/actions/mc-inputs
+      - name: python alias (run-45/verdict-of 调的是 `python`)
+        run: command -v python >/dev/null 2>&1 || sudo ln -sf "$(command -v python3)" /usr/local/bin/python
+      - name: Mojang inputs (client.jar)
+        run: bash scripts/fetch-mojang-inputs.sh
+      - name: Download loader-dist
+        uses: actions/download-artifact@v4
+        with:
+          name: loader-dist-r45
+          path: build/loader-dist
+      - name: Flatten corpus (run-45 只认平铺布局)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/corpus-flat"
+          find "${UNIMUTE_MC_CORPUS_1_20_1:?mc-inputs did not export the corpus path}" \
+            -name '*.jar' -exec cp -u {} "$RUNNER_TEMP/corpus-flat/" \;
+          ls "$RUNNER_TEMP/corpus-flat" | wc -l
+      - name: Run one artifact
+        id: run
+        run: |
+          set -uo pipefail
+          label='${{ matrix.label }}'
+          set +e
+          bash docs/acceptance/run-45.sh \
+            --dist build/loader-dist \
+            --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" \
+            --host build/mojang-inputs/artifacts/1.20.1/client.jar \
+            --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" \
+            --version-json "${UNIMUTE_MC_VERSION_JSON:?mc-inputs did not export the version json}" \
+            --corpus "$RUNNER_TEMP/corpus-flat" \
+            --closure docs/acceptance/companions-45.tsv \
+            --out "out/$label" --timeout "${{ inputs.timeout_seconds }}" \
+            --only "$label.jar"
+          rc=$?
+          set -e
+          echo "$rc" > "out/$label/exit-code"
+          echo "EXIT=$rc verdict_row=$(tail -1 "out/$label/runs.tsv")"
+      - name: Judge true-pass（判据唯一实现）
+        run: |
+          label='${{ matrix.label }}'
+          python3 docs/acceptance/check-true-pass.py \
+            --log "out/$label/logs/$label.stdout" \
+            --stderr "out/$label/logs/$label.stderr" \
+            --exit "$(cat "out/$label/exit-code")" \
+            --artifact "$label.jar" || true
+      - name: Upload item logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: run45-${{ matrix.label }}
+          path: out/
+          retention-days: 7
+          if-no-files-found: error
+
+  summary:
+    name: merge + tally
+    needs: [labels, run-item]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'run45-*'
+          path: build/acceptance-parts
+      - name: Merge into one run dir
+        run: |
+          set -euo pipefail
+          mkdir -p build/acceptance-r45/logs
+          printf 'label\ttarget-ns\texit\tseconds\tjars\tverdict\n' > build/acceptance-r45/runs.tsv
+          for part in build/acceptance-parts/run45-*/; do
+            [ -d "$part" ] || continue
+            item=$(find "$part" -maxdepth 1 -mindepth 1 -type d | head -n1)
+            [ -n "$item" ] || continue
+            cp -a "$item/logs/." build/acceptance-r45/logs/ 2>/dev/null || true
+            tail -n +2 "$item/runs.tsv" >> build/acceptance-r45/runs.tsv
+          done
+          echo '=== runs.tsv（本批 CI 件）'
+          column -t -s $'\t' build/acceptance-r45/runs.tsv || cat build/acceptance-r45/runs.tsv
+      - name: Upload merged run dir
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-r45-merged
+          path: build/acceptance-r45
+          retention-days: 14
+          if-no-files-found: error
