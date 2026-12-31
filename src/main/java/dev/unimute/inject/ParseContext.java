@@ -64,6 +64,12 @@ record ParseContext(
      * 崩在 {@code AtTarget.<init>}，stdout 一条拒绝行都没有）。
      */
     InjectionPoint hostAtTarget(InjectionPoint at, String translatedTargetClass) {
+        if (at.target().isEmpty()) {
+            return at;
+        }
+        if (at.kind() == AtKind.NEW) {
+            return translateNewTarget(at);
+        }
         return at.target()
                 .flatMap(dev.unimute.inject.injectAt.AtTarget::parse)
                 .map(parsed -> withAtTarget(at, translateAtTarget(parsed)))
@@ -71,20 +77,68 @@ record ParseContext(
     }
 
     /**
+     * {@code @At(NEW)} 的落点是一个类名，不是成员：按类名翻译那一维翻（mojmap/SRG → 宿主命名空间）。
+     * 翻不出来（例如制品自己的类）原样交回，由下游按字面量匹配；不编一个类名。
+     */
+    private InjectionPoint translateNewTarget(InjectionPoint at) {
+        return newTargetClass(at.target().orElse(""))
+                .map(internal -> switch (translation.translate(internal)) {
+                    case TargetNameTranslation.Outcome.Translated mapped when mapped.internalName().equals(internal) ->
+                            at;
+                    case TargetNameTranslation.Outcome.Translated mapped ->
+                            withRawTarget(at, "L" + mapped.internalName() + ";");
+                    case TargetNameTranslation.Outcome.ModOwnClass own -> at;
+                    case TargetNameTranslation.Outcome.NotInVersion missing -> at;
+                    case TargetNameTranslation.Outcome.NotIndexed missing -> at;
+                })
+                .orElse(at);
+    }
+
+    /** {@code Lowner;} / {@code owner} / 点分类名 → 内部类名；空串不是类名。 */
+    private static java.util.Optional<String> newTargetClass(String literal) {
+        String text = literal.trim();
+        if (text.startsWith("L") && text.endsWith(";") && text.length() > 2) {
+            text = text.substring(1, text.length() - 1);
+        }
+        return text.isEmpty()
+                ? java.util.Optional.empty()
+                : java.util.Optional.of(text.replace('.', '/'));
+    }
+
+    private static InjectionPoint withRawTarget(InjectionPoint at, String literal) {
+        return new InjectionPoint(at.kind(), java.util.Optional.of(literal), at.ordinal(), at.shift(),
+                at.shiftAmount(), at.opcode(), at.constant());
+    }
+
+    /**
      * 落点的三段翻译：先问「整条」，问不到再只换名字、描述符按原文保留。
      *
      * <p>为什么先问整条：制品 refmap 的一条值同时声明了 owner、名字与描述符（而且 owner 是<b>真实声明类</b>，
      * 与注解里写的那一层可能不同）。只换名字会把落点指到注解写的类上——落点还在、不报错，但一处都不匹配。
+     *
+     * <p>整条查询<b>必须带上制品原文里的 owner</b>：refmap 的键是完整字面量 {@code Lowner;name(desc)}，
+     * 同名的两条（{@code BlockStateModelGenerator#register} 与 {@code ItemModelGenerator#register}，
+     * 或 {@code Item#getAttributeModifiers} 与 {@code ItemStackMixin} 自己的选择器条目）只按名字查
+     * 要么判成歧义、要么命中另一个成员——落点「合法」却指向别的类，注入点一处都匹配不上。
      */
     private dev.unimute.inject.injectAt.AtTarget translateAtTarget(dev.unimute.inject.injectAt.AtTarget parsed) {
         String owner = hostNamespaceOf(parsed.owner());
+        String ownerQualified = parsed.owner().isEmpty()
+                ? parsed.name()
+                : "L" + parsed.owner() + ";" + parsed.name();
+        boolean field = parsed.isField();
+        String bareDescriptor = field ? parsed.descriptor().substring(1) : parsed.descriptor();
         return translation
-                .translateAtTarget(mixinClassInternal(), owner, parsed.name(), parsed.descriptor())
+                .translateAtTarget(mixinClassInternal(), owner, ownerQualified, parsed.descriptor())
+                .or(() -> translation.translateAtTarget(
+                        mixinClassInternal(), owner, parsed.name(), parsed.descriptor()))
                 .or(() -> translation
-                        .translateMemberName(mixinClassInternal(), owner, parsed.name(), parsed.descriptor())
-                        .map(translatedName -> unglue(translatedName, parsed.descriptor()))
+                        .translateMemberName(mixinClassInternal(), owner, parsed.name(), bareDescriptor)
+                        .map(translatedName -> unglue(translatedName, bareDescriptor))
                         .flatMap(split -> dev.unimute.inject.injectAt.AtTarget
-                                .parse(literalOf(owner, split))))
+                                .parse(literalOf(owner, field
+                                        ? new SplitName(split.name(), ":" + split.descriptor())
+                                        : split))))
                 .orElse(parsed);
     }
 

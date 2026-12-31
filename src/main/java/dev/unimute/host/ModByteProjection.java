@@ -1701,24 +1701,31 @@ final class ModByteProjection {
         }
     }
 
-    /**
-     * 这个名字是不是某张表的源侧名字（表里有它的类级行）。
-     *
-     * <p>与 {@link SrgBridge#intermediaryClassOf} 同一条判据：**「有行」只由
-     * {@link HostNameMappings#covers} 回答**。两边同名的那一行（从未混淆的类）是投影完成的形态，
-     * 不是「漏投影」——按「名字没变」判，这些类会被记成 {@code MOD_CLASS_NOT_PROJECTED}，
-     * 而玩家看到的那句话会把我们自己的视野缺口算到模组头上。
-     */
+    /** 索引别名表一行都没有（缺表诊断用）。 */
     private static boolean aliasMapsOursIsEmpty() {
         return indexAliases.isEmpty();
     }
 
+    /**
+     * 这个名字是不是某张表要求**换成另一个名字**的源侧名字。
+     *
+     * <p>判据是 {@link HostNameMappings#resolveClass} 而不是 {@link HostNameMappings#covers}：后者只回答
+     * 「表里有没有这一行」，而表里登记为同名的行（{@code MinecraftServer}、{@code Main} 这类上游从未混淆
+     * 的入口类）两侧同名，投影器对它本来就原样返回——那是投影**完成**的形态，不是「漏投影」。
+     * 用 {@code covers} 判会把每一个引用了这类恒等类的模组都记一条 {@code MOD_CLASS_NOT_PROJECTED}
+     * （真机形态：{@code com.simibubi.create.content.trains.GlobalRailwayManager} 里的
+     * {@code net/minecraft/server/MinecraftServer}），把我们已经完成的事算成债。
+     *
+     * <p>只有 {@link HostNameMappings.ClassResolution.Mapped}（表里给出了不同的目标名）才要求投影；
+     * {@code Identity}（同名）与 {@code Absent}（这张表没有这一行）都不算源侧残留。
+     */
     private static boolean isSourceName(List<HostNameMappings> tables, String internalName) {
         if (aliasMaps(internalName)) {
             return true;
         }
         for (HostNameMappings table : tables) {
-            if (table.covers(internalName)) {
+            if (table.resolveClass(internalName) instanceof HostNameMappings.ClassResolution.Mapped mapped
+                    && !mapped.target().equals(internalName)) {
                 return true;
             }
         }

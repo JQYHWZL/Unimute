@@ -56,6 +56,13 @@ public final class EntrypointInvoker {
     private static final String CONSTRUCTOR = "<init>";
     private static final String STATIC_INITIALIZER = "<clinit>";
 
+    /**
+     * 原版引导守卫的消息前缀（1.20.1 {@code net.minecraft.server.Bootstrap#createBootstrapError}）：
+     * 未引导时 {@code MappedRegistry} 的构造器调它，抛 {@code IllegalArgumentException: Not bootstrapped
+     * (called from registry …)}。认前缀而不是 {@code contains}：模组自己的异常里提到这几个词不算守卫。
+     */
+    private static final String BOOTSTRAP_GUARD_PREFIX = "Not bootstrapped";
+
     private final EntrypointArgumentProvider arguments;
 
     /**
@@ -639,12 +646,20 @@ public final class EntrypointInvoker {
         return value == null ? "null" : value.getClass().getName();
     }
 
-    /** 异常链里有没有原版引导守卫（{@code IllegalStateException: Not bootstrapped}）。 */
+    /**
+     * 异常链里有没有原版引导守卫。
+     *
+     * <p>1.20.1 的守卫抛的是 {@code IllegalArgumentException}：{@code Bootstrap.createBootstrapError} 在
+     * {@code MappedRegistry} 构造器里看到 {@code !isBootstrapped} 时给出
+     * {@code "Not bootstrapped (called from registry ResourceKey[minecraft:root / minecraft:root])"}，
+     * 再被注册表类的 {@code <clinit>} 包成 {@code ExceptionInInitializerError}（实测：balm / curios /
+     * Botania / fabric-registry-sync）。此前这里只认 {@code IllegalStateException}，真实失败于是穿到
+     * {@code ExceptionInInitializerError} 分支被记成 {@code MOD_CLASS_INIT_FAILED}（模组缺陷）——
+     * 类型判据错了，归责就整条反了。{@code IllegalStateException} 仍一并认，兼容已有的夹具与旧形态。
+     */
     static boolean notBootstrapped(Throwable thrown) {
         for (Throwable current = thrown; current != null; current = current.getCause()) {
-            if (current instanceof IllegalStateException
-                    && current.getMessage() != null
-                    && current.getMessage().contains("Not bootstrapped")) {
+            if (isBootstrapGuard(current)) {
                 return true;
             }
             if (current.getCause() == current) {
@@ -652,6 +667,15 @@ public final class EntrypointInvoker {
             }
         }
         return false;
+    }
+
+    /** 一个异常对象是不是原版引导守卫：类型是 {@code Bootstrap.createBootstrapError} 的两种 Runtime 形态之一，且消息以守卫原文开头。 */
+    private static boolean isBootstrapGuard(Throwable current) {
+        if (!(current instanceof IllegalArgumentException) && !(current instanceof IllegalStateException)) {
+            return false;
+        }
+        String message = current.getMessage();
+        return message != null && message.startsWith(BOOTSTRAP_GUARD_PREFIX);
     }
 
     /**
