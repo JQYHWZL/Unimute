@@ -346,14 +346,37 @@ public final class LoaderMain {
     private static int refuseOutOfMemory(OutOfMemoryError exhausted, PrintStream out) {
         heapReserve = null;
         long limitMib = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
+        String detail;
+        if (limitMib < MINIMUM_HEAP_MIB) {
+            detail = "内存不足：本次装载需要约 " + MINIMUM_HEAP_MIB + " MiB（本机实测：1.20.1 客户端索引 + 库 + 一件模组在 "
+                    + "-Xmx448m 仍 OutOfMemoryError、-Xmx512m 通过），当前堆上限 " + limitMib
+                    + " MiB；请把 -Xmx 调到 ≥ " + MINIMUM_HEAP_MIB + "m"
+                    + "（原始异常: " + exhausted.getMessage() + "）";
+        } else {
+            // 超过基线仍 OOM 时不能继续喊「请调到 ≥512m」（玩家已给到 2300m，照做只会死循环误导）：
+            // 如实说明这是异常内存占用，并把真实分配点的栈顶帧带进拒绝详情，让内存黑洞能被定位而不是被吞掉。
+            StringBuilder trace = new StringBuilder();
+            for (Throwable current = exhausted; current != null && trace.length() == 0;
+                    current = current.getCause()) {
+                StackTraceElement[] frames = current.getStackTrace();
+                int shown = Math.min(frames.length, 10);
+                for (int i = 0; i < shown; i++) {
+                    trace.append(" | at ").append(frames[i]);
+                }
+            }
+            if (trace.length() == 0) {
+                trace.append(" | （JVM 未保留可用 OOM 栈帧）");
+            }
+            detail = "内存不足：当前堆上限已达 " + limitMib + " MiB（超过 " + MINIMUM_HEAP_MIB
+                    + " MiB 基线参考）仍发生 OutOfMemoryError，说明装载过程存在异常内存占用而非堆参数过低，"
+                    + "单纯加大 -Xmx 不能根治（原始异常: " + exhausted.getMessage()
+                    + "；分配点栈顶帧" + trace + "）";
+        }
         LoadRefusal refusal = Refusals.refuse(new dev.unimute.failure.FailureClassifier.Draft(
                 Refusals.LOADER_OUT_OF_MEMORY,
                 "java-heap",
                 "CLS-006",
-                "内存不足：本次装载需要约 " + MINIMUM_HEAP_MIB + " MiB（本机实测：1.20.1 客户端索引 + 库 + 一件模组在 "
-                        + "-Xmx448m 仍 OutOfMemoryError、-Xmx512m 通过），当前堆上限 " + limitMib
-                        + " MiB；请把 -Xmx 调到 ≥ " + MINIMUM_HEAP_MIB + "m"
-                        + "（原始异常: " + exhausted.getMessage() + "）",
+                detail,
                 new Attribution.LoaderInternal(
                         "loader-heap", "装载 1.20.1 客户端索引与转换所需的最小堆", true)));
         out.println("REFUSED");

@@ -801,8 +801,8 @@ public final class RedirectTransform {
                 emitLoad(mv, capture);
             }
             if (site.handler().needsReceiver()) {
-                mv.visitMethodInsn(Opcodes.INVOKESPECIAL, site.handler().owner(), site.handler().name(),
-                        site.handler().descriptor(), false);
+                // 接收者与参数已由上方 spill/capture 指令压栈；接口宿主上的实例处理器必须写 InterfaceMethodref。
+                site.handler().emitInstanceCallInsn(mv);
             } else {
                 site.handler().emitInvocation(mv);
             }

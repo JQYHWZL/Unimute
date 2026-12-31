@@ -380,12 +380,40 @@ public final class EntrypointInvoker {
                     modId,
                     "入口点类 " + type.getName() + " 的无参构造器不可访问（模块或可见性限制）"));
         }
+        String previousMod = enterModContext(modId);
         try {
             return constructor.newInstance();
         } catch (InvocationTargetException thrown) {
             throw aware(loader, modId, entrypoint, "入口点类的构造器抛出异常", thrown.getCause());
         } catch (ReflectiveOperationException | LinkageError broken) {
             throw aware(loader, modId, entrypoint, "入口点类无法实例化", broken);
+        } finally {
+            leaveModContext(previousMod);
+        }
+    }
+
+    /**
+     * 进入某模组的入口点执行上下文：把 {@link HostBridge#currentMod()} 切到本模组。
+     *
+     * <p>{@code HostBridge} 的契约是「进入某个模组的执行上下文（入口点调用前后由执行器成对调用）」，
+     * 而 {@code ModLoadingContext.container()} 正是读 {@code HostBridge.currentMod()} 来决定当前配置
+     * 属于哪个模组容器。此前这里只切了线程上下文类加载器、没切 {@code HostBridge}，导致多个模组各自在
+     * 构造器里注册默认文件名（{@code <modId>-server.toml}）的配置时，全部以 {@code minecraft} 身份
+     * 登记 {@code minecraft-server.toml}，第二个模组直接撞 ConfigTracker「Config conflict detected」。
+     *
+     * <p>沿用 {@code EventDispatch} 的成对惯例：返回进入前的归属模组，退出时成对恢复（允许嵌套）。
+     */
+    private static String enterModContext(String modId) {
+        String previousMod = HostBridge.currentMod();
+        HostBridge.enter(modId);
+        return previousMod;
+    }
+
+    private static void leaveModContext(String previousMod) {
+        if (previousMod != null) {
+            HostBridge.enter(previousMod);
+        } else {
+            HostBridge.leave();
         }
     }
 
@@ -456,10 +484,11 @@ public final class EntrypointInvoker {
                     modId,
                     "构造器入口点 " + type.getName() + entrypoint.descriptor() + " 不可访问"));
         }
-        // 构造器入口点同样要在模组自己的上下文里跑（见 call 里那段理由）。
+        // 构造器入口点同样要在模组自己的上下文里跑（见 call 里那段理由），且 HostBridge 归属必须同步切到本模组。
         Thread thread = Thread.currentThread();
         ClassLoader previousContext = thread.getContextClassLoader();
         thread.setContextClassLoader(loader);
+        String previousMod = enterModContext(modId);
         try {
             constructor.newInstance(supplied);
         } catch (InvocationTargetException thrown) {
@@ -467,6 +496,7 @@ public final class EntrypointInvoker {
         } catch (ReflectiveOperationException | LinkageError broken) {
             throw aware(loader, modId, entrypoint, "构造器入口点无法调用", broken);
         } finally {
+            leaveModContext(previousMod);
             thread.setContextClassLoader(previousContext);
         }
         return new Execution(
@@ -497,6 +527,7 @@ public final class EntrypointInvoker {
         Thread thread = Thread.currentThread();
         ClassLoader previousContext = thread.getContextClassLoader();
         thread.setContextClassLoader(loader);
+        String previousMod = enterModContext(modId);
         try {
             // 返回值（例如 Forge 的 main）不参与任何分配：调用发生过就是全部事实。
             method.invoke(instance, supplied);
@@ -522,6 +553,7 @@ public final class EntrypointInvoker {
         } catch (LinkageError broken) {
             throw aware(loader, modId, entrypoint, "入口点调用触发链接错误", broken);
         } finally {
+            leaveModContext(previousMod);
             thread.setContextClassLoader(previousContext);
         }
     }

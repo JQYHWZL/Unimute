@@ -250,8 +250,19 @@ class DependenciesReconcileRealArtifactTest {
         if (LEDGER.filter(Files::isRegularFile).isPresent()) {
             for (String line : Files.readAllLines(LEDGER.orElseThrow())) {
                 for (String column : line.split("\t")) {
-                    if (column.endsWith(".jar") && Files.isRegularFile(Path.of(column))) {
-                        candidates.add(Path.of(column));
+                    if (!column.endsWith(".jar")) {
+                        continue;
+                    }
+                    // 台账里同时记着下载 URL（`https://.../*.jar`）与本地文件名/路径：URL 列在 Windows 上
+                    // 连 Path.of 都过不去（`:` 非法），它不是本机路径，直接跳过而不是让整组用例初始化失败。
+                    java.nio.file.Path candidate;
+                    try {
+                        candidate = Path.of(column);
+                    } catch (java.nio.file.InvalidPathException notALocalPath) {
+                        continue;
+                    }
+                    if (Files.isRegularFile(candidate)) {
+                        candidates.add(candidate);
                         break;
                     }
                 }

@@ -284,6 +284,20 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     static final List<String> UNSUPPORTED_SHIM_PREFIXES = List.of("org/spongepowered/asm/launch/");
 
     /**
+     * 不支持的子树里仍由我们垫着的那一格：{@code org/spongepowered/asm/launch/platform/container/**}
+     * （{@code IContainerHandle} 及其容器实现，源码在 {@code src/main/java/org/spongepowered/...}，带
+     * {@code upstream:} 凭据）。
+     *
+     * <p>与 {@link #UNSUPPORTED_SHIM_PREFIXES} 的判据分开：整棵 {@code launch/} 仍不进
+     * {@code readExclusiveLibraryClasses}（{@code MixinTweaker} 这类入口引用 1.12 的 launchwrapper，
+     * 端上去必然链接失败，冻结用例 {@code UnsupportedShimBoundaryTest} 也钉着这一条）；但
+     * {@code container/} 这一格本身不引用 launchwrapper，BadOptimizations 的 mixin 插件引用了
+     * {@code IContainerHandle}，把它当成不支持只会制造一条假缺类。字节只从我们自己的垫片产物取。
+     */
+    static final List<String> SUPPORTED_LAUNCH_CONTAINER_PREFIXES =
+            List.of("org/spongepowered/asm/launch/platform/container/");
+
+    /**
      * 只存在于库 jar 的 {@code com.mojang} 前缀（内部名形态）：启动摘要里逐条报出「归宿主命名空间」的那四个。
      *
      * <p>为什么单独列出来而不是只留 {@code com/mojang/}：客户端 jar 自带 {@code com.mojang.blaze3d}、
@@ -314,6 +328,18 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      */
     static final List<String> BRIDGE_PREFIXES = List.of(
             "org/slf4j/", "org/apache/logging/", "org/apache/log4j/");
+
+    /**
+     * 随本加载器源码一起编译进入口 jar 的上游库包前缀（不是外置第三方坐标 jar）：`org/apache/maven/` 下的
+     * maven-artifact 3.8.5 是垫片公开签名的一部分（{@code IModInfo.ModVersion#getVersionRange} 返回
+     * {@code org.apache.maven.artifact.versioning.VersionRange}），由应用加载器（入口 jar）定义。
+     *
+     * <p>为什么单列一条而不是靠父加载器：{@link #open} 的父是平台加载器，它答不上入口 jar 里的类。
+     * 不把这条说清，宿主垫片（{@code ModVersionView}）的链接就会在无映射路径上撞
+     * {@code HOST_CLASS_ABSENT: org.apache.maven.artifact.versioning.ArtifactVersion}；这里的判据是
+     * 「这些类由 OUR_CLASSES 独占定义」，与 {@code dev/unimute/**} 同一条规矩，不产生第二份定义。
+     */
+    static final List<String> VENDORED_LIBRARY_PREFIXES = List.of("org/apache/maven/");
 
     /** 平台包：JDK 自己的类，必须委派父加载器，不参与「须由我们定义」那一栏。 */
     static final List<String> PLATFORM_PREFIXES = List.of("java/", "javax/", "jdk/", "sun/", "com/sun/");
@@ -837,6 +863,13 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         this.hostView = view;
     }
 
+    /** 当前全部模组加载器（资源跨模组查找用，顺序同并入顺序）。 */
+    java.util.List<ModClassLoader> modClassLoaders() {
+        synchronized (modLoaders) {
+            return List.copyOf(modLoaders.values());
+        }
+    }
+
     /** 目前暴露给本加载器的模组 id，按并入顺序：摘要行与诊断行都读这一处。 */
     public List<String> exposedModIds() {
         synchronized (modLoaders) {
@@ -1003,6 +1036,9 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
             // 与加载器写进去的那份不是同一个对象，「入口点已登记 / 引导已发生」这些进程级事实当场失效。
             return OUR_CLASSES.loadClass(name);
         }
+        if (startsWith(internal, VENDORED_LIBRARY_PREFIXES)) {
+            return loadVendoredLibrary(name, internal);
+        }
         if (startsWith(internal, PLATFORM_PREFIXES)) {
             return getParent().loadClass(name);
         }
@@ -1068,6 +1104,21 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 }
             }
             return loaded;
+        }
+    }
+
+    /**
+     * 随加载器源码编译进入口 jar 的上游库（{@link #VENDORED_LIBRARY_PREFIXES}）：与 {@code dev/unimute/**} 同一条规矩，
+     * 一律交给 {@code OUR_CLASSES}（入口 jar 的加载器）定义；答不上来是构建缺件，带码点名。
+     */
+    private Class<?> loadVendoredLibrary(String name, String internal) throws ClassNotFoundException {
+        try {
+            return OUR_CLASSES.loadClass(name);
+        } catch (ClassNotFoundException absent) {
+            throw new ClassNotFoundException(HostCodes.HOST_CLASS_ABSENT + ": " + name
+                    + " 属于随加载器源码编译进入口 jar 的上游库（" + String.join(", ", VENDORED_LIBRARY_PREFIXES)
+                    + "），但应用加载器答不上来（requester=" + requesterOf() + "）；这一份由入口 jar 提供，"
+                    + "缺它是构建缺件，不是模组或游戏的问题", absent);
         }
     }
 
@@ -1264,7 +1315,37 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
              */
             @Override
             public boolean resolvableInterface(String internalName) {
-                return definable(internalName.replace('/', '.'));
+                // 模组垫片接口仍走「运行期拿得出字节」的 ownBytes/modClass 判据；
+                // 唯独 JDK 平台接口（java.* / javax.*）不在 ownBytes 视野里、而由 bootstrap 提供字节，
+                // 若只查 ownBytes 会把原版补丁声明的 java/lang/Comparable 误拒成 interface-shim-absent。
+                return definable(internalName.replace('/', '.')) || platformInterface(internalName);
+            }
+
+            /**
+             * 判定 JDK 平台接口是否存在且确为接口：只放行 {@code java/} 与 {@code javax/} 前缀，按字节里的
+             * ACC_INTERFACE 标志确认（防止把 java/lang/String 这类平台类误写进 interfaces 表）。
+             * 读取失败抛 UncheckedIOException 如实上抛，不静默降级；不引入吞异常 catch（守 SC001/SC002）。
+             *
+             * <p>关于 {@code input == null} 那条提前返回：bootstrap 里没有这个名字的类时，返回 false 就是
+             * 「这个接口不可解析」的准确答案——调用方据此记 {@code interface-shim-absent}，不是静默降级。
+             */
+            @dev.unimute.check.ExplicitAbstain(clause = "CLS-003",
+                    reason = "java.*/javax.* 名字在 bootstrap 里不存在时，false 是该接口不可解析的准确答案；"
+                            + "调用方会据此记 interface-shim-absent，不会把不存在的接口写进原版类的 interfaces")
+            private boolean platformInterface(String internalName) {
+                if (!internalName.startsWith("java/") && !internalName.startsWith("javax/")) {
+                    return false;
+                }
+                try (java.io.InputStream input = ClassLoader.getSystemResourceAsStream(internalName + ".class")) {
+                    if (input == null) {
+                        return false;
+                    }
+                    org.objectweb.asm.ClassReader reader =
+                            new org.objectweb.asm.ClassReader(input.readAllBytes());
+                    return (reader.getAccess() & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+                } catch (java.io.IOException unreadable) {
+                    throw new java.io.UncheckedIOException(unreadable);
+                }
             }
         };
     }
@@ -1279,6 +1360,13 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
         planned.addAll(dev.unimute.host.patch.UpstreamPatchLayer.plannedClasses());
         int widened = 0;
         for (String internal : planned) {
+            // 幂等闸：本加载器实例已经把该类的视图补丁产物落进 widenedView 时，直接复用，不拿
+            // widenedView 里已改过的字节再过一遍 ViewPatches.apply（prepareHostView 在 HostLauncher
+            // 与 LoaderMain 两条入口都有调用点；对已补过成员/已注入接口的字节再跑一次 StaticMemberPatch
+            // 会撞「被补丁了第二次」，再跑一次 UpstreamPatchLayer.applyBehavior 会重复插 hook）。
+            if (widenedView.containsKey(internal)) {
+                continue;
+            }
             Optional<byte[]> bytes = ownBytes(internal);
             if (bytes.isEmpty()) {
                 AccessWidenerEngine.reportAbsentOwner(internal);
@@ -1310,7 +1398,14 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 编译视图调的是同一份次序，所以「同一批类在两边落出同一组 access 位与成员集合」是定义，不是巧合。
      */
     private byte[] patchedBytes(String internal, byte[] raw) {
-        byte[] bytes = ViewPatches.apply(internal, raw, resolution());
+        // 只跳过「引用上就是装配期已加工产物」的那份字节：ownBytes(internal) 的第一来源是 widenedView，
+        // 而 widenedView 里的值正是 prepareHostView 执行完整 ViewPatches.apply 后的输出（after != before）。
+        // 若把这份 after 当成「原始字节」再交回 ViewPatches.apply，同一条流水线会跑第二遍：
+        // StaticMemberPatch 按类名判重直接抛 IllegalStateException（45 件基线前 4 件 100% 因此 INTERNAL_DEFECT），
+        // UpstreamPatchLayer.applyBehavior 会把构造器 hook 再插一遍。
+        // 引用不等（不在 widenedView，或调用方显式给了另一份原始字节）时照常完整执行 ViewPatches.apply。
+        // EarlyTransforms 不在 prepareHostView 里跑，故这里仍对每个进 JVM 的类恰好执行一次。
+        byte[] bytes = (widenedView.get(internal) == raw) ? raw : ViewPatches.apply(internal, raw, resolution());
         // 最早介入的那条链：上游把 coremod 变压器放在类定义之前就地改写字节（FMLServiceProvider:80-83
         // 交出变压器、modlauncher 的 ITransformer 在 define 前跑）。位置在整条补丁流水线**之后**、
         // 写回校验之前：变压器看到的是补完的宿主类，校验器看到的是最终进 JVM 的那份字节。
@@ -1437,7 +1532,8 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     @Override
     protected Class<?> findClass(String name) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
-        if (startsWith(internal, UNSUPPORTED_SHIM_PREFIXES)) {
+        if (startsWith(internal, UNSUPPORTED_SHIM_PREFIXES)
+                && !startsWith(internal, SUPPORTED_LAUNCH_CONTAINER_PREFIXES)) {
             // 这一子树引用的类型在 1.20.1 根本不存在（1.12 的 launchwrapper），端上来必然在链接期炸。
             // 判据必须写在**字节的唯一入口**上：上一版只写进 readExclusiveLibraryClasses，于是另一条来源
             // 照旧供字节，模组得到的不是「点名类名的拒绝」，而是 resolveClass 时一句

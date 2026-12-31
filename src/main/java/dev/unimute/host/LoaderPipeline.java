@@ -2482,6 +2482,13 @@ public final class LoaderPipeline {
         // 注入点解析单独计：缺口轮次会再判一次（摘掉不支持的注入声明再判），所以这一段会开多次，
         // `runs` 就是这个方法真的被调了几轮——轮数与耗时分开看，才能分辨「一轮很贵」与「轮了很多次」。
         dev.unimute.host.timings.PhaseTimings.begin("preflight.injectionPoints");
+        // 模组表在**插件门控之前**装配：上游 Fabric Loader 的 {@code FabricLoader.getAllMods()/isModLoaded()}
+        // 在 mixin 配置插件 onLoad 那一刻就可查询，而插件确实会在那里问（sodium 0.5.13 的
+        // SodiumMixinPlugin.onLoad → MixinConfig.applyModOverrides 就遍历 getAllMods 读 custom 选项）。
+        // 此前装到 HostRunner.execute 才装，插件一来问就撞 IllegalStateException「表还没装配」，
+        // 被记成插件抛出（MIXIN_PLUGIN_THREW），整份配置退化成默认宽容。
+        // 启动目录取进程工作目录：这条路径没有独立游戏目录参数，与 HostRunner 运行期用的同一取值。
+        FabricModIndex.install(mods, jarsByFileName(modJars), Path.of("").toAbsolutePath());
         MixinPreflight.Result result = preflight.check(mods, host, jarsByFileName(modJars), pluginStrict);
         dev.unimute.host.timings.PhaseTimings.end("preflight.injectionPoints");
         if (result instanceof MixinPreflight.Result.Refused refused) {

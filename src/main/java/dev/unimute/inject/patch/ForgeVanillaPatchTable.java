@@ -588,7 +588,93 @@ public final class ForgeVanillaPatchTable {
                                 + "就是这一条。byClassMap 那张表原版就有（field_10921，private static final Map），"
                                 + "所以这里只补方法、不补字段",
                         vanillaJar + " 里 class_2316 的字段只有 1 个（field_10921 Ljava/util/Map;）、方法 8 个，"
-                                + "registerByClass 按名字命中 0 条"));
+                                + "registerByClass 按名字命中 0 条"),
+                new Entry(
+                        "net/minecraft/class_2960",
+                        "net.minecraft.resources.ResourceLocation",
+                        "dev/unimute/patch/donor/ResourceLocationBackportsDonor",
+                        List.of(
+                                new ClassPatchAppender.Member("fromNamespaceAndPath",
+                                        "(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/class_2960;"),
+                                new ClassPatchAppender.Member("parse",
+                                        "(Ljava/lang/String;)Lnet/minecraft/class_2960;"),
+                                new ClassPatchAppender.Member("withDefaultNamespace",
+                                        "(Ljava/lang/String;)Lnet/minecraft/class_2960;"),
+                                new ClassPatchAppender.Member("bySeparator",
+                                        "(Ljava/lang/String;C)Lnet/minecraft/class_2960;"),
+                                new ClassPatchAppender.Member("tryBySeparator",
+                                        "(Ljava/lang/String;C)Lnet/minecraft/class_2960;"),
+                                new ClassPatchAppender.Member("compareNamespaced",
+                                        "(Lnet/minecraft/class_2960;)I")),
+                        Kind.PATCHED_MEMBER,
+                        "net/minecraft/class_2960",
+                        "Forge 1.20.1 上游补丁（MinecraftForge commit 732411cb9953fa28bf2a4c6bcd40963688d23a75 "
+                                + "的 patches/minecraft/net/minecraft/resources/ResourceLocation.java.patch，"
+                                + "与 src/main/resources/patched-members/forge-1.20.1-682dbcd6.tsv 同源）在 ResourceLocation "
+                                + "上新增 fromNamespaceAndPath/parse/withDefaultNamespace/bySeparator/tryBySeparator/"
+                                + "compareNamespaced 六个工厂与比较方法。模组侧实证：45 件真机测试 True_POWER_of_Maid 同伴 "
+                                + "sbr_core 在构造器里调 ResourceLocation.fromNamespaceAndPath 撞 NoSuchMethodError，"
+                                + "被归码 REGISTRY_NOT_BOOTSTRAPPED。体按上游补丁逐句生成、程序化 donor 诚实标注 source=programmatic",
+                        vanillaJar + " 里 class_2960 方法表已逐项核对：6 个方法名在原版类声明中均命中 0 条；"
+                                + "方法体引用的原版成员已核对存在：field_33381(DEFAULT_NAMESPACE)、field_13353(namespace)、"
+                                + "field_13355(path)、method_45137(assertValidPath)、method_20208(isValidPath)、"
+                                + "method_20209(isValidNamespace)、method_12838(of)、method_12833(compareTo) 与三个构造器"),
+                new Entry(
+                        "net/minecraft/class_5321",
+                        "net.minecraft.resources.ResourceKey",
+                        "dev/unimute/patch/donor/ResourceKeyComparableDonor",
+                        List.of(
+                                new ClassPatchAppender.Member("compareTo", "(Lnet/minecraft/class_5321;)I"),
+                                new ClassPatchAppender.Member("compareTo", "(Ljava/lang/Object;)I"),
+                                new ClassPatchAppender.Member("equals", "(Ljava/lang/Object;)Z")),
+                        Kind.PATCHED_MEMBER,
+                        "net/minecraft/class_5321",
+                        "Forge 1.20.1 上游补丁（同一 commit 732411cb9953fa28bf2a4c6bcd40963688d23a75 的 "
+                                + "patches/minecraft/net/minecraft/resources/ResourceKey.java.patch）在 ResourceKey 上"
+                                + "补 compareTo(ResourceKey)/桥 compareTo(Object) 与 equals(Object)（先比 registryName "
+                                + "再比 location；equals 先比 location 相等再比 registryName 相等；上游同补丁首 hunk 把类声明改为 "
+                                + "implements Comparable<ResourceKey<?>>）。模组常把 ResourceKey 放进 TreeSet 排序或按值比较，"
+                                + "缺 compareTo 会撞 NoSuchMethodError。按本仓自研两层分工：类接口继承声明由 "
+                                + "InterfaceInjection 名单（forge-interface-injection.tsv 第 27 行已列 java.lang.Comparable）落地，"
+                                + "方法体由本表层落地；两处须一起生效才算与上游类字节等价",
+                        vanillaJar + " 里 class_5321 方法表已核对：无任何 compareTo 重载、也无 equals(Object) 声明"
+                                + "（命中 0 条）；方法体只读原版已有字段 field_25137(registryName) 与 "
+                                + "field_25138(location)（类型均为 class_2960）"),
+                new Entry(
+                        "net/minecraft/class_6880",
+                        "net.minecraft.core.Holder",
+                        "dev/unimute/patch/donor/HolderSupplierDefaultsDonor",
+                        List.of(
+                                new ClassPatchAppender.Member("containsTag", "(Lnet/minecraft/class_6862;)Z"),
+                                new ClassPatchAppender.Member("getTagKeys", "()Ljava/util/stream/Stream;"),
+                                new ClassPatchAppender.Member("get", "()Ljava/lang/Object;")),
+                        Kind.PATCHED_MEMBER,
+                        "net/minecraft/class_6880",
+                        "Forge 1.20.1 上游补丁（同一 commit 732411cb9953fa28bf2a4c6bcd40963688d23a75 的 "
+                                + "patches/minecraft/net/minecraft/core/Holder.java.patch）直接在 Holder 接口自身补 3 个 "
+                                + "default 方法：containsTag(TagKey) 委托 is(TagKey)（method_40220）、getTagKeys() 委托 "
+                                + "tags()（method_40228）、get() 委托 value()（comp_349）。Forge 与 NeoForge 生态模组"
+                                + "（含 Curios 等持有 Holder 的代码）按 Holder 类型直接调 get()/containsTag()，缺声明会撞 "
+                                + "NoSuchMethodError。注意声明接口就是 Holder 自己（declaredBy=targetClass），故用 PATCHED_MEMBER",
+                        vanillaJar + " 里 class_6880 接口方法表已核对：containsTag、getTagKeys、get 三个方法名均命中 0 条；"
+                                + "委托目标 method_40220(TagKey)、method_40228()Stream、comp_349()Object 均为该接口已有方法"),
+                new Entry(
+                        "net/minecraft/class_6880$class_6883",
+                        "net.minecraft.core.Holder$Reference",
+                        "dev/unimute/patch/donor/HolderReferenceTypeDonor",
+                        List.of(new ClassPatchAppender.Member("getType",
+                                "()Lnet/minecraft/class_6880$class_6883$class_6884;")),
+                        Kind.PATCHED_MEMBER,
+                        "net/minecraft/class_6880$class_6883",
+                        "Forge 1.20.1 上游补丁（同一 commit 732411cb9953fa28bf2a4c6bcd40963688d23a75 的 "
+                                + "patches/minecraft/net/minecraft/core/Holder.java.patch 末段内嵌类 hunk）在 "
+                                + "Holder$Reference 上新增 public Type getType() { return this.type; }。"
+                                + "上游清单 forge-1.20.1-682dbcd6.tsv 亦有此行（列 12-13 为 net/minecraft/core/Holder$Reference "
+                                + "的 ()Lnet/minecraft/core/Holder$Reference$Type;，commit 732411cb…）；模组经 Holder$Reference "
+                                + "类型直接调 getType() 时若缺声明会撞 NoSuchMethodError",
+                        vanillaJar + " 里 class_6880$class_6883 的方法表中 getType 命中 0 条；原版字段 field_36451 "
+                                + "（类型 Lnet/minecraft/class_6880$class_6883$class_6884;）经 tiny 映射第 23131 行 "
+                                + "（Lnet/minecraft/core/Holder$Reference$Type; type field_36451）核实即上游的 type 字段"));
     }
 
     private static List<Entry> sorted(List<Entry> entries) {

@@ -1195,8 +1195,8 @@ public final class InjectTransform {
                 mv.visitMethodInsn(Opcodes.INVOKESTATIC, handler.owner(), handler.name(),
                         handler.descriptor(), handler.ownerIsInterface());
             } else {
-                mv.visitMethodInsn(Opcodes.INVOKESPECIAL, handler.owner(), handler.name(),
-                        handler.descriptor(), false);
+                // this 与回调参数已由上方指令压栈；接口宿主上的实例处理器必须写 InterfaceMethodref（见 HandlerMethod#emitInstanceCallInsn）。
+                handler.emitInstanceCallInsn(mv);
             }
             if (site.cancellable()) {
                 Label continueLabel = new Label();

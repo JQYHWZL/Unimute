@@ -339,6 +339,37 @@ public final class RegistryObject<T> implements Supplier<T> {
     }
 
     /**
+     * 上游四个包内可见的 {@code updateReference}：刷新句柄缓存的 {@code value}/{@code holder}。
+     *
+     * <p>为什么必须补这四个签名（实证：create-1.20.1-6.0.8 与 Steam_Rails 在 {@code Create} 的静态初始化器里
+     * 经 {@code ObfuscationReflectionHelper.findMethod(RegistryObject.class, "updateReference", IForgeRegistry.class)}
+     * 找它，找不到就 {@code UnableToFindMethodException} 拒绝整件制品）。
+     *
+     * <p>为什么方法体是空的：我们的句柄**没有值缓存**（{@link #get()} 每次现查 {@code RegistryBridge}
+     * 或 {@code create} 时记下的注册表实例，见类注释「与上游形态的差异」第 1 条），上游「把缓存刷成注册表当前值」
+     * 的效果在这里由现查天然成立，没有可刷的字段。四个重载逐一与上游
+     * {@code forge-1.20.1-47.4.28-universal.jar} 的 {@code javap -p -c} 参数表一致。
+     */
+    void updateReference(IForgeRegistry<? extends T> registry) {
+        // 现查：无值缓存可刷（见本方法 javadoc）
+    }
+
+    /** 上游同名重载，参数是原版 {@code Registry}（intermediary {@code class_2378}）。 */
+    void updateReference(class_2378<? extends T> registry) {
+        // 现查：无值缓存可刷
+    }
+
+    /** 上游同名重载，参数是注册表名（上游拿它去查 {@code RegistryManager}/{@code BuiltInRegistries}）。 */
+    void updateReference(class_2960 registryName) {
+        // 现查：无值缓存可刷
+    }
+
+    /** 上游同名重载，参数是 {@code RegisterEvent}（上游从事件里取两张表之一刷新）。 */
+    void updateReference(RegisterEvent event) {
+        // 现查：无值缓存可刷
+    }
+
+    /**
      * 折成「落地值或缺席」的唯一入口：句柄路径问注册桥，{@code create} 路径现查目标注册表，空对象恒缺席。
      *
      * <p>三条路都收敛到这个 {@code Optional}，{@link #get()} 的 NPE 才有唯一的产生点——

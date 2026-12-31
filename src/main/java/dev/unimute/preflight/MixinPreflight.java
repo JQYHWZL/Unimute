@@ -249,13 +249,33 @@ public final class MixinPreflight {
             UmIr.InjectionStrategy strategy,
             UmIr.Side side,
             UmIr.Origin origin,
-            String declaredBy) {
+            String declaredBy,
+            int priority) {
 
         public SlotClaim {
             if (declaredBy == null || declaredBy.isBlank()) {
                 throw new IllegalArgumentException(
                         "slotClaim.declaredBy 不得为空：判重键要靠它区分「同一模组的不同 Mixin 注入同一成员」");
             }
+        }
+
+        /**
+         * 不带生效优先级的构造：取上游缺省优先级（{@link UmIr.MixinConfig#DEFAULT_PRIORITY}）。
+         *
+         * <p>只为既有调用点（测试夹具等）保留；生产路径从 IR 的
+         * {@link UmIr.MixinClass#effectivePriority(UmIr.MixinConfig, String)} 取真值传进来——
+         * 两个 {@code @Overwrite} 只在不同优先级上并列时高者生效、低者被顶掉，不再算冲突。
+         */
+        public SlotClaim(
+                String modId,
+                String targetClass,
+                String member,
+                UmIr.InjectionStrategy strategy,
+                UmIr.Side side,
+                UmIr.Origin origin,
+                String declaredBy) {
+            this(modId, targetClass, member, strategy, side, origin, declaredBy,
+                    UmIr.MixinConfig.DEFAULT_PRIORITY);
         }
     }
 
@@ -1218,8 +1238,15 @@ public final class MixinPreflight {
             if (distinct.size() < 2) {
                 continue;
             }
+            // 只认「顶格并列」：两个排他声明生效优先级不同时，高者生效、低者被顶掉（merge-layer 既有裁决，
+            // InjectionMerge 记 displaced），不构成冲突；只有最高优先级上并列两家以上才真的无法按顺序叠加。
+            int topPriority = distinct.stream().mapToInt(SlotClaim::priority).max().orElseThrow();
+            List<SlotClaim> top = distinct.stream().filter(claim -> claim.priority() == topPriority).toList();
+            if (top.size() < 2) {
+                continue;
+            }
             Set<String> contenders = new TreeSet<>();
-            for (SlotClaim claim : distinct) {
+            for (SlotClaim claim : top) {
                 contenders.add(claim.modId());
             }
             if (contenders.size() == 1) {
@@ -1239,12 +1266,12 @@ public final class MixinPreflight {
                         "插槽 " + slot.getKey() + " 被同一个制品的两条整段替换（OVERWRITE）同时占用："
                                 + "@Overwrite 是把整个方法体换掉，后一条会把前一条的实现整段丢掉，"
                                 + "同一件制品里这两条无法按顺序叠加。声明原文："
-                                + declaredByOf(distinct, List.of(only))
+                                + declaredByOf(top, List.of(only))
                                 + "；该制品单独存在时预检通过（每条声明各自都能落地，冲突只在两条同时在场时成立）",
                         new Attribution.SingleModArtifact(
                                 only,
                                 "同一宿主插槽在同一制品内只许有一条排他（@Overwrite）声明",
-                                distinct.stream()
+                                top.stream()
                                         .map(claim -> claim.origin().path() + " " + claim.origin().pointer())
                                         .toList()))));
                 continue;
@@ -1264,7 +1291,7 @@ public final class MixinPreflight {
                     "插槽 " + slot.getKey() + " 被 " + minimalSet + " 以整段替换（OVERWRITE）占用："
                             + "两家都要求把同一个方法体整段换掉，无法按顺序叠加——后一家会把前一家的实现整段丢掉"
                             + "（这与「改同一个方法」不同：@Inject/@Redirect 落在同一方法上是可以依次应用、"
-                            + "逐家校验字节的常态）。声明原文：" + declaredByOf(exclusive, minimalSet)
+                            + "逐家校验字节的常态）。声明原文：" + declaredByOf(top, minimalSet)
                             + "；每个模组单独存在时预检通过",
                     new Attribution.ConflictWitness(minimalSet, singletonVerdicts))));
         }
@@ -1474,7 +1501,8 @@ public final class MixinPreflight {
                                             target.strategy(),
                                             mod.side(),
                                             target.origin(),
-                                            mixinClass.className()));
+                                            mixinClass.className(),
+                                            mixinClass.effectivePriority(config, target.member())));
                         }
                     }
                 }

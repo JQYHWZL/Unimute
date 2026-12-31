@@ -1,5 +1,22 @@
 package dev.unimute.host.patch;
 
+import static dev.unimute.boot.ForgeBackportAnchors.HOLDER;
+import static dev.unimute.boot.ForgeBackportAnchors.HOLDER_IS;
+import static dev.unimute.boot.ForgeBackportAnchors.HOLDER_REFERENCE;
+import static dev.unimute.boot.ForgeBackportAnchors.HOLDER_REFERENCE_TYPE_DESC;
+import static dev.unimute.boot.ForgeBackportAnchors.HOLDER_TAGS;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_KEY;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_KEY_DESC;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_LOCATION;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_LOCATION_ASSERT_VALID_PATH;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_LOCATION_BY_CHAR;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_LOCATION_COMPARE_TO;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_LOCATION_CTOR_DESC;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_LOCATION_DESC;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_LOCATION_IS_VALID_NAMESPACE;
+import static dev.unimute.boot.ForgeBackportAnchors.RESOURCE_LOCATION_IS_VALID_PATH;
+import static dev.unimute.boot.ForgeBackportAnchors.TAG_KEY_DESC;
+
 import java.util.List;
 import java.util.Optional;
 import org.objectweb.asm.ClassWriter;
@@ -79,11 +96,11 @@ public final class ProgrammaticDonors {
     public static final String LOOT_CONTEXT = "dev/unimute/patch/donor/LootContextPatchDonor";
 
     static final String QUERIED_LOOT_TABLE_ID = "queriedLootTableId";
-    static final String QUERIED_LOOT_TABLE_ID_DESCRIPTOR = "Lnet/minecraft/class_2960;";
+    static final String QUERIED_LOOT_TABLE_ID_DESCRIPTOR = RESOURCE_LOCATION_DESC;
     static final String GET_QUERIED_LOOT_TABLE_ID = "getQueriedLootTableId";
-    static final String GET_QUERIED_LOOT_TABLE_ID_DESCRIPTOR = "()Lnet/minecraft/class_2960;";
+    static final String GET_QUERIED_LOOT_TABLE_ID_DESCRIPTOR = "()" + RESOURCE_LOCATION_DESC;
     static final String SET_QUERIED_LOOT_TABLE_ID = "setQueriedLootTableId";
-    static final String SET_QUERIED_LOOT_TABLE_ID_DESCRIPTOR = "(Lnet/minecraft/class_2960;)V";
+    static final String SET_QUERIED_LOOT_TABLE_ID_DESCRIPTOR = "(" + RESOURCE_LOCATION_DESC + ")V";
 
     /** 空值兜底的来源：{@code LootTableIdCondition.UNKNOWN_LOOT_TABLE}（由补丁面的另一族提供）。 */
     static final String UNKNOWN_LOOT_TABLE_OWNER = "net/minecraftforge/common/loot/LootTableIdCondition";
@@ -131,7 +148,7 @@ public final class ProgrammaticDonors {
      * 不许静默——那一行由 {@code TickTimeMemberPatchTest} 钉住。
      */
     static final String GET_TICK_TIME = "getTickTime";
-    static final String GET_TICK_TIME_DESCRIPTOR = "(Lnet/minecraft/class_5321;)[J";
+    static final String GET_TICK_TIME_DESCRIPTOR = "(" + RESOURCE_KEY_DESC + ")[J";
     /** 原版那唯一一个计时数组（{@code javap -p} 于 {@code libs/minecraft-1.20.1-intermediary.jar}）。 */
     static final String TICK_TIMES = "field_4573";
     static final String TICK_TIMES_DESCRIPTOR = "[J";
@@ -199,10 +216,27 @@ public final class ProgrammaticDonors {
     static final String EXPERIENCE_DESCRIPTOR = "I";
     static final int EXPERIENCE_ACCESS = Opcodes.ACC_PUBLIC;
 
+    /** 上游补丁给 {@code ResourceLocation}（{@code class_2960}）新增的 6 个工厂/比较方法 donor 标签。 */
+    public static final String RESOURCE_LOCATION_BACKPORTS =
+            "dev/unimute/patch/donor/ResourceLocationBackportsDonor";
+
+    /** 上游补丁给 {@code ResourceKey}（{@code class_5321}）新增的 {@code compareTo} 与 {@code equals} donor 标签。 */
+    public static final String RESOURCE_KEY_COMPARABLE =
+            "dev/unimute/patch/donor/ResourceKeyComparableDonor";
+
+    /** 上游补丁给 {@code Holder}（{@code class_6880}）新增的 3 个 default 方法 donor 标签。 */
+    public static final String HOLDER_SUPPLIER_DEFAULTS =
+            "dev/unimute/patch/donor/HolderSupplierDefaultsDonor";
+
+    /** 上游补丁给 {@code Holder.Reference}（{@code class_6880$class_6883}）新增 {@code getType()} 的 donor 标签。 */
+    public static final String HOLDER_REFERENCE_TYPE =
+            "dev/unimute/patch/donor/HolderReferenceTypeDonor";
+
     private static final List<String> LABELS = List.of(
             ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
             SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE, EXPERIENCE_ORB_EXPERIENCE,
-            CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK);
+            CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK,
+            RESOURCE_LOCATION_BACKPORTS, RESOURCE_KEY_COMPARABLE, HOLDER_SUPPLIER_DEFAULTS, HOLDER_REFERENCE_TYPE);
 
     private ProgrammaticDonors() {}
 
@@ -251,7 +285,391 @@ public final class ProgrammaticDonors {
         if (CAPABILITY_ITEM_STACK.equals(label)) {
             return Optional.of(capabilityDonor(CAPABILITY_ITEM_STACK, "forItemStack"));
         }
+        if (RESOURCE_LOCATION_BACKPORTS.equals(label)) {
+            return Optional.of(resourceLocationBackports());
+        }
+        if (RESOURCE_KEY_COMPARABLE.equals(label)) {
+            return Optional.of(resourceKeyComparable());
+        }
+        if (HOLDER_SUPPLIER_DEFAULTS.equals(label)) {
+            return Optional.of(holderSupplierDefaults());
+        }
+        if (HOLDER_REFERENCE_TYPE.equals(label)) {
+            return Optional.of(holderReferenceType());
+        }
         return Optional.empty();
+    }
+
+    /**
+     * {@code Holder.Reference#getType()} donor：上游 Holder.java.patch 内嵌类段新增
+     * {@code public Type getType() { return this.type; }}。原版字段 {@code field_36451} 经 tiny 映射
+     * （第 23131 行 f Lnet/minecraft/core/Holder$Reference$Type; type field_36451）核实即 {@code type}。
+     */
+    static byte[] holderReferenceType() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, HOLDER_REFERENCE_TYPE, null,
+                "java/lang/Object", null);
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC, "getType",
+                "()" + HOLDER_REFERENCE_TYPE_DESC, null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, HOLDER_REFERENCE, "field_36451",
+                HOLDER_REFERENCE_TYPE_DESC);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    private static final String RL_TARGET = RESOURCE_LOCATION;
+    private static final String RK_TARGET = RESOURCE_KEY;
+    private static final String HOLDER_TARGET = HOLDER;
+    private static final String RL_DESC = RESOURCE_LOCATION_DESC;
+    private static final String STRING_DESC = "Ljava/lang/String;";
+
+    /**
+     * {@code ResourceLocation}（{@code class_2960}）的 6 个上游新增静态/实例方法 donor。
+     *
+     * <p>逐条对应上游 MinecraftForge 提交 {@code 732411cb9953fa28bf2a4c6bcd40963688d23a75} 的
+     * {@code patches/minecraft/net/minecraft/resources/ResourceLocation.java.patch}：
+     * {@code fromNamespaceAndPath} / {@code parse} / {@code withDefaultNamespace} / {@code bySeparator} /
+     * {@code tryBySeparator} / {@code compareNamespaced}。只调原版类自身已有的字段、构造器与私有校验方法
+     * （成员名已按 {@code minecraft-1.20.1-intermediary.jar} 逐个 javap 核对），不往类里加新字段。
+     */
+    static byte[] resourceLocationBackports() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, RESOURCE_LOCATION_BACKPORTS, null,
+                "java/lang/Object", null);
+
+        // public static ResourceLocation fromNamespaceAndPath(String namespace, String path)
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "fromNamespaceAndPath",
+                "(" + STRING_DESC + STRING_DESC + ")" + RL_DESC, null, null);
+        m.visitCode();
+        m.visitTypeInsn(Opcodes.NEW, RL_TARGET);
+        m.visitInsn(Opcodes.DUP);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, RL_TARGET, "<init>",
+                "(" + STRING_DESC + STRING_DESC + ")V", false);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        // public static ResourceLocation parse(String location)
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "parse",
+                "(" + STRING_DESC + ")" + RL_DESC, null, null);
+        m.visitCode();
+        m.visitTypeInsn(Opcodes.NEW, RL_TARGET);
+        m.visitInsn(Opcodes.DUP);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, RL_TARGET, "<init>", "(" + STRING_DESC + ")V", false);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        // public static ResourceLocation withDefaultNamespace(String path)
+        // 上游体：new ResourceLocation(DEFAULT_NAMESPACE, assertValidPath(DEFAULT_NAMESPACE, path), null)
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "withDefaultNamespace",
+                "(" + STRING_DESC + ")" + RL_DESC, null, null);
+        m.visitCode();
+        m.visitTypeInsn(Opcodes.NEW, RL_TARGET);
+        m.visitInsn(Opcodes.DUP);
+        m.visitFieldInsn(Opcodes.GETSTATIC, RL_TARGET, "field_33381", STRING_DESC);
+        m.visitFieldInsn(Opcodes.GETSTATIC, RL_TARGET, "field_33381", STRING_DESC);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, RL_TARGET, RESOURCE_LOCATION_ASSERT_VALID_PATH,
+                "(" + STRING_DESC + STRING_DESC + ")" + STRING_DESC, false);
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, RL_TARGET, "<init>",
+                RESOURCE_LOCATION_CTOR_DESC, false);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        // public static ResourceLocation bySeparator(String location, char separator)
+        // 上游体：return of(location, separator);
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "bySeparator",
+                "(" + STRING_DESC + "C)" + RL_DESC, null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ILOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, RL_TARGET, RESOURCE_LOCATION_BY_CHAR,
+                "(" + STRING_DESC + "C)" + RL_DESC, false);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        // public static ResourceLocation tryBySeparator(String location, char separator)
+        // 每个跳转标签只有单一跳入源、跳转处操作数栈为空，F_FULL 局部变量槽与真实执行态一一对应：
+        // slot0=location(String), slot1=separator(int), slot2=i(int), slot3=s(String), slot4=s1(String)。
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "tryBySeparator",
+                "(" + STRING_DESC + "C)" + RL_DESC, null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ILOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "indexOf", "(I)I", false);
+        m.visitVarInsn(Opcodes.ISTORE, 2);
+
+        Label noSeparator = new Label();
+        m.visitVarInsn(Opcodes.ILOAD, 2);
+        m.visitJumpInsn(Opcodes.IFLT, noSeparator);
+
+        // i >= 0：String s = location.substring(i + 1);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ILOAD, 2);
+        m.visitInsn(Opcodes.ICONST_1);
+        m.visitInsn(Opcodes.IADD);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "substring",
+                "(I)" + STRING_DESC, false);
+        m.visitVarInsn(Opcodes.ASTORE, 3);
+
+        // if (!isValidPath(s)) return null;
+        Label pathValid = new Label();
+        m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, RL_TARGET, RESOURCE_LOCATION_IS_VALID_PATH, "(" + STRING_DESC + ")Z", false);
+        m.visitJumpInsn(Opcodes.IFNE, pathValid);
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitInsn(Opcodes.ARETURN);
+
+        m.visitLabel(pathValid);
+        m.visitFrame(Opcodes.F_FULL, 4, new Object[] {"java/lang/String", Opcodes.INTEGER, Opcodes.INTEGER,
+                "java/lang/String"}, 0, new Object[0]);
+        Label iNonZero = new Label();
+        m.visitVarInsn(Opcodes.ILOAD, 2);
+        m.visitJumpInsn(Opcodes.IFNE, iNonZero);
+
+        // i == 0：return new ResourceLocation(DEFAULT_NAMESPACE, s, null);
+        m.visitTypeInsn(Opcodes.NEW, RL_TARGET);
+        m.visitInsn(Opcodes.DUP);
+        m.visitFieldInsn(Opcodes.GETSTATIC, RL_TARGET, "field_33381", STRING_DESC);
+        m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, RL_TARGET, "<init>",
+                RESOURCE_LOCATION_CTOR_DESC, false);
+        m.visitInsn(Opcodes.ARETURN);
+
+        m.visitLabel(iNonZero);
+        m.visitFrame(Opcodes.F_FULL, 4, new Object[] {"java/lang/String", Opcodes.INTEGER, Opcodes.INTEGER,
+                "java/lang/String"}, 0, new Object[0]);
+        // String s1 = location.substring(0, i); if (!isValidNamespace(s1)) return null;
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitVarInsn(Opcodes.ILOAD, 2);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "substring", "(II)" + STRING_DESC, false);
+        m.visitVarInsn(Opcodes.ASTORE, 4);
+        Label nsValid = new Label();
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, RL_TARGET, RESOURCE_LOCATION_IS_VALID_NAMESPACE, "(" + STRING_DESC + ")Z", false);
+        m.visitJumpInsn(Opcodes.IFNE, nsValid);
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitInsn(Opcodes.ARETURN);
+
+        m.visitLabel(nsValid);
+        m.visitFrame(Opcodes.F_FULL, 5, new Object[] {"java/lang/String", Opcodes.INTEGER, Opcodes.INTEGER,
+                "java/lang/String", "java/lang/String"}, 0, new Object[0]);
+        // return new ResourceLocation(s1, s, null);
+        m.visitTypeInsn(Opcodes.NEW, RL_TARGET);
+        m.visitInsn(Opcodes.DUP);
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, RL_TARGET, "<init>",
+                RESOURCE_LOCATION_CTOR_DESC, false);
+        m.visitInsn(Opcodes.ARETURN);
+
+        m.visitLabel(noSeparator);
+        m.visitFrame(Opcodes.F_FULL, 2, new Object[] {"java/lang/String", Opcodes.INTEGER}, 0, new Object[0]);
+        // i < 0：return isValidPath(location) ? new ResourceLocation(DEFAULT_NAMESPACE, location, null) : null;
+        Label locPathValid = new Label();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, RL_TARGET, RESOURCE_LOCATION_IS_VALID_PATH, "(" + STRING_DESC + ")Z", false);
+        m.visitJumpInsn(Opcodes.IFNE, locPathValid);
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitInsn(Opcodes.ARETURN);
+
+        m.visitLabel(locPathValid);
+        m.visitFrame(Opcodes.F_FULL, 2, new Object[] {"java/lang/String", Opcodes.INTEGER}, 0, new Object[0]);
+        m.visitTypeInsn(Opcodes.NEW, RL_TARGET);
+        m.visitInsn(Opcodes.DUP);
+        m.visitFieldInsn(Opcodes.GETSTATIC, RL_TARGET, "field_33381", STRING_DESC);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, RL_TARGET, "<init>",
+                RESOURCE_LOCATION_CTOR_DESC, false);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        // public int compareNamespaced(ResourceLocation other)
+        // 上游体：int ret = this.namespace.compareTo(other.namespace);
+        //         return ret != 0 ? ret : this.path.compareTo(other.path);
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC, "compareNamespaced", "(" + RL_DESC + ")I", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, RL_TARGET, "field_13353", STRING_DESC);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitFieldInsn(Opcodes.GETFIELD, RL_TARGET, "field_13353", STRING_DESC);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "compareTo", "(" + STRING_DESC + ")I", false);
+        m.visitVarInsn(Opcodes.ISTORE, 2);
+        Label retNonZero = new Label();
+        m.visitVarInsn(Opcodes.ILOAD, 2);
+        m.visitJumpInsn(Opcodes.IFNE, retNonZero);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, RL_TARGET, "field_13355", STRING_DESC);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitFieldInsn(Opcodes.GETFIELD, RL_TARGET, "field_13355", STRING_DESC);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "compareTo", "(" + STRING_DESC + ")I", false);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitLabel(retNonZero);
+        m.visitFrame(Opcodes.F_FULL, 3, new Object[] {RL_TARGET, RL_TARGET, Opcodes.INTEGER}, 0, new Object[0]);
+        m.visitVarInsn(Opcodes.ILOAD, 2);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * {@code ResourceKey}（{@code class_5321}）的 {@code compareTo}（含桥方法）与 {@code equals} donor。
+     *
+     * <p>逐条对应上游 {@code patches/minecraft/net/minecraft/resources/ResourceKey.java.patch}（同一上游提交
+     * {@code 732411cb9953fa28bf2a4c6bcd40963688d23a75}）。上游还给该类声明 {@code implements Comparable<ResourceKey<?>>}，
+     * 接口注入由 {@code InterfaceInjection} 走接口名单（{@code declaredBy} 为该类自身），此处方法体只读原版已有的
+     * {@code field_25137}（registryName）与 {@code field_25138}（location）两个字段。
+     */
+    static byte[] resourceKeyComparable() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, RESOURCE_KEY_COMPARABLE, null,
+                "java/lang/Object", null);
+
+        // public int compareTo(ResourceKey other)
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC, "compareTo",
+                "(" + RK_DESC + ")I", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, RK_TARGET, "field_25137", RL_DESC);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitFieldInsn(Opcodes.GETFIELD, RK_TARGET, "field_25137", RL_DESC);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, RL_TARGET, RESOURCE_LOCATION_COMPARE_TO, "(" + RL_DESC + ")I", false);
+        m.visitVarInsn(Opcodes.ISTORE, 2);
+        Label useLocation = new Label();
+        m.visitVarInsn(Opcodes.ILOAD, 2);
+        m.visitJumpInsn(Opcodes.IFEQ, useLocation);
+        m.visitVarInsn(Opcodes.ILOAD, 2);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitLabel(useLocation);
+        m.visitFrame(Opcodes.F_FULL, 3, new Object[] {RK_TARGET, RK_TARGET, Opcodes.INTEGER}, 0, new Object[0]);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, RK_TARGET, "field_25138", RL_DESC);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitFieldInsn(Opcodes.GETFIELD, RK_TARGET, "field_25138", RL_DESC);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, RL_TARGET, RESOURCE_LOCATION_COMPARE_TO, "(" + RL_DESC + ")I", false);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        // 桥方法：public synthetic bridge int compareTo(Object other)
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_BRIDGE | Opcodes.ACC_SYNTHETIC, "compareTo",
+                "(Ljava/lang/Object;)I", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitTypeInsn(Opcodes.CHECKCAST, RK_TARGET);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, RK_TARGET, "compareTo", "(" + RK_DESC + ")I", false);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        // public boolean equals(Object obj)
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC, "equals", "(Ljava/lang/Object;)Z", null, null);
+        m.visitCode();
+        Label sameRef = new Label();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitJumpInsn(Opcodes.IF_ACMPEQ, sameRef);
+        Label isKey = new Label();
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitTypeInsn(Opcodes.INSTANCEOF, RK_TARGET);
+        m.visitJumpInsn(Opcodes.IFNE, isKey);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitInsn(Opcodes.IRETURN);
+
+        m.visitLabel(isKey);
+        m.visitFrame(Opcodes.F_FULL, 2, new Object[] {RK_TARGET, "java/lang/Object"}, 0, new Object[0]);
+        Label notEqual = new Label();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, RK_TARGET, "field_25138", RL_DESC);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitTypeInsn(Opcodes.CHECKCAST, RK_TARGET);
+        m.visitFieldInsn(Opcodes.GETFIELD, RK_TARGET, "field_25138", RL_DESC);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "equals", "(Ljava/lang/Object;)Z", false);
+        m.visitJumpInsn(Opcodes.IFEQ, notEqual);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, RK_TARGET, "field_25137", RL_DESC);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitTypeInsn(Opcodes.CHECKCAST, RK_TARGET);
+        m.visitFieldInsn(Opcodes.GETFIELD, RK_TARGET, "field_25137", RL_DESC);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "equals", "(Ljava/lang/Object;)Z", false);
+        m.visitInsn(Opcodes.IRETURN);
+
+        m.visitLabel(notEqual);
+        m.visitFrame(Opcodes.F_FULL, 2, new Object[] {RK_TARGET, "java/lang/Object"}, 0, new Object[0]);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitInsn(Opcodes.IRETURN);
+
+        m.visitLabel(sameRef);
+        m.visitFrame(Opcodes.F_FULL, 2, new Object[] {RK_TARGET, "java/lang/Object"}, 0, new Object[0]);
+        m.visitInsn(Opcodes.ICONST_1);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    private static final String RK_DESC = RESOURCE_KEY_DESC;
+
+    /**
+     * {@code Holder}（{@code class_6880}）的 3 个 default 方法 donor（上游 Holder.java.patch 新增在 Holder 自身）：
+     * {@code get()}（同 {@code value()}）、{@code getTagKeys()}（同 {@code tags()}）、{@code containsTag(TagKey)}（同 {@code is(TagKey)}）。
+     * 方法 access 为 {@code ACC_PUBLIC}（接口里非抽象非静态即有 Code 的 default 方法），原样由 ClassPatchAppender 拷入接口。
+     */
+    static byte[] holderSupplierDefaults() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, HOLDER_SUPPLIER_DEFAULTS, null,
+                "java/lang/Object", null);
+
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC, "containsTag", "(" + TAG_KEY_DESC + ")Z", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, HOLDER_TARGET, HOLDER_IS, "(" + TAG_KEY_DESC + ")Z", true);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC, "getTagKeys", "()Ljava/util/stream/Stream;", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, HOLDER_TARGET, HOLDER_TAGS, "()Ljava/util/stream/Stream;", true);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC, "get", "()Ljava/lang/Object;", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, HOLDER_TARGET, "comp_349", "()Ljava/lang/Object;", true);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        writer.visitEnd();
+        return writer.toByteArray();
     }
 
     /**

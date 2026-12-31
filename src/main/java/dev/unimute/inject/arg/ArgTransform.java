@@ -633,8 +633,8 @@ public final class ArgTransform {
                 mv.visitMethodInsn(Opcodes.INVOKESTATIC, handler.owner(), handler.name(), handler.descriptor(),
                         handler.ownerIsInterface());
             } else {
-                mv.visitMethodInsn(
-                        Opcodes.INVOKESPECIAL, handler.owner(), handler.name(), handler.descriptor(), false);
+                // 接收者已由上方 ALOAD 0 压栈；接口宿主上的实例处理器必须写 InterfaceMethodref。
+                handler.emitInstanceCallInsn(mv);
             }
             // 处理器返回值在这一刻压在栈顶：宽度差与引用窄化都在这里补，而不是等校验器替我们发现。
             rewrite.conversion().emit(mv);

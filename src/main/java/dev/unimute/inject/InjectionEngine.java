@@ -965,6 +965,19 @@ public final class InjectionEngine {
         adoption.hosts().forEach(transformed::put);
         adoption.lines().forEach(System.out::println);
 
+        // 合入时搬进宿主命名空间的副本类（InnerClassConforming → conform.sink()，形如
+        // <宿主内部名>$unimute$<源简单名>$<哈希>）也是本次要交付的字节：宿主类的改写字节直接引用它们。
+        // 校验器的类表只建了 hostClasses + modClasses 两张输入表，这两张表是在改写**之前**定的，里面没有
+        // 改写期才生成的副本名——不补进去，SimpleVerifier 就在引用副本的指令上抛 ClassNotFoundException，
+        // 整条注入被记成 INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT 而拒绝。典型现场：fabric-api 的
+        // ItemGroupsMixin 把内部 record ItemGroupPosition 搬成
+        // net.minecraft.class_7706$unimute$ItemGroupsMixin_1ItemGroupPosition$<hash>，于是
+        // CreativeModeTabs.validate() 的 HEAD 注入（Fabric 下跳过原版未绑定值检查）被拒，11 件依赖
+        // fabric-item-group-api 的制品全部在 CreativeModeTabs.validate() 撞 unbound value。
+        // 只加进校验用的 hosts 表，不碰 transformed/verified 的交付判定：副本最终是否交付仍由下面
+        // 「宿主类没落地则副本也不交付」那一段按 verified 决定。
+        conform.sink().forEach(hosts::putIfAbsent);
+
         Map<String, OutputBytecodeVerifier.Failure> brokenInput = new TreeMap<>();
         OutputBytecodeVerifier verifier = OutputBytecodeVerifier.of(hosts);
         for (String classInternal : transformed.keySet()) {

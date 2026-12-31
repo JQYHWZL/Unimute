@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -139,12 +140,36 @@ public final class MixinPluginHost implements AutoCloseable {
      * @param pluginClassName 配置里 {@code plugin} 的值
      */
     public static MixinPluginHost open(Path jar, String artifact, String pluginClassName) {
+        return open(jar, Map.of(), artifact, pluginClassName);
+    }
+
+    /**
+     * 同 {@link #open(Path, String, String)}，但插件类从**制品自己的类集合**里取（含 JiJ 嵌套 jar 里的类）。
+     *
+     * <p>为什么不能只拿顶层 jar 当 URL 根：fabric-api 的 mixin 插件 {@code IndigoMixinConfigPlugin}
+     * 住在嵌套 jar {@code META-INF/jars/fabric-renderer-indigo-…jar} 里，顶层 jar 根本没有这个条目，
+     * 一次性 URLClassLoader 只能抛 ClassNotFoundException（实测 iris 运行 {@code MIXIN_PLUGIN_UNRESOLVED}）。
+     *
+     * <p>另外，插件在这时定义的每一个类都登记进 {@link #EARLY_DEFINED}：运行期 {@code ModClassLoader}
+     * 定义同名类时直接复用这同一个 Class（见 {@code ModClassLoader.findClass}），不再是两份 Class。
+     * 上游 Fabric/Forge 里插件类本来就由模组自己的类加载器加载（与模组代码是同一个 Class）；此前这里用
+     * 一次性加载器另造一份，导致静态状态分裂：modernfix 的 {@code ModernFixMixinPlugin.instance} 在运行期
+     * 那一份里是 null（NPE）、lithium 的 {@code LithiumMixinPlugin} 说「The mixin plugin did not initialize
+     * the config」。复用同一个 Class 是上游语义，不是放宽。
+     */
+    public static MixinPluginHost open(Path jar, Map<String, byte[]> artifactClasses, String artifact,
+            String pluginClassName) {
         Objects.requireNonNull(jar, "jar");
+        Objects.requireNonNull(artifactClasses, "artifactClasses");
         Objects.requireNonNull(artifact, "artifact");
         Objects.requireNonNull(pluginClassName, "pluginClassName");
         URLClassLoader loader = null;
         try {
-            loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, MixinPluginHost.class.getClassLoader());
+            String jarKey = jarKey(jar);
+            loader = new ArtifactPluginLoader(
+                    new URL[] {jar.toUri().toURL()}, MixinPluginHost.class.getClassLoader(),
+                    jarKey, artifactClasses);
+            EARLY_LOADERS.putIfAbsent(jarKey, (ArtifactPluginLoader) loader);
             Class<?> loaded = Class.forName(pluginClassName, true, loader);
             if (!IMixinConfigPlugin.class.isAssignableFrom(loaded)) {
                 return new MixinPluginHost(artifact, pluginClassName, LENIENT, loader, UNRESOLVED,
@@ -158,6 +183,181 @@ public final class MixinPluginHost implements AutoCloseable {
                 closeQuietly(loader);
             }
             return reportDefect(artifact, pluginClassName, unusable);
+        }
+    }
+
+    /** jar 路径的规范键（{@link #EARLY_DEFINED} 的键前缀）。 */
+    private static String jarKey(Path jar) {
+        return jar.toAbsolutePath().normalize().toString();
+    }
+
+    /**
+     * 插件装载期已经定义过的类（jar 规范路径 + "|" + 内部名 → Class）。
+     *
+     * <p>先到先得（{@code putIfAbsent}）：计划期（PluginMixinGate）与装配期（InjectionWiring）各会建一次插件，
+     * 运行期复用第一份即可——它的构造与 {@code onLoad} 同样跑过，静态状态是齐的。
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Class<?>> EARLY_DEFINED =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 运行期 {@code ModClassLoader} 取早先插件装载期定义的同一个 Class；这个 jar 没定义过这个类时返回
+     * {@code null}（调用方照常从制品字节定义）。
+     */
+    public static Class<?> earlyDefinedClass(Path jar, String internalName) {
+        return EARLY_DEFINED.get(jarKey(jar) + "|" + internalName);
+    }
+
+    /** 每个制品 jar 最早建起来的那个插件类加载器（定义 {@link #EARLY_DEFINED} 里那些 Class 的那一个）。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, ArtifactPluginLoader> EARLY_LOADERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 插件装载期已经定义过的类所在的包（内部名，斜杠分隔）；运行期同包的模组类必须由同一加载器定义。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, java.util.Set<String>> EARLY_PACKAGES =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 运行期模组加载器（jar 规范路径 → ModClassLoader）：插件加载器定义的类在制品外找不到时回退到它。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, ClassLoader> RUNTIME_DELEGATE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 这个类所在的包，有没有插件装载期已经定义过的类（插件类本身或它引出的同包类）。
+     *
+     * <p>为什么要问：JVM 的「运行时包」（runtime package）= 定义类加载器 + 包名。插件类由插件加载器定义、
+     * 模组类由运行期 {@code ModClassLoader} 定义时，即使包名相同也是两个运行时包——同包内的
+     * package-private 调用会以 {@code IllegalAccessError} 链接失败（iris 的 {@code Indigo.<clinit>}
+     * 调 {@code IndigoMixinConfigPlugin.shouldForceCompatibility()} 就是这一条）。要保住包级访问，
+     * 同包类只能由**同一个加载器**定义。
+     */
+    public static boolean hasEarlyPackagePeer(Path jar, String internalName) {
+        int slash = internalName.lastIndexOf('/');
+        if (slash <= 0) {
+            return false;
+        }
+        java.util.Set<String> packages = EARLY_PACKAGES.get(jarKey(jar));
+        return packages != null && packages.contains(internalName.substring(0, slash));
+    }
+
+    /** 记下这个 jar 的运行期模组加载器：插件加载器定义的类解析制品外的类（原版等）时回退到它。 */
+    public static void attachRuntime(Path jar, ClassLoader runtimeModLoader) {
+        if (runtimeModLoader != null) {
+            RUNTIME_DELEGATE.putIfAbsent(jarKey(jar), runtimeModLoader);
+        }
+    }
+
+    /**
+     * 在**插件装载期那个加载器**里定义同包模组类（字节已由 {@code ModClassLoader} 投影/重定向/校验），
+     * 让同包类与插件类处在同一个运行时包里，package-private 成员才合法。
+     */
+    @dev.unimute.check.ExplicitAbstain(
+            clause = "CLS-003",
+            reason = "这个 jar 没有插件装载期加载器（普通运行期制品）时，无法由插件类加载器定义同包类；返回空表示这条路不适用，调用方按本加载器的定义路径继续")
+    public static Class<?> defineEarlyPeer(
+            Path jar, String internalName, byte[] bytecode, java.security.ProtectionDomain domain) {
+        ArtifactPluginLoader loader = EARLY_LOADERS.get(jarKey(jar));
+        if (loader == null) {
+            return null;
+        }
+        return loader.definePeer(internalName.replace('/', '.'), internalName, bytecode, domain);
+    }
+
+    /**
+     * 插件类加载器：先查制品类集合（含嵌套 jar），查不到再退回顶层 jar URL；每定义一个类就把它记进
+     * {@link #EARLY_DEFINED}，让运行期模组加载器复用同一份 Class。
+     */
+    private static final class ArtifactPluginLoader extends URLClassLoader {
+
+        private final String jarKey;
+        private final Map<String, byte[]> classes;
+
+        ArtifactPluginLoader(URL[] urls, ClassLoader parent, String jarKey, Map<String, byte[]> classes) {
+            super("unimute-mixin-plugin", urls, parent);
+            this.jarKey = jarKey;
+            this.classes = classes;
+        }
+
+        @Override
+        protected Class<?> findClass(String name) throws ClassNotFoundException {
+            String internal = name.replace('.', '/');
+            byte[] bytes = classes.get(internal);
+            if (bytes == null) {
+                // 制品外的类（原版、其它制品的类）：插件装载期靠父加载器（垫片），运行期还要能看见原版，
+                // 所以回退到绑定的运行期模组加载器（它经 HostClassLoader 能解析原版与全部垫片）。
+                ClassLoader runtime = RUNTIME_DELEGATE.get(jarKey);
+                if (runtime != null) {
+                    try {
+                        return runtime.loadClass(name);
+                    } catch (ClassNotFoundException absentInRuntime) {
+                        // 运行期委托也答不上：再查本加载器自己的 jar URL，仍没有就把两边的理由并进同一条 CNFE。
+                        try {
+                            return super.findClass(name);
+                        } catch (ClassNotFoundException absentInJar) {
+                            absentInJar.addSuppressed(absentInRuntime);
+                            throw absentInJar;
+                        }
+                    }
+                }
+                return super.findClass(name);
+            }
+            if (internal.indexOf('/') > 0) {
+                EARLY_PACKAGES.computeIfAbsent(jarKey, k -> java.util.concurrent.ConcurrentHashMap.newKeySet())
+                        .add(internal.substring(0, internal.lastIndexOf('/')));
+            }
+            int slash = internal.lastIndexOf('/');
+            if (slash > 0) {
+                String pkg = name.substring(0, name.lastIndexOf('.'));
+                if (getDefinedPackage(pkg) == null) {
+                    try {
+                        definePackage(pkg, null, null, null, null, null, null, null);
+                    } catch (IllegalArgumentException already) {
+                        // 并发下另一个线程已经定义了这个包：包确实在了就继续 defineClass；
+                        // 包仍不在（例如包名非法）时这是真失败，原样抛回，不把非法包名当成「已定义」吞掉。
+                        if (getDefinedPackage(pkg) == null) {
+                            throw already;
+                        }
+                    }
+                }
+            }
+            java.security.CodeSource source = new java.security.CodeSource(
+                    getURLs()[0], (java.security.cert.Certificate[]) null);
+            Class<?> defined = defineClass(name, bytes, 0, bytes.length,
+                    new java.security.ProtectionDomain(source, null));
+            EARLY_DEFINED.putIfAbsent(jarKey + "|" + internal, defined);
+            return defined;
+        }
+
+        /** 同包模组类/插件的运行期再次定义入口：先看是否已经有同一份 Class，没有才 define。 */
+        synchronized Class<?> definePeer(
+                String name, String internal, byte[] bytecode, java.security.ProtectionDomain domain) {
+            Class<?> already = findLoadedClass(name);
+            if (already != null) {
+                return already;
+            }
+            Class<?> early = EARLY_DEFINED.get(jarKey + "|" + internal);
+            if (early != null) {
+                return early;
+            }
+            if (internal.indexOf('/') > 0) {
+                EARLY_PACKAGES.computeIfAbsent(jarKey, k -> java.util.concurrent.ConcurrentHashMap.newKeySet())
+                        .add(internal.substring(0, internal.lastIndexOf('/')));
+            }
+            int slash = internal.lastIndexOf('/');
+            if (slash > 0) {
+                String pkg = name.substring(0, name.lastIndexOf('.'));
+                if (getDefinedPackage(pkg) == null) {
+                    try {
+                        definePackage(pkg, null, null, null, null, null, null, null);
+                    } catch (IllegalArgumentException alreadyPkg) {
+                        // 并发/前一次已定义过这个包：包确实在了就继续；仍不在说明是真失败（包名非法等），原样抛回。
+                        if (getDefinedPackage(pkg) == null) {
+                            throw alreadyPkg;
+                        }
+                    }
+                }
+            }
+            Class<?> defined = defineClass(name, bytecode, 0, bytecode.length, domain);
+            EARLY_DEFINED.putIfAbsent(jarKey + "|" + internal, defined);
+            return defined;
         }
     }
 

@@ -139,17 +139,40 @@ public record HandlerMethod(String owner, String name, String descriptor, int ac
     /**
      * 把处理器调用写进目标方法。
      *
-     * <p>静态处理器走 {@code INVOKESTATIC}；实例处理器走 {@code ALOAD 0} + {@code INVOKESPECIAL}——
+     * <p>静态处理器走 {@code INVOKESTATIC}；实例处理器走 {@code ALOAD 0} + {@link #emitInstanceCallInsn}——
      * 前提是它已经被合入宿主（{@code owner} 就是宿主本身），调用方在调用本方法前必须核对这一点。
      * 两种形态都不改变参数栈形状，只有实例形态多压一次 {@code this}，所以调用方要相应抬高 {@code max_stack}。
      */
     public void emitInvocation(MethodVisitor visitor) {
         if (!isStatic()) {
             visitor.visitVarInsn(Opcodes.ALOAD, 0);
-            visitor.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, name, descriptor, false);
+            emitInstanceCallInsn(visitor);
             return;
         }
         visitor.visitMethodInsn(Opcodes.INVOKESTATIC, owner, name, descriptor, ownerIsInterface);
+    }
+
+    /**
+     * 写一条「已合入宿主的实例处理器」调用指令；调用前 {@code this} 与全部实参必须已在栈上就位。
+     *
+     * <p>宿主是类时走 {@code INVOKESPECIAL} + {@code Methodref}（itf=false）。宿主是接口时（例如
+     * Fabric {@code RecipeMixin} 合入原版 {@code Recipe} 接口），符号引用必须是 {@code InterfaceMethodref}
+     * （itf=true）：接口的 {@code private} 实例方法按 JVMS 用 {@code INVOKESPECIAL}（itf=true）调用，
+     * 接口的 {@code default}/{@code public} 实例方法用 {@code INVOKEINTERFACE}（itf=true）调用。
+     *
+     * <p>此前写死 {@code INVOKESPECIAL} + {@code false} 会在接口宿主上写出「Methodref 指向接口」，
+     * 先被 {@code WrittenBytecodeVerification.selfCallFamilyMismatch} 以 {@code WRITTEN_BYTECODE_INVALID}
+     * 拒掉（实证：iris 与 appleskin 加载 fabric-api 的 {@code RecipeMixin#captureStack} 时同死于此），
+     * 即便绕过校验，JVM 真执行也会抛 {@code IncompatibleClassChangeError}。
+     */
+    public void emitInstanceCallInsn(MethodVisitor visitor) {
+        if (!ownerIsInterface) {
+            visitor.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, name, descriptor, false);
+            return;
+        }
+        boolean privateMethod = (access & Opcodes.ACC_PRIVATE) != 0;
+        visitor.visitMethodInsn(privateMethod ? Opcodes.INVOKESPECIAL : Opcodes.INVOKEINTERFACE,
+                owner, name, descriptor, true);
     }
 
     /** 调用这个处理器要不要先在栈上放一个 {@code this}。 */

@@ -56,6 +56,27 @@ public final class ArtifactSources {
     }
 
     /**
+     * 一件制品（含嵌套 jar）里全部类字节（内部名 → 字节）；顶层 jar 不在或读不出来时返回空。
+     *
+     * <p>公开给计划期（inject/PluginMixinGate）用：插件类可能在嵌套 jar 里（fabric-api 的
+     * IndigoMixinConfigPlugin 就在 META-INF/jars/fabric-renderer-indigo-…jar 内），只给顶层 jar URL 打不开。
+     * 与装配期 InjectionWiring 用的是同一份 {@link Source#classes()}，不在另一处再造一个读法。
+     */
+    public static Optional<Map<String, byte[]>> classesOf(Map<String, Path> jarsByFileName, String artifactName) {
+        return resolve(jarsByFileName, artifactName).map(Source::classes);
+    }
+
+    /**
+     * 一件制品（含嵌套 jar，内层优先）里的单个条目字节，例如 {@code fabric.mod.json}。
+     *
+     * <p>元数据查询（{@code FabricModIndex} 的 {@code custom} 段）必须读**这一件自己那一层**的描述符：
+     * fabric-api 的嵌套子模组（fabric-renderer-indigo 等）的 custom 值写在自己的嵌套 jar 里，读外层会读错人。
+     */
+    public static Optional<byte[]> entryOf(Map<String, Path> jarsByFileName, String artifactName, String entryPath) {
+        return resolve(jarsByFileName, artifactName).flatMap(source -> source.bytesOf(entryPath));
+    }
+
+    /**
      * \u89e3\u6790\u4e00\u4ef6\u5236\u54c1\uff08\u542b\u5d4c\u5957\u5c42\uff09\u3002
      *
      * @param jarsByFileName \u9876\u5c42\u6587\u4ef6\u540d \u2192 \u8def\u5f84

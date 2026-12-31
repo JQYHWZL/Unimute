@@ -1,6 +1,7 @@
 package dev.unimute.host;
 
 import dev.unimute.failure.CapabilityGapCodes;
+import dev.unimute.boot.FabricRegistrySyncAnchors;
 import dev.unimute.boot.VanillaBootstrapAnchors;
 import dev.unimute.adapt.client.ClientBinder;
 import dev.unimute.adapt.client.ClientRule;
@@ -86,6 +87,15 @@ public final class HostRunner implements AutoCloseable {
      * 那时注入层已经把这些落点带码拒掉，这里只负责按交给它的字节定义（判据不重复）。
      */
     private final Map<String, byte[]> injectionProducts;
+
+    /**
+     * 本次装载的宿主加载器（{@code parent instanceof HostClassLoader} 时就是它本身，否则 {@code null}）。
+     *
+     * <p>为什么存一份：容器元数据与扩展点的静态表住在<b>宿主加载器独占定义的那一份</b>垫片里，
+     * 开装载时（{@link #openModLoaders}）与关闭时（{@link #close}）必须清同一张表；而关闭时手里已没有
+     * {@code parent} 参数，只能记在这里。见 {@link HostShimAccess}。
+     */
+    private volatile ClassLoader hostView;
 
     private HostRunner(EntrypointArgumentProvider arguments) {
         this(arguments, null, Map.of());
@@ -744,7 +754,8 @@ public final class HostRunner implements AutoCloseable {
             java.util.Set<String> coexistRoomModIds)
             throws IOException {
         // 一次装载的容器身份从这里开始：上表若不清，同一 JVM 里同 id 装载两次会撞「元数据已经声明过了」。
-        dev.unimute.host.shims.ForgeModContainers.reset();
+        // 清的是宿主加载器那一份表（模组读的也是那一张）：父不是宿主加载器时（单测）退回直调，见 HostShimAccess。
+        HostShimAccess.resetForgeContainers(HostShimAccess.hostViewOf(parent));
         // 一个 mod id 只对应一个容器（上游语义）。同一个 id 落在多件单元上是合法形态（两件父制品各带一份
         // 同一个库），但容器只有一个：先按 payload 归类，同字节去重、不同字节带码拒绝——两条都不许落到
         // 垫片那句「元数据已经声明过了」的 IllegalStateException 上（那会把整批装载打成 DID_NOT_RUN）。
@@ -811,10 +822,11 @@ public final class HostRunner implements AutoCloseable {
                 reportModClass(unit.mod(), unit.artifactName(), unit.containers(), loader);
             }
             // 容器回答 IModInfo 的四项真数据从这里来（flywheel 用 getVersion() 比版本）。
+            // 声明必须落到宿主加载器那一份 ForgeModContainers 的容器上：模组经 ModList 查到的是那一份，
+            // 落在应用副本上等于没声明（embeddium 的「元数据还没有声明」直接根因）。
             UmIr.Mod primary = units.get(0).mod();
-            dev.unimute.host.shims.ForgeModContainers.forMod(primary.mod().id())
-                    .declareMetadata(primary.mod().name(), primary.mod().version(),
-                            dev.unimute.host.shims.ModVersionView.fromDependencies(primary.dependencies()));
+            HostShimAccess.declareContainerMetadata(HostShimAccess.hostViewOf(parent),
+                    primary.mod().id(), primary.mod().name(), primary.mod().version(), primary.dependencies());
             opened.put(entry.getKey(), loader);
         }
         // 双向可见：宿主类里的注入代码引用模组类时必须解析得到（Sodium 的真崩溃）。
@@ -1111,6 +1123,24 @@ public final class HostRunner implements AutoCloseable {
             return Optional.empty();
         } catch (java.lang.reflect.InvocationTargetException thrown) {
             Throwable cause = thrown.getCause() == null ? thrown : thrown.getCause();
+            // Fabric 的 fabric-registry-sync 把 Bootstrap.bootStrap 里的 BuiltInRegistries.bootStrap()（完整版：
+            // 登记待注册项 + freeze 绑定 holder + 校验全部注册表）用 @Redirect 换成了
+            // BuiltInRegistries.createContents()（只登记），把真正的 freeze 推迟到客户端/服务端启动时：
+            // 上游 fabric-registry-sync-v0 0.92.12 的 MinecraftClientMixin.onStart / MinecraftServerMixin.beforeSetupServer
+            // 就是依次调 CreativeModeTabs/Registries 的 bootStrap()（class_7923#method_47476）与 validate（class_7706#method_47334）。
+            // 原版 Bootstrap.bootStrap 在重定向之后仍会直接调 CreativeModeTabs.validate()，于是这里拿到的是
+            // 「holder 已登记但未绑定」（unbound value …creative_mode_tab）——不是模组的错，是 --run 没有客户端启动那一步
+            // 来补 freeze/validate。按上游同一条调用序列补跑一次；补跑再失败才照旧拒绝。
+            if (isFabricDeferredRegistryFreeze(cause)) {
+                Optional<LoadRefusal> recoveryFailure = retryAfterFabricRegistrySync(loader);
+                if (recoveryFailure.isEmpty()) {
+                    HostJournal.out().println("bootstrap.registry-freeze-compensation source=fabric-registry-sync"
+                            + " call=" + FabricRegistrySyncAnchors.SEQUENCE + " state=ok");
+                    PendingEntrypoints.triggerFromBootstrap();
+                    return Optional.empty();
+                }
+                return recoveryFailure;
+            }
             return Optional.of(HostFailure.refuseLoaderGap(
                     "bootstrap",
                     HostFailure.REGISTRY_NOT_BOOTSTRAPPED,
@@ -1129,6 +1159,64 @@ public final class HostRunner implements AutoCloseable {
         }
     }
 
+    /**
+     * 这个引导失败是不是「Fabric registry-sync 推迟了 freeze」造成的：注册表里 holder 已登记但值尚未绑定
+     * （原版原文 {@code Trying to access unbound value '…creative_mode_tab…'}）。
+     *
+     * <p>只认这一种现场：键名里必须是 creative_mode_tab 注册表，别的 unbound 失败不属于这条补偿，
+     * 不许拿它顺带放行。
+     */
+    private static boolean isFabricDeferredRegistryFreeze(Throwable cause) {
+        String text = EntrypointInvoker.describe(cause);
+        return text.contains("Trying to access unbound value")
+                && text.contains("creative_mode_tab");
+    }
+
+    /**
+     * 按 fabric-registry-sync 在客户端/服务端启动时的同一条调用序列收尾：
+     * 先直接调 {@code BuiltInRegistries.bootStrap()}（class_7923#method_47476：登记已被 RegistriesMixin 的
+     * 幂等守卫取消，实际执行 freeze 绑定 + 全注册表校验），再调 {@code CreativeModeTabs.validate()}
+     * （class_7706#method_47334）。
+     *
+     * <p>依据（字节码一手证据）：fabric-registry-sync-v0 0.92.12 的
+     * {@code net/fabricmc/fabric/mixin/registry/sync/client/MinecraftClientMixin#onStart}（注入到
+     * {@code MinecraftClient.run}）与 {@code .../MinecraftServerMixin#beforeSetupServer}（注入到
+     * {@code MinecraftServer.runServer}）里正是这两条 invokestatic：
+     * {@code class_7923.method_47476:()V} 然后 {@code class_7706.method_47334:()V}。
+     *
+     * @return 空表示补偿成功；有值则是第二次失败的人话原因（调用方据此照旧拒绝）
+     */
+    private static Optional<LoadRefusal> retryAfterFabricRegistrySync(ClassLoader loader) {
+        try {
+            Class<?> builtInRegistries = Class.forName(
+                    FabricRegistrySyncAnchors.BUILT_IN_REGISTRIES_CLASS, false, loader);
+            builtInRegistries.getMethod(FabricRegistrySyncAnchors.BOOTSTRAP_METHOD).invoke(null);
+            Class<?> creativeModeTabs = Class.forName(
+                    FabricRegistrySyncAnchors.CREATIVE_MODE_TABS_CLASS, false, loader);
+            creativeModeTabs.getMethod(FabricRegistrySyncAnchors.VALIDATE_METHOD).invoke(null);
+            return Optional.empty();
+        } catch (java.lang.reflect.InvocationTargetException thrown) {
+            Throwable cause = thrown.getCause() == null ? thrown : thrown.getCause();
+            return Optional.of(HostFailure.refuseLoaderGap(
+                    "bootstrap",
+                    HostFailure.REGISTRY_NOT_BOOTSTRAPPED,
+                    "CLS-022",
+                    FabricRegistrySyncAnchors.SEQUENCE_ARROW,
+                    "Fabric registry-sync 补偿序列（" + FabricRegistrySyncAnchors.SEQUENCE_ARROW + "）再次失败："
+                            + EntrypointInvoker.describe(cause))
+                    .asRefusal());
+        } catch (ReflectiveOperationException | LinkageError failure) {
+            return Optional.of(HostFailure.refuseLoaderGap(
+                    "bootstrap",
+                    HostFailure.REGISTRY_NOT_BOOTSTRAPPED,
+                    "CLS-022",
+                    FabricRegistrySyncAnchors.SEQUENCE_ARROW,
+                    "Fabric registry-sync 补偿序列（" + FabricRegistrySyncAnchors.SEQUENCE_ARROW + "）无法执行："
+                            + EntrypointInvoker.describe(failure))
+                    .asRefusal());
+        }
+    }
+
     private Outcome execute(
             List<UmIr.Mod> mods,
             Map<String, Path> jarsByFileName,
@@ -1138,6 +1226,8 @@ public final class HostRunner implements AutoCloseable {
             Consumer<String> out,
             Path gameDir)
             throws IOException {
+        // 本次装载的宿主视图入口（父不是 HostClassLoader 时为 null，见 HostShimAccess）：close() 清表时要用。
+        this.hostView = HostShimAccess.hostViewOf(parent);
         List<String> registered = new ArrayList<>();
         List<String> subscribed = new ArrayList<>();
         List<String> clientHookLines = new ArrayList<>();
@@ -1155,6 +1245,13 @@ public final class HostRunner implements AutoCloseable {
         // 注册桥的记录换成这一次运行的新一套：上一次的延迟项与缺口不带过来。
         RegistryBridge.install();
         ModByteProjection.resetGaps();
+        // 加载器身份查询的唯一数据源：与下面绑定同一批模组、同一张 jar 表，不另算一份。
+        // 必须在原版 Bootstrap 引导之前装配：上游 Fabric Loader 在进入 Minecraft Bootstrap.bootStrap() 之前
+        // 模组表就已可查询，模组 Mixin 在注册表引导阶段调 FabricLoader.getAllMods() 是上游合法用法。
+        // 实证：sodium-fabric 在 class_2588/Text 初始化期间经 Mixin 调 getAllMods()，旧顺序在引导后才 install，
+        // 直接抛 IllegalStateException「宿主还没有装配模组表：FabricLoader 在加载期绑定之前被调用了」。
+        // 启动目录由调用方给（命令行产品路径是进程工作目录）；夹具没有这一项，传 null 时 getGameDir 抛。
+        FabricModIndex.install(mods, jarsByFileName, gameDir);
         // 入口点之前把原版引导补上（--run 没有 Main 来调 Bootstrap.bootStrap()），否则碰注册表的入口点
         // 一律撞 Not bootstrapped。必须放在 openModLoaders 之后：宿主类（class_1937 等）的接口/父链解析
         // 需要模组类来源（Fabric API 的接口）已经暴露给宿主加载器。失败按加载器缺口带码拒绝。
@@ -1162,9 +1259,6 @@ public final class HostRunner implements AutoCloseable {
         failures.addAll(bind(mods, declarations, registered, subscribed, clientHookLines, gaps));
         // 扫描面在绑定之后取：它读的是适配层交上来的字节扫描结果，与注册表绑定不共享状态。
         // 认出来却没有执行路径的入口、以及我们认不出的形如注册的调用，在这里逐条变成带码缺口。
-        // 加载器身份查询的唯一数据源：与上面同一批模组、同一张 jar 表，不另算一份。
-        // 启动目录由调用方给（命令行产品路径是进程工作目录）；夹具没有这一项，传 null 时 getGameDir 抛。
-        FabricModIndex.install(mods, jarsByFileName, gameDir);
         RegistryScan scan = scanRegistrations(
                 mods, declarations, RegistryBridge.Route.CLI, RegistryBridge.Landing.DONE);
         gaps.addAll(scan.gaps());
@@ -1265,6 +1359,8 @@ public final class HostRunner implements AutoCloseable {
         HostBridge.install(runner.registry, runner.events, runner.clientHooks, registered, subscribed, clientHookLines);
         RegistryBridge.install();
         ModByteProjection.resetGaps();
+        // 与 CLI execute 路径同一口径：模组表在任何模组类绑定/加载之前装配可查询（install 为同步覆盖，幂等）。
+        FabricModIndex.install(mods, jarsByFileName, gameDir);
         List<Gap> gaps = new ArrayList<>();
         List<LoadRefusal> failures = runner.bind(mods, declarations, registered, subscribed, clientHookLines, gaps);
         // 绑定失败不许只装进返回值：这里先逐条打出来（带码 + 制品 + 声明原文），让「模组自己写重了」在日志里可见。
@@ -1279,7 +1375,6 @@ public final class HostRunner implements AutoCloseable {
         }
         RegistryScan scan = scanRegistrations(
                 mods, declarations, RegistryBridge.Route.GAME, RegistryBridge.Landing.PENDING);
-        FabricModIndex.install(mods, jarsByFileName, gameDir);
         return new GameBinding(runner, scan, failures, registered, subscribed, scan.summary(List.of()), gaps);
     }
 
@@ -2044,7 +2139,9 @@ public final class HostRunner implements AutoCloseable {
         HostEvents.Dispatch dispatch = event == null
                 ? events.skip(kind, "荷载构造不出（" + (eventClass == null ? "这一类没有对应事件类" : eventClass)
                         + "）：本次派发全部跳过，不向监听器递占位对象")
-                : events.fire(kind, event, true);
+                // 荷载不完整：这条路径上的生命周期事件是用 null 协作对象（没有服务端实例）造出来的，
+                // 按 HostEvents#fire 的契约，监听器因此抛出的异常进 incomplete（我方缺口），不记模组缺陷。
+                : events.fire(kind, event, false);
         // 派发记录表：三种结局各一个数。只印成功那一半，会让「扫到 7 条、派发 0 条」看起来像没事。
         HostJournal.out().println("event dispatch kind=" + kind.key()
                 + " delivered=" + dispatch.delivered().size()
@@ -2255,7 +2352,8 @@ public final class HostRunner implements AutoCloseable {
         FabricModIndex.reset();
         // 容器身份与上面四个同属「一次加载」：装载开始时清一次（openModLoaders），结束时再清一次，
         // 于是同一 JVM 里同 id 装载两次不会撞「元数据已经声明过了」；两处调的是同一个函数，不各写一份。
-        dev.unimute.host.shims.ForgeModContainers.reset();
+        // 必须经 hostView 清宿主那一份表：清应用副本等于没清（模组下一次仍撞「已经声明过了」）。
+        HostShimAccess.resetForgeContainers(hostView);
         IOException first = null;
         for (ModClassLoader loader : loaders.values()) {
             try {

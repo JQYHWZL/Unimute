@@ -29,7 +29,7 @@ public interface CustomValue {
      * 少这两条，模组写 {@code for (CustomValue v : cv.getAsObject())} 或把对象再当值用时
      * 判型/链接都会落空。
      */
-    interface CvObject extends Iterable<CustomValue>, CustomValue {
+    interface CvObject extends Iterable<java.util.Map.Entry<String, CustomValue>>, CustomValue {
 
         int size();
 

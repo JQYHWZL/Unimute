@@ -65,22 +65,53 @@ public enum CapabilityManager {
         return found;
     }
 
-    /** 登记一族能力：命名与类型名都要给，缺一个就无法被 token 找到。这是**唯一**的登记点。 */
+    /**
+     * 登记一族能力：以「类型在 {@link #byType} 里的唯一实例」为唯一身份，返回表里那一份实例。
+     *
+     * <p>上游依据（forge-1.20.1-47.4.28-universal.jar，{@code javap -p -c} 实读）：
+     * <ul>
+     *   <li>{@code ForgeCapabilities.<clinit>} 只调 {@code CapabilityManager.get(CapabilityToken)}
+     *       取实例（字节码 0–10 偏移），从不自己 {@code new} 第二份实例再塞进表里；</li>
+     *   <li>{@code CapabilityManager.get(String, boolean)} 从 {@code providers.computeIfAbsent} 取出同一实例，
+     *       {@code auto=true} 时在 {@code synchronized(cap)} 内若未 {@code isRegistered()} 就原地 {@code cap.onRegister()}，
+     *       若已 {@code isRegistered()} 则抛 {@code IllegalArgumentException}
+     *       （"Cannot register capability implementation multiple times : ..."，字节码 48–87 偏移）。</li>
+     * </ul>
+     *
+     * <p><b>此前炸点（balm-forge 实证）</b>：模组先 {@code get(token)} 在表里建了 {@code IEnergyStorage} 实例，
+     * 随后 {@code ForgeCapabilities} 初始化传了一个新 {@code new Capability<>("energy")} 进来，
+     * 旧实现在 {@code putIfAbsent} 发现 {@code existing != capability} 时抛 {@code IllegalStateException} 炸穿
+     * {@code ForgeCapabilities.<clinit>}。现在对「传入的是另一个未入表的新实例（ForgeCapabilities 首次装配）」
+     * 改为复用表里已有的同一实例并返回它（交给 {@code ForgeCapabilities} 静态字段引用），保证任何初始化顺序下
+     * 模组 {@code == ForgeCapabilities.ENERGY} 都成立；而 {@code get(type, true)} 传入的是表里已有实例本身
+     * （{@code capability == existing}），重复显式登记仍严格按上游抛 {@code IllegalArgumentException}。
+     */
     @SuppressWarnings("unchecked")
     static <T> Capability<T> register(Capability<T> capability, String typeName) {
         String key = canonical(typeName);
-        if (capability.isRegistered()) {
-            throw new IllegalArgumentException(
-                    "Cannot register capability implementation multiple times : " + typeName);
+        synchronized (INSTANCE.byType) {
+            Capability<T> canonicalInstance = (Capability<T>) INSTANCE.byType.get(key);
+            if (canonicalInstance == null) {
+                if (capability.isRegistered()) {
+                    throw new IllegalArgumentException(
+                            "Cannot register capability implementation multiple times : " + typeName);
+                }
+                INSTANCE.byType.put(key, capability);
+                INSTANCE.byName.put(capability.getName(), capability);
+                capability.onRegister();
+                return capability;
+            }
+            if (capability == canonicalInstance && canonicalInstance.isRegistered()) {
+                throw new IllegalArgumentException(
+                        "Cannot register capability implementation multiple times : " + typeName);
+            }
+            // canonicalInstance 可能是模组先经 get(token) 拿到的未登记实例：原地置登记并通知监听器，
+            // 模组先前持有的引用不丢、身份不变。
+            if (!canonicalInstance.isRegistered()) {
+                canonicalInstance.onRegister();
+            }
+            return canonicalInstance;
         }
-        Capability<?> existing = INSTANCE.byType.putIfAbsent(key, capability);
-        if (existing != null && existing != capability) {
-            throw new IllegalStateException("能力类型 " + typeName + " 被登记了两份（已有 " + existing
-                    + "，又来 " + capability + "）：同一族能力的身份必须唯一，否则模组的 == 判断会失败");
-        }
-        INSTANCE.byName.put(capability.getName(), capability);
-        capability.onRegister();
-        return capability;
     }
 
     /**

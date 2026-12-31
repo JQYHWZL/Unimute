@@ -40,6 +40,9 @@ public final class FabricModIndex {
     /** 启动目录：{@code FabricLoader.getGameDir()} 与配置目录都由它派生，只记这一份。 */
     private static Path gameDir;
 
+    /** 各模组 {@code fabric.mod.json} 的 {@code custom} 段（模组 id → 键 → 值）；来源是制品自带描述符。 */
+    private static Map<String, Map<String, CustomValue>> customs = Map.of();
+
     /**
      * 模组 id → **来源格式**（{@code FABRIC} / {@code FORGE} / {@code NEOFORGE}）。
      *
@@ -72,9 +75,18 @@ public final class FabricModIndex {
         for (UmIr.Mod mod : mods) {
             byFormat.put(mod.mod().id(), mod.sourceLoader());
         }
+        Map<String, Map<String, CustomValue>> customTables = new LinkedHashMap<>();
+        for (UmIr.Mod mod : mods) {
+            Map<String, CustomValue> parsed = ArtifactSources
+                    .entryOf(jarsByFileName, mod.artifact().fileName(), "fabric.mod.json")
+                    .map(FabricCustomValues::parse)
+                    .orElse(Map.of());
+            customTables.put(mod.mod().id(), parsed);
+        }
         synchronized (LOCK) {
             current = Map.copyOf(containers);
             formats = Map.copyOf(byFormat);
+            customs = Map.copyOf(customTables);
             gameDir = runningGameDir;
         }
     }
@@ -133,6 +145,7 @@ public final class FabricModIndex {
     public static void reset() {
         synchronized (LOCK) {
             current = null;
+            customs = Map.of();
             gameDir = null;
             SHARED.clear();
         }
@@ -266,7 +279,13 @@ public final class FabricModIndex {
 
         @Override
         public Collection<String> getProvides() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "provides 声明还没有承载: " + mod.mod().id());
+            // 来源是 IR 里已生效的 provides（依赖解析用的同一份，fabric-api 靠它供货 "fabric"）；
+            // 此前恒抛 SHIM_MEMBER_UNIMPLEMENTED，modmenu 一列模组清单就拒绝。
+            java.util.List<String> provides = new ArrayList<>();
+            for (UmIr.Provided provided : mod.mod().provides()) {
+                provides.add(provided.modId());
+            }
+            return List.copyOf(provides);
         }
 
         @Override
@@ -306,7 +325,12 @@ public final class FabricModIndex {
 
         @Override
         public Collection<net.fabricmc.loader.api.metadata.Person> getAuthors() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "作者还没有接到元数据面: " + mod.mod().id());
+            // 制品原文逐条保留的作者名（IR Identity#authors），不按逗号拆、不补默认值。
+            java.util.List<net.fabricmc.loader.api.metadata.Person> people = new ArrayList<>();
+            for (String author : mod.mod().authors()) {
+                people.add(net.fabricmc.loader.api.metadata.Person.of(author, Map.of()));
+            }
+            return List.copyOf(people);
         }
 
         @Override
@@ -331,22 +355,29 @@ public final class FabricModIndex {
 
         @Override
         public boolean containsCustomValue(String key) {
-            return false;
+            return customTable().containsKey(key);
         }
 
         @Override
         public CustomValue getCustomValue(String key) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "自定义值还没有接到元数据面: " + mod.mod().id() + " key=" + key);
+            return customTable().get(key);
         }
 
         @Override
         public Map<String, CustomValue> getCustomValues() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "自定义值还没有接到元数据面: " + mod.mod().id());
+            return customTable();
         }
 
         @Override
         public boolean containsCustomElement(String key) {
-            return false;
+            return customTable().containsKey(key);
+        }
+
+        /** 这个模组的 custom 段；表还没装配时为空表（与 {@link #containsCustomValue} 同源，不另编）。 */
+        private Map<String, CustomValue> customTable() {
+            synchronized (LOCK) {
+                return customs.getOrDefault(mod.mod().id(), Map.of());
+            }
         }
     }
 

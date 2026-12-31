@@ -133,7 +133,7 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
         Method call = target;
         Object owner = instance;
         if (call.getParameterCount() == 0) {
-            return new HostEvents.Resolution.Bound(payload -> call.invoke(owner));
+            return new HostEvents.Resolution.Bound(payload -> invokeUnwrapped(call, owner, new Object[0]));
         }
         Class<?> parameter = call.getParameterTypes()[0];
         return new HostEvents.Resolution.Bound(payload -> {
@@ -141,8 +141,32 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
                 throw new IllegalArgumentException("监听器 " + callbackClass + "#" + callbackMethod + " 的参数类型是 "
                         + parameter.getName() + "，而宿主派发的是 " + payload.getClass().getName());
             }
-            call.invoke(owner, payload);
+            invokeUnwrapped(call, owner, new Object[] {payload});
         });
+    }
+
+    /**
+     * 反射调一次监听器，并把 {@link java.lang.reflect.InvocationTargetException} 拆成监听器自己抛出的那个异常：
+     * {@code RuntimeException}/{@link Error} 原样抛回，受检异常包成 {@link IllegalStateException} 并保留原因链。
+     *
+     * <p>不拆的后果是实打实的：派发侧拿到的异常类名永远是 {@code InvocationTargetException}、消息永远是
+     * {@code null}，拒绝/缺口记录里只剩一个反射外壳（xaerominimap 的 {@code CommonEventsForge#serverStarting}
+     * 就是这样被记成「模组派发失败：InvocationTargetException」）。拆开后读到的是模组代码里真正抛出的那一行。
+     */
+    private static void invokeUnwrapped(Method call, Object owner, Object[] args) throws Exception {
+        try {
+            call.invoke(owner, args);
+        } catch (java.lang.reflect.InvocationTargetException thrown) {
+            Throwable cause = thrown.getCause() == null ? thrown : thrown.getCause();
+            if (cause instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            if (cause instanceof Error error) {
+                throw error;
+            }
+            throw new IllegalStateException("监听器 " + call.getDeclaringClass().getName() + "#" + call.getName()
+                    + " 抛出受检异常：" + cause.getClass().getName() + ": " + cause.getMessage(), cause);
+        }
     }
 
     /**

@@ -55,6 +55,22 @@ import net.minecraftforge.eventbus.api.IEventListener;
  */
 public class EventBus implements IEventExceptionHandler, IEventBus {
 
+    /** 上游 {@code private static final AtomicInteger maxID = new AtomicInteger();}（初值 0），给每条总线分配 id。 */
+    private static final java.util.concurrent.atomic.AtomicInteger maxID = new java.util.concurrent.atomic.AtomicInteger();
+
+    /**
+     * 上游 {@code private final int busID = maxID.getAndIncrement();}（eventbus-6.2.33.jar 反汇编核对）。
+     *
+     * <p>模组库会按上游字段名反射读这个字段识别总线身份——实证：Create 内嵌 Registrate 的
+     * {@code com.tterrag.registrate.util.OneTimeEventReceiver.<clinit>} 调
+     * {@code ObfuscationReflectionHelper.findField(EventBus.class, "busID")} 后做
+     * {@code MethodHandles.lookup().unreflectGetter(field)}，且只 catch 了 {@code IllegalAccessException}
+     * （unreflectGetter 对非 public 字段抛该异常时，调用方按既有降级分支把反射句柄置 null 并继续运行）。
+     * 缺少这个字段时 findField 抛的是 RuntimeException 系的 {@code UnableToFindFieldException}，
+     * 不在调用方的 catch 范围内，直接炸穿 {@code OneTimeEventReceiver.<clinit>}。
+     */
+    private final int busID = maxID.getAndIncrement();
+
     /** 转发目标：全进程唯一那台派发机。 */
     private final IEventBus delegate;
 

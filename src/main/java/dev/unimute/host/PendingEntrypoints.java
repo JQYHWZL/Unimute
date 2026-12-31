@@ -60,6 +60,15 @@ public final class PendingEntrypoints {
 
     private final EntrypointInvoker invoker;
     private final Consumer<String> ledger;
+
+    /**
+     * 本次装载的宿主加载器（父是 {@code HostClassLoader} 时就是它，否则 {@code null}）。
+     *
+     * <p>为什么登记时顺手记：扩展点静态表住在宿主加载器独占定义的那一份 {@code dev.unimute.host.shims.ExtensionPoints}
+     * 里，模组往那一份登记；读应用副本恒得 0（见 {@code HostShimAccess}）。父不是宿主加载器时（单测）为
+     * {@code null}，走直调回退。
+     */
+    private volatile ClassLoader hostView;
     private final List<Deferred> deferred = new ArrayList<>();
     private final List<String> executed = new ArrayList<>();
     /** 真的执行过的登记项序号：{@link #unexecuted()} 据此指出「差的是哪几条」，不靠字符串反查。 */
@@ -162,6 +171,10 @@ public final class PendingEntrypoints {
 
     /** 登记一个模组的全部入口点（不执行、不打印：一行 total 记录表由 {@link #announceDeferred()} 打）。 */
     void register(String modId, ModClassLoader loader, List<UmIr.Entrypoint> entrypoints) {
+        Objects.requireNonNull(loader, "loader");
+        if (hostView == null) {
+            hostView = HostShimAccess.hostViewOf(loader.parentLoader());
+        }
         for (UmIr.Entrypoint entrypoint : Objects.requireNonNull(entrypoints, "entrypoints")) {
             deferred.add(new Deferred(modId, loader, entrypoint));
         }
@@ -340,8 +353,9 @@ public final class PendingEntrypoints {
         }
         // 模组在入口点里登记的扩展点（Forge 侧 registerExtensionPoint）：条数 + 类型名。
         // 只报条数的时候，「模组登记了 1 条」与「我们的垫片把登记吞了」在日志里长得一样。
-        ledger.accept("extension-points registered=" + dev.unimute.host.shims.ExtensionPoints.size()
-                + " types=" + dev.unimute.host.shims.ExtensionPoints.describe());
+        // 读宿主加载器那一份 ExtensionPoints（模组登记进的就是那一份）：读应用副本会把「登记了」报成 0。
+        ledger.accept("extension-points registered=" + HostShimAccess.extensionPointCount(hostView)
+                + " types=" + HostShimAccess.extensionPointDescription(hostView));
         // 入口点跑完了，延迟项都登记了，引导也过了：该落地了。它只属于这一次加载，跑完即清。
         RegistryBridge.runAfterEntrypoints();
         // 模组的配置在入口点里登记（registerConfig 是真实制品构造器的第一行），所以读盘放在这里：
