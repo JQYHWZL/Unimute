@@ -40,6 +40,9 @@ public final class SrgMemberProjection implements TargetNameTranslation {
     /** SRG 名本身（不含描述符）：{@code m_1_} / {@code f_2_} / {@code p_3_}。 */
     private static final Pattern SRG_NAME = Pattern.compile("^[mfp]_\\d+_");
 
+    /** 整串 SRG 名（成员表里源列的那一形态）：{@code m_1_} / {@code f_2_}，不带描述符后缀。 */
+    private static final Pattern SRG_FULL = Pattern.compile("^[mfp]_\\d+_$");
+
     /** SRG 那一侧；没有 tsrg 表时为空（纯 Fabric 制品用不到它）。 */
     private final Optional<HostSrgMappings> mappings;
 
@@ -54,6 +57,20 @@ public final class SrgMemberProjection implements TargetNameTranslation {
      * 与 {@link #memberTables} 等长、同序。
      */
     private final List<Map<String, Set<String>>> signatureIndex;
+
+    /**
+     * SRG 名 → 宿主名（按名字全局唯一），从成员表里「源列是整串 SRG 名、目标列不是」的行建。
+     *
+     * <p><b>为什么要有这一份。</b>产品路径装配的是 {@code ofMemberTables(tables)}：没有 tsrg 的
+     * {@link HostSrgMappings}（那个入参是 {@code Optional.empty()}），成员表里却有 {@code srg → intermediary}
+     * 那一张（{@code ModProjectionTables} 打成三张一套）。{@code srgMember} 只查 {@code mappings} 时，
+     * 所有 SRG 选择器（Forge 的 {@code @Accessor("f_256935_")} / {@code @Invoker("m_5607_")}，create 一包就有
+     * 几十条）全部落成 {@code MEMBER_PROJECTION_UNAVAILABLE}——那不是模组的错，是这条投影链断了一截。
+     */
+    private final Map<String, String> srgMethodByGlobalName;
+
+    /** 同上，字段那一半（SRG 字段名 {@code f_…_} 在工程内唯一）。 */
+    private final Map<String, String> srgFieldByGlobalName;
 
     public SrgMemberProjection(HostSrgMappings mappings) {
         this(Optional.of(mappings), List.of());
@@ -73,6 +90,22 @@ public final class SrgMemberProjection implements TargetNameTranslation {
             indexes.add(indexOf(table));
         }
         this.signatureIndex = List.copyOf(indexes);
+        Map<String, String> methodBySrg = new java.util.HashMap<>();
+        Map<String, String> fieldBySrg = new java.util.HashMap<>();
+        for (HostNameMappings table : this.memberTables) {
+            for (HostNameMappings.MemberEntry entry : table.memberEntries()) {
+                if (!SRG_FULL.matcher(entry.name()).matches() || SRG_FULL.matcher(entry.mappedName()).matches()) {
+                    continue;
+                }
+                if (entry.kind() == HostNameMappings.MemberKind.METHOD) {
+                    methodBySrg.putIfAbsent(entry.name(), entry.mappedName());
+                } else {
+                    fieldBySrg.putIfAbsent(entry.name(), entry.mappedName());
+                }
+            }
+        }
+        this.srgMethodByGlobalName = Map.copyOf(methodBySrg);
+        this.srgFieldByGlobalName = Map.copyOf(fieldBySrg);
     }
 
     /** 一张表按「名字+描述符」建的索引：描述符是表的源命名空间写法，宿主名可能不止一个（同名不同来源）。 */
@@ -209,9 +242,19 @@ public final class SrgMemberProjection implements TargetNameTranslation {
         Optional<String> local = viaDescriptor
                 .or(() -> mappings.flatMap(table -> table.officialMember(translatedClassInternal, name)));
         return local.or(() -> mappings
-                .map(table -> table.officialCandidates(translatedClassInternal, name + requestedDescriptor))
-                .filter(candidates -> candidates.size() == 1)
-                .map(candidates -> withoutDescriptor(candidates.get(0), requestedDescriptor)));
+                        .map(table -> table.officialCandidates(translatedClassInternal, name + requestedDescriptor))
+                        .filter(candidates -> candidates.size() == 1)
+                        .map(candidates -> withoutDescriptor(candidates.get(0), requestedDescriptor)))
+                .or(() -> srgNameFromMemberTables(name, requestedDescriptor));
+    }
+
+    /** 成员表（{@code srg → intermediary}）按全局唯一的 SRG 名回答一次；描述符只用来分方法/字段。 */
+    private Optional<String> srgNameFromMemberTables(String srgName, String descriptor) {
+        if (descriptor.startsWith("(")) {
+            return Optional.ofNullable(this.srgMethodByGlobalName.get(srgName));
+        }
+        Optional<String> field = Optional.ofNullable(this.srgFieldByGlobalName.get(srgName));
+        return field.or(() -> Optional.ofNullable(this.srgMethodByGlobalName.get(srgName)));
     }
 
     /** 去掉表回显在名字后面的那段描述符；不是那段就不动（官方名恰好以同样字符结尾时不许被截）。 */
@@ -255,9 +298,12 @@ public final class SrgMemberProjection implements TargetNameTranslation {
         if (local.isPresent()) {
             return local;
         }
-        return mappings.map(table -> table.officialCandidates(translatedClassInternal, name))
+        Optional<String> viaTsrg = mappings
+                .map(table -> table.officialCandidates(translatedClassInternal, name))
                 .filter(candidates -> candidates.size() == 1)
                 .map(candidates -> candidates.get(0));
+        return viaTsrg.or(() -> Optional.ofNullable(this.srgMethodByGlobalName.get(name))
+                .or(() -> Optional.ofNullable(this.srgFieldByGlobalName.get(name))));
     }
 
     /**
@@ -353,9 +399,44 @@ public final class SrgMemberProjection implements TargetNameTranslation {
         // 声明在父类上：tsrg 的行挂在**真实声明者**那一行，请求给的是子类。全表只有一个候选才采用。
         // 候选**已经**是「名字+描述符」（officialCandidates 按契约把描述符拼好了），所以这里不再接 suffix——
         // 再接一次就是 tick()V()V，落点不存在，会以「成员不存在」的假缺口出现。
-        return mappings.map(table -> table.officialCandidates(translatedClassInternal, name + suffix))
+        Optional<String> inherited = mappings
+                .map(table -> table.officialCandidates(translatedClassInternal, name + suffix))
                 .filter(candidates -> candidates.size() == 1)
                 .map(candidates -> candidates.get(0));
+        return inherited.or(() -> srgMemberFromMemberTables(name, suffix));
+    }
+
+    /**
+     * 成员表这一条：SRG 名全局唯一，按名字查到宿主名后把描述符后缀按投影表一并换到宿主命名空间
+     * （refmap 里的后缀描述符是 mojmap 拼写，例如 {@code f_256935_:Lnet/minecraft/core/WritableRegistry;}）。
+     */
+    private Optional<String> srgMemberFromMemberTables(String srgName, String suffix) {
+        String hostName = suffix.startsWith("(")
+                ? this.srgMethodByGlobalName.get(srgName)
+                : this.srgFieldByGlobalName.getOrDefault(srgName, this.srgMethodByGlobalName.get(srgName));
+        return Optional.ofNullable(hostName).map(found -> found + remapSuffix(suffix));
+    }
+
+    /** 选择器后缀的描述符部分：{@code (…)ret}、{@code :T}、{@code T}（合入侧字段键）三种形态。 */
+    private String remapSuffix(String suffix) {
+        if (suffix.isEmpty()) {
+            return suffix;
+        }
+        if (suffix.startsWith(":")) {
+            return ":" + remapTypeText(suffix.substring(1));
+        }
+        return remapTypeText(suffix);
+    }
+
+    /** 用成员表把描述符文本从源命名空间映射到宿主命名空间；表不认识的部分保持原文。 */
+    private String remapTypeText(String descriptor) {
+        for (HostNameMappings table : this.memberTables) {
+            String mapped = table.remapDescriptor(descriptor);
+            if (!mapped.equals(descriptor)) {
+                return mapped;
+            }
+        }
+        return descriptor;
     }
 
     /**

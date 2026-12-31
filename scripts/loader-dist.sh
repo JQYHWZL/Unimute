@@ -36,6 +36,10 @@ cd "$REPO"
 # 报出来是 donor-pin-mismatch，看上去像 jar 字节不对。**不要**为了「字面全转」去给 `sha256sum` 加
 # `--zero` 抹掉那个转义：能跑通且判据不吃假，比字面整齐重要（2026-12-21 主导者裁定）。
 NT() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
+# MSYS 的 sha256sum 在文件名含反斜杠（Windows 形态的 Temp 路径）时会给摘要加 `\` 前缀（`\7aef…`），
+# 与钉值逐字比对必假红成 maps-pin-mismatch。摘要本身不含转义前缀，这里只取 64 位十六进制。
+SHA_OF() { sha256sum "$1" | cut -d' ' -f1 | sed 's/^\\//'; }
+
 OUT=${1:-$REPO/build/loader-dist}
 [ "$OUT" = "--out" ] && OUT=$REPO/build/loader-dist
 
@@ -177,7 +181,7 @@ bundle_donor_entries() {
   want_sha=$(printf '%s' "$pinned" | cut -f2)
   local donor_jar="$REPO/$path"
   [ -f "$donor_jar" ] || fail "donor-missing" "$path 不在（先跑 scripts/fetch-mojang-inputs.sh 按清单取数）"
-  sha=$(sha256sum "$donor_jar" | cut -d' ' -f1)
+  sha=$(SHA_OF "$donor_jar")
   [ "$sha" = "$want_sha" ] || fail "donor-pin-mismatch" "$path 实际 sha256=$sha，清单钉的是 $want_sha"
 
   listing=$(unzip -Z1 "$donor_jar" 2>/dev/null) || fail "donor-list" "读不出 $path 的条目表（unzip -Z1 失败）"
@@ -481,7 +485,7 @@ rm -f "$FQN_LIBS"
 # 5. 映射表按**内容**寻址：文件名自带 sha8，清单里再写一遍完整 sha256。
 cp "$MAPS" "$OUT/" || fail "copy-mappings" "拷 $MAPS 失败"
 MAP_NAME=$(basename "$MAPS")
-MAP_SHA=$(sha256sum "$OUT/$MAP_NAME" | cut -d' ' -f1)
+MAP_SHA=$(SHA_OF "$OUT/$MAP_NAME")
 printf '%s  %s\n' "$MAP_SHA" "$MAP_NAME" > "$OUT/mappings-sha256.txt"
 
 # 与 `scripts/mojang-inputs.tsv` 里钉的那一行对齐：两处说的不是同一份，就别发出去。
@@ -617,7 +621,7 @@ for src in "$MAPS_DIR"/*.tiny "$MAPS_DIR"/*.tsrg; do
     mojmap-intermediary-*) echo "LOADER_DIST_MAPS skipped=no-runtime-reader file=$map_name reason=projection-uses-mojmap-srg-and-srg-intermediary"; continue ;;
   esac
   cp "$src" "$MAP_STAGE/$MAP_RES_DIR/$map_name" || { rm -rf "$MAP_STAGE"; fail "maps-copy" "拷 $map_name 进暂存目录失败"; }
-  map_sha=$(sha256sum "$MAP_STAGE/$MAP_RES_DIR/$map_name" | cut -d' ' -f1)
+  map_sha=$(SHA_OF "$MAP_STAGE/$MAP_RES_DIR/$map_name")
   map_bytes=$(wc -c < "$MAP_STAGE/$MAP_RES_DIR/$map_name" | tr -d ' ')
   [ -n "$map_sha" ] || { rm -rf "$MAP_STAGE"; fail "maps-sha" "$map_name 算不出 sha256"; }
   # 与 `scripts/mojang-inputs.tsv` 对齐：这两处说的不是同一份，就别发出去。
@@ -637,7 +641,7 @@ done
 MAP_MANIFEST="$MAPS_DIR/manifest.json"
 [ -f "$MAP_MANIFEST" ] || { rm -rf "$MAP_STAGE"; fail "maps-manifest" "libs/maps/manifest.json 不存在：语义清单与表必须一起发"; }
 cp "$MAP_MANIFEST" "$MAP_STAGE/$MAP_RES_DIR/manifest.json" || { rm -rf "$MAP_STAGE"; fail "maps-copy" "拷 manifest.json 进暂存目录失败"; }
-map_manifest_sha=$(sha256sum "$MAP_STAGE/$MAP_RES_DIR/manifest.json" | cut -d' ' -f1)
+map_manifest_sha=$(SHA_OF "$MAP_STAGE/$MAP_RES_DIR/manifest.json")
 map_manifest_bytes=$(wc -c < "$MAP_STAGE/$MAP_RES_DIR/manifest.json" | tr -d ' ')
 echo "LOADER_DIST_MAPS manifest=present sha256=$map_manifest_sha bytes=$map_manifest_bytes"
 {
@@ -684,4 +688,4 @@ echo "LOADER_DIST_MAPS_MANIFEST dir=$manifest_dir count=$manifest_count total.by
 
 echo "LOADER_DIST_MAPS_BUNDLE dir=$MAP_RES_DIR/ count=${#map_names[@]} bytes=$map_total"
 
-echo "LOADER_DIST ok out=$OUT jar=$(sha256sum "$OUT/unimute-loader.jar" | cut -d' ' -f1) deps=$copied skipped_dirs=$skipped_dirs mappings=$MAP_NAME mappings.sha256=$MAP_SHA classpath.entries=$((copied + 1))"
+echo "LOADER_DIST ok out=$OUT jar=$(SHA_OF "$OUT/unimute-loader.jar") deps=$copied skipped_dirs=$skipped_dirs mappings=$MAP_NAME mappings.sha256=$MAP_SHA classpath.entries=$((copied + 1))"

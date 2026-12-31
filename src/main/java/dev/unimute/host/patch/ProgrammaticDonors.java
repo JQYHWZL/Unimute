@@ -23,6 +23,7 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 /**
  * 程序化生成的 donor：字节由我们按 ASM 造，<b>仍然走既有那条解析路径</b>（标签 → 字节），只是字节的来源
@@ -232,11 +233,32 @@ public final class ProgrammaticDonors {
     public static final String HOLDER_REFERENCE_TYPE =
             "dev/unimute/patch/donor/HolderReferenceTypeDonor";
 
+    /**
+     * 上游补丁给 {@code RecipeBookType}（{@code class_5421}）新增的 {@code create(String)} 与 {@code init()} 的
+     * donor 标签。{@code create} 不照抄上游的 {@code throw new IllegalStateException("Enum not extended!")}：
+     * 上游那行体由 Forge 的 {@code RuntimeEnumExtender} 在运行期整段改写成真正的「按名找/新建常量并登记」，
+     * 本宿主没有插件流水线调它，所以这里生成的体直接调 {@code ExtensibleEnumSupport.create} 做同一件事。
+     */
+    public static final String RECIPE_BOOK_TYPE = "dev/unimute/patch/donor/RecipeBookTypePatchDonor";
+
+    /** 上游补丁给 {@code RecipeBookSettings}（{@code class_5411}）新增的 {@code addTagsForType} 的 donor 标签。 */
+    public static final String RECIPE_BOOK_SETTINGS = "dev/unimute/patch/donor/RecipeBookSettingsPatchDonor";
+
+    /** 目标原版类内部名：{@code RecipeBookType}（intermediary 名）。 */
+    static final String RECIPE_BOOK_TYPE_TARGET = "net/minecraft/class_5421";
+
+    /** 目标原版类内部名：{@code RecipeBookSettings}（intermediary 名）。 */
+    static final String RECIPE_BOOK_SETTINGS_TARGET = "net/minecraft/class_5411";
+
+    /** 程序化 helper 的内部名：可扩展枚举运行期工厂（见 {@code dev.unimute.boot.ExtensibleEnumSupport}）。 */
+    static final String EXTENSIBLE_ENUM_SUPPORT = "dev/unimute/boot/ExtensibleEnumSupport";
+
     private static final List<String> LABELS = List.of(
             ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
             SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE, EXPERIENCE_ORB_EXPERIENCE,
             CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK,
-            RESOURCE_LOCATION_BACKPORTS, RESOURCE_KEY_COMPARABLE, HOLDER_SUPPLIER_DEFAULTS, HOLDER_REFERENCE_TYPE);
+            RESOURCE_LOCATION_BACKPORTS, RESOURCE_KEY_COMPARABLE, HOLDER_SUPPLIER_DEFAULTS, HOLDER_REFERENCE_TYPE,
+            RECIPE_BOOK_TYPE, RECIPE_BOOK_SETTINGS);
 
     private ProgrammaticDonors() {}
 
@@ -296,6 +318,12 @@ public final class ProgrammaticDonors {
         }
         if (HOLDER_REFERENCE_TYPE.equals(label)) {
             return Optional.of(holderReferenceType());
+        }
+        if (RECIPE_BOOK_TYPE.equals(label)) {
+            return Optional.of(recipeBookType());
+        }
+        if (RECIPE_BOOK_SETTINGS.equals(label)) {
+            return Optional.of(recipeBookSettings());
         }
         return Optional.empty();
     }
@@ -665,6 +693,76 @@ public final class ProgrammaticDonors {
         m.visitVarInsn(Opcodes.ALOAD, 0);
         m.visitMethodInsn(Opcodes.INVOKEINTERFACE, HOLDER_TARGET, "comp_349", "()Ljava/lang/Object;", true);
         m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * {@code RecipeBookType}（{@code class_5421}）的 {@code create(String)} 与 {@code init()}：
+     * 上游 patch 给这个枚举加了 {@code implements IExtensibleEnum}（接口注入表已登记）、
+     * {@code static create(String)} 与 {@code init()}。
+     *
+     * <p>{@code create} 的体调 {@code ExtensibleEnumSupport.create}（按名找已有常量，没有就 new 一个并挂进
+     * {@code $VALUES}、清枚举缓存、调 {@code init()}）；{@code init} 的体调
+     * {@code ExtensibleEnumSupport.recipeBookInit} 把两个标签登记进 {@code RecipeBookSettings} 的标签表。
+     */
+    static byte[] recipeBookType() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, RECIPE_BOOK_TYPE, null,
+                "java/lang/Object", null);
+
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "create",
+                "(Ljava/lang/String;)Lnet/minecraft/class_5421;", null, null);
+        m.visitCode();
+        m.visitLdcInsn(Type.getObjectType(RECIPE_BOOK_TYPE_TARGET));
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, EXTENSIBLE_ENUM_SUPPORT, "create",
+                "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Object;", false);
+        m.visitTypeInsn(Opcodes.CHECKCAST, RECIPE_BOOK_TYPE_TARGET);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        m = writer.visitMethod(Opcodes.ACC_PUBLIC, "init", "()V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitLdcInsn(Type.getObjectType(RECIPE_BOOK_SETTINGS_TARGET));
+        m.visitLdcInsn("field_25735");
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, EXTENSIBLE_ENUM_SUPPORT, "recipeBookInit",
+                "(Ljava/lang/Object;Ljava/lang/Class;Ljava/lang/String;)V", false);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * {@code RecipeBookSettings}（{@code class_5411}）的 {@code addTagsForType(RecipeBookType, String, String)}：
+     * 上游 patch 把静态标签表 {@code field_25735} 从 ImmutableMap 换成可变 HashMap 并加了这个静态方法。
+     * 这里方法体调 {@code ExtensibleEnumSupport.addRecipeBookTags}——它在写入时把不可变表复制成可变表再换掉引用，
+     * 所以不需要单独再生成一份字段替换 donor。
+     */
+    static byte[] recipeBookSettings() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, RECIPE_BOOK_SETTINGS, null,
+                "java/lang/Object", null);
+
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "addTagsForType",
+                "(Lnet/minecraft/class_5421;Ljava/lang/String;Ljava/lang/String;)V", null, null);
+        m.visitCode();
+        m.visitLdcInsn(Type.getObjectType(RECIPE_BOOK_SETTINGS_TARGET));
+        m.visitLdcInsn("field_25735");
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitVarInsn(Opcodes.ALOAD, 2);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, EXTENSIBLE_ENUM_SUPPORT, "addRecipeBookTags",
+                "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V", false);
+        m.visitInsn(Opcodes.RETURN);
         m.visitMaxs(0, 0);
         m.visitEnd();
 

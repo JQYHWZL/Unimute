@@ -57,8 +57,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
             Path jar,
             LoadClassSet classes,
             java.util.Map<String, byte[]> injectionProducts,
-            ProtectionDomain protectionDomain,
-            java.util.List<dev.unimute.convert.SourceJar> nestedResources) {}
+            ProtectionDomain protectionDomain) {}
 
     private static final String COMPONENT = "class-loading";
     private static final String CLAUSE = "CLS-004";
@@ -115,12 +114,27 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     private final java.util.Set<String> injectionDefined = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
-     * 嵌套 jar 的视图（随包携带的库）：资源解析要能看见它们。
+     * 嵌套 jar 的视图（随包携带的库）：资源解析要能看见它们——**按需建、按制品缓存**。
      *
      * <p>此前只有外层 jar 进 `URLClassLoader` 的 URL 列表，嵌套 jar 只喂了类集合，于是 JiJ 库里的
      * `assets/**` 一条都取不到（语料 315 个嵌套 jar / 55 件，168 个带 `assets/`）。
+     *
+     * <p>为什么不在构造器里建：建立视图要 {@code SourceJar.read} 把整只制品解压进内存（create-fabric
+     * 解压后 ~95 MiB，且主制品在构造器里被展开两遍），而真正需要嵌套资源视图的只有
+     * {@link #getResourceAsStream} 里「外层 jar 没有这一条」的那一次查找。装载期里这一步把堆吃满，
+     * 就是 {@code LOADER_OUT_OF_MEMORY}（分配点 {@code SourceJar.unpackNestedJar}）的直接来处。
      */
-    private final java.util.List<dev.unimute.convert.SourceJar> nestedResources;
+    private final java.util.Map<java.nio.file.Path, java.util.List<dev.unimute.convert.SourceJar>> nestedResourceCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 某个制品的嵌套资源视图：第一次真的查嵌套资源时才读它；同一只制品只读一次，读不开记缺口后返回空表。 */
+    private java.util.List<dev.unimute.convert.SourceJar> nestedResourcesOf(java.nio.file.Path jar) {
+        java.util.List<dev.unimute.convert.SourceJar> cached = nestedResourceCache.get(jar);
+        if (cached != null) {
+            return cached;
+        }
+        return nestedResourceCache.computeIfAbsent(jar, ModClassLoader::nestedResourceViews);
+    }
 
     /**
      * 身份族里「我们没垫、用了模组自带那份」的类（内部名）：**一个类只进一次记录表**。
@@ -143,7 +157,6 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         this.injectionProducts = java.util.Map.copyOf(primary.injectionProducts());
         this.protectionDomain = new ProtectionDomain(
                 new CodeSource(primary.jar().toUri().toURL(), (Certificate[]) null), null);
-        this.nestedResources = nestedResourceViews(primary.jar());
         java.util.List<Member> built = new java.util.ArrayList<>();
         java.util.Set<Path> acquired = new java.util.LinkedHashSet<>();
         for (RoomMember member : room) {
@@ -156,8 +169,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                     member.classes(),
                     member.injectionProducts(),
                     new ProtectionDomain(
-                            new CodeSource(member.jar().toUri().toURL(), (Certificate[]) null), null),
-                    nestedResourceViews(member.jar())));
+                            new CodeSource(member.jar().toUri().toURL(), (Certificate[]) null), null)));
             // 把制品打开成 jar: 文件系统并**留到本加载器关闭**：模组写 `Paths.get(<自己 jar 的 URI>)`
             // （真机 r27 的 touhou_little_maid）时，那条路径要求这个 URI 的 zipfs 已经存在。
             // 上游 Forge 在模组发现阶段就开着（SecureJar），模组正依赖这一点。
@@ -450,7 +462,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     public java.io.InputStream getResourceAsStream(String name) {
         return java.util.Optional.ofNullable(super.getResourceAsStream(name))
                 .or(() -> members.stream()
-                        .flatMap(member -> member.nestedResources().stream())
+                        .flatMap(member -> nestedResourcesOf(member.jar()).stream())
                         .filter(view -> view.entryNames().contains(name))
                         .findFirst()
                         .map(view -> new java.io.ByteArrayInputStream(view.requireEntry(name))))

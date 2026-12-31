@@ -674,7 +674,39 @@ public final class ForgeVanillaPatchTable {
                                 + "类型直接调 getType() 时若缺声明会撞 NoSuchMethodError",
                         vanillaJar + " 里 class_6880$class_6883 的方法表中 getType 命中 0 条；原版字段 field_36451 "
                                 + "（类型 Lnet/minecraft/class_6880$class_6883$class_6884;）经 tiny 映射第 23131 行 "
-                                + "（Lnet/minecraft/core/Holder$Reference$Type; type field_36451）核实即上游的 type 字段"));
+                                + "（Lnet/minecraft/core/Holder$Reference$Type; type field_36451）核实即上游的 type 字段"),
+                new Entry(
+                        "net/minecraft/class_5421",
+                        "net.minecraft.world.inventory.RecipeBookType",
+                        dev.unimute.host.patch.ProgrammaticDonors.RECIPE_BOOK_TYPE,
+                        List.of(
+                                new ClassPatchAppender.Member("create",
+                                        "(Ljava/lang/String;)Lnet/minecraft/class_5421;"),
+                                new ClassPatchAppender.Member("init", "()V")),
+                        Kind.PATCHED_MEMBER,
+                        "net/minecraft/class_5421",
+                        "Forge 47.4.28 的 patches/net/minecraft/world/inventory/RecipeBookType.java.patch 给这个枚举"
+                                + "加上 implements IExtensibleEnum（接口注入表已登记）、public static RecipeBookType "
+                                + "create(String name) 与 public void init()；init 调 RecipeBookSettings.addTagsForType。"
+                                + "模组侧调用点：FarmersDelight 的 <clinit> 里 ldc \"COOKING\" → invokestatic "
+                                + "net.minecraft.world.inventory.RecipeBookType.create(String)（真机 NoSuchMethodError 原文）",
+                        vanillaJar + " 里 class_5421 的方法表只有 values/valueOf/<init>(String,int)/method_36674/<clinit>，"
+                                + "create 与 init 均命中 0 条"),
+                new Entry(
+                        "net/minecraft/class_5411",
+                        "net.minecraft.stats.RecipeBookSettings",
+                        dev.unimute.host.patch.ProgrammaticDonors.RECIPE_BOOK_SETTINGS,
+                        List.of(new ClassPatchAppender.Member("addTagsForType",
+                                "(Lnet/minecraft/class_5421;Ljava/lang/String;Ljava/lang/String;)V")),
+                        Kind.PATCHED_MEMBER,
+                        "net/minecraft/class_5411",
+                        "Forge 47.4.28 的 patches/net/minecraft/stats/RecipeBookSettings.java.patch 把标签表 "
+                                + "field_25735 的初始化换成可变 HashMap，并在类上新增 public static void "
+                                + "addTagsForType(RecipeBookType, String, String)，体为 "
+                                + "field_25735.put(type, Pair.of(openTag, filteringTag))；RecipeBookType.init "
+                                + "按这条方法登记自定义类型的序列化标签",
+                        vanillaJar + " 里 class_5411 的方法表只有构造器与 method_30180…method_30189，addTagsForType "
+                                + "命中 0 条；字段表里标签表是 field_25735 Map（原版初始化为 ImmutableMap）"));
     }
 
     private static List<Entry> sorted(List<Entry> entries) {
