@@ -24,13 +24,25 @@ import sun.misc.Unsafe;
  * <ol>
  *   <li><b>只在无头 {@code --run} 路径安装</b>：只在 {@link HostRunner} 的命令行执行路径、且宿主加载器确实提供
  *       {@code class_310} 时安装；游戏内路径（{@code HostLauncher}）与夹具测试不走这里。</li>
- *   <li><b>只装真实对象</b>：{@code options} 是走真构造器构造出来的 {@code class_315}（它自己会填好
- *       {@code keyMappings} 数组），{@code gameDirectory} 是本次运行真实的工作目录；<b>不用</b>「空数组/空壳顶替」。</li>
+ *   <li><b>只装真实对象</b>：{@code options} 优先走真构造器构造出来的 {@code class_315}（它自己会填好
+ *       {@code keyMappings} 数组）；真构造器被链接错误打断时（见第 6 条）回落到最小实例——
+ *       {@code minecraft}/{@code optionsFile} 两格仍是真实引用，{@code keyMappings} 填不出就留 {@code null}
+ *       并在缺口行点名。<b>不用</b>「空数组/空壳顶替」已填的格子。</li>
+ *   <li><b>资源重载监听面是真的</b>：{@code resourceManager} 填的是**真构造器**构造出来的
+ *       {@code class_3304}（它只建监听表与空 {@code MultiPackResourceManager}，无头路径构造得出来）；
+ *       模组在入口点里 {@code registerReloadListener} 是真注册（落进真实的监听表）。无头路径不触发重载——
+ *       注册过的监听器没有重载点，这一事实在缺口行里如实说明。</li>
  *   <li><b>故意留空的格子如实留空</b>：{@code window}、{@code level}、{@code player}、{@code screen} 保持
- *       {@code null}——无头路径本来就没有窗口/世界。谁在这上面不做 null 检查而崩，那是它在真实客户端上
- *       同阶段也会崩的写法，不在这里用假对象掩盖。</li>
+ *       {@code null}——无头路径本来就没有窗口/世界；最小实例下 {@code keyMappings} 也留空并点名。
+ *       谁在这上面不做 null 检查而崩，那是它在真实客户端上同阶段也会崩的写法，不在这里用假对象掩盖。</li>
  *   <li><b>装不上就明说</b>：没有宿主类、没有启动目录、反射/构造失败都落一行可审计日志、不发布半成品实例；
  *       此后入口点若仍撞 {@code getInstance()} 为 null，{@link EntrypointInvoker} 按加载器缺口归因，不再记模组缺陷。</li>
+ *   <li><b>真构造器被链接错误打断时回落最小实例，且归因到我方</b>：实机证据（run45-r8 create-1.20.1-6.0.8）
+ *       是 {@code Options.<init>} 尾部调 {@code load()}，而合并进 {@code load()} 的模组 mixin 回调体里还留着
+ *       **未翻译的 mojmap 名**（flywheel {@code OptionsMixin} 的 {@code checkcast net/minecraft/client/Options}）——
+ *       宿主命名空间是 intermediary，这个名字永远解析不了。这个失败是合并/投影层的债（归我方），不是
+ *       「缺客户端实例」；此时用 {@code Unsafe.allocateInstance} + 真实引用兜底，让入口点继续跑，
+ *       缺口行点名缺失类与其写法形态，真正的修法在合并/投影层。</li>
  *   <li><b>可还原</b>：静态单例原本的值被保存，一次运行结束（{@link HostRunner#close()}）时写回，
  *       不让合成实例泄漏到同 JVM 的下一次运行或测试。</li>
  * </ol>
@@ -86,21 +98,39 @@ final class HeadlessClientAnchor {
                 throw new IllegalStateException("字段 " + is64Bit + " 不是 boolean：锚点字段布局与这版不符");
             }
             UNSAFE.putBoolean(instance, UNSAFE.objectFieldOffset(is64Bit), is64BitJvm());
-            Constructor<?> optionsConstructor = optionsType.getDeclaredConstructor(minecraft, File.class);
-            if (!optionsConstructor.trySetAccessible()) {
-                recordGap("options 构造器 " + HeadlessClientAnchors.OPTIONS_CLASS
-                        + HeadlessClientAnchors.MINECRAFT_CLASS + "/java.io.File 不可访问（模块或可见性限制）："
-                        + "不安装无头客户端实例");
-                return;
+            boolean minimal = false;
+            Object options;
+            try {
+                options = constructRealOptions(minecraft, optionsType, instance, gameDir);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError constructionFailed) {
+                // 真构造器被链接错误打断：实机证据（run45-r8 create + flywheel）是合并进 class_315.load() 的
+                // mixin 回调体里还留着未翻译的 mojmap 名（checkcast net/minecraft/client/Options）。这是
+                // 合并/投影层的债，归我方——不是「缺客户端实例」，更不是模组的错。缺口行点名后走最小实例兜底，
+                // 让入口点继续跑；不是链接错误（真构造器抛的是游戏逻辑异常）时不兜底：那说明运行状态本身坏了，
+                // 装一个空壳只会把失败藏进更远的地方。
+                MissingName missing = missingLinkageName(constructionFailed);
+                if (missing == null) {
+                    throw constructionFailed;
+                }
+                recordGap("真构造 Options 被链接错误打断，改走最小实例：missing=" + missing.name()
+                        + " form=" + (missing.mojmapForm() ? "mojmap（合并进游戏类的字节还带着未翻译的名字——"
+                                + "合并/投影层的债，归我方；真正的修法在那两层）" : "非 intermediary（宿主类覆盖缺口，归我方）")
+                        + " detail=" + EntrypointInvoker.describe(constructionFailed));
+                options = minimalOptions(optionsType, minecraft, instance, gameDir);
+                if (options == null) {
+                    // 最小实例也没造出来：不装锚点、如实留痕（静默 return 会让 getInstance() 维持 null
+                    // 而日志里一片安静——那正是要堵的形态）。
+                    recordGap("最小客户端 Options 实例构造失败（minimalOptions 返回空），本次不装无头客户端"
+                            + "实例：getInstance() 维持 null，依赖它的入口点会按各自行为失败");
+                    return;
+                }
+                minimal = true;
             }
-            // 真实构造：Options 构造器自己会填 keyMappings 数组、读 options.txt（文件不存在就保持默认值）。
-            File gameDirFile = gameDir.toFile();
-            Object options = optionsConstructor.newInstance(instance, gameDirFile);
             Field optionsField = minecraft.getDeclaredField(HeadlessClientAnchors.MINECRAFT_OPTIONS_FIELD);
             Field gameDirectory = minecraft.getDeclaredField(HeadlessClientAnchors.MINECRAFT_GAME_DIRECTORY_FIELD);
             Field instanceField = minecraft.getDeclaredField(HeadlessClientAnchors.MINECRAFT_INSTANCE_FIELD);
             if (!optionsField.getType().isInstance(options)
-                    || !gameDirectory.getType().isInstance(gameDirFile)
+                    || !gameDirectory.getType().isInstance(gameDir.toFile())
                     || !instanceField.getType().isInstance(instance)) {
                 throw new IllegalStateException("Minecraft 字段类型与这版不符："
                         + HeadlessClientAnchors.MINECRAFT_OPTIONS_FIELD + "=" + optionsField.getType()
@@ -109,7 +139,8 @@ final class HeadlessClientAnchor {
                         + "，" + HeadlessClientAnchors.MINECRAFT_INSTANCE_FIELD + "=" + instanceField.getType());
             }
             UNSAFE.putObject(instance, UNSAFE.objectFieldOffset(optionsField), options);
-            UNSAFE.putObject(instance, UNSAFE.objectFieldOffset(gameDirectory), gameDirFile);
+            UNSAFE.putObject(instance, UNSAFE.objectFieldOffset(gameDirectory), gameDir.toFile());
+            boolean resourceManagerFilled = fillResourceManager(host, loader, minecraft, instance);
             Object staticBase = UNSAFE.staticFieldBase(instanceField);
             long staticOffset = UNSAFE.staticFieldOffset(instanceField);
             Object existing = UNSAFE.getObject(staticBase, staticOffset);
@@ -123,15 +154,157 @@ final class HeadlessClientAnchor {
             previousInstance = existing;
             minecraftType = minecraft;
             syntheticInstance = instance;
-            HostJournal.out().println("headless-client state=installed class="
-                    + HeadlessClientAnchors.MINECRAFT_CLASS
+            HostJournal.out().println("headless-client state=installed"
+                    + (minimal ? " mode=minimal" : "")
+                    + " class=" + HeadlessClientAnchors.MINECRAFT_CLASS
                     + " fields=" + HeadlessClientAnchors.MINECRAFT_OPTIONS_FIELD
                     + "," + HeadlessClientAnchors.MINECRAFT_GAME_DIRECTORY_FIELD
                     + "," + HeadlessClientAnchors.MINECRAFT_IS_64_BIT_FIELD
-                    + " leftNull=window,level,player,screen");
+                    + (resourceManagerFilled ? "," + HeadlessClientAnchors.MINECRAFT_RESOURCE_MANAGER_FIELD : "")
+                    + " leftNull=" + (minimal
+                            ? HeadlessClientAnchors.OPTIONS_KEY_MAPPINGS_FIELD + "(minimal),window,level,player,screen"
+                            : "window,level,player,screen")
+                    + (minimal ? " note=keyMappings 留 null：真构造器才建它，入口点读它会拿到 null——缺口在上面那行点名"
+                            : ""));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError broken) {
             recordGap("安装无头客户端实例失败：" + EntrypointInvoker.describe(broken));
         }
+    }
+
+    /**
+     * 真构造 {@code Options}：真构造器自己填 {@code keyMappings}、读 options.txt（不存在就保持默认值）。
+     * 失败原样抛给调用方分类——这里不做任何兜底。
+     */
+    private static Object constructRealOptions(Class<?> minecraft, Class<?> optionsType, Object instance, Path gameDir)
+            throws ReflectiveOperationException {
+        Constructor<?> optionsConstructor = optionsType.getDeclaredConstructor(minecraft, File.class);
+        if (!optionsConstructor.trySetAccessible()) {
+            throw new IllegalStateException("options 构造器 " + HeadlessClientAnchors.OPTIONS_CLASS
+                    + HeadlessClientAnchors.MINECRAFT_CLASS + "/java.io.File 不可访问（模块或可见性限制）");
+        }
+        return optionsConstructor.newInstance(instance, gameDir.toFile());
+    }
+
+    /**
+     * 最小 {@code Options} 实例（真构造器被链接错误打断时的兜底）：{@code Unsafe.allocateInstance} 后只填
+     * 两格**如实填得出的**——{@code minecraft}（这次运行的真实合成实例引用）与 {@code optionsFile}
+     * （真实的 options.txt 路径，真构造器读的就是它）。{@code keyMappings} 只能由真构造器建，这里填不出，
+     * **留 null**，调用方在缺口行点名。
+     *
+     * @return 装好的最小实例；装不上（字段布局与这版不符等）返回 {@code null}——调用方不再发布半成品
+     */
+    private static Object minimalOptions(Class<?> optionsType, Class<?> minecraft, Object instance, Path gameDir) {
+        try {
+            Object options = UNSAFE.allocateInstance(optionsType);
+            Field minecraftField = optionsType.getDeclaredField(HeadlessClientAnchors.OPTIONS_MINECRAFT_FIELD);
+            Field optionsFileField = optionsType.getDeclaredField(HeadlessClientAnchors.OPTIONS_FILE_FIELD);
+            if (!minecraftField.getType().isInstance(instance) || optionsFileField.getType() != File.class) {
+                throw new IllegalStateException("Options 字段类型与这版不符："
+                        + HeadlessClientAnchors.OPTIONS_MINECRAFT_FIELD + "=" + minecraftField.getType()
+                        + "，" + HeadlessClientAnchors.OPTIONS_FILE_FIELD + "=" + optionsFileField.getType());
+            }
+            UNSAFE.putObject(options, UNSAFE.objectFieldOffset(minecraftField), instance);
+            // optionsFile 与真构造器同一形状：new File(gameDirectory, "options.txt")。真实路径，不是占位串。
+            UNSAFE.putObject(options, UNSAFE.objectFieldOffset(optionsFileField),
+                    new File(gameDir.toFile(), "options.txt"));
+            return options;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError broken) {
+            recordGap("最小 Options 实例也装不上（不发布半成品）：missing-fields="
+                    + HeadlessClientAnchors.OPTIONS_MINECRAFT_FIELD + "," + HeadlessClientAnchors.OPTIONS_FILE_FIELD
+                    + " detail=" + EntrypointInvoker.describe(broken));
+            return null;
+        }
+    }
+
+    /**
+     * 装资源重载监听面：{@code Minecraft.resourceManager} 填**真构造器**构造出来的 {@code class_3304}
+     * （{@code new ReloadableResourceManager(PackType.CLIENT_RESOURCES)}——它只建监听表与空
+     * {@code MultiPackResourceManager}，无头路径构造得出来）。模组构造期（geckolib 实证）的守卫判的就是
+     * 「resourceManager 是不是 ReloadableResourceManager」，这里给的是真实例，守卫因此为**真**成立，
+     * 不是被绕掉；{@code registerReloadListener} 落进真实的监听表。
+     *
+     * <p>无头路径没有资源装载阶段：注册过的监听器没有重载点。这一事实写进缺口行，不许静默。
+     *
+     * @return {@code true} 表示已真实装配；{@code false} 表示这一版/这条路装不出（缺口行已点名，字段留 null）
+     */
+    private static boolean fillResourceManager(
+            HostClassLoader host, ClassLoader loader, Class<?> minecraft, Object instance) {
+        if (!host.supplies(HeadlessClientAnchors.RELOADABLE_RESOURCE_MANAGER_CLASS)
+                || !host.supplies(HeadlessClientAnchors.PACK_TYPE_CLASS)) {
+            recordGap("宿主加载器里没有 " + HeadlessClientAnchors.RELOADABLE_RESOURCE_MANAGER_CLASS
+                    + " 或 " + HeadlessClientAnchors.PACK_TYPE_CLASS + "：resourceManager 留 null（缺口已点名）");
+            return false;
+        }
+        try {
+            Class<?> managerType = Class.forName(
+                    HeadlessClientAnchors.RELOADABLE_RESOURCE_MANAGER_CLASS, true, loader);
+            Class<?> packType = Class.forName(HeadlessClientAnchors.PACK_TYPE_CLASS, true, loader);
+            Field clientResources = packType.getDeclaredField(
+                    HeadlessClientAnchors.PACK_TYPE_CLIENT_RESOURCES_FIELD);
+            Object clientResourcesValue = clientResources.get(null);
+            if (clientResourcesValue == null) {
+                recordGap("PackType 常量 " + HeadlessClientAnchors.PACK_TYPE_CLIENT_RESOURCES_FIELD
+                        + " 是 null：resourceManager 留 null（缺口已点名）");
+                return false;
+            }
+            Constructor<?> constructor = managerType.getDeclaredConstructor(packType);
+            if (!constructor.trySetAccessible()) {
+                recordGap("ReloadableResourceManager 构造器不可访问（模块或可见性限制）：resourceManager 留 null");
+                return false;
+            }
+            // 真实构造：监听表由构造器建（Lists.newArrayList），空包表也是真构造（new MultiPackResourceManager(type, List.of())）。
+            Object manager = constructor.newInstance(clientResourcesValue);
+            Field field = minecraft.getDeclaredField(HeadlessClientAnchors.MINECRAFT_RESOURCE_MANAGER_FIELD);
+            if (!field.getType().isInstance(manager)) {
+                throw new IllegalStateException("resourceManager 字段类型与这版不符："
+                        + HeadlessClientAnchors.MINECRAFT_RESOURCE_MANAGER_FIELD + "=" + field.getType());
+            }
+            UNSAFE.putObject(instance, UNSAFE.objectFieldOffset(field), manager);
+            HostJournal.out().println("headless-client resource-manager state=installed class="
+                    + HeadlessClientAnchors.RELOADABLE_RESOURCE_MANAGER_CLASS
+                    + " constructor=real note=模组可真注册重载监听器；无头路径没有重载点，注册过的监听器不会被执行");
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError broken) {
+            recordGap("装配资源重载监听面失败：resourceManager 留 null（缺口已点名） detail="
+                    + EntrypointInvoker.describe(broken));
+            return false;
+        }
+    }
+
+    /** 异常链里第一处链接失败的缺类名：{@code NoClassDefFoundError} 的 message 就是那个内部名。 */
+    private record MissingName(String name, boolean mojmapForm) {}
+
+    /**
+     * 从失败链里找 {@code NoClassDefFoundError}/{@code ClassNotFoundException}：找到了返回缺类名与写法形态
+     * （mojmap 形态 = 合并字节没翻译；intermediary 形态 = 宿主覆盖缺口）；链接失败之外的失败返回 {@code null}
+     * ——那种失败不兜底。
+     */
+    private static MissingName missingLinkageName(Throwable thrown) {
+        for (Throwable current = thrown; current != null; current = current.getCause()) {
+            String missing = current instanceof NoClassDefFoundError || current instanceof ClassNotFoundException
+                    ? current.getMessage()
+                    : null;
+            if (missing != null) {
+                String internal = missing.replace('.', '/');
+                return new MissingName(internal, isMojmapForm(internal));
+            }
+            if (current.getCause() == current) {
+                break;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 缺类名是不是 **mojmap（或官方明文）形态**：宿主命名空间是 intermediary——
+     * {@code net.minecraft.class_310} 这种 {@code class_NNNN} 拼写才是宿主能答的名字；
+     * {@code net.minecraft.client.Options} 这类明文包路径在宿主命名空间里永远解析不了。
+     */
+    private static boolean isMojmapForm(String internal) {
+        if (!internal.startsWith("net/minecraft/") && !internal.startsWith("com/mojang/")) {
+            return false;
+        }
+        return !internal.matches("net/minecraft/class_\\d+(\\$\\S+)?");
     }
 
     /** 还原静态单例：把安装前保存的值写回去，清掉合成实例标记。没有安装时什么都不做。 */

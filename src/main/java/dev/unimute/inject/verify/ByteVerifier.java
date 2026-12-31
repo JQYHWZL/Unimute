@@ -181,7 +181,8 @@ public final class ByteVerifier {
      * 帧这一项由三段组成，缺一段就漏一类坏字节：
      * <ol>
      *   <li><b>类型与栈操作</b>：产品路上那道闸（{@link OutputBytecodeVerifier}），抓栈下溢与类型不匹配；</li>
-     *   <li><b>出口处的栈形状</b>：{@code return}/{@code athrow} 处栈上必须恰好是「空」或「一个返回值」。
+     *   <li><b>出口处的栈形状</b>：{@code return}/{@code athrow} 处栈上必须恰好是「空」或「一个返回值」，
+     *       {@code athrow} 是「至少一个异常引用、下面的值随控制转移一并丢弃」。
      *       这一条 ASM 的 {@code Analyzer} 不判（它只推帧、不核对出口），而「删掉一条 {@code POP}」正是
      *       这个形态——它不崩、不报错，等到 JVM 在 define 时抛 {@code VerifyError}；</li>
      *   <li><b>栈图算得出</b>：{@code COMPUTE_FRAMES} 整类重算一遍并读回来，抓「栈图与指令对不上」。</li>
@@ -244,17 +245,14 @@ public final class ByteVerifier {
         return Optional.empty();
     }
 
-    /** 第 {@code index} 条指令若是个出口，栈上值的个数必须恰好是它该有的那一个。 */
+    /** 第 {@code index} 条指令若是个出口，栈上值的个数必须满足它该有的形状。 */
     private static Optional<String> exitProblemAt(MethodNode method, Frame<BasicValue>[] frames, int index) {
-        int expected = expectedStackAtExit(method.instructions.get(index).getOpcode());
-        if (expected < 0) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(frames[index])
-                .filter(frame -> frame.getStackSize() != expected)
-                .map(frame -> "栈不平：method=" + method.name + method.desc + " 第 " + index
-                        + " 条指令（opcode=" + method.instructions.get(index).getOpcode() + "）出口处栈上应为 "
-                        + expected + " 个值，实际 " + frame.getStackSize() + " 个");
+        return exitShapeAt(method.instructions.get(index).getOpcode())
+                .flatMap(expected -> Optional.ofNullable(frames[index])
+                        .filter(frame -> !expected.accepts(frame.getStackSize()))
+                        .map(frame -> "栈不平：method=" + method.name + method.desc + " 第 " + index
+                                + " 条指令（opcode=" + method.instructions.get(index).getOpcode() + "）出口处栈上"
+                                + expected.describe() + "，实际 " + frame.getStackSize() + " 个"));
     }
 
     /** 栈形状这一项的拒绝汇：只有一个出口，避免「记码 + 印一行」长出第二个名字。 */
@@ -262,13 +260,37 @@ public final class ByteVerifier {
         return Optional.of(detail);
     }
 
-    /** 出口指令要求栈上有几个值；不是出口指令返回 -1。 */
-    private static int expectedStackAtExit(int opcode) {
+    /**
+     * 出口指令要求的栈形状；不是出口指令时为空（「没有出口」，不是「没有形状」）。
+     *
+     * <p>{@code return}/{@code *return} 的栈上是「恰好 0/1 个值」：出口之下多留任何值，都是改写漏了
+     * 消费指令——这一档不许放宽（删掉一条 {@code POP} 正是这个形态）。
+     *
+     * <p>{@code athrow} 不同：JVMS §6.5 里它的栈是 {@code objectref, ... →}——栈顶必须是异常引用
+     * （至少 1 个值），下面的值随控制转移一并丢弃，JVM 不要求栈上恰好只有它。javac 对
+     * {@code synchronized} 块里 {@code throw} 的产出就是铁证：监视器引用合法地留在栈上，
+     * {@code athrow} 出口处栈上有 2 个值，每一台 JVM 都接受它。按「恰好 1」判会把这种真字节码拒掉。
+     */
+    private static Optional<ExitShape> exitShapeAt(int opcode) {
         return switch (opcode) {
-            case Opcodes.RETURN -> 0;
-            case Opcodes.IRETURN, Opcodes.LRETURN, Opcodes.FRETURN, Opcodes.DRETURN, Opcodes.ARETURN, Opcodes.ATHROW -> 1;
-            default -> -1;
+            case Opcodes.RETURN -> Optional.of(new ExitShape(0, 0));
+            case Opcodes.IRETURN, Opcodes.LRETURN, Opcodes.FRETURN, Opcodes.DRETURN, Opcodes.ARETURN ->
+                    Optional.of(new ExitShape(1, 1));
+            case Opcodes.ATHROW -> Optional.of(new ExitShape(1, -1));
+            default -> Optional.empty();
         };
+    }
+
+    /** 出口处的栈形状：值个数下界 {@code min}、上界 {@code max}；{@code max < 0} 表示没有上界。 */
+    private record ExitShape(int min, int max) {
+
+        boolean accepts(int size) {
+            return size >= min && (max < 0 || size <= max);
+        }
+
+        String describe() {
+            return max < 0 ? "至少应为 " + min + " 个值" : "应为 " + min + " 个值";
+        }
     }
 
     private static ClassNode parseNode(byte[] bytes) {

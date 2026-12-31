@@ -24,15 +24,57 @@ class ExtrasRefusalsTest {
     private static final String MIXIN = "bench/RefMixin";
 
     @Test
-    void aSelectorWithoutDescriptorIsRefusedBecauseOverloadsWouldBePickedWrong() {
-        InjectionEngine.Outcome outcome = install(ExtrasFixture.mixin(MIXIN)
-                .target(HOST)
-                .handler("handler", "(I)I", ExtrasFixture.MODIFY_EXPRESSION_VALUE,
-                        annotation -> annotation.strings("method", "compute")
-                                .at("INVOKE", "L" + HOST + ";bump(I)I"),
-                        ExtrasValueInjectorsTestSupport.identityInt()));
+    void aSelectorWithoutDescriptorIsRefusedWhenTheHostHasSeveralOverloads() {
+        Map<String, byte[]> hosts = new TreeMap<>();
+        hosts.put(HOST, ExtrasFixture.hostWithConstructor(HOST)
+                .method("bump", "(I)I", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, body -> {
+                    body.visitVarInsn(Opcodes.ILOAD, 0);
+                    body.visitInsn(Opcodes.IRETURN);
+                })
+                .method("compute", "(I)I", Opcodes.ACC_PUBLIC, ExtrasValueInjectorsTestSupport.identityInt())
+                .method("compute", "(J)J", Opcodes.ACC_PUBLIC, ExtrasValueInjectorsTestSupport.identityLong())
+                .build());
+        InjectionEngine.Outcome outcome = ExtrasStage.install(
+                new InjectionEngine.Outcome(Map.of(), List.of()),
+                List.of(new InjectionEngine.MixinSource(MIXIN, ExtrasFixture.mixin(MIXIN)
+                        .target(HOST)
+                        .handler("handler", "(I)I", ExtrasFixture.MODIFY_EXPRESSION_VALUE,
+                                annotation -> annotation.strings("method", "compute")
+                                        .at("INVOKE", "L" + HOST + ";bump(I)I"),
+                                ExtrasValueInjectorsTestSupport.identityInt())
+                        .build())),
+                InjectionEngine.Targets.ofHosts(hosts));
 
-        assertTrue(codes(outcome).contains(LedgerCodes.SELECTOR_WITHOUT_DESCRIPTOR), outcome.ledger().toString());
+        assertTrue(codes(outcome).contains(LedgerCodes.TARGET_MEMBER_AMBIGUOUS), outcome.ledger().toString());
+        assertTrue(outcome.ledger().stream()
+                        .filter(row -> LedgerCodes.TARGET_MEMBER_AMBIGUOUS.equals(row.code()))
+                        .allMatch(row -> row.detail().contains("compute(I)I") && row.detail().contains("compute(J)J")),
+                "拒绝理由必须列出全部候选：" + outcome.ledger());
+        assertTrue(outcome.transformedClasses().isEmpty());
+    }
+
+    @Test
+    void aSelectorWithoutDescriptorAndWithoutAnyCandidateIsRefusedAsMethodAbsent() {
+        Map<String, byte[]> hosts = new TreeMap<>();
+        hosts.put(HOST, ExtrasFixture.hostWithConstructor(HOST)
+                .method("bump", "(I)I", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, body -> {
+                    body.visitVarInsn(Opcodes.ILOAD, 0);
+                    body.visitInsn(Opcodes.IRETURN);
+                })
+                .method("compute", "(I)I", Opcodes.ACC_PUBLIC, ExtrasValueInjectorsTestSupport.identityInt())
+                .build());
+        InjectionEngine.Outcome outcome = ExtrasStage.install(
+                new InjectionEngine.Outcome(Map.of(), List.of()),
+                List.of(new InjectionEngine.MixinSource(MIXIN, ExtrasFixture.mixin(MIXIN)
+                        .target(HOST)
+                        .handler("handler", "(I)I", ExtrasFixture.MODIFY_EXPRESSION_VALUE,
+                                annotation -> annotation.strings("method", "render")
+                                        .at("INVOKE", "L" + HOST + ";bump(I)I"),
+                                ExtrasValueInjectorsTestSupport.identityInt())
+                        .build())),
+                InjectionEngine.Targets.ofHosts(hosts));
+
+        assertTrue(codes(outcome).contains(LedgerCodes.TARGET_METHOD_ABSENT), outcome.ledger().toString());
         assertTrue(outcome.transformedClasses().isEmpty());
     }
 

@@ -125,9 +125,11 @@ public enum MemberNamespace {
     /**
      * 通配量词形态：{@code "*"}（全部）、{@code "name*"}（前缀）、{@code "name+"}（含子类/全部重载）。
      *
-     * <p>它们是 Mixin 的合法写法，缺的是我们这边「一条注入对应多个落点」的多值入口。所以既不进
-     * 「形态我们认不出」那一桶（那会变成假缺口指向模组），也不判死制品：由缺口键
-     * {@code mixinSelector.wildcard} 逐条点名。
+     * <p>它们是 Mixin 的合法写法。转换器不再为它们记缺口键 {@code mixinSelector.wildcard}：
+     * refmap 原样键命中的按表值承载（上游 {@code MemberInfo.parse} 先 remap 再取量词），
+     * 其余按原文交预检——预检的通配展开（{@code JarInjectionTargetRegistry#resolveWildcard}）
+     * 已按上游 Quantifier 语义对目标类自己声明的方法逐落点展开。这个判据现在只用于
+     * {@link #unrecognizedShape} 把通配挡在「形态我们认不出」那一桶之外。
      */
     public static boolean isWildcardQuantifier(String selector) {
         return selector != null && (selector.endsWith("*") || selector.endsWith("+"));

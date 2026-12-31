@@ -40,6 +40,23 @@ public final class SrgMemberProjection implements TargetNameTranslation {
     /** SRG 名本身（不含描述符）：{@code m_1_} / {@code f_2_} / {@code p_3_}。 */
     private static final Pattern SRG_NAME = Pattern.compile("^[mfp]_\\d+_");
 
+    /**
+     * SRG 字段键的复合形态：SRG 字段名后面**无分隔符地粘着类型描述符**——
+     * {@code f_120559_Lnet/minecraft/client/Minecraft;}（{@code f_120559_} 是 SRG 字段名、
+     * {@code Lnet/minecraft/client/Minecraft;} 是它的类型描述符）。refmap/AT 键「srgName + ':' + descriptor」
+     * 的无冒号变体：不拆开时整串被当成字段名本身，SRG 表与成员表两跳全空，名字明明能投影却被记成缺席。
+     */
+    private static final Pattern SRG_FIELD_GLUE =
+            Pattern.compile("^(f_\\d+_)(L[\\w/$]+;|[ZBCSIJFD]|\\[.*)$");
+
+    /**
+     * 字段键「名字 + 紧跟的类型描述符」的一般形态（投影后的键也是这一形态）：
+     * {@code field_5645Lnet/minecraft/class_310;}。名字允许吃掉更长的前缀，描述符必须一直顶到串尾
+     * （{@code L…;} 或数组/基本类型），所以回溯出来的切分是唯一的。
+     */
+    private static final Pattern TRAILING_FIELD_DESCRIPTOR =
+            Pattern.compile("^(.+)(\\[*L[\\w/$]+;|\\[*[ZBCSIJFD])$");
+
     /** 整串 SRG 名（成员表里源列的那一形态）：{@code m_1_} / {@code f_2_}，不带描述符后缀。 */
     private static final Pattern SRG_FULL = Pattern.compile("^[mfp]_\\d+_$");
 
@@ -207,6 +224,38 @@ public final class SrgMemberProjection implements TargetNameTranslation {
         return memberText != null && SRG_NAME.matcher(memberText).find();
     }
 
+    /** 一条「名字 + 紧跟的类型描述符」字段键的拆分结果：两段各自交给名字投影与描述符投影。 */
+    public record GluedField(String name, String descriptor) {}
+
+    /**
+     * 拆「字段名 + 紧跟的类型描述符」的复合键：{@code f_120559_Lnet/minecraft/client/Minecraft;}
+     * → {@code ("f_120559_", "Lnet/minecraft/client/Minecraft;")}。
+     *
+     * <p>两级判据：SRG 字段名（{@code f_\d+_}）打头的复合键按任务形态认（基本类型单字母与数组都认）；
+     * 不是 SRG 形态的键（投影后的 {@code field_5645Lnet/minecraft/class_310;}、mojmap 名粘描述符）按
+     * 「描述符顶到串尾」的一般形态认。方法键（带 {@code (}）与拆不出描述符的键交空——空的意思是
+     * 「这不是复合键」，调用方按原样处理，不是「成员不存在」。
+     */
+    public static Optional<GluedField> splitFieldGlue(String key) {
+        // 函数式写法避免「null 守卫分支返回空」的静默形态：null / 方法键（带 ( ）在这里的语义是
+        // 「这不是复合字段键」，交空由调用方按原样处理——不是成员不存在。
+        return Optional.ofNullable(key)
+                .filter(k -> k.indexOf('(') < 0)
+                .map(SrgMemberProjection::splitGluedKey)
+                .orElse(Optional.empty());
+    }
+
+    private static Optional<GluedField> splitGluedKey(String key) {
+        Matcher srg = SRG_FIELD_GLUE.matcher(key);
+        if (srg.matches()) {
+            return Optional.of(new GluedField(srg.group(1), srg.group(2)));
+        }
+        Matcher trailing = TRAILING_FIELD_DESCRIPTOR.matcher(key);
+        return trailing.matches()
+                ? Optional.of(new GluedField(trailing.group(1), trailing.group(2)))
+                : Optional.empty();
+    }
+
     /**
      * 名字与描述符分开给：<b>按名字 + 描述符一起翻</b>，不许只翻名字。
      *
@@ -216,10 +265,21 @@ public final class SrgMemberProjection implements TargetNameTranslation {
     @Override
     public Optional<String> translateMemberName(
             String mixinClassInternal, String translatedClassInternal, String requestedName, String requestedDescriptor) {
-        if (hasSrgPrefix(requestedName)) {
-            return srgName(translatedClassInternal, requestedName, requestedDescriptor);
+        // 字段键的复合形态（SRG 名 + 紧跟的类型描述符，无分隔符）：调用方拆不开选择器时会把整串当名字递进来。
+        // 拆开成名字与描述符再投影，描述符才有资格参与「方法还是字段」的分桶与表内定位。
+        String name = requestedName;
+        String descriptor = requestedDescriptor;
+        if (descriptor == null || descriptor.isBlank()) {
+            Optional<GluedField> glued = splitFieldGlue(name);
+            if (glued.isPresent()) {
+                name = glued.get().name();
+                descriptor = glued.get().descriptor();
+            }
         }
-        return project(translatedClassInternal, requestedName, requestedDescriptor).map(Projected::name);
+        if (hasSrgPrefix(name)) {
+            return srgName(translatedClassInternal, name, descriptor);
+        }
+        return project(translatedClassInternal, name, descriptor).map(Projected::name);
     }
 
     /**

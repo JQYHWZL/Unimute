@@ -19,6 +19,7 @@ import static dev.unimute.boot.ForgeBackportAnchors.TAG_KEY_DESC;
 
 import java.util.List;
 import java.util.Optional;
+import dev.unimute.inject.patch.ForgeVanillaPatchTable;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
@@ -253,12 +254,30 @@ public final class ProgrammaticDonors {
     /** 程序化 helper 的内部名：可扩展枚举运行期工厂（见 {@code dev.unimute.boot.ExtensibleEnumSupport}）。 */
     static final String EXTENSIBLE_ENUM_SUPPORT = "dev/unimute/boot/ExtensibleEnumSupport";
 
+    /**
+     * 「lambda 别名」两份 donor 的标签（成员名、描述符与体里引用的原版成员都在
+     * {@link dev.unimute.inject.patch.ForgeVanillaPatchTable} 的 lambda 别名常量块里，本类只负责生成字节）。
+     *
+     * <p>体不是编的，是**照抄原版孪生方法**的指令：class_3898 的 {@code method_17219}（alias
+     * {@code lambda$setViewDistance$0}，ForgeGradle 重编译编号所致）与 class_702 的
+     * {@code method_18125}（alias {@code lambda$tick$8}）。落下去的是第二个名字、同一份体；
+     * 原版调用链仍走孪生方法，模组的 mixin 注入到别名体上与注入到孪生体上等价。
+     */
+    public static final String CHUNK_MAP_VIEW_DISTANCE_LAMBDA =
+            "dev/unimute/patch/donor/ChunkMapViewDistanceLambdaDonor";
+    public static final String PARTICLE_ENGINE_TICK_LAMBDA =
+            "dev/unimute/patch/donor/ParticleEngineTickLambdaDonor";
+
+    /** lambda 别名体的 EvictingQueue.create 描述符（1.20.1 原版字节实读，guava 随宿主装配）。 */
+    static final String EVICTING_QUEUE_CREATE_DESCRIPTOR =
+            "(I)Lcom/google/common/collect/EvictingQueue;";
+
     private static final List<String> LABELS = List.of(
             ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
             SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE, EXPERIENCE_ORB_EXPERIENCE,
             CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK,
             RESOURCE_LOCATION_BACKPORTS, RESOURCE_KEY_COMPARABLE, HOLDER_SUPPLIER_DEFAULTS, HOLDER_REFERENCE_TYPE,
-            RECIPE_BOOK_TYPE, RECIPE_BOOK_SETTINGS);
+            RECIPE_BOOK_TYPE, RECIPE_BOOK_SETTINGS, CHUNK_MAP_VIEW_DISTANCE_LAMBDA, PARTICLE_ENGINE_TICK_LAMBDA);
 
     private ProgrammaticDonors() {}
 
@@ -324,6 +343,12 @@ public final class ProgrammaticDonors {
         }
         if (RECIPE_BOOK_SETTINGS.equals(label)) {
             return Optional.of(recipeBookSettings());
+        }
+        if (CHUNK_MAP_VIEW_DISTANCE_LAMBDA.equals(label)) {
+            return Optional.of(chunkMapViewDistanceLambda());
+        }
+        if (PARTICLE_ENGINE_TICK_LAMBDA.equals(label)) {
+            return Optional.of(particleEngineTickLambda());
         }
         return Optional.empty();
     }
@@ -763,6 +788,118 @@ public final class ProgrammaticDonors {
         m.visitMethodInsn(Opcodes.INVOKESTATIC, EXTENSIBLE_ENUM_SUPPORT, "addRecipeBookTags",
                 "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V", false);
         m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * {@code ChunkMap}（{@code class_3898}）的 lambda 别名 donor：成员 {@code lambda$setViewDistance$0}，
+     * 体逐指令照抄原版孪生方法 {@code method_17219}（acc=4098，private|synthetic 实例方法）。
+     *
+     * <p>体的指令序列（反汇编实读，成员名取 {@link ForgeVanillaPatchTable} 的 lambda 别名常量块）：
+     * {@code SectionPos sp = player.getLastSectionPos();
+     * boolean wasLoaded = isChunkInRange(pos.x, pos.z, sp.x(), sp.z(), viewDistance);
+     * boolean stillLoaded = isChunkInRange(pos.x, pos.z, sp.x(), sp.z(), this.viewDistance);
+     * this.updateChunkTracking(player, pos, packetCache, wasLoaded, stillLoaded);}
+     *
+     * <p>体是线性的（没有任何跳转），按 {@link dev.unimute.inject.patch.ClassPatchAppender} 的帧策略
+     * 不需要显式 {@code visitFrame}。局部变量槽与描述符一一对应：slot0=this、slot1=pos、slot2=viewDistance、
+     * slot3=packetCache、slot4=player、slot5=sp、slot6/slot7=两次判定。访问标志照孪生方法那份抄——
+     * mixin 注入器对 private synthetic 目标的注入形态与 Forge 运行时一致。
+     */
+    static byte[] chunkMapViewDistanceLambda() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                CHUNK_MAP_VIEW_DISTANCE_LAMBDA, null, "java/lang/Object", null);
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC,
+                ForgeVanillaPatchTable.VIEW_DISTANCE_LAMBDA_ALIAS,
+                ForgeVanillaPatchTable.VIEW_DISTANCE_LAMBDA_ALIAS_DESCRIPTOR, null, null);
+        m.visitCode();
+        // SectionPos sp = player.getLastSectionPos();
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, ForgeVanillaPatchTable.SERVER_PLAYER_INTERNAL,
+                ForgeVanillaPatchTable.GET_LAST_SECTION_POS,
+                ForgeVanillaPatchTable.GET_LAST_SECTION_POS_DESCRIPTOR, false);
+        m.visitVarInsn(Opcodes.ASTORE, 5);
+        // boolean wasLoaded = isChunkInRange(pos.x, pos.z, sp.x(), sp.z(), viewDistance);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitFieldInsn(Opcodes.GETFIELD, ForgeVanillaPatchTable.CHUNK_POS_INTERNAL,
+                ForgeVanillaPatchTable.CHUNK_POS_X, "I");
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitFieldInsn(Opcodes.GETFIELD, ForgeVanillaPatchTable.CHUNK_POS_INTERNAL,
+                ForgeVanillaPatchTable.CHUNK_POS_Z, "I");
+        m.visitVarInsn(Opcodes.ALOAD, 5);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, ForgeVanillaPatchTable.SECTION_POS_INTERNAL,
+                ForgeVanillaPatchTable.SECTION_POS_GET_X, "()I", false);
+        m.visitVarInsn(Opcodes.ALOAD, 5);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, ForgeVanillaPatchTable.SECTION_POS_INTERNAL,
+                ForgeVanillaPatchTable.SECTION_POS_GET_Z, "()I", false);
+        m.visitVarInsn(Opcodes.ILOAD, 2);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, ForgeVanillaPatchTable.CHUNK_MAP_INTERNAL,
+                ForgeVanillaPatchTable.IS_CHUNK_IN_RANGE, "(IIIII)Z", false);
+        m.visitVarInsn(Opcodes.ISTORE, 6);
+        // boolean stillLoaded = isChunkInRange(pos.x, pos.z, sp.x(), sp.z(), this.viewDistance);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitFieldInsn(Opcodes.GETFIELD, ForgeVanillaPatchTable.CHUNK_POS_INTERNAL,
+                ForgeVanillaPatchTable.CHUNK_POS_X, "I");
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitFieldInsn(Opcodes.GETFIELD, ForgeVanillaPatchTable.CHUNK_POS_INTERNAL,
+                ForgeVanillaPatchTable.CHUNK_POS_Z, "I");
+        m.visitVarInsn(Opcodes.ALOAD, 5);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, ForgeVanillaPatchTable.SECTION_POS_INTERNAL,
+                ForgeVanillaPatchTable.SECTION_POS_GET_X, "()I", false);
+        m.visitVarInsn(Opcodes.ALOAD, 5);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, ForgeVanillaPatchTable.SECTION_POS_INTERNAL,
+                ForgeVanillaPatchTable.SECTION_POS_GET_Z, "()I", false);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, ForgeVanillaPatchTable.CHUNK_MAP_INTERNAL,
+                ForgeVanillaPatchTable.VIEW_DISTANCE_FIELD, "I");
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, ForgeVanillaPatchTable.CHUNK_MAP_INTERNAL,
+                ForgeVanillaPatchTable.IS_CHUNK_IN_RANGE, "(IIIII)Z", false);
+        m.visitVarInsn(Opcodes.ISTORE, 7);
+        // this.updateChunkTracking(player, pos, packetCache, wasLoaded, stillLoaded);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitVarInsn(Opcodes.ILOAD, 6);
+        m.visitVarInsn(Opcodes.ILOAD, 7);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, ForgeVanillaPatchTable.CHUNK_MAP_INTERNAL,
+                ForgeVanillaPatchTable.UPDATE_CHUNK_TRACKING,
+                ForgeVanillaPatchTable.UPDATE_CHUNK_TRACKING_DESCRIPTOR, false);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * {@code ParticleEngine}（{@code class_702}）的 lambda 别名 donor：成员 {@code lambda$tick$8}，
+     * 体逐指令照抄原版孪生方法 {@code method_18125}（acc=4106，private|static|synthetic，体 7 字节）：
+     * {@code return EvictingQueue.create(16384);}
+     *
+     * <p>16384 是原版常量池里那条 {@code sipush} 的实读值；{@code EvictingQueue.create} 的描述符
+     * 也按原版那条 {@code invokestatic} 逐字抄（返回的是 {@code EvictingQueue} 不是 {@code Queue}），
+     * {@code ARETURN} 对着声明的 {@code Queue} 返回类型通过校验（guava 随宿主装配）。
+     * 体线性、无跳转，不需要显式帧。
+     */
+    static byte[] particleEngineTickLambda() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                PARTICLE_ENGINE_TICK_LAMBDA, null, "java/lang/Object", null);
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC,
+                ForgeVanillaPatchTable.TICK_LAMBDA_ALIAS,
+                ForgeVanillaPatchTable.TICK_LAMBDA_ALIAS_DESCRIPTOR, null, null);
+        m.visitCode();
+        m.visitIntInsn(Opcodes.SIPUSH, 16384);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "com/google/common/collect/EvictingQueue", "create",
+                EVICTING_QUEUE_CREATE_DESCRIPTOR, false);
+        m.visitInsn(Opcodes.ARETURN);
         m.visitMaxs(0, 0);
         m.visitEnd();
 

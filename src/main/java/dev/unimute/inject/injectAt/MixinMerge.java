@@ -323,6 +323,30 @@ public final class MixinMerge {
             }
             fieldNames.put(key, emitted);
         }
+        // @Shadow 字段访问的宿主侧改写：Forge 制品的 @Shadow 键写在**制品命名空间**里
+        // （SRG 字段名 + 紧跟的类型描述符，无分隔符：f_120559_Lnet/minecraft/client/Minecraft;），
+        // 而宿主字节里的那个成员叫 field_5645Lnet/minecraft/class_310;。@Shadow 成员不搬、
+        // 不进 fieldNames，于是处理器体里这条访问原样带走制品侧的名字与描述符——
+        // 合入后的字节一校验就是「owner 及其全部祖先都没有 f_120559_…」的假缺口
+        // （BadOptimizations 的 MixinTutorial/MixinEntity：owner 已翻成 class_1156/class_1297、
+        // 名字与描述符留在制品命名空间）。
+        //
+        // 这里按同一条投影把影子字段键翻到宿主命名空间：投影翻动了才改写（翻回原键 =
+        // 字节本来就在宿主命名空间，行为不变），拆不出名字与描述符的投影结果不动。
+        Map<String, String[]> shadowFieldTargets = new TreeMap<>();
+        for (String key : closure.shadows()) {
+            if (key.indexOf('(') >= 0) {
+                continue;
+            }
+            String projected = projectKey.apply(key);
+            if (projected.equals(key)) {
+                continue;
+            }
+            java.util.Optional<dev.unimute.inject.SrgMemberProjection.GluedField> split =
+                    dev.unimute.inject.SrgMemberProjection.splitFieldGlue(projected);
+            split.ifPresent(glued -> shadowFieldTargets
+                    .put(key, new String[] {glued.name(), glued.descriptor()}));
+        }
         // 处理器写宿主的 static final 字段：JVMS §6.5 只允许在**该字段声明类自己的 `<clinit>`** 里写，
         // 而我们的处理器是普通方法，合入后一执行就是
         // IllegalAccessError: Update to static final field … attempted from a different method。
@@ -471,7 +495,7 @@ public final class MixinMerge {
         List<InstanceInit> instanceInits = initScan instanceof InitUsable usable ? usable.inits() : List.of();
         ClassWriter writer = new ClassWriter(0);
         Remap remap = new Remap(hostInternal, hostIsInterface(hostBytes), methodNames, fieldNames,
-                closure.shadows(), tree.owners(), conformedNames);
+                shadowFieldTargets, closure.shadows(), tree.owners(), conformedNames);
         try {
             new ClassReader(hostBytes).accept(new ClassVisitor(Opcodes.ASM9, writer) {
                 /** 被 {@code @Shadow @Mutable} 允许写的那几条字段：摘掉 ACC_FINAL（其余一字不动）。 */
@@ -1920,8 +1944,17 @@ public final class MixinMerge {
 
     /** 把 Mixin 族的成员引用改写成宿主类的成员引用。 */
     private record Remap(String hostInternal, boolean hostIsInterface, Map<String, String> methodNames,
-            Map<String, String> fieldNames, Set<String> shadows, Set<String> owners,
-            Map<String, String> conformed) {
+            Map<String, String> fieldNames, Map<String, String[]> shadowFieldTargets, Set<String> shadows,
+            Set<String> owners, Map<String, String> conformed) {
+
+        /**
+         * {@code @Shadow} 字段键的宿主侧写法：{@code 名字 + 描述符} 两段分开（合入后指令的 name 与 desc 各用一段）。
+         * 没有投影结果（或投影翻回原键）时给 {@code null}，调用方按原样写——与「字节本来就在宿主命名空间」的
+         * 制品行为完全一致。
+         */
+        private String[] shadowField(String key) {
+            return shadowFieldTargets.get(key);
+        }
 
         /**
          * 类型名总入口：先看「外来包私有类型的副本」，再把本族自己的类型换成宿主。
@@ -2096,6 +2129,13 @@ public final class MixinMerge {
         public void visitFieldInsn(int opcode, String owner, String name, String descriptor) {
             String key = name + descriptor;
             boolean own = remap.owners().contains(owner);
+            // @Shadow 字段键在制品命名空间里时按投影改写名字与描述符（两段一起换，否则合成一半
+            // 仍是「同描述符、名字不同」的假缺口）；没有投影结果保持原样。
+            String[] shadowTarget = own ? remap.shadowField(key) : null;
+            if (shadowTarget != null) {
+                super.visitFieldInsn(opcode, remap.owner(owner), shadowTarget[0], shadowTarget[1]);
+                return;
+            }
             super.visitFieldInsn(opcode, remap.owner(owner), own ? remap.fieldName(key, name) : name,
                     remap.descriptor(descriptor));
         }

@@ -139,7 +139,7 @@ final class TypeIndex {
      */
     Member resolveMember(String owner, String member, String descriptor) {
         if (owner.startsWith("[")) {
-            return new Member.Unproven("owner 是数组类型，数组成员不在本判据里：" + owner);
+            return arrayMember(owner, member, descriptor);
         }
         if (POLYMORPHIC_TYPES.contains(owner) && polymorphicEntry(owner, member)) {
             return new Member.Found(owner);
@@ -198,6 +198,26 @@ final class TypeIndex {
             }
         }
         return false;
+    }
+
+    /**
+     * 数组 owner 的成员存在性：JVM 里数组类型有合法成员，不能整族按「判不了」记账。
+     *
+     * <p>JVMS §6.5：数组引用上可以调用 {@code Object} 的公开方法，javac 对 {@code byte[].clone()}
+     * 写出的正是 {@code invokevirtual [B.clone()Ljava/lang/Object;}（克隆的返回类型按 JVM 语义与数组
+     * 类型一致，字节里的公共形态就是 {@code ()Ljava/lang/Object;}）；数组的 {@code length} 字段
+     * （描述符 {@code I}）也是 JVM 语义的一部分。这两族成员没有类字节可查，也不需要：判据直接按
+     * JVM 语义正面回答「存在」。除此之外的数组成员还没有判据——照旧记「判不了」，不许记成正面否定，
+     * 也不许记成不存在（多维数组、元素类型的继承面都还在视野之外）。
+     */
+    private static Member arrayMember(String owner, String member, String descriptor) {
+        if (member.equals("clone") && descriptor.equals("()Ljava/lang/Object;")) {
+            return new Member.Found(owner);
+        }
+        if (member.equals("length") && descriptor.equals("I")) {
+            return new Member.Found(owner);
+        }
+        return new Member.Unproven("owner 是数组类型，数组成员不在本判据里：" + owner + "." + member + descriptor);
     }
 
     private static boolean polymorphicEntry(String owner, String member) {

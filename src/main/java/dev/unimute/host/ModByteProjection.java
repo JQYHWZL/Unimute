@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import org.objectweb.asm.ClassReader;
@@ -858,6 +859,34 @@ final class ModByteProjection {
     /** 原版包前缀：翻译层用它区分「我们的视野没覆盖」与「这不是原版类」。 */
     static String officialPrefix() {
         return OFFICIAL_PREFIX;
+    }
+
+    /**
+     * 请求名在另一命名空间时的类名翻译：制品按 mojmap 写的原版类名（{@code net/minecraft/network/chat/Component}），
+     * 宿主索引是 intermediary（{@code class_2561}）时按已装载的投影表翻一格；反过来（intermediary 请求名、
+     * 宿主是 mojmap）走表的逆映射。
+     *
+     * <p>「有行」不等于「名字变了」：从未混淆的类（{@code MinecraftServer} 这类）表里两侧同名，翻译结果是原名——
+     * 那也是命中，说明这个类本来就在表的两侧命名空间里。翻不出（制品自有类、JDK、本次没装载投影表）交回空：
+     * 调用方按原名继续、判据不变——这不是放宽判据，是「请求名在另一个命名空间」这个事实的翻译，
+     * 与注入侧的 {@code HostNamespaceTranslation} 同族。
+     */
+    public static java.util.Optional<String> projectedClassName(String internalName) {
+        Objects.requireNonNull(internalName, "projectedClassName.internalName");
+        return loaded().projection().flatMap(projection -> {
+            for (HostNameMappings table : projection.tables) {
+                if (table.covers(internalName)) {
+                    return java.util.Optional.of(table.classNameOrSame(internalName));
+                }
+            }
+            for (HostNameMappings table : projection.tables) {
+                java.util.Optional<String> reversed = table.sourceClassName(internalName);
+                if (reversed.isPresent()) {
+                    return java.util.Optional.of(reversed.get());
+                }
+            }
+            return java.util.Optional.empty();
+        });
     }
 
     /** 已加载的表是否可用（记录表与自检用；不触发文件读取）。 */

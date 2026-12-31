@@ -228,7 +228,7 @@ public final class EntrypointInvoker {
         Class<?>[] classes = new Class<?>[parameterTypes.length];
         for (int index = 0; index < parameterTypes.length; index++) {
             classes[index] = switch (parameterTypes[index].getSort()) {
-                case Type.OBJECT -> loader.load(parameterTypes[index].getClassName());
+                case Type.OBJECT -> loadParameterType(loader, parameterTypes[index].getClassName());
                 case Type.ARRAY -> arrayClass(loader, parameterTypes[index]);
                 case Type.BOOLEAN -> boolean.class;
                 case Type.BYTE -> byte.class;
@@ -246,9 +246,31 @@ public final class EntrypointInvoker {
         return classes;
     }
 
+    /**
+     * 参数类型的请求名先按命名空间翻译一次：Fabric 线宿主的索引是 intermediary（{@code class_2561}），
+     * 而制品按 mojmap 写原版类（{@code net.minecraft.network.chat.Component}）——按原名装载必然
+     * 「既不在制品内、也不在宿主可见范围内」。请求名翻到宿主命名空间后宿主答得出就继续；
+     * 翻不出（或翻译结果与原名相同）按原名装载，原有的拒绝判据不变——这不是放宽，
+     * 是「请求名在另一个命名空间」这个事实的翻译。
+     */
+    private static Class<?> loadParameterType(ModClassLoader loader, String binaryName) {
+        try {
+            return loader.load(binaryName);
+        } catch (ModClassLoader.HostFailureException unresolved) {
+            String translated = ModByteProjection.projectedClassName(binaryName.replace('.', '/'))
+                    .map(internal -> internal.replace('/', '.'))
+                    .filter(candidate -> !candidate.equals(binaryName))
+                    .orElse(null);
+            if (translated == null) {
+                throw unresolved;
+            }
+            return loader.load(translated);
+        }
+    }
+
     private static Class<?> arrayClass(ModClassLoader loader, Type arrayType) {
         Class<?> component = arrayType.getElementType().getSort() == Type.OBJECT
-                ? loader.load(arrayType.getElementType().getClassName())
+                ? loadParameterType(loader, arrayType.getElementType().getClassName())
                 : primitive(arrayType.getElementType());
         return arrayClass(component, arrayType.getDimensions());
     }

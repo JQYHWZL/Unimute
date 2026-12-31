@@ -127,6 +127,46 @@ public final class ForgeVanillaPatchTable {
     /** 表本身：按目标类内部名排序，与线程调度无关。 */
     private static final List<Entry> ENTRIES = sorted(defaultEntries());
 
+    /**
+     * 「lambda 别名」两行共用的数据块：成员名、描述符，以及 donor 体要引用的原版成员（全部 intermediary 名）。
+     *
+     * <p><b>为什么这两行不写成「Forge 补丁」也能进这张表</b>：它们补的不是 Forge 加的成员，而是
+     * <b>同一个原版方法的另一个名字</b>。模组按 ForgeGradle 反编译重编译的源码写 mixin，javac 重新给
+     * lambda 编号，于是 Steam_Rails 写 {@code lambda$setViewDistance$0}、porting_lib 写 {@code lambda$tick$8}；
+     * 而宿主是原版 intermediary，同一方法叫 {@code method_17219} / {@code method_18125}，且
+     * mojmap↔intermediary 表里的编号也对不上（那里是 {@code lambda$setViewDistance$51} / {@code lambda$tick$11}）
+     * ——按名字翻不过去，成员存在性判据于是判不了。落一个别名成员（体照抄孪生方法的指令、访问标志同款）
+     * 之后，模组的 mixin 目标在宿主上有一个真的能解析、真的能注入的名字，与 Forge 运行时形态同构。
+     *
+     * <p>常量放在本文件（而不是 {@code ProgrammaticDonors}）是刻意的：这里本来就是成员数据的家，
+     * 且 {@code host/**} 的中转名棘轮只许减不许增（{@code HostIntermediaryLiteralGateTest}）。
+     */
+    public static final String CHUNK_MAP_INTERNAL = "net/minecraft/class_3898";
+    public static final String VIEW_DISTANCE_LAMBDA_ALIAS = "lambda$setViewDistance$0";
+    public static final String VIEW_DISTANCE_LAMBDA_ALIAS_DESCRIPTOR =
+            "(Lnet/minecraft/class_1923;ILorg/apache/commons/lang3/mutable/MutableObject;"
+                    + "Lnet/minecraft/class_3222;)V";
+    public static final String SERVER_PLAYER_INTERNAL = "net/minecraft/class_3222";
+    public static final String GET_LAST_SECTION_POS = "method_14232";
+    public static final String GET_LAST_SECTION_POS_DESCRIPTOR = "()Lnet/minecraft/class_4076;";
+    public static final String SECTION_POS_INTERNAL = "net/minecraft/class_4076";
+    public static final String SECTION_POS_GET_X = "method_18674";
+    public static final String SECTION_POS_GET_Z = "method_18687";
+    public static final String CHUNK_POS_INTERNAL = "net/minecraft/class_1923";
+    public static final String CHUNK_POS_X = "field_9181";
+    public static final String CHUNK_POS_Z = "field_9180";
+    public static final String IS_CHUNK_IN_RANGE = "method_39975";
+    public static final String VIEW_DISTANCE_FIELD = "field_18243";
+    public static final String UPDATE_CHUNK_TRACKING = "method_17241";
+    public static final String UPDATE_CHUNK_TRACKING_DESCRIPTOR =
+            "(Lnet/minecraft/class_3222;Lnet/minecraft/class_1923;"
+                    + "Lorg/apache/commons/lang3/mutable/MutableObject;ZZ)V";
+
+    public static final String PARTICLE_ENGINE_INTERNAL = "net/minecraft/class_702";
+    public static final String TICK_LAMBDA_ALIAS = "lambda$tick$8";
+    public static final String TICK_LAMBDA_ALIAS_DESCRIPTOR =
+            "(Lnet/minecraft/class_3999;)Ljava/util/Queue;";
+
     private ForgeVanillaPatchTable() {}
 
     /** 全部补丁行，顺序稳定。 */
@@ -373,6 +413,10 @@ public final class ForgeVanillaPatchTable {
                 "copyFromBuilder", "(Lnet/minecraftforge/common/util/BrainBuilder;)V");
         ClassPatchAppender.Member playerDataFolder = new ClassPatchAppender.Member(
                 "getPlayerDataFolder", "()Ljava/io/File;");
+        ClassPatchAppender.Member viewDistanceLambdaAlias = new ClassPatchAppender.Member(
+                VIEW_DISTANCE_LAMBDA_ALIAS, VIEW_DISTANCE_LAMBDA_ALIAS_DESCRIPTOR);
+        ClassPatchAppender.Member tickLambdaAlias = new ClassPatchAppender.Member(
+                TICK_LAMBDA_ALIAS, TICK_LAMBDA_ALIAS_DESCRIPTOR);
 
         return List.of(
                 capabilityRow("net/minecraft/class_2586",
@@ -706,7 +750,56 @@ public final class ForgeVanillaPatchTable {
                                 + "field_25735.put(type, Pair.of(openTag, filteringTag))；RecipeBookType.init "
                                 + "按这条方法登记自定义类型的序列化标签",
                         vanillaJar + " 里 class_5411 的方法表只有构造器与 method_30180…method_30189，addTagsForType "
-                                + "命中 0 条；字段表里标签表是 field_25735 Map（原版初始化为 ImmutableMap）"));
+                                + "命中 0 条；字段表里标签表是 field_25735 Map（原版初始化为 ImmutableMap）"),
+                // 下面两行是「lambda 别名」档：同一个原版方法在 ForgeGradle 重编译源码里的另一个名字。
+                // 引用方、孪生方法与体的出处见各自的证据行；donor 字节由 ProgrammaticDonors 程序化生成。
+                new Entry(
+                        CHUNK_MAP_INTERNAL,
+                        "net.minecraft.server.level.ChunkMap",
+                        dev.unimute.host.patch.ProgrammaticDonors.CHUNK_MAP_VIEW_DISTANCE_LAMBDA,
+                        List.of(viewDistanceLambdaAlias),
+                        Kind.PATCHED_MEMBER,
+                        CHUNK_MAP_INTERNAL,
+                        "引用方：Steam_Rails-1.7.3 的 "
+                                + "com/railwayteam/railways/mixin/conductor_possession/ChunkMapMixin 的 "
+                                + "@Redirect(method={\"getPlayers\", \"lambda$setViewDistance$0\", \"m_ntjylyau\", "
+                                + "\"method_17219\"}, at=@At(INVOKE, \"Lnet/minecraft/server/level/ServerPlayer;"
+                                + "getLastSectionPos()…\"))（类字节注解实读 + Steam_Rails-common-refmap.json；"
+                                + "上游源码 Layers-of-Railways/Railway 1.20/dev 同段注释明说这三个名字是"
+                                + "「同一方法的另一套映射写法」）。Forge 47.4.28 的 patches/…/ChunkMap.java.patch "
+                                + "不加任何成员——这个 lambda 是原版成员，只是 ForgeGradle 反编译重编译把 lambda "
+                                + "重新编号（mojmap-intermediary-a577a487.tiny 里它是 lambda$setViewDistance$51 ↔ "
+                                + "method_17219，SRG 运行时叫 m_214860_），模组侧按重编译源码写 lambda$setViewDistance$0，"
+                                + "按名字翻不过去，成员存在性判据判不了。donor 体逐指令照抄原版 method_17219"
+                                + "（acc=4098：private|synthetic，实例方法，体 71 字节），体里引用的原版成员已逐一按"
+                                + "intermediary 名核对存在：method_14232(getLastSectionPos)、field_9181/field_9180"
+                                + "(class_1923 的 x/z)、method_18674/method_18687(class_4076 的 x()/z())、"
+                                + "method_39975(isChunkInRange，static)、field_18243(viewDistance)、"
+                                + "method_17241(updateChunkTracking)",
+                        vanillaJar + " 里 " + CHUNK_MAP_INTERNAL + " 按「名字+描述符」搜 lambda$setViewDistance$0 "
+                                + "命中 0 条；同描述符的方法在原版字节里是 method_17219（acc=4098）——别名行落的是"
+                                + "第二个名字、同一份体，与 method_17219 名字不同、不构成重复成员"),
+                new Entry(
+                        PARTICLE_ENGINE_INTERNAL,
+                        "net.minecraft.client.particle.ParticleEngine",
+                        dev.unimute.host.patch.ProgrammaticDonors.PARTICLE_ENGINE_TICK_LAMBDA,
+                        List.of(tickLambdaAlias),
+                        Kind.PATCHED_MEMBER,
+                        PARTICLE_ENGINE_INTERNAL,
+                        "引用方：create-fabric-6.0.8.1 的 META-INF/jars/base-2.3.13+1.20.1.jar 里 "
+                                + "io/github/fabricators_of_create/porting_lib/mixin/client/ParticleEngineMixin 的 "
+                                + "@Inject(method={\"method_18125\", \"m_qcrhunhf\", \"lambda$tick$8\"}, "
+                                + "at=@At(\"RETURN\"))（类字节注解实读 + porting_lib_base-refmap.json）；"
+                                + "同一字符串串也出现在 create-1.20.1 的 jarjar Ponder-Forge PonderScene 与 "
+                                + "touhoulittlemaid 的 TTSSiteEditorScreen 里。Forge 47.4.28 的 "
+                                + "patches/…/ParticleEngine.java.patch 不加任何成员——这也是原版 lambda，"
+                                + "ForgeGradle 重编译后编号从 11 变成 8（mojmap-intermediary-a577a487.tiny 里它是 "
+                                + "lambda$tick$11 ↔ method_18125），名字翻不过去。donor 体逐指令照抄原版 "
+                                + "method_18125（acc=4106：private|static|synthetic，体 7 字节：sipush 16384 → "
+                                + "invokestatic com/google/common/collect/EvictingQueue.create(I) → areturn）",
+                        vanillaJar + " 里 " + PARTICLE_ENGINE_INTERNAL + " 按「名字+描述符」搜 lambda$tick$8 "
+                                + "命中 0 条；同描述符的 static 方法在原版字节里是 method_18125（acc=4106）——"
+                                + "别名行落的是第二个名字、同一份体，与 method_18125 名字不同、不构成重复成员"));
     }
 
     private static List<Entry> sorted(List<Entry> entries) {

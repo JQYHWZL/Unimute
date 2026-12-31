@@ -285,9 +285,16 @@ final class ExtrasFixture {
         private final String internalName;
         private final List<Method> methods = new ArrayList<>();
         private final List<String[]> fields = new ArrayList<>();
+        private String superName = "java/lang/Object";
 
         Host(String internalName) {
             this.internalName = internalName;
+        }
+
+        /** 让这个宿主继承一个父类（内部名）：裸名解析走继承链的用例用。 */
+        Host extending(String superInternalName) {
+            this.superName = superInternalName;
+            return this;
         }
 
         /** 白障一个 public static 字段（可观察副作用用）。 */
@@ -309,7 +316,7 @@ final class ExtrasFixture {
 
         byte[] build() {
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
-            writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null);
+            writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, internalName, null, superName, null);
             for (String[] field : fields) {
                 int access = Opcodes.ACC_PUBLIC
                         | ("static".equals(field[2]) ? Opcodes.ACC_STATIC : 0);

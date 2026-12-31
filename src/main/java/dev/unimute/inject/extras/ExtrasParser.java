@@ -6,6 +6,7 @@ import dev.unimute.inject.AtShift;
 import dev.unimute.inject.ConstantArgs;
 import dev.unimute.inject.InjectionPoint;
 import dev.unimute.inject.LedgerCodes;
+import dev.unimute.inject.TargetMethodInventory;
 import dev.unimute.inject.TargetNameTranslation;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -14,6 +15,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Supplier;
 
 /**
  * 把 MixinExtras 的七族注入注解翻成 {@link ExtrasPlan}，翻不了的部分成为带码的 {@link ExtrasRefusal}。
@@ -103,8 +106,10 @@ final class ExtrasParser {
      *
      * @param classBytes  类文件字节
      * @param translation 目标类名翻译器（Fabric 制品的 yarn/mojmap 名要先翻成宿主内部名）
+     * @param inventory   宿主成员清单（含继承链），裸名选择器的唯一解析用；按需供给，绝大多数批次用不到
      */
-    static Result parse(byte[] classBytes, TargetNameTranslation translation) {
+    static Result parse(byte[] classBytes, TargetNameTranslation translation,
+            Supplier<TargetMethodInventory> inventory) {
         ExtrasScanner.Scan scan;
         try {
             scan = ExtrasScanner.scan(classBytes);
@@ -124,7 +129,7 @@ final class ExtrasParser {
                 Optional<ExtrasKind> kind = ExtrasKind.byDescriptor(annotation.descriptor());
                 if (kind.isPresent()) {
                     plans.addAll(parseDeclaration(scan.className(), handler, annotation, kind.get(), targets,
-                            refusals));
+                            translation, inventory, refusals));
                 }
             }
         }
@@ -161,6 +166,7 @@ final class ExtrasParser {
 
     private static List<ExtrasPlan> parseDeclaration(String mixinClass, ExtrasScanner.Handler handler,
             ExtrasScanner.Annotated annotation, ExtrasKind kind, List<String> targets,
+            TargetNameTranslation translation, Supplier<TargetMethodInventory> inventory,
             List<ExtrasRefusal> refusals) {
         Map<String, Object> elements = annotation.elements();
         String subject = handler.name() + handler.descriptor();
@@ -274,8 +280,10 @@ final class ExtrasParser {
         for (String selector : selectors) {
             Optional<ExtrasPlan.Selector> parsed = ExtrasPlan.Selector.parse(selector);
             if (parsed.isEmpty()) {
-                local.add(new ExtrasRefusal(LedgerCodes.SELECTOR_WITHOUT_DESCRIPTOR, mixinClass, "", subject,
-                        "选择器 " + selector + " 没有带方法描述符：同名重载会挑错，只接受 name(descriptor) 形态"));
+                // 裸名（method = "tick"）在目标类的成员表里能唯一推出描述符时就用那个候选；
+                // 形态本身不成立（括号不闭合、正则、量词）的仍然按原判据拒，不猜。
+                resolveDescriptorless(mixinClass, subject, kind, selector, targets, points, require, expect, allow,
+                        sliceSpec, translation, inventory, plans, local);
                 continue;
             }
             ExtrasPlan.Selector shape = parsed.get();
@@ -291,6 +299,115 @@ final class ExtrasParser {
         }
         absorb(refusals, local, kind);
         return plans;
+    }
+
+    /**
+     * 不带描述符的选择器（{@code method = "tick"} / SRG 形态 {@code m_104399_}）的唯一名解析：
+     * 在目标类（含父类与接口的继承链）的成员表里按名字找，<b>恰好一个候选才接受</b>——
+     * 用那个候选的真实描述符继续走既有判据；0 个或 ≥ 2 个候选维持带码拒绝，歧义不猜。
+     *
+     * <p>为什么这是「描述符可以从目标类唯一推出」这条真实能力而不是放宽判据：
+     * 拒绝裸名的理由只有一个——同名重载会挑错。当成员表里同名成员只有一条时，这个理由不成立，
+     * 描述符没有第二个取值；照旧拒绝是把「有歧义」当成「必有歧义」。歧义场景（多个重载、
+     * 名字同时命中方法与父类桥方法等）一条都不放：≥ 2 个候选仍然拒绝，与注入点族的
+     * {@code SelectorParser} 裸名路径、实参族的 {@code TARGET_MEMBER_AMBIGUOUS} 同一处置。
+     *
+     * <p>成员判据只有一个来源：{@link TargetMethodInventory}（ExtrasStage 由类表经
+     * {@link TargetMethodInventory#ofClassTable} 建，与注入点族同一份 {@code HostMembers} 索引），
+     * 这里不另起一套。SRG 形态的名字先过 {@link TargetNameTranslation#translateBareName}
+     * 投影到宿主名（与注入点族裸名同一条翻译链），再对投影后的名字做唯一性判定；
+     * 翻译口不回答（空集）按原文核对——空集是「这一处我不翻」，不是失败。
+     *
+     * <p>多个 {@code @Mixin} 目标类各自独立解析：一个目标唯一、另一个歧义时，前者的计划照建、
+     * 后者带码拒绝——同一份选择器在不同目标类上的可解性本来就不同，整类连坐会把可落的注入也丢掉。
+     */
+    private static void resolveDescriptorless(
+            String mixinClass, String subject, ExtrasKind kind, String selector, List<String> targets,
+            List<ParsedAt> points, OptionalInt require, OptionalInt expect, OptionalInt allow,
+            Optional<dev.unimute.inject.arg.Slice> sliceSpec, TargetNameTranslation translation,
+            Supplier<TargetMethodInventory> inventory, List<ExtrasPlan> plans, List<ExtrasRefusal> local) {
+        if (!(dev.unimute.preflight.selector.SelectorResolver.parse(selector)
+                instanceof dev.unimute.preflight.selector.SelectorResolver.Parsed.Descriptorless bare)) {
+            local.add(new ExtrasRefusal(LedgerCodes.SELECTOR_WITHOUT_DESCRIPTOR, mixinClass, "", subject,
+                    "选择器 " + selector + " 没有带方法描述符：同名重载会挑错，只接受 name(descriptor) 形态"));
+            return;
+        }
+        for (String target : targets) {
+            resolveOnTarget(mixinClass, subject, kind, selector, bare.name(), target, points, require, expect,
+                    allow, sliceSpec, translation, inventory, plans, local);
+        }
+    }
+
+    /** 裸名在一个目标类上的解析：投影名字 → 成员表取候选 → 三态（唯一接受 / 缺席 / 歧义）。 */
+    private static void resolveOnTarget(
+            String mixinClass, String subject, ExtrasKind kind, String selector, String bareName, String target,
+            List<ParsedAt> points, OptionalInt require, OptionalInt expect, OptionalInt allow,
+            Optional<dev.unimute.inject.arg.Slice> sliceSpec, TargetNameTranslation translation,
+            Supplier<TargetMethodInventory> inventory, List<ExtrasPlan> plans, List<ExtrasRefusal> local) {
+        TargetMethodInventory members = inventory.get();
+        Optional<Set<String>> visible = members.declaredMethods(target);
+        if (visible.isEmpty()) {
+            local.add(new ExtrasRefusal(LedgerCodes.TARGET_CLASS_ABSENT, mixinClass, target.replace('/', '.'),
+                    subject, "宿主清单里没有目标类 " + target + "，无法核对裸名选择器 " + selector));
+            return;
+        }
+        // 构造器与静态初始化器不继承（JVMS §2.9/§8.2）：这两个名字只认目标类自己声明的那一份，
+        // 沿继承链展开会把父类的 <init> 算成候选——与注入点族 specialName 的边界同一条。
+        boolean initializer = "<init>".equals(bareName) || "<clinit>".equals(bareName);
+        Set<String> scope;
+        if (initializer) {
+            Optional<Set<String>> own = members.ownDeclaredMethods(target);
+            if (own.isEmpty()) {
+                local.add(new ExtrasRefusal(LedgerCodes.TARGET_CLASS_ABSENT, mixinClass, target.replace('/', '.'),
+                        subject, "宿主清单里没有目标类 " + target + " 的自声明表，无法核对构造器选择器 " + selector));
+                return;
+            }
+            scope = own.get();
+        } else {
+            scope = visible.get();
+        }
+        Set<String> names = projectedNames(translation, mixinClass, target, bareName);
+        // 方法选择器的候选只可能是方法（清单本身只索引方法；字段不进这份索引，也不会被方法选择器命中）。
+        // 父类桥方法是真实存在于字节里的方法，按原样进候选集：与真方法并存时就是 ≥ 2 个候选，照歧义拒绝。
+        Set<String> candidates = new TreeSet<>();
+        for (String member : scope) {
+            for (String name : names) {
+                if (member.startsWith(name + "(")) {
+                    candidates.add(member);
+                    break;
+                }
+            }
+        }
+        if (candidates.size() == 1) {
+            String resolved = candidates.iterator().next();
+            int paren = resolved.indexOf('(');
+            // 计划里的 selector 保留制品原文（裸名），落点写解析出来的唯一成员：记录表上一眼能看出
+            // 「这条是按名字推出的描述符」，而不是以为模组写了带描述符的选择器。
+            for (ParsedAt pointEntry : points) {
+                plans.add(new ExtrasPlan(mixinClass, kind, subject, target, resolved.substring(0, paren),
+                        resolved.substring(paren), selector, Optional.ofNullable(pointEntry.point()), require,
+                        expect, allow, Optional.empty(), sliceSpec, Optional.ofNullable(pointEntry.descPoint())));
+            }
+            return;
+        }
+        if (candidates.isEmpty()) {
+            local.add(new ExtrasRefusal(LedgerCodes.TARGET_METHOD_ABSENT, mixinClass, target.replace('/', '.'),
+                    subject, "选择器 " + selector + " 没有带方法描述符，而 " + target + " 的成员表（含父类与接口，"
+                            + scope.size() + " 条成员" + (names.size() > 1 ? "，按投影后的名字 " + names + " 查" : "")
+                            + "）里没有任何同名方法：这是成员真的不存在，不是加载器没看见"));
+            return;
+        }
+        local.add(new ExtrasRefusal(LedgerCodes.TARGET_MEMBER_AMBIGUOUS, mixinClass, target.replace('/', '.'),
+                subject, "选择器 " + selector + " 没有带方法描述符，在 " + target + " 的成员表（含父类与接口）里有 "
+                        + candidates.size() + " 个同名候选：" + candidates
+                        + "；同名重载会挑错，不替模组挑一个（挑错会把注入静默挪到另一个成员上），需要模组侧补全描述符"));
+    }
+
+    /** 裸名的投影：SRG 形态与 mojmap 名过翻译口；空集 = 翻译口不回答，按原文核对（合同如此，不是失败）。 */
+    private static Set<String> projectedNames(
+            TargetNameTranslation translation, String mixinClass, String target, String bareName) {
+        Set<String> projected = translation.translateBareName(mixinClass.replace('.', '/'), target, bareName);
+        return projected.isEmpty() ? Set.of(bareName) : projected;
     }
 
     /**

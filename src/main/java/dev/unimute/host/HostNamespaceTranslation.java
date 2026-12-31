@@ -219,6 +219,19 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         Objects.requireNonNull(translatedClassInternal, "translateMemberName.translatedClassInternal");
         Objects.requireNonNull(name, "translateMemberName.name");
         String shape = descriptor == null ? "" : descriptor;
+        // 字段键的复合形态：SRG 字段名后面无分隔符地粘着类型描述符（f_120559_Lnet/minecraft/client/Minecraft;，
+        // refmap/AT 键「srgName + ':' + descriptor」的无冒号变体），调用方拆不开选择器时整串被当成名字递进来。
+        // 不拆开时：refmap 三种键形态、SRG 全局名表、成员表全部按「粘着描述符的整串」查，三跳全空——
+        // 名字明明能投影，却被记成缺席。拆开成名字与描述符再走同一条链（refmap 的键形态随之多出
+        // 「名字:描述符」这一种，正是 Forge refmap 字段条目的写法）。
+        if (shape.isBlank()) {
+            java.util.Optional<dev.unimute.inject.SrgMemberProjection.GluedField> glued =
+                    dev.unimute.inject.SrgMemberProjection.splitFieldGlue(name);
+            if (glued.isPresent()) {
+                name = glued.get().name();
+                shape = glued.get().descriptor();
+            }
+        }
         MEMBER_REQUESTED.incrementAndGet();
         boolean refMapPresent = refMapFor(mixinClassInternal).isPresent();
         Optional<String> fromRefMap = refMapName(mixinClassInternal, name, shape);
@@ -247,8 +260,10 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         // 调用方拿到返回值后会**自己再拼一次描述符**；把整串交回去，拼出来的就是
         // `method_7926(desc)ret(desc)ret` 这种不存在的成员——真实事故里它先炸在 @At 的落点构造函数上
         // （atTarget.name 不是合法的方法名），而在选择器那一路只是静默查不到。
+        // name 在上面可能被粘着键拆分重赋值，lambda 里引用的必须是终态局部变量。
+        final String requestedSourceName = name;
         Optional<String> translated = fromRefMap.map(HostNamespaceTranslation::bareNameOf)
-                .filter(value -> !value.equals(name));
+                .filter(value -> !value.equals(requestedSourceName));
         if (translated.isEmpty()) {
             MEMBER_NOT_COVERED.incrementAndGet();
         }

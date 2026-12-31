@@ -1264,15 +1264,39 @@ public final class ForgeConverter {
                             List.of(configEntry + "#/injectors"));
                 }
                 for (String key : asMap(injectors).keySet()) {
-                    if (!"defaultRequire".equals(key)) {
-                        unsupportedMetadataKey(
-                                "mixinConfig.injectors." + key + " (" + configEntry + ")",
-                                configEntry + "#/injectors/" + key,
-                                "injectors 的逐注解覆盖（按注解改写 defaultRequire）没有 v1 等价表达");
+                    if ("defaultRequire".equals(key)) {
+                        continue;
                     }
+                    if ("maxShiftBy".equals(key)) {
+                        // 配置级「@At(by=…) 允许平移多少条」上限：上游缺省 0（InjectionPoint.DEFAULT_ALLOWED_SHIFT_BY），
+                        // 生效值钳在 [0,5]（MAX_ALLOWED_SHIFT_BY，MixinConfig#getMaxShiftBy）。加载器的注入层
+                        // 不实现 by 平移：任何带 by 的注入都按 AT_SHIFT_BY_UNSUPPORTED 自己出码，与这个上限取什么值无关，
+                        // 所以承载它不会改变本次应用的注入集合——落到配置的「认了但没搬运」清单（ignoredKeys）。
+                        acceptMaxShiftBy(injectors.get(key), configEntry);
+                        continue;
+                    }
+                    unsupportedMetadataKey(
+                            "mixinConfig.injectors." + key + " (" + configEntry + ")",
+                            configEntry + "#/injectors/" + key,
+                            "injectors 的逐注解覆盖（按注解改写 defaultRequire）没有 v1 等价表达");
                 }
             }
             return required;
+        }
+
+        /**
+         * {@code injectors.maxShiftBy} 的取值校验：上游 {@code MixinConfig} 把它声明成 int 字段，
+         * 非整数是配置写坏（上游 Gson 反序列化直接抛），按制品缺陷拒绝——与 defaultRequire 同判。
+         * 合法值不进 IR：加载器的注入层不实现 {@code by} 平移（AT_SHIFT_BY_UNSUPPORTED 自己出码），
+         * 这个上限对本次应用的注入集合没有影响，只按「认了但没搬运」留痕（见 {@link #ignoredKeys}）。
+         */
+        private void acceptMaxShiftBy(JsonNode declared, String configEntry) {
+            if (!declared.isIntegralNumber()) {
+                refuseModDefect(
+                        Refusals.MIXIN_CONFIG_INVALID,
+                        "Mixin 配置 " + configEntry + " 的 injectors.maxShiftBy 必须是整数",
+                        List.of(configEntry + "#/injectors/maxShiftBy"));
+            }
         }
 
         /**
@@ -1386,6 +1410,11 @@ public final class ForgeConverter {
                 if (config.has(key)) {
                     keys.add(key);
                 }
+            }
+            // injectors.maxShiftBy 已在 resolveRequired 里校验过（非整数早退拒绝）：这里只按「存在」留痕。
+            // 它不改变注入目标集合（注入层不实现 by 平移），但它是制品的真实声明，不许静默吞掉。
+            if (config.path("injectors").has("maxShiftBy")) {
+                keys.add("injectors.maxShiftBy");
             }
             return List.copyOf(keys);
         }
@@ -1651,21 +1680,16 @@ public final class ForgeConverter {
                     }
                     RefMap.Resolved mapped =
                             generated ? null : activeRefMap.resolve(mixinSelector, member);
-                    if (mapped != null) {
+                    if (mapped != null && mapped.exact()) {
+                        // refmap 的**原样键**命中：上游 ReferenceMapper.remap 只有原样键查找
+                        // （classMappings.get(reference)），MemberInfo.parse 先整串替换再取量词——
+                        // 选择器整串被表值替换，值是具体成员就落成具体成员，值自带 '*' 就保留量词
+                        // （预检的通配展开按前缀对目标类自己声明的方法逐条展开，语义与上游 Quantifier 一致）。
+                        // 表值就是运行期事实，两种形态都照表承载，不再记通配缺口。
                         member = mapped.member();
-                        if (mapped.wildcard()) {
-                            // 前缀通配是 Mixin 的正常语义（"setupAnim*" 命中多个），我们没有多值入口：
-                            // 记缺口、不猜具体成员，也不让下游把它说成"成员不存在"。
-                            unmapped.add(new UmIr.UnmappedDeclaration(
-                                    "mixinSelector.wildcard (" + configEntry + ")",
-                                    classEntry,
-                                    "选择器 \"" + injection.targetMember() + "\" 是 Mixin 的前缀通配（合法语法，键以 * 结尾），"
-                                            + "前缀 \"" + mapped.prefix() + "\" 下每个同名方法都是落点，命中多个是正常语义；"
-                                            + "加载器缺的是「一条注入对应多个落点」的多值入口，不是目标不存在。"
-                                            + "refmap 给出的代表落点: " + mapped.member()));
-                            continue;
-                        }
                     }
+                    // mapped 非空但非原样键命中（前缀兜底）：上游没有这一步查找，选择器保持原文——
+                    // 由预检按裸名/量词逐落点解析，解析不到的按各自既有缺口码逐条报，不许静默少做。
                     if (MemberNamespace.classify(member, List.of(packageName)) == MemberNamespace.SRG) {
                         // 这里才到的 SRG 名是 refmap 那一步没投影出来的（最常见的是字段条目：refmap 里不带声明类，
                         // 只能拿 @Mixin 的目标当 owner 再试一次）。投影成功就换成官方名继续承载，

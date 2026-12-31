@@ -195,6 +195,54 @@ class ForgeVanillaPatchTableTest {
         assertTrue(untouched.skipped(), "表里没有这个类时原样返回，且是一次显式跳过而不是成功");
     }
 
+    /**
+     * lambda 别名行的专属判据：落的是「第二个名字、同一份体」。
+     *
+     * <p>别名行（{@code lambda$setViewDistance$0} / {@code lambda$tick$8}）与普通补丁行不同——它补的不是
+     * Forge 加的成员，而是原版某个孪生方法在 ForgeGradle 重编译源码里的另一个名字。判据因此有两条：
+     * <b>别名本身原版没有</b>（有就是重复成员，与 {@link #everyMemberIsAbsentFromTheRealVanillaBytes} 同判），
+     * <b>同描述符的孪生方法必须在原版字节里存在且访问标志与 donor 声明一致</b>——孪生不在场说明这行的
+     * 数据写错了（体从它抄、名字与它同形），抄一个不存在的孪生等于编造。
+     */
+    @Test
+    void lambdaAliasRowsHaveAVanillaTwinWithTheSameDescriptorAndFlags() throws IOException {
+        record AliasRow(String target, String alias, String aliasDescriptor, String twin, int twinAccess) {}
+        List<AliasRow> rows = List.of(
+                new AliasRow(ForgeVanillaPatchTable.CHUNK_MAP_INTERNAL,
+                        ForgeVanillaPatchTable.VIEW_DISTANCE_LAMBDA_ALIAS,
+                        ForgeVanillaPatchTable.VIEW_DISTANCE_LAMBDA_ALIAS_DESCRIPTOR,
+                        "method_17219", 4098),
+                new AliasRow(ForgeVanillaPatchTable.PARTICLE_ENGINE_INTERNAL,
+                        ForgeVanillaPatchTable.TICK_LAMBDA_ALIAS,
+                        ForgeVanillaPatchTable.TICK_LAMBDA_ALIAS_DESCRIPTOR,
+                        "method_18125", 4106));
+        try (ZipFile jar = new ZipFile(VANILLA_JAR)) {
+            for (AliasRow row : rows) {
+                ForgeVanillaPatchTable.Entry tableRow = ForgeVanillaPatchTable.entries().stream()
+                        .filter(entry -> entry.targetClass().equals(row.target())
+                                && entry.members().stream().anyMatch(member -> member.name().equals(row.alias())))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError(row.target() + "#" + row.alias()
+                                + " 这一行从表里消失了：本条记录与表脱钩了"));
+                ClassNode target = readEntry(jar, tableRow, new ArrayList<>());
+                boolean aliasPresent = declares(target, new ClassPatchAppender.Member(row.alias(),
+                        row.aliasDescriptor()));
+                assertFalse(aliasPresent, row.target() + " 原版里已经有别名 " + row.alias()
+                        + "：别名行落下去就是重复成员，JVM 会以 ClassFormatError 拒绝整份字节");
+                MethodNode twin = target.methods.stream()
+                        .filter(method -> method.name.equals(row.twin()))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError(row.target() + " 里没有孪生方法 " + row.twin()
+                                + "：别名行的体与访问标志都是从它抄的，孪生不在场说明这行数据写错了"));
+                assertEquals(row.aliasDescriptor(), twin.desc,
+                        row.target() + "#" + row.twin() + " 与别名行的描述符不一致：别名行抄的就是它的体");
+                assertEquals(row.twinAccess(), twin.access,
+                        row.target() + "#" + row.twin() + " 的访问标志与 donor 要声明的那份不一致："
+                                + "别名成员必须与孪生同形，mixin 注入器才按 Forge 运行时的形态对待它");
+            }
+        }
+    }
+
     private static ClassNode readEntry(ZipFile jar, ForgeVanillaPatchTable.Entry entry, List<String> problems)
             throws IOException {
         ZipEntry classFile = jar.getEntry(entry.targetClass() + ".class");

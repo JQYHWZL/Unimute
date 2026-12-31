@@ -65,10 +65,18 @@ public final class ExtrasStage {
         }
         HandlerTable handlers = HandlerTable.of(mixinBytes);
 
+        // 裸名选择器解析用的类表：宿主 + 模组 + 本轮已改写，与下面改写期用同一份。
+        Map<String, byte[]> classTable = classTableOf(base, targets);
+        // 宿主成员清单（含继承链）：与注入点族解析核对用的 TargetMethodInventory 同一来源
+        // （TargetMethodInventory.ofClassTable ← HostMembers）。懒建：只有真的出现裸名选择器时
+        // 才扫整张类表，绝大多数批次走不到这一步。
+        java.util.function.Supplier<dev.unimute.inject.TargetMethodInventory> inventory =
+                memoizedInventory(classTable);
+
         Map<String, List<ExtrasPlan>> byTarget = new TreeMap<>();
         List<ExtrasRefusal> refusals = new ArrayList<>();
         for (InjectionEngine.MixinSource mixin : mixins) {
-            ExtrasParser.Result parsed = ExtrasParser.parse(mixin.bytes(), targets.translation());
+            ExtrasParser.Result parsed = ExtrasParser.parse(mixin.bytes(), targets.translation(), inventory);
             refusals.addAll(parsed.refusals());
             for (ExtrasPlan plan : parsed.plans()) {
                 byTarget.computeIfAbsent(plan.targetClass(), unused -> new ArrayList<>()).add(plan);
@@ -87,7 +95,6 @@ public final class ExtrasStage {
             return copyOf(base, base.transformedClasses(), ledger);
         }
 
-        Map<String, byte[]> classTable = classTableOf(base, targets);
         Map<String, byte[]> transformed = new LinkedHashMap<>(base.transformedClasses());
         OutputBytecodeVerifier verifier = OutputBytecodeVerifier.of(classTable);
 
@@ -660,6 +667,26 @@ public final class ExtrasStage {
 
     private static String normalize(String className) {
         return className.replace('.', '/');
+    }
+
+    /**
+     * 裸名解析用的成员清单，按需建一次：{@code HostMembers} 的扫描是整张类表的开销，而
+     * 「这批制品里有没有裸名选择器」绝大多数答案是没有。求值在第一次裸名选择器出现时发生，
+     * 之后复用同一份——同一批内两份清单会对同一个名字给出两个答案，那正是要避免的漂移。
+     */
+    private static java.util.function.Supplier<dev.unimute.inject.TargetMethodInventory> memoizedInventory(
+            Map<String, byte[]> classTable) {
+        return new java.util.function.Supplier<>() {
+            private dev.unimute.inject.TargetMethodInventory built;
+
+            @Override
+            public dev.unimute.inject.TargetMethodInventory get() {
+                if (built == null) {
+                    built = dev.unimute.inject.TargetMethodInventory.ofClassTable(classTable);
+                }
+                return built;
+            }
+        };
     }
 
     private static LedgerEntry row(ExtrasPlan plan, Status status, String code, String site, String detail) {

@@ -21,4 +21,12 @@ final class ExtrasValueInjectorsTestSupport {
             body.visitInsn(Opcodes.IRETURN);
         };
     }
+
+    /** {@code static long handler(long v) { return v; }}：同名重载反例的第二个候选。 */
+    static Consumer<MethodVisitor> identityLong() {
+        return body -> {
+            body.visitVarInsn(Opcodes.LLOAD, 0);
+            body.visitInsn(Opcodes.LRETURN);
+        };
+    }
 }

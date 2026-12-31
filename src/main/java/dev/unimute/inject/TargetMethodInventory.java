@@ -44,6 +44,45 @@ public interface TargetMethodInventory {
         return new Fixed(declarations, declarations);
     }
 
+    /**
+     * 生产接线（类表视图）：宿主/模组类字节直接建清单——与 {@code InjectionEngine#inventoryOf} 同一来源
+     * （{@link HostMembers} 的 {@code visibleMembers} / {@code ownMembers}），不另起一套成员判据。
+     *
+     * <p>Extras 族（MixinExtras 七族）的裸名选择器唯一解析用这一条：ExtrasStage 手上是类字节表
+     * （宿主 + 模组 + 本轮已改写），拿它建出的清单与注入点族解析核对用的那份逐字一致——
+     * 两条解析路径对「宿主有没有这个成员」必须给出同一个答案，各建一份就是漂移的温床。
+     *
+     * <p>只收 class 文件（魔数 {@code CA FE BA BE}，与引擎同一道筛）：类表里可能混着非 class 的条目，
+     * {@link HostMembers#of} 读到它们会抛。清单本身为空（类表里没有 class）不报错——调用方对
+     * 「清单里没有这个类」有专门的拒绝码，空清单在那里按 {@code TARGET_CLASS_ABSENT} 落。
+     */
+    public static TargetMethodInventory ofClassTable(Map<String, byte[]> classTable) {
+        Map<String, byte[]> classes = new TreeMap<>();
+        for (Map.Entry<String, byte[]> entry : classTable.entrySet()) {
+            if (isClassFile(entry.getValue())) {
+                classes.put(entry.getKey().replace('.', '/'), entry.getValue());
+            }
+        }
+        HostMembers members = HostMembers.of(classes);
+        Map<String, Set<String>> visible = new TreeMap<>();
+        Map<String, Set<String>> own = new TreeMap<>();
+        for (String name : classes.keySet()) {
+            visible.put(name, members.visibleMembers(name));
+            // 构造器与静态初始化器不继承：{@code "<init>"} 这类名字的唯一性判定只认自己声明的那一份。
+            own.put(name, members.ownMembers(name));
+        }
+        return of(visible, own);
+    }
+
+    /** class 文件魔数（与 {@code InjectionEngine#isClassFile} 同一判据；那份是 private，此处保持同一口径）。 */
+    private static boolean isClassFile(byte[] bytes) {
+        return bytes != null && bytes.length >= 4
+                && (bytes[0] & 0xFF) == 0xCA
+                && (bytes[1] & 0xFF) == 0xFE
+                && (bytes[2] & 0xFF) == 0xBA
+                && (bytes[3] & 0xFF) == 0xBE;
+    }
+
     /** 两份视图的清单：可见成员（含继承）与自声明成员（构造器/静态初始化器只认这一份）。 */
     static TargetMethodInventory of(Map<String, Set<String>> visible, Map<String, Set<String>> own) {
         return new Fixed(visible, own);

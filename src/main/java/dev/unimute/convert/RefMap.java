@@ -614,8 +614,13 @@ public final class RefMap {
      *
      * @param member      intermediary 成员（{@code name(descriptor)} 或 {@code name:descriptor}）
      * @param ownerClass  映射表声明的真实声明类（可能不是 {@code @Mixin} 写的那一层）；没给就是 {@code null}
+     * @param exact       是否命中 refmap 的<b>原样键</b>（上游 {@code ReferenceMapper.remap} 只有原样键查找：
+     *                    {@code classMappings.get(reference)}，查不到就原样返回、没有任何前缀匹配）。
+     *                    前缀兜底（键以 {@code *} 结尾、选择器以其前缀开头）是我们自己的启发式，
+     *                    上游没有这一步——所以这一档 {@code exact} 必须是 {@code false}，
+     *                    让消费者知道「这个映射是表没写的，我们替它猜的」。
      */
-    public record Resolved(String member, String ownerClass, boolean wildcard, String prefix) {
+    public record Resolved(String member, String ownerClass, boolean wildcard, String prefix, boolean exact) {
 
         /**
          * {@code prefix} 是通配前缀（键去掉 {@code *}）；非通配时是空串。
@@ -630,7 +635,17 @@ public final class RefMap {
 
         /** 精确命中的便捷构造：没有通配。 */
         public Resolved(String member, String ownerClass) {
-            this(member, ownerClass, false, "");
+            this(member, ownerClass, false, "", true);
+        }
+
+        /**
+         * 带通配位的构造：原样键命中（{@code exact=true}）。
+         *
+         * <p>只有「选择器文本与 refmap 键逐字相同」这一档才允许走这个构造——
+         * 前缀兜底命中的那一档必须走五参构造并把 {@code exact} 置 {@code false}。
+         */
+        public Resolved(String member, String ownerClass, boolean wildcard, String prefix) {
+            this(member, ownerClass, wildcard, prefix, true);
         }
     }
 
@@ -647,21 +662,27 @@ public final class RefMap {
         Entry exact = entries.get(selector);
         if (exact != null) {
             // 键以 * 结尾是 Mixin 的前缀通配（"setupAnim*" 命中所有同前缀方法），
-            // 这个事实必须在返回里活下来：下游要据此记「多值入口缺口」，而不是当成成员不存在。
+            // 这个事实必须在返回里活下来：原样键命中时，上游 MemberInfo.parse 先经 ReferenceMapper.remap
+            // 把选择器整串替换成表值，量词随替换消失（或随值保留）；消费方据此承载代表落点。
+            // 原样键命中：exact=true。
             return new Resolved(
                     exact.member(),
                     exact.targetClass(),
                     selector.endsWith("*"),
-                    selector.endsWith("*") ? selector.substring(0, selector.length() - 1) : "");
+                    selector.endsWith("*") ? selector.substring(0, selector.length() - 1) : "",
+                    true);
         }
         for (Map.Entry<String, Entry> item : entries.entrySet()) {
             String key = item.getKey();
             if (key.endsWith("*") && selector.startsWith(key.substring(0, key.length() - 1))) {
+                // 前缀兜底是我们自己的启发式，上游没有这一步查找：exact=false 必须带出去，
+                // 消费方不能把「表没写、我们替它猜的映射」当成表的事实。
                 return new Resolved(
                         item.getValue().member(),
                         item.getValue().targetClass(),
                         true,
-                        key.substring(0, key.length() - 1));
+                        key.substring(0, key.length() - 1),
+                        false);
             }
         }
         String wanted = methodName(selector);

@@ -12,6 +12,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -153,6 +154,135 @@ class ProgrammaticDonorLookupTest {
                 "自证行必须点名 target/member/source 三样（member 是「名字:描述符」，不是粘连写法）："
                         + "这一档的字节不是从产物里读来的，"
                         + "读日志的人只能靠这一行知道它来自我们，实际: " + out);
+    }
+
+    // ---------------------------------------------------------------- lambda 别名两份 donor
+
+    /**
+     * lambda 别名两行：走**真实那条解析路径**（标签 → {@link ForgePatchMembers#lookupFrom} → 字节），并且
+     * donor 与表一一对应。别名行的数据（成员名/描述符）都在 {@code ForgeVanillaPatchTable} 的常量块里，
+     * 这里不重抄一份——抄了就绑不住「改表不改 donor」这类错。
+     */
+    @Test
+    void lambdaAliasDonorsResolveThroughThePublishedPathAndMatchTheirTableRows() throws IOException {
+        record AliasRow(String target, String label) {}
+        List<AliasRow> rows = List.of(
+                new AliasRow(ForgeVanillaPatchTable.CHUNK_MAP_INTERNAL,
+                        ProgrammaticDonors.CHUNK_MAP_VIEW_DISTANCE_LAMBDA),
+                new AliasRow(ForgeVanillaPatchTable.PARTICLE_ENGINE_INTERNAL,
+                        ProgrammaticDonors.PARTICLE_ENGINE_TICK_LAMBDA));
+        Map<String, String> map = publishedNameTable();
+        assertFalse(map.containsKey(ProgrammaticDonors.CHUNK_MAP_VIEW_DISTANCE_LAMBDA),
+                "前置：程序化标签不该出现在发布名表里");
+        assertFalse(map.containsKey(ProgrammaticDonors.PARTICLE_ENGINE_TICK_LAMBDA),
+                "前置：程序化标签不该出现在发布名表里");
+
+        for (AliasRow row : rows) {
+            byte[] donor = ForgePatchMembers.lookupFrom(map, entry -> {
+                throw new AssertionError("程序化标签不该去名表里取条目，实际去取了 " + entry);
+            }).apply(row.label());
+
+            ClassNode node = read(donor);
+            assertEquals(row.label(), node.name,
+                    "解析出来的必须是这份 donor 自己的字节（按名字查得到，而不是「碰巧有字节」）");
+
+            ForgeVanillaPatchTable.Entry tableRow = ForgeVanillaPatchTable.entries().stream()
+                    .filter(entry -> entry.targetClass().equals(row.target()))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("表里没有 " + row.target() + " 这一行"));
+            assertEquals(row.label(), tableRow.donorClass(),
+                    row.target() + " 这一行的 donorClass 必须就是程序化标签本身");
+
+            java.util.Set<String> declared = new java.util.HashSet<>();
+            node.methods.forEach(method -> declared.add(method.name + method.desc));
+            java.util.Set<String> wanted = new java.util.HashSet<>();
+            tableRow.members().forEach(member -> wanted.add(member.name() + member.descriptor()));
+            assertEquals(wanted, declared,
+                    row.target() + " 的 donor 与表必须一一对应，实际 donor=" + declared + " 表=" + wanted);
+        }
+    }
+
+    /**
+     * 落到真字节上的两条硬判据：<b>别名成员与孪生方法同访问标志、同指令序列</b>。
+     *
+     * <p>这条用例就是「真实现，不是假桩」的正面证明：donor 体是从原版孪生方法（{@code method_17219} /
+     * {@code method_18125}）逐指令抄的，抄错了任何一条（成员名、参数次序、常量值）都会在这里与孪生方法
+     * 的反汇编对不上。加载 {@code _N} 形式的操作码（{@code aload_1} 与 {@code aload 1}）按同一条
+     * 「基操作码 + 槽号」归一——那是编码差异，不是语义差异。
+     */
+    @Test
+    void lambdaAliasMembersGrowWithTheTwinAccessFlagsAndAnIdenticalBody() throws IOException {
+        record AliasRow(String target, String alias, String aliasDescriptor, String twin) {}
+        List<AliasRow> rows = List.of(
+                new AliasRow(ForgeVanillaPatchTable.CHUNK_MAP_INTERNAL,
+                        ForgeVanillaPatchTable.VIEW_DISTANCE_LAMBDA_ALIAS,
+                        ForgeVanillaPatchTable.VIEW_DISTANCE_LAMBDA_ALIAS_DESCRIPTOR, "method_17219"),
+                new AliasRow(ForgeVanillaPatchTable.PARTICLE_ENGINE_INTERNAL,
+                        ForgeVanillaPatchTable.TICK_LAMBDA_ALIAS,
+                        ForgeVanillaPatchTable.TICK_LAMBDA_ALIAS_DESCRIPTOR, "method_18125"));
+
+        Function<String, byte[]> donors = ForgePatchMembers.lookupFrom(publishedNameTable(), entry -> {
+            throw new AssertionError("程序化标签不该按条目名去取 " + entry);
+        });
+        for (AliasRow row : rows) {
+            ClassNode vanilla = read(vanillaBytes(row.target()));
+            MethodNode twin = vanilla.methods.stream()
+                    .filter(method -> method.name.equals(row.twin()) && method.desc.equals(row.aliasDescriptor()))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError(row.target() + " 里没有孪生方法 " + row.twin()));
+
+            ClassPatchAppender.Result result = ForgeVanillaPatchTable.applyTo(row.target(),
+                    vanillaBytes(row.target()), donors);
+            assertTrue(result.applied(), row.target() + " 的别名没落上: " + result.code() + " " + result.detail());
+
+            ClassNode patched = read(result.bytes());
+            MethodNode alias = method(patched, row.alias(), row.aliasDescriptor());
+            assertEquals(twin.access, alias.access,
+                    row.target() + " 的别名成员访问标志必须与孪生方法一致（" + row.twin() + "）");
+            assertEquals(normalizedInstructions(twin), normalizedInstructions(alias),
+                    row.target() + "#" + row.alias() + " 的指令序列必须与孪生方法 " + row.twin()
+                            + " 逐条相同：别名行的体是照抄它的，抄错任何一条都会在这里显形");
+        }
+    }
+
+    /** {@code _N} 形式的操作码归一成「基操作码 + 槽号」：{@code aload_1} 与 {@code aload 1} 是同一件事。 */
+    private static int baseOpcode(int opcode) {
+        // ASM 的 Opcodes 接口没有 _N 形常量：按 JVM 指令集数值归一（aload_0..3=42..45、
+        // iload_0..3=26..29、istore_0..3=59..62、astore_0..3=75..78）。
+        return switch (opcode) {
+            case 42, 43, 44, 45 -> Opcodes.ALOAD;
+            case 26, 27, 28, 29 -> Opcodes.ILOAD;
+            case 59, 60, 61, 62 -> Opcodes.ISTORE;
+            case 75, 76, 77, 78 -> Opcodes.ASTORE;
+            default -> opcode;
+        };
+    }
+
+    /** 指令序列的文本形态：操作码（归一后）+ 简单操作数，足以钉住「抄错任何一条」。 */
+    private static List<String> normalizedInstructions(MethodNode method) {
+        List<String> lines = new ArrayList<>();
+        for (org.objectweb.asm.tree.AbstractInsnNode insn : method.instructions.toArray()) {
+            StringBuilder line = new StringBuilder().append(baseOpcode(insn.getOpcode()));
+            if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call) {
+                line.append(' ').append(call.owner).append('.').append(call.name).append(call.desc);
+            } else if (insn instanceof org.objectweb.asm.tree.FieldInsnNode field) {
+                line.append(' ').append(field.owner).append('.').append(field.name).append(' ').append(field.desc);
+            } else if (insn instanceof org.objectweb.asm.tree.IntInsnNode push) {
+                line.append(' ').append(push.operand);
+            } else if (insn instanceof org.objectweb.asm.tree.VarInsnNode local) {
+                line.append(' ').append(local.var);
+            }
+            lines.add(line.toString());
+        }
+        return lines;
+    }
+
+    private static byte[] vanillaBytes(String target) throws IOException {
+        try (ZipFile jar = new ZipFile(VANILLA_JAR)) {
+            ZipEntry entry = jar.getEntry(target + ".class");
+            assertTrue(entry != null, VANILLA_JAR + " 里必须有 " + target);
+            return jar.getInputStream(entry).readAllBytes();
+        }
     }
 
     // ---------------------------------------------------------------- 夹具
