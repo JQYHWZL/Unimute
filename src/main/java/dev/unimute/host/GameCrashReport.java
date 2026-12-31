@@ -68,7 +68,8 @@ final class GameCrashReport {
             return Outcome.NO_WINDOW;
         }
         Object minecraft = call(staticMethod(loader, MINECRAFT, "getInstance"), null);
-        if (minecraft == null) {
+        if (minecraft == null || HeadlessClientAnchor.isSynthetic(minecraft)) {
+            // 无头锚点是装出来的最小实例、没有窗口：不能拿它当「窗口在」去调原版崩溃页。
             return Outcome.NO_WINDOW;
         }
         Object report = crashReport(loader, thrown, code, context);

@@ -1,5 +1,6 @@
 package dev.unimute.convert;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -49,6 +50,10 @@ class SourceJarNestedHasTest {
         assertTrue(view.has("com/example/Inner.class"),
                 "嵌套 jar 里的条目必须被 has 看见（fabric-api 53 个嵌套模块就是这种形态）");
         assertTrue(view.has("META-INF/jars/inner.jar"), "嵌套容器本身也要能找到");
+        assertTrue(view.entryNames().contains("META-INF/jars/inner.jar"),
+                "entryNames 仍要计入嵌套容器（与中央目录非目录条目一一对应），只是不再常驻它的原始字节");
+        assertArrayEquals(inner, view.requireEntry("META-INF/jars/inner.jar"),
+                "容器名命中 requireEntry 时原始字节必须仍拿得到（不再常驻 entries，按需从制品重读）");
         assertFalse(view.has("com/example/NotThere.class"),
                 "真不存在的条目必须答 false——否则这条判据恒真，等于把「有没有」换成「一律有」");
         assertFalse(view.has(""), "空条目名不是条目");

@@ -14,6 +14,8 @@ import net.minecraft.class_2960;
 import net.minecraft.class_5321;
 import net.minecraft.class_6862;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.registries.tags.ITagManager;
 
 /**
  * Forge 延迟注册器（对标 Forge 1.20.1-47.4.28 的 {@code net.minecraftforge.registries.DeferredRegister}，
@@ -38,11 +40,9 @@ import net.minecraftforge.eventbus.api.IEventBus;
  *
  * <p><b>未实现，且不伪造</b>：
  * <ol>
- *   <li>{@code create(ResourceLocation,String)} / {@code createOptional(ResourceLocation,String)} 与
- *       {@code makeRegistry(Supplier)}：上游这三条会<b>新建一张注册表</b>（{@code RegistryBuilder}），
- *       我们的注册表集合是固定的，没有动态建表的入口。调用即抛 {@link UnsupportedOperationException}，
- *       理由写在这三处的 javadoc 里——比返回一个假句柄便宜得多。</li>
- *   <li>延迟项本身仍由注册桥落地并单独记账（见 {@code RegistryBridge}），不经事件总线。</li>
+ *   <li>{@code create(ResourceLocation,String)} / {@code createOptional(ResourceLocation,String)}：上游这两条会
+ *       直接按标识符新建一张注册表；本仓这两条仍带码拒绝（{@code makeRegistry(Supplier)} 与
+ *       {@code NewRegistryEvent} 已经是真实现，按 {@code ResourceKey} 建所需的那条路走它们）。</li>
  * </ol>
  *
  * @param <T> 注册值类型
@@ -61,13 +61,44 @@ public class DeferredRegister<T> {
     private final Map<RegistryObject<T>, Supplier<? extends T>> entrySuppliers = new LinkedHashMap<>();
     private final Map<class_6862<T>, Set<? extends Supplier<T>>> optionalTagDefaults = new LinkedHashMap<>();
 
+    /** 上游 {@code registryFactory}：{@code makeRegistry} 记下的建表工厂；{@code null} 表示不自建表。 */
+    private Supplier<RegistryBuilder<T>> registryFactory;
+    /** 这张自建表是否已经建出来并入册（幂等标记：{@code makeRegistry} 立即建，{@code NewRegistryEvent} 不重复建）。 */
+    private boolean registryCreated;
+    /** 自建表实例（建表后非空）；{@code registry} 字段是 create(IForgeRegistry, …) 那条路的表，两者至多一个非空。 */
+    private IForgeRegistry<T> dynamicRegistry;
+
     /**
-     * 上游 {@code makeRegistry(Supplier)}：动态建一张新注册表。本宿主的注册表集合是固定的（RegistryBridge），
-     * 没有动态建表入口，按既定口径带码拒绝。
+     * 上游 {@code makeRegistry(Supplier)}：新建一张注册表并把建表工厂记下来。
+     *
+     * <p>上游把建表推迟到 {@code NewRegistryEvent} 触发的那一刻；本宿主的事件派发未接进启动路径，
+     * 所以这里<b>立即</b>把表建出来（走 {@link NewRegistryEvent#create}：同名永远同一实例，并登记进
+     * {@link RegistryManager#ACTIVE} 与注册桥的动态表索引）。差别只在时机：模组在
+     * {@code makeRegistry} 返回后立刻 {@code get()} 也能拿到那张表，而 {@code register(IEventBus)} 里的
+     * 延迟项落地时按同一个表名找到的就是它。
      */
-    public Supplier<IForgeRegistry<T>> makeRegistry(Supplier sup) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " DeferredRegister.makeRegistry：本宿主的注册表集合固定，没有动态建表入口");
+    public Supplier<IForgeRegistry<T>> makeRegistry(Supplier<RegistryBuilder<T>> sup) {
+        Objects.requireNonNull(sup, "sup");
+        if (registryKey == null) {
+            throw new IllegalStateException("Cannot create a registry without specifying a registry name");
+        }
+        class_2960 registryName = registryKey.method_29177();
+        if (registryName == null) {
+            throw new IllegalStateException("Cannot create a registry without specifying a registry name");
+        }
+        if (RegistryManager.ACTIVE.getRegistry(registryName) != null || this.registryFactory != null) {
+            throw new IllegalStateException("Cannot create a registry for a type that already exists");
+        }
+        this.registryFactory = () -> {
+            RegistryBuilder<T> builder = sup.get();
+            if (builder == null) {
+                throw new IllegalStateException("makeRegistry 的 RegistryBuilder 供应者返回了 null：建不出表");
+            }
+            return builder.setName(registryName);
+        };
+        Supplier<IForgeRegistry<T>> holder = new RegistryHolder<>(registryKey);
+        createRegistryNow();
+        return holder;
     }
 
     private DeferredRegister(IForgeRegistry<T> registry, String namespace) {
@@ -166,8 +197,11 @@ public class DeferredRegister<T> {
     public <I extends T> RegistryObject<I> register(String path, Supplier<? extends I> supplier) {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(supplier, "supplier");
-        RegistryObject<I> object = new RegistryObject<>(
-                namespace, path, RegistryBridge.deferred(namespace, path, registry, supplier), registryId());
+        String registryId = registryId();
+        long handle = registryId != null
+                ? RegistryBridge.deferred(namespace, path, registryId, supplier)
+                : RegistryBridge.deferred(namespace, path, (Object) registry, supplier);
+        RegistryObject<I> object = new RegistryObject<>(namespace, path, handle, registryId);
         entries.add(castEntry(object));
         entrySuppliers.put(castEntry(object), supplier);
         return object;
@@ -177,15 +211,15 @@ public class DeferredRegister<T> {
      * 这张表的名字（{@code minecraft:item} 这类），给延迟项句柄算 {@code ResourceKey} 用。
      *
      * <p>两条构造路各有一个来源：按 {@code IForgeRegistry} 建的从实例读，按 {@code ResourceKey} 建的从键上读
-     * （{@code ResourceKey#registry()}，intermediary {@code method_41185}）。读不出来时给 {@code null}——
-     * 句柄那边遇 null 会显式抛（不编一个注册表名），与改动前「句柄不携带注册表身份」的边界一致。
+     * （{@code ResourceKey#location()}，intermediary {@code method_29177}）。读不出来时给 {@code null}——
+     * 句柄那边遇 null 会显式抛（不编一个注册表名）。
      */
     private String registryId() {
         if (registry != null) {
             class_2960 name = registry.getRegistryName();
             return name == null ? null : name.toString();
         }
-        return registryKey == null ? null : registryKey.method_41185().toString();
+        return registryKey == null ? null : registryKey.method_29177().toString();
     }
 
     /**
@@ -207,9 +241,75 @@ public class DeferredRegister<T> {
      */
     public void register(IEventBus eventBus) {
         Objects.requireNonNull(eventBus, "eventBus");
+        if (registryFactory != null) {
+            if (!registryCreated) {
+                createRegistryNow();
+            }
+        }
+        // 本仓启动路径没有别处投 NewRegistryEvent：在延迟项落地之前为当前模组投一次，
+        // 让订阅了 NewRegistryEvent 的模组（纯事件建表，不经 makeRegistry）先把表建出来。
+        // 顺序在登记我们自己的 EventDispatcher 之前：这一投只按模组自己已登记的订阅者算「有人收」。
+        RegistryManager.postNewRegistryEventForCurrentMod();
+        if (registryFactory != null) {
+            eventBus.register(new EventDispatcher(this));
+        }
         RegistryBridge.deferredToBus(namespace, entries.size());
         if (!optionalTagDefaults.isEmpty()) {
             RegistryBridge.deferredOptionalTags(namespace, optionalTagDefaults.size(), taggedEntries());
+        }
+    }
+
+    /** 建表（{@code makeRegistry} 立即走这一条）：{@code NewRegistryEvent.create} 建出表并执行 {@code onFill}。 */
+    private IForgeRegistry<T> createRegistryNow() {
+        return createRegistryNow(new NewRegistryEvent());
+    }
+
+    private IForgeRegistry<T> createRegistryNow(NewRegistryEvent event) {
+        if (registryFactory == null) {
+            throw new IllegalStateException("DeferredRegister@" + namespace
+                    + " 没有 registryFactory：makeRegistry 尚未调用，建不出表");
+        }
+        if (registryCreated) {
+            return dynamicRegistry;
+        }
+        Supplier<IForgeRegistry<T>> supplier = event.create(registryFactory.get(), this::onFill);
+        IForgeRegistry<T> created = supplier.get();
+        if (created == null) {
+            throw new IllegalStateException("NewRegistryEvent.create 没有交出注册表实例：DeferredRegister@"
+                    + namespace);
+        }
+        this.dynamicRegistry = created;
+        this.registryCreated = true;
+        return created;
+    }
+
+    /** 上游 {@code createRegistry(NewRegistryEvent)}：收到建表事件时把工厂建出来的表挂上去。 */
+    private void createRegistry(NewRegistryEvent event) {
+        Objects.requireNonNull(event, "event");
+        if (registryFactory == null) {
+            throw new IllegalStateException("DeferredRegister@" + namespace
+                    + " 收到 NewRegistryEvent 时没有 registryFactory（makeRegistry 未调用）");
+        }
+        createRegistryNow(event);
+    }
+
+    /**
+     * 上游 {@code onFill}：建表完成时把可选标签的默认成员交给表的标签管理器。
+     *
+     * <p>动态表由 {@link StandaloneForgeRegistry} 的标签管理器承接；它没有标签加载路径，按自己的能力口径
+     * 记缺口（{@code deferredOptionalTags}），不静默吞掉默认值。
+     */
+    private void onFill(IForgeRegistry<T> registry) {
+        if (optionalTagDefaults.isEmpty()) {
+            return;
+        }
+        ITagManager<T> tagManager = registry.tags();
+        if (tagManager == null) {
+            throw new IllegalStateException("The forge registry " + registry.getRegistryName()
+                    + " does not support tags, but optional tags were registered!");
+        }
+        for (Map.Entry<class_6862<T>, Set<? extends Supplier<T>>> entry : optionalTagDefaults.entrySet()) {
+            tagManager.addOptionalTagDefaults(entry.getKey(), entry.getValue());
         }
     }
 
@@ -248,10 +348,16 @@ public class DeferredRegister<T> {
             register.addEntries(event);
         }
             // region forge1211gen2 net/minecraftforge/registries/DeferredRegister$EventDispatcher
-        /** 上游：收到建表事件时把自己的表建起来；我们的动态建表入口未承载（见 {@code makeRegistry}），带码拒绝。 */
+        /**
+         * 上游：收到 {@code NewRegistryEvent} 时把自己的表建起来（{@code event.create(registryFactory.get(), onFill)}）。
+         *
+         * <p>本宿主在 {@link DeferredRegister#makeRegistry} 已经立即建过表（事件派发未接进启动路径），
+         * 所以事件这里再走到时是幂等的：{@link DeferredRegister#createRegistryNow} 见 {@code registryCreated}
+         * 直接返回同一张表，不会建第二张、也不会重复执行回调。
+         */
+        @SubscribeEvent
         public void createRegistry(net.minecraftforge.registries.NewRegistryEvent a0) {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                    + " DeferredRegister.EventDispatcher.createRegistry：本宿主注册表集合固定，动态建表（makeRegistry）未承载");
+            register.createRegistry(a0);
         }
         // endregion forge1211gen2
     }
@@ -320,13 +426,14 @@ public class DeferredRegister<T> {
     }
 
     /**
-     * 键上的表名：走原版公开访问器 {@code ResourceKey#registry()}（intermediary {@code method_41185}）。
+     * 键上的表名：走原版公开访问器 {@code ResourceKey#location()}（intermediary {@code method_29177}）。
      *
      * <p>不读字段：{@code acp} 的 {@code registryName}/{@code location} 两个字段都是 {@code private}，
-     * 直接读不到（{@code javap -p} 验过），而公开的 {@code method_41185} 正是同一个值的官方出口。
+     * 直接读不到（{@code javap -p} 验过），而公开的 {@code method_29177} 正是同一个值的官方出口；
+     * {@code RegistryManager#getRegistry(ResourceKey)} 同样按它取表名，两处是同一个判据。
      */
     private static class_2960 registryKeyOf(class_5321<?> key) {
-        return key.method_41185();
+        return key.method_29177();
     }
 
     /**

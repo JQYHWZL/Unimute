@@ -110,6 +110,50 @@ class AccessTransformerEngineTest {
         assertTrue(gap.detail().contains("Nonexistent"), "缺口要指回原文，实际: " + gap.detail());
     }
 
+    /**
+     * {@code +f} 是收紧：Forge 的 {@code forge-47.4.28.cfg:298} 用它复述补丁里 {@code Ingredient#toNetwork}
+     * 的 final。本加载器的宿主是原版 + 垫片，真把原版方法改成 final 会让 Fabric 的
+     * {@code CustomIngredientImpl}（覆盖该方法）在链接期撞 {@code IncompatibleClassChangeError}。
+     * 解析期把共享宿主方法上的 {@code +f} 降成 KEEP：非 final 是更宽的终态，可见性照常放宽。
+     */
+    @Test
+    void addFinalOnASharedHostMethodIsNotApplied() {
+        AccessTransformerResolver resolver = new AccessTransformerResolver(
+                List.of(mojmapTable(), srgTable()), Set.of("net/minecraft/class_1799"));
+        AccessTransformerParser.Parsed parsed = AccessTransformerParser.parse(
+                "public+f net.minecraft.world.item.ItemStack m_1_(I)V", SOURCE);
+
+        AccessTransformerEngine.Resolution resolution = AccessTransformerEngine.resolve(parsed.rules(), resolver);
+
+        assertEquals(1, resolution.rules().size(), "规则目标存在，必须落地而不是记缺口: " + resolution.gaps());
+        assertEquals(
+                AccessTransformerRule.FinalMode.KEEP,
+                resolution.rules().get(0).finalMode(),
+                "共享宿主（net/minecraft/**）方法上的 +f 必须降成 KEEP：加 final 是收紧，会让覆盖它的 Fabric 类链接失败");
+        AccessTransformerProgram program = new AccessTransformerProgram(resolution.rules());
+        byte[] transformed = applyCaptured(
+                program, "net/minecraft/class_1799", hostClassWithPublicMethod("net/minecraft/class_1799"));
+
+        int access = methodAccess(transformed, "method_1", "(I)V");
+        assertTrue((access & Opcodes.ACC_PUBLIC) != 0, "可见性放宽照常生效，实际 access=" + access);
+        assertEquals(0, access & Opcodes.ACC_FINAL, "宿主方法不许被加 final，实际 access=" + access);
+    }
+
+    /** 对照：非共享宿主（模组自己的类）上的 {@code +f} 语义不变，仍然真的加 final。 */
+    @Test
+    void addFinalOnANonHostClassStillApplies() {
+        AccessTransformerProgram program = new AccessTransformerProgram(List.of(
+                new AccessTransformerProgram.ResolvedRule(TARGET, AccessTransformerRule.Target.METHOD,
+                        Set.of("m"), "(I)V", AccessTransformerRule.AccessLevel.PUBLIC,
+                        AccessTransformerRule.FinalMode.ADD, SOURCE, 9, "public+f test.Owner m(I)V")));
+
+        byte[] transformed = applyCaptured(program, TARGET, classWithPrivateMethod());
+
+        int access = methodAccess(transformed, "m", "(I)V");
+        assertTrue((access & Opcodes.ACC_PUBLIC) != 0, "可见性照常放宽，实际 access=" + access);
+        assertTrue((access & Opcodes.ACC_FINAL) != 0, "非宿主类上的 +f 不许被顺手丢掉，实际 access=" + access);
+    }
+
     @Test
     void classOutsideTheWhitelistIsByteIdentical() {
         AccessTransformerProgram program = new AccessTransformerProgram(List.of(
@@ -157,6 +201,19 @@ class AccessTransformerEngineTest {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, TARGET, null, "java/lang/Object", null);
         var method = writer.visitMethod(methodAccess, "m", "(I)V", null, null);
+        method.visitCode();
+        method.visitInsn(Opcodes.RETURN);
+        method.visitMaxs(0, 2);
+        method.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /** 宿主类字节：{@code public void method_1(int)}（非 final），用来验 {@code +f} 没有把它封上。 */
+    private static byte[] hostClassWithPublicMethod(String owner) {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, owner, null, "java/lang/Object", null);
+        var method = writer.visitMethod(Opcodes.ACC_PUBLIC, "method_1", "(I)V", null, null);
         method.visitCode();
         method.visitInsn(Opcodes.RETURN);
         method.visitMaxs(0, 2);

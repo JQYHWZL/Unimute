@@ -727,6 +727,19 @@ public final class EntrypointInvoker {
                     reference + " 执行时原版注册表未引导（运行路径未完成 Bootstrap.bootStrap()）："
                             + describe(thrown)));
         }
+        // 无头 --run 没有真实客户端实例：若入口点里的 NPE 来自 Minecraft.getInstance() 返回 null，
+        // 那是加载器运行环境缺口（不是模组写错）。装了最小客户端实例后正常不会走到这里；
+        // 装不上时由本分支兜底，把它记成加载器缺口而不是 MOD_DEFECT。
+        if (HeadlessClientAnchor.isMissingClientInstance(thrown)) {
+            return new ModClassLoader.HostFailureException(HostFailure.refuseLoaderGap(
+                    "headless-client",
+                    HostFailure.ENTRYPOINT_UNEXPECTED_FAILURE,
+                    "CLS-022",
+                    modId,
+                    reference + " 执行失败，" + what + "：入口点访问 Minecraft 客户端实例时得到 null"
+                            + "（无头 --run 路径没有可用的客户端实例；这是加载器运行时缺口，不是模组缺陷）："
+                            + describe(thrown)));
+        }
         // ExceptionInInitializerError 是 LinkageError 的子类：先判它，否则「静态初始化失败」永远被
         // 折成 MOD_CLASS_LINK_FAILED，下面那句 MOD_CLASS_INIT_FAILED 就成了永不产出的死分支。
         if (thrown instanceof ExceptionInInitializerError initializerFailed) {

@@ -139,11 +139,43 @@ public final class AccessTransformerEngine {
                         "AT 目标成员不存在：" + rule.raw() + "（" + rule.origin() + "）——" + member.reason()));
                 continue;
             }
+            AccessTransformerRule.FinalMode finalMode = effectiveFinalMode(rule, target.intermediary(), member.names());
             resolved.add(new AccessTransformerProgram.ResolvedRule(target.intermediary(), rule.kind(),
                     member.names(), resolver.projectDescriptor(rule.descriptor()), rule.access(),
-                    rule.finalMode(), rule.source(), rule.line(), rule.raw()));
+                    finalMode, rule.source(), rule.line(), rule.raw()));
         }
         return new Resolution(List.copyOf(resolved), List.copyOf(gaps));
+    }
+
+    /**
+     * 这条规则最终要写进计划里的 {@code final} 方向。
+     *
+     * <p><b>为什么宿主方法的 {@code +f} 被降成 {@code KEEP}</b>：{@code +f} 是收紧（加 final），与 AT 其余
+     * 规则「只放宽不收紧」相反；Forge 的 {@code accesstransformer.cfg} 里它只是复述 Forge 二进制补丁已经
+     * 做过的 {@code final}（唯一一条是 {@code Ingredient#toNetwork}，forge-47.4.28.cfg:298）。在本加载器
+     * 的共享宿主里，把原版方法改成 final 会让 Fabric 侧的子类覆盖在链接期直接失败：
+     * {@code IncompatibleClassChangeError: class ...CustomIngredientImpl overrides final method
+     * net.minecraft.class_1856.method_8088}（run45-r7 的 Botania / architectury-fabric / continuity /
+     * fabric-api / geckolib-fabric 五件同一现场）。非 final 是更宽的终态：Forge 制品照常链接，
+     * 只有「本来就会被 JVM 拒掉的覆盖」变成可链接——那不是放宽判据，是宿主不再替上游收紧原版语义。
+     *
+     * <p>只对共享宿主命名空间（{@code net/minecraft/**}、{@code com/mojang/**}）的方法生效；模组自己类上的
+     * {@code +f} 仍按声明执行（那属于模组之间的约定，且不在此处投影）。
+     */
+    private static AccessTransformerRule.FinalMode effectiveFinalMode(
+            AccessTransformerRule rule, String intermediaryTarget, Set<String> memberNames) {
+        boolean sharedHost = intermediaryTarget.startsWith("net/minecraft/")
+                || intermediaryTarget.startsWith("com/mojang/");
+        if (rule.kind() != AccessTransformerRule.Target.METHOD
+                || rule.finalMode() != AccessTransformerRule.FinalMode.ADD
+                || !sharedHost) {
+            return rule.finalMode();
+        }
+        System.out.println("access-transform-narrowing-dropped target=" + intermediaryTarget + " member="
+                + String.join(",", memberNames) + rule.descriptor() + " source=" + rule.origin()
+                + " requested=+f（加 final） reason=共享宿主方法加 final 会让覆盖它的 Fabric 类在链接期撞 "
+                + "IncompatibleClassChangeError；非 final 是更宽的终态，按 KEEP 落地（规则原文 " + rule.raw() + "）");
+        return AccessTransformerRule.FinalMode.KEEP;
     }
 
     /**

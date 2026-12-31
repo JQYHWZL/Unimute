@@ -1,6 +1,6 @@
 package dev.unimute.host;
 
-import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -9,30 +9,47 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
 /**
- * \u4e00\u4ef6\u5236\u54c1\u7684**\u53ef\u8bfb\u6e90**\uff1a\u9876\u5c42 jar\uff0c\u4ee5\u53ca\u987a {@code !/} \u4e0b\u94bb\u7684\u5d4c\u5957\u5c42\u3002
+ * 一件制品的**可读源**：顶层 jar，以及顺 {@code !/} 下钻的嵌套层。
  *
- * <h2>\u4e3a\u4ec0\u4e48\u9700\u8981\u5b83</h2>
+ * <h2>为什么需要它</h2>
  *
- * <p>\u8f6c\u6362\u5c42\u7ed9\u5d4c\u5957\u5236\u54c1\u53d1\u7684\u662f**\u590d\u5408\u540d**\uff1a{@code create-…jar!/META-INF/jarjar/Ponder-Forge-…jar}\u3002
- * \u8fd9\u662f L2 \u6709\u610f\u7684\u8bbe\u8ba1\uff08\u8bc1\u636e\u4e0e\u62d2\u7edd\u8bb0\u5f55\u8981\u6307\u5f97\u51c6\uff09\uff0c\u800c\u5bbf\u4e3b\u4fa7\u56db\u5904\u90fd\u62ff
- * {@code Map<String, Path>} \u76f4\u63a5 {@code get(fileName)}\uff0c\u4e8e\u662f**\u6bcf\u4e00\u79cd\u5408\u6cd5\u7684 JiJ \u5d4c\u5957\u5236\u54c1\u90fd\u67e5\u4e0d\u5230\u8def\u5f84**\u2014\u2014
- * \u771f\u5b9e\u4e8b\u6545\uff1aCreate \u7684 {@code Ponder} \u8ba9\u6574\u6b21\u542f\u52a8\u88ab {@code INTERNAL_DEFECT} \u62d2\u6389\uff0c\u800c\u90a3\u4e0d\u662f\u6a21\u7ec4\u5199\u9519\u3002
+ * <p>转换层给嵌套制品发的是**复合名**：{@code create-…jar!/META-INF/jarjar/Ponder-Forge-…jar}。
+ * 这是 L2 有意的设计（证据与拒绝记录要指得准），而宿主侧四处都拿
+ * {@code Map<String, Path>} 直接 {@code get(fileName)}，于是**每一种合法的 JiJ 嵌套制品都查不到路径**——
+ * 真实事故：Create 的 {@code Ponder} 让整次启动被 {@code INTERNAL_DEFECT} 拒掉，而那不是我写的错。
  *
- * <p>\u6240\u4ee5\u8fd9\u91cc\u53ea\u505a\u4e00\u4ef6\u4e8b\uff1a**\u7ed9\u5b9a\u590d\u5408\u540d\uff0c\u80fd\u8bfb\u51fa\u5b83\u91cc\u7684\u6761\u76ee**\u3002\u5d4c\u5957\u5c42\u9012\u5f52\uff08JiJ \u91cc\u8fd8\u80fd\u518d\u5957\uff09\uff0c
- * \u5206\u9694\u5c31\u7528\u73b0\u6210\u7684 {@code !/}\uff0c\u4e0d\u53e6\u53d1\u660e\u4e00\u79cd\u3002\u8bfb\u4e0d\u51fa\u6765\u65f6\u8fd4\u56de\u7a7a\uff0c\u7531\u8c03\u7528\u65b9\u8bb0\u7f3a\u53e3\u2014\u2014
- * \u300c\u6211\u4eec\u6ca1\u5b9e\u73b0\u5d4c\u5957\u8bfb\u53d6\u300d\u4e0d\u8be5\u5347\u7ea7\u6210\u300c\u52a0\u8f7d\u5668\u81ea\u8eab\u7f3a\u9677\u300d\u5e76\u7ec8\u6b62\u5168\u90e8\u52a0\u8f7d\u3002
+ * <p>所以这里只做一件事：**给定复合名，能读出它里的条目**。嵌套层递归（JiJ 里还能再套），
+ * 分割就用现成的 {@code !/}，不另发明一种。读不出来时返回空，由调用方记缺口——
+ * 「我们没实现嵌套读取」不该升级成「加载器自身缺陷」并终止全部加载。
+ *
+ * <h2>内存形态（2026-12-31）</h2>
+ *
+ * <p>此前 {@code resolve} 每次都把整个顶层 jar 读成 {@code byte[]} 并留在 {@code layers} 里：
+ * create-fabric 一件就是 32 MiB，而它的 16 个 JiJ 内嵌模块每个人各重读一遍整只外层 jar，
+ * 峰值再叠上 {@code classes()} 每次重建的全量类表（同一件制品在装配期就被调了两次）。
+ * 现在路径模式的源只保留「顶层路径 + 嵌套层条目名」，不再常驻任何整 jar 字节：
+ *
+ * <ul>
+ *   <li>顶层 jar 的 {@link Source#classes()} 直接从文件流式解压；嵌套层只读取链上那几条 jar 条目；</li>
+ *   <li>{@link Source#classes()} 按源实例缓存（同一件制品重复调用不再重建第二份全量类表）；</li>
+ *   <li>{@link Source#bytesOf(String)} 对已建类表的叶子直接类命中内存表，其余条目按层按需读。</li>
+ * </ul>
+ *
+ * <p>保留 {@code new Source(String, List<byte[]>)} 的内存层构造：测试与旧调用方直接喂字节时语义不变。
  */
 public final class ArtifactSources {
 
-    /** L2 \u53d1\u7684\u590d\u5408\u540d\u91cc\u7684\u5d4c\u5957\u5206\u9694\u7b26\uff08\u4e0e {@code convert/SourceJar} \u540c\u4e00\u4e2a\uff09\u3002 */
+    /** L2 发的复合名里的嵌套分隔符（与 {@code convert/SourceJar} 同一个）。 */
     static final String NESTED_SEPARATOR = "!/";
 
-    /** \u5d4c\u5957\u5c42\u6570\u4e0a\u9650\uff1a\u9632\u6b62\u6076\u610f\u5236\u54c1\u7528\u5d4c\u5957\u5957\u5d4c\u5957\u628a\u8bfb\u53d6\u53d8\u6210\u65e0\u9650\u5faa\u73af\u3002 */
+    /** 嵌套层数上限：防止恶意制品用嵌套套嵌套把读取变成无限循环。 */
     private static final int MAX_DEPTH = 4;
 
     private static final String CLASS_SUFFIX = ".class";
@@ -41,13 +58,13 @@ public final class ArtifactSources {
 
     private ArtifactSources() {}
 
-    /** \u590d\u5408\u540d\u91cc\u7684\u9876\u5c42\u6587\u4ef6\u540d\uff1a{@code a.jar!/b.jar} \u2192 {@code a.jar}\u3002 */
+    /** 复合名里的顶层文件名：{@code a.jar!/b.jar} → {@code a.jar}。 */
     static String outerFileName(String artifactName) {
         int cut = artifactName.indexOf(NESTED_SEPARATOR);
         return cut < 0 ? artifactName : artifactName.substring(0, cut);
     }
 
-    /** \u9876\u5c42 jar \u7684\u8def\u5f84\uff1b\u67e5\u4e0d\u5230\u8fd4\u56de\u7a7a\uff08\u7531\u8c03\u7528\u65b9\u8bb0\u7f3a\u53e3\uff0c\u4e0d\u629b\uff09\u3002 */
+    /** 顶层 jar 的路径；查不到返回空（由调用方记缺口，不抛）。 */
     public static Optional<Path> outerPath(Map<String, Path> jarsByFileName, String artifactName) {
         // 公开的唯一理由：装配期（host/InjectionWiring）与计划期（inject/PluginMixinGate）都要把
         // 「插件在哪个 jar 里」定出来，两处必须共用这一份「复合名收敛到顶层 jar」的规则——分叉时
@@ -110,9 +127,9 @@ public final class ArtifactSources {
         if (outer.isEmpty()) {
             return requirePresent(artifactName, "顶层 jar 不在路径表里（按文件名与 META-INF/jars|jarjar 两种前缀各扫过一遍）");
         }
-        byte[] jar;
-        try {
-            jar = Files.readAllBytes(outer.get());
+        Path topPath = outer.get();
+        try (InputStream readable = Files.newInputStream(topPath)) {
+            readable.read();
         } catch (IOException unreadable) {
             return requirePresent(artifactName, "顶层 jar 读不出来: " + unreadable.getMessage());
         }
@@ -120,28 +137,86 @@ public final class ArtifactSources {
             // 自证行：这一件的路径是**扫出来的**，不是调用方给的。没有这一行时「嵌套件能读」与
             // 「调用方偷偷补了表」在日志里分不开，而后者正是我们要消掉的形态。
             HostJournal.out().println("nested-outer-resolved artifact=" + artifactName
-                    + " outer=" + outer.get().getFileName());
+                    + " outer=" + topPath.getFileName());
         }
-        List<byte[]> layers = new ArrayList<>();
-        layers.add(jar);
+        List<String> nestedEntries = new ArrayList<>();
         String rest = artifactName.substring(outerFileName(artifactName).length());
+        int depth = 1;
         while (rest.startsWith(NESTED_SEPARATOR)) {
             rest = rest.substring(NESTED_SEPARATOR.length());
             int cut = rest.indexOf(NESTED_SEPARATOR);
             String entry = cut < 0 ? rest : rest.substring(0, cut);
             rest = cut < 0 ? "" : rest.substring(cut);
-            Optional<byte[]> nested = readEntry(layers.get(layers.size() - 1), entry);
-            if (nested.isEmpty() || layers.size() > MAX_DEPTH) {
+            // 与旧读取路径同一顺序：先看这一条是否存在于上一层（会读链上中间层），再判深度上限。
+            boolean present = nestedEntryExists(topPath, nestedEntries, entry);
+            if (depth > MAX_DEPTH || !present) {
                 return requirePresent(artifactName, "嵌套层读不出来: "
-                        + entry + " depth=" + layers.size() + " maxDepth=" + MAX_DEPTH);
+                        + entry + " depth=" + depth + " maxDepth=" + MAX_DEPTH);
             }
-            layers.add(nested.get());
+            nestedEntries.add(entry);
+            depth++;
         }
-        return Optional.of(new Source(artifactName, List.copyOf(layers)));
+        return Optional.of(new Source(artifactName, topPath, nestedEntries));
     }
 
     /**
-     * \u4e00\u4ef6\u5236\u54c1\u7684\u5c42\u94fe\uff1a\u7b2c 0 \u5c42\u662f\u9876\u5c42 jar\uff0c\u4e4b\u540e\u6bcf\u4e00\u5c42\u662f\u4e0a\u4e00\u5c42\u91cc\u7684\u5d4c\u5957 jar\u3002
+     * 一条嵌套条目在「顶层路径 + 已确认的父层条目链」里的存在性。
+     *
+     * <p>第一层只查中央目录（{@code ZipFile.getEntry}，不读整个 jar）；更深的层才读链上的父 jar 字节。
+     * 读不出来按 IOException 语义抛出（不折成「不存在」）。
+     */
+    private static boolean nestedEntryExists(Path topPath, List<String> parentEntries, String entry) {
+        if (parentEntries.isEmpty()) {
+            try (ZipFile zip = new ZipFile(topPath.toFile())) {
+                return zip.getEntry(entry) != null;
+            } catch (IOException unreadable) {
+                throw new IllegalStateException("反查 " + topPath.getFileName() + " 的嵌套条目 " + entry
+                        + " 读不出来: " + unreadable, unreadable);
+            }
+        }
+        try {
+            byte[] parent = loadLayerBytes(topPath, parentEntries, parentEntries.size());
+            try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(parent))) {
+                for (ZipEntry candidate = zip.getNextEntry(); candidate != null; candidate = zip.getNextEntry()) {
+                    if (!candidate.isDirectory() && entry.equals(candidate.getName())) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        } catch (IOException unreadable) {
+            throw new IllegalStateException("从制品字节里读条目失败: " + entry + " → " + unreadable, unreadable);
+        }
+    }
+
+    /** 读第 {@code layer} 层（1 起，0 是顶层文件）的 jar 字节；不缓存版本，供解析期校验用。 */
+    private static byte[] loadLayerBytes(Path topPath, List<String> entries, int layer) throws IOException {
+        if (layer == 1) {
+            return readTopEntryBytes(topPath, entries.get(0));
+        }
+        byte[] parent = loadLayerBytes(topPath, entries, layer - 1);
+        return readNestedEntryBytes(parent, entries.get(layer - 1));
+    }
+
+    private static byte[] readTopEntryBytes(Path topPath, String entryName) throws IOException {
+        try (ZipFile zip = new ZipFile(topPath.toFile())) {
+            ZipEntry entry = zip.getEntry(entryName);
+            if (entry == null) {
+                throw new IllegalStateException("制品 " + topPath.getFileName() + " 里没有嵌套层条目: " + entryName);
+            }
+            try (InputStream in = zip.getInputStream(entry)) {
+                return in.readAllBytes();
+            }
+        }
+    }
+
+    private static byte[] readNestedEntryBytes(byte[] containerBytes, String entryName) {
+        return readEntry(containerBytes, entryName)
+                .orElseThrow(() -> new IllegalStateException("嵌套容器里没有条目: " + entryName));
+    }
+
+    /**
+     * 一件制品的层链：第 0 层是顶层 jar，之后每一层是上一层里的嵌套 jar。
      */
     private static Optional<Path> findOuterContaining(Map<String, Path> jarsByFileName, String artifactName,
             String forLog) {
@@ -167,12 +242,6 @@ public final class ArtifactSources {
     /**
      * 外层 jar 里有没有这个条目。
      *
-     * <p>读不出来**不算「没有」**：把文件名记进 {@code unreadable}，由调用方在「一处都没找到」时
-     * 升级成带码失败——「查不到」与「我们根本没读到」必须分开，否则我们会拿自己的读取缺陷去断言制品缺件。
-     */
-    /**
-     * 外层 jar 里有没有这个条目。
-     *
      * <p>读不出来时**抛**而不是当「没有」：把「我们没读到」折成「制品缺件」，就是拿自己的读取缺陷
      * 去给制品定罪。消息里点名 jar 与制品，调用方拿到的是带码的失败而不是一句「找不到」。
      */
@@ -185,16 +254,59 @@ public final class ArtifactSources {
         }
     }
 
-    record Source(String name, List<byte[]> layers) {
+    /**
+     * 一件制品的可读源：路径模式（{@link #resolve} 产出，顶层路径 + 嵌套条目链）或内存模式
+     * （{@code new Source(String, List<byte[]>)}，测试/旧调用方直接给各层字节）。
+     */
+    static final class Source {
 
-        Source {
-            layers = List.copyOf(layers);
-            if (layers.isEmpty()) {
-                throw new IllegalArgumentException("\u4e00\u4ef6\u5236\u54c1\u81f3\u5c11\u8981\u6709\u4e00\u5c42: " + name);
+        private final String name;
+
+        /** 内存模式下的各层 jar 字节；路径模式为空表（不再常驻整只 jar）。 */
+        private final List<byte[]> layers;
+
+        /** 路径模式：顶层 jar 文件；内存模式为空。 */
+        private final Path topPath;
+
+        /** 路径模式：从顶层往下每一层嵌套 jar 的条目名；空表即顶层制品本身。 */
+        private final List<String> nestedEntries;
+
+        /** 路径模式下按需物化并缓存的嵌套层字节（下标 = 层号 - 1；不含顶层文件的整包字节）。 */
+        private final byte[][] nestedLayerBytes;
+
+        /** 按源实例缓存的整份类表：同一声明重复调用 {@code classes()} 不再重建第二份全量字节表。 */
+        private volatile Map<String, byte[]> cachedClasses;
+
+        /** 叶子层直接类（与 {@code classes()} 同一次扫描产生，供 {@code bytesOf} 命中内存表）。 */
+        private volatile Map<String, byte[]> cachedDirectClasses;
+
+        Source(String name, List<byte[]> layers) {
+            this.name = Objects.requireNonNull(name, "name");
+            this.layers = List.copyOf(Objects.requireNonNull(layers, "layers"));
+            if (this.layers.isEmpty()) {
+                throw new IllegalArgumentException("一件制品至少要有一层: " + name);
             }
+            this.topPath = null;
+            this.nestedEntries = List.of();
+            this.nestedLayerBytes = new byte[0][];
         }
 
-        /** \u6309 \u5916\u5c42\u2192\u5185\u5c42 \u7684\u987a\u5e8f\u627e\u4e00\u4e2a\u6761\u76ee\uff1b\u4e0d\u5b58\u5728\u8fd4\u56de\u7a7a\u3002 */
+        Source(String name, Path topPath, List<String> nestedEntries) {
+            this.name = Objects.requireNonNull(name, "name");
+            this.layers = List.of();
+            this.topPath = Objects.requireNonNull(topPath, "topPath");
+            this.nestedEntries = List.copyOf(nestedEntries);
+            this.nestedLayerBytes = new byte[this.nestedEntries.size()][];
+        }
+
+        String name() {
+            return name;
+        }
+
+        List<byte[]> layers() {
+            return layers;
+        }
+
         /**
          * 找一个条目：**先内层、后外层**。
          *
@@ -202,6 +314,27 @@ public final class ArtifactSources {
          * 先查外层会把字节错归给嵌套那一件。
          */
         Optional<byte[]> bytesOf(String entryPath) {
+            if (topPath == null) {
+                return bytesOfInMemoryLayers(entryPath);
+            }
+            Map<String, byte[]> direct = cachedDirectClasses;
+            if (direct != null && entryPath.endsWith(CLASS_SUFFIX)) {
+                String internal = entryPath.substring(0, entryPath.length() - CLASS_SUFFIX.length());
+                byte[] hit = direct.get(internal);
+                if (hit != null) {
+                    return Optional.of(hit);
+                }
+            }
+            for (int layer = nestedEntries.size(); layer >= 0; layer--) {
+                Optional<byte[]> hit = readEntryInLayer(layer, entryPath);
+                if (hit.isPresent()) {
+                    return hit;
+                }
+            }
+            return Optional.empty();
+        }
+
+        private Optional<byte[]> bytesOfInMemoryLayers(String entryPath) {
             for (int index = layers.size() - 1; index >= 0; index--) {
                 Optional<byte[]> hit = readEntry(layers.get(index), entryPath);
                 if (hit.isPresent()) {
@@ -211,46 +344,117 @@ public final class ArtifactSources {
             return Optional.empty();
         }
 
+        private Optional<byte[]> readEntryInLayer(int layer, String entryPath) {
+            if (layer == 0) {
+                try (ZipFile zip = new ZipFile(topPath.toFile())) {
+                    return Optional.ofNullable(zip.getEntry(entryPath))
+                            .filter(entry -> !entry.isDirectory())
+                            .map(entry -> readZipEntry(zip, entry, entryPath));
+                } catch (IOException unreadable) {
+                    throw new IllegalStateException(
+                            "从制品字节里读条目失败: " + entryPath + " → " + unreadable, unreadable);
+                }
+            }
+            return readEntry(layerBytes(layer), entryPath);
+        }
+
         /**
-         * \u8fd9\u4ef6\u5236\u54c1\u91cc\u5168\u90e8 {@code .class}\uff08\u5185\u90e8\u540d \u2192 \u5b57\u8282\uff09\uff1a\u6bcf\u4e00\u5c42\u90fd\u7b97\uff0c\u5d4c\u5957\u7684 jar \u91cc\u7684\u7c7b\u4e5f\u7b97\u3002
+         * 这件的全部 {@code .class}（内部名 → 字节）：每一层都算，嵌套的 jar 里的类也算。
          *
-         * <p>\u6ce8\u518c\u626b\u63cf\u4e0e\u58f0\u660e\u626b\u63cf\u8bfb\u7684\u5c31\u662f\u5b83\uff1a\u53ea\u628a\u8def\u5f84\u585e\u5bf9\u3001\u5b57\u8282\u8bfb\u4e0d\u51fa\u6765\uff0c\u7b49\u4e8e\u300c\u626b\u4e86\u4e00\u4e2a\u7a7a\u5236\u54c1\u300d\u3002
+         * <p>注册扫描与声明扫描读的就是它：只把路径塞对、字节读不出来，等于「扫了一个空制品」。
          */
-        Map<String, byte[]> classes() {
+        synchronized Map<String, byte[]> classes() {
+            Map<String, byte[]> ready = cachedClasses;
+            if (ready != null) {
+                return ready;
+            }
             // 只收**这件自己**那一层及它自带的嵌套 jar：
             // 把外层的类也算进来，一件嵌套制品的扫描结果就会包含整个外层模组的站点，
             // 那是把别人的声明记到它头上。
             Map<String, byte[]> all = new LinkedHashMap<>();
-            collectClasses(layers.get(layers.size() - 1), all, 0);
+            Map<String, byte[]> direct = new LinkedHashMap<>();
+            if (topPath == null) {
+                collectClasses(layers.get(layers.size() - 1), all, direct, 0);
+            } else if (nestedEntries.isEmpty()) {
+                collectFromTopFile(all, direct);
+            } else {
+                collectClasses(layerBytes(nestedEntries.size()), all, direct, 0);
+            }
+            cachedDirectClasses = direct;
+            cachedClasses = all;
             return all;
+        }
+
+        private void collectFromTopFile(Map<String, byte[]> all, Map<String, byte[]> direct) {
+            try (InputStream raw = Files.newInputStream(topPath)) {
+                collectClassesFromStream(raw, all, direct, 0);
+            } catch (IOException unreadable) {
+                throw new IllegalStateException("从制品字节里读类失败（读到第 0 层）: " + unreadable, unreadable);
+            }
+        }
+
+        private synchronized byte[] layerBytes(int layer) {
+            int slot = layer - 1;
+            byte[] cached = nestedLayerBytes[slot];
+            if (cached != null) {
+                return cached;
+            }
+            try {
+                byte[] loaded = layer == 1
+                        ? readTopEntryBytes(topPath, nestedEntries.get(0))
+                        : readNestedEntryBytes(layerBytes(layer - 1), nestedEntries.get(slot));
+                nestedLayerBytes[slot] = loaded;
+                return loaded;
+            } catch (IOException unreadable) {
+                throw new IllegalStateException("从制品字节里读嵌套层失败: " + nestedEntries.get(slot)
+                        + " → " + unreadable, unreadable);
+            }
         }
     }
 
-    /** \u4ece\u4e00\u5c42 jar \u5b57\u8282\u91cc\u6536\u96c6\u7c7b\uff0c\u5e76\u9012\u5f52\u8fdb\u5b83\u81ea\u5df1\u5e26\u7684\u5d4c\u5957 jar\u3002 */
-    private static void collectClasses(byte[] jarBytes, Map<String, byte[]> into, int depth) {
-        try (ZipInputStream zip = new ZipInputStream(new java.io.ByteArrayInputStream(jarBytes))) {
+    private static byte[] readZipEntry(ZipFile zip, ZipEntry entry, String entryPath) {
+        try (InputStream in = zip.getInputStream(entry)) {
+            return in.readAllBytes();
+        } catch (IOException unreadable) {
+            throw new IllegalStateException(
+                    "从制品字节里读条目失败: " + entryPath + " → " + unreadable, unreadable);
+        }
+    }
+
+    /** 从一个流里收集类，并递归进它自己带的嵌套 jar（内存里的 jar 字节或顶层文件流）。 */
+    private static void collectClasses(byte[] jarBytes, Map<String, byte[]> into, Map<String, byte[]> direct, int depth) {
+        collectClassesFromStream(new ByteArrayInputStream(jarBytes), into, direct, depth);
+    }
+
+    private static void collectClassesFromStream(
+            InputStream source, Map<String, byte[]> into, Map<String, byte[]> direct, int depth) {
+        try (ZipInputStream zip = new ZipInputStream(source)) {
             for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
                 if (entry.isDirectory()) {
                     continue;
                 }
                 String name = entry.getName();
                 if (name.endsWith(CLASS_SUFFIX)) {
-                    into.putIfAbsent(name.substring(0, name.length() - CLASS_SUFFIX.length()), drain(zip));
+                    byte[] bytes = drain(zip);
+                    String internal = name.substring(0, name.length() - CLASS_SUFFIX.length());
+                    into.putIfAbsent(internal, bytes);
+                    if (depth == 0) {
+                        direct.putIfAbsent(internal, bytes);
+                    }
                     continue;
                 }
                 if (name.endsWith(JAR_SUFFIX) && depth < MAX_DEPTH) {
-                    collectClasses(drain(zip), into, depth + 1);
+                    collectClasses(drain(zip), into, direct, depth + 1);
                 }
             }
         } catch (IOException unreadable) {
-            throw new IllegalStateException("\u4ece\u5236\u54c1\u5b57\u8282\u91cc\u8bfb\u7c7b\u5931\u8d25\uff08\u8bfb\u5230\u7b2c " + depth + " \u5c42\uff09: "
-                    + unreadable, unreadable);
+            throw new IllegalStateException("从制品字节里读类失败（读到第 " + depth + " 层）: " + unreadable, unreadable);
         }
     }
 
-    /** \u4ece\u4e00\u5c42 jar \u5b57\u8282\u91cc\u8bfb\u4e00\u4e2a\u6761\u76ee\uff1b\u4e0d\u5b58\u5728\u8fd4\u56de\u7a7a\u3002 */
+    /** 从一层 jar 字节里读一个条目；不存在返回空。 */
     private static Optional<byte[]> readEntry(byte[] jarBytes, String entryPath) {
-        try (ZipInputStream zip = new ZipInputStream(new java.io.ByteArrayInputStream(jarBytes))) {
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(jarBytes))) {
             for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
                 if (!entry.isDirectory() && entryPath.equals(entry.getName())) {
                     return Optional.of(drain(zip));
@@ -258,17 +462,11 @@ public final class ArtifactSources {
             }
             return Optional.empty();
         } catch (IOException unreadable) {
-            throw new IllegalStateException("\u4ece\u5236\u54c1\u5b57\u8282\u91cc\u8bfb\u6761\u76ee\u5931\u8d25: " + entryPath + " \u2192 " + unreadable,
-                    unreadable);
+            throw new IllegalStateException("从制品字节里读条目失败: " + entryPath + " → " + unreadable, unreadable);
         }
     }
 
     private static byte[] drain(InputStream stream) throws IOException {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        byte[] chunk = new byte[8192];
-        for (int read = stream.read(chunk); read >= 0; read = stream.read(chunk)) {
-            buffer.write(chunk, 0, read);
-        }
-        return buffer.toByteArray();
+        return stream.readAllBytes();
     }
 }

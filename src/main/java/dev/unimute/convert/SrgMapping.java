@@ -327,7 +327,8 @@ public final class SrgMapping {
         requireNamespaces(srgIntermediary.namespaces(), List.of("srg", "intermediary"),
                 label + " 的 srg→intermediary 那一半");
         HostNameMappings mojmapPair = pairOf(mojmapSrg, "mojmap", "srg", label);
-        java.util.Set<String> knownClasses = new java.util.HashSet<>(mojmapPair.classTable().keySet());
+        Map<String, String> srgClassByMojmapClass = mojmapPair.classTable();
+        java.util.Set<String> knownClasses = new java.util.HashSet<>(srgClassByMojmapClass.keySet());
         java.util.Set<String> tableRoots = new java.util.HashSet<>();
         for (String known : knownClasses) {
             tableRoots.add(classRoot(known));
@@ -339,13 +340,22 @@ public final class SrgMapping {
             }
         });
         Map<String, List<TinyRow>> rowsBySrgMember = new HashMap<>(1 << 16);
+        Map<String, List<TinyRow>> rowsBySrgOwnerAndName = new HashMap<>(1 << 16);
         for (HostNameMappings.MemberEntry row : rowsOf(srgIntermediary, "srg", "intermediary", label)) {
+            TinyRow tinyRow = new TinyRow(kindOf(row.descriptor()), row.descriptor(), row.mappedName());
             rowsBySrgMember
                     .computeIfAbsent(row.name(), name -> new ArrayList<>(1))
-                    .add(new TinyRow(kindOf(row.descriptor()), row.descriptor(), row.mappedName()));
+                    .add(tinyRow);
+            // owner 这一列是 SRG 类名（第一张表的 mapped 侧），与 srgClassByMojmapClass 的值同空间：
+            // 同一个 SRG 名在继承链的每个类上都会出现一次（{@code m_6973_} 在 46 个类上），只按名字查
+            // 永远多于一个候选，按 owner 查才能落到目标类自己声明的那一行。
+            rowsBySrgOwnerAndName
+                    .computeIfAbsent(row.owner() + ' ' + row.name(), name -> new ArrayList<>(1))
+                    .add(tinyRow);
         }
         return new SrgMapping(Map.of(), Map.of(),
-                new TinyChain(intermediaryClassBySrgClass, rowsBySrgMember, knownClasses, tableRoots));
+                new TinyChain(intermediaryClassBySrgClass, rowsBySrgMember, rowsBySrgOwnerAndName,
+                        srgClassByMojmapClass, knownClasses, tableRoots));
     }
 
     /** 一对命名空间的成员行，按 (owner, 名字, 描述符) 去重（{@code pair()} 把同一份表喂给两个 map）。 */
@@ -569,16 +579,22 @@ public final class SrgMapping {
 
         private final Map<String, String> intermediaryClassBySrgClass;
         private final Map<String, List<TinyRow>> rowsBySrgMember;
+        private final Map<String, List<TinyRow>> rowsBySrgOwnerAndName;
+        private final Map<String, String> srgClassByMojmapClass;
         private final java.util.Set<String> knownClasses;
         private final java.util.Set<String> tableRoots;
 
         private TinyChain(
                 Map<String, String> intermediaryClassBySrgClass,
                 Map<String, List<TinyRow>> rowsBySrgMember,
+                Map<String, List<TinyRow>> rowsBySrgOwnerAndName,
+                Map<String, String> srgClassByMojmapClass,
                 java.util.Set<String> knownClasses,
                 java.util.Set<String> tableRoots) {
             this.intermediaryClassBySrgClass = intermediaryClassBySrgClass;
             this.rowsBySrgMember = rowsBySrgMember;
+            this.rowsBySrgOwnerAndName = rowsBySrgOwnerAndName;
+            this.srgClassByMojmapClass = srgClassByMojmapClass;
             this.knownClasses = knownClasses;
             this.tableRoots = tableRoots;
         }
@@ -615,12 +631,29 @@ public final class SrgMapping {
             if (!knownClasses.contains(mojmapClass) && tableRoots.contains(classRoot(mojmapClass))) {
                 return Optional.empty();
             }
-            // refmap / 选择器常写**目标类**而不是**声明类**：`ClientLevel m_46942_(F)F` 的 m_46942_ 声明在
-            // 它实现的 LevelTimeAccess 上。此时退到「SRG 名全局唯一」：名字唯一就认它，同名多条仍不猜
-            // （猜错会把注入挪到另一个成员上）。
             // 带描述符的按「那一种成员」查；裸名字（{@code f_92940_F} 剥掉类型后缀之后就是它）两种都看，
             // 仍然只接受唯一候选——写的是字段名还是方法名，这里不猜。
             char expectedKind = field ? 'f' : (method ? 'm' : 0);
+            // 先按 owner 查：同一个 SRG 名在继承链上每层各有一行（m_6973_ 在 46 个类上、m_5874_ 在 16 个
+            // 类上），把它们混在一起按名字查会一律撞「多条候选」而投影不到任何一条——即便目标类自己的
+            // 那一行就在表里。owner 由 mojmap→srg 类表给出，与 srg→intermediary 的类列同一套拼写。
+            String srgOwner = srgClassByMojmapClass.get(mojmapClass);
+            if (srgOwner != null) {
+                List<TinyRow> owned = rowsBySrgOwnerAndName.getOrDefault(srgOwner + ' ' + name, List.of()).stream()
+                        .filter(row -> expectedKind == 0 || row.kind() == expectedKind)
+                        .toList();
+                Optional<TinyRow> sameOwner = chooseOwned(owned, normalized, field, method);
+                if (sameOwner.isPresent()) {
+                    return Optional.of(render(sameOwner.get()));
+                }
+                if (owned.size() > 1) {
+                    // owner 自己的重载已经多于一条、描述符又消歧不了：不退回全局（只会更歧义）。
+                    return Optional.empty();
+                }
+            }
+            // 目标类自己没登记这一行时（refmap / 选择器常写**目标类**而不是**声明类**：
+            // `ClientLevel m_46942_(F)F` 的 m_46942_ 声明在它实现的 LevelTimeAccess 上），
+            // 退到「SRG 名全局唯一」：名字唯一就认它，同名多条仍不猜（猜错会把注入挪到另一个成员上）。
             List<TinyRow> candidates = rowsBySrgMember.getOrDefault(name, List.of()).stream()
                     .filter(row -> expectedKind == 0 || row.kind() == expectedKind)
                     .toList();
@@ -628,11 +661,66 @@ public final class SrgMapping {
                 // 0 条 = 查不到；多条 = 同名不猜。两种都没有答案，交给调用方记缺口。
                 return Optional.empty();
             }
-            TinyRow chosen = candidates.get(0);
+            return Optional.of(render(candidates.get(0)));
+        }
+
+        /** 目标类自己名下的候选：唯一即取；多条时按描述符（mojmap 拼写换成 srg 拼写）精确消歧，仍多条就不猜。 */
+        private Optional<TinyRow> chooseOwned(
+                List<TinyRow> owned, String normalized, boolean field, boolean method) {
+            if (owned.isEmpty()) {
+                return Optional.empty();
+            }
+            if (owned.size() == 1) {
+                return Optional.of(owned.get(0));
+            }
+            int paren = normalized.indexOf('(');
+            String requested;
+            if (method && paren > 0) {
+                requested = normalized.substring(paren);
+            } else if (field) {
+                int colon = normalized.indexOf(':');
+                requested = colon > 0 ? normalized.substring(colon + 1) : "";
+            } else {
+                requested = "";
+            }
+            if (requested.isEmpty()) {
+                return Optional.empty();
+            }
+            String srgRequested = srgDescriptor(requested);
+            List<TinyRow> exact = owned.stream().filter(row -> row.descriptor().equals(srgRequested)).toList();
+            return exact.size() == 1 ? Optional.of(exact.get(0)) : Optional.empty();
+        }
+
+        /** 描述符里的类名从 mojmap 拼写换成 srg 拼写（两表类列的同一空间）；不认识的类型原样保留。 */
+        private String srgDescriptor(String descriptor) {
+            StringBuilder rewritten = new StringBuilder(descriptor.length() + 16);
+            int index = 0;
+            while (index < descriptor.length()) {
+                char current = descriptor.charAt(index);
+                if (current != 'L') {
+                    rewritten.append(current);
+                    index++;
+                    continue;
+                }
+                int semicolon = descriptor.indexOf(';', index);
+                if (semicolon < 0) {
+                    rewritten.append(descriptor, index, descriptor.length());
+                    break;
+                }
+                String className = descriptor.substring(index + 1, semicolon);
+                rewritten.append('L')
+                        .append(srgClassByMojmapClass.getOrDefault(className, className))
+                        .append(';');
+                index = semicolon + 1;
+            }
+            return rewritten.toString();
+        }
+
+        private String render(TinyRow chosen) {
             String descriptor = translateDescriptor(chosen.descriptor());
-            return Optional.of(chosen.kind() == 'f'
+            return chosen.kind() == 'f'
                     ? chosen.intermediaryName() + ':' + descriptor
-                    : chosen.intermediaryName() + descriptor);
+                    : chosen.intermediaryName() + descriptor;
         }
 
         /** 描述符里的类名从 srg 翻到 intermediary；没有类行的是 identity，原样保留（同名不是缺席）。 */

@@ -221,6 +221,17 @@ public final class RegistryBridge {
     private static Map<Long, Object> landedValues = new HashMap<>();
 
     /**
+     * 模组自建的动态注册表（{@code NewRegistryEvent#create} / {@code DeferredRegister.makeRegistry}）：
+     * 表名 → 表实例。它们不在原版 {@code BuiltInRegistries} 索引里，所以落地侧必须先查这一张：
+     * 命中就调表的 {@code register(String, Object)} 落进去，不命中才按原版注册表找。
+     * 不查这里而直接拿表名去原版清单里找，会把模组自己建的表记成「原版没有这张表」。
+     */
+    private static final Map<String, Object> DYNAMIC_TABLES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 已经收到过一次 NewRegistryEvent 的模组：每个模组只投一次；随 install/reset 一起清。 */
+    private static final Set<String> NEW_REGISTRY_EVENT_DELIVERED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
      * 本次运行的缺口首因账：同一条首因只展开一次（{@code #N} / {@code （同 #N）}），并在汇总里按首因分组计数。
      * 与 {@code pendings} 同寿命——一次运行一份，{@link #install()} 与 {@link #reset()} 都清空。
      */
@@ -239,7 +250,9 @@ public final class RegistryBridge {
      *
      * @param handle    句柄：{@code RegistryObject} 靠它来问「我落地了吗」
      * @param modId     归属模组（调用线程上的模组上下文，取不到时退回命名空间）
-     * @param registryId 目标注册表的键（{@code minecraft:item} 这类），落地时才解析
+     * @param registry  目标注册表实例（{@code DeferredRegister.create(IForgeRegistry, ...)} 那条路），可为 null
+     * @param registryId 目标注册表名（{@code minecraft:item} 这类）：{@code DeferredRegister.create(ResourceKey, ...)}
+     *                  在登记时就能给出，落地时不必再靠表实例反射出来；为 null 时从 {@code registry} 推导
      * @param factory   造注册值的工厂：落地那一刻才调用，与上游 {@code DeferredRegister} 一致
      */
     record Pending(
@@ -248,6 +261,7 @@ public final class RegistryBridge {
             String namespace,
             String path,
             Object registry,
+            String registryId,
             Supplier<?> factory,
             String declaration) {
 
@@ -634,6 +648,7 @@ public final class RegistryBridge {
             afterEntrypoints = null;
             nextHandle = 1L;
             rootCauses = new RootCauses();
+            NEW_REGISTRY_EVENT_DELIVERED.clear();
         }
     }
 
@@ -651,7 +666,43 @@ public final class RegistryBridge {
             afterEntrypoints = null;
             nextHandle = 1L;
             rootCauses = new RootCauses();
+            DYNAMIC_TABLES.clear();
+            NEW_REGISTRY_EVENT_DELIVERED.clear();
         }
+    }
+
+    /**
+     * 登记一张模组自建的动态注册表（由 {@code NewRegistryEvent#create} / {@code StandaloneForgeRegistry#of} 调用）。
+     *
+     * <p>同名后写覆盖前写：表名只对应一个实例（{@code StandaloneForgeRegistry} 按名字保证同一实例），
+     * 所以这里只记「这个名字归这张表」，不另造对象。
+     */
+    public static void registerDynamicTable(String registryName, Object table) {
+        Objects.requireNonNull(registryName, "registryName");
+        Objects.requireNonNull(table, "table");
+        DYNAMIC_TABLES.put(registryName, table);
+    }
+
+    /** 这个名字对应的模组自建动态注册表；它不是动态表（或没登记过）时为空。 */
+    public static Optional<Object> dynamicTable(String registryName) {
+        Objects.requireNonNull(registryName, "registryName");
+        return Optional.ofNullable(DYNAMIC_TABLES.get(registryName));
+    }
+
+    /** 清掉动态表索引（一次运行结束 / {@code RegistryManager.clean()}）：表实例本身归它的持有者。 */
+    public static void clearDynamicTables() {
+        DYNAMIC_TABLES.clear();
+    }
+
+    /** 标记某个模组已经收过一次 NewRegistryEvent；已收过返回 {@code false}。 */
+    public static boolean markNewRegistryEventDelivered(String owner) {
+        Objects.requireNonNull(owner, "owner");
+        return NEW_REGISTRY_EVENT_DELIVERED.add(owner);
+    }
+
+    /** 清掉 NewRegistryEvent 的投递记录（一次运行结束 / {@code RegistryManager.clean()}）。 */
+    public static void clearNewRegistryEventDelivered() {
+        NEW_REGISTRY_EVENT_DELIVERED.clear();
     }
 
     /**
@@ -660,6 +711,21 @@ public final class RegistryBridge {
      * @return 句柄，{@code RegistryObject} 用它问落地状态
      */
     public static long deferred(String namespace, String path, Object registry, Supplier<?> factory) {
+        return deferredEntry(namespace, path, registry, null, factory);
+    }
+
+    /**
+     * 按注册表名登记一条延迟项：{@code DeferredRegister.create(ResourceKey, ...)} 的目标表在登记时可能尚未建出
+     * （模组自建表在 {@code makeRegistry} / {@code NewRegistryEvent} 才出现），所以把表名一起记下来，
+     * 落地那一刻再按名字找动态表或原版表。
+     */
+    public static long deferred(String namespace, String path, String registryId, Supplier<?> factory) {
+        Objects.requireNonNull(registryId, "registryId");
+        return deferredEntry(namespace, path, null, registryId, factory);
+    }
+
+    private static long deferredEntry(String namespace, String path, Object registry, String registryId,
+            Supplier<?> factory) {
         Objects.requireNonNull(namespace, "namespace");
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(factory, "factory");
@@ -667,7 +733,7 @@ public final class RegistryBridge {
             long handle = nextHandle++;
             String modId = modIdOf(namespace);
             Pending pending = new Pending(
-                    handle, modId, namespace, path, registry, factory,
+                    handle, modId, namespace, path, registry, registryId, factory,
                     "DeferredRegister#" + namespace + ":" + path);
             if (installed) {
                 pendings.add(pending);
@@ -698,7 +764,7 @@ public final class RegistryBridge {
         // 而玩家看不出那是**我们的债**。改成安全排队——进同一条 `pendings` 通道，等主线程下一次落地取走，
         // 并留一行「已排队」（这一档不出码，出码的是「冻结之后」那一档）。
         if (mainThread != null && Thread.currentThread() != mainThread) {
-            Pending queued = new Pending(0L, modIdOf(namespace), namespace, path, registry, factory,
+            Pending queued = new Pending(0L, modIdOf(namespace), namespace, path, registry, null, factory,
                     "RegisterEvent#" + namespace + ":" + path);
             synchronized (LOCK) {
                 pendings.add(queued);
@@ -714,13 +780,12 @@ public final class RegistryBridge {
                     + "拿应用加载器去解析会把游戏类装成第二份");
         }
         String declaration = "RegisterEvent#" + namespace + ":" + path;
-        Pending pending = new Pending(0L, modIdOf(namespace), namespace, path, registry, factory, declaration);
+        Pending pending = new Pending(0L, modIdOf(namespace), namespace, path, registry, null, factory, declaration);
         List<Landed> landed = new ArrayList<>();
         List<HostRunner.Gap> gaps = new ArrayList<>();
         List<Conflict> conflicts = new ArrayList<>();
         try {
-            landOne(loader, registerMethod(loader), vanillaRegistries(loader), pending, landed, gaps, conflicts,
-                    new java.util.HashMap<>());
+            landOneLazy(loader, pending, landed, gaps, conflicts, new java.util.HashMap<>());
         } catch (Absent absent) {
             refuseLanding(gaps, pending, absent.code, absent.detail);
         } catch (RuntimeException late) {
@@ -819,19 +884,11 @@ public final class RegistryBridge {
         List<Landed> landed = new ArrayList<>();
         List<HostRunner.Gap> gaps = new ArrayList<>();
         List<Conflict> conflicts = new ArrayList<>();
-        try {
-            Method register = registerMethod(loader);
-            Map<String, Object> registries = vanillaRegistries(loader);
-            Map<String, String> registeredBy = new java.util.HashMap<>();
-            for (Pending pending : mine) {
-                landOne(loader, register, registries, pending, landed, gaps, conflicts, registeredBy);
-            }
-        } catch (Absent absent) {
-            // 宿主里没有原版注册表（夹具、或加载器还没接上）：**按条记缺口**，不许把异常抛给调用方——
-            // 拒绝路径自己崩掉比这条注册没落地更难查，而且调用点在模组字节码里，抛出去就是一次崩溃。
-            for (Pending pending : mine) {
-                refuseLanding(gaps, pending, absent.code, absent.detail);
-            }
+        Map<String, String> registeredBy = new java.util.HashMap<>();
+        for (Pending pending : mine) {
+            // 逐条解析落地环境：动态表（模组自建）不需要原版注册表清单，夹具里没有原版类型时
+            // 也不能因为「另一条要落原版表」把这一条的落点一起拒掉。
+            landOneLazy(loader, pending, landed, gaps, conflicts, registeredBy);
         }
         // 同上：冲突是第三种结局，先攒进报告队列再判「是不是真的什么都没发生」。
         recordRuntimeConflicts(conflicts);
@@ -1706,22 +1763,46 @@ public final class RegistryBridge {
             List<HostRunner.Gap> gaps,
             List<Conflict> conflicts) {
         try {
-            Method register = registerMethod(loader);
-            Map<String, Object> registries = vanillaRegistries(loader);
             // 先发 RegisterEvent（上游同一位置：落地之前，模组在这条事件里直接 register），再落我们自己的延迟项。
             // 顺序反了的话，模组写在事件里的注册会撞上我们已经落下去的同名条目，而错在**我们**：
             // 上游从不抢在模组前面把表填满。
-            postRegisterEvents(loader, registries, snapshot);
+            postRegisterEvents(loader, snapshot);
             // 本次落地里「这个 id 已经被谁注册过」：重名的两个来源从这里拿到第一个的模组 id。
             // 只统计**我们**这一批落下去的：原版自带的条目由下面那条 "Adding duplicate key" 兜住。
             Map<String, String> registeredBy = new java.util.HashMap<>();
             for (Pending pending : snapshot) {
-                landOne(loader, register, registries, pending, landed, gaps, conflicts, registeredBy);
+                landOneLazy(loader, pending, landed, gaps, conflicts, registeredBy);
             }
         } catch (Absent absent) {
             for (Pending pending : snapshot) {
                 refuseLanding(gaps, pending, absent.code, absent.detail);
             }
+        }
+    }
+
+    /**
+     * 一条延迟项的落地入口（按需取环境）：动态表命中时走动态表的 {@code register}，不碰原版注册表；
+     * 只有真正要落原版表时才解析 {@code Registry#register} 与 {@code BuiltInRegistries}。
+     * 解析不出来（夹具没有原版类型）时按条记缺口——不把异常抛给调用方，也不牵连同批其它条目。
+     */
+    private static void landOneLazy(
+            ClassLoader loader,
+            Pending pending,
+            List<Landed> landed,
+            List<HostRunner.Gap> gaps,
+            List<Conflict> conflicts,
+            Map<String, String> registeredBy) {
+        try {
+            String registryId = registryIdOf(loader, pending);
+            if (DYNAMIC_TABLES.containsKey(registryId)) {
+                landOne(loader, null, java.util.Collections.emptyMap(), pending, landed, gaps, conflicts,
+                        registeredBy);
+            } else {
+                landOne(loader, registerMethod(loader), vanillaRegistries(loader), pending, landed, gaps, conflicts,
+                        registeredBy);
+            }
+        } catch (Absent absent) {
+            refuseLanding(gaps, pending, absent.code, absent.detail);
         }
     }
 
@@ -1752,19 +1833,31 @@ public final class RegistryBridge {
      * 而本类在 {@code dev.unimute.host}——跨包只能反射。构造失败折算成带码 {@link Absent}，
      * 由 {@link #landAll} 的 catch 折成缺口，不静默跳过。
      */
-    private static void postRegisterEvents(
-            ClassLoader loader, Map<String, Object> registries, List<Pending> snapshot) {
+    private static void postRegisterEvents(ClassLoader loader, List<Pending> snapshot) {
         java.util.Set<String> registryLocations = new java.util.TreeSet<>();
         java.util.Set<String> modIds = new java.util.TreeSet<>();
         for (Pending pending : snapshot) {
             modIds.add(pending.modId());
-            registryKeyLocation(loader, pending.registry()).ifPresent(registryLocations::add);
+            if (pending.registryId() != null) {
+                registryLocations.add(pending.registryId());
+            } else {
+                registryKeyLocation(loader, pending.registry()).ifPresent(registryLocations::add);
+            }
         }
         if (registryLocations.isEmpty() || modIds.isEmpty()) {
             return;
         }
+        // 只有真的要投原版表时才解析原版索引：全是动态表（或夹具里没有原版类型）时不需要碰 class_7923。
+        boolean needsVanilla = false;
+        for (String location : registryLocations) {
+            if (!DYNAMIC_TABLES.containsKey(location)) {
+                needsVanilla = true;
+                break;
+            }
+        }
+        Map<String, Object> registries = needsVanilla ? vanillaRegistries(loader) : Map.of();
         Class<?> eventType = load(loader, "net.minecraftforge.registries.RegisterEvent");
-        Method keyOf = method(load(loader, VANILLA_REGISTRY), "method_30517");
+        Method keyOf = needsVanilla ? method(load(loader, VANILLA_REGISTRY), "method_30517") : null;
         // 两个 MC 类型的形参都**不查**：事件构造器只收 Object。查一份 class_5321 / IForgeRegistry 等于把
         // 「垫片那份类型」与「调用方那份类型」钉成同一个 Class 对象，而夹具加载器或宿主加载器里它们可以同名
         // 不同源——那时 getDeclaredConstructor 按身份比较必然落空，一条本来能投出去的事件就被记成
@@ -1773,18 +1866,33 @@ public final class RegistryBridge {
         int posted = 0;
         for (String location : registryLocations) {
             Object registry = registries.get(location);
-            if (registry == null) {
-                // 这张表不在原版注册表清单里：它是我们的落地目标却查不到表本身，说明清单与目标对不上。
+            Object dynamic = registry == null ? DYNAMIC_TABLES.get(location) : null;
+            if (registry == null && dynamic == null) {
+                // 这张表既不在原版注册表清单里、也不是已登记的动态表：它是我们的落地目标却查不到表本身。
                 HostBridge.recordGap(LANDING_GAP_CODE, "register-event:" + location,
                         "要落地的注册表 " + location + " 在原版注册表清单里查不到，"
                                 + "这一张表的 RegisterEvent 投不出去（订阅者收不到，模组在这条路上的注册会丢）",
                         HostBridge.ATTRIBUTION_OURS);
                 continue;
             }
-            Object key = invoke(keyOf, registry);
-            Object forgeRegistry = forgeRegistryOf(registry);
+            boolean dynamicTable = registry == null;
+            Object key;
+            if (dynamicTable) {
+                Optional<Object> dynamicKey = dynamicRegistryKey(dynamic);
+                if (dynamicKey.isEmpty()) {
+                    HostJournal.out().println("registry-event skipped registry=" + location
+                            + "：动态表 " + dynamic.getClass().getName()
+                            + " 没有可用的 getRegistryKey()，RegisterEvent 投不出去（延迟项仍直接落进该表）");
+                    continue;
+                }
+                key = dynamicKey.get();
+            } else {
+                key = invoke(keyOf, registry);
+            }
+            Object forgeRegistry = dynamicTable ? dynamic : forgeRegistryOf(registry);
+            Object vanillaRegistry = dynamicTable ? dynamic : registry;
             for (String modId : modIds) {
-                EventDispatch.postModBus(modId, construct(ctor, eventType, key, forgeRegistry, registry));
+                EventDispatch.postModBus(modId, construct(ctor, eventType, key, forgeRegistry, vanillaRegistry));
                 posted++;
             }
         }
@@ -1826,6 +1934,39 @@ public final class RegistryBridge {
         return registry;
     }
 
+    /** 动态表自己的注册表键（{@code ForgeRegistry#getRegistryKey()}）：{@code RegisterEvent} 需要一个键。 */
+    private static Optional<Object> dynamicRegistryKey(Object table) {
+        return publicMethod(table.getClass(), "getRegistryKey", 0)
+                .map(getter -> invoke(getter, table));
+    }
+
+    /**
+     * 把一条延迟项落进模组自建的动态注册表：调表的 {@code register(String, Object)}（立即登记，与上游一致）。
+     *
+     * <p>动态表不在原版 {@code BuiltInRegistries} 里，拿它去调原版 {@code Registry.register(Registry, ...)}
+     * 只会在原版静态入口里把表强转成 {@code Registry} 然后抛 {@code ClassCastException}——那看起来像我们的
+     * 垫片接错了，实际是「这张表本来就不归原版管」，所以在这里按它自己的登记入口走。
+     */
+    private static void registerInDynamic(Object table, String fullId, Object value) {
+        Method register = null;
+        for (Method candidate : table.getClass().getMethods()) {
+            Class<?>[] parameters = candidate.getParameterTypes();
+            if (candidate.getName().equals("register")
+                    && parameters.length == 2
+                    && parameters[0] == String.class
+                    && parameters[1] == Object.class) {
+                register = candidate;
+                break;
+            }
+        }
+        if (register == null) {
+            throw new Absent(LANDING_GAP_CODE,
+                    "动态注册表 " + table.getClass().getName() + " 没有 register(String, Object)："
+                            + fullId + " 落不进去");
+        }
+        invoke(register, table, fullId, value);
+    }
+
     private static void landOne(
             ClassLoader loader,
             Method register,
@@ -1837,12 +1978,13 @@ public final class RegistryBridge {
             Map<String, String> registeredBy) {
         try {
             String registryId = registryIdOf(loader, pending);
-            Object registry = Optional.ofNullable(registries.get(registryId))
-                    .orElseThrow(() -> new Absent(
-                            LANDING_GAP_CODE,
-                            "宿主里没有键为 " + registryId + " 的原版注册表（现有 "
-                                    + registries.keySet() + "），这条注册没有落点"));
-            Object identifier = vanillaIdentifier(loader, pending.namespace(), pending.path());
+            Object dynamicTable = DYNAMIC_TABLES.get(registryId);
+            Object registry = dynamicTable != null ? dynamicTable
+                    : Optional.ofNullable(registries.get(registryId))
+                            .orElseThrow(() -> new Absent(
+                                    LANDING_GAP_CODE,
+                                    "宿主里没有键为 " + registryId + " 的原版注册表（现有 "
+                                            + registries.keySet() + "），这条注册没有落点"));
             String fullId = pending.namespace() + ":" + pending.path();
             // 先记声称再判重：撞名的那一条进不了记录表，而「有谁想要这一格」正是唯一性要读的事实。
             synchronized (LOCK) {
@@ -1864,7 +2006,12 @@ public final class RegistryBridge {
                 return;
             }
             Object value = factoryValue(pending);
-            register.invoke(null, registry, identifier, value);
+            if (dynamicTable != null) {
+                registerInDynamic(dynamicTable, fullId, value);
+            } else {
+                Object identifier = vanillaIdentifier(loader, pending.namespace(), pending.path());
+                register.invoke(null, registry, identifier, value);
+            }
             registeredBy.put(key, pending.modId());
             synchronized (LOCK) {
                 landedValues.put(pending.handle(), value);
@@ -1989,6 +2136,9 @@ public final class RegistryBridge {
 
     /** 目标注册表的键：先问实例自报的名字，再读原版 {@code ResourceKey}；两条都读不出就带码拒绝这一条。 */
     private static String registryIdOf(ClassLoader loader, Pending pending) {
+        if (pending.registryId() != null) {
+            return pending.registryId();
+        }
         return Optional.ofNullable(pending.registry())
                 .map(registry -> registryIdOf(loader, registry))
                 .orElseThrow(() -> new Absent(
@@ -2007,11 +2157,21 @@ public final class RegistryBridge {
                                 + "也读不出自身的注册表键"));
     }
 
-    /** 注册表实例自身的键：{@code Registry#getKey()} → {@code ResourceKey#location()}。 */
+    /**
+     * 注册表实例自身的键：{@code Registry#getKey()} → {@code ResourceKey#location()}。
+     *
+     * <p>只对<b>真的是</b>本次宿主 {@code Registry} 的实例作答：延迟项的句柄可能是夹具里随便一个对象
+     * （或 {@code null}），拿它去调原版方法会抛 {@code IllegalArgumentException}/{@code NullPointerException}，
+     * 而那条异常不在带码 {@link Absent} 的 catch 里，会把「这条注册落不了地」升级成加载器崩溃。
+     * 不是原版注册表实例就交回空——由 {@link #registryIdOf} 带码拒绝这条延迟项。
+     */
     private static Optional<String> registryKeyLocation(ClassLoader loader, Object registry) {
-        return publicMethod(load(loader, VANILLA_REGISTRY), REGISTRY_KEY_METHOD, 0)
-                .flatMap(key -> publicMethod(load(loader, VANILLA_RESOURCE_KEY), KEY_LOCATION_METHOD, 0)
-                        .map(location -> String.valueOf(invoke(location, invoke(key, registry)))));
+        Class<?> registryType = load(loader, VANILLA_REGISTRY);
+        return Optional.ofNullable(registry)
+                .filter(registryType::isInstance)
+                .flatMap(member -> publicMethod(registryType, REGISTRY_KEY_METHOD, 0)
+                        .flatMap(key -> publicMethod(load(loader, VANILLA_RESOURCE_KEY), KEY_LOCATION_METHOD, 0)
+                                .map(location -> String.valueOf(invoke(location, invoke(key, member))))));
     }
 
     /** 原版注册表实例清单：键（标识符）→ 注册表。键读不出来的字段不参与匹配，也不静默当成空表。 */
@@ -2175,6 +2335,25 @@ public final class RegistryBridge {
             super(code + ": " + detail);
             this.code = code;
             this.detail = detail;
+        }
+    }
+
+    /**
+     * 投递 NewRegistryEvent 一次（实现与订阅表在 {@code net.minecraftforge.registries.RegistryManager}）。
+     *
+     * <p>为什么经反射而不直接引那个类：构建的 atgen 源集只显式编译 CompileView，闭包靠 javac 的
+     * -sourcepath 拉；那个源集既不继承 compileOnly 的索引 jar 也不许碰 MC 类型。本类已在它的闭包里，
+     * 直接 import {@code net.minecraftforge.registries.RegistryManager} 会把整个 registries 包拉进去，
+     * 那份源码引用 {@code net.minecraft.class_*}，atgen 立刻编译失败。反射调用把这条编译期边断开，
+     * 运行期行为不变。
+     */
+    public static void postNewRegistryEvent() {
+        try {
+            Class<?> manager = Class.forName(
+                    "net.minecraftforge.registries.RegistryManager", false, RegistryBridge.class.getClassLoader());
+            manager.getMethod("postNewRegistryEvent").invoke(null);
+        } catch (ReflectiveOperationException failed) {
+            throw new IllegalStateException("NewRegistryEvent 派发失败（RegistryManager 不在当前类路径或签名不符）", failed);
         }
     }
 }

@@ -93,6 +93,53 @@ class SrgMappingTinyChainTest {
                 "类不在表里同样是查不到，不许按名字单独命中");
     }
 
+    /**
+     * 真实的 {m_6973_} 在 46 个类上各有一行（{@code HumanoidModel} 的 {@code setupAnim} 与它的所有子类），
+     * {m_5874_} 在 16 个类上各有一行。只按 SRG 名全局查会得到多个候选并放弃，于是这些 refmap 条目全部
+     * 投影不到——即便目标类自己的那一行就在表里。按 owner 查才落在目标类自己声明（或重载）的那一条上。
+     */
+    private static final String MOJMAP_SRG_SHARED_NAME = String.join("\n",
+            "tiny\t2\t0\tmojmap\tsrg",
+            "c\tnet/minecraft/client/model/HumanoidModel\tnet/minecraft/src/C_3829_",
+            "\tm\t(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V\tsetupAnim\tm_6973_",
+            "\tm\t(Lnet/minecraft/world/entity/Entity;FFFFF)V\tsetupAnim\tm_6973_",
+            "c\tnet/minecraft/client/model/ZombieModel\tnet/minecraft/src/C_1000_",
+            "\tm\t(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V\tsetupAnim\tm_6973_",
+            "c\tnet/minecraft/world/entity/LivingEntity\tnet/minecraft/src/C_524_",
+            "c\tnet/minecraft/world/entity/Entity\tnet/minecraft/src/C_900_");
+
+    private static final String SRG_INTERMEDIARY_SHARED_NAME = String.join("\n",
+            "tiny\t2\t0\tsrg\tintermediary",
+            "c\tnet/minecraft/src/C_3829_\tnet/minecraft/class_572",
+            "\tm\t(Lnet/minecraft/src/C_524_;FFFFF)V\tm_6973_\tmethod_17087",
+            "\tm\t(Lnet/minecraft/src/C_900_;FFFFF)V\tm_6973_\tmethod_17088",
+            "c\tnet/minecraft/src/C_1000_\tnet/minecraft/class_1001",
+            "\tm\t(Lnet/minecraft/src/C_524_;FFFFF)V\tm_6973_\tmethod_99999",
+            "c\tnet/minecraft/src/C_524_\tnet/minecraft/class_1309",
+            "c\tnet/minecraft/src/C_900_\tnet/minecraft/class_9000");
+
+    @Test
+    void srgNameSharedAcrossOwnersResolvesThroughTheTargetClass(@TempDir Path directory) throws IOException {
+        Path mojmapSrg = write(directory, "mojmap-srg-shared.tiny", MOJMAP_SRG_SHARED_NAME);
+        Path srgIntermediary = write(directory, "srg-intermediary-shared.tiny", SRG_INTERMEDIARY_SHARED_NAME);
+        SrgMapping mapping = SrgMapping.parseTinyChain(mojmapSrg, srgIntermediary);
+        String living = "(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V";
+        String entity = "(Lnet/minecraft/world/entity/Entity;FFFFF)V";
+
+        assertEquals(
+                Optional.of("method_17087(Lnet/minecraft/class_1309;FFFFF)V"),
+                mapping.projectMember("net/minecraft/client/model/HumanoidModel", "m_6973_" + living),
+                "同名 SRG 有多个 owner 时，必须按目标类自己的行消歧（不能因全局多于一条就放弃）");
+        assertEquals(
+                Optional.of("method_17088(Lnet/minecraft/class_9000;FFFFF)V"),
+                mapping.projectMember("net/minecraft/client/model/HumanoidModel", "m_6973_" + entity),
+                "同一个 owner 名下同名重载也必须能按描述符（先换成 srg 拼写）精确落到对应那一条");
+        assertEquals(
+                Optional.of("method_99999(Lnet/minecraft/class_1309;FFFFF)V"),
+                mapping.projectMember("net/minecraft/client/model/ZombieModel", "m_6973_" + living),
+                "另一个 owner 指向它自己的 intermediary 名，不能串到 HumanoidModel 那一条");
+    }
+
     @Test
     void tablesWithWrongNamespacesAreRejected(@TempDir Path directory) throws IOException {
         Path swapped = directory.resolve("swapped.tiny");

@@ -61,7 +61,7 @@ import net.minecraftforge.registries.tags.ITagManager;
  * <p><b>与模组的优先级</b>：本类属于<b>兜底实现</b>——模组若自带同名类，以模组的为准（一个名字一个定义者）；
  * 只有模组没有提供时，才落到本类。上面的实现范围描述的是<b>本类自己</b>的行为，不因这条而改变。
  */
-public final class StandaloneForgeRegistry<T> implements IForgeRegistry<T> {
+public final class StandaloneForgeRegistry<T> extends ForgeRegistry<T> {
 
     /** 按表名发的唯一实例表。 */
     private static final ConcurrentHashMap<String, StandaloneForgeRegistry<?>> CANONICAL = new ConcurrentHashMap<>();
@@ -75,6 +75,7 @@ public final class StandaloneForgeRegistry<T> implements IForgeRegistry<T> {
     private final ITagManager<T> tagManager = new EmptyTagManager();
 
     private StandaloneForgeRegistry(String registryName) {
+        super(registryName);
         this.registryName = registryName;
         this.registryId = new class_2960(registryName);
         this.registryKey = class_5321.method_29180(this.registryId);
@@ -85,12 +86,17 @@ public final class StandaloneForgeRegistry<T> implements IForgeRegistry<T> {
      * 取一张独立注册表；名字形如 {@code forge:global_loot_modifier_serializers}。
      *
      * <p>同名永远同一实例。表里的内容只属于这一次运行（模组登记了什么就是什么），跨运行不复用。
+     * 同时把它登记进注册桥的动态表索引：模组的延迟项按表名落地时走它自己的登记入口，
+     * 而不是去原版 {@code BuiltInRegistries} 里找一张不存在的表。
      */
     @SuppressWarnings("unchecked")
     public static <T> StandaloneForgeRegistry<T> of(String registryName) {
         Objects.requireNonNull(registryName, "registryName");
-        return (StandaloneForgeRegistry<T>) CANONICAL.computeIfAbsent(registryName,
+        StandaloneForgeRegistry<T> table = (StandaloneForgeRegistry<T>) CANONICAL.computeIfAbsent(registryName,
                 name -> new StandaloneForgeRegistry<>(name));
+        dev.unimute.host.RegistryBridge.registerDynamicTable(registryName, table);
+        RegistryManager.ACTIVE.putRegistry(table.getRegistryKey(), table);
+        return table;
     }
 
     /** 宿主侧的身份入口，与 {@code ForgeRegistry#registryKeyName()} 同名同语义（诊断与台账用）。 */
@@ -310,7 +316,35 @@ public final class StandaloneForgeRegistry<T> implements IForgeRegistry<T> {
     public <S> S getSlaveMap(class_2960 name, Class<S> type) {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(type, "type");
-        return null;
+        return super.getSlaveMap(name, type);
+    }
+
+    /** 上游可修改面：动态表整张清空（条目与顺序一起清，之后登记从 0 重新排）。 */
+    @Override
+    public void clear() {
+        synchronized (this.entries) {
+            this.entries.clear();
+            this.order.clear();
+        }
+    }
+
+    /** 上游可修改面：拿掉一条并交回被拿掉的值；本来没有就是 {@code null}（上游同一取值）。 */
+    @Override
+    public T remove(class_2960 key) {
+        Objects.requireNonNull(key, "key");
+        synchronized (this.entries) {
+            T previous = this.entries.remove(key);
+            if (previous != null) {
+                this.order.remove(key);
+            }
+            return previous;
+        }
+    }
+
+    /** 动态表没有冻结阶段：它从建出来到运行结束都可改，给 {@code false} 是事实而不是占位。 */
+    @Override
+    public boolean isLocked() {
+        return false;
     }
 
     @Override

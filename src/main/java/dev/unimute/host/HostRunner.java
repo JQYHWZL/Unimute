@@ -1255,7 +1255,13 @@ public final class HostRunner implements AutoCloseable {
         // 入口点之前把原版引导补上（--run 没有 Main 来调 Bootstrap.bootStrap()），否则碰注册表的入口点
         // 一律撞 Not bootstrapped。必须放在 openModLoaders 之后：宿主类（class_1937 等）的接口/父链解析
         // 需要模组类来源（Fabric API 的接口）已经暴露给宿主加载器。失败按加载器缺口带码拒绝。
-        bootstrapRegistries(parent).ifPresent(failures::add);
+        Optional<LoadRefusal> bootstrapFailure = bootstrapRegistries(parent);
+        bootstrapFailure.ifPresent(failures::add);
+        // 无头 --run 没有真实客户端实例：引导成功后装一个只填 options/gameDirectory 的最小实例，
+        // 让入口点里的 Minecraft.getInstance() 不再返回 null（只在这里装：游戏内路径有自己的真实例）。
+        if (bootstrapFailure.isEmpty()) {
+            HeadlessClientAnchor.install(parent, gameDir);
+        }
         failures.addAll(bind(mods, declarations, registered, subscribed, clientHookLines, gaps));
         // 扫描面在绑定之后取：它读的是适配层交上来的字节扫描结果，与注册表绑定不共享状态。
         // 认出来却没有执行路径的入口、以及我们认不出的形如注册的调用，在这里逐条变成带码缺口。
@@ -1279,6 +1285,9 @@ public final class HostRunner implements AutoCloseable {
         PendingEntrypoints pending = deferEntrypoints(mods, loaders, invoker, out);
         pending.runPending();
         List<String> executed = pending.executed();
+        // 建表事件：入口点里（或模组构造期）在 mod 总线上订阅了 NewRegistryEvent 的模组在这里真的收到一次。
+        // 必须早于 RegistryBridge.land：动态注册表要先建出来，延迟项落地时才按表名找得到那张表。
+        RegistryBridge.postNewRegistryEvent();
         // 落地时刻：模组在入口点里登记的延迟项到这里才进原版注册表；真的调用成功一条才记一条记录表。
         RegistryBridge.Result landing = RegistryBridge.land(parent);
         gaps.addAll(landing.gaps());
@@ -1440,6 +1449,8 @@ public final class HostRunner implements AutoCloseable {
         List<Gap> readbackGaps = new ArrayList<>();
         Optional<RegistryReadback.Snapshot> before =
                 RegistryReadbackWiring.snapshot(loader, readbackGaps::add);
+        // 建表事件先于落地（与命令行路径同一口径）：动态注册表建好，延迟项才落得进去。
+        RegistryBridge.postNewRegistryEvent();
         RegistryBridge.Result landing = RegistryBridge.land(loader);
         for (RegistryBridge.Landed landed : landing.landed()) {
             out.accept(landed.line());
@@ -2345,6 +2356,8 @@ public final class HostRunner implements AutoCloseable {
 
     @Override
     public void close() throws IOException {
+        // 无头客户端锚点只属于这一次运行：静态单例写回安装前的值，不让合成实例漏给下一次运行/测试。
+        HeadlessClientAnchor.reset();
         // 登记簿只属于这一次加载：入口点已在本次相位触发过，下一次加载不能读到上一次的登记项。
         PendingEntrypoints.reset();
         HostBridge.reset();

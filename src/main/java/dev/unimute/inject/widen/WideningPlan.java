@@ -340,9 +340,15 @@ public final class WideningPlan {
             // AW 的 extendable 是**整类**语义：类被声明为可继承时，它自己的方法也随之非 final、非 private
             // （上游 AccessWidener v2 的类级 extendable，不是「只摘类头上的 final」）。漏了这一步的症状是
             // 模组子类覆盖了某个方法，而那条方法上还留着 Forge AT 的 +f → IncompatibleClassChangeError。
+            //
+            // 这条语义只属于 AccessWidener：AT 的类级 `public-f SomeClass` 只摘**类头**的 final
+            // （Forge AccessTransformer 的类级语义），不能顺带把类里所有方法都改成非 final——那会把同一份
+            // Forge AT 里针对具体方法的 `+f` 与类级规则搅在一起（真实语料：forge-47.4.28.cfg:295 `public-f
+            // Ingredient` 把 method_8088 的 final 摘掉，:298 又加回来），也会让本来必须 final 的方法可被覆盖。
             List<WideningRule> viaClass = kind == WideningRule.Target.METHOD
                     ? rules.stream()
                             .filter(rule -> rule.target() == WideningRule.Target.CLASS
+                                    && rule.frontend() == WideningRule.Frontend.ACCESS_WIDENER
                                     && rule.finalMode() == WideningRule.Final.REMOVE)
                             .toList()
                     : List.of();

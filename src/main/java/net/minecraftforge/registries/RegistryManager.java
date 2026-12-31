@@ -143,6 +143,8 @@ public class RegistryManager {
     /** 清空（上游:190 给测试用）：下一次运行开始前由宿主调用，避免读到上一次的账面。 */
     public void clean() {
         this.registries.clear();
+        RegistryBridge.clearNewRegistryEventDelivered();
+        RegistryBridge.clearDynamicTables();
     }
 
     /** 当前登记的全部表名（包内诊断用：{@code GameData$1} 的堆栈说明要列出这一集）。 */
@@ -177,9 +179,52 @@ public class RegistryManager {
                 + " RegistryManager.getRegistry(ResourceLocation, RegistryManager)：本宿主没有跨 stage 的注册表快照");
     }
 
+    /**
+     * 投递 {@code NewRegistryEvent}（上游:131）：对每条模组 mod 总线各投一次。
+     *
+     * <p>本仓没有「全部模组容器」的持有者，模组集合从事件派发机的订阅表读出（{@code EventDispatch.Subscriber}
+     * 的 owner + modBus）。每个模组只投一次：同一条事件被重复投递会让监听器里的 {@code event.create(...)}
+     * 反复执行回调。{@code NewRegistryEvent#create} 本身对同名表是幂等的（同一实例），重复投递也不会多造表，
+     * 但回调重复跑本身不是上游语义。
+     */
     public static void postNewRegistryEvent() {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " RegistryManager.postNewRegistryEvent：本宿主没有 NewRegistryEvent 派发链");
+        NewRegistryEvent event = new NewRegistryEvent();
+        java.util.Set<String> owners = new java.util.LinkedHashSet<>();
+        for (dev.unimute.host.EventDispatch.Subscriber subscriber
+                : dev.unimute.host.EventDispatch.subscribers()) {
+            if (subscriber.modBus() && subscriber.dispatchable() && !subscriber.owner().isEmpty()) {
+                owners.add(subscriber.owner());
+            }
+        }
+        for (String owner : owners) {
+            if (RegistryBridge.markNewRegistryEventDelivered(owner)) {
+                dev.unimute.host.EventDispatch.postModBus(owner, event);
+            }
+        }
+    }
+
+    /**
+     * 对当前模组的 mod 总线投一次 {@code NewRegistryEvent}（由 {@code DeferredRegister#register(IEventBus)}
+     * 在延迟项落地之前触发：本仓启动路径没有别的地方投这条事件，而模组的自定义表要在延迟项落地前建出来）。
+     * 不在模组上下文里时退回全体投递。
+     */
+    static void postNewRegistryEventForCurrentMod() {
+        String owner = dev.unimute.host.HostBridge.currentMod();
+        if (owner != null && !owner.isBlank()) {
+            boolean hasModBusSubscriber = false;
+            for (dev.unimute.host.EventDispatch.Subscriber subscriber
+                    : dev.unimute.host.EventDispatch.subscribers()) {
+                if (subscriber.modBus() && subscriber.dispatchable() && owner.equals(subscriber.owner())) {
+                    hasModBusSubscriber = true;
+                    break;
+                }
+            }
+            if (hasModBusSubscriber && RegistryBridge.markNewRegistryEventDelivered(owner)) {
+                dev.unimute.host.EventDispatch.postModBus(owner, new NewRegistryEvent());
+            }
+        } else {
+            postNewRegistryEvent();
+        }
     }
 
     public java.util.Map<net.minecraft.class_2960, net.minecraftforge.registries.ForgeRegistry.Snapshot> takeSnapshot(boolean savingToDisc) {

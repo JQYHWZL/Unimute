@@ -5,13 +5,12 @@ import dev.unimute.failure.FailureClassifier;
 import dev.unimute.failure.LoadRefusal;
 import dev.unimute.failure.Refusals;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -146,6 +145,13 @@ public final class SourceJar {
     private final String sha1;
     private final Map<String, byte[]> entries;
 
+    /**
+     * 条目表只放**叶子条目**（以及目录外的普通文件）；嵌套容器本体不再把原始 jar 字节再放一份，
+     * 只留 {@link #containers} 的身份。嵌套容器名需要重读原始字节时（{@link #requireEntry(String)}
+     * 命中容器名）按需从原制品路径重新读那一条，不常驻 28 MiB 的副本。
+     */
+    private final Path sourcePath;
+
     /** 视图的条目名前缀：根视图为空串，嵌套视图为 {@code 外层!/内层!/}。 */
     private final String base;
 
@@ -158,6 +164,7 @@ public final class SourceJar {
             String sha256,
             String sha1,
             Map<String, byte[]> entries,
+            Path sourcePath,
             String base,
             Map<String, ContainerIdentity> containers) {
         this.fileName = fileName;
@@ -165,6 +172,7 @@ public final class SourceJar {
         this.sha256 = sha256;
         this.sha1 = sha1;
         this.entries = entries;
+        this.sourcePath = sourcePath;
         this.base = base;
         this.containers = containers;
     }
@@ -208,20 +216,77 @@ public final class SourceJar {
     public static Outcome read(Path jarPath) throws IOException {
         String fileName = jarPath.getFileName().toString();
         long sizeBytes = Files.size(jarPath);
+        FileTime modified = Files.getLastModifiedTime(jarPath);
         // 分段计时的读取量：一件制品算一个文件、按它的体积计字节（解压后的类字节在别处另计）。
         dev.unimute.host.timings.PhaseTimings.noteIo(1, sizeBytes);
+        Optional<SourceJar> live = liveSnapshot(jarPath, sizeBytes, modified);
+        if (live.isPresent()) {
+            return new Outcome.Opened(live.get());
+        }
         if (!isZipContainer(jarPath)) {
             return new Outcome.Refused(refuseUnreadable(
                     fileName,
                     "制品头部不是 ZIP 容器（本地文件头 50 4B 03 04 与空包头 50 4B 05 06 均不匹配），没有任何条目可展开"));
         }
         try {
-            return readZip(jarPath, fileName, sizeBytes);
+            Outcome outcome = readZip(jarPath, fileName, sizeBytes);
+            if (outcome instanceof Outcome.Opened opened) {
+                rememberSnapshot(jarPath, sizeBytes, modified, opened.jar());
+            }
+            return outcome;
         } catch (ZipException e) {
             return new Outcome.Refused(refuseUnreadable(
                     fileName,
                     "ZIP 结构损坏，中央目录或条目不可解析（" + e.getMessage() + "）：半截 / 截断的制品不按零条目处理"));
         }
+    }
+
+    /**
+     * 同进程内同一份制品（路径 + 体积 + 修改时间都一致、且上一份快照仍然被调用方持有）直接复用同一份
+     * {@link SourceJar} 快照：展开一次约 68 MiB 的叶子条目不该在「转换 → 嵌套展开 → 资源加载」里各展开一遍。
+     * 缓存只持弱引用（不延长快照寿命），并只在快照仍存活时命中；文件变化（大小或 mtime 不同）即不命中。
+     */
+    private static final int SNAPSHOT_CACHE_LIMIT = 8;
+    private static final java.util.ArrayDeque<Snapshot> SNAPSHOTS = new java.util.ArrayDeque<>();
+    private static final Object SNAPSHOT_LOCK = new Object();
+
+    private record Snapshot(Path key, long sizeBytes, FileTime modified, java.lang.ref.WeakReference<SourceJar> jar) {}
+
+    private static Optional<SourceJar> liveSnapshot(Path jarPath, long sizeBytes, FileTime modified) {
+        Path key = snapshotKey(jarPath);
+        SourceJar found = null;
+        synchronized (SNAPSHOT_LOCK) {
+            java.util.Iterator<Snapshot> iterator = SNAPSHOTS.iterator();
+            while (iterator.hasNext()) {
+                Snapshot entry = iterator.next();
+                SourceJar candidate = entry.jar().get();
+                if (candidate == null) {
+                    iterator.remove();
+                } else if (entry.key().equals(key)
+                        && entry.sizeBytes() == sizeBytes
+                        && entry.modified().equals(modified)) {
+                    found = candidate;
+                    break;
+                }
+            }
+        }
+        return Optional.ofNullable(found);
+    }
+
+    private static void rememberSnapshot(Path jarPath, long sizeBytes, FileTime modified, SourceJar jar) {
+        Snapshot snapshot = new Snapshot(
+                snapshotKey(jarPath), sizeBytes, modified, new java.lang.ref.WeakReference<>(jar));
+        synchronized (SNAPSHOT_LOCK) {
+            SNAPSHOTS.removeIf(entry -> entry.key().equals(snapshot.key()));
+            SNAPSHOTS.addFirst(snapshot);
+            while (SNAPSHOTS.size() > SNAPSHOT_CACHE_LIMIT) {
+                SNAPSHOTS.removeLast();
+            }
+        }
+    }
+
+    private static Path snapshotKey(Path jarPath) {
+        return jarPath.toAbsolutePath().normalize();
     }
 
     private static Outcome readZip(Path jarPath, String fileName, long sizeBytes) throws IOException {
@@ -244,7 +309,7 @@ public final class SourceJar {
                 return new Outcome.Refused(refusal.get());
             }
             return new Outcome.Opened(
-                    new SourceJar(fileName, sizeBytes, sha256, digests.sha1(), contents, "", open.containers));
+                    new SourceJar(fileName, sizeBytes, sha256, digests.sha1(), contents, snapshotKey(jarPath), "", open.containers));
         }
     }
 
@@ -252,6 +317,9 @@ public final class SourceJar {
     private static final class OpenBudget {
         private long readTotal;
         private int entryCount;
+
+        /** 整个展开过程复用同一块读缓冲（各层读流不并发），避免每个条目各分配 64 KiB。 */
+        private final byte[] chunk = new byte[READ_CHUNK];
 
         /**
          * 嵌套容器的身份（解压后字节数 + 摘要）。容器本身不留在 contents 里：它的内容已经被展开成
@@ -276,11 +344,10 @@ public final class SourceJar {
             if (entry.isDirectory()) {
                 continue;
             }
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            EntryBuffer buffer = new EntryBuffer(entry.getSize());
             long entryBytes = 0;
             try (InputStream in = zip.getInputStream(entry)) {
-                byte[] chunk = new byte[READ_CHUNK];
-                int count = in.read(chunk);
+                int count = in.read(open.chunk);
                 while (count != -1) {
                     entryBytes += count;
                     if (entryBytes > MAX_ENTRY_UNCOMPRESSED_BYTES) {
@@ -300,8 +367,8 @@ public final class SourceJar {
                                 "解压到这里已累计 " + (open.readTotal + entryBytes) + " 字节，超过本加载器限额 "
                                         + MAX_ARCHIVE_UNCOMPRESSED_BYTES + " 字节，拒绝继续展开"));
                     }
-                    buffer.write(chunk, 0, count);
-                    count = in.read(chunk);
+                    buffer.write(open.chunk, 0, count);
+                    count = in.read(open.chunk);
                 }
             }
             byte[] content = buffer.toByteArray();
@@ -314,8 +381,10 @@ public final class SourceJar {
                         "展开到 " + prefix + entry.getName() + " 时中央目录条目数已超过本加载器限额 " + MAX_ENTRY_COUNT
                                 + "，拒绝继续展开"));
             }
-            contents.put(prefix + entry.getName(), content);
             if (isNestedJar(entry.getName())) {
+                // 原始嵌套 jar 字节只在本层展开期间临时持有：它的内容已经展开成带前缀的叶子条目，
+                // 再放进 entries 会白占一份内存（create-fabric 约 28 MiB）且让同一条目名同时代表两种东西。
+                // has/entryNames/nestedJars/sub 仍认得容器名（见 containers），requireEntry 命中容器名时按需重读。
                 open.containers.put(prefix + entry.getName(), new ContainerIdentity(content.length, sha256Of(content), sha1Of(content)));
                 Optional<LoadRefusal> nested =
                         unpackNestedJar(fileName, prefix + entry.getName(), content, contents, open, 1);
@@ -323,6 +392,7 @@ public final class SourceJar {
                     return nested;
                 }
             } else {
+                contents.put(prefix + entry.getName(), content);
                 open.readTotal += entryBytes;
             }
         }
@@ -363,9 +433,9 @@ public final class SourceJar {
                             "嵌套 jar 的条目 " + prefix + name
                                     + " 可以逃出制品根目录（../、绝对路径、盘符或反斜杠），拒绝展开"));
                 }
-                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                EntryBuffer buffer = new EntryBuffer(entry.getSize());
                 long entryBytes = 0;
-                byte[] chunk = new byte[READ_CHUNK];
+                byte[] chunk = open.chunk;
                 int count = nested.read(chunk);
                 while (count != -1) {
                     entryBytes += count;
@@ -399,7 +469,6 @@ public final class SourceJar {
                             "嵌套容器 " + nestedPath + " 的中央目录条目数已超过本加载器限额 " + MAX_ENTRY_COUNT
                                     + "，拒绝继续展开"));
                 }
-                contents.put(prefix + name, content);
                 if (isNestedJar(name)) {
                     if (depth + 1 > MAX_NESTED_DEPTH) {
                         return Optional.of(refuseQuota(
@@ -415,6 +484,7 @@ public final class SourceJar {
                         return deeper;
                     }
                 } else {
+                    contents.put(prefix + name, content);
                     open.readTotal += entryBytes;
                 }
             }
@@ -427,17 +497,67 @@ public final class SourceJar {
         return Optional.empty();
     }
 
+    /**
+     * 单条目解压缓冲：中央目录给了声明体积时按声明值一次分配（正常条目零拷贝、零扩容），
+     * 只有声明缺失或撒谎时才几何扩容并在收尾裁到实际长度——替代 `new ByteArrayOutputStream()`
+     * 的 32 字节起步 + 反复扩容 + `toByteArray()` 必拷贝（后两者对每个条目都多占一份瞬时峰值）。
+     */
+    private static final class EntryBuffer {
+        private byte[] data;
+        private int length;
+
+        EntryBuffer(long declaredBytes) {
+            int initial = declaredBytes > 0 && declaredBytes <= MAX_ENTRY_UNCOMPRESSED_BYTES
+                    ? (int) declaredBytes
+                    : 0;
+            this.data = new byte[initial];
+        }
+
+        void write(byte[] source, int offset, int count) {
+            int needed = length + count;
+            if (needed > data.length) {
+                int grown = Math.max(needed, data.length == 0 ? count : data.length * 2);
+                if (grown > MAX_ENTRY_UNCOMPRESSED_BYTES) {
+                    grown = MAX_ENTRY_UNCOMPRESSED_BYTES;
+                }
+                if (grown < needed) {
+                    grown = needed;
+                }
+                data = Arrays.copyOf(data, grown);
+            }
+            System.arraycopy(source, offset, data, length, count);
+            length = needed;
+        }
+
+        byte[] toByteArray() {
+            return length == data.length ? data : Arrays.copyOf(data, length);
+        }
+    }
+
     /** ZIP 魔数判定：与 {@link #isZipContainer(Path)} 同一套头，作用于内存里的字节。 */
     private static boolean looksLikeZip(byte[] bytes) {
         if (bytes.length < ZIP_LOCAL_FILE_HEADER.length) {
             return false;
         }
-        byte[] head = Arrays.copyOf(bytes, ZIP_LOCAL_FILE_HEADER.length);
-        if (Arrays.equals(head, ZIP_LOCAL_FILE_HEADER)) {
+        boolean localHeader = true;
+        for (int index = 0; index < ZIP_LOCAL_FILE_HEADER.length; index++) {
+            if (bytes[index] != ZIP_LOCAL_FILE_HEADER[index]) {
+                localHeader = false;
+                break;
+            }
+        }
+        if (localHeader) {
             return true;
         }
-        return bytes.length >= ZIP_EMPTY_ARCHIVE_HEADER.length
-                && Arrays.equals(Arrays.copyOf(bytes, ZIP_EMPTY_ARCHIVE_HEADER.length), ZIP_EMPTY_ARCHIVE_HEADER);
+        if (bytes.length < ZIP_EMPTY_ARCHIVE_HEADER.length) {
+            return false;
+        }
+        for (int index = 0; index < ZIP_EMPTY_ARCHIVE_HEADER.length; index++) {
+            if (bytes[index] != ZIP_EMPTY_ARCHIVE_HEADER[index]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isNestedJar(String name) {
@@ -691,7 +811,7 @@ public final class SourceJar {
 
     /** {@link #has(String)} 的实体：名字已确认非空，只看制品里有没有。 */
     private boolean present(String entry) {
-        return find(entry).isPresent();
+        return findPath(entry).isPresent();
     }
 
     /**
@@ -704,41 +824,103 @@ public final class SourceJar {
      *
      * <p>多个嵌套容器都有同名条目时按条目全名排序取第一个（确定性；同一份输入永远给同一份字节）。
      * 不按容器声明顺序：那个顺序来自中央目录，与谁先被写进制品绑定，复算时不可重现。
+     *
+     * <p>候选同时来自叶子条目表与嵌套容器身份表：嵌套容器原始字节不再常驻 entries，但它的名字
+     * 仍然是一个可命中的条目（{@code has}/{@code requireEntry}/{@code entryNames} 的既有语义）。
      */
-    private Optional<byte[]> find(String entry) {
+    private Optional<String> findPath(String entry) {
         // 名字已确认非空（has 用 Optional 链表达缺席），这里只管查。
         String exact = base + entry;
-        byte[] direct = entries.get(exact);
-        if (direct != null) {
-            return Optional.of(direct);
+        if (entries.containsKey(exact) || containers.containsKey(exact)) {
+            return Optional.of(exact);
         }
         String underSomeNested = NESTED_SEPARATOR + entry;
-        return entries.keySet().stream()
+        Optional<String> fromEntries = entries.keySet().stream()
                 .filter(name -> name.startsWith(base) && name.endsWith(underSomeNested))
-                .min(java.util.Comparator.naturalOrder())
-                .map(entries::get);
+                .min(java.util.Comparator.naturalOrder());
+        Optional<String> fromContainers = containers.keySet().stream()
+                .filter(name -> name.startsWith(base) && name.endsWith(underSomeNested))
+                .min(java.util.Comparator.naturalOrder());
+        return java.util.stream.Stream.of(fromEntries, fromContainers)
+                .flatMap(Optional::stream)
+                .min(java.util.Comparator.naturalOrder());
     }
 
     /**
      * 缺失即抛出：调用方必须把它转成拒绝记录，不能当成“空内容”。
      *
-     * <p>与 {@link #has(String)} 用同一份查找（见 {@link #find(String)}）：{@code has} 说有的条目，
+     * <p>与 {@link #has(String)} 用同一份查找（见 {@link #findPath(String)}）：{@code has} 说有的条目，
      * 这里一定拿得到；嵌套条目返回的是嵌套容器里那一条的字节。
+     *
+     * <p>命中嵌套容器名本身时，原始 jar 字节不再常驻内存（见 {@link #entries} 注释），
+     * 改为按需从 {@link #sourcePath} 重读那一条；结果与展开时读到的同一份字节一致。
      */
     public byte[] requireEntry(String entry) {
-        return find(entry).orElseThrow(() -> new NoSuchElementException(
+        String path = findPath(entry).orElseThrow(() -> new NoSuchElementException(
                 "制品 " + fileName + " 缺少条目: " + entry));
+        return Optional.ofNullable(entries.get(path))
+                .orElseGet(() -> loadContainerBytes(path));
+    }
+
+    /**
+     * 按需重读一个嵌套容器的原始字节：路径段用 {@code !/} 分开，每段是上一层容器里的条目名。
+     * 只在调用方直接要求容器本体字节时走这里（元数据/类/资源查找命中的都是叶子条目）。
+     */
+    private byte[] loadContainerBytes(String containerPath) {
+        String[] segments = containerPath.split(NESTED_SEPARATOR, -1);
+        try (ZipFile zip = new ZipFile(sourcePath.toFile(), StandardCharsets.UTF_8)) {
+            byte[] current = readZipEntryBytes(zip, segments[0]);
+            for (int index = 1; index < segments.length; index++) {
+                current = readNestedEntryBytes(current, segments[index]);
+            }
+            return current;
+        } catch (IOException unreadable) {
+            throw new IllegalStateException(
+                    "从制品重读嵌套容器 " + containerPath + " 失败: " + unreadable, unreadable);
+        }
+    }
+
+    private static byte[] readZipEntryBytes(ZipFile zip, String entryName) throws IOException {
+        ZipEntry entry = zip.getEntry(entryName);
+        if (entry == null) {
+            throw new IllegalStateException("制品 " + zip.getName() + " 里没有嵌套容器条目: " + entryName);
+        }
+        try (InputStream in = zip.getInputStream(entry)) {
+            return in.readAllBytes();
+        }
+    }
+
+    private static byte[] readNestedEntryBytes(byte[] containerBytes, String entryName) {
+        return readEntry(containerBytes, entryName)
+                .orElseThrow(() -> new IllegalStateException("嵌套容器里没有条目: " + entryName));
+    }
+
+    /** 从内存里的 jar 字节读一个条目（用于按需重读嵌套容器链，不碰展开配额）。 */
+    private static Optional<byte[]> readEntry(byte[] jarBytes, String entryPath) {
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(jarBytes), StandardCharsets.UTF_8)) {
+            for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                if (!entry.isDirectory() && entryPath.equals(entry.getName())) {
+                    return Optional.of(zip.readAllBytes());
+                }
+            }
+            return Optional.empty();
+        } catch (IOException unreadable) {
+            throw new IllegalStateException(
+                    "从容器字节里读条目失败: " + entryPath + " → " + unreadable, unreadable);
+        }
     }
 
     /**
      * 当前视图自己的条目名（不含目录，也不含嵌套容器的内部条目）。嵌套内容的入口是
      * {@link #nestedJars()} 加 {@link #sub(String)}：两层混在一张表里会让「这个制品有多少条目」
      * 随嵌套层数变化，那既不是制品的中央目录事实，也不是本视图的事实。
+     *
+     * <p>嵌套容器名本身计入（与中央目录里的非目录条目一一对应），但它们不再占一份原始字节。
      */
     public Set<String> entryNames() {
         // 两个「不满足就跳过」的条件写成过滤链，而不是两个 continue 分支：跳过条件是可枚举的过滤谓词，
         // 写成分支会让「这里静默少了多少条」只能靠读代码才知道（lint 的 NULL-GUARD-DEFAULT 抓的就是这个形状）。
-        return entries.keySet().stream()
+        return java.util.stream.Stream.concat(entries.keySet().stream(), containers.keySet().stream())
                 .filter(name -> name.startsWith(base))
                 .map(name -> name.substring(base.length()))
                 .filter(relative -> !relative.contains(NESTED_SEPARATOR))
@@ -751,7 +933,14 @@ public final class SourceJar {
      */
     public List<String> nestedJars() {
         List<String> found = new ArrayList<>();
-        for (String name : entries.keySet()) {
+        collectNestedJarNames(entries.keySet(), found);
+        collectNestedJarNames(containers.keySet(), found);
+        found.sort(java.util.Comparator.naturalOrder());
+        return List.copyOf(found);
+    }
+
+    private void collectNestedJarNames(Set<String> names, List<String> found) {
+        for (String name : names) {
             if (!name.startsWith(base)) {
                 continue;
             }
@@ -763,8 +952,6 @@ public final class SourceJar {
                 found.add(relative);
             }
         }
-        found.sort(java.util.Comparator.naturalOrder());
-        return List.copyOf(found);
     }
 
     /**
@@ -781,6 +968,14 @@ public final class SourceJar {
             }
         }
         if (!present) {
+            for (String name : containers.keySet()) {
+                if (name.startsWith(container)) {
+                    present = true;
+                    break;
+                }
+            }
+        }
+        if (!present) {
             return Optional.empty();
         }
         ContainerIdentity identity = containers.get(base + nestedJarPath);
@@ -793,6 +988,7 @@ public final class SourceJar {
                 nestedSha,
                 nestedSha1,
                 entries,
+                sourcePath,
                 container,
                 containers));
     }
