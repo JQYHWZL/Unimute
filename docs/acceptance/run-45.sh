@@ -56,12 +56,23 @@ if [ -d "$OUT" ]; then OUT=$(cd "$OUT" && pwd); fi
 # HOST/MAPPINGS/VERSION_JSON 的直接 argv、CORPUS 的制品查找，在 cd 之后全部指向错误位置
 # （真机 CI 矩阵：自检 exit=2 正常、真跑秒出 ClassNotFoundException: LoaderMain）。
 # 已是绝对路径（`/…` 或 Windows 盘符）的原样保留；不存在的交给各自的报错点点名，不编故事。
+run45_abspath() {
+  case "$1" in
+    /*|[A-Za-z]:*) printf '%s' "$1" ;;
+    *)
+      if [ -d "$1" ]; then
+        ( cd "$1" && pwd )
+      elif [ -e "$1" ]; then
+        printf '%s/%s' "$( cd "$( dirname "$1" )" && pwd )" "$( basename "$1" )"
+      else
+        printf '%s' "$1"
+      fi
+      ;;
+  esac
+}
 for _path_var in DIST LIBRARIES HOST MAPPINGS VERSION_JSON CORPUS; do
   eval "_val=\${$_path_var}"
-  case "$_val" in
-    /*|[A-Za-z]:*) : ;;
-    *) if [ -e "$_val" ]; then eval "$_path_var=$(cd "$_val" && pwd)"; fi ;;
-  esac
+  eval "$_path_var=\$(run45_abspath \"\$_val\")"
 done
 
 for v in DIST LIBRARIES HOST MAPPINGS VERSION_JSON CORPUS OUT; do
