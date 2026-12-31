@@ -182,7 +182,10 @@ final class HeadlessClientAnchor {
             throw new IllegalStateException("options 构造器 " + HeadlessClientAnchors.OPTIONS_CLASS
                     + HeadlessClientAnchors.MINECRAFT_CLASS + "/java.io.File 不可访问（模块或可见性限制）");
         }
-        return optionsConstructor.newInstance(instance, gameDir.toFile());
+        // 上游 Minecraft 构造器传的是 options.txt 文件本身（gameDirectory.resolve("options.txt").toFile()），
+        // 不是游戏目录：Options(Minecraft, File) 把这个实参直接存进 optionsFile 并用它读写配置。
+        // 传目录会让真构造器读出/写错路径（Options.optionsFile 断言为 …/options.txt）。
+        return optionsConstructor.newInstance(instance, new File(gameDir.toFile(), "options.txt"));
     }
 
     /**

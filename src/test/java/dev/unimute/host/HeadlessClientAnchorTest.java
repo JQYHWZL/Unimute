@@ -173,6 +173,11 @@ class HeadlessClientAnchorTest {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put(MC + ".class", minecraftClass());
         entries.put(OPTIONS + ".class", optionsClass(true, null));
+        // class_310 的 resourceManager 字段类型是 class_3304：类反射取字段时 JVM 要解析它的类型，
+        // 夹具不放这两个类会在 getDeclaredField 上 NoClassDefFoundError（与锚点行为无关的夹具缺陷）。
+        entries.put(KEYBINDING + ".class", emptyClass(KEYBINDING));
+        entries.put(MANAGER + ".class", reloadableResourceManagerClass());
+        entries.put(PACK_TYPE + ".class", packTypeClass());
         Path hostJar = ModJarBuilder.write(directory, "host.jar", entries);
         Field instanceField;
         try (HostClassLoader host = HostClassLoader.openWithParent(

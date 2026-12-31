@@ -146,7 +146,7 @@ public final class DispatchSites {
                 "net/minecraftforge/registries/RegisterEvent",
                 "src/main/java/dev/unimute/host/RegistryBridge.java",
                 "load(loader, \"net.minecraftforge.registries.RegisterEvent\")",
-                "EventDispatch.postModBus(modId, construct(ctor, eventType, key, forgeRegistry, registry))",
+                "EventDispatch.postModBus(modId, construct(ctor, eventType, key, forgeRegistry, vanillaRegistry))",
                 "armAfterEntrypoints"));
         // 配置生命周期事件：容器把事件交给总线（`dispatchConfigEvent`），由 ConfigTracker 读盘时发起。
         // IModBusEvent 按模组投递——这一条判据以前写反过（一律走游戏总线，MOD 总线的订阅者一条也收不到）。

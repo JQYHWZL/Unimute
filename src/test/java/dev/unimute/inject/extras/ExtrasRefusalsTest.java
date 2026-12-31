@@ -24,7 +24,7 @@ class ExtrasRefusalsTest {
     private static final String MIXIN = "bench/RefMixin";
 
     @Test
-    void aSelectorWithoutDescriptorIsRefusedWhenTheHostHasSeveralOverloads() {
+    void aSelectorWithoutDescriptorIsRefusedBecauseOverloadsWouldBePickedWrong() {
         Map<String, byte[]> hosts = new TreeMap<>();
         hosts.put(HOST, ExtrasFixture.hostWithConstructor(HOST)
                 .method("bump", "(I)I", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, body -> {
