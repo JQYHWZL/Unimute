@@ -100,6 +100,29 @@ jobs:
         with:
           name: loader-dist-r45
           path: build/loader-dist
+      - name: Full Mojang libraries (mc-inputs 只钉 3 个库；run-45 要全量)
+        run: |
+          set -euo pipefail
+          python3 - "$UNIMUTE_MC_VERSION_JSON" "$RUNNER_TEMP/libraries-full" <<'PY'
+          import hashlib, json, os, sys, urllib.request
+          version_json, out_root = sys.argv[1], sys.argv[2]
+          data = json.load(open(version_json, encoding="utf-8"))
+          n = 0
+          for lib in data.get("libraries", []):
+              artifact = lib.get("downloads", {}).get("artifact")
+              if not artifact or not artifact.get("url"):
+                  continue
+              target = os.path.join(out_root, artifact["path"].replace("/", os.sep))
+              os.makedirs(os.path.dirname(target), exist_ok=True)
+              if not os.path.exists(target) or os.path.getsize(target) != artifact.get("size"):
+                  urllib.request.urlretrieve(artifact["url"], target)
+              digest = hashlib.sha1(open(target, "rb").read()).hexdigest()
+              if digest != artifact.get("sha1"):
+                  print("LIB_SHA1_MISMATCH path=%s expect=%s actual=%s" % (artifact["path"], artifact.get("sha1"), digest))
+                  sys.exit(3)
+              n += 1
+          print("MC_LIBRARIES_FULL ok count=%d" % n)
+          PY
       - name: Flatten corpus (run-45 只认平铺布局)
         run: |
           set -euo pipefail
@@ -115,7 +138,7 @@ jobs:
           set +e
           bash docs/acceptance/run-45.sh \
             --dist build/loader-dist \
-            --libraries "${UNIMUTE_MC_LIBRARIES:?mc-inputs did not export the libraries path}" \
+            --libraries "$RUNNER_TEMP/libraries-full" \
             --host build/mojang-inputs/artifacts/1.20.1/client.jar \
             --mappings "build/loader-dist/$(cut -d' ' -f3 build/loader-dist/mappings-sha256.txt)" \
             --version-json "${UNIMUTE_MC_VERSION_JSON:?mc-inputs did not export the version json}" \
