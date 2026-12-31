@@ -114,7 +114,7 @@ final class HeadlessClientAnchor {
                 }
                 recordGap("真构造 Options 被链接错误打断，改走最小实例：missing=" + missing.name()
                         + " form=" + (missing.mojmapForm() ? "mojmap（合并进游戏类的字节还带着未翻译的名字——"
-                                + "合并/投影层的债，归我方；真正的修法在那两层）" : "非 intermediary（宿主类覆盖缺口，归我方）")
+                                + "合并/投影层的债，归加载器侧；真正的修法在那两层）" : "非 intermediary（宿主类覆盖缺口，归加载器侧）")
                         + " detail=" + EntrypointInvoker.describe(constructionFailed));
                 options = minimalOptions(optionsType, minecraft, instance, gameDir);
                 if (options == null) {

@@ -262,6 +262,11 @@ class ProgrammaticDonorLookupTest {
     private static List<String> normalizedInstructions(MethodNode method) {
         List<String> lines = new ArrayList<>();
         for (org.objectweb.asm.tree.AbstractInsnNode insn : method.instructions.toArray()) {
+            // 伪指令（LabelNode / LineNumberNode / FrameNode）的 getOpcode() == -1：它们不是字节码指令，
+            // 原版孪生方法带行号表/跳转标签，donor 体按指令序列生成不带这些元数据；只比真指令。
+            if (insn.getOpcode() < 0) {
+                continue;
+            }
             StringBuilder line = new StringBuilder().append(baseOpcode(insn.getOpcode()));
             if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call) {
                 line.append(' ').append(call.owner).append('.').append(call.name).append(call.desc);
