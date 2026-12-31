@@ -766,6 +766,9 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     @Override
     public void close() throws IOException {
         super.close();
+        // 本次装载结束：清掉「接口补过」的进程级集合，下一个独立加载器（或下一个用例）重新变换同一份
+        // 原版字节是正常重新装载，不是「同一类被补两次」。
+        InterfaceInjection.forgetAppliedAfterClose();
     }
 
     /** 本次用上了多少条变换后的字节。 */

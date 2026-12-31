@@ -301,6 +301,16 @@ final class InterfaceInjection {
     }
 
     /** 读 TSV：{@code 原版名<TAB>intermediary 名<TAB>加上的接口,…<TAB>换掉的超类<TAB>说明}。 */
+    /**
+     * 一个宿主加载器关闭时忘掉「已补过」的类名：这条集合的用途是拦「同一个 loader 里同一类被补两次」，
+     * 不是跨 loader 的全局去重。新开一个 loader 是对同一份原版字节重新变换一次，属正常重新装载；
+     * 全局不清会让后开的 loader（或测试里的下一个 HostClassLoader）一碰同样的类就
+     * INTERFACE_INJECTION_APPLIED_TWICE——它其实拦的是「上一次装载已经结束」这件事。
+     */
+    static void forgetAppliedAfterClose() {
+        APPLIED.clear();
+    }
+
     static Map<String, Row> parse(byte[] content) {
         Map<String, Row> parsed = new LinkedHashMap<>();
         for (String raw : new String(content, StandardCharsets.UTF_8).split("\n")) {
