@@ -418,7 +418,15 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     private static final java.util.Set<String> UNREADABLE_RESOURCE_JARS =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** 只查本加载器自己的顶层 jar 条目（不递归父层/兄弟），给跨模组资源枚举用。 */
+    /**
+     * 只查本加载器自己的顶层 jar 条目（不递归父层/兄弟），给跨模组资源枚举用。
+     *
+     * <p>空名/以斜杠开头的名字直接给空表：{@code ClassLoader#getResource} 的合同对这两种名字的答案就是
+     * 「没有这份资源」（斜杠开头不是合法资源名，找它只会永远缺席），空表是答案本身，不是兜底默认值。
+     */
+    @dev.unimute.check.ExplicitAbstain(
+            clause = "CLS-003",
+            reason = "ClassLoader 资源查询对空名/斜杠开头的名字本来就没有结果，空表是合同答案不是吞缺失")
     java.util.List<java.net.URL> ownResourceUrls(String name) {
         if (name == null || name.isEmpty() || name.startsWith("/")) {
             return java.util.List.of();
