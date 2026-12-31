@@ -45,6 +45,12 @@ if [ -n "$VERDICT_ONLY" ]; then
   exit 0
 fi
 
+# OUT 必须绝对化：脚本后面会 `( cd "$rundir" )` 再用 `@$OUT/logs/classpath.args` 起 java，
+# 相对路径在 cd 之后指向错误的位置，整件秒败（真机 CI 矩阵 7 件全 refused、seconds=0 的直接原因）。
+# mkdir 失败时按原样留着——后面的 mkdir 自己会报，不在这里替它编故事。
+if [ ! -d "$OUT" ]; then mkdir -p "$OUT" || true; fi
+if [ -d "$OUT" ]; then OUT=$(cd "$OUT" && pwd); fi
+
 for v in DIST LIBRARIES HOST MAPPINGS VERSION_JSON CORPUS OUT; do
   [ -n "${!v}" ] || { echo "missing required option" >&2; exit 2; }
 done
