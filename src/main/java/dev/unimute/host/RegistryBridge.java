@@ -2346,14 +2346,30 @@ public final class RegistryBridge {
      * 直接 import {@code net.minecraftforge.registries.RegistryManager} 会把整个 registries 包拉进去，
      * 那份源码引用 {@code net.minecraft.class_*}，atgen 立刻编译失败。反射调用把这条编译期边断开，
      * 运行期行为不变。
+     *
+     * @param hostView 宿主类加载器。**必须用它**：RegistryManager（垫片族）引用原版
+     *                 intermediary 类（{@code class_2960} 等），只有宿主加载器答得上——
+     *                 用应用加载器（{@code RegistryBridge.class} 自己的定义者）装载它，
+     *                 验证期就要解析 {@code class_2960}，应用加载器答不上，全场以
+     *                 {@code NoClassDefFoundError} 崩溃（真机 solmaid 组，退出码 3）。
+     *                 与 {@code HostShimAccess.shimClass} 同一条口径：垫片一律经宿主加载器。
      */
-    public static void postNewRegistryEvent() {
+    public static void postNewRegistryEvent(ClassLoader hostView) {
         try {
             Class<?> manager = Class.forName(
-                    "net.minecraftforge.registries.RegistryManager", false, RegistryBridge.class.getClassLoader());
+                    "net.minecraftforge.registries.RegistryManager", false, hostView);
             manager.getMethod("postNewRegistryEvent").invoke(null);
-        } catch (ReflectiveOperationException failed) {
-            throw new IllegalStateException("NewRegistryEvent 派发失败（RegistryManager 不在当前类路径或签名不符）", failed);
+        } catch (LinkageError | ReflectiveOperationException failed) {
+            // 降级为带码缺口，不崩：RegistryManager（垫片族）的验证期要解析它引用的原版类
+            // （class_2960 等）。真机路径宿主加载器答得上；夹具路径（改写器未接，如
+            // HostNamespaceOwnershipTest）无从产出——那一档里「派发做不了」是能力缺口，
+            // 记一次、模组侧的动态注册面按缺口处理，不该把整场加载炸成 INTERNAL_DEFECT。
+            // 码沿用本类落地区同一个（REGISTRY_SLOT_UNSUPPORTED：注册面没铺全是加载器自己的事）。
+            HostBridge.recordGap(
+                    LANDING_GAP_CODE,
+                    "new-registry-event-dispatch",
+                    "RegistryManager 在当前上下文无法装载或调用：" + failed,
+                    HostBridge.ATTRIBUTION_OURS);
         }
     }
 }

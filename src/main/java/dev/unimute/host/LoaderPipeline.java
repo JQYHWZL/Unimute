@@ -1987,14 +1987,42 @@ public final class LoaderPipeline {
             this.units = List.copyOf(units);
             // 类集合与转换同源：条目来自**这一次**读到的容器，不重新打开制品再扫。
             recordContainer(jar);
-            for (String nested : jar.nestedJars()) {
-                java.util.Optional<SourceJar> view = jar.sub(nested);
+            collectNested(jar, 1);
+        }
+
+        /**
+         * 下钻收集嵌套容器，直到 {@link SourceJar#MAX_NESTED_DEPTH}——与
+         * {@link LoadClassSet#ofJar} 的夹具路径同一个口径（2026-12-20 那次只修了夹具这条路，
+         * 生产的 Collector 仍只走一层，两处判据漂移了）。
+         *
+         * <p>真机后果（create-fabric + createaddition，run45-r8）：第 2 层嵌套里的 18 个模组
+         * （porting_lib_fluids 在 create-fabric!/base!/porting_lib_fluids、mixinextras 在
+         * Registrate!/data!/**……）全部 {@code MOD_ARTIFACT_UNRESOLVED} 没建加载器——它们的容器
+         * 根本不在类集合里。宿主随后把 porting_lib 的接口挂上原版 {@code class_3611}，引导期
+         * 解析这个模组接口时 {@code HOST_CLASS_ABSENT}，整件以
+         * {@code REGISTRY_NOT_BOOTSTRAPPED} 拒绝；根因是这条枚举缺口，不是引导顺序。
+         */
+        private void collectNested(SourceJar container, int depth) {
+            if (depth > SourceJar.MAX_NESTED_DEPTH) {
+                // 与 SourceJar 的限额同一句口径：不是「这层没有类」，是我们的视野到这为止。
+                uncovered = java.util.Optional.of("嵌套容器超过 " + SourceJar.MAX_NESTED_DEPTH
+                        + " 层上限，未展开: " + container.fileName());
+                return;
+            }
+            for (String nested : container.nestedJars()) {
+                java.util.Optional<SourceJar> view = container.sub(nested);
                 if (view.isEmpty()) {
                     // 读不开就不能声称「这批制品里没有这个类」——那是把视野缺口说成事实。
-                    uncovered = java.util.Optional.of("嵌套容器读不开: " + nested);
+                    uncovered = java.util.Optional.of("嵌套容器读不开: " + container.fileName() + "!/" + nested);
                     continue;
                 }
-                recordContainer(view.get());
+                SourceJar child = view.get();
+                if (containers.containsKey(child.fileName())) {
+                    // 同名容器只记一次（ofJar 同判据）：自包含 jar 每层路径变长，同名意味着真重复。
+                    continue;
+                }
+                recordContainer(child);
+                collectNested(child, depth + 1);
             }
         }
 

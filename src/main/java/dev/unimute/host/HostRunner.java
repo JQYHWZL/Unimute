@@ -1287,7 +1287,7 @@ public final class HostRunner implements AutoCloseable {
         List<String> executed = pending.executed();
         // 建表事件：入口点里（或模组构造期）在 mod 总线上订阅了 NewRegistryEvent 的模组在这里真的收到一次。
         // 必须早于 RegistryBridge.land：动态注册表要先建出来，延迟项落地时才按表名找得到那张表。
-        RegistryBridge.postNewRegistryEvent();
+        RegistryBridge.postNewRegistryEvent(parent);
         // 落地时刻：模组在入口点里登记的延迟项到这里才进原版注册表；真的调用成功一条才记一条记录表。
         RegistryBridge.Result landing = RegistryBridge.land(parent);
         gaps.addAll(landing.gaps());
@@ -1450,7 +1450,7 @@ public final class HostRunner implements AutoCloseable {
         Optional<RegistryReadback.Snapshot> before =
                 RegistryReadbackWiring.snapshot(loader, readbackGaps::add);
         // 建表事件先于落地（与命令行路径同一口径）：动态注册表建好，延迟项才落得进去。
-        RegistryBridge.postNewRegistryEvent();
+        RegistryBridge.postNewRegistryEvent(loader);
         RegistryBridge.Result landing = RegistryBridge.land(loader);
         for (RegistryBridge.Landed landed : landing.landed()) {
             out.accept(landed.line());
