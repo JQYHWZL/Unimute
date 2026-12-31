@@ -295,12 +295,10 @@ while IFS=$'\t' read -r row_group row_file _rest; do
       done
     fi
   fi
-  # 伴随件只随组跑、不单独跑：它出现在某条闭包行的第 2+ 列，就说明它是别人的同伴
-  # （mezz_config/moonlight/sbr_core 族不在闭包第一列，单独跑只会得到 DEPENDENCY_MISSING 假象）。
-  if [ -n "$CLOSURE" ] && [ -f "$CLOSURE" ] \
-      && awk -F'\t' -v want="$row_file" 'BEGIN{found=0} {for(i=2;i<=NF;i++) if($i==want){found=1;exit}} END{exit !found}' "$CLOSURE"; then
-    continue
-  fi
+  # 伴随件只随组跑、不单独跑：清单里 group=companion 的行是随包库（mezz_config/moonlight/
+  # sbr_core 族），不在验收目标里——单独跑只会得到 DEPENDENCY_MISSING 假象。用分组列判定，
+  # 不扫闭包列：一个 jar 既是某组的同伴又是独立目标（Patchouli-FABRIC）时，两条读数都保留。
+  [ "$row_group" = companion ] && continue
   [ -f "$STAGE/$row_file" ] || ln "$target" "$STAGE/$row_file" 2>/dev/null || cp "$target" "$STAGE/$row_file"
   read -r _f ns _r <<< "$(artifact_namespace "$target")"
   run_set "${row_file%.jar}" "$STAGE" "$ns"
