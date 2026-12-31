@@ -51,6 +51,19 @@ fi
 if [ ! -d "$OUT" ]; then mkdir -p "$OUT" || true; fi
 if [ -d "$OUT" ]; then OUT=$(cd "$OUT" && pwd); fi
 
+# 输入路径同样必须绝对化：脚本自检在仓库根跑（相对路径碰巧能解析），而每件的真启动
+# 是 `( cd "$rundir" )` 之后再起 java——DIST 的相对 classpath 条目（按 `$DIST/$entry` 拼接）、
+# HOST/MAPPINGS/VERSION_JSON 的直接 argv、CORPUS 的制品查找，在 cd 之后全部指向错误位置
+# （真机 CI 矩阵：自检 exit=2 正常、真跑秒出 ClassNotFoundException: LoaderMain）。
+# 已是绝对路径（`/…` 或 Windows 盘符）的原样保留；不存在的交给各自的报错点点名，不编故事。
+for _path_var in DIST LIBRARIES HOST MAPPINGS VERSION_JSON CORPUS; do
+  eval "_val=\${$_path_var}"
+  case "$_val" in
+    /*|[A-Za-z]:*) : ;;
+    *) if [ -e "$_val" ]; then eval "$_path_var=$(cd "$_val" && pwd)"; fi ;;
+  esac
+done
+
 for v in DIST LIBRARIES HOST MAPPINGS VERSION_JSON CORPUS OUT; do
   [ -n "${!v}" ] || { echo "missing required option" >&2; exit 2; }
 done
