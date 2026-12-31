@@ -295,6 +295,12 @@ while IFS=$'\t' read -r row_group row_file _rest; do
       done
     fi
   fi
+  # 伴随件只随组跑、不单独跑：它出现在某条闭包行的第 2+ 列，就说明它是别人的同伴
+  # （mezz_config/moonlight/sbr_core 族不在闭包第一列，单独跑只会得到 DEPENDENCY_MISSING 假象）。
+  if [ -n "$CLOSURE" ] && [ -f "$CLOSURE" ] \
+      && awk -F'\t' -v want="$row_file" 'BEGIN{found=0} {for(i=2;i<=NF;i++) if($i==want){found=1;exit}} END{exit !found}' "$CLOSURE"; then
+    continue
+  fi
   [ -f "$STAGE/$row_file" ] || ln "$target" "$STAGE/$row_file" 2>/dev/null || cp "$target" "$STAGE/$row_file"
   read -r _f ns _r <<< "$(artifact_namespace "$target")"
   run_set "${row_file%.jar}" "$STAGE" "$ns"
