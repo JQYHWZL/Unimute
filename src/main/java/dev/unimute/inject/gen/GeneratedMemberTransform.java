@@ -14,6 +14,11 @@ import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
 
 /**
  * {@code @Accessor} / {@code @Invoker} 的字节码落地：把生成的读写桥/转发桥<b>真写进目标类</b>。
@@ -50,18 +55,23 @@ public final class GeneratedMemberTransform {
      * 一条生成的成员落地结果：成功带字节与落点，失败带码与理由，另一种合法结局是<b>有意跳过</b>
      * （目标类已经声明了同名同描述符的方法，接口已被满足；上游对这种成员也不再加一份）。
      */
-    public record Result(byte[] bytes, String site, String code, String detail, boolean skipped) {
+    public record Result(byte[] bytes, String site, String code, String detail, boolean skipped,
+            byte[] mixinRewrite) {
 
         static Result applied(byte[] bytes, String site, String detail) {
-            return new Result(bytes, site, "", detail, false);
+            return new Result(bytes, site, "", detail, false, null);
+        }
+
+        static Result applied(byte[] bytes, String site, String detail, byte[] mixinRewrite) {
+            return new Result(bytes, site, "", detail, false, mixinRewrite);
         }
 
         static Result refused(String code, String detail) {
-            return new Result(null, "", code, detail, false);
+            return new Result(null, "", code, detail, false, null);
         }
 
         static Result skipped(String detail) {
-            return new Result(null, "", "", detail, true);
+            return new Result(null, "", "", detail, true, null);
         }
 
         public boolean applied() {
@@ -96,7 +106,7 @@ public final class GeneratedMemberTransform {
         }
         Facts facts = factsOf(host);
         return plan.kind() == InjectionKind.ACCESSOR
-                ? accessor(facts, plan, handler.get(), generated)
+                ? accessor(facts, plan, handler.get(), generated, mixinBytes)
                 : invoker(facts, plan, handler.get(), generated);
     }
 
@@ -117,7 +127,8 @@ public final class GeneratedMemberTransform {
     }
 
     private static Result accessor(
-            Facts facts, InjectionPlan plan, Handler handler, java.util.Map<String, String> generated) {
+            Facts facts, InjectionPlan plan, Handler handler, java.util.Map<String, String> generated,
+            byte[] mixinBytes) {
         Type handlerType = Type.getMethodType(handler.descriptor());
         boolean getter = handlerType.getReturnType().getSort() != Type.VOID;
         Optional<Member> foundField = find(facts.fields(), plan.targetMethod(), plan.targetDescriptor());
@@ -173,9 +184,63 @@ public final class GeneratedMemberTransform {
                 ? "；目标字段是 final 且处理器没有 @Mutable：上游同样生成这条写入（只打一条警告），"
                         + "调用它会抛 IllegalAccessError"
                 : "";
+        // 静态 @Accessor 的调用点是 INVOKESTATIC Mixin接口.xxx()：上游 Mixin 会把 Mixin 类自己那个
+        // 「throw new AssertionError()」默认方法体替换成读写目标字段的指令。只往宿主类里塞桥方法，
+        // 接口上的默认方法仍是 AssertionError（Fabric KeyBindingAccessor 就是这样炸的）。
+        // 所以静态访问器还要把 Mixin 类自身的那个静态方法体改写成同一段字段读写。
+        byte[] mixinRewrite = handler.isStatic()
+                ? rewriteStaticMixinMethod(mixinBytes, plan.handler().substring(0, plan.handler().indexOf('(')),
+                        handler.descriptor(), owner, handler.name())
+                : null;
         return Result.applied(bytes, site,
                 "生成桥方法 " + handler.name() + handler.descriptor() + " 读写字段 " + field.describe()
-                        + (field.isStatic() ? "（静态）" : "（实例）") + finalNote);
+                        + (field.isStatic() ? "（静态）" : "（实例）") + finalNote
+                        + (mixinRewrite != null ? "；并改写 Mixin 类自身的静态方法体" : ""), mixinRewrite);
+    }
+
+    /**
+     * 把 Mixin 类里那个静态 @Accessor 方法的方法体替换成 GETSTATIC/PUTSTATIC（上游 AccessorGenerator
+     * 对 Mixin 类自身默认方法体的处理）。方法注解/签名原样保留，只动 Code 属性。
+     */
+    @dev.unimute.check.ExplicitAbstain(
+            clause = "CLS-003",
+            reason = "调用方只在生成器确认存在 Mixin 类字节后才会拿到非空 mixinRewrite；mixinBytes 为 null 时\n"
+                    + "Generator 的 handlerOf 已经先以 HANDLER_OWNER_UNAVAILABLE 拒绝，这里返回 null 是不改写，不是吞掉失败")
+    private static byte[] rewriteStaticMixinMethod(byte[] mixinBytes, String methodName, String descriptor,
+            String hostOwner, String hostMethodName) {
+        if (mixinBytes == null) {
+            return null;
+        }
+        ClassNode node = new ClassNode(Opcodes.ASM9);
+        new ClassReader(mixinBytes).accept(node, 0);
+        Type methodType = Type.getMethodType(descriptor);
+        boolean changed = false;
+        for (MethodNode method : node.methods) {
+            if (!method.name.equals(methodName) || !method.desc.equals(descriptor)
+                    || (method.access & Opcodes.ACC_STATIC) == 0) {
+                continue;
+            }
+            method.instructions.clear();
+            method.tryCatchBlocks.clear();
+            method.localVariables = null;
+            // 目标字段是宿主类的 private 字段：接口里的 INVOKESTATIC 直接读会 IllegalAccessError
+            // （访问检查按类的运行时包做，Mixin 接口在模组加载器里，和目标类不是同一个加载器）。
+            // 上游把桥方法生在目标类内部（可访问 private），这里把接口方法体改成转发到目标类上
+            // 已经生成的那条同名静态桥（owner=HOST，同描述符）。
+            method.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, hostOwner, hostMethodName,
+                    descriptor, false));
+            method.instructions.add(new InsnNode(methodType.getReturnType().getSort() == Type.VOID
+                    ? Opcodes.RETURN : methodType.getReturnType().getOpcode(Opcodes.IRETURN)));
+            method.maxStack = 0;
+            method.maxLocals = 0;
+            changed = true;
+        }
+        if (!changed) {
+            return null;
+        }
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        return writer.toByteArray();
     }
 
     private static Result invoker(

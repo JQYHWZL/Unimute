@@ -945,13 +945,14 @@ public final class InjectionEngine {
         // 它会按证据把记录行改写成 INJECT_INPUT_BYTECODE_INVALID 或 INJECT_OUTPUT_BYTECODE_INVALID。
         // 在这里抢先把一个「输出不过」的类从 transformed 里摘掉，会让输入校验看不到它的原字节，
         // 于是「输入本来就栈不平」被改判成「我们改坏了字节」——那是把责任推给加载器。
+        Map<String, byte[]> mixinRewrites = new TreeMap<>();
         for (Map.Entry<String, List<InjectionPlan>> entry : injectPlansByClass.entrySet()) {
             byte[] current = transformed.getOrDefault(entry.getKey(), hosts.get(entry.getKey()));
             ClassTransform outcome = transformClass(
                     entry.getKey(), entry.getValue(), current,
                     handlers, mixinBytes, optionalMixins, hosts, targets.translation(), targets.types(),
                     defaultRequireOf, sourceByMixin, mergedPairs, mergedByArgs, landingChoices, landingSink,
-                    conform);
+                    conform, mixinRewrites);
             ledger.addAll(outcome.ledger());
             // 这一类的计划一条都没落成时 `bytes()` 为空——台账里已有逐条的 REFUSED/LOCATED 行说明原因，
             // 字节保持原样。用 Optional 链表达「没有产出」，不写成 `if (bytes == null) continue;`。
@@ -1010,6 +1011,11 @@ public final class InjectionEngine {
         // 字节级四类校验（帧 / 局部变量表 / 异常表 / 成员索引）：每一类交付前过一次，坏变换当场带码带步拒绝，
         // 不拖到 define 时抛 VerifyError。唯一的接入点是这一行——四项检查的判据与失败转拒绝都在 verify 包里。
         ByteVerifier.of(hosts).refuseInvalid(verified, ledger);
+        // 静态 @Accessor 改写过的 Mixin 自身字节：属于模组类，由 InjectionWiring 按归属切给模组加载器
+        // 的 injectionProducts（ModClassLoader 先查产物再读 jar 原字节）。
+        for (Map.Entry<String, byte[]> rewrite : mixinRewrites.entrySet()) {
+            verified.putIfAbsent(rewrite.getKey(), rewrite.getValue());
+        }
 
         List<LedgerEntry> reclassified = new ArrayList<>();
         for (LedgerEntry entry : ledger) {
@@ -1559,7 +1565,8 @@ public final class InjectionEngine {
             Map<String, HandlerMethod> preMergedHandlers,
             Map<String, String> landingChoices,
             List<LandingArbitration.Decision> landingSink,
-            ConformInputs conform) {
+            ConformInputs conform,
+            Map<String, byte[]> mixinRewrites) {
         List<LedgerEntry> ledger = new ArrayList<>();
         if (host == null) {
             for (InjectionPlan plan : plans) {
@@ -1839,6 +1846,9 @@ public final class InjectionEngine {
                     continue;
                 }
                 current = generated.bytes();
+                if (generated.mixinRewrite() != null) {
+                    mixinRewrites.put(plan.sourceRef().mixinClass().replace('.', '/'), generated.mixinRewrite());
+                }
                 appliedPlans++;
                 ledger.add(new LedgerEntry(plan.sourceRef().mixinClass(), plan.sourceRef().annotation(),
                         plan.kind().name(), plan.targetClass(), plan.targetSelector(), "", "",
