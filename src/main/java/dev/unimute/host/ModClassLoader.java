@@ -392,6 +392,10 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (own != null) {
             return own;
         }
+        // 自身顶层的 jar 由 super 覆盖；自身嵌套 jar（jarjar/jars）只能经 ownResourceUrls 取。
+        for (java.net.URL url : ownResourceUrls(name)) {
+            return url;
+        }
         for (ModClassLoader sibling : siblings()) {
             for (java.net.URL url : sibling.ownResourceUrls(name)) {
                 return url;
@@ -404,6 +408,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     public java.util.Enumeration<java.net.URL> getResources(String name) throws java.io.IOException {
         java.util.LinkedHashSet<java.net.URL> all = new java.util.LinkedHashSet<>(
                 java.util.Collections.list(super.getResources(name)));
+        all.addAll(ownResourceUrls(name));
         for (ModClassLoader sibling : siblings()) {
             all.addAll(sibling.ownResourceUrls(name));
         }
@@ -455,6 +460,40 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                                     + "（其余来源仍照常枚举；这只 jar 的资源在本次查询里取不到）",
                             HostBridge.ATTRIBUTION_OURS);
                 }
+            }
+        }
+        // 嵌套 jar（META-INF/jarjar、META-INF/jars）里的资源：ServiceLoader 要的是可 openStream 的 URL，
+        // 标准 jar: 不支持两层路径，所以给一份按需读嵌套视图字节的流处理器。缺了这一格，把库
+        // 以内嵌 jar 形式随包的模组（xaerominimap→xaerolib）的 META-INF/services 在兄弟/自身都找不到。
+        for (Member member : members) {
+            for (dev.unimute.convert.SourceJar view : nestedResourcesOf(member.jar())) {
+                if (!view.entryNames().contains(name)) {
+                    continue;
+                }
+                byte[] bytes = view.requireEntry(name);
+                java.net.URLStreamHandler handler = new java.net.URLStreamHandler() {
+                    @Override
+                    protected java.net.URLConnection openConnection(java.net.URL url) {
+                        return new java.net.URLConnection(url) {
+                            @Override
+                            public void connect() {
+                                // 字节已在内存里，无需连接动作
+                            }
+
+                            @Override
+                            public java.io.InputStream getInputStream() {
+                                return new java.io.ByteArrayInputStream(bytes);
+                            }
+                        };
+                    }
+                };
+                try {
+                    found.add(new java.net.URL("unimute-nested", null, -1, "/" + name, handler));
+                } catch (java.net.MalformedURLException impossible) {
+                    // 常量协议 + 已校验的名字理论上拼不出非法 URL；万一发生也把异常抛出去，不静默丢资源
+                    throw new IllegalStateException("嵌套资源 URL 构造失败：" + name, impossible);
+                }
+                break;
             }
         }
         return found;

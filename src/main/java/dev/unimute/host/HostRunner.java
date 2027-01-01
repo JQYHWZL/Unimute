@@ -1653,11 +1653,8 @@ public final class HostRunner implements AutoCloseable {
         }
         List<EventSubscription> subscriptions = new ArrayList<>();
         List<UnmappedEventSubscription> unmapped = new ArrayList<>();
-        // 方法级优先：认出了 @SubscribeEvent 就点名到方法（CALLBACK_METHOD）；
-        // 只认出类级注解时退回类级（EVENT_TYPE）——同一件事只报一次，两条不叠加。
-        List<String> coveredClasses = new ArrayList<>();
+        // 方法级逐条裁定：每条 @SubscribeEvent 回调要么成为订阅、要么记一条有具体理由的缺口。
         for (EventSubscriberScanner.Callback callback : subscribers.callbacks()) {
-            coveredClasses.add(callback.className());
             // 回调的第一个形参就是订阅的事件类型。这三条客户端外观定制事件我们按裁定永不派发，
             // 与「我们不认识这个事件类型」不是一件事（一个是我们选择不做，一个是我们漏了），所以带自己的码。
             String eventType = UndispatchedClientEvents.firstObjectParam(callback.descriptor());
@@ -1741,17 +1738,11 @@ public final class HostRunner implements AutoCloseable {
                     callback.priority(),
                     callback.receiveCancelled()));
         }
-        for (String className : subscribers.subscriberClasses()) {
-            if (coveredClasses.contains(className)) {
-                continue;
-            }
-            unmapped.add(new UnmappedEventSubscription(
-                    EventRule.EVENT_TYPE,
-                    EventRule.EVENT_TYPE.field(),
-                    "@Mod.EventBusSubscriber",
-                    "类级证据：这个类里没有认出可映射的 @SubscribeEvent 方法，它的监听器不会被调用",
-                    className));
-        }
+        // 被 @Mod.EventBusSubscriber 标注、但类里一条 @SubscribeEvent 方法都没有的类：上游这里就是
+        // 零个监听器（没有方法可调），没有任何一条订阅会丢，不构成加载器能力缺口。
+        // 此前对每个「没有回调方法」的订阅者类都记一条 EVENT_UNMAPPED（理由写着「它的监听器不会被调用」），
+        // 连模组自带的示例类（geckolib 的 example.GeckoLibMod，只有注解没有监听方法）都被记成缺口——
+        // 缺口只有挂在真有回调方法的情况才有意义；带回调方法的类由上方逐方法循环负责（含无法映射的类型）。
         // 一条自证行：扫到几条回调、其中几条真的成了订阅、几条进了缺口。三个数必须是同一次取出的，
         // 分开取会印出「callbacks=7 subscriptions=0 却说全接上了」这种自相矛盾的行。
         // Fabric 那一栏与 Forge 同一行、同一份 Scan（`fabric-*` 两列），两栏分开取就是两份判据。

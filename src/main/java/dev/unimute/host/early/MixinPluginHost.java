@@ -229,6 +229,19 @@ public final class MixinPluginHost implements AutoCloseable {
      * 调 {@code IndigoMixinConfigPlugin.shouldForceCompatibility()} 就是这一条）。要保住包级访问，
      * 同包类只能由**同一个加载器**定义。
      */
+    /**
+     * 这个制品的插件装载期加载器存在吗？存在时，模组自己的类**全部**交给它定义：不只是插件所在包。
+     *
+     * <p>为什么整只模组而不是同包：早先只在「同包」路由，实测 xaerolib 仍跨加载器分裂——early 加载器
+     * 定义插件/同包类，它们引用的子包接口（{@code xaero.lib.platform.services.IPlatformHelper}）由 early
+     * 加载器定义，而模组代码经 {@code ModClassLoader} 解析同一个接口又定义了一份；{@code ServiceLoader}
+     * 拿到两份接口身份直接报「not a subtype」。上游一个模组只有一个加载器；整个模组归 early 加载器后，
+     * 插件、接口、实现都在同一命名空间里，也保持了插件类与模组类同运行时包。
+     */
+    public static boolean hasEarlyLoader(Path jar) {
+        return EARLY_LOADERS.containsKey(jarKey(jar));
+    }
+
     public static boolean hasEarlyPackagePeer(Path jar, String internalName) {
         int slash = internalName.lastIndexOf('/');
         if (slash <= 0) {
