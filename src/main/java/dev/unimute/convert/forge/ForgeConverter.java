@@ -1502,10 +1502,11 @@ public final class ForgeConverter {
         private void loadRefMap(JsonNode config, String configEntry) {
             activeRefMap = RefMap.empty();
             JsonNode declared = config.get("refmap");
+            boolean declaresAnyMixin = declaresAnyMixin(config);
             if (declared == null || declared.isNull()) {
                 String conventional = firstExistingRefMap(configEntry);
                 if (conventional != null) {
-                    loadRefMapFile(conventional, configEntry);
+                    loadRefMapFile(conventional, configEntry, declaresAnyMixin);
                 }
                 return;
             }
@@ -1517,7 +1518,18 @@ public final class ForgeConverter {
                         List.of(configEntry + "#/refmap"));
                 return;
             }
-            loadRefMapFile(declared.asText(), configEntry);
+            loadRefMapFile(declared.asText(), configEntry, declaresAnyMixin);
+        }
+
+        /** 这份配置有没有列出任何 mixin 类（mixins/client/server 任一非空）。全空时没有选择器需要 refmap 映射。 */
+        private static boolean declaresAnyMixin(JsonNode config) {
+            for (String key : List.of("mixins", "client", "server")) {
+                JsonNode list = config.get(key);
+                if (list != null && list.isArray() && list.size() > 0) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** 约定文件名里第一个真实存在的 refmap；都没有返回 {@code null}。 */
@@ -1531,8 +1543,14 @@ public final class ForgeConverter {
         }
 
         /** 装载一份 refmap；写明了却不带要留痕，约定找到的不带就跳过。 */
-        private void loadRefMapFile(String entry, String configEntry) {
+        private void loadRefMapFile(String entry, String configEntry, boolean declaresAnyMixin) {
             if (!jar.has(entry)) {
+                if (!declaresAnyMixin) {
+                    // 配置没有列出任何 mixin 类（mixins/client/server 全空）：没有哪条选择器会落到
+                    // 「没有映射的名字」上，缺口行那句话的前提不成立；空配置声明 refmap 却打包没带，
+                    // 按上面 2026-11-30 裁定的适用条件（选择器会落到没映射的名字上）不构成能力缺口。
+                    return;
+                }
                 // 主导者 2026-11-30 裁：声明了 refmap 而不带，上游 ReferenceMapper 缺表时退到 DEFAULT_MAPPER
                 // 继续跑，我们硬拒比上游更严，是误杀而非「模组打包遗漏」。所以记能力缺口 + 继续转换，
                 // 缺口行点名制品与条目；--strict 由入口按 unmappedDebts 拒绝（LoaderMain:342）。

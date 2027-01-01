@@ -1721,6 +1721,11 @@ public final class LoaderPipeline {
             claimed.add(claimKey(mod));
         }
         List<UmIr.Mod> merged = new ArrayList<>(convertedStage.mods());
+        // 内嵌模组自己的对账也要带进 Planned：此前只并 IR 不并对账，多模组制品里的内嵌声明
+        // （puzzleslib→puzzlesaccessapi、entityculling→transition/trender）在启动摘要里一律落成
+        // registeredMixins=unaccounted，被按「对账缺失」记成加载器缺口——它们其实对得上账。
+        Map<String, GapLedger.Reconciliation> nestedReconciliations =
+                new java.util.LinkedHashMap<>(convertedStage.reconciliations());
         for (NestedModules.Entry entry : collected.entries()) {
             // 外层由 convertAs 转过了（convertAll 里也有它），这里只并真正的内嵌层。
             if (!entry.nested()) {
@@ -1729,11 +1734,22 @@ public final class LoaderPipeline {
             // 同 id 不在这里丢弃：那等于静默少装一层，而日志里一个字都没有。
             if (claimed.add(claimKey(entry.ir()))) {
                 merged.add(entry.ir());
+                if (entry.reconciliation() != null) {
+                    nestedReconciliations.putIfAbsent(entry.ir().mod().id(), entry.reconciliation());
+                }
+                // 内嵌层的转换期缺口也要逐条进「本次放弃了什么」：此前这些 CapabilityGap 在
+                // NestedModules.converted 里被折掉、只剩 IR，摘要里只见 gaps=N 看不见是哪一条。
+                for (dev.unimute.failure.CapabilityGap gap : entry.gaps()) {
+                    String line = "放弃：" + gap.code() + " 模组=" + entry.modId()
+                            + " 声明=" + gap.declaration() + " 位置=" + gap.location() + " 原因=" + gap.reason();
+                    recordDebt(java.util.Optional.of(path.getFileName().toString()), entry.modId(),
+                            gap.code(), gap.declaration(), gap.reason(), line);
+                }
             }
         }
         return new Stage.Converted(
                 List.copyOf(merged),
-                convertedStage.reconciliations(),
+                Map.copyOf(nestedReconciliations),
                 withoutDroppedContainers(convertedStage.classSet(), collected.droppedContainers()),
                 convertedStage.units());
     }

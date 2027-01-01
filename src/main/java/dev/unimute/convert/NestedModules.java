@@ -113,7 +113,18 @@ public final class NestedModules {
             String descriptorEntry,
             String descriptorText,
             LoaderClaims.Format format,
-            UmIr.Mod ir) {
+            UmIr.Mod ir,
+            GapLedger.Reconciliation reconciliation,
+            List<dev.unimute.failure.CapabilityGap> gaps) {
+        public Entry {
+            gaps = List.copyOf(gaps == null ? List.of() : gaps);
+        }
+
+        /** 老形状（只给清单用途的调用方/用例）：不带对账与缺口。 */
+        public Entry(String outerArtifact, String innerPath, String descriptorEntry, String descriptorText,
+                LoaderClaims.Format format, UmIr.Mod ir) {
+            this(outerArtifact, innerPath, descriptorEntry, descriptorText, format, ir, null, List.of());
+        }
 
         public String modId() {
             return ir.mod().id();
@@ -957,12 +968,13 @@ public final class NestedModules {
         if (outcome instanceof LayerOutcome.Rejected rejected) {
             return new Step.Stop(rejected.refusal());
         }
-        List<UmIr.Mod> irs = ((LayerOutcome.Mods) outcome).irs();
+        List<Produced> produced = ((LayerOutcome.Mods) outcome).produced();
         String descriptorEntry = descriptorOf(jar).orElseThrow(() -> new IllegalStateException(
                 "已判定为实质化的制品必须有描述符条目：" + origin(outerArtifact, innerPath)));
         String descriptorText = new String(jar.requireEntry(descriptorEntry), StandardCharsets.UTF_8);
         List<Entry> entries = new ArrayList<>();
-        for (UmIr.Mod ir : irs) {
+        for (Produced one : produced) {
+            UmIr.Mod ir = one.ir();
             if (ir.entrypoints().isEmpty()) {
                 // metadata-only stub（Forge 的 rubidium 这类兼容 modId）：身份照常进来，但它没有代码可执行。
                 // 这不是我们的缺口，也不该安静——报告里要能读到这一层为什么没有入口点。
@@ -971,7 +983,8 @@ public final class NestedModules {
                         + "本次按「只有身份、没有入口点」装载");
             }
             entries.add(new Entry(
-                    outerArtifact, innerPath, descriptorEntry, descriptorText, chosen.effectiveFormat(), ir));
+                    outerArtifact, innerPath, descriptorEntry, descriptorText, chosen.effectiveFormat(), ir,
+                    one.reconciliation(), one.gaps()));
         }
         return new Step.One(entries);
     }
@@ -981,9 +994,13 @@ public final class NestedModules {
     }
 
     /** 单层转换的结局：要么给 IR（一个模组一份），要么给拒绝记录——拒绝不许折成空值。 */
+    /** 一个内嵌模组的转换产物：IR 连同它的逐段对账与缺口（装配层要把对账一起带进 Planned，否则内嵌 mod 记成 unaccounted）。 */
+    private record Produced(UmIr.Mod ir, GapLedger.Reconciliation reconciliation,
+            List<dev.unimute.failure.CapabilityGap> gaps) {}
+
     private sealed interface LayerOutcome {
 
-        record Mods(List<UmIr.Mod> irs) implements LayerOutcome {}
+        record Mods(List<Produced> produced) implements LayerOutcome {}
 
         record Rejected(LoadRefusal refusal) implements LayerOutcome {}
     }
@@ -995,20 +1012,21 @@ public final class NestedModules {
      * 加载集合里少的是随包库。
      */
     private static LayerOutcome converted(List<AdapterOutcome> outcomes) {
-        List<UmIr.Mod> irs = new ArrayList<>();
+        List<Produced> produced = new ArrayList<>();
         List<LoadRefusal> refusals = new ArrayList<>();
         for (AdapterOutcome outcome : outcomes) {
             switch (outcome) {
-                case AdapterOutcome.Converted converted -> irs.add(converted.ir());
+                case AdapterOutcome.Converted converted -> produced.add(new Produced(
+                        converted.ir(), converted.reconciliation(), converted.gaps()));
                 case AdapterOutcome.Refused refused -> refusals.add(refused.refusal());
             }
         }
         if (!refusals.isEmpty()) {
             return new LayerOutcome.Rejected(refusals.get(0));
         }
-        if (irs.isEmpty()) {
+        if (produced.isEmpty()) {
             throw new IllegalStateException("适配器对已判定为实质化的制品给不出任何结果：退回拒绝或给出 IR，不许空表");
         }
-        return new LayerOutcome.Mods(List.copyOf(irs));
+        return new LayerOutcome.Mods(List.copyOf(produced));
     }
 }
