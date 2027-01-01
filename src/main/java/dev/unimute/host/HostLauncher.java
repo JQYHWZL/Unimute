@@ -771,6 +771,8 @@ public final class HostLauncher {
             // 上游客户端序列里紧跟着 setup 的是「按键登记」：它由 ClientModLoader 自己发，不是原版锚点事件。
             // 位置必须在这里——推到第一次 tick 的话，原版已经把按键表交给「控制」界面，模组登记的键不会出现。
             HostJournal.out().println(RegistryBridge.postKeyMappingsRegistration(armedModIds));
+            // 上游 ForgeHooksClient 在客户端初始化阶段 post 的无参登记事件（实体渲染器/模型层定义/GUI 浮层）。
+            HostJournal.out().println(RegistryBridge.postClientRegistrationEvents(armedModIds));
             HostJournal.out().println(RegistryBridge.postLifecycleStage("InterModEnqueueEvent", armedModIds));
             HostJournal.out().println(RegistryBridge.postLifecycleStage("InterModProcessEvent", armedModIds));
             HostJournal.out().println(RegistryBridge.postLifecycleStage("FMLLoadCompleteEvent", armedModIds));

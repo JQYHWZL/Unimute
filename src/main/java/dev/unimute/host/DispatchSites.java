@@ -222,6 +222,18 @@ public final class DispatchSites {
                 "net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent",
                 "EventDispatch.postModBus(modId, event)",
                 "postRegisterCapabilities"));
+        // 客户端登记期无参事件：上游 ForgeHooksClient 在客户端初始化时 post，宿主按同一时机逐模组投一次。
+        for (String simple : List.of(
+                "net/minecraftforge/client/event/EntityRenderersEvent$RegisterLayerDefinitions",
+                "net/minecraftforge/client/event/EntityRenderersEvent$RegisterRenderers",
+                "net/minecraftforge/client/event/RegisterGuiOverlaysEvent")) {
+            rows.add(new Site(
+                    simple,
+                    "src/main/java/dev/unimute/host/RegistryBridge.java",
+                    "\"" + simple + "\"",
+                    "EventDispatch.postModBus(modId, event)",
+                    "postClientRegistrationEvents"));
+        }
         // 模组生命周期阶段：由宿主自己的阶段序列按模组各投一次（{@link RegistryBridge#postLifecycleStage}）。
         // 键从 RegistryBridge 的阶段表取：阶段→常量名只有一处定义，这里抄第二份就会在两处之间漂。
         for (String simple : RegistryBridge.lifecycleStageNames().keySet()) {

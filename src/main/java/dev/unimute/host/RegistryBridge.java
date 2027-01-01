@@ -1560,6 +1560,45 @@ public final class RegistryBridge {
         }
     }
 
+    /**
+     * 投递客户端登记期的无参 IModBusEvent 族（上游 ForgeHooksClient 在客户端初始化时 post）：
+     * {@code EntityRenderersEvent$RegisterLayerDefinitions}、{@code EntityRenderersEvent$RegisterRenderers}、
+     * {@code RegisterGuiOverlaysEvent}。事件构造器无参、内部登记表自建；无头路径没有渲染阶段，
+     * 但模组在这些事件里登记的回调与对象与上游同一触发时机收到（不再被记成 EVENT_UNMAPPED）。
+     *
+     * @param modIds 这一次要为其投递的模组 id
+     * @return 一行自证，供启动摘要打印
+     */
+    public static String postClientRegistrationEvents(java.util.Collection<String> modIds) {
+        String[] simpleNames = {
+            "net.minecraftforge.client.event.EntityRenderersEvent$RegisterLayerDefinitions",
+            "net.minecraftforge.client.event.EntityRenderersEvent$RegisterRenderers",
+            "net.minecraftforge.client.event.RegisterGuiOverlaysEvent"
+        };
+        int posted = 0;
+        int canceled = 0;
+        java.util.List<String> failed = new java.util.ArrayList<>();
+        for (String eventName : simpleNames) {
+            try {
+                Class<?> eventType = load(requireLoader(), eventName);
+                for (String modId : modIds) {
+                    Object event = constructNoArg(eventType);
+                    if (EventDispatch.postModBus(modId, event)) {
+                        canceled++;
+                    }
+                    posted++;
+                }
+            } catch (Absent missing) {
+                HostBridge.recordGap(missing.code, "forge-client-registration:" + eventName,
+                        "客户端登记事件投不出去（订阅它的模组拿不到回调）：" + missing.detail,
+                        HostBridge.ATTRIBUTION_OURS);
+                failed.add(eventName);
+            }
+        }
+        return "forge-client-registration events=" + simpleNames.length + " mods=" + modIds.size()
+                + " posted=" + posted + " canceled=" + canceled + " failed=" + failed.size();
+    }
+
     /** 零形参构造（{@code RegisterKeyMappingsEvent} 这类「宿主替模组造事件」的形态）。 */
     private static Object constructNoArg(Class<?> eventType) {
         for (Constructor<?> candidate : eventType.getConstructors()) {
