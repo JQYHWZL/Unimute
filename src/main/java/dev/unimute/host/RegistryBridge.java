@@ -1526,6 +1526,40 @@ public final class RegistryBridge {
         }
     }
 
+    /**
+     * 投递 {@code RegisterCapabilitiesEvent}：模组在 mod 总线上登记自己的 {@code @AutoRegisterCapability}
+     * 能力接口 / 自行 {@code register(Class)}。上游在 mod 装载阶段（CONSTRUCT 之后）由
+     * {@code CapabilityManager.injectCapabilities} 构造并 {@code ModLoader.postEvent}，原版没有锚点；
+     * 我们按同一位置（CONSTRUCT 之后、COMMON_SETUP 之前）逐模组投一次。
+     *
+     * @param modIds 这一次要为其投递的模组 id
+     * @return 一行自证，供启动摘要打印
+     */
+    public static String postRegisterCapabilities(java.util.Collection<String> modIds) {
+        final String eventSimpleName = "RegisterCapabilitiesEvent";
+        try {
+            Class<?> eventType = load(requireLoader(),
+                    "net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent");
+            int posted = 0;
+            int canceled = 0;
+            for (String modId : modIds) {
+                Object event = constructNoArg(eventType);
+                if (EventDispatch.postModBus(modId, event)) {
+                    canceled++;
+                }
+                posted++;
+            }
+            return "forge-capabilities event=" + eventSimpleName + " mods=" + modIds.size()
+                    + " posted=" + posted + " canceled=" + canceled;
+        } catch (Absent missing) {
+            HostBridge.recordGap(missing.code, "forge-capabilities:" + eventSimpleName,
+                    "能力登记事件投不出去（订阅它的模组拿不到回调，登记的能力接口查不到）：" + missing.detail,
+                    HostBridge.ATTRIBUTION_OURS);
+            return "forge-capabilities event=" + eventSimpleName + " posted=0 failed=1 code="
+                    + missing.code + " detail=" + missing.detail;
+        }
+    }
+
     /** 零形参构造（{@code RegisterKeyMappingsEvent} 这类「宿主替模组造事件」的形态）。 */
     private static Object constructNoArg(Class<?> eventType) {
         for (Constructor<?> candidate : eventType.getConstructors()) {

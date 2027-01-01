@@ -95,6 +95,14 @@ public final class HostRunner implements AutoCloseable {
      * 开装载时（{@link #openModLoaders}）与关闭时（{@link #close}）必须清同一张表；而关闭时手里已没有
      * {@code parent} 参数，只能记在这里。见 {@link HostShimAccess}。
      */
+
+    /**
+     * Fabric registry-sync 把注册表 freeze 推迟到了「客户端/服务端启动」：原版 Bootstrap.bootStrap 里
+     * 只剩 createContents（登记待注册项）之后直接调 CreativeModeTabs.validate 会因 holder 未绑定失败。
+     * 上游此刻（入口点执行期间）注册表**还没冻结**，模组在 onInitialize 里直接注册原版条目是合法用法；
+     * 所以这里记下「冻结待补」，等入口点执行完、DeferredRegister 落地完再按上游序列冻结+校验。
+     */
+    private static volatile boolean fabricFreezeDeferred;
     private volatile ClassLoader hostView;
 
     private HostRunner(EntrypointArgumentProvider arguments) {
@@ -1132,14 +1140,15 @@ public final class HostRunner implements AutoCloseable {
             // 「holder 已登记但未绑定」（unbound value …creative_mode_tab）——不是模组的错，是 --run 没有客户端启动那一步
             // 来补 freeze/validate。按上游同一条调用序列补跑一次；补跑再失败才照旧拒绝。
             if (isFabricDeferredRegistryFreeze(cause)) {
-                Optional<LoadRefusal> recoveryFailure = retryAfterFabricRegistrySync(loader);
-                if (recoveryFailure.isEmpty()) {
-                    HostJournal.out().println("bootstrap.registry-freeze-compensation source=fabric-registry-sync"
-                            + " call=" + FabricRegistrySyncAnchors.SEQUENCE + " state=ok");
-                    PendingEntrypoints.triggerFromBootstrap();
-                    return Optional.empty();
-                }
-                return recoveryFailure;
+                // 不在这里立刻 freeze：上游 fabric-registry-sync 的 freeze 发生在客户端/服务端启动时，
+                // 晚于模组入口点（MinecraftClient.onStart / MinecraftServer.beforeSetupServer）。
+                // 若在入口点之前冻结，模组在 onInitialize 里直接往原版注册表登记条目
+                // （jei/patchouli/create-fabric 的真实形态）会撞 "Registry is already frozen"。
+                // createContents 已由 BootstrapMixin 的重定向执行完；冻结+validate 推迟到入口点与落地之后。
+                fabricFreezeDeferred = true;
+                HostJournal.out().println("bootstrap.registry-freeze-deferred source=fabric-registry-sync"
+                        + " reason=entrypoints-before-freeze call=" + FabricRegistrySyncAnchors.SEQUENCE);
+                return Optional.empty();
             }
             return Optional.of(HostFailure.refuseLoaderGap(
                     "bootstrap",
@@ -1244,6 +1253,7 @@ public final class HostRunner implements AutoCloseable {
         HostBridge.install(registry, events, clientHooks, registered, subscribed, clientHookLines);
         // 注册桥的记录换成这一次运行的新一套：上一次的延迟项与缺口不带过来。
         RegistryBridge.install();
+        fabricFreezeDeferred = false;
         ModByteProjection.resetGaps();
         // 加载器身份查询的唯一数据源：与下面绑定同一批模组、同一张 jar 表，不另算一份。
         // 必须在原版 Bootstrap 引导之前装配：上游 Fabric Loader 在进入 Minecraft Bootstrap.bootStrap() 之前
@@ -1291,6 +1301,18 @@ public final class HostRunner implements AutoCloseable {
         // 落地时刻：模组在入口点里登记的延迟项到这里才进原版注册表；真的调用成功一条才记一条记录表。
         RegistryBridge.Result landing = RegistryBridge.land(parent);
         gaps.addAll(landing.gaps());
+        if (fabricFreezeDeferred) {
+            // 入口点与 DeferredRegister 落地都已完成：现在补 fabric-registry-sync 在客户端/服务端启动时
+            // 才做的 freeze + CreativeModeTabs.validate（与上游同一条调用序列：BuiltInRegistries.bootStrap → validate）。
+            Optional<LoadRefusal> freezeFailure = retryAfterFabricRegistrySync(parent);
+            if (freezeFailure.isPresent()) {
+                failures.add(freezeFailure.get());
+            } else {
+                HostJournal.out().println("bootstrap.registry-freeze-compensation source=fabric-registry-sync"
+                        + " phase=after-entrypoints call=" + FabricRegistrySyncAnchors.SEQUENCE + " state=ok");
+            }
+            fabricFreezeDeferred = false;
+        }
         // 模组类加载时因缺表而未投影的那些类：在报告成型之前并进来，缺口头条数因此可核。
         gaps.addAll(ModByteProjection.takeGaps());
         summary = scan.summary(landing.landed());

@@ -214,6 +214,14 @@ public final class DispatchSites {
                 "final String eventSimpleName = \"EntityAttributeCreationEvent\"",
                 "EventDispatch.postModBus(modId, event)",
                 "postEntityAttributeCreation"));
+        // 能力登记：上游在 mod 装载 CAPABILITIES 阶段由 CapabilityManager.injectCapabilities 构造并 post；
+        // 宿主按同一位置（CONSTRUCT 之后、COMMON_SETUP 之前）逐模组投一次。
+        rows.add(new Site(
+                "net/minecraftforge/common/capabilities/RegisterCapabilitiesEvent",
+                "src/main/java/dev/unimute/host/RegistryBridge.java",
+                "net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent",
+                "EventDispatch.postModBus(modId, event)",
+                "postRegisterCapabilities"));
         // 模组生命周期阶段：由宿主自己的阶段序列按模组各投一次（{@link RegistryBridge#postLifecycleStage}）。
         // 键从 RegistryBridge 的阶段表取：阶段→常量名只有一处定义，这里抄第二份就会在两处之间漂。
         for (String simple : RegistryBridge.lifecycleStageNames().keySet()) {

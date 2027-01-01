@@ -141,6 +141,7 @@ final class HeadlessClientAnchor {
             UNSAFE.putObject(instance, UNSAFE.objectFieldOffset(optionsField), options);
             UNSAFE.putObject(instance, UNSAFE.objectFieldOffset(gameDirectory), gameDir.toFile());
             boolean resourceManagerFilled = fillResourceManager(host, loader, minecraft, instance);
+            boolean userFilled = fillUser(host, loader, minecraft, instance);
             Object staticBase = UNSAFE.staticFieldBase(instanceField);
             long staticOffset = UNSAFE.staticFieldOffset(instanceField);
             Object existing = UNSAFE.getObject(staticBase, staticOffset);
@@ -269,6 +270,40 @@ final class HeadlessClientAnchor {
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError broken) {
             recordGap("装配资源重载监听面失败：resourceManager 留 null（缺口已点名） detail="
+                    + EntrypointInvoker.describe(broken));
+            return false;
+        }
+    }
+
+    /**
+     * 填 {@code Minecraft} 的 {@code user}（{@code field_1726}）：上游客户端一定有登录用户，
+     * 入口点里读 {@code Minecraft.getInstance().getUser().getProfileId()} 的模组（jei 配置目录按 UUID 分）
+     * 在无头路径此前拿 null 直接 NPE。用客户端类自己的公开构造器造一个离线用户（全零 UUID、空令牌），
+     * 构造不出来时留 null 并记缺口，不阻断启动。
+     */
+    private static boolean fillUser(HostClassLoader host, ClassLoader loader, Class<?> minecraft, Object instance) {
+        if (!host.supplies("net.minecraft.class_320")) {
+            return false;
+        }
+        try {
+            Class<?> userType = Class.forName("net.minecraft.class_320", true, loader);
+            Class<?> userKind = Class.forName("net.minecraft.class_320$class_321", true, loader);
+            Object[] kinds = userKind.getEnumConstants();
+            Object kind = kinds != null && kinds.length > 0 ? kinds[0] : null;
+            Constructor<?> ctor = userType.getDeclaredConstructor(
+                    String.class, String.class, String.class,
+                    java.util.Optional.class, java.util.Optional.class, userKind);
+            if (!ctor.trySetAccessible()) {
+                return false;
+            }
+            Object user = ctor.newInstance("Player", "00000000-0000-0000-0000-000000000000", "0",
+                    java.util.Optional.empty(), java.util.Optional.empty(), kind);
+            Field userField = minecraft.getDeclaredField("field_1726");
+            UNSAFE.putObject(instance, UNSAFE.objectFieldOffset(userField), user);
+            HostJournal.out().println("headless-client user state=installed class=net.minecraft.class_320 profileId=00000000-0000-0000-0000-000000000000");
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError broken) {
+            recordGap("装配无头客户端 user 失败：user 留 null（读 getUser() 的入口点会拿到 null） detail="
                     + EntrypointInvoker.describe(broken));
             return false;
         }

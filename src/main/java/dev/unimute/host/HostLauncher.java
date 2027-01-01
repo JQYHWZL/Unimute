@@ -737,6 +737,10 @@ public final class HostLauncher {
             // 那是真缺口（不是记录表问题）。投递方式与 COMMON_SETUP 逐字同构（按模组各投一次、owner 过滤），
             // 阶段事件投不出去时由 RegistryBridge 记缺口并返回一行，不把整场启动打死。
             HostJournal.out().println(RegistryBridge.postLifecycleStage("FMLConstructModEvent", armedModIds));
+            // 上游紧随 CONSTRUCT 的 CAPABILITIES 阶段：CapabilityManager.injectCapabilities 在 mod 总线上
+            // 发 RegisterCapabilitiesEvent（mod 在这里 register 自己的能力接口）。位置必须在 COMMON_SETUP 之前，
+            // 因为模组 setup 回调里常常已经 @CapabilityInject/取 token。
+            HostJournal.out().println(RegistryBridge.postRegisterCapabilities(armedModIds));
             // 读模组配置文件并投 ModConfigEvent.Loading：上游在 CONSTRUCT 之后、COMMON_SETUP 之前读完配置，
             // 因为模组的 setup 回调（以及落地时的工厂）经常就在读配置值。此前这条链是死的——
             // ConfigTracker#loadConfigs 实现了 reader → setConfigData → fireEvent(Loading) → save 四步，
