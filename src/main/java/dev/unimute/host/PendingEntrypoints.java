@@ -212,12 +212,34 @@ public final class PendingEntrypoints {
         return session.entrypointsOf(key);
     }
 
+    @dev.unimute.check.ExplicitAbstain(
+            clause = "CLS-003",
+            reason = "loader==null 表示这个模组没有任何登记项被延迟执行（例如只声明自定义入口点的伴随模组），没有可实例化它的加载器，跳过而不是编造对象")
     private List<EntrypointRecord> entrypointsOf(String key) {
-        return dev.unimute.convert.FabricConverter.entrypointContracts().stream()
-                .filter(candidate -> candidate.key().equals(key))
-                .findFirst()
-                .map(this::recordsFor)
-                .orElseGet(List::of);
+        java.util.Optional<dev.unimute.convert.FabricConverter.EntrypointContract> standard =
+                dev.unimute.convert.FabricConverter.entrypointContracts().stream()
+                        .filter(candidate -> candidate.key().equals(key))
+                        .findFirst();
+        if (standard.isPresent()) {
+            return recordsFor(standard.get());
+        }
+        // Fabric 的自定义入口点键（fabric.mod.json 里任意 entrypoints.<key>）不经我们的标准插槽执行，
+        // 但 FabricLoader#getEntrypoints(key, type) 必须能按需加载并实例化它们（JEI 的 jei_mod_plugin 就是）。
+        List<EntrypointRecord> custom = new ArrayList<>();
+        for (String[] declaration : FabricModIndex.customEntrypointDeclarations(key)) {
+            String modId = declaration[0];
+            String className = declaration[1];
+            ModClassLoader loader = deferred.stream()
+                    .filter(item -> item.modId().equals(modId))
+                    .map(Deferred::loader)
+                    .findFirst()
+                    .orElse(null);
+            if (loader == null) {
+                continue;
+            }
+            custom.add(new EntrypointRecord(modId, invoker.customEntrypointInstance(loader, modId, className)));
+        }
+        return List.copyOf(custom);
     }
 
     /** 登记簿里与该契约同形的条目（插槽 + 方法名 + 描述符三样都要对上），按登记顺序。 */

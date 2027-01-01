@@ -110,6 +110,25 @@ public final class EntrypointInvoker {
         return instance;
     }
 
+    /** 自定义 Fabric 入口点键（jei_mod_plugin 等）的按需实例化；同一 (mod, 类) 缓存同一份对象。 */
+    public Object customEntrypointInstance(ModClassLoader loader, String modId, String className) {
+        Objects.requireNonNull(loader, "loader");
+        Objects.requireNonNull(modId, "modId");
+        Objects.requireNonNull(className, "className");
+        String key = modId + "|custom:" + className;
+        Object cached = entrypointInstances.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        UmIr.Entrypoint synthetic = new UmIr.Entrypoint(UmIr.Slot.INIT, className, "<custom-entrypoint>", "()V",
+                "", className.replace('.', '/') + ".class",
+                new UmIr.Origin("fabric.mod.json", "fabric.mod.json", "/entrypoints/" + className), null);
+        Class<?> declared = loader.load(className);
+        Object instance = instantiate(declared, loader, modId, synthetic);
+        entrypointInstances.put(key, instance);
+        return instance;
+    }
+
     /**
      * 执行一个入口点。
      *

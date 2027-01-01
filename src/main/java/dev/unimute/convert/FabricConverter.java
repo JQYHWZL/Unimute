@@ -801,6 +801,9 @@ public final class FabricConverter {
             return namespace.equals(profile.runtimeNamespace()) || profile.identityAliases().contains(namespace);
         }
 
+        @dev.unimute.check.ExplicitAbstain(
+                clause = "CLS-003",
+                reason = "自定义 Fabric 入口点键不进 IR 标准插槽：运行期 FabricModIndex 从 fabric.mod.json 全表按需实例化，不是没看见这条声明")
         private void convertEntrypoints() {
             com.fasterxml.jackson.databind.JsonNode node = root.get("entrypoints");
             if (node != null) {
@@ -812,18 +815,14 @@ public final class FabricConverter {
                 }
                 for (Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> section :
                         new TreeMap<>(asMap(node)).entrySet()) {
-                    SlotContract contract = SLOTS.get(section.getKey());
-                    if (contract == null) {
-                        // 不认识的插槽整段记一条缺口：原件这一段的「条数」就是 1（一个 section 一条记录）。
-                        declaredCounts.merge(GapLedger.Segment.ENTRYPOINTS, 1, Integer::sum);
-                        // 声明名带 `-slot`：`entrypoints.<slot>` 这个前缀还承载着「插槽认识、但值形态/适配器
-                        // 不支持」那几支，按前缀分码会把它们误判成「插槽不认识」（真实回归：adapter="kotlin"）。
-                        unsupportedMetadataKey(
-                                "entrypoints-slot." + section.getKey(),
-                                MOD_JSON_ENTRY + "#/entrypoints/" + section.getKey(),
-                                "v1 未定义的入口点键，插槽由加载器定义：这个钩子不会被调用（加载器能力缺口），制品照常装载");
+                    // Fabric 的自定义入口点键（如 JEI 的 jei_mod_plugin）不是标准插槽：fabric-loader
+                    // 在模组调用 FabricLoader#getEntrypoints(key, type) 时按需加载并实例化它。
+                    // 运行期 FabricModIndex 直接从 fabric.mod.json 读全表供自定义键查询，这里既不进
+                    // 标准执行清单，也不再记 ENTRYPOINT_SLOT_UNKNOWN 缺口。
+                    if (!SLOTS.containsKey(section.getKey())) {
                         continue;
                     }
+                    SlotContract contract = SLOTS.get(section.getKey());
                     declaredCounts.merge(
                             GapLedger.Segment.ENTRYPOINTS, declaredEntrypointValues(section.getValue()), Integer::sum);
                     addEntrypointValues(section.getKey(), contract, section.getValue());

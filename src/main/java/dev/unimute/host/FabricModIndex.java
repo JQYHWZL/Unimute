@@ -43,6 +43,10 @@ public final class FabricModIndex {
     /** 各模组 {@code fabric.mod.json} 的 {@code custom} 段（模组 id → 键 → 值）；来源是制品自带描述符。 */
     private static Map<String, Map<String, CustomValue>> customs = Map.of();
 
+    /** 各模组 {@code fabric.mod.json} 的 {@code entrypoints} 全表（模组 id → 入口点键 → 类名表）。
+     * 标准插槽由转换期登记簿执行；自定义键（jei_mod_plugin 等）由 {@code FabricLoader#getEntrypoints} 按需实例化。 */
+    private static Map<String, Map<String, List<String>>> customEntrypoints = Map.of();
+
     /**
      * 模组 id → **来源格式**（{@code FABRIC} / {@code FORGE} / {@code NEOFORGE}）。
      *
@@ -87,6 +91,14 @@ public final class FabricModIndex {
             current = Map.copyOf(containers);
             formats = Map.copyOf(byFormat);
             customs = Map.copyOf(customTables);
+            Map<String, Map<String, List<String>>> entrypointTables = new LinkedHashMap<>();
+            for (UmIr.Mod mod : mods) {
+                entrypointTables.put(mod.mod().id(), ArtifactSources
+                        .entryOf(jarsByFileName, mod.artifact().fileName(), "fabric.mod.json")
+                        .map(FabricModIndex::parseEntrypoints)
+                        .orElse(Map.of()));
+            }
+            customEntrypoints = Map.copyOf(entrypointTables);
             gameDir = runningGameDir;
         }
     }
@@ -123,6 +135,60 @@ public final class FabricModIndex {
         }
     }
 
+    private static Map<String, List<String>> parseEntrypoints(byte[] json) {
+        Map<String, List<String>> result = new LinkedHashMap<>();
+        if (json == null || json.length == 0) {
+            return result;
+        }
+        try {
+            com.fasterxml.jackson.databind.JsonNode root =
+                    new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
+            com.fasterxml.jackson.databind.JsonNode ep = root == null ? null : root.get("entrypoints");
+            if (ep == null || !ep.isObject()) {
+                return result;
+            }
+            java.util.Iterator<Map.Entry<String, com.fasterxml.jackson.databind.JsonNode>> fields = ep.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> section = fields.next();
+                List<String> names = new ArrayList<>();
+                com.fasterxml.jackson.databind.JsonNode value = section.getValue();
+                if (value.isTextual()) {
+                    names.add(value.asText());
+                } else if (value.isArray()) {
+                    for (com.fasterxml.jackson.databind.JsonNode item : value) {
+                        if (item.isTextual()) {
+                            names.add(item.asText());
+                        } else if (item.isObject() && "default".equals(item.path("adapter").asText("default"))
+                                && !item.path("value").asText("").isBlank()) {
+                            names.add(item.path("value").asText());
+                        }
+                    }
+                }
+                if (!names.isEmpty()) {
+                    result.put(section.getKey(), List.copyOf(names));
+                }
+            }
+        } catch (java.io.IOException broken) {
+            throw new IllegalStateException("fabric.mod.json 读不出来：入口点元数据无法解析", broken);
+        }
+        return result;
+    }
+
+    /** 某自定义入口点键下声明的（模组 id, 类名）表，按模组 id 排序；没有这个键时为空。 */
+    public static List<String[]> customEntrypointDeclarations(String key) {
+        List<String[]> rows = new ArrayList<>();
+        synchronized (LOCK) {
+            List<String> modIds = new ArrayList<>(customEntrypoints.keySet());
+            java.util.Collections.sort(modIds);
+            for (String modId : modIds) {
+                for (String cls : customEntrypoints.get(modId).getOrDefault(key, List.of())) {
+                    rows.add(new String[] {modId, cls});
+                }
+            }
+        }
+        return List.copyOf(rows);
+    }
+
     /** 模组间共享表的唯一实例：{@code FabricLoader.getObjectShare()} 与它读的是同一张。 */
     public static net.fabricmc.loader.api.ObjectShare objectShare() {
         return new SharedObjectShare();
@@ -146,6 +212,7 @@ public final class FabricModIndex {
         synchronized (LOCK) {
             current = null;
             customs = Map.of();
+            customEntrypoints = Map.of();
             gameDir = null;
             SHARED.clear();
         }

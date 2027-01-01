@@ -219,17 +219,12 @@ class FabricDeclarationParsingTest {
                 FabricConverter.Outcome.Converted.class, new FabricConverter().convert(jar),
                 "没映射的入口点键是能力缺口，不是制品缺陷");
 
-        assertEquals(1, converted.gaps().size(), "一个没映射的入口点键就是一条缺口：" + converted.gaps());
-        CapabilityGap gap = converted.gaps().get(0);
-        assertEquals("ENTRYPOINT_SLOT_UNKNOWN", gap.code(), "缺口要带已登记的码：" + gap);
-        assertEquals("entrypoints-slot.modmenu", gap.declaration(), "缺口要挂在那条声明上（制品原文的键名）：" + gap);
-        assertTrue(
-                gap.location().contains("fabric.mod.json"),
-                "缺口行必须指回描述符里那一处，位置不许留空：" + gap.location());
+        assertEquals(0, converted.gaps().size(), "自定义入口点键不再是能力缺口（运行期 FabricModIndex 按需实例化）："
+                + converted.gaps());
         assertTrue(converted.ir().unmappedDeclarations().isEmpty(), "键不进 unmappedDeclarations");
         assertEquals(
                 converted.gaps().size(), converted.reconciliation().gaps(), "台账条数与缺口行数必须一致");
-        assertEquals(1, converted.ir().entrypoints().size(), "已知的那条入口点照常承载");
+        assertEquals(1, converted.ir().entrypoints().size(), "标准插槽那条入口点照常承载；自定义键不进标准执行清单");
     }
 
     @ParameterizedTest(name = "{0}")
