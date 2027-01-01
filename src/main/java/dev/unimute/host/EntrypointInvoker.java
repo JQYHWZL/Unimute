@@ -829,8 +829,9 @@ public final class EntrypointInvoker {
         // 折成 MOD_CLASS_LINK_FAILED，下面那句 MOD_CLASS_INIT_FAILED 就成了永不产出的死分支。
         if (thrown instanceof ExceptionInInitializerError initializerFailed) {
             Throwable cause = initializerFailed.getCause() == null ? initializerFailed : initializerFailed.getCause();
-            String initDetail = reference + " 的静态初始化器抛出异常：" + cause.getClass().getName()
-                    + ": " + cause.getMessage();
+            // describe(cause) 带 cause 链、首几帧与宿主帧标记：只写「类型: 消息」时 NPE 一类
+            // 消息为 null 的初始化失败在日志里没有栈帧，读的人分不清炸在模组类还是垫片里。
+            String initDetail = reference + " 的静态初始化器抛出异常：" + describe(cause);
             // 抛出点在我们自己的垫片/宿主里（或消息带我方标记）⇒ 加载器自己的问题。反过来，抛在模组类里才是模组缺陷。
             // 这条判据此前写死成 refuseModDefect：solmaid 的入口点初始化撞上 log4j 垫片的桩，
             // 被记成 MOD_DEFECT——玩家去找模组作者，而作者是对的。

@@ -19,6 +19,7 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 /**
  * {@code @Accessor} / {@code @Invoker} 的字节码落地：把生成的读写桥/转发桥<b>真写进目标类</b>。
@@ -279,6 +280,14 @@ public final class GeneratedMemberTransform {
             // （访问检查按类的运行时包做，Mixin 接口在模组加载器里，和目标类不是同一个加载器）。
             // 上游把桥方法生在目标类内部（可访问 private），这里把接口方法体改成转发到目标类上
             // 已经生成的那条同名静态桥（owner=HOST，同描述符）。
+            // 转发前必须把形参从局部变量槽搬上操作数栈：静态方法的形参住在 locals 里，不是现成在栈上，
+            // 直接 INVOKESTATIC 会让有参的访问器（setter @Accessor / 带参 @Invoker）在方法开头就栈下溢
+            // （真机 fabric-api 的 AxeItemAccessor#setStrippedBlocks，接口一旦挂上宿主类就在原版 <clinit> 炸）。
+            int slot = 0;
+            for (Type argument : methodType.getArgumentTypes()) {
+                method.instructions.add(new VarInsnNode(argument.getOpcode(Opcodes.ILOAD), slot));
+                slot += argument.getSize();
+            }
             method.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, hostOwner, hostMethodName,
                     descriptor, false));
             method.instructions.add(new InsnNode(methodType.getReturnType().getSort() == Type.VOID
