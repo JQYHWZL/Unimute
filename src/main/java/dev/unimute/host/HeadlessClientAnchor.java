@@ -67,6 +67,7 @@ final class HeadlessClientAnchor {
     /** 入口点期间暂停 options：fabric-key-binding-api 要求 registerKeyBinding 时 options 仍为 null（上游时序）。 */
     static void suspendOptionsForEntrypoints() {
         if (syntheticInstance == null || installedOptions == null || installedOptionsField == null) {
+            HostJournal.out().println("headless-client options state=skip reason=no-installed-options");
             return;
         }
         try {
@@ -74,22 +75,21 @@ final class HeadlessClientAnchor {
             HostJournal.out().println("headless-client options state=deferred-during-entrypoints"
                     + " reason=fabric-keybinding-requires-null-before-options-init");
         } catch (RuntimeException e) {
-            HostJournal.out().println("headless-client options state=deferral-failed detail="
-                    + EntrypointInvoker.describe(e));
+            recordGap("无头客户端 options 入口点期间暂存失败：" + EntrypointInvoker.describe(e));
         }
     }
 
     /** 入口点全部执行完后，把先前造好的真实 options 写回 Minecraft 实例。 */
     static void resumeOptionsAfterEntrypoints() {
         if (syntheticInstance == null || installedOptions == null || installedOptionsField == null) {
+            HostJournal.out().println("headless-client options state=skip reason=no-installed-options");
             return;
         }
         try {
             UNSAFE.putObject(syntheticInstance, UNSAFE.objectFieldOffset(installedOptionsField), installedOptions);
             HostJournal.out().println("headless-client options state=resumed-after-entrypoints");
         } catch (RuntimeException e) {
-            HostJournal.out().println("headless-client options state=resume-failed detail="
-                    + EntrypointInvoker.describe(e));
+            recordGap("无头客户端 options 入口点结束后写回失败：" + EntrypointInvoker.describe(e));
         }
     }
 
