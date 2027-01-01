@@ -33,19 +33,42 @@ final class EventSubscriberScanner {
     /** {@code net.minecraftforge.eventbus.api.SubscribeEvent}。 */
     static final String SUBSCRIBE_EVENT = "Lnet/minecraftforge/eventbus/api/SubscribeEvent;";
 
+    /** Forge 的 {@code @Mod}（模组主类 / 入口点类）。 */
+    static final String FORGE_MOD = "Lnet/minecraftforge/fml/common/Mod;";
+
+    /** NeoForge 的 {@code @Mod}（同一角色，1.20.1 换包）。 */
+    static final String NEOFORGE_MOD = "Lnet/neoforged/fml/common/Mod;";
+
     /**
      * 一条方法级订阅证据。
+     *
+     * <p><b>{@code isStatic} / {@code modClass} 为什么要记</b>：上游 Forge 的
+     * {@code AutomaticEventSubscriber#inject} 把 {@code @Mod.EventBusSubscriber} 类交给
+     * {@code IEventBus#register(Class)}，而 EventBus 的 {@code registerClass} <b>只登记 static 的
+     * {@code @SubscribeEvent} 方法</b>（实例方法跳过、类也不被实例化）；模组主类（{@code @Mod}）只由 FML
+     * 构造一次。宿主若拿着实例方法去建订阅，派发时只能为它 {@code new} 一次声明类——那会把模组主类多构造一遍
+     * （journeymap 的 {@code JourneymapForge} 同时是 {@code @Mod} 与 {@code @EventBusSubscriber}，构造器里
+     * {@code registerConfig}，第二次构造直接撞 {@code ConfigTracker} 的配置文件冲突）。读字节时就能知道这两点，
+     * 所以在这里记下来，让裁定那一处不必再猜。
      *
      * @param className 订阅者类（内部名）
      * @param method    被标注的方法名
      * @param descriptor 方法描述符
+     * @param isStatic  方法是不是 {@code static}（来自方法访问标志 {@code ACC_STATIC}）
+     * @param modClass  声明这个方法的类是否带 {@code @Mod}（Forge 或 NeoForge 的注解）
      */
-    record Callback(String className, String method, String descriptor, int priority, boolean receiveCancelled) {
+    record Callback(String className, String method, String descriptor, int priority, boolean receiveCancelled,
+            boolean isStatic, boolean modClass) {
 
-        /** 没有注解值时：{@code NORMAL}、取消后不续投（上游默认）。 */
+        /** 没有注解值时：{@code NORMAL}、取消后不续投（上游默认）；静态性未知时按实例方法记（不当作可派发的 static）。 */
         public Callback(String className, String method, String descriptor) {
             this(className, method, descriptor,
-                    net.minecraftforge.eventbus.api.EventPriority.NORMAL.ordinal(), false);
+                    net.minecraftforge.eventbus.api.EventPriority.NORMAL.ordinal(), false, false, false);
+        }
+
+        /** 兼容旧五参形态：静态性与「是不是主类」都按「未知/否」记。 */
+        public Callback(String className, String method, String descriptor, int priority, boolean receiveCancelled) {
+            this(className, method, descriptor, priority, receiveCancelled, false, false);
         }
 
         Callback {
@@ -149,6 +172,7 @@ final class EventSubscriberScanner {
 
     private static Read read(byte[] classBytes, String binaryName) {
         boolean[] subscriber = {false};
+        boolean[] modClass = {false};
         List<String> dists = new ArrayList<>();
         List<String> buses = new ArrayList<>();
         List<Callback> callbacks = new ArrayList<>();
@@ -156,6 +180,10 @@ final class EventSubscriberScanner {
             @Override
             public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
                 AnnotationVisitor outer = super.visitAnnotation(descriptor, visible);
+                if (FORGE_MOD.equals(descriptor) || NEOFORGE_MOD.equals(descriptor)) {
+                    modClass[0] = true;
+                    return outer;
+                }
                 if (!ANNOTATION.equals(descriptor)) {
                     return outer;
                 }
@@ -185,6 +213,9 @@ final class EventSubscriberScanner {
             public MethodVisitor visitMethod(
                     int access, String name, String descriptor, String signature, String[] exceptions) {
                 String internalName = binaryName.replace('.', '/');
+                // 静态性 / 主类身份在进入方法时就能定：方法访问标志与类注解（ASM 先访问类注解再访问方法）。
+                boolean isStatic = (access & Opcodes.ACC_STATIC) != 0;
+                boolean onModClass = modClass[0];
                 return new MethodVisitor(Opcodes.ASM9) {
                     @Override
                     public AnnotationVisitor visitAnnotation(String annotation, boolean visible) {
@@ -192,13 +223,16 @@ final class EventSubscriberScanner {
                             // 注解值要读出来：priority 决定投递次序（缺省 NORMAL），receiveCancelled 决定
                             // 事件被取消之后还叫不叫它。此前这两个值被整个丢掉，所有订阅一律落成 NORMAL。
                             int slot = callbacks.size();
-                            callbacks.add(new Callback(internalName, name, descriptor));
+                            callbacks.add(new Callback(internalName, name, descriptor,
+                                    net.minecraftforge.eventbus.api.EventPriority.NORMAL.ordinal(), false,
+                                    isStatic, onModClass));
                             return new AnnotationVisitor(Opcodes.ASM9) {
                                 @Override
                                 public void visit(String key, Object value) {
                                     if ("receiveCancelled".equals(key)) {
                                         callbacks.set(slot, new Callback(internalName, name, descriptor,
-                                                callbacks.get(slot).priority(), Boolean.TRUE.equals(value)));
+                                                callbacks.get(slot).priority(), Boolean.TRUE.equals(value),
+                                                isStatic, onModClass));
                                     }
                                 }
 
@@ -207,7 +241,7 @@ final class EventSubscriberScanner {
                                     if ("priority".equals(key)) {
                                         callbacks.set(slot, new Callback(internalName, name, descriptor,
                                                 net.minecraftforge.eventbus.api.EventPriority.valueOf(value).ordinal(),
-                                                callbacks.get(slot).receiveCancelled()));
+                                                callbacks.get(slot).receiveCancelled(), isStatic, onModClass));
                                     }
                                 }
                             };

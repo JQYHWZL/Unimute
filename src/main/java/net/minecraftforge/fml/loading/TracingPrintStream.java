@@ -1,6 +1,7 @@
 package net.minecraftforge.fml.loading;
 
 import java.io.PrintStream;
+import java.util.Objects;
 import org.slf4j.Logger;
 
 /**
@@ -14,60 +15,64 @@ import org.slf4j.Logger;
  * <p><b>实现了</b>：构造器与全部 10 个 {@code println} 重载。语义按上游：**先写底层流，再记一行到 logger**
  * （顺序反了会让崩溃时最后一行只出现在日志文件里、控制台看不到）。
  *
- * <p><b>没实现</b>：{@code write}/{@code flush}/{@code close} 一族——它们在上游继承自
- * {@code PrintStream} 的默认实现，本类没有继承（见下）。
- *
- * <p><b>与上游的一处形态差异</b>：上游 {@code extends PrintStream}；我们**不继承**，因为
- * {@code PrintStream} 的构造函数会把 charset 处理与自动 flush 一起带进来，而那些在启动早期有平台差异
- * （Windows 控制台编码）。模组拿到的这个对象只被当「打印器」用，继承与否不影响被引用的行为。
+ * <p><b>继承关系按上游</b>：{@code extends PrintStream}。这不是可选的形态差异——模组会把
+ * {@code new TracingPrintStream(...)} 当 {@code PrintStream} 用（例如 modernfix 的
+ * {@code ModernFixPlatformHooksImpl.injectPlatformSpecificHacks()} 把它压到期望
+ * {@code java/io/PrintStream} 的栈位上）；不继承时哪怕这个对象从未被调用，字节码验证期就
+ * {@code VerifyError: Bad type on operand stack}，插件构造随之失败。
+ * {@code write/flush/close} 一族随父类继承，全部转发到底层流。
  */
-public class TracingPrintStream {
+public class TracingPrintStream extends PrintStream {
 
     private final Logger logger;
 
-    private final PrintStream delegate;
-
     public TracingPrintStream(Logger logger, PrintStream delegate) {
-        if (logger == null || delegate == null) {
-            throw new IllegalArgumentException("logger 与底层流都要给：缺一件输出就会丢");
-        }
-        this.logger = logger;
-        this.delegate = delegate;
+        super(Objects.requireNonNull(delegate, "底层流不能为空：缺一件输出就会丢"));
+        this.logger = Objects.requireNonNull(logger, "logger 不能为空：缺一件输出就会丢");
     }
 
+    @Override
     public void println(String line) {
-        delegate.println(line);
+        super.println(line);
         logger.info(line);
     }
 
+    @Override
     public void println(Object value) {
         println(String.valueOf(value));
     }
 
+    @Override
     public void println(char value) {
         println(String.valueOf(value));
     }
 
+    @Override
     public void println(boolean value) {
         println(String.valueOf(value));
     }
 
+    @Override
     public void println(int value) {
         println(String.valueOf(value));
     }
 
+    @Override
     public void println(long value) {
         println(String.valueOf(value));
     }
 
+    @Override
     public void println(float value) {
         println(String.valueOf(value));
     }
 
+    @Override
     public void println(double value) {
         println(String.valueOf(value));
     }
 
+    @Override
     public void println(char[] value) {
         println(new String(value));
     }

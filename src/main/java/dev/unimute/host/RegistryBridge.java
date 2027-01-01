@@ -649,6 +649,8 @@ public final class RegistryBridge {
             nextHandle = 1L;
             rootCauses = new RootCauses();
             NEW_REGISTRY_EVENT_DELIVERED.clear();
+            // 上一次加载遗留的 Forge 线解冻窗口状态不带进本次加载（窗口的正常关闭点在 land 的 finally）。
+            ForgeRegistryWindow.reset();
         }
     }
 
@@ -668,6 +670,7 @@ public final class RegistryBridge {
             rootCauses = new RootCauses();
             DYNAMIC_TABLES.clear();
             NEW_REGISTRY_EVENT_DELIVERED.clear();
+            ForgeRegistryWindow.reset();
         }
     }
 
@@ -1813,8 +1816,15 @@ public final class RegistryBridge {
         }
         List<Landed> landed = new ArrayList<>();
         List<Conflict> conflicts = new ArrayList<>();
-        if (!snapshot.isEmpty()) {
-            landAll(loader, snapshot, landed, gaps, conflicts);
+        try {
+            if (!snapshot.isEmpty()) {
+                landAll(loader, snapshot, landed, gaps, conflicts);
+            }
+        } finally {
+            // Forge 线的注册表解冻窗口（入口点之前打开）在落地完成之后关闭：RegisterEvent 与延迟项都在
+            // 窗口内落表，落完按上游 GameData.freezeData() 重新冻结；窗口关闭后普通写入重新被冻结判据拒绝。
+            // 命令行路径与游戏路径都经过本方法，关闭点因此只有这一处。
+            ForgeRegistryWindow.close();
         }
         landed.sort(Comparator.comparing(Landed::identifier).thenComparing(Landed::registryId));
         return new Result(landed, gaps, conflicts);

@@ -91,7 +91,25 @@ public final class IntermediaryNames {
         HostNameMappings mappings = HostNameMappings.fromTinyV2("intermediary", tiny);
         // 类结构索引必须与映射表描述的是同一份 jar：链、声明与访问位都从它读，本类不再自己扫一遍。
         HostClassIndex index = HostClassIndex.ofJar(vanillaJar);
+        if (officialColumn(tiny)) {
+            // 这张表的第一列字面就是 official（`tiny 2 0 official … intermediary`）：交给命名解析器回答
+            // MappingResolver 的 official 命名空间。表头第一列不是 official 的表（例如 yarn 的
+            // `intermediary named`）不登记——否则「official 名」答出来的会是另一套名字。
+            HostMappingResolver.installOfficial(mappings);
+        }
         return new IntermediaryNames(mappings, HostMemberNames.of(mappings, index), tiny, vanillaJar);
+    }
+
+    /** 映射表表头第一列是不是字面的 {@code official}（只读首行，不把整份表再读一遍）。 */
+    private static boolean officialColumn(Path tiny) throws IOException {
+        try (java.io.BufferedReader reader =
+                java.nio.file.Files.newBufferedReader(tiny, java.nio.charset.StandardCharsets.UTF_8)) {
+            String header = reader.readLine();
+            // 空文件（读不出表头）与「表头不是 official 起头」同一种结局：这张表不是 official→intermediary。
+            String[] cells = header == null ? new String[0] : header.split("\t", -1);
+            return cells.length >= 4 && "tiny".equals(cells[0]) && "2".equals(cells[1])
+                    && HostMappingResolver.OFFICIAL.equals(cells[3]);
+        }
     }
 
     /**

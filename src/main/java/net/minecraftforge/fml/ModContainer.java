@@ -99,7 +99,10 @@ public abstract class ModContainer {
         return namespace;
     }
 
-    /** 登记一个扩展点；上游登记进当前容器，我们按（模组 id, 类型）登记，同一个容器的同一类型重复登记即抛。 */
+    /**
+     * 登记一个扩展点；上游 {@code ModContainer#registerExtensionPoint} 就是 {@code extensionPoints.put(point, extension)}
+     * （键是当前容器 = 模组一份）：同一（模组 id, 类型）重复登记时后到的覆盖先到的，不抛。
+     */
     public <T extends Record & IExtensionPoint<T>> void registerExtensionPoint(
             Class<? extends IExtensionPoint<T>> point, Supplier<T> extension) {
         dev.unimute.host.shims.ExtensionPoints.register(getModId(), point, extension);
@@ -201,6 +204,14 @@ public abstract class ModContainer {
      */
     public void addConfig(net.minecraftforge.fml.config.ModConfig config) {
         net.minecraftforge.fml.config.ModConfig registered = Objects.requireNonNull(config, "config");
+        net.minecraftforge.fml.config.ModConfig already = configs.get(registered.getType());
+        if (already != null && already != registered
+                && already.getModId().equals(registered.getModId())
+                && already.getFileName().equals(registered.getFileName())) {
+            // 同一容器、同一类型、同一文件的重复登记：读盘账本保留先登记的那一份（ConfigTracker#trackConfig
+            // 按幂等收下并保留第一份），容器也保留它——两边引用同一个对象，读写配置与派发事件才对得上。
+            return;
+        }
         configs.put(registered.getType(), registered);
         // 同一个入口：容器收下的这一份立刻进读盘账本。此前只有上面那一行，于是读盘那一步（ConfigTracker）
         // 永远看不到模组登记的配置——探针实测过「入口点跑了、账本仍是空」。

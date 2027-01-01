@@ -284,7 +284,7 @@ class Corpus1201ProductionPathTest {
         register(values, "BadOptimizations-3.0.1-1.20.1.jar", 0);
         register(values, "Botania-1.20.1-456-FABRIC.jar", 0);
         register(values, "FarmersDelight-1.20.1-1.3.4.jar", 0);
-        register(values, "Jade-1.20.1-Forge-11.13.3.jar", 2);
+        register(values, "Jade-1.20.1-Forge-11.13.3.jar", 0);
         register(values, "Patchouli-1.20.1-85-FABRIC.jar", 0);
         register(values, "Patchouli-1.20.1-85-FORGE.jar", 0);
         register(values, "Placebo-1.20.1-8.6.3.jar", 0);
@@ -294,6 +294,7 @@ class Corpus1201ProductionPathTest {
         // 语料清单补 5 个伴随 jar（scripts/corpus-1201.tsv group=companion，台账 45→50 行）：新增语料必须显式登记条数。
         // 2026-12-31 语料基线按实测同步：r8 六簇修复让 12 件转换期缺口下降，moonlight 新增 3 条（实测 50 件语料）。
         // 2026-12-31（r10 之后）再按实测同步：r10 并行修复让 18 件转换期缺口下降（Botania/moonlight/create-fabric/createaddition/Patchouli/appleskin/continuity/jei/modmenu/supplementaries/trinkets/sodium-fabric 清零，architectury 12→8、Steam_Rails 4→3、modernfix 6→5、embeddium 2→1、iris 4→2、oculus 16→14）。
+        // 2027-01-01（r11，A5）按实测再同步：SrgMapping 加「同名桥」后，srg-intermediary 整条缺席的 m_6411_(accept)/m_6299_(getBuffer) 能投影到 intermediary——Jade 2→0（refmap-srg + mixinSelector.srg）、embeddium 1→0、modernfix 5→4、oculus 14→3（剩下 3 条是 mixinSelector.named-without-refmap 的 lambda$/sodium$ 合成名，不是 SRG 投影）。
         register(values, "mezz_config-1.20.1-fabric-0.7.6.jar", 0);
         register(values, "moonlight-1.20-2.16.41-fabric.jar", 0);
         register(values, "mrqxs_Slashblade_Core-1.20.1-1.4.1-hotfix1.jar", 0);
@@ -310,7 +311,7 @@ class Corpus1201ProductionPathTest {
         register(values, "create-fabric-6.0.8.1+build.1744-mc1.20.1.jar", 0);
         register(values, "createaddition-fabric+1.20.1-1.3.4.jar", 0);
         register(values, "curios-forge-5.14.1+1.20.1.jar", 0);
-        register(values, "embeddium-0.3.31+mc1.20.1.jar", 1);
+        register(values, "embeddium-0.3.31+mc1.20.1.jar", 0);
         register(values, "entityculling-forge-1.12.2-mc1.20.1.jar", 0);
         register(values, "fabric-api-0.92.12+1.20.1.jar", 0);
         register(values, "fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar", 1);
@@ -322,9 +323,9 @@ class Corpus1201ProductionPathTest {
         register(values, "journeymap-forge-1.20.1-6.0.8.jar", 0);
         register(values, "krypton-0.2.3.jar", 1);
         register(values, "lithium-fabric-mc1.20.1-0.11.4.jar", 9);
-        register(values, "modernfix-forge-5.28.9+mc1.20.1.jar", 5);
+        register(values, "modernfix-forge-5.28.9+mc1.20.1.jar", 4);
         register(values, "modmenu-7.2.2.jar", 0);
-        register(values, "oculus-mc1.20.1-1.8.0.jar", 14);
+        register(values, "oculus-mc1.20.1-1.8.0.jar", 3);
         register(values, "sodium-extra-0.5.9+mc1.20.1.jar", 0);
         register(values, "sodium-fabric-0.5.13+mc1.20.1.jar", 0);
         register(values, "solmaid-1.1.1-1.20.1.jar", 0);

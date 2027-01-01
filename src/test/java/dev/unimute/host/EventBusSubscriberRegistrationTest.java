@@ -52,6 +52,11 @@ class EventBusSubscriberRegistrationTest {
     @AfterEach
     void clearDispatch() {
         EventDispatch.reset();
+        // 本类经 LoaderPipeline 与 openModLoaders 把探针模组 a1bus 装进了全局模组表（FabricModIndex）
+        // 与容器表（ForgeModContainers）；同一 JVM 里后面的用例（ModListSurfaceBatch3Test 等）读的是同一张表，
+        // 不还原就会以「模组 a1bus 在容器缓存里有、在装载台账里没有」或「元数据还没有声明」误红。
+        FabricModIndex.install(List.of(), Map.of(), null);
+        dev.unimute.host.shims.ForgeModContainers.reset();
     }
 
     @Test

@@ -22,8 +22,16 @@ import java.util.function.Supplier;
  *
  * <p><b>上一版把键写成「只有类型」是错的，而且是会杀正常模组的那种错。</b>上一个 Forge 模组与下一个 Forge
  * 模组都会登记 {@code ConfigScreenHandler.ConfigScreenFactory}（有配置屏的模组都这么写），按类型做唯一键时
- * 第二个模组进来就直接抛「登记了两次」——玩家看到的是一屏报错，而两个模组都是对的。同一个模组重复登记同一类型
- * 才是上游不允许的形态，那种情况下抛是对的。
+ * 第二个模组进来就直接抛「登记了两次」——玩家看到的是一屏报错，而两个模组都是对的。所以键里必须有模组 id：
+ * 上游的容器是一个模组一份，登记表自然也是。
+ *
+ * <p><b>同一模组重复登记同一类型：照上游 {@code ModContainer#registerExtensionPoint} 的
+ * {@code extensionPoints.put(point, extension)} 覆盖（后到的胜），不抛。</b>上游 1.20.1 / 47.x 的
+ * {@code ModContainer#registerExtensionPoint} 就是一行 {@code IdentityHashMap#put}，没有「已登记就拒绝」的
+ * 判据；同一个模组把同一类型登记两次时后一次覆盖前一次。宿主此前把它判成调用方写错并抛
+ * {@code IllegalArgumentException}，与上游不一致：真机形态是同一个模组主类被两条路径各构造一次
+ * （journeymap 的 {@code JourneymapForge} 在构造器里 {@code registerExtensionPoint(DisplayTest, ...)}），
+ * 第二次登记直接让入口点以 {@code SHIM_MEMBER_UNIMPLEMENTED} 失败——而同一个逻辑扩展点被登记两次不是冲突。
  *
  * <p><b>已知边界</b>：{@code getCustomExtension} 这一族还没在 {@code ModContainer} 上落地（见那个类的说明），
  * 现在读这张表的只有 {@code ConfigScreenHandler#getScreenFactoryFor}。
@@ -36,12 +44,13 @@ public final class ExtensionPoints {
     private ExtensionPoints() {}
 
     /**
-     * 登记一个扩展点。
+     * 登记一个扩展点（上游 {@code ModContainer#registerExtensionPoint} = {@code extensionPoints.put(point, extension)}：
+     * 同一（模组 id, 类型）重复登记时后到的覆盖先到的，不抛）。
      *
      * @param modId 登记它的模组 id（上游是「当前活动容器」的 id）
      * @param type 扩展点类型（上游是 {@code Class<? extends IExtensionPoint<T>>}，垫片按擦除后的 {@code Class} 收）
      * @param extension 扩展点实例的供应者；上游允许为 {@code null} 表示「显式不提供」，这里同样放行并记下来
-     * @throws IllegalArgumentException 模组 id 为空、类型为 {@code null}，或同一个模组的同一个类型被登记第二次
+     * @throws IllegalArgumentException 模组 id 为空，或类型为 {@code null}
      */
     public static synchronized void register(String modId, Class<?> type, Supplier<?> extension) {
         if (modId == null || modId.isBlank()) {
@@ -49,10 +58,7 @@ public final class ExtensionPoints {
         }
         Objects.requireNonNull(type, "扩展点类型不能为 null：上游的键就是这个 Class");
         Map<Class<?>, Supplier<?>> byType = REGISTERED.computeIfAbsent(modId, id -> new LinkedHashMap<>());
-        if (byType.containsKey(type)) {
-            throw new IllegalArgumentException("模组 " + modId + " 把扩展点 " + type.getName()
-                    + " 登记了两次；上游同一个容器里同一个类型只允许登记一次，重复说明调用方写错了");
-        }
+        // 上游就是 put：同一个容器同一类型再登记一次，后到的覆盖先到的（不拒绝、不抛）。
         byType.put(type, extension);
     }
 

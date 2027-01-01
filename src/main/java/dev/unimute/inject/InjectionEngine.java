@@ -1854,9 +1854,14 @@ public final class InjectionEngine {
                 continue;
             }
             if (plan.kind() == InjectionKind.ACCESSOR || plan.kind() == InjectionKind.INVOKER) {
+                // 同一个 Mixin 类里可能有多条静态 @Accessor/@Invoker：每次改写都要吃**上一轮改写后的那份
+                // 字节**，不能都从 jar 原字节起算——否则后一条的改写会把前一条刚换掉的方法体又盖回
+                // AssertionError 桩（同一个接口两条静态访问器/转发器时，只剩最后一条能用）。
+                String rewriteKey = hostKey(plan.sourceRef().mixinClass());
+                byte[] mixinSource = mixinRewrites.getOrDefault(rewriteKey,
+                        mixinBytes.get(plan.sourceRef().mixinClass()));
                 GeneratedMemberTransform.Result generated = GeneratedMemberTransform.apply(
-                        current, plan, mixinBytes.get(plan.sourceRef().mixinClass()), generatedMembers,
-                        classProjection);
+                        current, plan, mixinSource, generatedMembers, classProjection);
                 if (generated.skipped()) {
                     ledger.add(skipped(plan, LedgerCodes.GENERATED_MEMBER_SKIPPED, generated.detail()));
                     continue;
@@ -1867,7 +1872,7 @@ public final class InjectionEngine {
                 }
                 current = generated.bytes();
                 if (generated.mixinRewrite() != null) {
-                    mixinRewrites.put(hostKey(plan.sourceRef().mixinClass()), generated.mixinRewrite());
+                    mixinRewrites.put(rewriteKey, generated.mixinRewrite());
                 }
                 appliedPlans++;
                 ledger.add(new LedgerEntry(plan.sourceRef().mixinClass(), plan.sourceRef().annotation(),

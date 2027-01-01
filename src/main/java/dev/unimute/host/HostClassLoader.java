@@ -351,6 +351,28 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     private static final ClassLoader OUR_CLASSES = Objects.requireNonNull(
             HostClassLoader.class.getClassLoader(), "HostClassLoader 必须由应用加载器定义，否则没有可转发的目标");
 
+    /**
+     * 当前生效的宿主类加载器（最近构造且尚未关闭的那一只）；没有时为 {@code null}。
+     *
+     * <p><b>为什么要有这张只读登记</b>：Mixin 配置插件的装载发生在注入阶段，早于本加载器被创建
+     * （注入要先产出变换后的宿主字节，{@code openRemapped} 才拿得到输入），所以插件加载器的父层只能挂
+     * {@code app}。可插件加载器定义的那些类（以及运行期交给它定义的整只模组）要到运行期才链接，它们
+     * 解析 {@code net.minecraft.**}/{@code com.mojang.**} 时若仍走父层 {@code app}，拿到的是启动 classpath 上
+     * 那一份（或干脆是另一个加载器定义的），而运行期模组加载器（父 = 本类）拿到的是本类定义的这一份——
+     * 同一个名字两个 {@code Class}，JVM 直接以 {@code loader constraint violation … have different Class
+     * objects for the type com/mojang/serialization/Codec} 拒掉整条调用（真机 moonlight/supplementaries）。
+     * 所以插件加载器在<b>解析时</b>问这里要当前宿主，而不是在构造时写死父层。
+     *
+     * <p>写用 volatile：装载线程构造完才发布，读线程（类加载期）要么读到完整构造的那一只，要么读到
+     * {@code null} 走旧路；关闭时只清自己那一只（{@code CURRENT == this}），不误清后来者。
+     */
+    private static volatile HostClassLoader CURRENT;
+
+    /** 当前生效的宿主类加载器；插件加载器等运行期解析宿主/游戏类时以它为准，没有时为 {@code null}。 */
+    public static HostClassLoader current() {
+        return CURRENT;
+    }
+
     private final Map<String, byte[]> transformed;
 
     /**
@@ -438,6 +460,9 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
                 + " code=" + HostLauncher.CAPABILITY_PERSISTENCE_GAP + " mod=host");
         // 静态成员补丁那一条不在这里报：报「装不上」是装配点（HostPatches.install）的决定，
         // 而装载器的构造发生在装配之前——在这里报会把「后来装上了」也印成缺口。
+        // 构造末尾发布为「当前宿主」：插件加载器运行时按 {@link #current()} 解析宿主/游戏类，取到的
+        // 必须是本加载器定义的那一份（见 CURRENT 的说明）。放在最后写，保证读到它的线程看到的是完整构造的对象。
+        CURRENT = this;
     }
 
     /**
@@ -765,6 +790,10 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
     /** 关掉自身句柄。关不掉就是环境故障，抛给调用方折成诊断，不做「关了一半就当成功」的降级。 */
     @Override
     public void close() throws IOException {
+        // 只清自己那一只：后建的宿主已经接管「当前」，关旧的不能把新的登记抹掉。
+        if (CURRENT == this) {
+            CURRENT = null;
+        }
         super.close();
         // 本次装载结束：清掉「接口补过」的进程级集合，下一个独立加载器（或下一个用例）重新变换同一份
         // 原版字节是正常重新装载，不是「同一类被补两次」。
@@ -2020,7 +2049,7 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * <p>次序与 {@link #loadClass} 一致：{@link #MOD_FIRST_PREFIXES} 是**从身份族里开出来的口子**，
      * 模组自带时要赢（{@code net/fabricmc/fabric/**} 的 fabric-api 那份就是较新实现），所以先排除它们。
      */
-    static boolean identityOwned(String internal) {
+    public static boolean identityOwned(String internal) {
         return startsWith(internal, IDENTITY_PREFIXES) && !startsWith(internal, MOD_FIRST_PREFIXES);
     }
 

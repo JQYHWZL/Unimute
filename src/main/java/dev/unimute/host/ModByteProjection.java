@@ -213,7 +213,8 @@ final class ModByteProjection {
         if (!INTERMEDIARY.equals(projectionTarget())) {
             // 去混淆版本（26.x）：目标命名空间是 mojmap，没有 intermediary 成套表可组；
             // 单张链表（`<源> mojmap`）就是投影表本身，不经过 ModProjectionTables 的成套检查。
-            installedTables = List.of(projectionTable(requireHeader(mappingsTiny)));
+            installedTables = List.of(new InstalledTable(
+                    primarySourceNamespace(mappingsTiny), projectionTable(requireHeader(mappingsTiny))));
             installedSpelling = null;
             installedSource = "tiny";
             loaded = null;
@@ -221,7 +222,14 @@ final class ModByteProjection {
         }
         dev.unimute.preflight.host.ModProjectionTables.Assembled assembled =
                 dev.unimute.preflight.host.ModProjectionTables.assemble(mappingsTiny);
-        installedTables = assembled.projectionTables();
+        List<HostNameMappings> projected = assembled.projectionTables();
+        String primarySource = primarySourceNamespace(mappingsTiny);
+        List<InstalledTable> named = new ArrayList<>(projected.size());
+        for (int index = 0; index < projected.size(); index++) {
+            // 成套装配的表序固定：第 0 张是主表（源列由表头判定），其余是配套的 srg → 运行期命名空间。
+            named.add(new InstalledTable(index == 0 ? primarySource : SRG, projected.get(index)));
+        }
+        installedTables = List.copyOf(named);
         installedSpelling = assembled.spelling().orElse(null);
         installedSource = "tiny";
         for (String note : assembled.notes()) {
@@ -435,12 +443,25 @@ final class ModByteProjection {
      * <p><b>产品路径不调</b>：产品走 {@link #installStartupMappings}，那里别名表与投影表必须同一次装上。
      */
     static void installTableForTest(HostNameMappings projection) {
+        installTableForTest(projection == null ? MOJMAP : guessSourceNamespace(projection), projection);
+    }
+
+    /**
+     * 只给用例装一张投影表，并显式声明它的**源列命名空间**（{@code mojmap} / {@code srg} / …）。
+     *
+     * <p>{@link #installTableForTest(HostNameMappings)} 只能按内容猜（SRG 形态的源成员名 → {@code srg}，
+     * 其余按 {@code mojmap}）；表是别的命名空间（官名、yarn 名）时用这一条，免得命名解析器把表挂到错的
+     * 命名空间上。产品路径不调——产品走 {@link #installStartupMappings}，源列由表头判定。
+     */
+    static void installTableForTest(String sourceNamespace, HostNameMappings projection) {
         // 与 installStartupMappings / installTablesForTest 同一条规矩，**这个工厂也不例外**：
         // 换了投影表就作废上一轮的索引视图。少了这一句，同一 JVM 里先跑过的启动路径会把真实索引留给
         // 这些用例，于是「干净字节」也会被记一条 HOST_INDEX_TARGET_ABSENT（真实事故：
         // ModByteResidueGateTest#aCleanProjectedClassIsPassedWithoutAnyRecord 在 CI 上红）。
         ProjectedTargetCoverage.forgetView();
-        installedTables = projection == null ? List.of() : List.of(projection);
+        installedTables = projection == null
+                ? List.of()
+                : List.of(new InstalledTable(java.util.Objects.requireNonNull(sourceNamespace, "sourceNamespace"), projection));
         installedSpelling = null;
         installedSource = projection == null ? "host-index" : "tiny";
         loaded = null;
@@ -455,14 +476,63 @@ final class ModByteProjection {
         // 少了这一句，同一 JVM 里先跑过的启动路径会把索引视图留给后面的用例，
         // 于是「这个类索引里没有」的缺口会记在别人的投影上（实测：泄漏一次就让 ModByteResidueGateTest 红 1 条）。
         ProjectedTargetCoverage.forgetView();
-        installedTables = List.copyOf(projections);
+        List<InstalledTable> named = new ArrayList<>(projections.size());
+        for (HostNameMappings projection : projections) {
+            named.add(new InstalledTable(guessSourceNamespace(projection), projection));
+        }
+        installedTables = List.copyOf(named);
         installedSpelling = spelling;
         installedSource = projections.isEmpty() ? "host-index" : "tiny";
         loaded = null;
     }
 
+    /**
+     * 装进来的一张表 + 它的**源列命名空间**：表里的类/成员键都在源列那一侧，值在运行期命名空间那一侧。
+     *
+     * <p>{@link HostMappingResolver} 回答 {@code mapClassName}/{@code mapMethodName} 时靠它决定
+     * 「这个命名空间是哪张表」。没有这一格，命名解析器只能拿 {@code mojmap} 去试所有表——
+     * 而表其实可能是 {@code official} 或 {@code srg} 做源列，试出来的名字就是错的。
+     */
+    record InstalledTable(String sourceNamespace, HostNameMappings table) {
+
+        InstalledTable {
+            java.util.Objects.requireNonNull(sourceNamespace, "sourceNamespace");
+            java.util.Objects.requireNonNull(table, "table");
+        }
+    }
+
     /** 装进来的投影表（{@code -Dunimute.modMappings} 缺省时用它）。 */
-    private static volatile List<HostNameMappings> installedTables = List.of();
+    private static volatile List<InstalledTable> installedTables = List.of();
+
+    /**
+     * 主表的源列命名空间：按表头与本次投影目标判定，与 {@link #projectionTable} 选的是同一对列。
+     *
+     * <p>默认是 {@code mojmap → <目标>}；表里没有 {@code mojmap} 列（或目标本身就是 {@code mojmap}）时
+     * 退回第一列做键——这时如实报第一列的名字（例如 {@code official}），不把它冒充成 {@code mojmap}。
+     */
+    private static String primarySourceNamespace(Path mappingsTiny) {
+        List<String> namespaces;
+        try {
+            namespaces = dev.unimute.preflight.host.ModProjectionTables.headerNamespaces(mappingsTiny);
+        } catch (IOException unreadable) {
+            throw new java.io.UncheckedIOException("映射表表头读不出来，无法判定源列命名空间：" + mappingsTiny, unreadable);
+        }
+        String wanted = projectionTarget();
+        if (namespaces.contains(MOJMAP) && !MOJMAP.equals(wanted) && namespaces.contains(wanted)) {
+            return MOJMAP;
+        }
+        return namespaces.isEmpty() ? "" : namespaces.get(0);
+    }
+
+    /** 用例装进来的单张表没有表头可读：按内容认——源成员名是 SRG 形态的就是 {@code srg} 表，其余按主表 {@code mojmap}。 */
+    private static String guessSourceNamespace(HostNameMappings table) {
+        return Members.of(List.of(table)).table() == table ? SRG : MOJMAP;
+    }
+
+    /** 本次启动装进来的投影表与各自的源列命名空间：{@link HostMappingResolver} 的唯一数据来源。 */
+    static List<InstalledTable> installedProjectionTables() {
+        return loaded().projection().map(projection -> projection.installed).orElse(List.of());
+    }
 
     /** 这批表从哪儿来：{@code tiny} / {@code host-index} / {@code none}。 */
     private static volatile String installedSource = "none";
@@ -779,6 +849,9 @@ final class ModByteProjection {
 
     private final List<HostNameMappings> tables;
 
+    /** 装进来的表连同各自的源列命名空间（与 {@link #tables} 顺序一致）：命名解析器读这一份。 */
+    private final List<InstalledTable> installed;
+
     /** SRG 方法名 → intermediary：SRG 名全工程唯一，继承来的成员挂不到声明者名下时用它。 */
     private final Map<String, String> srgMethods;
 
@@ -805,10 +878,11 @@ final class ModByteProjection {
      */
     private final HostNameMappings memberObf;
 
-    private ModByteProjection(List<HostNameMappings> tables, Map<String, String> srgMethods,
+    private ModByteProjection(List<InstalledTable> installed, Map<String, String> srgMethods,
             Map<String, String> srgFields, HostNameMappings srgTable, HostNameMappings spellingTable,
             HostNameMappings memberObf) {
-        this.tables = List.copyOf(tables);
+        this.installed = List.copyOf(installed);
+        this.tables = installed.stream().map(InstalledTable::table).toList();
         this.srgMethods = Map.copyOf(srgMethods);
         this.srgFields = Map.copyOf(srgFields);
         this.srgTable = srgTable;
@@ -1167,7 +1241,7 @@ final class ModByteProjection {
                 return new Loaded(Optional.empty(), "系统属性 -D" + SETTING_PROPERTY + " 与环境变量 "
                         + SETTING_ENVIRONMENT + " 都没有给，宿主索引里的别名表也是 0 行", "none");
             }
-            Members srg = Members.of(installedTables);
+            Members srg = Members.of(installedTables.stream().map(InstalledTable::table).toList());
             ModByteProjection indexed = new ModByteProjection(
                     installedTables, srg.methods(), srg.fields(), srg.table(), installedSpelling, null);
             HostJournal.out().println("mod-mappings source=" + indexed.sourceLabel() + " " + indexed.describe());
@@ -1178,6 +1252,7 @@ final class ModByteProjection {
             return new Loaded(Optional.of(indexed), "", "assembled");
         }
         List<HostNameMappings> tables = new ArrayList<>();
+        List<InstalledTable> installed = new ArrayList<>();
         List<HostNameMappings> spelling = new ArrayList<>();
         List<HostNameMappings> memberObf = new ArrayList<>();
         List<String> sources = new ArrayList<>();
@@ -1190,7 +1265,9 @@ final class ModByteProjection {
             TableFile file = requireHeader(path);
             sources.add(piece + "(" + file.role().chinese + ")");
             if (file.role() == Role.PROJECTION) {
-                tables.add(projectionTable(file));
+                HostNameMappings table = projectionTable(file);
+                tables.add(table);
+                installed.add(new InstalledTable(primarySourceNamespace(path), table));
             } else if (file.role() == Role.SPELLING) {
                 spelling.add(file.table());
             } else {
@@ -1226,7 +1303,7 @@ final class ModByteProjection {
                             + " 张，无法确定用哪一张；请只留一张（按内容寻址的那张）；"
                             + "这两张都是加载器这一侧产出的，不是模组的错"));
         }
-        ModByteProjection projection = new ModByteProjection(tables, srg.methods(), srg.fields(), srg.table(),
+        ModByteProjection projection = new ModByteProjection(installed, srg.methods(), srg.fields(), srg.table(),
                 spelling.isEmpty() ? null : spelling.get(0),
                 memberObf.isEmpty() ? null : memberObf.get(0));
         HostJournal.out().println("mod-mappings loaded source=property files=" + sources.size() + " "

@@ -46,10 +46,13 @@ class RemapToLoaderKeepsEveryClassTest {
         assertEquals(java.util.Set.of(INTERMEDIARY), all.keySet(),
                 "prepare(...).allBytes() 必须原样带上重写产出的全部类");
 
-        HostClassLoader loader = HostClassLoader.openRemapped(jar, all, names, List.of());
-        Class<?> loaded = loader.loadClass("net.minecraft.class_9999");
-        assertEquals("net.minecraft.class_9999", loaded.getName(),
-                "重写产出里有的类，宿主加载器必须加载得到");
+        // 用完即关：宿主加载器构造时登记为「当前宿主」（{@link HostClassLoader#current()}），插件加载器
+        // 运行期按它解析游戏类；同一 JVM 里不关就会把这一只夹具留给后面的用例（真宿主 / 插件加载器读到的是夹具）。
+        try (HostClassLoader loader = HostClassLoader.openRemapped(jar, all, names, List.of())) {
+            Class<?> loaded = loader.loadClass("net.minecraft.class_9999");
+            assertEquals("net.minecraft.class_9999", loaded.getName(),
+                    "重写产出里有的类，宿主加载器必须加载得到");
+        }
         // 资源面（getResource）没有一起断言：宿主加载器只承诺类解析这一条，
         // 按资源查字节是另一条契约，验它要在那个契约自己的用例里（记在这里，免得下次以为是漏了）。
     }

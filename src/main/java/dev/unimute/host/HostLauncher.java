@@ -17,6 +17,7 @@ import dev.unimute.host.builtin.BootstrapHook;
 import dev.unimute.host.packs.PackStackState;
 import dev.unimute.inject.InjectionEngine;
 import dev.unimute.ir.UmIr;
+import dev.unimute.boot.IdentityAnchors;
 import dev.unimute.preflight.host.JarInjectionTargetRegistry;
 import dev.unimute.preflight.host.NameQuery;
 import dev.unimute.report.GapNotice;
@@ -659,6 +660,14 @@ public final class HostLauncher {
         // 在那条 classpath 上没有 nightconfig，直接引用会把整族拖进去而 compileAtgenJava 当场红。
         ModConfigLoading.bindGameDir(prepared.gameDirectory());
         PendingEntrypoints.onEntrypointsFinished(ModConfigLoading::afterEntrypoints);
+        // Forge 线的注册表解冻窗口：入口点就是模组构造（CONSTRUCT），上游在构造期到落地结束之间让原版
+        // MappedRegistry 处于解冻状态（GameData.unfreezeData → postRegisterEvents → freezeData）。游戏路径在这里
+        // 装「入口点开跑前开窗」的钩子（命令行路径由 HostRunner#execute 自己开）；关闭点在 RegistryBridge#land
+        // 的 finally（落地完成即重新冻结，之后普通写入仍被原版冻结判据拒绝）。只对含 Forge 线制品的加载装。
+        if (anyForgeLine(planned.mods())) {
+            final HostClassLoader windowLoader = loader;
+            PendingEntrypoints.onBeforeEntrypoints(() -> ForgeRegistryWindow.openForConstruct(windowLoader));
+        }
         // 事实到这里就齐了（注入记录表 + 适配面缺口），**必须在第一次要报告之前**交给已登记好的来源：
         // 标题屏要读的数字与落盘写的是同一个对象，两边各算一遍就是「界面说 0 项、文件里 3 条」的土壤。
         // 适配面的缺口（认不出的注册/订阅/钩子形态）与注入面的缺口进同一份报告：
@@ -845,6 +854,16 @@ public final class HostLauncher {
                     + " —— 房间输出已过闸，宿主容器按规范变体装载");
             return Optional.of(picked);
         };
+    }
+
+    /** 本次加载集合里有没有 Forge 线制品（判据只认 {@link IdentityAnchors#forgeLine} 一处）。 */
+    private static boolean anyForgeLine(List<UmIr.Mod> mods) {
+        for (UmIr.Mod mod : mods) {
+            if (IdentityAnchors.forgeLine(mod.sourceLoader())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

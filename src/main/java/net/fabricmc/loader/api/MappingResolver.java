@@ -5,9 +5,9 @@ import java.util.Collection;
 /**
  * 上游 {@code fabric-loader 0.20.1} 的 {@code MappingResolver} 面（类型由我们提供）。
  *
- * <p>目前没有实现：映射解析是宿主自己的事（intermediary ↔ mojmap 由 {@code preflight/host} 持有），
- * 我们还没有把那条链暴露成上游形状的查询。任何调用抛 {@link UnsupportedOperationException}，
- * **绝不做「返回入参」式的假映射**——名字映射错一格，模组的注入就打在别的成员上。
+ * <p>实现是 {@code dev.unimute.host.HostMappingResolver}：答案全部来自宿主本次启动真实装配的映射表
+ * （投影表 + Yarn 表 + 启动期登记的 official 表），不做「返回入参」式的假映射——表里查不到这一条时
+ * 原样返回是上游 {@code MappingResolver} javadoc 写明的语义，不是编一个名字出来。语义与口径见实现类注释。
  */
 public interface MappingResolver {
 

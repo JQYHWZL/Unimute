@@ -159,6 +159,110 @@ class SrgMappingTinyChainTest {
                 "反向自证：同一份夹具在命名空间正确时确实投影得出来");
     }
 
+    /**
+     * 同名桥的材料：{@code accept = m_6411_} 在两个命名空间里同名（intermediary 里仍叫 {@code accept}），
+     * 于是 yarn 的 tiny 只在接口 {@code FormattedCharSink} 上写一行 {@code accept accept}、覆写类
+     * {@code Font$StringRenderOutput} 上不写行；{@code srg-intermediary} 按「混淆名 + 描述符」联结时
+     * 那条接口行对不上，整条 {@code m_6411_} 缺席（真表里是 {@code skipped.member.no.intermediary.name}）。
+     */
+    private static final String MOJMAP_SRG_IDENTITY = String.join("\n",
+            "tiny\t2\t0\tmojmap\tsrg",
+            "c\tnet/minecraft/util/FormattedCharSink\tnet/minecraft/src/C_179_",
+            "\tm\t(ILnet/minecraft/network/chat/Style;I)Z\taccept\tm_6411_",
+            "c\tnet/minecraft/client/gui/Font$StringRenderOutput\tnet/minecraft/src/C_3429_$C_3430_",
+            "\tm\t(ILnet/minecraft/network/chat/Style;I)Z\taccept\tm_6411_",
+            "\tm\t(IF)F\tfinish\tm_27531_",
+            "c\tnet/minecraft/client/Gui\tnet/minecraft/src/C_400_");
+
+    private static final String SRG_INTERMEDIARY_IDENTITY = String.join("\n",
+            "tiny\t2\t0\tsrg\tintermediary",
+            "c\tnet/minecraft/src/C_3429_$C_3430_\tnet/minecraft/class_327$class_5232",
+            "\tm\t(IF)F\tm_27531_\tmethod_27531",
+            "c\tnet/minecraft/src/C_179_\tnet/minecraft/class_5224",
+            "c\tnet/minecraft/src/C_400_\tnet/minecraft/class_400");
+
+    private static final String MOJMAP_INTERMEDIARY_IDENTITY = String.join("\n",
+            "tiny\t2\t0\tmojmap\tintermediary",
+            "c\tnet/minecraft/client/gui/Font$StringRenderOutput\tnet/minecraft/class_327$class_5232",
+            "\tm\t(IF)F\tfinish\tmethod_27531",
+            "c\tnet/minecraft/util/FormattedCharSink\tnet/minecraft/class_5224",
+            "c\tnet/minecraft/network/chat/Style\tnet/minecraft/class_2583",
+            "c\tnet/minecraft/client/Gui\tnet/minecraft/class_400");
+
+    private static final String YARN_INTERMEDIARY_IDENTITY = String.join("\n",
+            "tiny\t2\t0\tintermediary\tnamed",
+            "c\tnet/minecraft/class_5224\tnet/minecraft/text/CharacterVisitor",
+            "\tm\t(ILnet/minecraft/class_2583;I)Z\taccept\taccept",
+            "c\tnet/minecraft/class_327$class_5232\tnet/minecraft/client/font/TextRenderer$Drawer",
+            "\tm\t(IF)F\tmethod_27531\tdrawLayer");
+
+    @Test
+    void memberWhoseIntermediaryNameEqualsItsOwnIsBridgedThroughYarn(@TempDir Path directory) throws IOException {
+        String accept = "(ILnet/minecraft/network/chat/Style;I)Z";
+        SrgMapping withoutBridge = SrgMapping.parseTinyChain(
+                write(directory, "mojmap-srg-id.tiny", MOJMAP_SRG_IDENTITY),
+                write(directory, "srg-intermediary-id.tiny", SRG_INTERMEDIARY_IDENTITY));
+        assertFalse(
+                withoutBridge.projectMember("net/minecraft/client/gui/Font$StringRenderOutput", "m_6411_" + accept)
+                        .isPresent(),
+                "反例自证：只有两表时这条确实投影不到（srg-intermediary 整条 m_6411_ 缺席）——夹具复现了缺口本身");
+        SrgMapping mapping = bridged(directory);
+        assertEquals(
+                Optional.of("accept(ILnet/minecraft/class_2583;I)Z"),
+                mapping.projectMember("net/minecraft/client/gui/Font$StringRenderOutput", "m_6411_" + accept),
+                "覆写类自己没有 yarn 行，接口类 FormattedCharSink 上的 accept accept 行给出同名桥，"
+                        + "描述符按 mojmap→intermediary 类表翻成 intermediary");
+        assertEquals(
+                Optional.of("accept(ILnet/minecraft/class_2583;I)Z"),
+                mapping.projectMember("net/minecraft/util/FormattedCharSink", "m_6411_" + accept),
+                "接口类自己那条同样成立");
+        assertEquals(
+                Optional.of("method_27531(IF)F"),
+                mapping.projectMember("net/minecraft/client/gui/Font$StringRenderOutput", "m_27531_(IF)F"),
+                "对照：srg-intermediary 里真有的行仍走上游表那条路，不经过桥");
+        assertFalse(
+                mapping.projectMember("net/minecraft/client/Gui", "m_6411_" + accept).isPresent(),
+                "owner 不在这个 SRG 名的 mojmap 行里（不是它的声明类/覆写类）不许借桥认领");
+    }
+
+    @Test
+    void bridgeDoesNotGuessWhenYarnGivesTwoNames(@TempDir Path directory) throws IOException {
+        String accept = "(ILnet/minecraft/network/chat/Style;I)Z";
+        String doubled = String.join("\n",
+                "tiny\t2\t0\tintermediary\tnamed",
+                "c\tnet/minecraft/class_5224\tnet/minecraft/text/CharacterVisitor",
+                "\tm\t" + "(ILnet/minecraft/class_2583;I)Z" + "\taccept\taccept",
+                "\tm\t" + "(ILnet/minecraft/class_2583;I)Z" + "\tmethod_9999\taccept");
+        SrgMapping mapping = SrgMapping.parseTinyChainWithIdentityBridge(
+                write(directory, "mojmap-srg-id.tiny", MOJMAP_SRG_IDENTITY),
+                write(directory, "srg-intermediary-id.tiny", SRG_INTERMEDIARY_IDENTITY),
+                write(directory, "mojmap-intermediary-id.tiny", MOJMAP_INTERMEDIARY_IDENTITY),
+                write(directory, "yarn-intermediary-id-ambiguous.tiny", doubled));
+        assertFalse(
+                mapping.projectMember("net/minecraft/client/gui/Font$StringRenderOutput", "m_6411_" + accept)
+                        .isPresent(),
+                "yarn 表在同名同描述符下给出两个 intermediary 名：桥不猜，交回调用方照旧记缺口");
+    }
+
+    @Test
+    void bareCandidatesIncludeMembersOnlyTheBridgeCanName(@TempDir Path directory) throws IOException {
+        SrgMapping.BareLookup lookup = bridged(directory).projectBareCandidates("m_6411_");
+        assertTrue(lookup instanceof SrgMapping.BareLookup.Candidates,
+                () -> "桥开的裸名查询应给出候选而不是 NotInTable，实际: " + lookup);
+        assertEquals(
+                java.util.List.of("accept(ILnet/minecraft/class_2583;I)Z"),
+                ((SrgMapping.BareLookup.Candidates) lookup).members(),
+                "两条 mojmap 行（接口 + 覆写）给出同一个答案，去重后只剩一条");
+    }
+
+    private static SrgMapping bridged(Path directory) throws IOException {
+        return SrgMapping.parseTinyChainWithIdentityBridge(
+                write(directory, "mojmap-srg-id.tiny", MOJMAP_SRG_IDENTITY),
+                write(directory, "srg-intermediary-id.tiny", SRG_INTERMEDIARY_IDENTITY),
+                write(directory, "mojmap-intermediary-id.tiny", MOJMAP_INTERMEDIARY_IDENTITY),
+                write(directory, "yarn-intermediary-id.tiny", YARN_INTERMEDIARY_IDENTITY));
+    }
+
     private static SrgMapping chain(Path directory) throws IOException {
         Path mojmapSrg = write(directory, "mojmap-srg-test.tiny", MOJMAP_SRG);
         Path srgIntermediary = write(directory, "srg-intermediary-test.tiny", SRG_INTERMEDIARY);

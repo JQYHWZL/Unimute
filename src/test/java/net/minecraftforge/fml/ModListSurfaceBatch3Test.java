@@ -6,9 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraftforge.forgespi.language.IModFileInfo;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -20,8 +23,23 @@ import org.junit.jupiter.api.Test;
  * {@code getModContainerById} 同一答案。
  *
  * <p>{@code of(List,List)} 是单例视图造不出来的第二条实例，带码拒绝。
+ *
+ * <h2>为什么要自己清全局表</h2>
+ *
+ * <p>{@code ModList.get()} 读的是全局装配（{@code FabricModIndex} 的模组表 + {@code ForgeModContainers} 的容器表）。
+ * 同一 JVM 里排在前面、牵过 {@code HostRunner.openModLoaders}/{@code LoaderPipeline} 的用例（{@code ModConfigLoadingTest}、
+ * {@code EventBusSubscriberRegistrationTest} 等）会把各自的探针模组留在表里：两张表只装了一半时，
+ * {@code LoadingModList} 会以「容器缓存里有、装载台账里没有」或「元数据还没有声明」抛——那是别人留下的状态，
+ * 不是 {@code ModList} 的行为。所以本类每条用例都在**两张表都清空**的前提下断言「五条走同一张表」。
  */
 class ModListSurfaceBatch3Test {
+
+    @BeforeEach
+    @AfterEach
+    void clearGlobalModTables() {
+        dev.unimute.host.FabricModIndex.install(List.of(), Map.of(), null);
+        dev.unimute.host.shims.ForgeModContainers.reset();
+    }
 
     @Test
     void applyForEachModContainerStreamsTheSameTable() {

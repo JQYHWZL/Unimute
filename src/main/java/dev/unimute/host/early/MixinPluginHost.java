@@ -367,13 +367,67 @@ public final class MixinPluginHost implements AutoCloseable {
         /**
          * 平台可见性：Forge 线制品看不到 Fabric Loader 的宿主垫片（上游那一线没有这些类）。
          * 制品自己带的同名类（{@code classes} 里有字节）不受影响。
+         *
+         * <p><b>宿主已就位后（运行期）的解析次序</b>：本加载器构造在注入阶段，那时宿主类加载器
+         * （{@code HostClassLoader}）还没建起来，父层只能挂 {@code app}。可本加载器定义的那些类——插件类
+         * 本身，以及运行期经 {@code ModClassLoader} 交给它定义的整只模组（{@code defineEarlyPeer}）——
+         * 要到运行期才链接：它们解析 {@code net.minecraft.**}/{@code com.mojang.**} 时若仍走父层
+         * {@code app}，拿到的是启动 classpath 上的另一份（真机 {@code com.mojang.serialization.Codec}），
+         * 而运行期模组加载器（父 = 宿主）拿到的是宿主定义的那一份 → 同一个名字两个 {@code Class}，
+         * 链接期 {@code loader constraint violation … have different Class objects for the type}（moonlight 的
+         * {@code MapRegistry}/{@code StrOpt} 与 supplementaries 的 {@code Credits$Supporter} 同形）。
+         * 所以运行期解析时**先问当前宿主**（{@link dev.unimute.host.HostClassLoader#current()}），与运行期
+         * 模组加载器同一口径；宿主答不上（或还没建起来）才回落到既有路径（父层 app → 运行期委托）。
+         *
+         * <p>制品自有、且不属于宿主身份族的类仍由本加载器 child-first 定义（与 {@code ModClassLoader}
+         * 「自己字节里的非身份族类先由自己投影/定义」同一条口径；身份族 {@code net.minecraft/**}、
+         * {@code com.mojang/**}、垫片包永远以宿主为准，模组自带同名类顶不掉）。
          */
         @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-            if (!classes.containsKey(name.replace('.', '/'))
-                    && dev.unimute.boot.IdentityAnchors.platformAbsent(name, sourceFormats)) {
+            String internal = name.replace('.', '/');
+            boolean own = classes.containsKey(internal);
+            if (!own && dev.unimute.boot.IdentityAnchors.platformAbsent(name, sourceFormats)) {
                 throw new ClassNotFoundException(
                         dev.unimute.boot.IdentityAnchors.platformAbsentReason(name, sourceFormats));
+            }
+            if (own && !dev.unimute.host.HostClassLoader.identityOwned(internal)) {
+                synchronized (getClassLoadingLock(name)) {
+                    Class<?> defined = findLoadedClass(name);
+                    if (defined == null) {
+                        defined = findClass(name);
+                    }
+                    if (resolve) {
+                        resolveClass(defined);
+                    }
+                    return defined;
+                }
+            }
+            Class<?> loaded = findLoadedClass(name);
+            if (loaded != null) {
+                if (resolve) {
+                    resolveClass(loaded);
+                }
+                return loaded;
+            }
+            dev.unimute.host.HostClassLoader host = dev.unimute.host.HostClassLoader.current();
+            if (host != null) {
+                try {
+                    Class<?> fromHost = host.loadClass(name);
+                    if (resolve) {
+                        resolveClass(fromHost);
+                    }
+                    return fromHost;
+                } catch (ClassNotFoundException hostAbsent) {
+                    // 宿主答不上（例如宿主未提供、或被平台的可见性规则挡掉）：回落既有路径；
+                    // 两条路都失败时把宿主那句理由并进异常，读的人才能分辨「宿主没有」与「app 也没有」。
+                    try {
+                        return super.loadClass(name, resolve);
+                    } catch (ClassNotFoundException alsoAbsent) {
+                        alsoAbsent.addSuppressed(hostAbsent);
+                        throw alsoAbsent;
+                    }
+                }
             }
             return super.loadClass(name, resolve);
         }

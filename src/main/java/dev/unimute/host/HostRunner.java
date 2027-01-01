@@ -3,6 +3,7 @@ package dev.unimute.host;
 import dev.unimute.failure.CapabilityGapCodes;
 import dev.unimute.boot.ClientEventAnchors;
 import dev.unimute.boot.FabricRegistrySyncAnchors;
+import dev.unimute.boot.IdentityAnchors;
 import dev.unimute.boot.VanillaBootstrapAnchors;
 import dev.unimute.adapt.client.ClientBinder;
 import dev.unimute.adapt.client.ClientRule;
@@ -1098,6 +1099,19 @@ public final class HostRunner implements AutoCloseable {
     }
 
     /**
+     * 本次加载集合里有没有 Forge 线（Forge / NeoForge）制品。判据只有 {@link IdentityAnchors#forgeLine} 一处：
+     * 只有 Forge 线才需要 {@link ForgeRegistryWindow} 的解冻窗口（Fabric 线走 fabric-registry-sync 的推迟补偿）。
+     */
+    private static boolean anyForgeLine(List<UmIr.Mod> mods) {
+        for (UmIr.Mod mod : mods) {
+            if (IdentityAnchors.forgeLine(mod.sourceLoader())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * {@code --run} 路径的入口点前置：把原版 {@code Bootstrap.bootStrap()} 补跑一次。
      *
      * <p>游戏路径由 {@code net.minecraft.client.main.Main} 自己调它，然后 ② 的 RETURN 注入点火；
@@ -1303,27 +1317,44 @@ public final class HostRunner implements AutoCloseable {
         // 不在本类的相位序列里，所以触发器只有两个合法来源：② 的 RETURN 注入（BootstrapHook），
         // 或无游戏路径（--run / 夹具）里没人会来触发时的本次加载自己（下面这一行）。
         // 一次性守卫决定只执行一次：游戏路径里钩子先到，这一行就返回 false，入口点不会跑第二遍。
-        PendingEntrypoints pending = deferEntrypoints(mods, loaders, invoker, out);
-        pending.runPending();
-        HeadlessClientAnchor.resumeOptionsAfterEntrypoints();
-        List<String> executed = pending.executed();
-        // 建表事件：入口点里（或模组构造期）在 mod 总线上订阅了 NewRegistryEvent 的模组在这里真的收到一次。
-        // 必须早于 RegistryBridge.land：动态注册表要先建出来，延迟项落地时才按表名找得到那张表。
-        RegistryBridge.postNewRegistryEvent(parent);
-        // 落地时刻：模组在入口点里登记的延迟项到这里才进原版注册表；真的调用成功一条才记一条记录表。
-        RegistryBridge.Result landing = RegistryBridge.land(parent);
-        gaps.addAll(landing.gaps());
-        if (fabricFreezeDeferred) {
-            // 入口点与 DeferredRegister 落地都已完成：现在补 fabric-registry-sync 在客户端/服务端启动时
-            // 才做的 freeze + CreativeModeTabs.validate（与上游同一条调用序列：BuiltInRegistries.bootStrap → validate）。
-            Optional<LoadRefusal> freezeFailure = retryAfterFabricRegistrySync(parent);
-            if (freezeFailure.isPresent()) {
-                failures.add(freezeFailure.get());
-            } else {
-                HostJournal.out().println("bootstrap.registry-freeze-compensation source=fabric-registry-sync"
-                        + " phase=after-entrypoints call=" + FabricRegistrySyncAnchors.SEQUENCE + " state=ok");
+        //
+        // Forge 线的注册表解冻窗口：上游在 CONSTRUCT（模组构造/入口点）到 LOAD_REGISTRIES 落地结束之间
+        // 把原版 MappedRegistry 解冻（GameData.unfreezeData → postRegisterEvents → freezeData），本宿主按同一
+        // 时钟在入口点之前开窗、RegistryBridge.land 落地后关窗；Fabric 线不开（走 fabric-registry-sync 补偿）。
+        boolean forgeRegistryWindow = anyForgeLine(mods) && ForgeRegistryWindow.openForConstruct(parent);
+        PendingEntrypoints pending;
+        RegistryBridge.Result landing;
+        List<String> executed;
+        try {
+            pending = deferEntrypoints(mods, loaders, invoker, out);
+            pending.runPending();
+            HeadlessClientAnchor.resumeOptionsAfterEntrypoints();
+            executed = pending.executed();
+            // 建表事件：入口点里（或模组构造期）在 mod 总线上订阅了 NewRegistryEvent 的模组在这里真的收到一次。
+            // 必须早于 RegistryBridge.land：动态注册表要先建出来，延迟项落地时才按表名找得到那张表。
+            RegistryBridge.postNewRegistryEvent(parent);
+            // 落地时刻：模组在入口点里登记的延迟项到这里才进原版注册表；真的调用成功一条才记一条记录表。
+            // 窗口的关闭在 RegistryBridge.land 的 finally 里（落地一完成就重新冻结）。
+            landing = RegistryBridge.land(parent);
+            gaps.addAll(landing.gaps());
+            if (fabricFreezeDeferred) {
+                // 入口点与 DeferredRegister 落地都已完成：现在补 fabric-registry-sync 在客户端/服务端启动时
+                // 才做的 freeze + CreativeModeTabs.validate（与上游同一条调用序列：BuiltInRegistries.bootStrap → validate）。
+                Optional<LoadRefusal> freezeFailure = retryAfterFabricRegistrySync(parent);
+                if (freezeFailure.isPresent()) {
+                    failures.add(freezeFailure.get());
+                } else {
+                    HostJournal.out().println("bootstrap.registry-freeze-compensation source=fabric-registry-sync"
+                            + " phase=after-entrypoints call=" + FabricRegistrySyncAnchors.SEQUENCE + " state=ok");
+                }
+                fabricFreezeDeferred = false;
             }
-            fabricFreezeDeferred = false;
+        } finally {
+            // 落地路径自己会在 RegistryBridge.land 的 finally 里关窗；这里兜住「开窗之后、落地之前抛出」的路径，
+            // 不让一个没关的窗口带进下一次加载（close 是幂等的：已经关过时直接返回 wasOpen=false）。
+            if (forgeRegistryWindow) {
+                ForgeRegistryWindow.close();
+            }
         }
         // 模组类加载时因缺表而未投影的那些类：在报告成型之前并进来，缺口头条数因此可核。
         gaps.addAll(ModByteProjection.takeGaps());
@@ -1699,6 +1730,9 @@ public final class HostRunner implements AutoCloseable {
         }
         List<EventSubscription> subscriptions = new ArrayList<>();
         List<UnmappedEventSubscription> unmapped = new ArrayList<>();
+        // @Mod.EventBusSubscriber 类的内部名集合：用来认出「这条回调所在类是不是上游交给
+        // IEventBus#register(Class) 的那一类」（见下面实例方法那一条裁定）。
+        java.util.Set<String> subscriberClasses = new java.util.HashSet<>(subscribers.subscriberClasses());
         // 方法级逐条裁定：每条 @SubscribeEvent 回调要么成为订阅、要么记一条有具体理由的缺口。
         for (EventSubscriberScanner.Callback callback : subscribers.callbacks()) {
             // 回调的第一个形参就是订阅的事件类型。这三条客户端外观定制事件我们按裁定永不派发，
@@ -1772,6 +1806,24 @@ public final class HostRunner implements AutoCloseable {
                         callback.method() + callback.descriptor(),
                         reason,
                         callback.className()));
+                continue;
+            }
+            if (!callback.isStatic()
+                    && (callback.modClass() || subscriberClasses.contains(callback.className()))) {
+                // 上游不派发这两类实例方法，宿主也不许为了调它去 new 一次声明类：
+                //   · @Mod.EventBusSubscriber 类：上游 AutomaticEventSubscriber#inject 交给
+                //     IEventBus#register(Class)，EventBus 的 registerClass 只登记 static 的 @SubscribeEvent，
+                //     实例方法跳过、类不被实例化；
+                //   · @Mod 主类：只由 FML 的入口点构造器构造一次，永不因事件扫描被构造。
+                // 此前这里照样建了订阅，派发时 ModListenerResolver#bind 会用无参构造 new 一个声明类来调实例方法。
+                // 真机形态（journeymap）：JourneymapForge 既是 @Mod 又是 @EventBusSubscriber，构造器里
+                // registerConfig(SERVER, ...)；server_starting 提前 new 了一次（登记 journeymap-server.toml），
+                // 入口点再 new 一次 → ConfigTracker「Config file conflict ... between journeymap and journeymap」。
+                // 要实例方法请模组自己 register(this)（走运行期那条桥）。
+                HostJournal.out().println("EVENT_INSTANCE_CALLBACK_SKIPPED mod=" + modId + " callback="
+                        + callback.className() + "#" + callback.method() + callback.descriptor()
+                        + " detail=" + (callback.modClass() ? "@Mod 主类" : "@Mod.EventBusSubscriber 类")
+                        + "里的实例 @SubscribeEvent 方法：上游不登记、不派发，宿主也不为它实例化声明类");
                 continue;
             }
             subscriptions.add(new EventSubscription(

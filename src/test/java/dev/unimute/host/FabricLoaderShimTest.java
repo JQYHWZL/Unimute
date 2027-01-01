@@ -78,8 +78,18 @@ class FabricLoaderShimTest {
     @Test
     void unimplementedSurfacesThrowInsteadOfInventingAnswers() {
         FabricLoader loader = FabricLoader.getInstance();
-        assertThrows(UnsupportedOperationException.class, () -> loader.getMappingResolver(),
-                "映射解析器没有承载，必须抛");
+        // 旧期望「映射解析器没有承载，必须抛」**已过期**：getMappingResolver 现在是承载面
+        // （HostMappingResolver：运行期命名空间如实作答，其余命名空间按宿主本次装配的映射表回答）。
+        // 这里钉的是它不再抛、且运行期命名空间内是恒等——真正的映射判据在 HostMappingResolverTest。
+        net.fabricmc.loader.api.MappingResolver resolver = loader.getMappingResolver();
+        assertEquals(
+                ModByteProjection.projectionTarget(),
+                resolver.getCurrentRuntimeNamespace(),
+                "运行期命名空间必须如实报本次投影目标，不许猜一个常量");
+        assertEquals(
+                "net.minecraft.class_5321",
+                resolver.mapClassName(resolver.getCurrentRuntimeNamespace(), "net.minecraft.class_5321"),
+                "运行期命名空间内 mapClassName 是恒等（上游 LazyMappingResolver 同一短路）");
         // 旧期望「入口点不从加载器 API 再取一遍，必须抛 UOE」**已过期**：那三个入口点方法现在是承载面
         // （PendingEntrypoints 按 (插槽, 方法名, 描述符) 从登记簿作答；真实模组在 onInitialize 里就调它，
         // 一调即崩才是缺陷）。承载面只剩一种必须抛的情形：登记簿还没建——「我们还没准备好」与

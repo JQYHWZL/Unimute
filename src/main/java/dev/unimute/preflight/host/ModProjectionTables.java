@@ -205,8 +205,8 @@ public final class ModProjectionTables {
         return table.getFileName() + " sha8=" + text;
     }
 
-    /** 一张表的命名空间列表（第一个是源、最后是目标）；读不出来就是坏表，显式失败。 */
-    static List<String> headerNamespaces(Path table) throws IOException {
+    /** 一张表的命名空间列表（第一个是源、最后是目标）；读不出来就是坏表，显式失败。给 host 装配判源列用。 */
+    public static List<String> headerNamespaces(Path table) throws IOException {
         return namespacesOf(Files.readString(table, java.nio.charset.StandardCharsets.UTF_8));
     }
 

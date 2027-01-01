@@ -1072,15 +1072,21 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         Member member = memberDefining(internal).orElseThrow(
                 () -> new ClassNotFoundException("模组 " + modId + " 的类集合里没有 " + name));
         byte[] injected = member.injectionProducts().get(internal);
-        // 同包规则：JVM 的运行时包 = 定义加载器 + 包名。插件类由插件加载器定义，若本类的包里有插件装载期
-        // 已经定义过的类，本类也必须由同一加载器定义，否则同包 package-private 调用会 IllegalAccessError
-        // （iris 的 Indigo.<clinit> → IndigoMixinConfigPlugin.shouldForceCompatibility()）。
-        boolean earlyPackage = dev.unimute.host.early.MixinPluginHost.hasEarlyPackagePeer(member.jar(), internal);
-        if (earlyPackage) {
+        // 早期加载器归属：一个模组（含 JiJ 嵌套层）的所有类必须由**同一个**加载器定义（上游一个模组只有
+        // 一只加载器；JVM 的运行时包 = 定义加载器 + 包名）。插件装载期已经为这个制品建过加载器时，整只
+        // 模组的类都交给它——不只是同包类（package-private 调用），也不只是它已经定义过的那些。
+        // 此前只按「同包」路由 + 「已定义过」复用：首次由运行期请求的跨包子类型由本加载器定义，随后
+        // 早期加载器解析同一签名时又定义第二份，同一类型出现两个 Class 对象。真机形态：
+        // xaerominimap 的 HudModConfigCommonRegistryHandler（mod:xaerominimap）实现 xaerolib 的
+        // IConfigChannelCommonRegistryHandler（unimute-mixin-plugin），参数类型
+        // ServerConfigChangeListener 被两边各定义一次 → itable 初始化 LinkageError。
+        boolean earlyOwned = dev.unimute.host.early.MixinPluginHost.hasEarlyLoader(member.jar())
+                || dev.unimute.host.early.MixinPluginHost.hasEarlyPackagePeer(member.jar(), internal);
+        if (earlyOwned) {
             dev.unimute.host.early.MixinPluginHost.attachRuntime(member.jar(), this);
         }
         if (injected != null) {
-            if (!earlyPackage) {
+            if (!earlyOwned) {
                 return defineInjected(name, internal, injected, member);
             }
             java.util.Optional<Class<?>> peer = defineInjectedEarlyPeer(name, internal, injected, member);
@@ -1118,7 +1124,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         byte[] bytecode = prepareModClassBytes(original, name, modId, member.jar());
         // 定义成功就是一次进度：健康判据据此把「正在装载」与「卡住」分开（r28 那次误判的直接修正）。
         WatchdogHooks.progress();
-        if (earlyPackage) {
+        if (earlyOwned) {
             java.util.Optional<Class<?>> peer = dev.unimute.host.early.MixinPluginHost.defineEarlyPeer(
                     member.jar(), internal, bytecode, member.protectionDomain());
             if (peer.isPresent()) {
@@ -1131,10 +1137,11 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     }
 
     /**
-     * 注入产物版本的同包类：字节照旧投影/重定向/校验，只是交给插件加载器定义（保住运行时包）。
+     * 注入产物版本、交给早期加载器定义的类：字节照旧投影/重定向/校验，只是改由插件装载期那个加载器
+     * 定义（保住运行时包与整只模组单一 Class 身份）。
      *
      * <p>返回空 Optional 表示「这个制品没有插件装载期的加载器」（{@code EARLY_LOADERS} 里没有它，即普通的
-     * 运行期才装载的制品）：同包规则对它不适用，调用方随之回退到本加载器自己的定义路径——不是降级，
+     * 运行期才装载的制品）：同包/整模组规则对它不适用，调用方随之回退到本加载器自己的定义路径——不是降级，
      * 是这条路本来就不该由插件加载器定义。
      */
     private java.util.Optional<Class<?>> defineInjectedEarlyPeer(

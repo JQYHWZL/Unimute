@@ -16,8 +16,9 @@ import java.util.Objects;
  *
  * <p>所以容器写入之后必须走这一条；反过来账本不许有第二个写入点——两个写入点就是两张表的老路。
  *
- * <p>同名文件的冲突判据留在 {@link ConfigTracker#trackConfig(ModConfig)} 里（两个模组抢同一个文件，
- * 谁先谁后都读错一方的键），这里不重复判，只做「同一份对象不重复登记」这一层幂等。
+ * <p>同名文件的冲突判据留在 {@link ConfigTracker#trackConfig(ModConfig)} 里（不同模组抢同一个文件，
+ * 同一模组把同一文件登记成两种类型：真冲突照上游拒绝；同一模组同一类型的同名配置重复登记按幂等收下），
+ * 这里不重复判，只做「同一份对象不重复登记」这一层幂等。
  */
 public final class ConfigRegistration {
 

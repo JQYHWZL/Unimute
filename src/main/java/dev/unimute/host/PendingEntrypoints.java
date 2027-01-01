@@ -58,6 +58,17 @@ public final class PendingEntrypoints {
      */
     private static volatile Consumer<Consumer<String>> afterEntrypoints;
 
+    /**
+     * 入口点开跑之前的动作（一次加载装一次）：游戏路径装的是「Forge 线解冻原版注册表窗口」。
+     *
+     * <p>为什么要有这个钩子：入口点就是 Forge 线的模组构造（CONSTRUCT），上游在这段时间窗里原版寄存器可写
+     * （{@code GameData.unfreezeData()} 之后、{@code freezeData()} 之前）。窗口必须在**入口点执行之前**打开，
+     * 而打开窗口要拿宿主加载器；本类不直接引用宿主加载器/原版类型（它被编译视图生成器的闭包带进去编译），
+     * 所以由装配层装一个 {@link Runnable}，这里只负责在开跑前调它一次。命令行路径不装钩子（没有装配层），
+     * 由 {@code HostRunner#execute} 自己开窗。
+     */
+    private static volatile Runnable beforeEntrypoints;
+
     private final EntrypointInvoker invoker;
     private final Consumer<String> ledger;
 
@@ -135,6 +146,16 @@ public final class PendingEntrypoints {
         current = null;
         bootstrapped = false;
         afterEntrypoints = null;
+        beforeEntrypoints = null;
+    }
+
+    /**
+     * 安装「入口点开跑之前」的动作（一次加载装一次；{@code null} 表示这次加载不装）。
+     *
+     * @param action 入口点循环开始前要做的动作（游戏路径：打开 Forge 线注册表解冻窗口）
+     */
+    static void onBeforeEntrypoints(Runnable action) {
+        beforeEntrypoints = action;
     }
 
     /**
@@ -329,6 +350,13 @@ public final class PendingEntrypoints {
     boolean runPending() {
         if (!fired.compareAndSet(false, true)) {
             return false;
+        }
+        // Forge 线：入口点即模组构造（CONSTRUCT）。上游在构造期到落地结束之间原版注册表处于解冻状态
+        // （GameData.unfreezeData → freezeData），所以开跑前按装配层装的钩子打开同一格窗口；
+        // 关闭点在 RegistryBridge#land 的 finally（落地完成之后）。窗口关着时普通写入仍被原版冻结判据拒绝。
+        Runnable before = beforeEntrypoints;
+        if (before != null) {
+            before.run();
         }
         // 构造到第几个模组：看门狗要的就是这个数——「刚加载到哪个模组」是卡死时唯一答不出来的那件事。
         // 数的是**真的进去构造过的模组**，不是入口点条数：一个模组多个入口点时条数会把进度说得比实际靠前。

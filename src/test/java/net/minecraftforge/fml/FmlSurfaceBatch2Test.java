@@ -42,6 +42,24 @@ class FmlSurfaceBatch2Test {
         assertEquals(42, extension.get(), "登记进去的那个扩展必须原样交回，不是重新造一个");
     }
 
+    /**
+     * 同一（模组, 类型）再登记一次：上游 {@code ModContainer#registerExtensionPoint} 就是
+     * {@code extensionPoints.put(point, extension)}——后到的覆盖先到的、不抛。宿主此前判成「登记了两次」并抛，
+     * 真机形态是同一个模组主类被两条路径各构造一次（journeymap 的 {@code JourneymapForge}）。
+     */
+    @Test
+    void registeringTheSamePointAgainReplacesInsteadOfThrowing() {
+        ProbeContainer container = new ProbeContainer("batch2probe-again");
+        dev.unimute.host.shims.ExtensionPoints.register("batch2probe-again", Supplier.class,
+                () -> (Supplier<Integer>) () -> 1);
+
+        dev.unimute.host.shims.ExtensionPoints.register("batch2probe-again", Supplier.class,
+                () -> (Supplier<Integer>) () -> 2);
+
+        Supplier<Integer> extension = container.getCustomExtension(Supplier.class).orElseThrow();
+        assertEquals(2, extension.get(), "重复登记按上游 put 语义：后到的覆盖先到的，不抛也不留两份");
+    }
+
     @Test
     void getCustomExtensionRejectsAnUnregisteredPoint() {
         ProbeContainer container = new ProbeContainer("batch2probe-missing");

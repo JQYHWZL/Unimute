@@ -132,7 +132,7 @@ public final class GeneratedMemberTransform {
         String hostDescriptor = projectDescriptor(handler.get().descriptor(), typeProjection);
         return plan.kind() == InjectionKind.ACCESSOR
                 ? accessor(facts, plan, handler.get(), hostDescriptor, generated, mixinBytes)
-                : invoker(facts, plan, handler.get(), hostDescriptor, generated);
+                : invoker(facts, plan, handler.get(), hostDescriptor, generated, mixinBytes);
     }
 
     /**
@@ -259,8 +259,12 @@ public final class GeneratedMemberTransform {
     }
 
     /**
-     * 把 Mixin 类里那个静态 @Accessor 方法的方法体替换成 GETSTATIC/PUTSTATIC（上游 AccessorGenerator
-     * 对 Mixin 类自身默认方法体的处理）。方法注解/签名原样保留，只动 Code 属性。
+     * 把 Mixin 类里那个静态 {@code @Accessor} / {@code @Invoker} 方法的方法体替换成一句
+     * {@code INVOKESTATIC} 转发到宿主上已经生成的同名静态桥（上游 {@code AccessorGenerator} 对 Mixin 类
+     * 自身默认方法体的处理：静态接口方法不会被目标类覆盖，字节码里的 {@code invokestatic 接口.xxx} 直接落在
+     * 它自己那份体上，而 javac 生成的体是 {@code throw new AssertionError()}——不改写就会在调用点抛
+     * AssertionError，Steam_Rails 的 {@code AccessorBlockSetType#invokeRegister} 就是这样炸的）。
+     * 方法注解/签名原样保留，只动 Code 属性。
      */
     private static byte[] rewriteStaticMixinMethod(byte[] mixinBytes, String methodName, String descriptor,
             String hostOwner, String hostMethodName) {
@@ -276,13 +280,14 @@ public final class GeneratedMemberTransform {
             method.instructions.clear();
             method.tryCatchBlocks.clear();
             method.localVariables = null;
-            // 目标字段是宿主类的 private 字段：接口里的 INVOKESTATIC 直接读会 IllegalAccessError
-            // （访问检查按类的运行时包做，Mixin 接口在模组加载器里，和目标类不是同一个加载器）。
-            // 上游把桥方法生在目标类内部（可访问 private），这里把接口方法体改成转发到目标类上
+            // 目标方法（或其所在类）是宿主侧的 private/受保护成员：接口里的 INVOKESTATIC 直接调会
+            // IllegalAccessError（访问检查按类的运行时包做，Mixin 接口在模组加载器里，和目标类不是同一个
+            // 加载器）。上游把桥方法生在目标类内部（可访问 private），这里把接口方法体改成转发到目标类上
             // 已经生成的那条同名静态桥（owner=HOST，同描述符）。
             // 转发前必须把形参从局部变量槽搬上操作数栈：静态方法的形参住在 locals 里，不是现成在栈上，
             // 直接 INVOKESTATIC 会让有参的访问器（setter @Accessor / 带参 @Invoker）在方法开头就栈下溢
             // （真机 fabric-api 的 AxeItemAccessor#setStrippedBlocks，接口一旦挂上宿主类就在原版 <clinit> 炸）。
+            // 返回值同理由桥那边给出：void 落 RETURN，基本类型/对象按各自的 IRETURN 出栈。
             int slot = 0;
             for (Type argument : methodType.getArgumentTypes()) {
                 method.instructions.add(new VarInsnNode(argument.getOpcode(Opcodes.ILOAD), slot));
@@ -306,7 +311,7 @@ public final class GeneratedMemberTransform {
 
     private static Result invoker(
             Facts facts, InjectionPlan plan, Handler handler, String hostDescriptor,
-            java.util.Map<String, String> generated) {
+            java.util.Map<String, String> generated, byte[] mixinBytes) {
         boolean factory = CONSTRUCTOR.equals(plan.targetMethod());
         Optional<Member> foundMethod = find(facts.methods(), plan.targetMethod(), plan.targetDescriptor());
         if (foundMethod.isEmpty()) {
@@ -393,9 +398,22 @@ public final class GeneratedMemberTransform {
         generated.put(plan.handler(), plan.targetSelector());
         String verb = factory ? "NEW " : "INVOKE ";
         String site = handler.name() + hostDescriptor + " -> " + verb + method.describe();
+        // 静态 @Invoker 的调用点是 INVOKESTATIC Mixin接口.xxx(...)：接口上的静态方法不会被目标类覆盖，
+        // 字节码直接落在 Mixin 自己那份方法体上，而 javac 给 @Invoker 桩生成的体是
+        // 「throw new AssertionError("Should have been replaced by Mixin!")」。只往宿主类里写桥方法，
+        // 接口上的桩仍是 AssertionError（Steam_Rails 的 AccessorBlockSetType#invokeRegister 就是这样
+        // 在 CRBlockSetTypes.<clinit> 炸的）。所以静态转发器与静态访问器一样，把 Mixin 类自身的那个静态
+        // 方法体改写成「搬形参 → INVOKESTATIC 宿主同名静态桥 → 按返回类型出栈」——桥的描述符在宿主命名
+        // 空间（hostDescriptor），改写体里的描述符保持制品原文，产物定义时照原字节再走一遍同一投影。
+        byte[] mixinRewrite = handler.isStatic() && mixinBytes != null
+                ? rewriteStaticMixinMethod(mixinBytes, plan.handler().substring(0, plan.handler().indexOf('(')),
+                        handler.descriptor(), owner, handler.name())
+                : null;
         return Result.applied(bytes, site, factory
                 ? "生成对象工厂 " + handler.name() + hostDescriptor + " -> new " + method.describe()
-                : "生成转发桥 " + handler.name() + hostDescriptor + " -> 调用 " + method.describe());
+                        + (mixinRewrite != null ? "；并改写 Mixin 类自身的静态方法体" : "")
+                : "生成转发桥 " + handler.name() + hostDescriptor + " -> 调用 " + method.describe()
+                        + (mixinRewrite != null ? "；并改写 Mixin 类自身的静态方法体" : ""), mixinRewrite);
     }
 
     private static void loadArguments(MethodVisitor method, Type[] arguments, int firstLocal) {

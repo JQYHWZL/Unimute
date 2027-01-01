@@ -168,14 +168,70 @@ public final class SrgMapping {
             }
             MappingLibrary mojmapSrg = ((MappingLibrary.Resolution.Hit) spelling).library();
             MappingLibrary srgIntermediary = ((MappingLibrary.Resolution.Hit) names).library();
+            IdentityBridge bridge = resolveIdentityBridge();
             return Optional.of(tinyChain(
                     mojmapSrg.views(),
                     srgIntermediary.views(),
-                    mojmapSrg.table().file() + " + " + srgIntermediary.table().file()));
+                    mojmapSrg.table().file() + " + " + srgIntermediary.table().file(),
+                    bridge));
         } catch (IOException unreadable) {
             throw new UncheckedIOException(new IOException("SRG 两表合成链读不出来：" + unreadable.getMessage()
                     + "；随仓表读失败是加载器的数据问题，归加载器缺陷", unreadable));
         }
+    }
+
+    /**
+     * 「同名桥」的两张表：{@code mojmap→intermediary} 的类表（翻 owner 与描述符）与
+     * {@code yarn-intermediary}（{@code intermediary→named}，给同名成员的中介名）。
+     *
+     * <p><b>为什么两表合成链还需要第三段</b>：{@code srg-intermediary} 是按「混淆名 + 描述符」与
+     * {@code mappings.tiny} 做联结的（见 {@code SrgIntermediaryTableMain}），而 yarn 的 tiny 不给
+     * <b>两个命名空间同名</b>的成员写行（1.20.1 的 {@code FormattedCharSink.accept = m_6411_}、
+     * {@code MultiBufferSource.getBuffer = m_6299_} 就是这种：intermediary 里它们仍叫 {@code accept}/
+     * {@code getBuffer}，tiny 里只有一行 {@code accept accept} 落在接口类上，三个覆写类都没有行）。
+     * 联结于是把它们记进 {@code skipped.member.no.intermediary.name}，{@code srg-intermediary} 里
+     * 一条行也没有——Jade/oculus 的 {@code MIXIN_TARGET_MEMBER_UNRESOLVED} 就落在这里。
+     *
+     * <p>桥不猜名字：只有「yarn 表在该 intermediary 类上、同一描述符、named 名等于 mojmap 名的那一条
+     * 唯一给出一个 intermediary 名」才算数；任何一步多于一条或零条都返回空，由调用方照旧记缺口。
+     * 两张表任一不在就留一行带码痕迹、桥关掉（两表链本身的结论不变）。
+     */
+    private static IdentityBridge resolveIdentityBridge() throws IOException {
+        MappingLibrary.Resolution classes = MappingLibrary.findDeclared("mojmap", "intermediary");
+        MappingLibrary.Resolution names = MappingLibrary.findDeclared("intermediary", "named");
+        if (classes instanceof MappingLibrary.Resolution.Absent absent) {
+            System.out.println("srg-mapping identity-bridge=absent code=" + absent.code()
+                    + " detail=" + absent.detail());
+            return null;
+        }
+        if (names instanceof MappingLibrary.Resolution.Absent absent) {
+            System.out.println("srg-mapping identity-bridge=absent code=" + absent.code()
+                    + " detail=" + absent.detail());
+            return null;
+        }
+        MappingLibrary mojmapIntermediary = ((MappingLibrary.Resolution.Hit) classes).library();
+        MappingLibrary yarnIntermediary = ((MappingLibrary.Resolution.Hit) names).library();
+        IdentityBridge bridge = identityBridge(mojmapIntermediary.views(), yarnIntermediary.views());
+        System.out.println("srg-mapping identity-bridge tables=" + mojmapIntermediary.table().file()
+                + " + " + yarnIntermediary.table().file()
+                + " rows=" + bridge.yarnRowsByOwnerAndNamedName().values().stream().mapToInt(List::size).sum());
+        return bridge;
+    }
+
+    /** 桥的数据装配：类表一份，yarn 行按「intermediary 类 + named 名」索引。 */
+    private static IdentityBridge identityBridge(
+            HostNameMappings.NamespaceViews mojmapIntermediary, HostNameMappings.NamespaceViews yarnIntermediary) {
+        HostNameMappings mojmapToIntermediary =
+                pairOf(mojmapIntermediary, "mojmap", "intermediary", "同名桥 mojmap→intermediary");
+        Map<String, String> intermediaryClassByMojmapClass = mojmapToIntermediary.classTable();
+        Map<String, List<YarnRow>> yarnRowsByOwnerAndNamedName = new HashMap<>(1 << 16);
+        for (HostNameMappings.MemberEntry row : rowsOf(yarnIntermediary, "intermediary", "named", "同名桥")) {
+            // 这一对里 row.name() 是 intermediary 名（源列），row.mappedName() 是 yarn 的 named 名。
+            yarnRowsByOwnerAndNamedName
+                    .computeIfAbsent(row.owner() + ' ' + row.mappedName(), key -> new ArrayList<>(1))
+                    .add(new YarnRow(kindOf(row.descriptor()), row.descriptor(), row.name()));
+        }
+        return new IdentityBridge(intermediaryClassByMojmapClass, yarnRowsByOwnerAndNamedName);
     }
 
     /**
@@ -312,6 +368,22 @@ public final class SrgMapping {
     }
 
     /**
+     * 两表合成链 + 同名桥（测试与显式路径用）：{@code mojmapIntermediary} 是 {@code mojmap→intermediary}
+     * 类表，{@code yarnIntermediary} 是 {@code intermediary→named}（见 {@link #resolveIdentityBridge()}）。
+     */
+    public static SrgMapping parseTinyChainWithIdentityBridge(
+            Path mojmapSrg, Path srgIntermediary, Path mojmapIntermediary, Path yarnIntermediary)
+            throws IOException {
+        return tinyChain(
+                HostNameMappings.fromTinyV2AllPairs(mojmapSrg),
+                HostNameMappings.fromTinyV2AllPairs(srgIntermediary),
+                mojmapSrg + " + " + srgIntermediary,
+                identityBridge(
+                        HostNameMappings.fromTinyV2AllPairs(mojmapIntermediary),
+                        HostNameMappings.fromTinyV2AllPairs(yarnIntermediary)));
+    }
+
+    /**
      * 两张表的**联结**：{@code mojmap→srg} 决定「这个成员有没有 SRG 名」，{@code srg→intermediary}
      * 决定它落到哪个运行期名字。
      *
@@ -323,6 +395,14 @@ public final class SrgMapping {
             HostNameMappings.NamespaceViews mojmapSrg,
             HostNameMappings.NamespaceViews srgIntermediary,
             String label) throws IOException {
+        return tinyChain(mojmapSrg, srgIntermediary, label, null);
+    }
+
+    private static SrgMapping tinyChain(
+            HostNameMappings.NamespaceViews mojmapSrg,
+            HostNameMappings.NamespaceViews srgIntermediary,
+            String label,
+            IdentityBridge bridge) throws IOException {
         requireNamespaces(mojmapSrg.namespaces(), List.of("mojmap", "srg"), label + " 的 mojmap→srg 那一半");
         requireNamespaces(srgIntermediary.namespaces(), List.of("srg", "intermediary"),
                 label + " 的 srg→intermediary 那一半");
@@ -353,9 +433,21 @@ public final class SrgMapping {
                     .computeIfAbsent(row.owner() + ' ' + row.name(), name -> new ArrayList<>(1))
                     .add(tinyRow);
         }
+        // 同名桥要的第一张表那一侧事实：一个 SRG 名对应哪些 (mojmap 类, mojmap 成员名, mojmap 描述符)。
+        // 只有桥开着才建（表缺席时不留这份索引，也不改变两表链的结论）。
+        Map<String, List<MojmapRow>> mojmapRowsBySrgMember = null;
+        if (bridge != null) {
+            mojmapRowsBySrgMember = new HashMap<>(1 << 16);
+            for (HostNameMappings.MemberEntry row : rowsOf(mojmapSrg, "mojmap", "srg", label)) {
+                mojmapRowsBySrgMember
+                        .computeIfAbsent(row.mappedName(), name -> new ArrayList<>(1))
+                        .add(new MojmapRow(row.owner(), row.name(), row.descriptor(),
+                                kindOf(row.descriptor())));
+            }
+        }
         return new SrgMapping(Map.of(), Map.of(),
                 new TinyChain(intermediaryClassBySrgClass, rowsBySrgMember, rowsBySrgOwnerAndName,
-                        srgClassByMojmapClass, knownClasses, tableRoots));
+                        srgClassByMojmapClass, knownClasses, tableRoots, bridge, mojmapRowsBySrgMember));
     }
 
     /** 一对命名空间的成员行，按 (owner, 名字, 描述符) 去重（{@code pair()} 把同一份表喂给两个 map）。 */
@@ -569,6 +661,20 @@ public final class SrgMapping {
     /** {@code srg→intermediary} 的一行：字段 {@code f}/{@code m}、该表那一侧的描述符、intermediary 名。 */
     private record TinyRow(char kind, String descriptor, String intermediaryName) {}
 
+    /** {@code mojmap→srg} 的一行（同名桥要的那一侧事实）：owner 是 mojmap 类，描述符是 mojmap 拼写。 */
+    private record MojmapRow(String owner, String name, String descriptor, char kind) {}
+
+    /** yarn {@code intermediary→named} 的一行：源名是 intermediary 名，named 名在索引键里。 */
+    private record YarnRow(char kind, String descriptor, String intermediaryName) {}
+
+    /**
+     * 「同名桥」的数据：{@code mojmap→intermediary} 类表 + yarn 成员行按「intermediary 类 + named 名」的索引。
+     * 见 {@link SrgMapping#resolveIdentityBridge()} 为什么要它。
+     */
+    private record IdentityBridge(
+            Map<String, String> intermediaryClassByMojmapClass,
+            Map<String, List<YarnRow>> yarnRowsByOwnerAndNamedName) {}
+
     /**
      * 两表合成链：{@code knownClasses} 是「第一张表里登记过的 mojmap 类」，{@code rows} 是 SRG 名 → 运行时名。
      *
@@ -583,6 +689,10 @@ public final class SrgMapping {
         private final Map<String, String> srgClassByMojmapClass;
         private final java.util.Set<String> knownClasses;
         private final java.util.Set<String> tableRoots;
+        /** 同名桥；{@code null} 表示这一次没有桥（表不在或显式只给了两张表），结论与改动前相同。 */
+        private final IdentityBridge bridge;
+        /** SRG 名 → {@code mojmap→srg} 表上的那几行；只有桥开着时非空。 */
+        private final Map<String, List<MojmapRow>> mojmapRowsBySrgMember;
 
         private TinyChain(
                 Map<String, String> intermediaryClassBySrgClass,
@@ -590,29 +700,34 @@ public final class SrgMapping {
                 Map<String, List<TinyRow>> rowsBySrgOwnerAndName,
                 Map<String, String> srgClassByMojmapClass,
                 java.util.Set<String> knownClasses,
-                java.util.Set<String> tableRoots) {
+                java.util.Set<String> tableRoots,
+                IdentityBridge bridge,
+                Map<String, List<MojmapRow>> mojmapRowsBySrgMember) {
             this.intermediaryClassBySrgClass = intermediaryClassBySrgClass;
             this.rowsBySrgMember = rowsBySrgMember;
             this.rowsBySrgOwnerAndName = rowsBySrgOwnerAndName;
             this.srgClassByMojmapClass = srgClassByMojmapClass;
             this.knownClasses = knownClasses;
             this.tableRoots = tableRoots;
+            this.bridge = bridge;
+            this.mojmapRowsBySrgMember = mojmapRowsBySrgMember;
         }
 
         /**
-         * 裸名（无描述符）的全部候选：只查 {@code rowsBySrgMember}，不看 {@code knownClasses}（那需要 mojmap 类名）。
+         * 裸名（无描述符）的全部候选：{@code rowsBySrgMember} 加上同名桥给的候选，不看 {@code knownClasses}。
          *
          * <p>返回 0 条与多条都原样交给调用方——**歧义必须能被上层看见**，在表这一层折成空会让
          * 「查不到」与「同名多条」变成同一个答案。
          */
         private java.util.List<String> bareCandidates(String name) {
-            java.util.List<String> out = new java.util.ArrayList<>();
+            java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
             for (TinyRow row : rowsBySrgMember.getOrDefault(name, List.<TinyRow>of())) {
                 String descriptor = translateDescriptor(row.descriptor());
                 out.add(row.kind() == 'f'
                         ? row.intermediaryName() + ':' + descriptor
                         : row.intermediaryName() + descriptor);
             }
+            out.addAll(bridgeCandidates(name));
             return java.util.List.copyOf(out);
         }
 
@@ -657,11 +772,74 @@ public final class SrgMapping {
             List<TinyRow> candidates = rowsBySrgMember.getOrDefault(name, List.of()).stream()
                     .filter(row -> expectedKind == 0 || row.kind() == expectedKind)
                     .toList();
-            if (candidates.size() != 1) {
-                // 0 条 = 查不到；多条 = 同名不猜。两种都没有答案，交给调用方记缺口。
-                return Optional.empty();
+            if (candidates.size() == 1) {
+                return Optional.of(render(candidates.get(0)));
             }
-            return Optional.of(render(candidates.get(0)));
+            // 第三段（同名桥）：{@code srg-intermediary} 因「上游 tiny 不给两个命名空间同名的成员写行」
+            // 而整条缺席的成员（{@code m_6411_ accept}、{@code m_6299_ getBuffer}），改由
+            // mojmap-srg 的 owner/名字/描述符 + yarn 表上的同名行印证出 intermediary 名。
+            // 表里真有 1 条时上面已经返回；这里只接 0 条/多条没答案的情形，不覆盖上游明确的行。
+            return projectByIdentityBridge(mojmapClass, name, normalized, field, method);
+        }
+
+        /**
+         * 同名桥的单成员投影：所有条件都必须是表上的事实，任一缺失或多于一个候选都返回空。
+         *
+         * <ol>
+         *   <li>{@code mojmap-srg} 说这个 SRG 名在调用方给的 mojmap 类上有一行（owner + 名字 + 描述符）；
+         *   <li>这些行的 owner 经 {@code mojmap→intermediary} 类表落到 intermediary 类，描述符同样翻译；
+         *   <li>yarn 表在<b>那个 intermediary 类</b>上、<b>同一 intermediary 描述符</b>、<b>named 名等于该行
+         *       mojmap 名</b>的行里给出 intermediary 名——同名成员在两个命名空间里本就是同一个名字，
+         *       这正是上游 tiny 不写行的那些成员；</li>
+         *   <li>所有行合起来只能给出<b>一个</b> intermediary 名。</li>
+         * </ol>
+         */
+        private Optional<String> projectByIdentityBridge(
+                String mojmapClass, String srgName, String normalized, boolean field, boolean method) {
+            java.util.Optional<List<MojmapRow>> rows = java.util.Optional.ofNullable(bridge)
+                    .map(ignored -> mojmapRowsBySrgMember)
+                    .map(table -> table.get(srgName))
+                    .filter(list -> !list.isEmpty());
+            String mojmapDescriptor = method
+                    ? normalized.substring(normalized.indexOf('('))
+                    : (field && normalized.indexOf(':') > 0 ? normalized.substring(normalized.indexOf(':') + 1) : "");
+            // 调用方给的 owner 必须真的在这个 SRG 名的 mojmap 行里：不是「这个类上的成员」就不替它认；
+            // 有据的答案只能有一个，多条时返回空（不猜）。
+            return rows.filter(list -> list.stream().anyMatch(row -> row.owner().equals(mojmapClass)
+                            && (mojmapDescriptor.isEmpty() || row.descriptor().equals(mojmapDescriptor))
+                            && (field ? row.kind() == 'f' : method ? row.kind() == 'm' : true)))
+                    .map(this::evidencedMembers)
+                    .filter(answers -> answers.size() == 1)
+                    .map(answers -> answers.iterator().next());
+        }
+
+        /** 裸名查询的桥候选（与 {@link #projectByIdentityBridge} 同一份判据，不要求调用方有 mojmap 类）。 */
+        private List<String> bridgeCandidates(String srgName) {
+            return bridge == null || mojmapRowsBySrgMember == null
+                    ? List.of()
+                    : List.copyOf(evidencedMembers(mojmapRowsBySrgMember.getOrDefault(srgName, List.of())));
+        }
+
+        /** 把 mojmap-srg 的几行逐条拿 yarn 表印证，收齐所有有据的 intermediary 成员（去重）。 */
+        private java.util.LinkedHashSet<String> evidencedMembers(List<MojmapRow> rows) {
+            Map<String, String> classTable = bridge.intermediaryClassByMojmapClass();
+            java.util.LinkedHashSet<String> answers = new java.util.LinkedHashSet<>();
+            for (MojmapRow row : rows) {
+                // 类表里没有这张 owner（不在 mojmap→intermediary 映射里）：没有对岸的类，无从印证，跳过这一条。
+                java.util.Optional.ofNullable(classTable.get(row.owner())).ifPresent(counterpart -> {
+                    String intermediaryDescriptor = translateDescriptor(row.descriptor(), classTable);
+                    for (YarnRow yarn : bridge.yarnRowsByOwnerAndNamedName()
+                            .getOrDefault(counterpart + ' ' + row.name(), List.of())) {
+                        if (yarn.kind() != row.kind() || !yarn.descriptor().equals(intermediaryDescriptor)) {
+                            continue;
+                        }
+                        answers.add(row.kind() == 'f'
+                                ? yarn.intermediaryName() + ':' + intermediaryDescriptor
+                                : yarn.intermediaryName() + intermediaryDescriptor);
+                    }
+                });
+            }
+            return answers;
         }
 
         /** 目标类自己名下的候选：唯一即取；多条时按描述符（mojmap 拼写换成 srg 拼写）精确消歧，仍多条就不猜。 */
@@ -725,6 +903,11 @@ public final class SrgMapping {
 
         /** 描述符里的类名从 srg 翻到 intermediary；没有类行的是 identity，原样保留（同名不是缺席）。 */
         private String translateDescriptor(String descriptor) {
+            return translateDescriptor(descriptor, intermediaryClassBySrgClass);
+        }
+
+        /** 同一份描述符翻译，类表由调用方给（同名桥用的是 mojmap→intermediary 那一张）。 */
+        private static String translateDescriptor(String descriptor, Map<String, String> classTable) {
             StringBuilder translated = new StringBuilder(descriptor.length() + 16);
             int index = 0;
             while (index < descriptor.length()) {
@@ -741,7 +924,7 @@ public final class SrgMapping {
                 }
                 String className = descriptor.substring(index + 1, semicolon);
                 translated.append('L')
-                        .append(intermediaryClassBySrgClass.getOrDefault(className, className))
+                        .append(classTable.getOrDefault(className, className))
                         .append(';');
                 index = semicolon + 1;
             }

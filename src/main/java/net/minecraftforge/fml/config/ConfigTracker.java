@@ -44,6 +44,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p><b>同名文件冲突照上游拒绝</b>（{@link #trackConfig}：{@code Detected config file conflict} +
  * {@code RuntimeException("Config conflict detected!")}）：两个模组的配置写到同一个文件时，谁先谁后都是错的，
  * 让它们共用一个文件等于让一个模组读写另一个模组的键。
+ * <p><b>与上游 47.4.28 的一处口径差，写在明面上</b>：上游 {@code trackConfig} 只要
+ * {@code fileMap} 里已有同名文件就一律抛（连「同一模组、同一类型、同一文件」重复登记也算冲突）——那依赖
+ * 「一个模组的 {@code ModConfig} 只构造一次」这个前提。本宿主里 {@code ModConfig} 可能被同一个模组的同一份
+ * 逻辑配置构造两次（例如模组主类被两条路径各实例化一次时，构造器里的 {@code registerConfig} 会跑两遍），
+ * 两次登记的是<b>同一模组同一类型同一文件</b>（同一个逻辑配置），不是「两处抢一个文件」：这里按幂等收下
+ * （保留先登记的那一份，并打一行自证），而<b>不同模组同名</b>（谁先谁后都读错一方的键）与
+ * <b>同一模组不同类型同名</b>（一份文件被声明成两种生命周期/文件名）仍是真冲突，照上游打码并抛出。
  * <p><b>{@code upstream:} 凭据的范围</b>：{@link #closeConfig} 的 {@code configData == null} 提前返回是上游同形
  * （上游 {@code closeConfig} 的第一句就是「没有已加载的数据就什么都不做」）；{@link #loadConfigs} 里逐份兜住
  * {@code ConfigLoadingException} 的那处 catch 是<b>我们的口径</b>（上游让异常穿出去、整场加载中止），
@@ -106,13 +113,41 @@ public class ConfigTracker {
     /**
      * 上游 {@code trackConfig(ModConfig)}（包内可见）：把一份配置登记进账本。
      *
-     * <p>同名文件已经在册时按上游拒绝：那是两个模组抢同一个文件，谁赢都是错的。
+     * <p>三条裁定（判据都在这里，别处不再重复判）：
+     * <ul>
+     *   <li><b>同一份对象</b>再登记一次：幂等返回（{@link ConfigRegistration} 也挡了这条，但包内直接调也要稳）；</li>
+     *   <li><b>同一模组、同一类型、同一文件名</b>的<b>另一份对象</b>：同一个逻辑配置被构造/登记了两次
+     *       （真机形态：模组主类先后被事件监听绑定与入口点各实例化一次，构造器里的 {@code registerConfig} 跑了两遍，
+     *       两遍包的是同一个静态 spec）。按幂等收下——保留<b>先登记</b>那一份，三张表（{@code fileMap} /
+     *       {@code configSets} / {@code configsByMod}）都继续指向它，并打一行 {@code CONFIG_DUPLICATE_REGISTRATION}
+     *       自证；不抛、不算冲突；</li>
+     *   <li><b>不同模组同名</b>，或<b>同一模组不同类型同名</b>（文件被声明成两种类型）：真冲突，照上游打
+     *       {@link Refusals#CONFIG_FILE_CONFLICT} 并抛 {@code RuntimeException("Config conflict detected! ...")}。</li>
+     * </ul>
      */
     void trackConfig(ModConfig config) {
         ModConfig existing = fileMap.get(config.getFileName());
+        if (existing == config) {
+            return;
+        }
         if (existing != null) {
+            boolean sameOwner = existing.getModId().equals(config.getModId())
+                    && existing.getType() == config.getType();
+            if (sameOwner) {
+                // 同一模组、同一类型、同一文件名的重复登记 = 同一个逻辑配置被登记了两次（不是冲突）：
+                // 保留先登记的那一份（fileMap/configSets/configsByMod 三张表都指向它），后到的这一份不进账本。
+                // 自证行：读日志的人要能看见「这次重复登记被按幂等收下」，否则「没冲突」与「没登记」分不开。
+                System.out.println("CONFIG_DUPLICATE_REGISTRATION file=" + config.getFileName()
+                        + " mod=" + config.getModId() + " type=" + config.getType()
+                        + " detail=同一模组同一类型的同名配置重复登记，保留先登记的那一份（幂等，不算冲突）");
+                return;
+            }
+            String why = existing.getModId().equals(config.getModId())
+                    ? "同一个模组把这个文件名登记成了两种类型（先 " + existing.getType() + "，后 " + config.getType()
+                            + "）：一份文件只能属于一种类型，两种类型就是两处声明在抢它"
+                    : "两个模组登记了同一个配置文件，谁先谁后都读错一方的键";
             System.out.println(Refusals.CONFIG_FILE_CONFLICT + " file=" + config.getFileName() + " first=" + existing.getModId()
-                    + " second=" + config.getModId() + " detail=两个模组登记了同一个配置文件，谁先谁后都读错一方的键");
+                    + " second=" + config.getModId() + " detail=" + why);
             throw new RuntimeException("Config conflict detected! " + config.getFileName()
                     + " 已被 " + existing.getModId() + " 登记，" + config.getModId() + " 又登记了一次");
         }

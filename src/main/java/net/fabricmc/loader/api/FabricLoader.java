@@ -29,8 +29,10 @@ import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
  *   <li>{@link #getObjectShare()}：答，内存表；</li>
  *   <li>{@link #getRawGameVersion()}：答，取自契约表 {@code contracts/version-identity.json}
  *       （{@code LoaderIdentity}）——版本数字只能有一处来源；</li>
- *   <li>{@link #getMappingResolver()}、{@link #getLaunchArguments(boolean)}、{@link #getGameInstance()}：
- *       抛——我们还没有承载这些东西的答案。</li>
+ *   <li>{@link #getMappingResolver()}：<b>答</b>，运行期命名空间按宿主实际投影目标如实回答
+ *       （{@code intermediary} / 26.x 的 {@code mojmap}），各命名空间的名字来自宿主本次装配的映射表
+ *       （见 {@code dev.unimute.host.HostMappingResolver}）；未承载的只剩
+ *       {@link #getLaunchArguments(boolean)}、{@link #getGameInstance()}：抛——我们还没有它们的数据来源。</li>
  * </ul>
  */
 public interface FabricLoader {
@@ -170,9 +172,17 @@ public interface FabricLoader {
             return SHARED;
         }
 
+        /**
+         * 上游 {@code MappingResolver} 的真实现（{@code dev.unimute.host.HostMappingResolver}）。
+         *
+         * <p>此前这里抛 {@code UnsupportedOperationException}——而 fabric-api 的 cardinal-components 在静态
+         * 初始化里就调 {@code FabricLoader.getInstance().getMappingResolver().mapClassName("intermediary", …)}
+         * （Botania ← Trinkets ← CCA 的入口点链路），一调即崩。现在答案来自宿主自己的映射表：
+         * 运行期命名空间内恒等，其余命名空间按本次装配的表回答，未知名字/命名空间原样返回（上游语义）。
+         */
         @Override
         public MappingResolver getMappingResolver() {
-            throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED + " " + "映射解析器还没有接到运行时（我们用自己的映射表，不对外答）");
+            return dev.unimute.host.HostMappingResolver.shared();
         }
 
         @Override
