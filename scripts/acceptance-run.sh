@@ -148,7 +148,10 @@ needs_fabric_api() { # 只看 fabric.mod.json 的 depends 段，不看 breaks/pr
         depends=$(unzip -p "$jar" 'fabric.mod.json' 2>/dev/null | tr -d '
 '             | sed -n 's/.*"depends"[[:space:]]*:[[:space:]]*{\([^}]*\)}.*/\1/p')
         [ -n "$depends" ] || continue
-        grep -q '"fabric-api"' <<< "$depends"&& return 0
+        # 两种写法都是「依赖 Fabric API」：显式 `"fabric-api"` 与 Fabric API 的虚拟 id `"fabric"`
+        # （supplementaries 等写的是后者；只认前者的当场会把 fabric-api 漏 stage——r45o 的
+        # supplementaries 就因缺 PacketSender 被拒）。只匹配 depends 段的键位，不看 provides/breaks。
+        grep -qE '"fabric-api"|"fabric"[[:space:]]*:' <<< "$depends" && return 0
     done
     return 1
 }

@@ -76,14 +76,20 @@ class MixinConfigKeysTest {
         assertTrue(refused.refusal().detail().contains("mixinPriority"), refused.refusal().detail());
     }
 
-    /** 没有读取点的键不进白名单：`overwrites` 改变覆盖语义，我们是缺口，不是放行。 */
+    /**
+     * 没有读取点的键不进白名单：<b>仍然</b>是缺口，不是放行。
+     *
+     * <p>锚点原先是 {@code overwrites}。它现在有了读取点（{@link MixinOverwriteOptions}：形态/类型校验 +
+     * 未知子键逐条点名），判据没变、变的是这条键有没有读者——所以锚换成一条真的没人读的键
+     * （{@code futureOption}，上游 MixinConfig 里不存在），判据原样钉住。
+     */
     @Test
     void keysWithoutAReaderBecomeCapabilityGaps(@TempDir Path directory) throws IOException {
         Path jar = jar(directory, """
                 {
                   "package": "com.example.mixin",
                   "mixins": ["ExampleMixin"],
-                  "overwrites": {"conformVisibility": true}
+                  "futureOption": {"enabled": true}
                 }
                 """);
 
@@ -91,7 +97,7 @@ class MixinConfigKeysTest {
                 FabricConverter.Outcome.Converted.class, new FabricConverter().convert(jar));
 
         assertTrue(
-                converted.gaps().stream().anyMatch(gap -> gap.declaration().startsWith("mixinConfig.overwrites")
+                converted.gaps().stream().anyMatch(gap -> gap.declaration().startsWith("mixinConfig.futureOption")
                         && gap.code().equals(CapabilityGapCodes.Code.METADATA_KEY_UNSUPPORTED.code())),
                 "没有读取点的键必须是缺口（我方债），不许静默放行：" + converted.gaps());
     }

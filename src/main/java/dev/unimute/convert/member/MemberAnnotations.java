@@ -311,7 +311,7 @@ public final class MemberAnnotations {
                     .thenComparing(member -> member.origin().pointer()));
             return new Enrichment(
                     withProvenance(declared), sorted, shadowMembersOf(sorted), finalMembersOf(sorted),
-                    uniqueMembersOf(sorted));
+                    uniqueMembersOf(sorted, declared.classUniqueMethods()));
         }
 
         /**
@@ -376,18 +376,25 @@ public final class MemberAnnotations {
         }
 
         /**
-         * {@code uniqueMembers} = 带成员级 {@code @Unique} 的成员（模组新增的私有成员），写法同上。
+         * {@code uniqueMembers} = 带成员级 {@code @Unique} 的成员 + <b>类级 {@code @Unique}</b> 覆盖到的成员
+         * （模组新增的私有成员），写法同上。
          *
          * <p>它以前没有载体，只能记 {@code UNIQUE_MEMBER_UNSUPPORTED}；现在进 IR 后由
          * {@code MixinClass.uniqueMembers} 承载，P5 的成员事实从 IR 读，不再从 jar 直读。
+         *
+         * <p>类级 {@code @Unique}（上游 {@code Unique} 的 javadoc：「To mark all methods in a mixin as unique,
+         * apply the annotation to the mixin itself」）覆盖的是本类里<b>没有别的 Mixin 注解领走</b>的方法，
+         * 由 {@link MixinClassReader} 按同一条判据算好放在 {@code Declared.classUniqueMethods}——
+         * 判据只有那处一份，这里不重算一遍。
          */
-        private List<String> uniqueMembersOf(List<MemberAnnotation> sorted) {
+        private List<String> uniqueMembersOf(List<MemberAnnotation> sorted, List<String> classUniqueMethods) {
             java.util.TreeSet<String> identities = new java.util.TreeSet<>();
             for (Map.Entry<String, java.util.Set<Kind>> member : kindsByMember(sorted).entrySet()) {
                 if (member.getValue().contains(Kind.UNIQUE)) {
                     identities.add(member.getKey());
                 }
             }
+            identities.addAll(classUniqueMethods);
             return List.copyOf(identities);
         }
 
@@ -415,9 +422,10 @@ public final class MemberAnnotations {
                         ? item
                         : new MixinClassReader.Unmapped(item.declaration(), item.location(), item.reason() + evidence));
             }
-            // 必须走 8 元件构造：`priority` 是 `@Mixin(priority=N)` 的那一格，7 参便捷构造会把它折成
+            // 必须走全参构造：`priority` 是 `@Mixin(priority=N)` 的那一格，短参便捷构造会把它折成
             // OptionalInt.empty()（见 MixinClassReader:186-197），而三个转换器只消费 enrichment.declared()，
-            // 于是优先级在多件模组打同一目标时静默丢失、顺序回落配置缺省（D-27）。
+            // 于是优先级在多件模组打同一目标时静默丢失、顺序回落配置缺省（D-27）；
+            // 类级 @Unique 覆盖到的方法（classUniqueMethods）同样必须原样带过，丢了它这条声明就退回缺口。
             return new MixinClassReader.Declared(
                     declared.className(),
                     declared.targetClasses(),
@@ -426,7 +434,8 @@ public final class MemberAnnotations {
                     declared.ignoredAnnotations(),
                     declared.optional(),
                     declared.side(),
-                    declared.priority());
+                    declared.priority(),
+                    declared.classUniqueMethods());
         }
     }
 

@@ -2175,6 +2175,12 @@ public final class LoaderMain {
      * 计划面的逐条明细里这个码一次都不出现——于是按码聚合的报表把它读成「0 条」，
      * 而这条债早在扫描时就量化过了。装载面能印、计划面印不出来，是同一个事实有两种可见性，
      * 不是两种事实。
+     *
+     * <p><b>两档分流与 {@code ClientBinder} 同一判据</b>（{@link dev.unimute.adapt.client.ClientDisposition}）：
+     * 认不出的形态仍是 {@code DEBT 放弃：CLIENT_UNMAPPED}；已按书面依据核销的（无头宿主下按上游语义不触发）
+     * 另印 {@code CLIENT_SURFACE_WRITTEN_OFF} 一行——**核销不是删债**，逐条仍可查（形态、依据编号、位置都在），
+     * 只是不占开放缺口计数。核销行刻意不带 {@code DEBT}/{@code CLIENT_UNMAPPED} 字样，免得读日志的口径
+     * 把「结算」数成「欠账」。
      */
     private static List<String> clientGapLines(Map<String, HostRunner.ModDeclarations> declarations) {
         List<String> lines = new ArrayList<>();
@@ -2182,6 +2188,13 @@ public final class LoaderMain {
             for (dev.unimute.adapt.client.ClientScanResult<dev.unimute.adapt.client.ClientRegistration> scan
                     : entry.getValue().client()) {
                 for (dev.unimute.adapt.client.UnmappedClientDeclaration unmapped : scan.unmapped()) {
+                    if (unmapped.settled()) {
+                        lines.add("CLIENT_SURFACE_WRITTEN_OFF 模组=" + entry.getKey() + " " + unmapped.shape()
+                                + " disposition=" + unmapped.disposition()
+                                + " —— 面已登记，按上游语义无头宿主不触发，依据已书面登记；不是开放缺口："
+                                + unmapped.reason() + " @" + unmapped.sourceRef());
+                        continue;
+                    }
                     lines.add("DEBT 放弃："
                             + dev.unimute.failure.CapabilityGapCodes.Code.CLIENT_UNMAPPED.code()
                             + " 模组=" + entry.getKey() + " " + unmapped.message()

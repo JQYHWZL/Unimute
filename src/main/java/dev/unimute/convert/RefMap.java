@@ -157,6 +157,22 @@ public final class RefMap {
                     entries.put(constructor.get(), new Entry(null, constructor.get()));
                     continue;
                 }
+                Optional<NewTargetRename> newTarget = newTargetRename(item.getKey(), value.asText());
+                if (newTarget.isPresent()) {
+                    // `@At("NEW")` 落点的类级映射（上游 ReferenceManager#addClassMapping 的 remapNewTarget 那一支）：
+                    // 键不是成员选择器、值也不长成 `L<class>;member`，它携带的事实只有「哪个类改名成哪个类」。
+                    // 记成「读不懂」会把资源加载器这种制品的一族正常条目变成永久债务。
+                    NewTargetRename rename = newTarget.get();
+                    refMap.classRenames
+                            .computeIfAbsent(dotted(mixin.getKey()), key -> new LinkedHashMap<>())
+                            .putIfAbsent(rename.fromClass(), rename.toClass());
+                    if (rename.descriptorText()) {
+                        // 描述符写法（`(<args>)L<class>;`）在运行期是被**整串替换**的（NEW 落点要按返回类型认类），
+                        // 所以原文也进成员表：`translateMember` 的原样键命中会把它换成宿主侧那一串。
+                        entries.put(item.getKey(), new Entry(null, value.asText()));
+                    }
+                    continue;
+                }
                 Entry entry = split(value.asText());
                 // 类名与成员必须来自同一侧：成员条目的**键**里带着源侧 owner、**值**里带着靶侧 owner。
                 // 只认「裸类名条目」来建类改名表是不够的 —— fabric-rendering-v1 这类 refmap 只有成员条目
@@ -291,6 +307,29 @@ public final class RefMap {
     }
 
     /**
+     * {@code L<owner>;member} 形态里那段 owner 是不是一个类名（内部名或点分名）。
+     *
+     * <p>判据要排掉 `:` 与括号：字段条目 {@code LONG_CROSS:Lnet/minecraft/…/VoxelShape;} 在第一个 `;` 之前是
+     * {@code ONG_CROSS:Lnet/minecraft/…/VoxelShape}，那里面既有 `:` 也有 `/` 后面的类路径——不是类名。
+     */
+    private static boolean isOwnerForm(String owner) {
+        if (owner.isEmpty()) {
+            return false;
+        }
+        for (int index = 0; index < owner.length(); index++) {
+            char current = owner.charAt(index);
+            boolean allowed = Character.isJavaIdentifierPart(current)
+                    || current == '/'
+                    || current == '.'
+                    || current == '$';
+            if (!allowed) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * 构造器别名条目：键是只有描述符的形态 {@code (Ljava/util/Map;)L…;}，值是同一个串。
      *
      * <p>MixinGradle 给「按描述符选构造器」写成这样（键里没有 {@code <init>}）。它携带的事实是
@@ -304,6 +343,67 @@ public final class RefMap {
             return Optional.empty();
         }
         return Optional.of("<init>" + key);
+    }
+
+    /**
+     * 一条 {@code @At("NEW")} 落点的**类级**映射：源类点分名、目标类点分名，以及这条是否也要按原文记成成员条目。
+     *
+     * @param fromClass      键里那个类（点分）
+     * @param toClass        值里那个类（点分，运行期命名空间）
+     * @param descriptorText 描述符写法（{@code (<args>)L<class>;}）：运行期把整串换掉，所以原文也要能查到
+     */
+    private record NewTargetRename(String fromClass, String toClass, boolean descriptorText) {}
+
+    /**
+     * 上游给 {@code @At("NEW")} 落点写的两种<b>类级</b>对照（{@code ReferenceManager#addClassMapping} ←
+     * {@code AnnotatedMixinElementHandlerInjector#remapNewTarget}）：
+     *
+     * <ul>
+     *   <li>键 {@code L<owner>;<init>}、值是<b>裸类名</b>（上游在 {@code desc == null} 那一支写
+     *       {@code mapping.getOwner()}：例如 {@code SimpleResourceReloadMixin} 的
+     *       {@code Lnet/minecraft/resource/ProfiledResourceReload;<init> -> net/minecraft/class_4010}）；</li>
+     *   <li>键 {@code (<args>)L<owner>;}、值 {@code (<args'>)L<obf>;}（{@code desc != null} 那一支写
+     *       {@code mapping.getDesc().replace(")V", ")L" + owner + ";")}：例如 {@code TestServerMixin} 的
+     *       {@code (Ljava/util/List;Ljava/util/List;)Lnet/minecraft/resource/DataPackSettings; ->
+     *       (Ljava/util/List;Ljava/util/List;)Lnet/minecraft/class_5359;}）。</li>
+     * </ul>
+     *
+     * <p>两种都不是成员选择器：值是类名 / 带返回类型的描述符。它们要说的只有一件事——<b>这个类改名成哪个类</b>
+     * （NEW 落点的目标类型就是描述符的返回类型，{@code BeforeNew} 也是按返回类型取 {@code toCtorDesc()}）。
+     * 按成员去解析会把类名当成成员名交下去；按「读不懂」记债则会给一整族正常制品记一条永远清不掉的账。
+     *
+     * <p>形态不认识时返回空——不认识仍走「读不懂」那一档，不猜。
+     */
+    private static Optional<NewTargetRename> newTargetRename(String key, String value) {
+        if (key.startsWith("L") && key.endsWith(";<init>") && looksLikeClassName(value)) {
+            String owner = key.substring(1, key.length() - ";<init>".length());
+            if (!owner.isBlank() && owner.indexOf(';') < 0) {
+                return Optional.of(new NewTargetRename(dotted(owner), dotted(value), false));
+            }
+            return Optional.empty();
+        }
+        if (key.startsWith("(") && value.startsWith("(")
+                && looksLikeMethodDescriptor(key) && looksLikeMethodDescriptor(value)) {
+            Optional<String> from = returnClassOf(key);
+            Optional<String> to = returnClassOf(value);
+            if (from.isPresent() && to.isPresent()) {
+                return Optional.of(new NewTargetRename(from.get(), to.get(), true));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** 方法描述符的返回类（点分）；返回类型不是 {@code L…;} 就给空（那是基本类型/数组/void，没有类可改名）。 */
+    private static Optional<String> returnClassOf(String descriptor) {
+        int close = descriptor.indexOf(')');
+        if (close < 0 || close + 1 >= descriptor.length()) {
+            return Optional.empty();
+        }
+        String returned = descriptor.substring(close + 1);
+        if (returned.length() <= 2 || !returned.startsWith("L") || !returned.endsWith(";")) {
+            return Optional.empty();
+        }
+        return Optional.of(dotted(returned.substring(1, returned.length() - 1)));
     }
 
     /**
@@ -731,13 +831,21 @@ public final class RefMap {
      * 不许静默丢——那条正是「查不到 ≠ 不存在」这条判据要守住的地方。
      */
     private static Entry split(String mapped) {
+        // 构造器名原样作值：`<init> -> <init>`（上游 AP 对 `@Inject(method="<init>")` 这类引用写的 identity 对照）。
+        // 它说的是「这个名字不改」，查得到自己就是全部语义——按「读不懂」记债会给正常制品凭空记一条账。
+        if (mapped.equals("<init>") || mapped.equals("<clinit>")) {
+            return new Entry(null, mapped);
+        }
         if (mapped.startsWith("L")) {
             int semicolon = mapped.indexOf(';');
-            if (semicolon > 0 && semicolon + 1 < mapped.length()) {
+            // `L<声明类>;成员` 的判据是「第一个 `;` 之前是一段类名」：取值必须看 `;` 之前那段是不是类名，
+            // 不能只看首字母是 `L`。真实锚：字段名 `LONG_CROSS` 的值 `LONG_CROSS:Lnet/minecraft/…/VoxelShape;`
+            // 也以 L 开头、也含 `;`，按首字母判会把 `ONG_CROSS:Lnet/minecraft/…/VoxelShape` 当类名、
+            // 把这条合法字段条目记成「读不懂」（Steam_Rails 的 AccessorTrackBlockOutline 三条）。
+            if (semicolon > 0 && semicolon + 1 < mapped.length() && isOwnerForm(mapped.substring(1, semicolon))) {
                 String owner = mapped.substring(1, semicolon).replace('/', '.');
                 return new Entry(owner, mapped.substring(semicolon + 1));
             }
-            return null;
         }
         int colon = mapped.indexOf(':');
         if (colon > 0 && colon + 1 < mapped.length() && isDescriptor(mapped.substring(colon + 1))) {

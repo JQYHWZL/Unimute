@@ -50,6 +50,9 @@ public final class MixinClassReader {
 
     /** {@code @Final}：成员级事实，成员侧由 {@code convert/member/MemberAnnotations} 承载。 */
     private static final String FINAL = dev.unimute.upstream.MixinAnnotations.FINAL;
+
+    /** {@code @Unique}：写在类上时整类方法都按「只新增、不覆写」走（见 {@link Declared#classUniqueMethods()}）。 */
+    private static final String UNIQUE = dev.unimute.upstream.MixinAnnotations.UNIQUE;
     private static final String OVERWRITE = dev.unimute.upstream.MixinAnnotations.OVERWRITE;
     private static final String INJECT = dev.unimute.upstream.MixinAnnotations.INJECT;
     private static final String REDIRECT = dev.unimute.upstream.MixinAnnotations.REDIRECT;
@@ -101,6 +104,10 @@ public final class MixinClassReader {
      * <p>与类级 {@code @Unique} 分开是判据要求，不是命名癖：两者是两件事、两枚码
      * （类级 {@code UNIQUE_CLASS_LEVEL_UNSUPPORTED}、成员级 {@code UNIQUE_MEMBER_UNSUPPORTED}），
      * 共用一个键的话报表按码聚合时分不出「模组给整类起了私有名字」与「模组有个私有成员」。
+     *
+     * <p>现状：两条都有载体了——成员级进 {@code MixinClass.uniqueMembers}，
+     * 类级（{@code @Unique} 写在类上）由本类读成 {@link Declared#classUniqueMethods()} 并入同一栏，
+     * 所以正常制品这两枚码都不再产出。{@code GapLedger} 里那两条分支留着，防的是别的产出点还在用这两个键。
      */
     public static final String MEMBER_UNIQUE_DECLARATION = "mixinMember.unique";
 
@@ -173,6 +180,12 @@ public final class MixinClassReader {
      * @param unmappable        Mixin 家族里 v1 未实现的声明，非空即拒绝加载（CLS-006）
      * @param ignoredAnnotations 非 Mixin 家族注解的留痕；空不代表没有注解，只代表没有这类注解
      * @param side              类级 {@code @Environment} 声明的侧别；没写就是 {@link UmIr.Side#BOTH}
+     * @param classUniqueMethods 类级 {@code @Unique} 覆盖到的成员（{@code name+descriptor}，排序）：
+     *                           {@code @Unique} 写在类上时，本类里<b>不带别的 Mixin 注解</b>的方法都走「只新增、
+     *                           不覆写」那一档（上游 {@code Unique} 的 javadoc：<i>To mark all methods in a mixin
+     *                           as unique, apply the annotation to the mixin itself</i>；
+     *                           {@code MixinPreProcessorStandard#attachMethods} 里转到
+     *                           {@code attachUniqueMethod} 的正是这一批）。没有类级 {@code @Unique} 时是空表。
      */
     public record Declared(
             String className,
@@ -182,11 +195,27 @@ public final class MixinClassReader {
             List<IgnoredAnnotation> ignoredAnnotations,
             boolean optional,
             dev.unimute.ir.UmIr.Side side,
-            OptionalInt priority) {
+            OptionalInt priority,
+            List<String> classUniqueMethods) {
 
         public Declared {
             side = side == null ? dev.unimute.ir.UmIr.Side.BOTH : side;
             Objects.requireNonNull(priority, "declared.priority");
+            classUniqueMethods = List.copyOf(Objects.requireNonNull(classUniqueMethods, "declared.classUniqueMethods"));
+        }
+
+        /** 没读到 {@code @Mixin(priority = N)} 的便捷构造：留空，交给生效优先级回落。 */
+        public Declared(
+                String className,
+                List<String> targetClasses,
+                List<Injection> injections,
+                List<Unmapped> unmappable,
+                List<IgnoredAnnotation> ignoredAnnotations,
+                boolean optional,
+                dev.unimute.ir.UmIr.Side side,
+                OptionalInt priority) {
+            this(className, targetClasses, injections, unmappable, ignoredAnnotations, optional, side, priority,
+                    List.of());
         }
 
         /** 没读到 {@code @Mixin(priority = N)} 的便捷构造：留空，交给生效优先级回落。 */
@@ -257,6 +286,10 @@ public final class MixinClassReader {
         private boolean optional;
         private OptionalInt priority = OptionalInt.empty();
         private dev.unimute.ir.UmIr.Side classSide = dev.unimute.ir.UmIr.Side.BOTH;
+        /** 类级 {@code @Unique}：本类的方法都按「只新增、不覆写」处理（见 {@link Declared#classUniqueMethods()}）。 */
+        private boolean classUnique;
+
+        private final List<String> classUniqueMethods = new ArrayList<>();
 
         Collector(String className) {
             super(Opcodes.ASM9);
@@ -274,6 +307,15 @@ public final class MixinClassReader {
                         className + ".class@Final",
                         "@Final 修饰的是成员事实（宿主里那个成员是 final），但这里写在类上："
                                 + "拿不到被修饰成员的名字与描述符，不接受退化成类级声明"));
+                return null;
+            }
+            if (UNIQUE.equals(descriptor)) {
+                // 类级 @Unique（architectury 的 MixinEffectInstance / MixinMinecraft 真这么写）：
+                // 上游语义是「本类的方法都按 @Unique 走」——`attachUniqueMethod` 的判据是
+                // `method.isUnique() || this.mixin.isUnique()`（MixinPreProcessorStandard:521），
+                // 而 `@Unique` 的 javadoc 写明「To mark all methods in a mixin as unique, apply the annotation
+                // to the mixin itself」。所以这条事实有载体（MixinClass.uniqueMembers），不是缺口。
+                classUnique = true;
                 return null;
             }
             if (MIXIN.equals(descriptor)) {
@@ -338,9 +380,15 @@ public final class MixinClassReader {
             String member = name + descriptor;
             String location = className + "#" + member;
             MemberFacts facts = new MemberFacts(location, "方法级");
+            // 这个方法是不是被别的 Mixin 注解领走了（注入处理器/@Shadow/@Overwrite/@Accessor/@Invoker…）：
+            // 类级 @Unique 只覆盖没被领走的那批方法（上游 attachMethods 先分派，最后才落到 attachUniqueMethod）。
+            boolean[] routedByMixin = {false};
             return new MethodVisitor(Opcodes.ASM9) {
                 @Override
                 public AnnotationVisitor visitAnnotation(String annotationDescriptor, boolean visible) {
+                    if (isOtherMixinFamily(annotationDescriptor)) {
+                        routedByMixin[0] = true;
+                    }
                     // 成员级注解在这里只登记，等 visitEnd 统一分流：@Accessor/@Invoker 也算成员级，
                     // 判「这个成员是不是我们生成的桥」要用到同一个成员上的全部注解。
                     MemberAnnotations.Kind memberKind = MemberAnnotations.kindOf(annotationDescriptor);
@@ -412,8 +460,33 @@ public final class MixinClassReader {
                 @Override
                 public void visitEnd() {
                     facts.classifyRemaining();
+                    // 类级 @Unique 覆盖到「没有别的 Mixin 注解领走」的方法，且构造器与类初始化器不在其中
+                    // （上游 attachMethods 不把 <init>/<clinit> 交给 attachUniqueMethod）。
+                    if (classUnique && !routedByMixin[0] && !name.startsWith("<")) {
+                        classUniqueMethods.add(member);
+                    }
                 }
             };
+        }
+
+        /**
+         * 这个注解是不是「把方法领到别的处理器」的 Mixin 家族注解（{@code @Unique} 自己不算）。
+         *
+         * <p>判据用家族前缀而不是逐个列举：{@code @Inject}/{@code @Redirect}/{@code @Modify*}/{@code @Overwrite}/
+         * {@code @Shadow}/{@code @Accessor}/{@code @Invoker}/{@code @Intrinsic}/{@code @Debug}/{@code @Group} 与
+         * MixinExtras 那一族都在这两个前缀里，而第三方注解（{@code @Nullable}、{@code @Deprecated}）不在——
+         * 它们不改变这个方法的身份，带这类注解的方法仍然参与类级 {@code @Unique}。
+         */
+        private static boolean isOtherMixinFamily(String annotationDescriptor) {
+            if (UNIQUE.equals(annotationDescriptor)) {
+                return false;
+            }
+            for (String prefix : MIXIN_FAMILY_PREFIXES) {
+                if (annotationDescriptor.startsWith(prefix)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /**
@@ -520,7 +593,8 @@ public final class MixinClassReader {
                     List.copyOf(sortedIgnored),
                     optional,
                     classSide,
-                    priority);
+                    priority,
+                    List.copyOf(new TreeSet<>(classUniqueMethods)));
         }
     }
 

@@ -346,12 +346,12 @@ final class HeadlessClientAnchor {
      * 构造不出来时留 null 并记缺口，不阻断启动。
      */
     private static boolean fillUser(HostClassLoader host, ClassLoader loader, Class<?> minecraft, Object instance) {
-        if (!host.supplies("net.minecraft.class_320")) {
+        if (!host.supplies(HeadlessClientAnchors.USER_CLASS)) {
             return false;
         }
         try {
-            Class<?> userType = Class.forName("net.minecraft.class_320", true, loader);
-            Class<?> userKind = Class.forName("net.minecraft.class_320$class_321", true, loader);
+            Class<?> userType = Class.forName(HeadlessClientAnchors.USER_CLASS, true, loader);
+            Class<?> userKind = Class.forName(HeadlessClientAnchors.USER_TYPE_CLASS, true, loader);
             Object[] kinds = userKind.getEnumConstants();
             Object kind = kinds != null && kinds.length > 0 ? kinds[0] : null;
             Constructor<?> ctor = userType.getDeclaredConstructor(
@@ -362,9 +362,10 @@ final class HeadlessClientAnchor {
             }
             Object user = ctor.newInstance("Player", "00000000-0000-0000-0000-000000000000", "0",
                     java.util.Optional.empty(), java.util.Optional.empty(), kind);
-            Field userField = minecraft.getDeclaredField("field_1726");
+            Field userField = minecraft.getDeclaredField(HeadlessClientAnchors.MINECRAFT_USER_FIELD);
             UNSAFE.putObject(instance, UNSAFE.objectFieldOffset(userField), user);
-            HostJournal.out().println("headless-client user state=installed class=net.minecraft.class_320 profileId=00000000-0000-0000-0000-000000000000");
+            HostJournal.out().println("headless-client user state=installed class=" + HeadlessClientAnchors.USER_CLASS
+                    + " profileId=00000000-0000-0000-0000-000000000000");
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError broken) {
             recordGap("装配无头客户端 user 失败：user 留 null（读 getUser() 的入口点会拿到 null） detail="

@@ -1,5 +1,11 @@
 package dev.unimute.host.patch;
 
+import static dev.unimute.boot.ForgeBackportAnchors.CREATIVE_MODE_TAB;
+import static dev.unimute.boot.ForgeBackportAnchors.CREATIVE_MODE_TAB_BUILDER_OF_ROW;
+import static dev.unimute.boot.ForgeBackportAnchors.CREATIVE_MODE_TAB_BUILDER_OF_ROW_DESC;
+import static dev.unimute.boot.ForgeBackportAnchors.CREATIVE_MODE_TAB_ROW;
+import static dev.unimute.boot.ForgeBackportAnchors.CREATIVE_MODE_TAB_ROW_DESC;
+import static dev.unimute.boot.ForgeBackportAnchors.CREATIVE_MODE_TAB_ROW_TOP;
 import static dev.unimute.boot.ForgeBackportAnchors.HOLDER;
 import static dev.unimute.boot.ForgeBackportAnchors.HOLDER_IS;
 import static dev.unimute.boot.ForgeBackportAnchors.HOLDER_REFERENCE;
@@ -245,6 +251,16 @@ public final class ProgrammaticDonors {
     /** 上游补丁给 {@code RecipeBookSettings}（{@code class_5411}）新增的 {@code addTagsForType} 的 donor 标签。 */
     public static final String RECIPE_BOOK_SETTINGS = "dev/unimute/patch/donor/RecipeBookSettingsPatchDonor";
 
+    /**
+     * 上游补丁给 {@code CreativeModeTab}（{@code class_1761}）新增的 {@code public static Builder builder()}
+     * 的 donor 标签。体走上游那一句 {@code new CreativeModeTab.Builder(Row.TOP, 0)}：原版两参工厂
+     * {@code method_47307(Row, int)} 的字节体就是 {@code new Builder(row, pos)}，所以这里
+     * {@code GETSTATIC Row.TOP(field_41049) → ICONST_0 → INVOKESTATIC method_47307 → ARETURN}，
+     * 与原版类上直接 new Builder(Row.TOP, 0) 等价，不新增任何字段或构造器。
+     */
+    public static final String CREATIVE_MODE_TAB_BUILDER =
+            "dev/unimute/patch/donor/CreativeModeTabBuilderDonor";
+
     /** 目标原版类内部名：{@code RecipeBookType}（intermediary 名）。 */
     static final String RECIPE_BOOK_TYPE_TARGET = "net/minecraft/class_5421";
 
@@ -277,7 +293,8 @@ public final class ProgrammaticDonors {
             SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE, EXPERIENCE_ORB_EXPERIENCE,
             CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK,
             RESOURCE_LOCATION_BACKPORTS, RESOURCE_KEY_COMPARABLE, HOLDER_SUPPLIER_DEFAULTS, HOLDER_REFERENCE_TYPE,
-            RECIPE_BOOK_TYPE, RECIPE_BOOK_SETTINGS, CHUNK_MAP_VIEW_DISTANCE_LAMBDA, PARTICLE_ENGINE_TICK_LAMBDA);
+            RECIPE_BOOK_TYPE, RECIPE_BOOK_SETTINGS, CREATIVE_MODE_TAB_BUILDER,
+            CHUNK_MAP_VIEW_DISTANCE_LAMBDA, PARTICLE_ENGINE_TICK_LAMBDA);
 
     private ProgrammaticDonors() {}
 
@@ -343,6 +360,9 @@ public final class ProgrammaticDonors {
         }
         if (RECIPE_BOOK_SETTINGS.equals(label)) {
             return Optional.of(recipeBookSettings());
+        }
+        if (CREATIVE_MODE_TAB_BUILDER.equals(label)) {
+            return Optional.of(creativeModeTabBuilder());
         }
         if (CHUNK_MAP_VIEW_DISTANCE_LAMBDA.equals(label)) {
             return Optional.of(chunkMapViewDistanceLambda());
@@ -791,6 +811,46 @@ public final class ProgrammaticDonors {
         m.visitMaxs(0, 0);
         m.visitEnd();
 
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /**
+     * {@code CreativeModeTab}（{@code class_1761}）的 {@code public static Builder builder()}：
+     * 上游 Forge 47.4.28 的 {@code CreativeModeTab.java.patch} 把它加在类上，体是
+     * {@code return new CreativeModeTab.Builder(Row.TOP, 0);}。
+     *
+     * <p>体不自己 {@code NEW class_1761$class_7913}：原版两参工厂 {@code method_47307(Row, int)} 的字节体
+     * （{@code new Builder; dup; aload_0; iload_1; invokespecial <init>(Row,int); areturn}）就是
+     * {@code new Builder(row, pos)}。所以这里 {@code GETSTATIC Row.TOP → ICONST_0 →
+     * INVOKESTATIC method_47307 → ARETURN}，语义与上游那一句逐项相同，且只引用原版已有成员：
+     * <ul>
+     *   <li>{@code Row.TOP} = {@code class_1761$class_7915.field_41049}：枚举 {@code <clinit>} 里紧跟在
+     *       {@code ldc "TOP"} 之后 {@code putstatic} 的那个字段（intermediary jar 反汇编实读）；</li>
+     *   <li>{@code method_47307(CreativeModeTab$Row, int)CreativeModeTab$Builder}：javap 实读的静态方法。</li>
+     * </ul>
+     *
+     * <p>成员名 {@code builder} 是 Forge 后加的、没有 intermediary/SRG 名，保持原名（模组字节引用的就是它）；
+     * 描述符的返回类型是 {@code class_1761$class_7913}（{@code CreativeModeTab$Builder}），与原版
+     * {@code method_47307} 的返回类型同一个类。访问标志 {@code public static} 照上游声明抄。
+     * 体线性无分支，不需要显式帧。
+     */
+    static byte[] creativeModeTabBuilder() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                CREATIVE_MODE_TAB_BUILDER, null, "java/lang/Object", null);
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
+                ForgeVanillaPatchTable.CREATIVE_MODE_TAB_BUILDER_NAME,
+                ForgeVanillaPatchTable.CREATIVE_MODE_TAB_BUILDER_DESCRIPTOR, null, null);
+        m.visitCode();
+        m.visitFieldInsn(Opcodes.GETSTATIC, CREATIVE_MODE_TAB_ROW, CREATIVE_MODE_TAB_ROW_TOP,
+                CREATIVE_MODE_TAB_ROW_DESC);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, CREATIVE_MODE_TAB, CREATIVE_MODE_TAB_BUILDER_OF_ROW,
+                CREATIVE_MODE_TAB_BUILDER_OF_ROW_DESC, false);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
         writer.visitEnd();
         return writer.toByteArray();
     }

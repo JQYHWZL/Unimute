@@ -21,6 +21,9 @@ import java.util.Set;
  *       支持不了的东西」是两件事，前者不产生任何记录；</li>
  *   <li>只有「登记了钩子但宿主没有对应注册点」才带码拒绝，缺口写成
  *       {@code CLIENT_HOOK_UNSUPPORTED} / {@code CLIENT_HOOK_UNRESOLVED}，不静默吞掉。</li>
+ *   <li>三族钩子各有独立派发出口：{@link #fireTick}（tick 头尾）、{@link #fireResourceReload}
+ *       （资源重载）、{@link #fireLifecycle}（客户端生命周期三档——无头宿主也真触发，
+ *       不靠屏幕/渲染循环/网络）。</li>
  * </ul>
  *
  * <p>登记与派发顺序固定为 (注册点, 锚点, 模组标识, 监听器描述)，与登记顺序无关。
@@ -173,6 +176,50 @@ public final class ClientHooks {
     public ReloadDispatch fireResourceReload(Object resourceManager) {
         Firing fired = fire(ClientHook.RESOURCE_RELOAD, ClientHook.RESOURCE_RELOAD.points().get(0), resourceManager);
         return new ReloadDispatch(fired.delivered(), fired.unresolved(), fired.failures());
+    }
+
+    /**
+     * 一次客户端生命周期相位派发的三栏结果：调用成功、声明了但接不到监听器、监听器抛异常。
+     *
+     * <p>与 {@link TickDispatch} / {@link ReloadDispatch} 同形但**不是一个类型**：三者的频率、
+     * 证据口径与玩家可见性都不同（tick 20 次/秒、重载一次一行、生命周期整个进程各一次），
+     * 混成一个「通用派发结果」会让读数分不清是哪一个面。
+     */
+    public record LifecycleDispatch(List<Binding> delivered, List<Binding> unresolved, List<HostFailure> failures) {
+
+        public LifecycleDispatch {
+            delivered = List.copyOf(delivered);
+            unresolved = List.copyOf(unresolved);
+            failures = List.copyOf(failures);
+        }
+
+        public boolean clean() {
+            return failures.isEmpty();
+        }
+    }
+
+    /**
+     * 派发一次客户端生命周期相位（{@code CLIENT_STARTING} / {@code CLIENT_STARTED} / {@code CLIENT_STOPPING}）。
+     *
+     * <p><b>为什么这三档可以真派发</b>：它们是上游 {@code ClientLifecycleEvents} 的三档，
+     * 触发时刻是「客户端初始化开始 / 启动完成 / 正在关闭」。无头宿主同样有这条相位序列
+     * （绑定 → 入口点 → tick → 收尾），不依赖屏幕、视窗、渲染循环或网络连接——所以按上游语义
+     * 真的调用监听器，而不是按「无头不触发」核销。锚点常量出自
+     * {@code dev.unimute.boot.ClientEventAnchors}，{@link ClientHook#LIFECYCLE} 的 points 同一出处。
+     *
+     * <p>上下文原样交给监听器（客户端实例；无头路径下是最小实例，可以为 {@code null}）。
+     * 锚点不在 {@link ClientHook#LIFECYCLE} 的白名单里直接抛 {@link IllegalArgumentException}：
+     * 那是调用方的编程错误，不是模组的声明问题，不该折成缺口或拒绝。
+     */
+    public LifecycleDispatch fireLifecycle(String point, Object client) {
+        Objects.requireNonNull(point, "point");
+        if (!ClientHook.LIFECYCLE.supportsPoint(point)) {
+            throw new IllegalArgumentException(
+                    "客户端生命周期锚点 " + point + " 不在 " + ClientHook.LIFECYCLE.key()
+                            + " 的白名单里（允许 " + ClientHook.LIFECYCLE.points() + "）");
+        }
+        Firing fired = fire(ClientHook.LIFECYCLE, point, client);
+        return new LifecycleDispatch(fired.delivered(), fired.unresolved(), fired.failures());
     }
 
     /** 两族钩子共用的派发本体：按 (注册点, 锚点) 选绑定、解析监听器、调用并分三栏。 */

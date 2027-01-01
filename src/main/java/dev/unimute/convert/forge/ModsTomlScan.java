@@ -138,6 +138,25 @@ public final class ModsTomlScan {
             "模组私有数据（例如 Catalogue 的 catalogueImageIcon）：Forge 与加载器都不按它做加载判定，"
                     + "UMIR v1 没有对应字段，因此按「已识别但不承载」留痕";
 
+    /**
+     * {@code [mods."<modid>:<key>"]}：mods.toml 里挂在某条 {@code [[mods]]} 上的<b>模组私有子表</b>。
+     *
+     * <p>上游 FML 把它解析进该模组的配置树，只有模组自己的代码能读到：{@code ModInfo#getConfigElement}
+     * （{@code NightConfigWrapper} 把 {@code mods[].<key>} 原样交回）。语料里读它的是 Embeddium 的
+     * {@code MixinConfig}（{@code ModInfo.getConfigElement("sodium:options")}，Oculus 的 mods.toml 里写着
+     * {@code [mods."sodium:options"]} 的 {@code "mixin.features.*"=false}）：Forge 与加载器都不按它做
+     * **加载判定**（装哪些类、注入哪里、依赖谁），与 {@code [modproperties.<modid>]} 同一档的通道。
+     *
+     * <p>本宿主的 {@code ModInfo} 也不携带 mods.toml 的嵌套表（见 {@code ModInfo} 的「没实现」清单），
+     * 所以这份数据「不承载」是事实；但把它记成加载器的能力缺口（{@code METADATA_KEY_UNSUPPORTED}）会把
+     * 「模组自己的私有数据」写成「我们欠了东西」，与 modproperties 的裁决矛盾。因此逐键留痕、不记缺口。
+     */
+    private static final String MOD_CONFIG_ELEMENT_REASON =
+            "模组私有子表（Forge 的 IConfigurable 通道：只有模组自己用 ModInfo#getConfigElement 读它，"
+                    + "例如 Embeddium 的 MixinConfig 读 sodium:options）：Forge 与加载器都不按它做加载判定，"
+                    + "本宿主的 ModInfo 也不携带 mods.toml 的嵌套表，因此按「已识别但不承载」留痕（与模组私有数据"
+                    + " [modproperties.<modid>] 同档）";
+
     /** 展示性键的留痕理由：不改变「加载哪些类、注入哪里、依赖谁」。 */
     private static final String PRESENTATIONAL_REASON =
             "展示/描述性字段：只被模组列表与更新检查界面用到，不改变「加载哪些类、注入哪里、依赖谁」，"
@@ -209,6 +228,8 @@ public final class ModsTomlScan {
         ACCESS_TRANSFORMERS,
         /** {@code [modproperties.<modid>]}：模组私有数据，逐键留痕、不拒绝。 */
         MODPROPERTIES,
+        /** {@code [mods."<modid>:<key>"]}：模组私有子表（IConfigurable 通道），逐键留痕、不拒绝。 */
+        MOD_CONFIG_ELEMENT,
         UNSUPPORTED
     }
 
@@ -300,7 +321,10 @@ public final class ModsTomlScan {
 
         private static Kind classify(NeoForgeModsToml.Statement.Table table) {
             if (!table.arrayOfTables()) {
-                return isModProperties(table.name()) ? Kind.MODPROPERTIES : Kind.UNSUPPORTED;
+                if (isModProperties(table.name())) {
+                    return Kind.MODPROPERTIES;
+                }
+                return isModConfigElement(table.name()) ? Kind.MOD_CONFIG_ELEMENT : Kind.UNSUPPORTED;
             }
             if ("mods".equals(table.name())) {
                 return Kind.MODS;
@@ -390,6 +414,8 @@ public final class ModsTomlScan {
                 }
             } else if (kind == Kind.MODPROPERTIES) {
                 acceptModProperty(field);
+            } else if (kind == Kind.MOD_CONFIG_ELEMENT) {
+                acceptModConfigElement(field);
             } else if (kind == Kind.ACCESS_TRANSFORMERS) {
                 acceptAccessTransformerField(field);
             }
@@ -587,6 +613,48 @@ public final class ModsTomlScan {
 
         private static boolean isModProperties(String tableName) {
             return "modproperties".equals(tableName) || tableName.startsWith("modproperties.");
+        }
+
+        /**
+         * 单表 {@code [mods."<modid>:<key>"]} / {@code [mods.'<modid>:<key>']}：挂在 {@code [[mods]]} 上的模组私有子表。
+         *
+         * <p>判据是「{@code mods.} 之后是一段带引号的键名，且键名里有冒号」（Forge 的 IConfigurable 通道约定
+         * 成 {@code <modid>:<key>}，Embeddium 读的就是 {@code "sodium:options"}）。不带引号的 {@code [mods.x]}
+         * 不是这个通道（TOML 里它要么是 {@code [[mods]]} 的子表写法、要么写坏了），仍然按单表未承载报缺口——
+         * 不认识就不猜。
+         */
+        private static boolean isModConfigElement(String tableName) {
+            if (!tableName.startsWith("mods.")) {
+                return false;
+            }
+            String quoted = tableName.substring("mods.".length());
+            if (quoted.length() < 2) {
+                return false;
+            }
+            boolean doubleQuoted = quoted.startsWith("\"") && quoted.endsWith("\"");
+            boolean singleQuoted = quoted.startsWith("'") && quoted.endsWith("'");
+            if (!doubleQuoted && !singleQuoted) {
+                return false;
+            }
+            String key = quoted.substring(1, quoted.length() - 1);
+            int colon = key.indexOf(':');
+            return colon > 0 && colon < key.length() - 1;
+        }
+
+        /**
+         * {@code [mods."<modid>:<key>"]} 的键：逐键留痕，不承载也不拒绝（理由见 {@link #MOD_CONFIG_ELEMENT_REASON}）。
+         */
+        private void acceptModConfigElement(NeoForgeModsToml.Statement.Field field) {
+            String key = switch (field.assignment()) {
+                case NeoForgeModsToml.Assignment.Values values -> values.key();
+                case NeoForgeModsToml.Assignment.NonText nonText -> nonText.key();
+                case NeoForgeModsToml.Assignment.MalformedLine malformed -> malformed.raw();
+                case NeoForgeModsToml.Assignment.MalformedValue malformed -> malformed.key();
+            };
+            ignored.add(new Ignored(
+                    header() + "." + key,
+                    PATH + "#line " + field.firstLine(),
+                    MOD_CONFIG_ELEMENT_REASON));
         }
 
         /**

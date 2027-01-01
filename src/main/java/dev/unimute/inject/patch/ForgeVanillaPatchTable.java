@@ -167,6 +167,15 @@ public final class ForgeVanillaPatchTable {
     public static final String TICK_LAMBDA_ALIAS_DESCRIPTOR =
             "(Lnet/minecraft/class_3999;)Ljava/util/Queue;";
 
+    /**
+     * {@code CreativeModeTab}（{@code class_1761}）的成员数据块：Forge 补丁加的
+     * {@code public static CreativeModeTab.Builder builder()}（无参）。表行与程序化 donor 共用这一组常量。
+     */
+    public static final String CREATIVE_MODE_TAB_INTERNAL = "net/minecraft/class_1761";
+    public static final String CREATIVE_MODE_TAB_BUILDER_NAME = "builder";
+    public static final String CREATIVE_MODE_TAB_BUILDER_DESCRIPTOR =
+            "()Lnet/minecraft/class_1761$class_7913;";
+
     private ForgeVanillaPatchTable() {}
 
     /** 全部补丁行，顺序稳定。 */
@@ -751,6 +760,33 @@ public final class ForgeVanillaPatchTable {
                                 + "按这条方法登记自定义类型的序列化标签",
                         vanillaJar + " 里 class_5411 的方法表只有构造器与 method_30180…method_30189，addTagsForType "
                                 + "命中 0 条；字段表里标签表是 field_25735 Map（原版初始化为 ImmutableMap）"),
+                // CreativeModeTab.builder()（无参）：Forge 补丁加在原版类上的静态工厂；原版只有两参的
+                // method_47307(Row, int)（体是 new Builder(row, pos)），无参重载不存在。
+                // 模组侧实据：r45o 六件制品同一个 NoSuchMethodError net.minecraft.class_1761.builder()
+                // （create 的 AllCreativeModeTabs、Steam_Rails 同包的 create、touhoulittlemaid 的 InitCreativeTabs、
+                // true_power_of_maid 的 MaidPowerCreativeTab、solmaid、waystones 的 balm ForgeBalmItems）。
+                new Entry(
+                        CREATIVE_MODE_TAB_INTERNAL,
+                        "net.minecraft.world.item.CreativeModeTab",
+                        dev.unimute.host.patch.ProgrammaticDonors.CREATIVE_MODE_TAB_BUILDER,
+                        List.of(new ClassPatchAppender.Member(
+                                CREATIVE_MODE_TAB_BUILDER_NAME, CREATIVE_MODE_TAB_BUILDER_DESCRIPTOR)),
+                        Kind.PATCHED_MEMBER,
+                        CREATIVE_MODE_TAB_INTERNAL,
+                        "Forge 47.4.28 上游补丁 patches/net/minecraft/world/item/CreativeModeTab.java.patch 给这个类加了 "
+                                + "public static CreativeModeTab.Builder builder()，体逐字是 "
+                                + "return new CreativeModeTab.Builder(Row.TOP, 0)；原版只有两参的 "
+                                + "m_257815_(Row, int)（intermediary method_47307，字节体就是 "
+                                + "new Builder(row, pos)），无参重载是 Forge 新增的。donor 体按上游语义走 "
+                                + "method_47307(Row.TOP=field_41049, 0)，与 new Builder(Row.TOP, 0) 等价。"
+                                + "模组侧调用点：r45o 真机 NoSuchMethodError "
+                                + "net.minecraft.class_1761$class_7913 net.minecraft.class_1761.builder() "
+                                + "（create-1.20.1-6.0.8 的 AllCreativeModeTabs、Steam_Rails-1.7.3 同包 create、"
+                                + "True_POWER_of_Maid 的 MaidPowerCreativeTab、touhoulittlemaid 的 InitCreativeTabs、"
+                                + "solmaid、waystones 的 balm ForgeBalmItems 六件制品同一条）",
+                        vanillaJar + " 里 class_1761 的方法表按名字搜 builder 命中 0 条（public 方法只有 "
+                                + "method_47307(CreativeModeTab$Row, int) 这一条静态工厂与各实例方法，"
+                                + "没有无参静态 builder()）；field_41049 是 Row 枚举 TOP 常量的静态字段"),
                 // 下面两行是「lambda 别名」档：同一个原版方法在 ForgeGradle 重编译源码里的另一个名字。
                 // 引用方、孪生方法与体的出处见各自的证据行；donor 字节由 ProgrammaticDonors 程序化生成。
                 new Entry(

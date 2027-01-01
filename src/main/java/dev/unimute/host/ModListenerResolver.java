@@ -121,19 +121,34 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
         if (java.lang.reflect.Modifier.isStatic(target.getModifiers())) {
             instance = null;
         } else {
+            Constructor<?> constructor;
             try {
-                Constructor<?> constructor = type.getDeclaredConstructor();
+                constructor = type.getDeclaredConstructor();
                 constructor.trySetAccessible();
+            } catch (ReflectiveOperationException absentConstructor) {
+                return refuseUnresolved("回调类 " + callbackClass + " 无法实例化："
+                        + absentConstructor.getClass().getName());
+            }
+            String previousMod = HostBridge.currentMod();
+            Thread thread = Thread.currentThread();
+            ClassLoader previousContext = thread.getContextClassLoader();
+            HostBridge.enter(modId);
+            thread.setContextClassLoader(loader);
+            try {
                 instance = constructor.newInstance();
             } catch (ReflectiveOperationException | LinkageError notInstantiable) {
                 return refuseUnresolved(
                         "回调类 " + callbackClass + " 无法实例化：" + notInstantiable.getClass().getName());
+            } finally {
+                thread.setContextClassLoader(previousContext);
+                leaveModContext(previousMod);
             }
         }
         Method call = target;
         Object owner = instance;
         if (call.getParameterCount() == 0) {
-            return new HostEvents.Resolution.Bound(payload -> invokeUnwrapped(call, owner, new Object[0]));
+            return new HostEvents.Resolution.Bound(
+                    payload -> invokeUnwrapped(call, owner, new Object[0], modId, loader));
         }
         Class<?> parameter = call.getParameterTypes()[0];
         return new HostEvents.Resolution.Bound(payload -> {
@@ -141,8 +156,17 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
                 throw new IllegalArgumentException("监听器 " + callbackClass + "#" + callbackMethod + " 的参数类型是 "
                         + parameter.getName() + "，而宿主派发的是 " + payload.getClass().getName());
             }
-            invokeUnwrapped(call, owner, new Object[] {payload});
+            invokeUnwrapped(call, owner, new Object[] {payload}, modId, loader);
         });
+    }
+
+    /** 成对恢复 {@code HostBridge} 归属；进入前的归属为空时离场而不是「切回 null」。 */
+    private static void leaveModContext(String previousMod) {
+        if (previousMod != null) {
+            HostBridge.enter(previousMod);
+        } else {
+            HostBridge.leave();
+        }
     }
 
     /**
@@ -153,7 +177,17 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
      * {@code null}，拒绝/缺口记录里只剩一个反射外壳（xaerominimap 的 {@code CommonEventsForge#serverStarting}
      * 就是这样被记成「模组派发失败：InvocationTargetException」）。拆开后读到的是模组代码里真正抛出的那一行。
      */
-    private static void invokeUnwrapped(Method call, Object owner, Object[] args) throws Exception {
+    private static void invokeUnwrapped(
+            Method call, Object owner, Object[] args, String modId, ModClassLoader loader) throws Exception {
+        // 派发上下文与入口点执行同一口径：线程 TCCL = 本模组的加载器、HostBridge 归属 = 本模组。
+        // 监听器是模组代码的第一段执行点（有时早于入口点，例如 server_starting）：它里面
+        // ServiceLoader.load(X.class) 走 TCCL，此前拿到的是宿主加载器，看不到制品（尤其嵌套 jar）的
+        // META-INF/services → 空 Optional → 模组 <clinit> 抛 NPE（xaerolib 的 Services 正是这条）。
+        String previousMod = HostBridge.currentMod();
+        Thread thread = Thread.currentThread();
+        ClassLoader previousContext = thread.getContextClassLoader();
+        HostBridge.enter(modId);
+        thread.setContextClassLoader(loader);
         try {
             call.invoke(owner, args);
         } catch (java.lang.reflect.InvocationTargetException thrown) {
@@ -166,6 +200,9 @@ public final class ModListenerResolver implements HostEvents.ListenerResolver, C
             }
             throw new IllegalStateException("监听器 " + call.getDeclaringClass().getName() + "#" + call.getName()
                     + " 抛出受检异常：" + cause.getClass().getName() + ": " + cause.getMessage(), cause);
+        } finally {
+            thread.setContextClassLoader(previousContext);
+            leaveModContext(previousMod);
         }
     }
 

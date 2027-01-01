@@ -1042,6 +1042,22 @@ public final class InjectionEngine {
     }
 
     /**
+     * 「制品命名空间的内部名 → 宿主命名空间的内部名」：翻译成功就用宿主那一个，翻不了（制品自己的类、
+     * JDK 类、表不认识的）按原名带回。
+     *
+     * <p>用途只有一处：{@code @Accessor}/{@code @Invoker} 生成桥方法的<b>描述符</b>。制品的 Mixin 字节是
+     * 它自己的命名空间（mojmap 的 {@code ()Lnet/minecraft/core/WritableRegistry;}），写进宿主类的桥必须换成
+     * 宿主那一套（{@code ()Lnet/minecraft/class_2385;}）——否则输出校验在「引用的类型宿主/库表里解析不到」
+     * 这一步把整条注入拒掉（Create-1.20.1 的 {@code create$getWRITABLE_REGISTRY()} 就是这样没落地）。
+     */
+    private static java.util.function.UnaryOperator<String> classProjectionOf(TargetNameTranslation translation) {
+        return internalName -> translation.translate(internalName)
+                instanceof TargetNameTranslation.Outcome.Translated translated
+                        ? translated.internalName()
+                        : internalName;
+    }
+
+    /**
      * 取出被改写的那个类的原始字节。
      *
      * <p>改写过的类一定来自宿主表，这条不是靠守卫维持的，是靠键的来源：`transformed` 的键只来自
@@ -1802,6 +1818,9 @@ public final class InjectionEngine {
                 : new MergedHandlerLookup(handlers, mergedHandlers);
         Set<String> replacedMembers = new TreeSet<>();
         Map<String, String> generatedMembers = new TreeMap<>();
+        // 生成式成员往宿主写桥方法时，处理器描述符里的类名要从制品命名空间投到宿主命名空间
+        // （mojmap 的 `()Lnet/minecraft/core/WritableRegistry;` → intermediary 的 `()Lnet/minecraft/class_2385;`）。
+        java.util.function.UnaryOperator<String> classProjection = classProjectionOf(translation);
         for (InjectionPlan plan : ordered) {
             String[] mergeFailure = mergeFailures.get(plan);
             if (mergeFailure != null) {
@@ -1836,7 +1855,8 @@ public final class InjectionEngine {
             }
             if (plan.kind() == InjectionKind.ACCESSOR || plan.kind() == InjectionKind.INVOKER) {
                 GeneratedMemberTransform.Result generated = GeneratedMemberTransform.apply(
-                        current, plan, mixinBytes.get(plan.sourceRef().mixinClass()), generatedMembers);
+                        current, plan, mixinBytes.get(plan.sourceRef().mixinClass()), generatedMembers,
+                        classProjection);
                 if (generated.skipped()) {
                     ledger.add(skipped(plan, LedgerCodes.GENERATED_MEMBER_SKIPPED, generated.detail()));
                     continue;
@@ -1847,7 +1867,7 @@ public final class InjectionEngine {
                 }
                 current = generated.bytes();
                 if (generated.mixinRewrite() != null) {
-                    mixinRewrites.put(plan.sourceRef().mixinClass().replace('.', '/'), generated.mixinRewrite());
+                    mixinRewrites.put(hostKey(plan.sourceRef().mixinClass()), generated.mixinRewrite());
                 }
                 appliedPlans++;
                 ledger.add(new LedgerEntry(plan.sourceRef().mixinClass(), plan.sourceRef().annotation(),

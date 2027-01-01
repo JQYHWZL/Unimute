@@ -230,7 +230,7 @@ public final class DispatchSites {
             rows.add(new Site(
                     simple,
                     "src/main/java/dev/unimute/host/RegistryBridge.java",
-                    "\"" + simple + "\"",
+                    "\"" + simple.replace('/', '.') + "\"",
                     "EventDispatch.postModBus(modId, event)",
                     "postClientRegistrationEvents"));
         }

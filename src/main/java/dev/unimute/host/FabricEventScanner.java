@@ -90,7 +90,19 @@ final class FabricEventScanner {
         }, ClassReader.SKIP_FRAMES);
     }
 
-    /** 一次方法体内的配对：记住最近一次 {@code GETSTATIC} 命中的事件常量与最近一条指令的形态。 */
+    /**
+     * 一次方法体内的配对：记住最近一次 {@code GETSTATIC} 命中的事件常量与最近一条指令的形态。
+     *
+     * <p><b>事件常量被读出不等于被订阅</b>：fabric-api 自己的实现（例如 {@code MinecraftServerMixin}
+     * 的 {@code START_DATA_PACK_RELOAD}、{@code ServerPlayNetworkAddon} 的 {@code INIT}）也读同一个静态常量，
+     * 但紧接着调的是 {@code invoker()}——那是**发火点**（fabric-api 在把事件投给监听器），不是订阅。
+     * 订阅的形态只有一个：常量读出来之后被 {@code Event.register(...)} 收走。
+     * 所以认不出的常量也要等到 {@code register} 真出现才产 {@code EVENT_TYPE}；见到 {@code invoker()}
+     * 就把待定的常量清掉（那是发火，不是订阅）。
+     *
+     * <p>此前在 {@code GETSTATIC} 当场就产未映射：fabric-api 自己的发火点因此被记成「模组订阅了
+     * 加载器没承载的事件」——记录表朝悲观方向说谎，玩家以为功能没生效，而根本没有监听器被登记。
+     */
     private static final class RegistrationVisitor extends MethodVisitor {
 
         private final String modClass;
@@ -101,6 +113,10 @@ final class FabricEventScanner {
         private EventKind pending;
         private String pendingHolderClass;
         private String pendingField;
+        /** 认得的容器里没登记的事件常量：等 {@code register(...)} 真的来订阅时才产未映射。 */
+        private String pendingUnknownConstant;
+        private String pendingUnknownReason;
+        private String pendingUnknownSourceRef;
         private Handle lastLambdaImpl;
         private int line = -1;
 
@@ -129,6 +145,9 @@ final class FabricEventScanner {
             if (opcode != Opcodes.GETSTATIC) {
                 return;
             }
+            // 新的一次常量读出：上一个待定常量作废（同一方法里连续读两个常量时，前一个不再是被订阅的那个）。
+            pending = null;
+            pendingUnknownConstant = null;
             String holder = simpleName(owner);
             EventKind kind = BY_CONSTANT.get(holder + "." + name);
             if (kind != null) {
@@ -138,15 +157,10 @@ final class FabricEventScanner {
                 return;
             }
             if (KNOWN_HOLDERS.contains(holder)) {
-                unmapped.add(new UnmappedEventSubscription(
-                        EventRule.EVENT_TYPE,
-                        EventRule.EVENT_TYPE.field(),
-                        holder + "." + name,
-                        "这个事件常量不在能力白名单里（认得容器 " + holder + "，但这个常量没登记）："
-                                + "加载器没承载它，不是模组写错",
-                        sourceRef(),
-                        UnmappedEventSubscription.DEFAULT_CODE));
-                pending = null;
+                pendingUnknownConstant = holder + "." + name;
+                pendingUnknownReason = "这个事件常量不在能力白名单里（认得容器 " + holder + "，但这个常量没登记）："
+                        + "加载器没承载它，不是模组写错";
+                pendingUnknownSourceRef = sourceRef();
             }
         }
 
@@ -163,7 +177,33 @@ final class FabricEventScanner {
 
         @Override
         public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
-            if (!REGISTER.equals(name) || pending == null) {
+            // 常量读出来就调 invoker()：fabric-api 自己在发这个事件，不是订阅。待定常量就此作废，
+            // 不然同一方法里后出现的任一 register(...) 会被算到它头上，产出一条没有监听器的假订阅。
+            if ("invoker".equals(name)) {
+                pending = null;
+                pendingUnknownConstant = null;
+                lastLambdaImpl = null;
+                return;
+            }
+            if (!REGISTER.equals(name)) {
+                lastLambdaImpl = null;
+                return;
+            }
+            if (pendingUnknownConstant != null) {
+                // 真被 register(...) 订阅了、而常量没登记：这才是「加载器没承载这个事件」。未映射的字段是
+                // 事件类型（不是回调），所以回调是 lambda 还是匿名类在这里都一样。
+                unmapped.add(new UnmappedEventSubscription(
+                        EventRule.EVENT_TYPE,
+                        EventRule.EVENT_TYPE.field(),
+                        pendingUnknownConstant,
+                        pendingUnknownReason,
+                        pendingUnknownSourceRef,
+                        UnmappedEventSubscription.DEFAULT_CODE));
+                pendingUnknownConstant = null;
+                lastLambdaImpl = null;
+                return;
+            }
+            if (pending == null) {
                 lastLambdaImpl = null;
                 return;
             }

@@ -80,12 +80,49 @@ public final class MixinMemberTranslation {
         return Optional.ofNullable(at)
                 .filter(endpoint -> MEMBER_TARGETS.contains(endpoint.kind()))
                 .filter(endpoint -> endpoint.target() != null && !endpoint.target().isBlank())
-                .map(endpoint -> {
-                    Outcome outcome = translate(refMap, mixinInternal, ownerInternal, endpoint.target());
-                    return outcome.member().equals(endpoint.target())
-                            ? endpoint
-                            : new UmIr.SliceAt(endpoint.kind(), outcome.member(), endpoint.ordinal(), endpoint.args());
-                })
+                .map(endpoint -> renameNewTargetClass(refMap, mixinInternal, endpoint)
+                        .orElseGet(() -> {
+                            Outcome outcome = translate(refMap, mixinInternal, ownerInternal, endpoint.target());
+                            return outcome.member().equals(endpoint.target())
+                                    ? endpoint
+                                    : new UmIr.SliceAt(
+                                            endpoint.kind(), outcome.member(), endpoint.ordinal(), endpoint.args());
+                        }))
                 .orElse(at);
+    }
+
+    /**
+     * {@code @At("NEW")} 落点写成构造器选择器 {@code L<类>;<init>} 时，把落点换成那**类**在运行期的内部名。
+     *
+     * <p>为什么这里不按「成员」翻：refmap 给这类引用写的对照是<b>类级</b>的
+     * （{@code Lnet/minecraft/resource/ProfiledResourceReload;<init> -> net/minecraft/class_4010}，
+     * 上游 {@code AnnotatedMixinElementHandlerInjector#remapNewTarget} 走 {@code addClassMapping}），
+     * 值是裸类名。NEW 落点要认的是「哪个类的构造」，把 {@code <init>} 留在文本里，下游
+     * {@code MemberRef.parseType} 认不出类名（真实锚：fabric-resource-loader-v0 的
+     * {@code SimpleResourceReloadMixin}）。换成内部名之后落点与原版语义一致：目标类型就是那个类。
+     *
+     * <p>没写 {@code <init>} 或没有类级对照时返回空，调用方照旧走成员翻译——不在这里猜类名。
+     */
+    private static Optional<UmIr.SliceAt> renameNewTargetClass(
+            RefMap refMap, String mixinInternal, UmIr.SliceAt endpoint) {
+        if (endpoint.kind() != UmIr.SliceAtKind.NEW && endpoint.kind() != UmIr.SliceAtKind.INSTANTIATE) {
+            return Optional.empty();
+        }
+        return MemberNamespace.parseQualified(endpoint.target())
+                .filter(qualified -> "<init>".equals(qualified.member()))
+                .flatMap(qualified -> renamedNewTarget(refMap, mixinInternal, endpoint, qualified));
+    }
+
+    /** 一次类级改名的结论：原类名与改名后不同才产出新端点（同一个名字不算改过）。 */
+    private static Optional<UmIr.SliceAt> renamedNewTarget(
+            RefMap refMap, String mixinInternal, UmIr.SliceAt endpoint,
+            MemberNamespace.QualifiedSelector qualified) {
+        String owner = qualified.owner();
+        String renamed = refMap.renameClass(mixinInternal, owner);
+        if (renamed.equals(owner)) {
+            return Optional.empty();
+        }
+        return Optional.of(new UmIr.SliceAt(
+                endpoint.kind(), renamed.replace('.', '/'), endpoint.ordinal(), endpoint.args()));
     }
 }

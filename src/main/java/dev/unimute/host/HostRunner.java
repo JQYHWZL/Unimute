@@ -1,6 +1,7 @@
 package dev.unimute.host;
 
 import dev.unimute.failure.CapabilityGapCodes;
+import dev.unimute.boot.ClientEventAnchors;
 import dev.unimute.boot.FabricRegistrySyncAnchors;
 import dev.unimute.boot.VanillaBootstrapAnchors;
 import dev.unimute.adapt.client.ClientBinder;
@@ -1287,6 +1288,13 @@ public final class HostRunner implements AutoCloseable {
         }
 
         collect(dispatch(EventKind.SERVER_STARTING, "starting"), gaps, failures);
+        // 客户端生命周期第一档（上游在客户端初始化开始时触发）：无头宿主同样有「绑定 → 入口点 → tick → 收尾」
+        // 相位序列，所以按上游语义真派发，监听器真的被调用（锚点与口径见 dev.unimute.boot.ClientEventAnchors）。
+        ClientHooks.LifecycleDispatch clientStarting =
+                clientHooks.fireLifecycle(ClientEventAnchors.CLIENT_STARTING, null);
+        collect(clientStarting.unresolved(), List.of(), gaps);
+        failures.addAll(asRefusals(clientStarting.failures()));
+        out.accept(clientLifecycleLine(ClientEventAnchors.CLIENT_STARTING, clientStarting));
         if (!failures.isEmpty()) {
             return refused(failures, registered, subscribed, clientHookLines, gaps, summary, unmeasured);
         }
@@ -1331,6 +1339,12 @@ public final class HostRunner implements AutoCloseable {
 
         collect(dispatch(EventKind.SERVER_STARTED, "started"), gaps, failures);
         fireFabricServerStarted(out);
+        // 客户端生命周期第二档（上游在客户端启动完成时触发）：入口点执行完、延迟项落地之后、tick 之前。
+        ClientHooks.LifecycleDispatch clientStarted =
+                clientHooks.fireLifecycle(ClientEventAnchors.CLIENT_STARTED, null);
+        collect(clientStarted.unresolved(), List.of(), gaps);
+        failures.addAll(asRefusals(clientStarted.failures()));
+        out.accept(clientLifecycleLine(ClientEventAnchors.CLIENT_STARTED, clientStarted));
         for (int tick = 0; tick < ticks && failures.isEmpty(); tick++) {
             ClientHooks.TickDispatch start = clientHooks.fireTick(CLIENT_TICK_START, tick);
             ClientHooks.TickDispatch end = clientHooks.fireTick(CLIENT_TICK_END, tick);
@@ -1345,6 +1359,12 @@ public final class HostRunner implements AutoCloseable {
             failures.addAll(asRefusals(start.failures()));
             failures.addAll(asRefusals(end.failures()));
         }
+        // 客户端生命周期第三档（上游在客户端关闭时触发）：tick 收尾之后、服务端停机之前。
+        ClientHooks.LifecycleDispatch clientStopping =
+                clientHooks.fireLifecycle(ClientEventAnchors.CLIENT_STOPPING, null);
+        collect(clientStopping.unresolved(), List.of(), gaps);
+        failures.addAll(asRefusals(clientStopping.failures()));
+        out.accept(clientLifecycleLine(ClientEventAnchors.CLIENT_STOPPING, clientStopping));
         collect(dispatch(EventKind.SERVER_STOPPING, "stopping"), gaps, failures);
         collect(dispatch(EventKind.SERVER_STOPPED, "stopped"), gaps, failures);
         // 六个身份里只有四个在这条路径上有派发点：剩下两种凡是有人订阅，都要在这里落一行缺口，
@@ -2232,6 +2252,14 @@ public final class HostRunner implements AutoCloseable {
                 + absent.getClass().getName() + ": " + absent.getMessage()
                 + "（这一派的荷载退回标记串）");
         return null;
+    }
+
+    /** 客户端生命周期一次派发的自证行：三个数同一次取出，分开取就会印出彼此矛盾的行。 */
+    private static String clientLifecycleLine(String point, ClientHooks.LifecycleDispatch dispatch) {
+        return "client-lifecycle point=" + point
+                + " delivered=" + dispatch.delivered().size()
+                + " unresolved=" + dispatch.unresolved().size()
+                + " failures=" + dispatch.failures().size();
     }
 
     /** 一次派发：模组缺陷进拒绝列表，接不到监听器的、以及荷载不全时抛异常的进缺口列表（同一条只记一次）。 */

@@ -1,5 +1,7 @@
 package dev.unimute.host;
 
+import dev.unimute.adapt.client.ClientDisposition;
+import dev.unimute.adapt.client.ClientEventSurfaces;
 import dev.unimute.adapt.client.ClientHook;
 import dev.unimute.adapt.client.ClientRegistration;
 import dev.unimute.adapt.client.ClientRule;
@@ -8,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
@@ -33,13 +36,23 @@ import org.objectweb.asm.tree.VarInsnNode;
  *
  * <p>判据边界（写清，免得下一个人以为是遗漏）：
  * <ul>
- *   <li>只认白名单里的两个面；其它 {@code net/fabricmc/fabric/api/client/**} 的 {@code register*} 调用落
- *       {@link ClientRule#HOOK}——那是适配面不全（加载器自己的问题），不是模组写错。</li>
+ *   <li>白名单注册点（{@link ClientHook}）：{@code ClientTickEvents.<PHASE>.register}、
+ *       {@code ResourceManagerHelper...registerReloadListener}，以及
+ *       {@code ClientLifecycleEvents.<PHASE>.register}（{@code CLIENT_STARTING / CLIENT_STARTED /
+ *       CLIENT_STOPPING}——无头宿主同样有这条相位序列，走 {@code ClientHook.LIFECYCLE} 真派发）。
+ *       它们交 {@link ClientRegistration}，由 {@code ClientBinder} 真的挂到宿主钩子上。</li>
+ *   <li>已登记书面依据的客户端面（{@link ClientEventSurfaces}）：仍逐条产出
+ *       {@link UnmappedClientDeclaration}（形态、位置、依据都在），但处置是
+ *       {@link ClientDisposition#HEADLESS_NOT_TRIGGERED}——按上游语义，这些面只在客户端有
+ *       屏幕/视窗/渲染循环/客户端世界/网络连接/聊天时才会被调用，无头宿主里合法地不触发；
+ *       {@code ClientBinder} 不把它们折成开放缺口，台账另记核销行。**不是静默删债**。</li>
+ *   <li>既不在白名单、也不在 {@link ClientEventSurfaces} 里的 {@code net/fabricmc/fabric/api/client/**}
+ *       {@code register*} 调用落 {@link ClientRule#HOOK} 且处置为 {@link ClientDisposition#OPEN_GAP}
+ *       ——那是适配面不全（加载器自己的问题），不是模组写错。</li>
  *   <li>客户端**事件面**上的注册（{@code HudRenderCallback.EVENT} / {@code ScreenEvents.AFTER_INIT} /
- *       {@code ClientLifecycleEvents.CLIENT_STARTED} 这一类）也要落 {@link ClientRule#HOOK}。它们的调用
- *       形态是 {@code GETSTATIC <客户端类>.<EVENT>} 之后 {@code Event#register}，owner 是 {@code Event}、
- *       不是客户端类，所以下面那条 {@code register*} 兜底看不见它们——此前它们一条记录都没有，
- *       在报表里与「模组没声明客户端面」长得一模一样。</li>
+ *       {@code ClientChunkEvents.CHUNK_LOAD} 这一类）同样逐条记：它们的调用形态是
+ *       {@code GETSTATIC <客户端类>.<EVENT>} 之后 {@code Event#register}，owner 是 {@code Event}、
+ *       不是客户端类，所以下面那条 {@code register*} 兜底看不见它们。</li>
  *   <li>监听器只认**有静态目标**的形态（方法引用：{@code this::onTick}）。lambda 体与匿名类在字节码里
  *       没有可调用的名字，落 {@link ClientRule#LISTENER}，并在理由里说清「我们没法静态命名它」。</li>
  *   <li>事件面那一档按「最近一次压栈的 {@code Event} 字段」认 register 的接收者。已知限制：客户端事件先
@@ -69,6 +82,10 @@ final class ClientHookScanner {
             "net/fabricmc/fabric/api/client/event/lifecycle/v1/ClientTickEvents";
 
     private static final String RESOURCE_HELPER = "net/fabricmc/fabric/api/resource/ResourceManagerHelper";
+
+    /** 客户端生命周期事件容器：它的静态字段（{@code CLIENT_STARTING/CLIENT_STARTED/CLIENT_STOPPING}）是 Event 类型。 */
+    private static final String LIFECYCLE_EVENTS = dev.unimute.boot.ClientEventAnchors.CLIENT_LIFECYCLE_EVENTS_CLASS
+            .replace('.', '/');
 
     private static final String FABRIC_CLIENT_PREFIX = "net/fabricmc/fabric/api/client/";
 
@@ -189,17 +206,37 @@ final class ClientHookScanner {
             }
             if (eventFieldOwner != null && FABRIC_EVENT.equals(call.owner) && "register".equals(call.name)) {
                 String owner = eventFieldOwner;
-                String surface = owner.replace('/', '.') + "." + eventFieldName;
+                String surfaceField = eventFieldName;
                 eventFieldOwner = null;
                 eventFieldName = null;
+                if (LIFECYCLE_EVENTS.equals(owner) && ClientHook.LIFECYCLE.supportsPoint(surfaceField)) {
+                    // 客户端生命周期三档：无头宿主同样有这条相位序列，是真派发的钩子（不是核销）。
+                    emit(ClientHook.LIFECYCLE, surfaceField, ref, call, insn, mapped, unmapped);
+                    continue;
+                }
                 if (owner.startsWith(FABRIC_CLIENT_PREFIX)) {
-                    unmapped.add(new UnmappedClientDeclaration(
-                            ClientRule.HOOK,
-                            ClientRule.HOOK.field(),
-                            surface + "#register" + call.desc,
-                            "客户端事件面 " + surface + " 不在宿主派发的面里（只派发 tick 与资源重载）——"
-                                    + "适配面不全，是加载器侧缺口：这个事件登记得上，但永远不会被派发",
-                            ref));
+                    String surface = owner.replace('/', '.') + "." + surfaceField;
+                    String callShape = surface + "#register" + call.desc;
+                    Optional<ClientEventSurfaces.Surface> matched =
+                            ClientEventSurfaces.eventField(owner, surfaceField);
+                    if (matched.isPresent()) {
+                        // 面认得、依据在：逐条留痕，但按上游语义无头不触发 → 核销，不是开放缺口。
+                        unmapped.add(new UnmappedClientDeclaration(
+                                ClientRule.HOOK,
+                                ClientRule.HOOK.field(),
+                                callShape,
+                                settledReason("客户端事件面 " + surface, matched.get()),
+                                ref,
+                                ClientDisposition.HEADLESS_NOT_TRIGGERED));
+                    } else {
+                        unmapped.add(new UnmappedClientDeclaration(
+                                ClientRule.HOOK,
+                                ClientRule.HOOK.field(),
+                                callShape,
+                                "客户端事件面 " + surface + " 不在宿主派发的面里（只派发 tick、资源重载与客户端生命周期）——"
+                                        + "适配面不全，是加载器侧缺口：这个事件登记得上，但永远不会被派发",
+                                ref));
+                    }
                 }
                 continue;
             }
@@ -209,13 +246,27 @@ final class ClientHookScanner {
                 continue;
             }
             if (call.owner.startsWith(FABRIC_CLIENT_PREFIX) && call.name.startsWith("register")) {
-                unmapped.add(new UnmappedClientDeclaration(
-                        ClientRule.HOOK,
-                        ClientRule.HOOK.field(),
-                        call.owner.replace('/', '.') + "#" + call.name + call.desc,
-                        "这个客户端注册面不在白名单里（只认 " + ClientHook.TICK.declarationShape() + " 与 "
-                                + ClientHook.RESOURCE_RELOAD.declarationShape() + "）——适配面不全，是加载器侧缺口",
-                        ref));
+                String callShape = call.owner.replace('/', '.') + "#" + call.name + call.desc;
+                Optional<ClientEventSurfaces.Surface> matched = ClientEventSurfaces.staticCall(call.owner, call.name);
+                if (matched.isPresent()) {
+                    // 同上：面认得、依据在 → 逐条留痕并按上游语义无头不触发核销，不计开放缺口。
+                    unmapped.add(new UnmappedClientDeclaration(
+                            ClientRule.HOOK,
+                            ClientRule.HOOK.field(),
+                            callShape,
+                            settledReason("客户端注册面 " + call.owner.replace('/', '.') + "#" + call.name, matched.get()),
+                            ref,
+                            ClientDisposition.HEADLESS_NOT_TRIGGERED));
+                } else {
+                    unmapped.add(new UnmappedClientDeclaration(
+                            ClientRule.HOOK,
+                            ClientRule.HOOK.field(),
+                            callShape,
+                            "这个客户端注册面不在白名单里（只认 " + ClientHook.TICK.declarationShape() + "、"
+                                    + ClientHook.RESOURCE_RELOAD.declarationShape() + " 与 "
+                                    + ClientHook.LIFECYCLE.declarationShape() + "）——适配面不全，是加载器侧缺口",
+                            ref));
+                }
             }
         }
     }
@@ -249,6 +300,19 @@ final class ClientHookScanner {
             return;
         }
         mapped.add(new ClientRegistration(hook, point, listener.name(), sourceRef));
+    }
+
+    /**
+     * 已登记面的核销理由：面认得、逐条留痕，但按上游语义无头宿主下不触发。依据编号与原文都写进理由，
+     * 核销行（{@code LoaderMain}）与复查者读的是同一句，不另写一份。
+     *
+     * <p>措辞仍点明这一条属于「加载器侧缺口」那一族（派发面没做），只是按书面依据结算、不计开放缺口——
+     * 「核销」不是「当成没有这条声明」。
+     */
+    static String settledReason(String surface, ClientEventSurfaces.Surface matched) {
+        return surface + " 在无头宿主下按上游语义不触发（basis=" + matched.basisId() + "：" + matched.basis()
+                + "）；它属于加载器侧缺口（宿主没有该面的派发点）——已按书面依据核销（"
+                + ClientDisposition.HEADLESS_NOT_TRIGGERED + "），不计入开放缺口";
     }
 
     /**

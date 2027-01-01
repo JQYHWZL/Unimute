@@ -68,5 +68,27 @@ public final class ForgeBackportAnchors {
     /** {@code Holder.tags()}：{@code method_40228}。 */
     public static final String HOLDER_TAGS = "method_40228";
 
+    /** {@code CreativeModeTab}（{@code class_1761}）的内部名。 */
+    public static final String CREATIVE_MODE_TAB = "net/minecraft/class_1761";
+
+    /** {@code CreativeModeTab$Builder}（{@code class_1761$class_7913}）的内部名。 */
+    public static final String CREATIVE_MODE_TAB_BUILDER_CLASS = CREATIVE_MODE_TAB + "$class_7913";
+
+    /** {@code CreativeModeTab$Row}（{@code class_1761$class_7915}）的内部名。 */
+    public static final String CREATIVE_MODE_TAB_ROW = CREATIVE_MODE_TAB + "$class_7915";
+
+    /** {@code CreativeModeTab$Row.TOP}：{@code field_41049}（枚举 {@code <clinit>} 里 ldc "TOP" 后 putstatic 的那个字段）。 */
+    public static final String CREATIVE_MODE_TAB_ROW_TOP = "field_41049";
+
+    /** {@code CreativeModeTab$Row} 的描述符 {Lnet/minecraft/class_1761$class_7915;}。 */
+    public static final String CREATIVE_MODE_TAB_ROW_DESC = "L" + CREATIVE_MODE_TAB_ROW + ";";
+
+    /** 原版两参工厂 {@code CreativeModeTab.builder(Row, int)}：{@code method_47307}，体就是 {@code new Builder(row, pos)}。 */
+    public static final String CREATIVE_MODE_TAB_BUILDER_OF_ROW = "method_47307";
+
+    /** {@code (Lnet/minecraft/class_1761$class_7915;I)Lnet/minecraft/class_1761$class_7913;}。 */
+    public static final String CREATIVE_MODE_TAB_BUILDER_OF_ROW_DESC =
+            "(" + CREATIVE_MODE_TAB_ROW_DESC + "I)L" + CREATIVE_MODE_TAB_BUILDER_CLASS + ";";
+
     private ForgeBackportAnchors() {}
 }

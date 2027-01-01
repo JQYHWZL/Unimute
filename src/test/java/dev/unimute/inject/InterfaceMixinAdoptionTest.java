@@ -42,14 +42,20 @@ class InterfaceMixinAdoptionTest {
 
         InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of(EXTRA, emptyInterface()), Map.of());
 
-        assertEquals(List.of(EXTRA), interfacesOf(result.hosts().get(HOST)),
-                "宿主接口的 extends 列表里要出现混入类声明的那条父接口，实际 " + interfacesOf(result.hosts().get(HOST)));
+        // 接口混入类挂的是「它自己 + 它 extends 的父接口」：上游 Mixin 让目标类实现这个混入接口本身，
+        // 父接口由混入接口 extends 带出来。两者都在类头上（TreeSet 排序：AdoptExtra < AdoptMixin）。
+        assertEquals(List.of(EXTRA, MIXIN), interfacesOf(result.hosts().get(HOST)),
+                "宿主接口的 extends 列表里要出现混入接口自己与它声明的父接口，实际 "
+                        + interfacesOf(result.hosts().get(HOST)));
         assertTrue(interfacesOf(result.hosts().get(HOST)).indexOf(EXTRA) >= 0
                         && (accessOf(result.hosts().get(HOST)) & Opcodes.ACC_INTERFACE) != 0,
                 "宿主必须仍然是接口——挂的是 extends，不是把它变成类");
         assertTrue(result.lines().stream().anyMatch(line -> line.startsWith("interface-mixin host=" + HOST)
                         && line.contains("added=" + EXTRA) && line.contains("mixin=" + MIXIN)),
                 "挂了一条接口就要有一条台账行（不静默），实际 " + result.lines());
+        assertTrue(result.lines().stream().anyMatch(line -> line.startsWith("interface-mixin host=" + HOST)
+                        && line.contains("added=" + MIXIN) && line.contains("mixin=" + MIXIN)),
+                "接口混入接口自己那条也要有台账行，实际 " + result.lines());
     }
 
     @Test
@@ -59,14 +65,14 @@ class InterfaceMixinAdoptionTest {
 
         InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of(EXTRA, emptyInterface()), Map.of());
 
-        assertEquals(List.of(EXTRA), interfacesOf(result.hosts().get(HOST)),
+        assertEquals(List.of(EXTRA, MIXIN), interfacesOf(result.hosts().get(HOST)),
                 "类宿主走的是同一条路（implements），实际 " + interfacesOf(result.hosts().get(HOST)));
     }
 
     @Test
     void anInterfaceTheHostAlreadyHasIsNotAddedTwice() {
         Map<String, byte[]> mixins = Map.of(MIXIN, mixin(true, List.of(EXTRA)));
-        Map<String, byte[]> hosts = Map.of(HOST, host(true, List.of(EXTRA)));
+        Map<String, byte[]> hosts = Map.of(HOST, host(true, List.of(EXTRA, MIXIN)));
 
         InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of(EXTRA, emptyInterface()), Map.of());
 
@@ -83,12 +89,16 @@ class InterfaceMixinAdoptionTest {
 
         InterfaceMixinAdoption.Result result = InterfaceMixinAdoption.adopt(mixins, hosts, Map.of(EXTRA, emptyInterface()), Map.of());
 
-        assertTrue(result.hosts().isEmpty(), "包私有父接口不挂：副本会是第二个 Class，模组侧 instanceof 当场分叉");
-        assertEquals(1, result.lines().size(), "拒绝也要留一行，实际 " + result.lines());
-        assertTrue(result.lines().get(0).contains(InterfaceMixinAdoption.REJECTION),
-                "拒绝行要带码，实际 " + result.lines().get(0));
-        assertTrue(result.lines().get(0).contains(HIDDEN) && result.lines().get(0).contains(MIXIN),
-                "拒绝行要点名接口与混入类，实际 " + result.lines().get(0));
+        assertEquals(List.of(MIXIN), interfacesOf(result.hosts().get(HOST)),
+                "包私有父接口不挂也不复制（副本会是第二个 Class，模组侧 instanceof 当场分叉），"
+                        + "但混入接口自己是 public 的，照挂；实际 " + interfacesOf(result.hosts().get(HOST)));
+        assertTrue(!interfacesOf(result.hosts().get(HOST)).contains(HIDDEN), "包私有父接口不许出现在类头上");
+        assertEquals(1, result.lines().stream().filter(line -> line.contains(InterfaceMixinAdoption.REJECTION)).count(),
+                "拒绝也要留一行，实际 " + result.lines());
+        String refused = result.lines().stream()
+                .filter(line -> line.contains(InterfaceMixinAdoption.REJECTION)).findFirst().orElseThrow();
+        assertTrue(refused.contains(HIDDEN) && refused.contains(MIXIN),
+                "拒绝行要点名接口与混入类，实际 " + refused);
     }
 
     @Test

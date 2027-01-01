@@ -1,7 +1,6 @@
 package dev.unimute.boot;
 
 import java.lang.reflect.Array;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -22,7 +21,9 @@ import sun.misc.Unsafe;
  *
  * <p>实现只用 JDK 反射与 {@link Unsafe}：
  * <ul>
- *   <li>实例：枚举的 {@code (String,int)} 私有构造器；</li>
+ *   <li>实例：{@code Unsafe.allocateInstance} 分配 + 把 {@code java.lang.Enum} 的 {@code name}/{@code ordinal}
+ *       补上——JVM 禁止反射构造枚举（{@code Constructor.newInstance} 直接抛
+ *       {@code IllegalArgumentException: Cannot reflectively create enum objects}），见 {@link #allocateEnum}；</li>
  *   <li>登记：替换静态的枚举常量数组（它是 {@code private static final}，反射写不进去，Unsafe 可以）；</li>
  *   <li>清缓存：{@code Class.enumConstants}/{@code enumConstantDirectory} 置空，{@code valueOf}/{@code values}
  *       才会看到新常量；</li>
@@ -67,9 +68,7 @@ public final class ExtensibleEnumSupport {
             }
         }
         try {
-            Constructor<?> constructor = enumType.getDeclaredConstructor(String.class, int.class);
-            constructor.setAccessible(true);
-            Object created = constructor.newInstance(name, values.length);
+            Object created = allocateEnum(enumType, name, values.length);
             Object[] extended = (Object[]) Array.newInstance(enumType, values.length + 1);
             System.arraycopy(values, 0, extended, 0, values.length);
             extended[values.length] = created;
@@ -80,6 +79,61 @@ public final class ExtensibleEnumSupport {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("扩展枚举 " + enumType.getName() + " 失败（name=" + name + "）："
                     + failure, failure);
+        }
+    }
+
+    /**
+     * 新建一个枚举常量：{@code Unsafe.allocateInstance} 分配实例，再把 {@code name}/{@code ordinal} 两个
+     * 从 {@code java.lang.Enum} 继承来的字段补上。
+     *
+     * <p><b>为什么不能像上游 {@code RuntimeEnumExtender} 那样走反射构造器</b>：JVM 在
+     * {@code Constructor.newInstance} 里写死了「枚举类不许反射构造」——
+     * {@code if ((clazz.getModifiers() & Modifier.ENUM) != 0) throw new IllegalArgumentException(
+     * "Cannot reflectively create enum objects")}（JDK 21 {@code Constructor#newInstanceWithCaller}）。
+     * FarmersDelight 的静态初始化器（{@code FarmersDelight.<clinit>} 里 {@code RecipeBookType.create("COOKING")}）
+     * 就是撞在这条上，整件模组 {@code MOD_CLASS_INIT_FAILED}。上游 Forge 之所以能拿到常量，是因为它在
+     * 字节码层把 {@code create} 改写成「新常量 + 数组扩展 + 调 init」，构造器调用被换成了自己的工厂；
+     * 本类就是那个工厂的运行期部分，于是「怎么造出这个对象」由这里负责：分配 + 补身份，等价于枚举构造器
+     * 里 javac 生成的那两句 {@code super(name, ordinal)}。
+     *
+     * <p><b>保真边界（不许静默产出半初始化常量）</b>：只有「没有自己的实例字段」的枚举才这样造——它们的
+     * 构造器除了 {@code super(name, ordinal)} 什么都不做，分配 + 补身份与调构造器逐字段等价
+     * （{@code RecipeBookType} 正是：{@code javap} 显示它一个实例字段都没有）。声明了实例字段的枚举，
+     * 不跑构造器就会把字段留在默认值上，那不是上游 {@code create(String, …)} 的语义，所以带码拒绝、说明理由。
+     */
+    private static Object allocateEnum(Class<?> enumType, String name, int ordinal) {
+        for (Field field : enumType.getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers())) {
+                throw new IllegalStateException("可扩展枚举 " + enumType.getName() + " 声明了实例字段 "
+                        + field.getName() + "：JVM 禁止反射调用枚举构造器（Cannot reflectively create enum objects），"
+                        + "Unsafe 分配只能给没有自有状态的枚举保真；有字段的枚举要另做（按字段类型逐个写值），"
+                        + "这里不做半初始化的常量");
+            }
+        }
+        Object created;
+        try {
+            created = UNSAFE.allocateInstance(enumType);
+        } catch (InstantiationException failure) {
+            throw new IllegalStateException("Unsafe.allocateInstance 无法为枚举 " + enumType.getName()
+                    + " 分配实例", failure);
+        }
+        writeEnumIdentity(created, name, ordinal);
+        return created;
+    }
+
+    /**
+     * 把枚举常量的 {@code name}/{@code ordinal} 写成给定的值：{@code java.lang.Enum} 里这两个字段是
+     * {@code private final}，只有 Unsafe 写得进去。它们就是 javac 给枚举构造器生成的
+     * {@code super(name, ordinal)} 那一步所做的事。
+     */
+    private static void writeEnumIdentity(Object constant, String name, int ordinal) {
+        try {
+            long nameOffset = UNSAFE.objectFieldOffset(Enum.class.getDeclaredField("name"));
+            long ordinalOffset = UNSAFE.objectFieldOffset(Enum.class.getDeclaredField("ordinal"));
+            UNSAFE.putObject(constant, nameOffset, name);
+            UNSAFE.putInt(constant, ordinalOffset, ordinal);
+        } catch (NoSuchFieldException absent) {
+            throw new IllegalStateException("java.lang.Enum 缺 name/ordinal 字段：新常量补不上身份", absent);
         }
     }
 
@@ -142,12 +196,20 @@ public final class ExtensibleEnumSupport {
     }
 
     private static Object readStatic(Field field) {
-        Object base = UNSAFE.staticFieldBase(field);
-        long offset = UNSAFE.staticFieldOffset(field);
-        return UNSAFE.getObject(base, offset);
+        // setAccessible + Field.get(null) 而不是 Unsafe 读：反射的静态字段访问会先触发类初始化。
+        // 枚举的 $VALUES 是在 <clinit> 里填的；只拿 Class 字面量（不初始化）时 Unsafe 读到的是 null，
+        // 接着 for 循环就在 null 上炸 NPE（FarmersDelight 的 create 路径与夹具都走真静态字段）。
+        try {
+            field.setAccessible(true);
+            return field.get(null);
+        } catch (IllegalAccessException denied) {
+            throw new IllegalStateException("静态字段 " + field + " 无法反射读取（模块访问被拒）", denied);
+        }
     }
 
     private static void writeStatic(Field field, Object value) {
+        // 写的是 private static final 的 $VALUES / 标签表：反射 Field.set 拒绝 static final，只有 Unsafe 写得进去。
+        field.setAccessible(true);
         Object base = UNSAFE.staticFieldBase(field);
         long offset = UNSAFE.staticFieldOffset(field);
         UNSAFE.putObject(base, offset, value);

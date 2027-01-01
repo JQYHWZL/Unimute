@@ -76,5 +76,14 @@ public final class HeadlessClientAnchors {
     /** {@code PackType.CLIENT_RESOURCES} 静态常量字段：{@code class_3304} 真构造器的实参。 */
     public static final String PACK_TYPE_CLIENT_RESOURCES_FIELD = "field_14188";
 
+    /** {@code net.minecraft.client.User}（{@code class_320}）的 intermediary 名：无头路径要填 {@code Minecraft#user}。 */
+    public static final String USER_CLASS = "net.minecraft.class_320";
+
+    /** {@code User.Type}（{@code class_321}）：{@code User} 构造器的最后一个实参。 */
+    public static final String USER_TYPE_CLASS = "net.minecraft.class_320$class_321";
+
+    /** {@code Minecraft#user} 实例字段名（{@code field_1726}，类型 {@code class_320}）。 */
+    public static final String MINECRAFT_USER_FIELD = "field_1726";
+
     private HeadlessClientAnchors() {}
 }

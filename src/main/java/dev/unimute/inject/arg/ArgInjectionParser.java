@@ -912,6 +912,17 @@ public final class ArgInjectionParser {
             return at;
         }
         MemberRef ref = target.get();
+        // 第一顺位：制品自己的 refmap（{@link TargetNameTranslation#translateAtTarget}）。它一条值同时给出
+        // owner、成员名与<b>宿主侧</b>描述符；只换名字不换描述符、或 owner 根本翻不出来的那一档，
+        // 落点就会在宿主字节里一处都匹配不到——真机 c2me 的 {@code MixinNbtCompound}: {@code @At(target =
+        // "Lnet/minecraft/nbt/NbtCompound;<init>(Ljava/util/Map;)V")} 的 owner 是 mojmap 名，
+        // {@code translate()} 翻不出它，于是整条 {@code @ModifyArg} 被判 ARG_POINT_UNMATCHED；
+        // 而配对的 {@code @Redirect Maps.newHashMap} 已落地并返回 null，{@code CompoundTag.tags} 因此是 null，
+        // 引导期 {@code CompoundTag.put} 抛 NPE（整件 refused 的 REGISTRY_NOT_BOOTSTRAPPED）。
+        Optional<ArgAt> viaRefmap = refmapTarget(at, ref, translation, mixinInternal);
+        if (viaRefmap.isPresent()) {
+            return viaRefmap.get();
+        }
         Optional<String> owner = ref.owner().map(name -> switch (translation.translate(name)) {
             case TargetNameTranslation.Outcome.Translated mapped -> mapped.internalName();
             case TargetNameTranslation.Outcome.ModOwnClass own -> own.internalName();
@@ -928,6 +939,48 @@ public final class ArgInjectionParser {
                 Optional.of(new MemberRef(owner, member, ref.descriptor())),
                 at.ordinal(), at.shift(), at.specifier(), at.constant());
     }
+
+    /**
+     * 用制品 refmap 整条翻一次 {@code @At.target}；refmap 没有这个混合类的表、表里没有这条、或翻出来的
+     * 三段凑不成合法的 {@link MemberRef} 时为空（调用方接着按原来的「只换名字」那条路走，行为不变）。
+     *
+     * <p>两种选择器都试（带 owner 的整条 {@code Lowner;name} / 只给名字）：refmap 的键与值两侧写法不同，
+     * 与 {@code ParseContext#translateAtTarget} 同一顺序、同一个理由。
+     */
+    private static Optional<ArgAt> refmapTarget(
+            ArgAt at, MemberRef ref, TargetNameTranslation translation, String mixinInternal) {
+        if (ref.owner().isEmpty() || ref.name().isEmpty()) {
+            return Optional.empty();
+        }
+        String rawOwner = ref.owner().get();
+        String name = ref.name().get();
+        Optional<String> ownerHost = switch (translation.translate(rawOwner)) {
+            case TargetNameTranslation.Outcome.Translated mapped -> Optional.of(mapped.internalName());
+            case TargetNameTranslation.Outcome.ModOwnClass own -> Optional.of(own.internalName());
+            case TargetNameTranslation.Outcome.NotInVersion absent -> Optional.empty();
+            case TargetNameTranslation.Outcome.NotIndexed notIndexed -> Optional.empty();
+        };
+        Optional<dev.unimute.inject.injectAt.AtTarget> whole = ownerHost.flatMap(owner -> translation
+                .translateAtTarget(mixinInternal, owner, "L" + rawOwner + ";" + name, ref.descriptor())
+                .or(() -> translation.translateAtTarget(mixinInternal, owner, name, ref.descriptor())));
+        // 三段不齐（owner 为空、描述符为空）时为空表：调用方按「refmap 没这条」的原路走——这不是失败，
+        // 是 refmap 没承载这一条。写成 Optional 链而不是 if(…isEmpty()) return，避免守卫分支静默退出的形态。
+        return whole
+                .filter(candidate -> !candidate.owner().isEmpty())
+                .map(candidate -> new TranslatedTarget(candidate,
+                        candidate.isField() ? candidate.descriptor().substring(1) : candidate.descriptor()))
+                .filter(pair -> !pair.descriptor().isBlank())
+                .map(pair -> new ArgAt(at.kind(),
+                        Optional.of(new MemberRef(Optional.of(pair.target().owner()),
+                                pair.target().name().isEmpty()
+                                        ? Optional.empty()
+                                        : Optional.of(pair.target().name()),
+                                pair.descriptor())),
+                        at.ordinal(), at.shift(), at.specifier(), at.constant()));
+    }
+
+    /** 翻译后的 refmap 目标及其定长描述符文本（字段取 {@code :T} 去掉冒号后的那一半，供 {@link MemberRef} 用）。 */
+    private record TranslatedTarget(dev.unimute.inject.injectAt.AtTarget target, String descriptor) {}
 
     private static String soleTarget(AnnotationScan.Scan scan) {
         return scan.targets().size() == 1 ? scan.targets().get(0) : "";

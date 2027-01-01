@@ -394,7 +394,7 @@ public final class EntrypointInvoker {
      */
     private static Object instantiate(
             Class<?> type, ModClassLoader loader, String modId, UmIr.Entrypoint entrypoint) {
-        Optional<Object> singleton = kotlinObject(type);
+        Optional<Object> singleton = kotlinSingleton(type, loader);
         if (singleton.isPresent()) {
             return singleton.get();
         }
@@ -429,6 +429,9 @@ public final class EntrypointInvoker {
                     "入口点类 " + type.getName() + " 的无参构造器不可访问（模块或可见性限制）"));
         }
         String previousMod = enterModContext(modId);
+        Thread contextThread = Thread.currentThread();
+        ClassLoader previousContext = contextThread.getContextClassLoader();
+        contextThread.setContextClassLoader(loader);
         try {
             return constructor.newInstance();
         } catch (InvocationTargetException thrown) {
@@ -436,7 +439,24 @@ public final class EntrypointInvoker {
         } catch (ReflectiveOperationException | LinkageError broken) {
             throw aware(loader, modId, entrypoint, "入口点类无法实例化", broken);
         } finally {
+            contextThread.setContextClassLoader(previousContext);
             leaveModContext(previousMod);
+        }
+    }
+
+    /**
+     * 读 Kotlin {@code object} 单例（{@code INSTANCE}）时也要把 TCCL 切到模组加载器：读静态字段会触发
+     * 该类的 {@code <clinit>}，而 {@code <clinit>} 里读资源 / 走 {@code ServiceLoader} 的模组代码要看见
+     * 自己的制品（与构造器、入口点方法同一口径）。
+     */
+    private static Optional<Object> kotlinSingleton(Class<?> type, ModClassLoader loader) {
+        Thread thread = Thread.currentThread();
+        ClassLoader previous = thread.getContextClassLoader();
+        thread.setContextClassLoader(loader);
+        try {
+            return kotlinObject(type);
+        } finally {
+            thread.setContextClassLoader(previous);
         }
     }
 

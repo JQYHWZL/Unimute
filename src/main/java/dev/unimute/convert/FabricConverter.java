@@ -74,7 +74,8 @@ public final class FabricConverter {
      */
     private static final Set<String> MIXIN_CONFIG_SUPPORTED_KEYS =
             Set.of("package", "mixins", "client", "server", "required", "injectors", "refmap", "parent",
-                    "priority", "mixinPriority", "setSourceFile", "minVersion", "compatibilityLevel", "plugin");
+                    "priority", "mixinPriority", "setSourceFile", "minVersion", "compatibilityLevel", "plugin",
+                    "overwrites");
 
     /** Mixin 类清单键：三者都是“包内类简单名”的数组，差别只在单侧可见性，后者落到 {@link UmIr.MixinClass#side()}。 */
     private static final List<String> MIXIN_CLASS_LISTS = List.of("mixins", "client", "server");
@@ -1040,6 +1041,7 @@ public final class FabricConverter {
             }
             config = inheritParent(config, configEntry);
             rejectUnsupportedMixinKeys(config, configEntry);
+            readOverwriteOptions(config, configEntry);
             readMixinVersionGates(config, configEntry);
 
             com.fasterxml.jackson.databind.JsonNode packageNode = config.get("package");
@@ -1240,6 +1242,25 @@ public final class FabricConverter {
                             Refusals.MIXIN_CONFIG_INVALID);
             }
             return Math.max(declared.asInt(), 0);
+        }
+
+        /**
+         * 读 {@code overwrites}（{@code conformVisibility} / {@code requireAnnotations}）：校验形态与类型、
+         * 未知子键逐条记缺口。读法、上游出处与本加载器的裁决都只有一份，在 {@link MixinOverwriteOptions}。
+         *
+         * <p>为什么它不在「缺口键」之列：两个字段在 {@code true} 档上要的东西本加载器无条件就在做
+         * （只有 {@code @Overwrite} 才进覆写、覆写保留宿主方法的访问标志），而语料里的写法全是 {@code true}；
+         * 记成缺口等于给 12 件正常制品记一条永远清不掉的账。没做到的那两半（{@code false} 档的报错与隐式覆写）
+         * 写在 {@link MixinOverwriteOptions} 的类注释里，不藏。
+         */
+        private void readOverwriteOptions(com.fasterxml.jackson.databind.JsonNode config, String configEntry) {
+            for (MixinOverwriteOptions.Finding finding : MixinOverwriteOptions.read(config, configEntry)) {
+                if (finding.malformed()) {
+                    refuseModDefect(finding.detail(), List.of(finding.pointer()), Refusals.MIXIN_CONFIG_INVALID);
+                } else {
+                    unsupportedMetadataKey(finding.declaration(), finding.pointer(), finding.detail());
+                }
+            }
         }
 
         /**

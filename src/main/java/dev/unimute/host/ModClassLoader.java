@@ -466,37 +466,60 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         // 标准 jar: 不支持两层路径，所以给一份按需读嵌套视图字节的流处理器。缺了这一格，把库
         // 以内嵌 jar 形式随包的模组（xaerominimap→xaerolib）的 META-INF/services 在兄弟/自身都找不到。
         for (Member member : members) {
-            for (dev.unimute.convert.SourceJar view : nestedResourcesOf(member.jar())) {
-                if (!view.entryNames().contains(name)) {
-                    continue;
-                }
-                byte[] bytes = view.requireEntry(name);
-                java.net.URLStreamHandler handler = new java.net.URLStreamHandler() {
-                    @Override
-                    protected java.net.URLConnection openConnection(java.net.URL url) {
-                        return new java.net.URLConnection(url) {
-                            @Override
-                            public void connect() {
-                                // 字节已在内存里，无需连接动作
-                            }
-
-                            @Override
-                            public java.io.InputStream getInputStream() {
-                                return new java.io.ByteArrayInputStream(bytes);
-                            }
-                        };
-                    }
-                };
-                try {
-                    found.add(new java.net.URL("unimute-nested", null, -1, "/" + name, handler));
-                } catch (java.net.MalformedURLException impossible) {
-                    // 常量协议 + 已校验的名字理论上拼不出非法 URL；万一发生也把异常抛出去，不静默丢资源
-                    throw new IllegalStateException("嵌套资源 URL 构造失败：" + name, impossible);
-                }
-                break;
-            }
+            found.addAll(nestedEntryUrls(nestedResourcesOf(member.jar()), name));
         }
         return found;
+    }
+
+    /**
+     * 某个制品（外层 jar 路径）里**嵌套 jar**提供的资源 URL，不建加载器、只查嵌套视图。
+     *
+     * <p>给 {@code host.early} 的插件类加载器用：插件装载期（配置门控 / 装配）TCCL 若指向那个加载器，
+     * 模组代码里的 {@code ServiceLoader.load(X.class)} 要能看见随包嵌套 jar 里的
+     * {@code META-INF/services/*}（xaerolib 的 {@code IPlatformHelper} 服务表就在嵌套 jar 里）。
+     * 与 {@link #ownResourceUrls} 共用同一个 URL 构造（同一个流处理器），不另造第二种 nested URL 形态。
+     */
+    public static java.util.List<java.net.URL> artifactNestedResourceUrls(Path jar, String name) {
+        Objects.requireNonNull(jar, "jar");
+        Objects.requireNonNull(name, "name");
+        if (name.isEmpty() || name.startsWith("/")) {
+            return java.util.List.of();
+        }
+        return nestedEntryUrls(nestedResourceViews(jar), name);
+    }
+
+    /** 嵌套视图里名为 {@code name} 的那一条资源（第一条命中即止），URL 按需从内存字节开流。 */
+    private static java.util.List<java.net.URL> nestedEntryUrls(
+            java.util.List<dev.unimute.convert.SourceJar> views, String name) {
+        for (dev.unimute.convert.SourceJar view : views) {
+            if (!view.entryNames().contains(name)) {
+                continue;
+            }
+            byte[] bytes = view.requireEntry(name);
+            java.net.URLStreamHandler handler = new java.net.URLStreamHandler() {
+                @Override
+                protected java.net.URLConnection openConnection(java.net.URL url) {
+                    return new java.net.URLConnection(url) {
+                        @Override
+                        public void connect() {
+                            // 字节已在内存里，无需连接动作
+                        }
+
+                        @Override
+                        public java.io.InputStream getInputStream() {
+                            return new java.io.ByteArrayInputStream(bytes);
+                        }
+                    };
+                }
+            };
+            try {
+                return java.util.List.of(new java.net.URL("unimute-nested", null, -1, "/" + name, handler));
+            } catch (java.net.MalformedURLException impossible) {
+                // 常量协议 + 已校验的名字理论上拼不出非法 URL；万一发生也把异常抛出去，不静默丢资源
+                throw new IllegalStateException("嵌套资源 URL 构造失败：" + name, impossible);
+            }
+        }
+        return java.util.List.of();
     }
 
     /**
@@ -577,14 +600,23 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         try {
             return Class.forName(binaryName, false, this);
         } catch (ClassNotFoundException missing) {
+            // 平台可见性收口（Forge 线看不到 Fabric Loader 垫片）拒绝时，原因本身要原样带给调用方：
+            // 报告里「宿主当前没有提供这个类」与「这一线本来就没有这一族 API」是两件事。
+            String detail;
+            if (dev.unimute.boot.IdentityAnchors.platformAbsent(binaryName, java.util.List.of(sourceLoader))) {
+                detail = dev.unimute.boot.IdentityAnchors.platformAbsentReason(
+                        binaryName, java.util.List.of(sourceLoader));
+            } else {
+                detail = "模组 " + modId + " 引用的类 " + binaryName + " 既不在制品内，也不在父加载器可见范围内："
+                        + "宿主当前没有提供这个类（能力缺口），拒绝继续执行而不是让 JVM 抛裸的 "
+                        + "NoClassDefFoundError";
+            }
             throw new HostFailureException(HostFailure.refuseLoaderGap(
                     COMPONENT,
                     HostFailure.MOD_CLASS_UNRESOLVED,
                     CLAUSE,
                     modId,
-                    "模组 " + modId + " 引用的类 " + binaryName + " 既不在制品内，也不在父加载器可见范围内："
-                            + "宿主当前没有提供这个类（能力缺口），拒绝继续执行而不是让 JVM 抛裸的 "
-                            + "NoClassDefFoundError"));
+                    detail));
         } catch (LinkageError broken) {
             throw new HostFailureException(classifyLinkage(
                     modId,
@@ -594,6 +626,26 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
                     "模组 " + modId + " 的类 " + binaryName + " 在装载/链接阶段被 JVM 拒绝",
                     java.util.List.of(binaryName.replace('.', '/') + ".class")));
         }
+    }
+
+    /**
+     * 模组类字节的**唯一**定义前流水线：命名空间投影 → 注册调用重定向 → 写回校验。
+     *
+     * <p>为什么公开给 {@code host.early}：Mixins 配置插件的早期加载器（{@code MixinPluginHost}）也会
+     * {@code defineClass} 模组自己的类，而运行期 {@code ModClassLoader} 会复用那些 Class。
+     * 早期那一路此前直接用制品原字节定义——Forge 的 mojmap 制品在宿主 intermediary 命名空间里于是
+     * 带着未翻译的官方名（embeddium 的 {@code SodiumClientMod} 构造器链接期
+     * {@code NoClassDefFoundError: net.minecraft.network.chat.Component}）。两条定义路径必须是同一份
+     * 流水线；各写一份迟早漂移，这一格因此只有一个实现。
+     */
+    public static byte[] prepareModClassBytes(byte[] original, String binaryName, String modId, Path artifact) {
+        byte[] projected = ModByteProjection.project(original, binaryName, modId, artifact);
+        byte[] bytecode = RegistryCallRedirect.mentionsVanillaRegister(projected)
+                ? RegistryCallRedirect.rewrite(projected)
+                : projected;
+        // 重映射之后、写出去之前过一遍校验：这是我们自己改写的字节，坏了是我们的记录。
+        WrittenBytecodeVerification.requireValid(binaryName, bytecode);
+        return bytecode;
     }
 
     /**
@@ -944,6 +996,15 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
         Class<?> loaded = findLoadedClass(name);
+        if (loaded == null && !defines(internal)
+                && dev.unimute.boot.IdentityAnchors.platformAbsent(name, java.util.List.of(sourceLoader))) {
+            // 上游 Forge/NeoForge 运行时没有 Fabric Loader API：宿主垫片不向 Forge 线制品提供这一族。
+            // 不这样做，模组按「FabricLoader 类在不在」做的平台探测会在 Forge 制品上得到「在」，
+            // 于是走 Fabric 分支（BadOptimizations 的 PlatformMethods.find 正是这条链）。
+            // 只挡宿主垫片：制品自带同名类时 defines(internal) 为真，走下面原有的定义路径。
+            throw new ClassNotFoundException(
+                    dev.unimute.boot.IdentityAnchors.platformAbsentReason(name, java.util.List.of(sourceLoader)));
+        }
         if (loaded == null && HostClassLoader.identityOwned(internal)) {
             // 身份族**父优先，不吃模组自带的那一份**：模组 jar 里带一份同名接口是常见形态
             // （fabric-loader 的 API、jar-in-jar 里混进来的 mixin），child-first 会让模组加载器自己 define 一份，
@@ -1022,11 +1083,8 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
             if (!earlyPackage) {
                 return defineInjected(name, internal, injected, member);
             }
-            Class<?> peer = defineInjectedEarlyPeer(name, internal, injected, member);
-            if (peer != null) {
-                return peer;
-            }
-            return defineInjected(name, internal, injected, member);
+            java.util.Optional<Class<?>> peer = defineInjectedEarlyPeer(name, internal, injected, member);
+            return peer.orElseGet(() -> defineInjected(name, internal, injected, member));
         }
         // Mixin 配置插件在注入前已经用制品自己的字节定义过这个类（MixinPluginHost 的插件类加载器，例如
         // lithium 的 LithiumMixinPlugin、modernfix 的 ModernFixMixinPlugin）：这里必须复用同一个 Class。
@@ -1057,21 +1115,16 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
         if (original == null) {
             throw new ClassNotFoundException("模组 " + modId + " 的类集合里没有 " + name);
         }
-        byte[] projected = ModByteProjection.project(original, name, modId, member.jar());
-        byte[] bytecode = RegistryCallRedirect.mentionsVanillaRegister(projected)
-                ? RegistryCallRedirect.rewrite(projected)
-                : projected;
-        // 重映射之后、写出去之前过一遍校验：这是我们自己改写的字节，坏了是我们的记录。
-        WrittenBytecodeVerification.requireValid(name, bytecode);
+        byte[] bytecode = prepareModClassBytes(original, name, modId, member.jar());
         // 定义成功就是一次进度：健康判据据此把「正在装载」与「卡住」分开（r28 那次误判的直接修正）。
         WatchdogHooks.progress();
         if (earlyPackage) {
-            Class<?> peer = dev.unimute.host.early.MixinPluginHost.defineEarlyPeer(
+            java.util.Optional<Class<?>> peer = dev.unimute.host.early.MixinPluginHost.defineEarlyPeer(
                     member.jar(), internal, bytecode, member.protectionDomain());
-            if (peer != null) {
+            if (peer.isPresent()) {
                 HostJournal.out().println("early-package peer class=" + internal + " mod=" + modId
                         + " sha=" + sha12(bytecode));
-                return peer;
+                return peer.get();
             }
         }
         return defineClass(name, bytecode, 0, bytecode.length, member.protectionDomain());
@@ -1080,31 +1133,24 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
     /**
      * 注入产物版本的同包类：字节照旧投影/重定向/校验，只是交给插件加载器定义（保住运行时包）。
      *
-     * <p>返回 {@code null} 表示「这个制品没有插件装载期的加载器」（{@code EARLY_LOADERS} 里没有它，即普通的
+     * <p>返回空 Optional 表示「这个制品没有插件装载期的加载器」（{@code EARLY_LOADERS} 里没有它，即普通的
      * 运行期才装载的制品）：同包规则对它不适用，调用方随之回退到本加载器自己的定义路径——不是降级，
      * 是这条路本来就不该由插件加载器定义。
      */
-    @dev.unimute.check.ExplicitAbstain(
-            clause = "CLS-003",
-            reason = "没有插件装载期加载器时「无法由插件加载器定义」是事实本身，调用方按既有的本加载器定义路径继续")
-    private Class<?> defineInjectedEarlyPeer(String name, String internal, byte[] bytes, Member member) {
-        byte[] projected = ModByteProjection.project(bytes, name, modId, member.jar());
-        byte[] bytecode = RegistryCallRedirect.mentionsVanillaRegister(projected)
-                ? RegistryCallRedirect.rewrite(projected)
-                : projected;
-        WrittenBytecodeVerification.requireValid(name, bytecode);
-        Class<?> peer = dev.unimute.host.early.MixinPluginHost.defineEarlyPeer(
-                member.jar(), internal, bytecode, member.protectionDomain());
-        if (peer == null) {
-            return null;
-        }
-        if (injectionDefined.add(internal)) {
-            HostJournal.out().println("injection mod-class defined=" + internal
-                    + " mod=" + modId
-                    + " sha=" + sha12(bytecode)
-                    + " product=1");
-        }
-        return peer;
+    private java.util.Optional<Class<?>> defineInjectedEarlyPeer(
+            String name, String internal, byte[] bytes, Member member) {
+        byte[] bytecode = prepareModClassBytes(bytes, name, modId, member.jar());
+        return dev.unimute.host.early.MixinPluginHost.defineEarlyPeer(
+                        member.jar(), internal, bytecode, member.protectionDomain())
+                .map(peer -> {
+                    if (injectionDefined.add(internal)) {
+                        HostJournal.out().println("injection mod-class defined=" + internal
+                                + " mod=" + modId
+                                + " sha=" + sha12(bytecode)
+                                + " product=1");
+                    }
+                    return peer;
+                });
     }
 
     /**
@@ -1121,11 +1167,7 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
      * 与记录表里的 {@code APPLIED} 一一对应。没有它，「改了却没人用」和「改了也确实装进去了」长得一样。
      */
     private Class<?> defineInjected(String name, String internal, byte[] bytes, Member member) {
-        byte[] projected = ModByteProjection.project(bytes, name, modId, member.jar());
-        byte[] bytecode = RegistryCallRedirect.mentionsVanillaRegister(projected)
-                ? RegistryCallRedirect.rewrite(projected)
-                : projected;
-        WrittenBytecodeVerification.requireValid(name, bytecode);
+        byte[] bytecode = prepareModClassBytes(bytes, name, modId, member.jar());
         Class<?> defined = defineClass(name, bytecode, 0, bytecode.length, member.protectionDomain());
         if (injectionDefined.add(internal)) {
             HostJournal.out().println("injection mod-class defined=" + internal

@@ -147,7 +147,8 @@ public final class NeoForgeConverter {
     /** {@code [[...]]} 之外可映射的 Mixin 配置键；其中 {@code client} / {@code server} 是额外的 Mixin 类清单。 */
     private static final Set<String> MIXIN_CONFIG_SUPPORTED_KEYS =
             Set.of("package", "mixins", "client", "server", "required", "injectors", "refmap",
-                    "priority", "mixinPriority", "setSourceFile", "minVersion", "compatibilityLevel", "plugin");
+                    "priority", "mixinPriority", "setSourceFile", "minVersion", "compatibilityLevel", "plugin",
+                    "overwrites");
 
     /** Mixin 类清单键：三者都是“包内类简单名”的数组，单侧可见性落到 {@link UmIr.MixinClass#side()}。 */
     private static final List<String> MIXIN_CLASS_LISTS = List.of("mixins", "client", "server");
@@ -777,6 +778,7 @@ public final class NeoForgeConverter {
                         MIXIN_SPEC);
             }
             rejectUnsupportedMixinKeys(config, configEntry);
+            readOverwriteOptions(config, configEntry);
             readMixinVersionGates(config, configEntry);
 
             JsonNode packageNode = config.get("package");
@@ -926,6 +928,21 @@ public final class NeoForgeConverter {
                             MIXIN_SPEC);
             }
             return Math.max(declared.asInt(), 0);
+        }
+
+        /**
+         * 读 {@code overwrites}（{@code conformVisibility} / {@code requireAnnotations}）：校验形态与类型、
+         * 未知子键逐条记缺口；读法、上游出处与本加载器的裁决都只有一份，在 {@link MixinOverwriteOptions}。
+         */
+        private void readOverwriteOptions(JsonNode config, String configEntry) {
+            for (MixinOverwriteOptions.Finding finding : MixinOverwriteOptions.read(config, configEntry)) {
+                if (finding.malformed()) {
+                    refuseModDefect(
+                            Refusals.MIXIN_CONFIG_INVALID, finding.detail(), List.of(finding.pointer()), MIXIN_SPEC);
+                } else {
+                    unsupportedMetadataKey(finding.declaration(), finding.pointer(), finding.detail());
+                }
+            }
         }
 
         /**

@@ -85,7 +85,7 @@ public final class GeneratedMemberTransform {
     private GeneratedMemberTransform() {}
 
     /**
-     * 把一条 {@code @Accessor}/{@code @Invoker} 计划写进目标类字节。
+     * 把一条 {@code @Accessor}/{@code @Invoker} 计划写进目标类字节（处理器描述符按宿主命名空间原样用）。
      *
      * @param host       目标类（计划归位之后真正承载改写的那一份字节）
      * @param plan       计划；{@code targetMethod}/{@code targetDescriptor} 是目标字段或目标方法
@@ -93,6 +93,29 @@ public final class GeneratedMemberTransform {
      */
     public static Result apply(
             byte[] host, InjectionPlan plan, byte[] mixinBytes, java.util.Map<String, String> generated) {
+        return apply(host, plan, mixinBytes, generated, java.util.function.UnaryOperator.identity());
+    }
+
+    /**
+     * 同上，另带「处理器描述符里的类名 → 宿主命名空间」的投影。
+     *
+     * <p><b>为什么必须投影</b>：Mixin 类字节是<b>制品自己那套命名空间</b>的（mojmap 制品的
+     * {@code @Accessor} 接口方法写着 {@code ()Lnet/minecraft/core/WritableRegistry;}），而桥方法要写进的是
+     * <b>宿主类</b>（intermediary：{@code class_2385}）。投影漏掉时输出字节引用的类型在宿主/库表里解析不到，
+     * 校验器按 {@code INJECTION_OUTPUT_UNVERIFIABLE_TYPE_ABSENT} 拒掉整条注入——真机形态是
+     * Create-1.20.1 的 {@code create$getWRITABLE_REGISTRY()}：注入被拒 → 方法没进 {@code class_7923} →
+     * 模组 {@code <clinit>} 撞 {@code NoSuchMethodError: 'net.minecraft.class_2385 net.minecraft.class_7923
+     * .create$getWRITABLE_REGISTRY()'}，归因看起来像「宿主缺方法」。
+     *
+     * <p><b>只投影描述符，不投影方法名</b>：{@code @Accessor}/{@code @Invoker} 的方法名是作者起的
+     * （{@code botania_setIsRandomlyTicking}、{@code create$getWRITABLE_REGISTRY}），不是原版成员，没有映射可翻；
+     * 方法体里读写的是目标类的字段/方法，那一份 {@code plan.targetSelector()} 已由预检/转换投影到宿主命名空间。
+     *
+     * @param typeProjection 内部名 → 宿主命名空间内部名；翻不了的类型按原名带回
+     */
+    public static Result apply(
+            byte[] host, InjectionPlan plan, byte[] mixinBytes, java.util.Map<String, String> generated,
+            java.util.function.UnaryOperator<String> typeProjection) {
         if (mixinBytes == null) {
             return Result.refused(LedgerCodes.HANDLER_OWNER_UNAVAILABLE,
                     "处理器表里没有 Mixin 类 " + plan.sourceRef().mixinClass() + " 的字节码，"
@@ -105,9 +128,43 @@ public final class GeneratedMemberTransform {
                             + "，无从读取它的访问标志");
         }
         Facts facts = factsOf(host);
+        String hostDescriptor = projectDescriptor(handler.get().descriptor(), typeProjection);
         return plan.kind() == InjectionKind.ACCESSOR
-                ? accessor(facts, plan, handler.get(), generated, mixinBytes)
-                : invoker(facts, plan, handler.get(), generated);
+                ? accessor(facts, plan, handler.get(), hostDescriptor, generated, mixinBytes)
+                : invoker(facts, plan, handler.get(), hostDescriptor, generated);
+    }
+
+    /**
+     * 把描述符（字段描述符或方法描述符）里每个 {@code L内部名;} 的类名过一遍投影；数组维度、基本类型原样保留。
+     *
+     * <p>自己扫而不是调 ASM 的 {@code Type}：这里只需要「换类名」这一件事，走 ASM 还得先把类型拆成
+     * 对象树再拼回去，多出来的那一层没有带来任何判据。
+     */
+    static String projectDescriptor(String descriptor, java.util.function.UnaryOperator<String> typeProjection) {
+        if (descriptor == null || descriptor.isEmpty()) {
+            return descriptor;
+        }
+        StringBuilder out = new StringBuilder(descriptor.length());
+        int index = 0;
+        while (index < descriptor.length()) {
+            char marker = descriptor.charAt(index);
+            if (marker != 'L') {
+                out.append(marker);
+                index++;
+                continue;
+            }
+            int end = descriptor.indexOf(';', index);
+            if (end < 0) {
+                // 不是合法描述符的尾巴：原样带回，交给后面的校验器按它自己的码拒绝（这里不猜）。
+                out.append(descriptor.substring(index));
+                break;
+            }
+            String internalName = descriptor.substring(index + 1, end);
+            String projected = typeProjection.apply(internalName);
+            out.append('L').append(projected == null || projected.isBlank() ? internalName : projected).append(';');
+            index = end + 1;
+        }
+        return out.toString();
     }
 
     /**
@@ -127,8 +184,8 @@ public final class GeneratedMemberTransform {
     }
 
     private static Result accessor(
-            Facts facts, InjectionPlan plan, Handler handler, java.util.Map<String, String> generated,
-            byte[] mixinBytes) {
+            Facts facts, InjectionPlan plan, Handler handler, String hostDescriptor,
+            java.util.Map<String, String> generated, byte[] mixinBytes) {
         Type handlerType = Type.getMethodType(handler.descriptor());
         boolean getter = handlerType.getReturnType().getSort() != Type.VOID;
         Optional<Member> foundField = find(facts.fields(), plan.targetMethod(), plan.targetDescriptor());
@@ -150,14 +207,14 @@ public final class GeneratedMemberTransform {
             return duplicate.get();
         }
         boolean stripFinal = !getter && field.isFinal() && handler.mutable();
-        Optional<Result> exists = alreadyDeclared(facts, plan);
+        Optional<Result> exists = alreadyDeclared(facts, plan, hostDescriptor);
         if (exists.isPresent()) {
             return exists.get();
         }
         int access = generatedAccess(facts, handler, field);
         String owner = facts.internalName();
         byte[] bytes = write(facts.bytes(), stripFinal ? field : null, (visitor) -> {
-            MethodVisitor method = visitor.visitMethod(access, handler.name(), handler.descriptor(), null, null);
+            MethodVisitor method = visitor.visitMethod(access, handler.name(), hostDescriptor, null, null);
             method.visitCode();
             if (!field.isStatic()) {
                 method.visitVarInsn(Opcodes.ALOAD, 0);
@@ -177,7 +234,7 @@ public final class GeneratedMemberTransform {
             method.visitEnd();
         });
         generated.put(plan.handler(), plan.targetSelector());
-        String site = handler.name() + handler.descriptor() + " -> "
+        String site = handler.name() + hostDescriptor + " -> "
                 + (getter ? "GET" : "PUT") + (field.isStatic() ? "STATIC " : "FIELD ") + field.describe()
                 + (stripFinal ? "（@Mutable：ACC_FINAL 已摘）" : "");
         String finalNote = !getter && field.isFinal() && !stripFinal
@@ -188,12 +245,14 @@ public final class GeneratedMemberTransform {
         // 「throw new AssertionError()」默认方法体替换成读写目标字段的指令。只往宿主类里塞桥方法，
         // 接口上的默认方法仍是 AssertionError（Fabric KeyBindingAccessor 就是这样炸的）。
         // 所以静态访问器还要把 Mixin 类自身的那个静态方法体改写成同一段字段读写。
-        byte[] mixinRewrite = handler.isStatic()
+        // 改写的是模组类自己的字节：方法名/描述符按 Mixin 字节里的原文找（制品命名空间），
+        // 写出的 INVOKESTATIC 也保持同一套拼写——产物在定义时会照原字节一样再走一遍投影。
+        byte[] mixinRewrite = handler.isStatic() && mixinBytes != null
                 ? rewriteStaticMixinMethod(mixinBytes, plan.handler().substring(0, plan.handler().indexOf('(')),
                         handler.descriptor(), owner, handler.name())
                 : null;
         return Result.applied(bytes, site,
-                "生成桥方法 " + handler.name() + handler.descriptor() + " 读写字段 " + field.describe()
+                "生成桥方法 " + handler.name() + hostDescriptor + " 读写字段 " + field.describe()
                         + (field.isStatic() ? "（静态）" : "（实例）") + finalNote
                         + (mixinRewrite != null ? "；并改写 Mixin 类自身的静态方法体" : ""), mixinRewrite);
     }
@@ -202,15 +261,8 @@ public final class GeneratedMemberTransform {
      * 把 Mixin 类里那个静态 @Accessor 方法的方法体替换成 GETSTATIC/PUTSTATIC（上游 AccessorGenerator
      * 对 Mixin 类自身默认方法体的处理）。方法注解/签名原样保留，只动 Code 属性。
      */
-    @dev.unimute.check.ExplicitAbstain(
-            clause = "CLS-003",
-            reason = "调用方只在生成器确认存在 Mixin 类字节后才会拿到非空 mixinRewrite；mixinBytes 为 null 时\n"
-                    + "Generator 的 handlerOf 已经先以 HANDLER_OWNER_UNAVAILABLE 拒绝，这里返回 null 是不改写，不是吞掉失败")
     private static byte[] rewriteStaticMixinMethod(byte[] mixinBytes, String methodName, String descriptor,
             String hostOwner, String hostMethodName) {
-        if (mixinBytes == null) {
-            return null;
-        }
         ClassNode node = new ClassNode(Opcodes.ASM9);
         new ClassReader(mixinBytes).accept(node, 0);
         Type methodType = Type.getMethodType(descriptor);
@@ -244,7 +296,8 @@ public final class GeneratedMemberTransform {
     }
 
     private static Result invoker(
-            Facts facts, InjectionPlan plan, Handler handler, java.util.Map<String, String> generated) {
+            Facts facts, InjectionPlan plan, Handler handler, String hostDescriptor,
+            java.util.Map<String, String> generated) {
         boolean factory = CONSTRUCTOR.equals(plan.targetMethod());
         Optional<Member> foundMethod = find(facts.methods(), plan.targetMethod(), plan.targetDescriptor());
         if (foundMethod.isEmpty()) {
@@ -263,10 +316,12 @@ public final class GeneratedMemberTransform {
                         "@Invoker 指向 " + facts.internalName().replace('/', '.') + " 的构造器，"
                                 + "而处理器 " + plan.handler() + " 不是 static；上游对对象工厂要求 static");
             }
-            if (!expected.equals(Type.getMethodType(handler.descriptor()).getReturnType().getDescriptor())) {
+            // 返回类型按**宿主命名空间**那一份比：制品命名空间里写的是 mojmap 类名（Lorg/... 或
+            // Lnet/minecraft/...），拿原文和宿主内部名比会把本来正确的工厂判成形状不对。
+            if (!expected.equals(Type.getMethodType(hostDescriptor).getReturnType().getDescriptor())) {
                 return Result.refused(LedgerCodes.INVOKER_FACTORY_SHAPE_UNSUPPORTED,
                         "@Invoker 指向构造器，但处理器返回 "
-                                + Type.getMethodType(handler.descriptor()).getReturnType().getDescriptor()
+                                + Type.getMethodType(hostDescriptor).getReturnType().getDescriptor()
                                 + "，不是目标类类型 " + expected);
             }
         } else {
@@ -285,7 +340,7 @@ public final class GeneratedMemberTransform {
         if (duplicate.isPresent()) {
             return duplicate.get();
         }
-        Optional<Result> exists = alreadyDeclared(facts, plan);
+        Optional<Result> exists = alreadyDeclared(facts, plan, hostDescriptor);
         if (exists.isPresent()) {
             return exists.get();
         }
@@ -294,7 +349,7 @@ public final class GeneratedMemberTransform {
         Type[] arguments = Type.getArgumentTypes(handler.descriptor());
         Type returned = Type.getReturnType(handler.descriptor());
         byte[] bytes = write(facts.bytes(), null, (visitor) -> {
-            MethodVisitor bridge = visitor.visitMethod(access, handler.name(), handler.descriptor(), null, null);
+            MethodVisitor bridge = visitor.visitMethod(access, handler.name(), hostDescriptor, null, null);
             bridge.visitCode();
             int firstLocal = handler.isStatic() ? 0 : 1;
             if (factory) {
@@ -328,10 +383,10 @@ public final class GeneratedMemberTransform {
         });
         generated.put(plan.handler(), plan.targetSelector());
         String verb = factory ? "NEW " : "INVOKE ";
-        String site = handler.name() + handler.descriptor() + " -> " + verb + method.describe();
+        String site = handler.name() + hostDescriptor + " -> " + verb + method.describe();
         return Result.applied(bytes, site, factory
-                ? "生成对象工厂 " + handler.name() + handler.descriptor() + " -> new " + method.describe()
-                : "生成转发桥 " + handler.name() + handler.descriptor() + " -> 调用 " + method.describe());
+                ? "生成对象工厂 " + handler.name() + hostDescriptor + " -> new " + method.describe()
+                : "生成转发桥 " + handler.name() + hostDescriptor + " -> 调用 " + method.describe());
     }
 
     private static void loadArguments(MethodVisitor method, Type[] arguments, int firstLocal) {
@@ -351,10 +406,10 @@ public final class GeneratedMemberTransform {
      * 桥方法要做的就是让接口调用落到这个成员上，成员已经在，接口就已经被满足；再加一份同签名字节只会
      * 让类文件里出现两个同名同描述符的方法。
      */
-    private static Optional<Result> alreadyDeclared(Facts facts, InjectionPlan plan) {
+    private static Optional<Result> alreadyDeclared(Facts facts, InjectionPlan plan, String hostDescriptor) {
         String handler = plan.handler();
         int paren = handler.indexOf('(');
-        return find(facts.methods(), handler.substring(0, paren), handler.substring(paren))
+        return find(facts.methods(), handler.substring(0, paren), hostDescriptor)
                 .map(existing -> Result.skipped(
                         "目标类 " + facts.internalName().replace('/', '.') + " 已经声明了 " + existing.describe()
                                 + "，与要生成的桥方法同名同描述符；接口已被既有成员满足，不再加一份"));
