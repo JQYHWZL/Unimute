@@ -277,6 +277,7 @@ public final class PendingEntrypoints {
                 continue;
             }
             WatchdogHooks.stage("STAGE_MOD_PRELAUNCH", item.modId(), 1);
+            HeadlessClientAnchor.applyOptionsVisibilityForLoader(item.loader().sourceLoader());
             try {
                 executed.add(invoker.invoke(item.loader(), item.modId(), item.entrypoint()).describe());
                 executedIndexes.add(index);
@@ -321,6 +322,8 @@ public final class PendingEntrypoints {
                 continue;
             }
             WatchdogHooks.stage("STAGE_MOD_CTOR", item.modId(), 1);
+            // 按加载器线切 options 可见性：Fabric 线 null（fabric-key-binding-api 时序）、Forge 线真实 options。
+            HeadlessClientAnchor.applyOptionsVisibilityForLoader(item.loader().sourceLoader());
             try {
                 executed.add(invoker.invoke(item.loader(), item.modId(), item.entrypoint()).describe());
                 executedIndexes.add(index);
