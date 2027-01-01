@@ -1271,6 +1271,9 @@ public final class HostRunner implements AutoCloseable {
         // 让入口点里的 Minecraft.getInstance() 不再返回 null（只在这里装：游戏内路径有自己的真实例）。
         if (bootstrapFailure.isEmpty()) {
             HeadlessClientAnchor.install(parent, gameDir);
+            // fabric-key-binding-api 的 registerKeyBinding 要求 options 尚未初始化（上游 Fabric 入口点先于
+            // Options 构造）；入口点期间把 options 暂存为 null，入口点全部执行完再写回。
+            HeadlessClientAnchor.suspendOptionsForEntrypoints();
         }
         failures.addAll(bind(mods, declarations, registered, subscribed, clientHookLines, gaps));
         // 扫描面在绑定之后取：它读的是适配层交上来的字节扫描结果，与注册表绑定不共享状态。
@@ -1294,6 +1297,7 @@ public final class HostRunner implements AutoCloseable {
         // 一次性守卫决定只执行一次：游戏路径里钩子先到，这一行就返回 false，入口点不会跑第二遍。
         PendingEntrypoints pending = deferEntrypoints(mods, loaders, invoker, out);
         pending.runPending();
+        HeadlessClientAnchor.resumeOptionsAfterEntrypoints();
         List<String> executed = pending.executed();
         // 建表事件：入口点里（或模组构造期）在 mod 总线上订阅了 NewRegistryEvent 的模组在这里真的收到一次。
         // 必须早于 RegistryBridge.land：动态注册表要先建出来，延迟项落地时才按表名找得到那张表。

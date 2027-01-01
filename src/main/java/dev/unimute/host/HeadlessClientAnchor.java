@@ -60,6 +60,39 @@ final class HeadlessClientAnchor {
     /** 安装前静态字段里的原值（正常为 {@code null}）：还原时写回。 */
     private static Object previousInstance;
 
+    /** 已发布到实例上的 options（暂停期间从字段里取下来，入口点结束后原样写回）。 */
+    private static Object installedOptions;
+    private static Field installedOptionsField;
+
+    /** 入口点期间暂停 options：fabric-key-binding-api 要求 registerKeyBinding 时 options 仍为 null（上游时序）。 */
+    static void suspendOptionsForEntrypoints() {
+        if (syntheticInstance == null || installedOptions == null || installedOptionsField == null) {
+            return;
+        }
+        try {
+            UNSAFE.putObject(syntheticInstance, UNSAFE.objectFieldOffset(installedOptionsField), null);
+            HostJournal.out().println("headless-client options state=deferred-during-entrypoints"
+                    + " reason=fabric-keybinding-requires-null-before-options-init");
+        } catch (RuntimeException e) {
+            HostJournal.out().println("headless-client options state=deferral-failed detail="
+                    + EntrypointInvoker.describe(e));
+        }
+    }
+
+    /** 入口点全部执行完后，把先前造好的真实 options 写回 Minecraft 实例。 */
+    static void resumeOptionsAfterEntrypoints() {
+        if (syntheticInstance == null || installedOptions == null || installedOptionsField == null) {
+            return;
+        }
+        try {
+            UNSAFE.putObject(syntheticInstance, UNSAFE.objectFieldOffset(installedOptionsField), installedOptions);
+            HostJournal.out().println("headless-client options state=resumed-after-entrypoints");
+        } catch (RuntimeException e) {
+            HostJournal.out().println("headless-client options state=resume-failed detail="
+                    + EntrypointInvoker.describe(e));
+        }
+    }
+
     private HeadlessClientAnchor() {}
 
     /**
@@ -155,6 +188,8 @@ final class HeadlessClientAnchor {
             previousInstance = existing;
             minecraftType = minecraft;
             syntheticInstance = instance;
+            installedOptions = options;
+            installedOptionsField = optionsField;
             HostJournal.out().println("headless-client state=installed"
                     + (minimal ? " mode=minimal" : "")
                     + " class=" + HeadlessClientAnchors.MINECRAFT_CLASS
