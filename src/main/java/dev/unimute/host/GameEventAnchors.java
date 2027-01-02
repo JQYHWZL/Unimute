@@ -141,6 +141,92 @@ public final class GameEventAnchors {
         // 判据是「原版侧点得出/点不出那个成员」。**不许凭印象写**：两条凭印象写的行
         // （`PlayerEvent$HarvestCheck` 的 `Player#harvestBlock`、`LevelEvent$Unload` 的
         // `Minecraft#clearLevel(int)`）在 `javap` 上都是空的，已按「查不到 ≠ 不存在，但也不能当依据」删掉重来。
+        injectable(table, "net/minecraftforge/client/event/ClientChatEvent",
+                GameAnchors.ANCHOR_CLIENTCHATHOOK, "原版落点 net.minecraft.class_634#method_45729");
+        injectable(table, "net/minecraftforge/client/event/ContainerScreenEvent$Render$Background",
+                GameAnchors.ANCHOR_CONTAINERSCREENBGHOOK, "原版落点 net.minecraft.class_437#method_25394");
+        injectable(table, "net/minecraftforge/client/event/ContainerScreenEvent$Render$Foreground",
+                GameAnchors.ANCHOR_CONTAINERSCREENFGHOOK, "原版落点 net.minecraft.class_437#method_25394");
+        injectable(table, "net/minecraftforge/client/event/InputEvent$MouseButton$Pre",
+                GameAnchors.ANCHOR_INPUTMOUSEBUTTONPREHOOK, "原版落点 net.minecraft.class_312#method_1601");
+        injectable(table, "net/minecraftforge/client/event/InputEvent$MouseButton$Post",
+                GameAnchors.ANCHOR_INPUTMOUSEBUTTONPOSTHOOK, "原版落点 net.minecraft.class_312#method_1601");
+        injectable(table, "net/minecraftforge/client/event/ModelEvent$ModifyBakingResult",
+                GameAnchors.ANCHOR_MODIFYBAKINGRESULTHOOK, "原版落点 net.minecraft.class_1092#method_45883");
+        injectable(table, "net/minecraftforge/client/event/RegisterColorHandlersEvent$Block",
+                GameAnchors.ANCHOR_COLORBLOCKHOOK, "原版落点 net.minecraft.class_324#method_1689");
+        injectable(table, "net/minecraftforge/client/event/RegisterColorHandlersEvent$Item",
+                GameAnchors.ANCHOR_COLORITEMHOOK, "原版落点 net.minecraft.class_325#method_1706");
+        injectable(table, "net/minecraftforge/client/event/RenderLivingEvent$Pre",
+                GameAnchors.ANCHOR_RENDERLIVINGPREHOOK, "原版落点 net.minecraft.class_922#method_4054");
+        injectable(table, "net/minecraftforge/client/event/RenderLivingEvent$Post",
+                GameAnchors.ANCHOR_RENDERLIVINGPOSTHOOK, "原版落点 net.minecraft.class_922#method_4054");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Pre",
+                GameAnchors.ANCHOR_SCREENCHARPREHOOK, "原版落点 net.minecraft.class_309#method_1473");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Post",
+                GameAnchors.ANCHOR_SCREENCHARPOSTHOOK, "原版落点 net.minecraft.class_309#method_1473");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$KeyPressed$Pre",
+                GameAnchors.ANCHOR_SCREENKEYPREHOOK, "原版落点 net.minecraft.class_309#method_1454");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$KeyPressed$Post",
+                GameAnchors.ANCHOR_SCREENKEYPOSTHOOK, "原版落点 net.minecraft.class_309#method_1454");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$KeyReleased$Pre",
+                GameAnchors.ANCHOR_SCREENKEYRELPREHOOK, "原版落点 net.minecraft.class_309#method_1454");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$KeyReleased$Post",
+                GameAnchors.ANCHOR_SCREENKEYRELPOSTHOOK, "原版落点 net.minecraft.class_309#method_1454");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Pre",
+                GameAnchors.ANCHOR_SCREENMOUSEPRESSEDPREHOOK, "原版落点 net.minecraft.class_312#method_1611");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Post",
+                GameAnchors.ANCHOR_SCREENMOUSEPRESSEDPOSTHOOK, "原版落点 net.minecraft.class_312#method_1611");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Pre",
+                GameAnchors.ANCHOR_SCREENMOUSERELEASEDPREHOOK, "原版落点 net.minecraft.class_312#method_1605");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Post",
+                GameAnchors.ANCHOR_SCREENMOUSERELEASEDPOSTHOOK, "原版落点 net.minecraft.class_312#method_1605");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$Render$Pre",
+                GameAnchors.ANCHOR_SCREENRENDERPREHOOK, "原版落点 net.minecraft.class_437#method_25394");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$Render$Post",
+                GameAnchors.ANCHOR_SCREENRENDERPOSTHOOK, "原版落点 net.minecraft.class_437#method_25394");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$Init$Pre",
+                GameAnchors.ANCHOR_SCREENINITPREHOOK, "原版落点 net.minecraft.class_437#method_25423");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$Init$Post",
+                GameAnchors.ANCHOR_SCREENINITPOSTHOOK, "原版落点 net.minecraft.class_437#method_25423");
+        injectable(table, "net/minecraftforge/client/event/ScreenEvent$Opening",
+                GameAnchors.ANCHOR_SCREENOPENINGHOOK, "原版落点 net.minecraft.class_310#method_1507");
+        injectable(table, "net/minecraftforge/client/event/TextureStitchEvent$Post",
+                GameAnchors.ANCHOR_TEXTURESTITCHPOSTHOOK, "原版落点 net.minecraft.class_1059#method_45848");
+        injectable(table, "net/minecraftforge/client/event/sound/PlaySoundEvent",
+                GameAnchors.ANCHOR_PLAYSOUNDHOOK, "原版落点 net.minecraft.class_1140#method_4854");
+        injectable(table, "net/minecraftforge/event/CommandEvent",
+                GameAnchors.ANCHOR_COMMANDEVENTHOOK, "原版落点 net.minecraft.class_2170#method_9249");
+        injectable(table, "net/minecraftforge/event/OnDatapackSyncEvent",
+                GameAnchors.ANCHOR_DATAPACKSYNCHOOK, "原版落点 net.minecraft.class_3324#method_14570");
+        injectable(table, "net/minecraftforge/event/entity/living/EnderManAngerEvent",
+                GameAnchors.ANCHOR_ENDERMANANGERHOOK, "原版落点 net.minecraft.class_1560#method_7026");
+        injectable(table, "net/minecraftforge/event/entity/living/LivingDamageEvent",
+                GameAnchors.ANCHOR_LIVINGDAMAGEHOOK, "原版落点 net.minecraft.class_1309#method_6074");
+        injectable(table, "net/minecraftforge/event/entity/living/LivingHurtEvent",
+                GameAnchors.ANCHOR_LIVINGHURTHOOK, "原版落点 net.minecraft.class_1309#method_6074");
+        injectable(table, "net/minecraftforge/event/entity/living/LivingEvent$LivingJumpEvent",
+                GameAnchors.ANCHOR_LIVINGJUMPHOOK, "原版落点 net.minecraft.class_1309#method_6043");
+        injectable(table, "net/minecraftforge/event/entity/living/LivingFallEvent",
+                GameAnchors.ANCHOR_LIVINGFALLHOOK, "原版落点 net.minecraft.class_1309#causeFallDamage");
+        injectable(table, "net/minecraftforge/event/entity/player/AttackEntityEvent",
+                GameAnchors.ANCHOR_ATTACKENTITYHOOK, "原版落点 net.minecraft.class_1657#method_7324");
+        injectable(table, "net/minecraftforge/event/entity/player/EntityItemPickupEvent",
+                GameAnchors.ANCHOR_ITEMPICKUPHOOK, "原版落点 net.minecraft.class_1542#playerTouch");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerEvent$PlayerRespawnEvent",
+                GameAnchors.ANCHOR_PLAYERRESPAWNHOOK, "原版落点 net.minecraft.class_3324#method_14556");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerFlyableFallEvent",
+                GameAnchors.ANCHOR_PLAYERFLYABLEFALLHOOK, "原版落点 net.minecraft.class_1657#causeFallDamage");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerInteractEvent$EntityInteract",
+                GameAnchors.ANCHOR_ENTITYINTERACTHOOK, "原版落点 net.minecraft.class_1657#method_7287");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickItem",
+                GameAnchors.ANCHOR_RIGHTCLICKITEMHOOK, "原版落点 net.minecraft.class_636#method_41929");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp",
+                GameAnchors.ANCHOR_PICKUPXPHOOK, "原版落点 net.minecraft.class_1303#playerTouch");
+        injectable(table, "net/minecraftforge/event/level/BlockEvent$FarmlandTrampleEvent",
+                GameAnchors.ANCHOR_FARMLANDTRAMPLEHOOK, "原版落点 net.minecraft.class_2344#fallOn");
+        injectable(table, "net/minecraftforge/event/level/LevelEvent$Save",
+                GameAnchors.ANCHOR_LEVELSAVEHOOK, "原版落点 net.minecraft.class_3218#method_14176");
         return Collections.unmodifiableMap(table);
     }
 

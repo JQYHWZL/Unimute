@@ -268,6 +268,264 @@ public final class DispatchSites {
                 "new LevelEvent.Unload(",
                 "EventDispatch.post(new LevelEvent.Unload(",
                 "unloaded"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ClientChatEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ClientChatEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireClientChat"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ContainerScreenEvent$Render$Background",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ContainerScreenEvent.Render.Background(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireContainerBg"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ContainerScreenEvent$Render$Foreground",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ContainerScreenEvent.Render.Foreground(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireContainerFg"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/InputEvent$MouseButton$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new InputEvent.MouseButton.Pre(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireInputMouseButtonPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/InputEvent$MouseButton$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new InputEvent.MouseButton.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireInputMouseButtonPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ModelEvent$ModifyBakingResult",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ModelEvent.ModifyBakingResult(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireModifyBakingResult"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RegisterColorHandlersEvent$Block",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new RegisterColorHandlersEvent.Block(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireColorBlock"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RegisterColorHandlersEvent$Item",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new RegisterColorHandlersEvent.Item(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireColorItem"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RenderLivingEvent$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new RenderLivingEvent.Pre(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireRenderLivingPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RenderLivingEvent$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new RenderLivingEvent.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireRenderLivingPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.CharacterTyped.Pre(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenCharPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.CharacterTyped.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenCharPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$KeyPressed$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.KeyPressed.Pre(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenKeyPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$KeyPressed$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.KeyPressed.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenKeyPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$KeyReleased$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.KeyReleased.Pre(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenKeyRelPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$KeyReleased$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.KeyReleased.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenKeyRelPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.MouseButtonPressed.Pre(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenMousePressedPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.MouseButtonPressed.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenMousePressedPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.MouseButtonReleased.Pre(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenMouseReleasedPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.MouseButtonReleased.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenMouseReleasedPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$Render$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.Render.Pre(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenRenderPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$Render$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.Render.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenRenderPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$Init$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.Init.Pre(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenInitPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$Init$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.Init.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenInitPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ScreenEvent$Opening",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ScreenEvent.Opening(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireScreenOpening"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/TextureStitchEvent$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new TextureStitchEvent.Post(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireTextureStitchPost"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/sound/PlaySoundEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new net.minecraftforge.client.event.sound.PlaySoundEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "firePlaySound"));
+        rows.add(new Site(
+                "net/minecraftforge/event/CommandEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new net.minecraftforge.event.CommandEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireCommandEvent"));
+        rows.add(new Site(
+                "net/minecraftforge/event/OnDatapackSyncEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new OnDatapackSyncEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireDatapackSync"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/living/EnderManAngerEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new EnderManAngerEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireEnderManAnger"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/living/LivingDamageEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new LivingDamageEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireLivingDamage"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/living/LivingHurtEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new LivingHurtEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireLivingHurt"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/living/LivingEvent$LivingJumpEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new LivingEvent.LivingJumpEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireLivingJump"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/living/LivingFallEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new LivingFallEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireLivingFall"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/AttackEntityEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new AttackEntityEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireAttackEntity"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/EntityItemPickupEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new EntityItemPickupEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireEntityItemPickup"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerEvent$PlayerRespawnEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerEvent.PlayerRespawnEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "firePlayerRespawn"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerFlyableFallEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerFlyableFallEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "firePlayerFlyableFall"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerInteractEvent$EntityInteract",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerInteractEvent.EntityInteract(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireEntityInteract"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickItem",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerInteractEvent.RightClickItem(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireRightClickItem"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerXpEvent.PickupXp(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "firePickupXp"));
+        rows.add(new Site(
+                "net/minecraftforge/event/level/BlockEvent$FarmlandTrampleEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new BlockEvent.FarmlandTrampleEvent(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireFarmlandTrample"));
+        rows.add(new Site(
+                "net/minecraftforge/event/level/LevelEvent$Save",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new LevelEvent.Save(", 
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireLevelSave"));
         return Collections.unmodifiableList(rows);
     }
 

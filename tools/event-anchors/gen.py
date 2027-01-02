@@ -79,6 +79,135 @@ VERSIONS = {
                 ('net/minecraft/server/level/ChunkMap', 'updateChunkTracking',
                  '(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;'
                  'Lorg/apache/commons/lang3/mutable/MutableObject;ZZ)V'),
+            'net/minecraftforge/client/event/ClientChatEvent':
+                ('net/minecraft/client/multiplayer/ClientPacketListener', 'sendChat',
+                 '(Ljava/lang/String;)V'),
+            'net/minecraftforge/client/event/InputEvent$MouseButton$Pre':
+                ('net/minecraft/client/MouseHandler', 'onPress',
+                 '(JIII)V'),
+            'net/minecraftforge/client/event/InputEvent$MouseButton$Post':
+                ('net/minecraft/client/MouseHandler', 'onPress',
+                 '(JIII)V'),
+            'net/minecraftforge/client/event/ModelEvent$ModifyBakingResult':
+                ('net/minecraft/client/resources/model/ModelManager', 'loadModels',
+                 '(Lnet/minecraft/util/profiling/ProfilerFiller;Ljava/util/Map;Lnet/minecraft/client/resources/model/ModelBakery;)Lnet/minecraft/client/resources/model/ModelManager$ReloadState;'),
+            'net/minecraftforge/client/event/RegisterColorHandlersEvent$Block':
+                ('net/minecraft/client/color/block/BlockColors', 'createDefault',
+                 '()Lnet/minecraft/client/color/block/BlockColors;'),
+            'net/minecraftforge/client/event/RegisterColorHandlersEvent$Item':
+                ('net/minecraft/client/color/item/ItemColors', 'createDefault',
+                 '(Lnet/minecraft/client/color/block/BlockColors;)Lnet/minecraft/client/color/item/ItemColors;'),
+            'net/minecraftforge/client/event/RenderLivingEvent$Pre':
+                ('net/minecraft/client/renderer/entity/LivingEntityRenderer', 'render',
+                 '(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V'),
+            'net/minecraftforge/client/event/RenderLivingEvent$Post':
+                ('net/minecraft/client/renderer/entity/LivingEntityRenderer', 'render',
+                 '(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V'),
+            'net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Pre':
+                ('net/minecraft/client/KeyboardHandler', 'lambda$charTyped$7',
+                 '(Lnet/minecraft/client/gui/components/events/GuiEventListener;CI)V'),
+            'net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Post':
+                ('net/minecraft/client/KeyboardHandler', 'lambda$charTyped$7',
+                 '(Lnet/minecraft/client/gui/components/events/GuiEventListener;CI)V'),
+            'net/minecraftforge/client/event/ScreenEvent$KeyPressed$Pre':
+                ('net/minecraft/client/KeyboardHandler', 'lambda$keyPress$5',
+                 '(ILnet/minecraft/client/gui/screens/Screen;[ZIII)V'),
+            'net/minecraftforge/client/event/ScreenEvent$KeyPressed$Post':
+                ('net/minecraft/client/KeyboardHandler', 'lambda$keyPress$5',
+                 '(ILnet/minecraft/client/gui/screens/Screen;[ZIII)V'),
+            'net/minecraftforge/client/event/ScreenEvent$KeyReleased$Pre':
+                ('net/minecraft/client/KeyboardHandler', 'lambda$keyPress$5',
+                 '(ILnet/minecraft/client/gui/screens/Screen;[ZIII)V'),
+            'net/minecraftforge/client/event/ScreenEvent$KeyReleased$Post':
+                ('net/minecraft/client/KeyboardHandler', 'lambda$keyPress$5',
+                 '(ILnet/minecraft/client/gui/screens/Screen;[ZIII)V'),
+            'net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Pre':
+                ('net/minecraft/client/MouseHandler', 'lambda$onPress$0',
+                 '([ZLnet/minecraft/client/gui/screens/Screen;DDI)V'),
+            'net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Post':
+                ('net/minecraft/client/MouseHandler', 'lambda$onPress$0',
+                 '([ZLnet/minecraft/client/gui/screens/Screen;DDI)V'),
+            'net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Pre':
+                ('net/minecraft/client/MouseHandler', 'lambda$onPress$1',
+                 '([ZLnet/minecraft/client/gui/screens/Screen;DDI)V'),
+            'net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Post':
+                ('net/minecraft/client/MouseHandler', 'lambda$onPress$1',
+                 '([ZLnet/minecraft/client/gui/screens/Screen;DDI)V'),
+            'net/minecraftforge/client/event/ScreenEvent$Init$Pre':
+                ('net/minecraft/client/gui/screens/Screen', 'init',
+                 '(Lnet/minecraft/client/Minecraft;II)V'),
+            'net/minecraftforge/client/event/ScreenEvent$Init$Post':
+                ('net/minecraft/client/gui/screens/Screen', 'init',
+                 '(Lnet/minecraft/client/Minecraft;II)V'),
+            'net/minecraftforge/client/event/ScreenEvent$Opening':
+                ('net/minecraft/client/Minecraft', 'setScreen',
+                 '(Lnet/minecraft/client/gui/screens/Screen;)V'),
+            'net/minecraftforge/client/event/TextureStitchEvent$Post':
+                ('net/minecraft/client/renderer/texture/TextureAtlas', 'upload',
+                 '(Lnet/minecraft/client/renderer/texture/SpriteLoader$Preparations;)V'),
+            'net/minecraftforge/client/event/sound/PlaySoundEvent':
+                ('net/minecraft/client/sounds/SoundEngine', 'play',
+                 '(Lnet/minecraft/client/resources/sounds/SoundInstance;)V'),
+            'net/minecraftforge/event/CommandEvent':
+                ('net/minecraft/commands/Commands', 'performCommand',
+                 '(Lcom/mojang/brigadier/ParseResults;Ljava/lang/String;)I'),
+            'net/minecraftforge/event/OnDatapackSyncEvent':
+                ('net/minecraft/server/players/PlayerList', 'placeNewPlayer',
+                 '(Lnet/minecraft/network/Connection;Lnet/minecraft/server/level/ServerPlayer;)V'),
+            'net/minecraftforge/event/entity/living/EnderManAngerEvent':
+                ('net/minecraft/world/entity/monster/EnderMan', 'isLookingAtMe',
+                 '(Lnet/minecraft/world/entity/player/Player;)Z'),
+            'net/minecraftforge/event/entity/living/LivingDamageEvent':
+                ('net/minecraft/world/entity/LivingEntity', 'actuallyHurt',
+                 '(Lnet/minecraft/world/damagesource/DamageSource;F)V'),
+            'net/minecraftforge/event/entity/living/LivingHurtEvent':
+                ('net/minecraft/world/entity/LivingEntity', 'actuallyHurt',
+                 '(Lnet/minecraft/world/damagesource/DamageSource;F)V'),
+            'net/minecraftforge/event/entity/living/LivingEvent$LivingJumpEvent':
+                ('net/minecraft/world/entity/LivingEntity', 'jumpFromGround',
+                 '()V'),
+            'net/minecraftforge/event/entity/player/AttackEntityEvent':
+                ('net/minecraft/world/entity/player/Player', 'attack',
+                 '(Lnet/minecraft/world/entity/Entity;)V'),
+            'net/minecraftforge/event/entity/player/PlayerEvent$PlayerRespawnEvent':
+                ('net/minecraft/server/players/PlayerList', 'respawn',
+                 '(Lnet/minecraft/server/level/ServerPlayer;Z)Lnet/minecraft/server/level/ServerPlayer;'),
+            'net/minecraftforge/event/entity/player/PlayerInteractEvent$EntityInteract':
+                ('net/minecraft/world/entity/player/Player', 'interactOn',
+                 '(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;'),
+            'net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickItem':
+                ('net/minecraft/client/multiplayer/MultiPlayerGameMode', 'lambda$useItem$5',
+                 '(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/entity/player/Player;Lorg/apache/commons/lang3/mutable/MutableObject;I)Lnet/minecraft/network/protocol/Packet;'),
+            'net/minecraftforge/event/level/LevelEvent$Save':
+                ('net/minecraft/server/level/ServerLevel', 'save',
+                 '(Lnet/minecraft/util/ProgressListener;ZZ)V'),
+            'net/minecraftforge/client/event/ContainerScreenEvent$Render$Background':
+                ('net/minecraft/client/gui/components/Renderable', 'render',
+                 '(Lnet/minecraft/client/gui/GuiGraphics;IIF)V'),
+            'net/minecraftforge/client/event/ContainerScreenEvent$Render$Foreground':
+                ('net/minecraft/client/gui/components/Renderable', 'render',
+                 '(Lnet/minecraft/client/gui/GuiGraphics;IIF)V'),
+            'net/minecraftforge/client/event/ScreenEvent$Render$Pre':
+                ('net/minecraft/client/gui/components/Renderable', 'render',
+                 '(Lnet/minecraft/client/gui/GuiGraphics;IIF)V'),
+            'net/minecraftforge/client/event/ScreenEvent$Render$Post':
+                ('net/minecraft/client/gui/components/Renderable', 'render',
+                 '(Lnet/minecraft/client/gui/GuiGraphics;IIF)V'),
+            'net/minecraftforge/event/entity/living/LivingFallEvent':
+                ('net/minecraft/world/entity/Entity', 'causeFallDamage',
+                 '(FFLnet/minecraft/world/damagesource/DamageSource;)Z'),
+            'net/minecraftforge/event/entity/player/EntityItemPickupEvent':
+                ('net/minecraft/world/entity/Entity', 'playerTouch',
+                 '(Lnet/minecraft/world/entity/player/Player;)V'),
+            'net/minecraftforge/event/entity/player/PlayerFlyableFallEvent':
+                ('net/minecraft/world/entity/Entity', 'causeFallDamage',
+                 '(FFLnet/minecraft/world/damagesource/DamageSource;)Z'),
+            'net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp':
+                ('net/minecraft/world/entity/Entity', 'playerTouch',
+                 '(Lnet/minecraft/world/entity/player/Player;)V'),
+            'net/minecraftforge/event/level/BlockEvent$FarmlandTrampleEvent':
+                ('net/minecraft/world/level/block/Block', 'fallOn',
+                 '(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;F)V'),
             '-api:ui-minecraft': ('net/minecraft/client/Minecraft', '', ''),
             '-api:ui-screen': ('net/minecraft/client/gui/screens/Screen', '', ''),
             '-api:ui-text': ('net/minecraft/network/chat/Component', '', ''),

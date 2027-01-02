@@ -142,6 +142,135 @@ public final class GameAnchors {
             "net/minecraft/world/entity/Entity#getEyeHeight",
             "(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F");
 
+    /** net/minecraftforge/client/event/ClientChatEvent 的落点（net/minecraft/client/multiplayer/ClientPacketListener#sendChat）。 */
+    public static final Key ANCHOR_CLIENTCHATHOOK = Key.method("net/minecraft/client/multiplayer/ClientPacketListener#sendChat", "(Ljava/lang/String;)V");
+
+    /** net/minecraftforge/client/event/InputEvent$MouseButton$Pre 的落点（net/minecraft/client/MouseHandler#onPress）。 */
+    public static final Key ANCHOR_INPUTMOUSEBUTTONPREHOOK = Key.method("net/minecraft/client/MouseHandler#onPress", "(JIII)V");
+
+    /** net/minecraftforge/client/event/InputEvent$MouseButton$Post 的落点（net/minecraft/client/MouseHandler#onPress）。 */
+    public static final Key ANCHOR_INPUTMOUSEBUTTONPOSTHOOK = Key.method("net/minecraft/client/MouseHandler#onPress", "(JIII)V");
+
+    /** net/minecraftforge/client/event/ModelEvent$ModifyBakingResult 的落点（net/minecraft/client/resources/model/ModelManager#loadModels）。 */
+    public static final Key ANCHOR_MODIFYBAKINGRESULTHOOK = Key.method("net/minecraft/client/resources/model/ModelManager#loadModels", "(Lnet/minecraft/util/profiling/ProfilerFiller;Ljava/util/Map;Lnet/minecraft/client/resources/model/ModelBakery;)Lnet/minecraft/client/resources/model/ModelManager$ReloadState;");
+
+    /** net/minecraftforge/client/event/RegisterColorHandlersEvent$Block 的落点（net/minecraft/client/color/block/BlockColors#createDefault）。 */
+    public static final Key ANCHOR_COLORBLOCKHOOK = Key.method("net/minecraft/client/color/block/BlockColors#createDefault", "()Lnet/minecraft/client/color/block/BlockColors;");
+
+    /** net/minecraftforge/client/event/RegisterColorHandlersEvent$Item 的落点（net/minecraft/client/color/item/ItemColors#createDefault）。 */
+    public static final Key ANCHOR_COLORITEMHOOK = Key.method("net/minecraft/client/color/item/ItemColors#createDefault", "(Lnet/minecraft/client/color/block/BlockColors;)Lnet/minecraft/client/color/item/ItemColors;");
+
+    /** net/minecraftforge/client/event/RenderLivingEvent$Pre 的落点（net/minecraft/client/renderer/entity/LivingEntityRenderer#render）。 */
+    public static final Key ANCHOR_RENDERLIVINGPREHOOK = Key.method("net/minecraft/client/renderer/entity/LivingEntityRenderer#render", "(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V");
+
+    /** net/minecraftforge/client/event/RenderLivingEvent$Post 的落点（net/minecraft/client/renderer/entity/LivingEntityRenderer#render）。 */
+    public static final Key ANCHOR_RENDERLIVINGPOSTHOOK = Key.method("net/minecraft/client/renderer/entity/LivingEntityRenderer#render", "(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Pre 的落点（net/minecraft/client/KeyboardHandler#lambda$charTyped$7）。 */
+    public static final Key ANCHOR_SCREENCHARPREHOOK = Key.method("net/minecraft/client/KeyboardHandler#lambda$charTyped$7", "(Lnet/minecraft/client/gui/components/events/GuiEventListener;CI)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$CharacterTyped$Post 的落点（net/minecraft/client/KeyboardHandler#lambda$charTyped$7）。 */
+    public static final Key ANCHOR_SCREENCHARPOSTHOOK = Key.method("net/minecraft/client/KeyboardHandler#lambda$charTyped$7", "(Lnet/minecraft/client/gui/components/events/GuiEventListener;CI)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$KeyPressed$Pre 的落点（net/minecraft/client/KeyboardHandler#lambda$keyPress$5）。 */
+    public static final Key ANCHOR_SCREENKEYPREHOOK = Key.method("net/minecraft/client/KeyboardHandler#lambda$keyPress$5", "(ILnet/minecraft/client/gui/screens/Screen;[ZIII)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$KeyPressed$Post 的落点（net/minecraft/client/KeyboardHandler#lambda$keyPress$5）。 */
+    public static final Key ANCHOR_SCREENKEYPOSTHOOK = Key.method("net/minecraft/client/KeyboardHandler#lambda$keyPress$5", "(ILnet/minecraft/client/gui/screens/Screen;[ZIII)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$KeyReleased$Pre 的落点（net/minecraft/client/KeyboardHandler#lambda$keyPress$5）。 */
+    public static final Key ANCHOR_SCREENKEYRELPREHOOK = Key.method("net/minecraft/client/KeyboardHandler#lambda$keyPress$5", "(ILnet/minecraft/client/gui/screens/Screen;[ZIII)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$KeyReleased$Post 的落点（net/minecraft/client/KeyboardHandler#lambda$keyPress$5）。 */
+    public static final Key ANCHOR_SCREENKEYRELPOSTHOOK = Key.method("net/minecraft/client/KeyboardHandler#lambda$keyPress$5", "(ILnet/minecraft/client/gui/screens/Screen;[ZIII)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Pre 的落点（net/minecraft/client/MouseHandler#lambda$onPress$0）。 */
+    public static final Key ANCHOR_SCREENMOUSEPRESSEDPREHOOK = Key.method("net/minecraft/client/MouseHandler#lambda$onPress$0", "([ZLnet/minecraft/client/gui/screens/Screen;DDI)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Post 的落点（net/minecraft/client/MouseHandler#lambda$onPress$0）。 */
+    public static final Key ANCHOR_SCREENMOUSEPRESSEDPOSTHOOK = Key.method("net/minecraft/client/MouseHandler#lambda$onPress$0", "([ZLnet/minecraft/client/gui/screens/Screen;DDI)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Pre 的落点（net/minecraft/client/MouseHandler#lambda$onPress$1）。 */
+    public static final Key ANCHOR_SCREENMOUSERELEASEDPREHOOK = Key.method("net/minecraft/client/MouseHandler#lambda$onPress$1", "([ZLnet/minecraft/client/gui/screens/Screen;DDI)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Post 的落点（net/minecraft/client/MouseHandler#lambda$onPress$1）。 */
+    public static final Key ANCHOR_SCREENMOUSERELEASEDPOSTHOOK = Key.method("net/minecraft/client/MouseHandler#lambda$onPress$1", "([ZLnet/minecraft/client/gui/screens/Screen;DDI)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$Init$Pre 的落点（net/minecraft/client/gui/screens/Screen#init）。 */
+    public static final Key ANCHOR_SCREENINITPREHOOK = Key.method("net/minecraft/client/gui/screens/Screen#init", "(Lnet/minecraft/client/Minecraft;II)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$Init$Post 的落点（net/minecraft/client/gui/screens/Screen#init）。 */
+    public static final Key ANCHOR_SCREENINITPOSTHOOK = Key.method("net/minecraft/client/gui/screens/Screen#init", "(Lnet/minecraft/client/Minecraft;II)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$Opening 的落点（net/minecraft/client/Minecraft#setScreen）。 */
+    public static final Key ANCHOR_SCREENOPENINGHOOK = Key.method("net/minecraft/client/Minecraft#setScreen", "(Lnet/minecraft/client/gui/screens/Screen;)V");
+
+    /** net/minecraftforge/client/event/TextureStitchEvent$Post 的落点（net/minecraft/client/renderer/texture/TextureAtlas#upload）。 */
+    public static final Key ANCHOR_TEXTURESTITCHPOSTHOOK = Key.method("net/minecraft/client/renderer/texture/TextureAtlas#upload", "(Lnet/minecraft/client/renderer/texture/SpriteLoader$Preparations;)V");
+
+    /** net/minecraftforge/client/event/sound/PlaySoundEvent 的落点（net/minecraft/client/sounds/SoundEngine#play）。 */
+    public static final Key ANCHOR_PLAYSOUNDHOOK = Key.method("net/minecraft/client/sounds/SoundEngine#play", "(Lnet/minecraft/client/resources/sounds/SoundInstance;)V");
+
+    /** net/minecraftforge/event/CommandEvent 的落点（net/minecraft/commands/Commands#performCommand）。 */
+    public static final Key ANCHOR_COMMANDEVENTHOOK = Key.method("net/minecraft/commands/Commands#performCommand", "(Lcom/mojang/brigadier/ParseResults;Ljava/lang/String;)I");
+
+    /** net/minecraftforge/event/OnDatapackSyncEvent 的落点（net/minecraft/server/players/PlayerList#placeNewPlayer）。 */
+    public static final Key ANCHOR_DATAPACKSYNCHOOK = Key.method("net/minecraft/server/players/PlayerList#placeNewPlayer", "(Lnet/minecraft/network/Connection;Lnet/minecraft/server/level/ServerPlayer;)V");
+
+    /** net/minecraftforge/event/entity/living/EnderManAngerEvent 的落点（net/minecraft/world/entity/monster/EnderMan#isLookingAtMe）。 */
+    public static final Key ANCHOR_ENDERMANANGERHOOK = Key.method("net/minecraft/world/entity/monster/EnderMan#isLookingAtMe", "(Lnet/minecraft/world/entity/player/Player;)Z");
+
+    /** net/minecraftforge/event/entity/living/LivingDamageEvent 的落点（net/minecraft/world/entity/LivingEntity#actuallyHurt）。 */
+    public static final Key ANCHOR_LIVINGDAMAGEHOOK = Key.method("net/minecraft/world/entity/LivingEntity#actuallyHurt", "(Lnet/minecraft/world/damagesource/DamageSource;F)V");
+
+    /** net/minecraftforge/event/entity/living/LivingHurtEvent 的落点（net/minecraft/world/entity/LivingEntity#actuallyHurt）。 */
+    public static final Key ANCHOR_LIVINGHURTHOOK = Key.method("net/minecraft/world/entity/LivingEntity#actuallyHurt", "(Lnet/minecraft/world/damagesource/DamageSource;F)V");
+
+    /** net/minecraftforge/event/entity/living/LivingEvent$LivingJumpEvent 的落点（net/minecraft/world/entity/LivingEntity#jumpFromGround）。 */
+    public static final Key ANCHOR_LIVINGJUMPHOOK = Key.method("net/minecraft/world/entity/LivingEntity#jumpFromGround", "()V");
+
+    /** net/minecraftforge/event/entity/player/AttackEntityEvent 的落点（net/minecraft/world/entity/player/Player#attack）。 */
+    public static final Key ANCHOR_ATTACKENTITYHOOK = Key.method("net/minecraft/world/entity/player/Player#attack", "(Lnet/minecraft/world/entity/Entity;)V");
+
+    /** net/minecraftforge/event/entity/player/PlayerEvent$PlayerRespawnEvent 的落点（net/minecraft/server/players/PlayerList#respawn）。 */
+    public static final Key ANCHOR_PLAYERRESPAWNHOOK = Key.method("net/minecraft/server/players/PlayerList#respawn", "(Lnet/minecraft/server/level/ServerPlayer;Z)Lnet/minecraft/server/level/ServerPlayer;");
+
+    /** net/minecraftforge/event/entity/player/PlayerInteractEvent$EntityInteract 的落点（net/minecraft/world/entity/player/Player#interactOn）。 */
+    public static final Key ANCHOR_ENTITYINTERACTHOOK = Key.method("net/minecraft/world/entity/player/Player#interactOn", "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;");
+
+    /** net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickItem 的落点（net/minecraft/client/multiplayer/MultiPlayerGameMode#lambda$useItem$5）。 */
+    public static final Key ANCHOR_RIGHTCLICKITEMHOOK = Key.method("net/minecraft/client/multiplayer/MultiPlayerGameMode#lambda$useItem$5", "(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/entity/player/Player;Lorg/apache/commons/lang3/mutable/MutableObject;I)Lnet/minecraft/network/protocol/Packet;");
+
+    /** net/minecraftforge/event/level/LevelEvent$Save 的落点（net/minecraft/server/level/ServerLevel#save）。 */
+    public static final Key ANCHOR_LEVELSAVEHOOK = Key.method("net/minecraft/server/level/ServerLevel#save", "(Lnet/minecraft/util/ProgressListener;ZZ)V");
+
+    /** net/minecraftforge/client/event/ContainerScreenEvent$Render$Background 的落点（net/minecraft/client/gui/components/Renderable#render）。 */
+    public static final Key ANCHOR_CONTAINERSCREENBGHOOK = Key.method("net/minecraft/client/gui/components/Renderable#render", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V");
+
+    /** net/minecraftforge/client/event/ContainerScreenEvent$Render$Foreground 的落点（net/minecraft/client/gui/components/Renderable#render）。 */
+    public static final Key ANCHOR_CONTAINERSCREENFGHOOK = Key.method("net/minecraft/client/gui/components/Renderable#render", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$Render$Pre 的落点（net/minecraft/client/gui/components/Renderable#render）。 */
+    public static final Key ANCHOR_SCREENRENDERPREHOOK = Key.method("net/minecraft/client/gui/components/Renderable#render", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V");
+
+    /** net/minecraftforge/client/event/ScreenEvent$Render$Post 的落点（net/minecraft/client/gui/components/Renderable#render）。 */
+    public static final Key ANCHOR_SCREENRENDERPOSTHOOK = Key.method("net/minecraft/client/gui/components/Renderable#render", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V");
+
+    /** net/minecraftforge/event/entity/living/LivingFallEvent 的落点（net/minecraft/world/entity/Entity#causeFallDamage）。 */
+    public static final Key ANCHOR_LIVINGFALLHOOK = Key.method("net/minecraft/world/entity/Entity#causeFallDamage", "(FFLnet/minecraft/world/damagesource/DamageSource;)Z");
+
+    /** net/minecraftforge/event/entity/player/EntityItemPickupEvent 的落点（net/minecraft/world/entity/Entity#playerTouch）。 */
+    public static final Key ANCHOR_ITEMPICKUPHOOK = Key.method("net/minecraft/world/entity/Entity#playerTouch", "(Lnet/minecraft/world/entity/player/Player;)V");
+
+    /** net/minecraftforge/event/entity/player/PlayerFlyableFallEvent 的落点（net/minecraft/world/entity/Entity#causeFallDamage）。 */
+    public static final Key ANCHOR_PLAYERFLYABLEFALLHOOK = Key.method("net/minecraft/world/entity/Entity#causeFallDamage", "(FFLnet/minecraft/world/damagesource/DamageSource;)Z");
+
+    /** net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp 的落点（net/minecraft/world/entity/Entity#playerTouch）。 */
+    public static final Key ANCHOR_PICKUPXPHOOK = Key.method("net/minecraft/world/entity/Entity#playerTouch", "(Lnet/minecraft/world/entity/player/Player;)V");
+
+    /** net/minecraftforge/event/level/BlockEvent$FarmlandTrampleEvent 的落点（net/minecraft/world/level/block/Block#fallOn）。 */
+    public static final Key ANCHOR_FARMLANDTRAMPLEHOOK = Key.method("net/minecraft/world/level/block/Block#fallOn", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;F)V");
+
     /** 名字 → 键；启动自证与用例都按这张表逐条走。 */
     private static final Map<String, Key> DECLARED = declaredMap();
 
