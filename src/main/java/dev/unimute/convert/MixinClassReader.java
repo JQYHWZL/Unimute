@@ -93,6 +93,9 @@ public final class MixinClassReader {
      */
     private static final String PSEUDO = "Lorg/spongepowered/asm/mixin/Pseudo;";
 
+    /** {@code @Implements}：类级「目标类要实现这些接口」的软实现声明。 */
+    private static final String IMPLEMENTS = dev.unimute.upstream.MixinAnnotations.IMPLEMENTS;
+
     /** Fabric 的侧别注解：{@code @Environment(EnvType.CLIENT|SERVER)} 只限制注解所在的那一侧。 */
     private static final String ENVIRONMENT = "Lnet/fabricmc/api/Environment;";
 
@@ -347,6 +350,14 @@ public final class MixinClassReader {
             if (PSEUDO.equals(descriptor)) {
                 // @Pseudo 是「目标类可以不存在」的显式声明，UMIR 有对应插槽，因此是承载而不是缺口。
                 optional = true;
+                return null;
+            }
+            if (IMPLEMENTS.equals(descriptor)) {
+                // @Implements(@Interface(iface = …, prefix = "…$", unique = …))：类级「目标类要实现这些接口」。
+                // 上游语义是 MixinInfo.readImplementations → ClassInfo.addInterface：接口挂到目标类头上，
+                // 实现由混入类给出（类头 implements 的那串，或 <prefix><接口方法名> 的方法）。
+                // 承载点在注入侧且按**混入类字节**判（InterfaceMixinAdoption 挂接口、MixinMerge.interfaceMerge
+                // 搬实现方法、并读同一份 @Implements），IR 因此不需要新槽位——这里不再记「v1 未实现」。
                 return null;
             }
             classifyUnhandled(descriptor, className + ".class", "类级");

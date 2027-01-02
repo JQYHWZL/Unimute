@@ -118,8 +118,41 @@ public enum MemberNamespace {
                 || selector.startsWith("<clinit>")) {
             return false;
         }
+        if (syntheticName(selector)) {
+            // `lambda$reload$5`（javac 合成的 lambda 名）与 `sodium$moveToNextVertex`（别的混入类追加的成员）
+            // 的**形状是认得的**：它们不是映射命名空间里的名字，本就不该在这里记「形态判不出来」。
+            // 真实代价：oculus / architectury / c2me 把它们记成我方缺口，而那几条要么已由同注解的另一条
+            // 选择器命中（`method = ["method_18167","m_244739_","lambda$reload$5"]`），要么由 require=0 软失败。
+            return false;
+        }
         MemberNamespace space = classify(selector, java.util.List.of(modPackage));
         return space != INTERMEDIARY && space != SRG;
+    }
+
+    /**
+     * 选择器的成员名里带 {@code $}：javac 合成的 lambda 名，或混入类追加的成员名（别的模组/自己）。
+     *
+     * <p>取的是成员名而不是整串描述符：描述符里的内部类名（{@code Lnet/minecraft/class_630$class_628;}）
+     * 不构成这个判据。
+     */
+    public static boolean syntheticName(String selector) {
+        if (selector == null || selector.isBlank()) {
+            return false;
+        }
+        String name = selector;
+        int semicolon = selector.indexOf(';');
+        if (selector.startsWith("L") && semicolon > 0) {
+            name = selector.substring(semicolon + 1);
+        }
+        int paren = name.indexOf('(');
+        if (paren > 0) {
+            name = name.substring(0, paren);
+        }
+        int colon = name.indexOf(':');
+        if (colon > 0) {
+            name = name.substring(0, colon);
+        }
+        return name.contains("$");
     }
 
     /**

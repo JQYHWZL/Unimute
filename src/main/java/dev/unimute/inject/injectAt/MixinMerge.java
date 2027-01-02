@@ -65,6 +65,7 @@ public final class MixinMerge {
     private static final String MIXIN_ANNOTATION_PREFIX = "Lorg/spongepowered/asm/mixin/";
     private static final String SHADOW = MIXIN_ANNOTATION_PREFIX + "Shadow;";
     private static final String UNIQUE = MIXIN_ANNOTATION_PREFIX + "Unique;";
+    private static final String IMPLEMENTS = MIXIN_ANNOTATION_PREFIX + "Implements;";
     private static final String MUTABLE = MIXIN_ANNOTATION_PREFIX + "Mutable;";
     private static final String COERCE = MIXIN_ANNOTATION_PREFIX + "injection/Coerce;";
     private static final String MERGED_PREFIX = "unimute$";
@@ -1840,6 +1841,40 @@ public final class MixinMerge {
             if (implemented != null) {
                 interfaces.addAll(List.of(implemented));
             }
+        }
+
+        /**
+         * {@code @Implements(@Interface(iface = …))} 点名的接口与类头的 {@code implements} 是同一件事
+         * （上游 {@code MixinInfo.readImplementations} 把它们一起加进 {@code interfaces}）：目标类要实现的
+         * 接口里包含它们，实现方法也跟着进宿主。不读它，纯软实现（类头没写 implements）的混入类会
+         * 只挂接口不搬方法，运行期 {@code AbstractMethodError}。
+         */
+        @Override
+        public org.objectweb.asm.AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+            if (!IMPLEMENTS.equals(descriptor)) {
+                return null;
+            }
+            return new org.objectweb.asm.AnnotationVisitor(Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.AnnotationVisitor visitArray(String arrayName) {
+                    if (!"value".equals(arrayName)) {
+                        return null;
+                    }
+                    return new org.objectweb.asm.AnnotationVisitor(Opcodes.ASM9) {
+                        @Override
+                        public org.objectweb.asm.AnnotationVisitor visitAnnotation(String element, String annotationDescriptor) {
+                            return new org.objectweb.asm.AnnotationVisitor(Opcodes.ASM9) {
+                                @Override
+                                public void visit(String elementName, Object value) {
+                                    if ("iface".equals(elementName) && value instanceof org.objectweb.asm.Type type) {
+                                        interfaces.add(type.getInternalName());
+                                    }
+                                }
+                            };
+                        }
+                    };
+                }
+            };
         }
 
         @Override

@@ -13,6 +13,7 @@ import dev.unimute.ir.UmIr;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -123,6 +124,16 @@ public final class MixinPreflight {
      */
     private static String targetKey(String mixinClass, String target, UmIr.Origin origin) {
         return mixinClass + "|" + target + "|" + origin.path() + "|" + origin.pointer();
+    }
+
+    /**
+     * 一条**声明**的身份：同一个处理方法上的同一条注解（{@code origin} 的 path + pointer）。
+     *
+     * <p>同一注解的多个方法选择器（{@code method = {"a","b"}}）共享它——上游 Mixin 的 require 计数
+     * 按整条注入点算，所以「其中一条命中没有」要按这一格来判，不按单个选择器判。
+     */
+    private static String mixinDeclarationKey(UmIr.Origin origin, String targetClass) {
+        return origin.path() + "|" + origin.pointer() + "|" + targetClass;
     }
 
     /**
@@ -843,13 +854,31 @@ public final class MixinPreflight {
                     recordClassSideInapplicable(mod, mixinClass, hostSide, sideSkipped);
                     continue;
                 }
-                for (UmIr.InjectionTarget target : mixinClass.injectionTargets()) {
+                // 先把这条混入类的全部目标解析一遍：同一条注解的多个选择器（`method = {"method_1458",
+                // "lambda$charTyped$5"}`）要一起看——上游 Mixin 的 require 计数按整条注入点算，
+                // 只要有一个候选命中，其余候选缺席就不是失败。逐条各自判会把这形态判成缺口。
+                List<UmIr.InjectionTarget> targets = mixinClass.injectionTargets();
+                List<HostTarget> hostTargets = new ArrayList<>(targets.size());
+                List<InjectionTargetRegistry.Resolution> resolutions = new ArrayList<>(targets.size());
+                Set<String> satisfiedDeclarations = new HashSet<>();
+                for (UmIr.InjectionTarget candidate : targets) {
+                    HostTarget resolvedHost = translated(mixinClass, candidate);
+                    InjectionTargetRegistry.Resolution resolved = registry.resolveIn(
+                            resolvedHost.hostClass(), resolvedHost.hostMember(), namespaceOf(candidate.strategy()));
+                    hostTargets.add(resolvedHost);
+                    resolutions.add(resolved);
+                    if (resolved instanceof InjectionTargetRegistry.Resolution.Resolved
+                            || resolved instanceof InjectionTargetRegistry.Resolution.Multiple) {
+                        satisfiedDeclarations.add(mixinDeclarationKey(candidate.origin(), candidate.targetClass()));
+                    }
+                }
+                for (int targetIndex = 0; targetIndex < targets.size(); targetIndex++) {
+                    UmIr.InjectionTarget target = targets.get(targetIndex);
                     // 进索引之前翻到宿主命名空间：制品写 mojmap 成员名（`die` / `getHeldItem`），
                     // 宿主成员表是 intermediary（`method_*`）。按原文查必然落空，而落空会被写成
                     // 「模组的目标不存在」——归因指向模组，实际是我们的名字坐标系没转。
-                    HostTarget host = translated(mixinClass, target);
-                    InjectionTargetRegistry.Resolution resolution = registry.resolveIn(
-                            host.hostClass(), host.hostMember(), namespaceOf(target.strategy()));
+                    HostTarget host = hostTargets.get(targetIndex);
+                    InjectionTargetRegistry.Resolution resolution = resolutions.get(targetIndex);
                     // 只有「解析不到」才进拒绝。{@code Resolved} 与 {@code Multiple} 都是成功：
                     // 裸名选择器命中多条时上游就是全部注入，把它当成歧义拒绝等于删掉玩家本来该有的几处注入。
                     // 命中几条由注册表的自证行如实印出（那一条在实现侧），预检不替它数、也不替它挑。
@@ -998,6 +1027,31 @@ public final class MixinPreflight {
                                         ? SoftProbe.Shape.MIXIN_PSEUDO_TARGET_ABSENT
                                         : SoftProbe.Shape.MIXIN_CONFIG_NOT_REQUIRED,
                                 conditionalCode));
+                    }
+                    // 两档「这不是失败」的缺席，按上游语义跳过并留一行可见记录（不静默少做，也不记债）：
+                    //   ① 同一条注解的另一条选择器已经命中——`method = {"method_1458","lambda$charTyped$5"}` 里
+                    //      前者解析得动，Mixin 的 require 计数按整条注入点算，缺的候选不构成失败；
+                    //   ② 注解自己写了 require=0（不做计数要求），而这条点名的是「证明不了宿主有没有」的名字
+                    //      （MEMBER_NOT_PROVEN：映射表里没有这一行，可能由别的加载器/别的模组追加）。
+                    boolean declarationHasMatch =
+                            satisfiedDeclarations.contains(mixinDeclarationKey(target.origin(), target.targetClass()));
+                    boolean waivedByRequireZero = annotationRequire != null && annotationRequire == 0
+                            && CapabilityGapCodes.Code.MIXIN_TARGET_MEMBER_NOT_PROVEN.code().equals(conditionalCode);
+                    if (declarationHasMatch || waivedByRequireZero) {
+                        optional.add(new OptionalMixinInapplicable(
+                                mixinClass.className(),
+                                target.targetClass() + "#" + target.member(),
+                                mod.mod().id(),
+                                target.origin(),
+                                OPTIONAL_SKIP_STAGE_CONFIG + "；" + (declarationHasMatch
+                                        ? "同一注解的另一条选择器已经命中（Mixin 的 require 计数按整条注入点算），"
+                                                + "这一条候选缺席不构成失败"
+                                        : "注解写了 require=0（零匹配不算失败），而这条名字证明不了宿主有没有")
+                                        + "（具体解析码 " + conditionalCode + "）；"
+                                        + registry.coverageEvidence(target.targetClass()).describe()
+                                        + "；按上游语义这条注入不应用，不拒绝也不记缺口，"
+                                        + "但功能确实少了这一条，必须让玩家看见" + attribution));
+                        continue;
                     }
                     if (mixinClass.optional() && CLASS_ABSENCE_CODES.contains(conditionalCode)) {
                         optional.add(new OptionalMixinInapplicable(

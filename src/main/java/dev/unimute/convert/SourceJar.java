@@ -815,6 +815,28 @@ public final class SourceJar {
     }
 
     /**
+     * 在整个制品（外层制品与全部嵌套模块）里按<b>相对条目名</b>找一份文件：不看当前视图的 {@code base}。
+     *
+     * <p>为什么需要这一条：Mixin 配置的 {@code parent} 写的是**整场加载全局的配置 id**
+     * （c2me 的 14 个嵌套模块全写 {@code "parent": "c2me.mixins.json"}，而那份父配置在外层制品的顶层）。
+     * 子模块视图的 {@code has} 只认自己 {@code base} 之下的条目，于是既有判据把它读成
+     * 「父配置不属于本模块」并记一条缺口——那是我们的视图口径，不是制品的形态。
+     *
+     * <p>多个模块同名条目时按条目全名排序取第一个（确定性：同一份输入永远给同一份字节）。
+     */
+    public java.util.Optional<byte[]> artifactEntry(String entry) {
+        if (entry == null || entry.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        String underNested = NESTED_SEPARATOR + entry;
+        return java.util.stream.Stream.concat(entries.keySet().stream(), containers.keySet().stream())
+                .filter(name -> name.equals(entry) || name.endsWith(underNested))
+                .min(java.util.Comparator.naturalOrder())
+                .map(path -> java.util.Optional.ofNullable(entries.get(path))
+                        .orElseGet(() -> loadContainerBytes(path)));
+    }
+
+    /**
      * 唯一条目查找：<b>{@link #has(String)} 与 {@link #requireEntry(String)} 共用这一份</b>。
      *
      * <p>为什么必须共用：{@code has} 认可嵌套条目（{@code <nested>!/entry}），而 {@code requireEntry}

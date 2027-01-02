@@ -1650,22 +1650,29 @@ public final class FabricConverter {
                             Refusals.MIXIN_CONFIG_INVALID);
                     return merged;
                 }
-                if (!jar.has(current)) {
-                    // 父配置不在本制品里：Mixin 的配置 id 是**整场加载全局**的，c2me 的 14 个模块就都是
-                    // "parent": "c2me.mixins.json" 指向外层制品的配置。按单个制品转换看不到那份父配置，
-                    // 于是继承参与不了——这是我们按制品转换的边界，记缺口而不是把正常制品判成缺陷。
+                // 父配置先看本模块，再看整件制品（外层 + 全部嵌套模块）。
+                // c2me 的 14 个嵌套模块全写 "parent": "c2me.mixins.json"，而那份父配置在外层制品的顶层：
+                // 只看本模块的条目会把这种正常形态读成「父配置不属于本模块」，记一条我们自己的缺口。
+                java.util.Optional<byte[]> parentBytes = jar.has(current)
+                        ? java.util.Optional.of(jar.requireEntry(current))
+                        : jar.artifactEntry(current);
+                if (parentBytes.isEmpty()) {
+                    // 整件制品里都没有这份父配置：Mixin 的配置 id 是**整场加载全局**的，它属于同场加载的
+                    // 其它制品。按单个制品转换看不到那份父配置——这是我们按制品转换的边界，
+                    // 记缺口而不是把正常制品判成缺陷。
                     unmapped.add(new UmIr.UnmappedDeclaration(
                             "mixinConfig.parent (" + configEntry + ")",
                             configEntry + "#/parent",
                             "配置 " + jar.fileName() + " 的 " + configEntry + " 声明 parent=\"" + current + "\"，"
-                                    + "父配置不属于本模块（" + jar.fileName() + " 的条目里没有 " + current + "）："
-                                    + "Mixin 的配置 id 是整场加载全局的，它属于同场加载的其它制品或其它模块（含同一制品内"
-                                    + "的其它嵌套模块），加载器按单个模块转换看不到它的设置。本配置按自己写的那几项判定"));
+                                    + "父配置不在本制品里（" + jar.fileName() + " 的外层与全部嵌套模块里都没有 "
+                                    + current + "）："
+                                    + "Mixin 的配置 id 是整场加载全局的，它属于同场加载的其它制品。"
+                                    + "本配置按自己写的那几项判定"));
                     return merged;
                 }
                 com.fasterxml.jackson.databind.JsonNode parent;
                 try {
-                    parent = new com.fasterxml.jackson.databind.ObjectMapper().readTree(jar.requireEntry(current));
+                    parent = new com.fasterxml.jackson.databind.ObjectMapper().readTree(parentBytes.get());
                 } catch (IOException unreadable) {
                     refuseModDefect(
                             "父 Mixin 配置 " + current + " 不是合法 JSON: " + unreadable.getMessage(),

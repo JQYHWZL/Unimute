@@ -38,6 +38,12 @@ public final class MixinAnnotations {
     /** {@code @Pseudo}：目标类缺席时按「软失败」处理。 */
     public static final String PSEUDO = "Lorg/spongepowered/asm/mixin/Pseudo;";
 
+    /** {@code @Implements}：类级，声明目标类要实现的接口（软实现，接口由混入类给出）。 */
+    public static final String IMPLEMENTS = "Lorg/spongepowered/asm/mixin/Implements;";
+
+    /** {@code @Interface}：{@code @Implements.value} 的载体（iface / prefix / unique）。 */
+    public static final String INTERFACE = "Lorg/spongepowered/asm/mixin/Interface;";
+
     /** {@code @Accessor}：生成的字段读写桥。 */
     public static final String ACCESSOR = "Lorg/spongepowered/asm/mixin/gen/Accessor;";
 
@@ -99,6 +105,7 @@ public final class MixinAnnotations {
 
     /** 表里全部描述符（用例拿它核「代码里出现的每个描述符都在表里」）。 */
     public static final Set<String> ALL = Set.of(MIXIN, SHADOW, OVERWRITE, FINAL, MUTABLE, UNIQUE, PSEUDO,
+            IMPLEMENTS, INTERFACE,
             ACCESSOR, INVOKER, INJECT, REDIRECT, MODIFY_ARG, MODIFY_ARGS, MODIFY_VARIABLE, MODIFY_CONSTANT,
             SLICE, AT, COERCE, DEBUG, GROUP, ARGS, CALLBACK_INFO, CALLBACK_INFO_RETURNABLE, MIXIN_INNER);
 

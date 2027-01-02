@@ -55,6 +55,9 @@ public final class InterfaceMixinAdoption {
     static final String REJECTION = dev.unimute.inject.injectAt.TransformRejectionCode
             .MERGE_FOREIGN_TYPE_INACCESSIBLE.name();
 
+    /** {@code @Implements}：类级「目标类要实现这些接口」的软实现声明（上游 MixinInfo.readImplementations）。 */
+    private static final String IMPLEMENTS = dev.unimute.upstream.MixinAnnotations.IMPLEMENTS;
+
     /** 「挂上去也没人实现」这一档的码：与合入侧「声明的成员没有落点」同一个码，理由里写清是哪一格。 */
     static final String MEMBER_ABSENT = dev.unimute.inject.injectAt.TransformRejectionCode
             .MERGE_MEMBER_ABSENT.name();
@@ -107,7 +110,7 @@ public final class InterfaceMixinAdoption {
         Map<String, Map<String, String>> pending = new TreeMap<>();
         for (Map.Entry<String, byte[]> mixin : new TreeMap<>(mixins).entrySet()) {
             ClassHeader header = header(mixin.getValue());
-            List<String> adopted = adoptedBy(header);
+            List<String> adopted = adoptedBy(header, mixin.getValue());
             if (adopted.isEmpty()) {
                 continue;
             }
@@ -182,14 +185,41 @@ public final class InterfaceMixinAdoption {
      * 后者是冗余的（实现了子接口自然就是父接口的实例），但保留「类混入类挂父接口」那一半的形状，
      * 也让「哪个混入接口带来的这条接口」在台账行里看得出来。
      */
-    private static List<String> adoptedBy(ClassHeader header) {
-        if ((header.access() & Opcodes.ACC_INTERFACE) == 0) {
-            return header.interfaces();
-        }
+    private static List<String> adoptedBy(ClassHeader header, byte[] mixinBytes) {
         Set<String> adopted = new LinkedHashSet<>();
-        adopted.add(header.name());
-        adopted.addAll(header.interfaces());
+        if ((header.access() & Opcodes.ACC_INTERFACE) == 0) {
+            adopted.addAll(header.interfaces());
+        } else {
+            adopted.add(header.name());
+            adopted.addAll(header.interfaces());
+        }
+        // @Implements 与「类头 implements」是同一件事的上游两条写法（MixinInfo.readImplementations 把
+        // 注解里的 iface 逐个加进 interfaces）。只读类头会漏掉纯软实现的混入类，于是接口挂不上、
+        // 运行期 checkcast 失败——而转换层那边它已经不再记缺口了。
+        adopted.addAll(implementedByAnnotation(mixinBytes));
         return List.copyOf(adopted);
+    }
+
+    /** 类级 {@code @Implements(@Interface(iface = …))} 里点名的接口（内部名）。 */
+    private static List<String> implementedByAnnotation(byte[] mixinBytes) {
+        List<String> ifaces = new ArrayList<>();
+        for (MixinScanner.Annotated annotation : MixinScanner.scan(mixinBytes).classLevel()) {
+            if (!IMPLEMENTS.equals(annotation.descriptor())) {
+                continue;
+            }
+            for (AnnotationElements iface : annotation.elements().nestedAll("value")) {
+                iface.text("iface").map(InterfaceMixinAdoption::internalName).ifPresent(ifaces::add);
+            }
+        }
+        return ifaces;
+    }
+
+    /** 注解里的类字面量是描述符 {@code L…;}；点分名与内部名两种写法都接受。 */
+    private static String internalName(String declared) {
+        if (declared.startsWith("L") && declared.endsWith(";")) {
+            return declared.substring(1, declared.length() - 1);
+        }
+        return declared.replace('.', '/');
     }
 
     /** 包私有接口的判据：类表里有它、且没有 {@code ACC_PUBLIC}。类表里没有就判不了，按可挂处理（public 是常态）。 */
