@@ -68,13 +68,56 @@ public class ModFileInfo implements IModFileInfo {
      */
     public static final String CLIENT_SIDE_ONLY_PROP = "CLIENT_SIDE_ONLY";
 
+    /** 制品根目录下那份 {@code mods.toml} 的原始树（按需读一次，键路径与上游同一个口径）。 */
+    private IConfigurable fileConfig;
+
     /**
      * 上游 {@code getConfigElement}：从 {@code mods.toml} 原始树按路径取值。
-     * 原始树在转换期被丢弃，运行期没有真值可答，按既定口径带码拒绝。
+     *
+     * <p>现阶段按**原文件**读（转换期丢弃的只是转换产物里的树，不是制品里的那一份）：真机读它的是
+     * BadOptimizations 的 {@code ForgePlatformMethods#getModIncompatibilities}——它拿这个去问别的模组
+     * 「你有没有声明和我的不兼容」。之前这里恒抛 {@code UnsupportedOperationException}，于是那件模组
+     * 在 {@code Config.<clinit>} 里以 {@code ExceptionInInitializerError} 炸掉（错算在模组头上）。
+     *
+     * <p>没有 {@code mods.toml} 的制品（{@code minecraft} / {@code forge} 伪模组）答空树——
+     * 那本来就是「这份文件没有配置项」，不是编造。
      */
     public <T> Optional<T> getConfigElement(String... key) {
-        throw new UnsupportedOperationException(dev.unimute.host.HostFailure.SHIM_MEMBER_UNIMPLEMENTED
-                + " ModFileInfo#getConfigElement：mods.toml 原始树在转换期被丢弃，运行期没有真值可答");
+        @SuppressWarnings("unchecked")
+        Optional<T> value = (Optional<T>) fileConfig().getConfigElement(key);
+        return value;
+    }
+
+    private IConfigurable fileConfig() {
+        synchronized (this) {
+            if (fileConfig == null) {
+                fileConfig = readFileConfig();
+            }
+            return fileConfig;
+        }
+    }
+
+    private IConfigurable readFileConfig() {
+        java.nio.file.Path jar = file.getFilePath();
+        if (jar == null || !java.nio.file.Files.isRegularFile(jar)) {
+            return new NightConfigWrapper(com.electronwill.nightconfig.core.Config.inMemory());
+        }
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.toFile())) {
+            java.util.zip.ZipEntry entry = zip.getEntry("META-INF/mods.toml");
+            if (entry == null) {
+                entry = zip.getEntry("META-INF/neoforge.mods.toml");
+            }
+            if (entry == null) {
+                return new NightConfigWrapper(com.electronwill.nightconfig.core.Config.inMemory());
+            }
+            try (java.io.Reader reader = new java.io.InputStreamReader(zip.getInputStream(entry),
+                    java.nio.charset.StandardCharsets.UTF_8)) {
+                return new NightConfigWrapper(
+                        new com.electronwill.nightconfig.toml.TomlParser().parse(reader));
+            }
+        } catch (java.io.IOException unreadable) {
+            throw new java.io.UncheckedIOException("读不出制品的 mods.toml：" + jar, unreadable);
+        }
     }
 
     /**

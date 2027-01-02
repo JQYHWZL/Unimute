@@ -114,6 +114,21 @@ public final class ProgrammaticDonors {
     static final String UNKNOWN_LOOT_TABLE_OWNER = "net/minecraftforge/common/loot/LootTableIdCondition";
     static final String UNKNOWN_LOOT_TABLE = "UNKNOWN_LOOT_TABLE";
 
+    /** 目标原版类内部名：{@code ItemPredicate}（intermediary 名）。 */
+    static final String ITEM_PREDICATE_TARGET = "net/minecraft/class_2073";
+
+    /** 这份 donor 的标签，与 {@code ForgeVanillaPatchTable} 该行的 {@code donorClass()} 逐字一致。 */
+    public static final String ITEM_PREDICATE = "dev/unimute/patch/donor/ItemPredicatePatchDonor";
+
+    static final String ITEM_PREDICATE_REGISTER = "register";
+    static final String ITEM_PREDICATE_REGISTER_DESCRIPTOR =
+            "(Lnet/minecraft/class_2960;Ljava/util/function/Function;)V";
+    static final String ITEM_PREDICATE_GET_PREDICATES = "getPredicates";
+    static final String ITEM_PREDICATE_GET_PREDICATES_DESCRIPTOR = "()Ljava/util/Map;";
+    static final String ITEM_PREDICATE_CUSTOM_PREDICATES = "custom_predicates";
+    static final String ITEM_PREDICATE_UNMOD_PREDICATES = "unmod_predicates";
+    static final String ITEM_PREDICATE_MAP_DESCRIPTOR = "Ljava/util/Map;";
+
     /** 目标原版类内部名：{@code Item$Properties}（intermediary 名，带 {@code $} 的嵌套类）。 */
     static final String ITEM_PROPERTIES_TARGET = "net/minecraft/class_1792$class_1793";
 
@@ -329,7 +344,7 @@ public final class ProgrammaticDonors {
             "(I)Lcom/google/common/collect/EvictingQueue;";
 
     private static final List<String> LABELS = List.of(
-            ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ARGUMENT_TYPE_INFOS,
+            ENCHANTMENT_CATEGORY, LOOT_CONTEXT, ITEM_PROPERTIES, ITEM_PREDICATE, ARGUMENT_TYPE_INFOS,
             SERVER_TICK_TIME, HOPPER_LAST_UPDATE, PLAYER_FORCED_POSE, EXPERIENCE_ORB_EXPERIENCE,
             CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK,
             RESOURCE_LOCATION_BACKPORTS, RESOURCE_KEY_COMPARABLE, HOLDER_SUPPLIER_DEFAULTS, HOLDER_REFERENCE_TYPE,
@@ -358,6 +373,9 @@ public final class ProgrammaticDonors {
         }
         if (ITEM_PROPERTIES.equals(label)) {
             return Optional.of(itemProperties());
+        }
+        if (ITEM_PREDICATE.equals(label)) {
+            return Optional.of(itemPredicate());
         }
         if (ARGUMENT_TYPE_INFOS.equals(label)) {
             return Optional.of(argumentTypeInfos());
@@ -1187,6 +1205,104 @@ public final class ProgrammaticDonors {
      * 模组字节码引用的就是原名，改了就是链接期 {@code NoSuchMethodError}，而报错指向模组。
      * 反过来：一旦补丁体要碰<b>原版已有</b>的字段或方法，那一侧必须换成 intermediary 名，不能照抄 mojmap。
      */
+    /**
+     * {@code ItemPredicate} 这一条 donor 的字节：Forge 47.4.28 补上的自定义谓词注册面。
+     *
+     * <p>上游形态（{@code forge-1.20.1-47.4.28-client.jar} 反汇编，{@code net.minecraft.advancements.critereon.ItemPredicate}）：
+     * <ul>
+     *   <li>{@code private static final Map custom_predicates} 与
+     *       {@code unmod_predicates = Collections.unmodifiableMap(custom_predicates)}；</li>
+     *   <li>{@code register(ResourceLocation id, Function<JsonObject, ItemPredicate> fn)}：
+     *       {@code custom_predicates.put(id, fn)}；</li>
+     *   <li>{@code getPredicates()}：答 {@code unmod_predicates}（只读视图）。</li>
+     * </ul>
+     * 调用点：{@code SlashBlade.<init>}（True_POWER 的前置）→ {@code ItemPredicate.register}。
+     *
+     * <p><b>两个表不能照抄成 {@code static final} 再靠 {@code <clinit>} 初始化</b>：
+     * {@code ClassPatchAppender} 只搬成员、不执行来源类的 {@code <clinit>}（原版的 {@code <clinit>}
+     * 已经存在，往目标类里塞第二份是重复方法）。所以这里把初始化放进两条方法里做惰性初始化，
+     * 字段声明成非 {@code final} 的 {@code private static Map}；对模组可见的语义不变
+     * （模组只调 {@code register}/{@code getPredicates}，两个表都是 {@code private}）。
+     */
+    static byte[] itemPredicate() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                ITEM_PREDICATE, null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, ITEM_PREDICATE_CUSTOM_PREDICATES,
+                ITEM_PREDICATE_MAP_DESCRIPTOR, null, null).visitEnd();
+        writer.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, ITEM_PREDICATE_UNMOD_PREDICATES,
+                ITEM_PREDICATE_MAP_DESCRIPTOR, null, null).visitEnd();
+        itemPredicateRegister(writer);
+        itemPredicateGetPredicates(writer);
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    /** {@code register(ResourceLocation, Function)}：{@code custom_predicates.put(id, fn)}。 */
+    private static void itemPredicateRegister(ClassWriter writer) {
+        MethodVisitor register = writer.visitMethod(
+                Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, ITEM_PREDICATE_REGISTER,
+                ITEM_PREDICATE_REGISTER_DESCRIPTOR, null, null);
+        register.visitCode();
+        Label ready = new Label();
+        register.visitFieldInsn(Opcodes.GETSTATIC, ITEM_PREDICATE_TARGET,
+                ITEM_PREDICATE_CUSTOM_PREDICATES, ITEM_PREDICATE_MAP_DESCRIPTOR);
+        register.visitJumpInsn(Opcodes.IFNONNULL, ready);
+        register.visitTypeInsn(Opcodes.NEW, "java/util/HashMap");
+        register.visitInsn(Opcodes.DUP);
+        register.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/util/HashMap", "<init>", "()V", false);
+        register.visitFieldInsn(Opcodes.PUTSTATIC, ITEM_PREDICATE_TARGET,
+                ITEM_PREDICATE_CUSTOM_PREDICATES, ITEM_PREDICATE_MAP_DESCRIPTOR);
+        register.visitLabel(ready);
+        register.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+        register.visitFieldInsn(Opcodes.GETSTATIC, ITEM_PREDICATE_TARGET,
+                ITEM_PREDICATE_CUSTOM_PREDICATES, ITEM_PREDICATE_MAP_DESCRIPTOR);
+        register.visitVarInsn(Opcodes.ALOAD, 0);
+        register.visitVarInsn(Opcodes.ALOAD, 1);
+        register.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/Map", "put",
+                "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", true);
+        register.visitInsn(Opcodes.POP);
+        register.visitInsn(Opcodes.RETURN);
+        register.visitMaxs(0, 0);
+        register.visitEnd();
+    }
+
+    /** {@code getPredicates()}：惰性建表并返回 {@code Collections.unmodifiableMap(custom_predicates)}。 */
+    private static void itemPredicateGetPredicates(ClassWriter writer) {
+        MethodVisitor get = writer.visitMethod(
+                Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, ITEM_PREDICATE_GET_PREDICATES,
+                ITEM_PREDICATE_GET_PREDICATES_DESCRIPTOR, null, null);
+        get.visitCode();
+        Label haveView = new Label();
+        Label buildCustom = new Label();
+        get.visitFieldInsn(Opcodes.GETSTATIC, ITEM_PREDICATE_TARGET,
+                ITEM_PREDICATE_UNMOD_PREDICATES, ITEM_PREDICATE_MAP_DESCRIPTOR);
+        get.visitJumpInsn(Opcodes.IFNONNULL, haveView);
+        get.visitFieldInsn(Opcodes.GETSTATIC, ITEM_PREDICATE_TARGET,
+                ITEM_PREDICATE_CUSTOM_PREDICATES, ITEM_PREDICATE_MAP_DESCRIPTOR);
+        get.visitJumpInsn(Opcodes.IFNONNULL, buildCustom);
+        get.visitTypeInsn(Opcodes.NEW, "java/util/HashMap");
+        get.visitInsn(Opcodes.DUP);
+        get.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/util/HashMap", "<init>", "()V", false);
+        get.visitFieldInsn(Opcodes.PUTSTATIC, ITEM_PREDICATE_TARGET,
+                ITEM_PREDICATE_CUSTOM_PREDICATES, ITEM_PREDICATE_MAP_DESCRIPTOR);
+        get.visitLabel(buildCustom);
+        get.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+        get.visitFieldInsn(Opcodes.GETSTATIC, ITEM_PREDICATE_TARGET,
+                ITEM_PREDICATE_CUSTOM_PREDICATES, ITEM_PREDICATE_MAP_DESCRIPTOR);
+        get.visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/Collections", "unmodifiableMap",
+                "(Ljava/util/Map;)Ljava/util/Map;", false);
+        get.visitFieldInsn(Opcodes.PUTSTATIC, ITEM_PREDICATE_TARGET,
+                ITEM_PREDICATE_UNMOD_PREDICATES, ITEM_PREDICATE_MAP_DESCRIPTOR);
+        get.visitLabel(haveView);
+        get.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+        get.visitFieldInsn(Opcodes.GETSTATIC, ITEM_PREDICATE_TARGET,
+                ITEM_PREDICATE_UNMOD_PREDICATES, ITEM_PREDICATE_MAP_DESCRIPTOR);
+        get.visitInsn(Opcodes.ARETURN);
+        get.visitMaxs(0, 0);
+        get.visitEnd();
+    }
+
     static byte[] itemProperties() {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,

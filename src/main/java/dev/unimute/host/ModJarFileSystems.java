@@ -72,9 +72,15 @@ public final class ModJarFileSystems {
      * 若遇到不在我们记录里的 {@code FileSystemAlreadyExistsException}（别人抢先建了），**不静默复用**——
      * 复用就要替别人承担「什么时候关」的记录，关早了模组下一次读又是同一个异常；那种形态响亮拒绝并点名 URI。
      *
+     * <p><b>为什么对垫片侧（{@code ModFile#findResource}）也 public</b>：上游 Forge 的模组发现阶段与模组
+     * 读取自己的包内资源走的是**同一个** jar 文件系统。既有 {@code ModFile} 在自己那一侧另开了一份
+     * （{@code FileSystems.newFileSystem}），于是「模组在 mixin 插件里读自己 jar 的资源」之后，装载器
+     * 再来为本类同一份制品做 {@code acquire} 时撞 {@code FileSystemAlreadyExistsException}：
+     * 那一份不在本类账上，本类按设计响亮拒绝，结果是加载器自己以 EXIT=3 崩掉。入口只留这一处。
+     *
      * @return 该制品的文件系统（调用方只读，不许关闭；由 {@link #release(Path)} 归还）
      */
-    static FileSystem acquire(Path jar) throws IOException {
+    public static FileSystem acquire(Path jar) throws IOException {
         Objects.requireNonNull(jar, "jar");
         URI uri = jarUri(jar);
         synchronized (ModJarFileSystems.class) {

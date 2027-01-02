@@ -60,10 +60,32 @@ public class LoadingModList {
      * 的分支，而模组读到的两者一模一样；真正的修法是让表**容忍 null 键**（{@link java.util.LinkedHashMap}），
      * 于是「查不到就 null」是结构性的，不靠 if 兜。
      *
+     * <p><b>「装着的模组」之外还有上游必答的两条伪模组（{@code minecraft} / {@code forge}）</b>：
+     * 上游 Forge 的列表里它们一直在（{@code FMLLoader} 建的 {@code minecraft} 与 {@code forge} 模组），
+     * 模组据此分支也据此取版本——真机：BadOptimizations 的 {@code PlatformMethods#getMinecraftVersion} 就是
+     * {@code LoadingModList.get().getModFileById("minecraft").versionString()}，返回 null 时它在
+     * {@code <clinit>} 里以 {@code ExceptionInInitializerError} 炸掉（插件 {@code BOMixinPlugin} 的静态初始化
+     * 走的就是这条路）。答案取自身份表 {@link dev.unimute.host.LoaderIdentity}（版本只有那一个来源）。
+     *
      * @param modId 模组 id（与 {@code fabric.mod.json} / {@code mods.toml} 里那个一致）
      */
     public ModFileInfo getModFileById(String modId) {
-        return fileByModId().get(modId);
+        ModFileInfo file = fileByModId().get(modId);
+        if (file != null) {
+            return file;
+        }
+        String version = switch (String.valueOf(modId)) {
+            case "minecraft" -> dev.unimute.host.LoaderIdentity.minecraft();
+            case "forge" -> dev.unimute.host.LoaderIdentity.versionOf("forge");
+            default -> null;
+        };
+        if (version == null) {
+            return null;
+        }
+        IModInfo info = dev.unimute.host.shims.ForgeModContainers.info(
+                modId, modId, modId, version, List.of());
+        return (ModFileInfo) new ModFile(dev.unimute.host.FabricModIndex.gameDir(), List.of(info))
+                .getModFileInfo();
     }
 
     /** 本次加载的全部文件信息（一个制品一份，顺序按制品路径，确定性）。 */
@@ -74,9 +96,10 @@ public class LoadingModList {
     /** 本次加载的全部模组元数据（顺序按 modId，确定性）。 */
     public List<IModInfo> getMods() {
         List<IModInfo> mods = new ArrayList<>();
-        for (String modId : loadedById().keySet()) {
-            mods.add(infoOf(modId));
+        for (ModFileInfo file : files().values()) {
+            mods.addAll(file.getMods());
         }
+        mods.sort(java.util.Comparator.comparing(IModInfo::getModId));
         return List.copyOf(mods);
     }
 
@@ -107,6 +130,18 @@ public class LoadingModList {
      */
     private static Map<String, net.fabricmc.loader.api.ModContainer> loadedById() {
         Map<String, net.fabricmc.loader.api.ModContainer> byId = new TreeMap<>();
+        java.util.Optional<java.util.Collection<net.fabricmc.loader.api.ModContainer>> installed =
+                dev.unimute.host.FabricModIndex.containers();
+        if (installed.isPresent()) {
+            // 台账在 preflight 就装配（{@code LoaderPipeline#preflight} 特意早于插件门控），而 Forge 容器
+            // 要等 {@code HostRunner#openModLoaders} 才声明。插件 {@code onLoad} 在这种时刻就会问
+            // 「装了这个模组吗」（BadOptimizations 的 Config 静态初始化读 {@code mods.toml} 模板即是），
+            // 所以这里的答案来源必须是台账本身，不能是还没声明的那一份容器缓存。
+            for (net.fabricmc.loader.api.ModContainer each : installed.get()) {
+                byId.put(each.getMetadata().getId(), each);
+            }
+            return byId;
+        }
         for (String modId : dev.unimute.host.shims.ForgeModContainers.loadedModIds()) {
             byId.put(modId, dev.unimute.host.FabricModIndex.container(modId)
                     .orElseThrow(() -> new IllegalStateException("模组 " + modId
@@ -126,7 +161,13 @@ public class LoadingModList {
         for (Map.Entry<Path, List<IModInfo>> each : modsByFile.entrySet()) {
             // 取回的是我们自己的实现（ModFile#getModFileInfo 的公开返回类型必须是上游的 IModFileInfo，
             // 这里按已知实现收窄，不靠改公开类型取巧）。
-            byPath.put(each.getKey(), (ModFileInfo) new ModFile(each.getKey(), each.getValue()).getModFileInfo());
+            ModFileInfo info = (ModFileInfo) new ModFile(each.getKey(), each.getValue()).getModFileInfo();
+            for (IModInfo mod : info.getMods()) {
+                if (mod instanceof net.minecraftforge.fml.loading.moddiscovery.ModInfo own) {
+                    own.attachOwningFile(info);
+                }
+            }
+            byPath.put(each.getKey(), info);
         }
         return byPath;
     }
@@ -158,9 +199,30 @@ public class LoadingModList {
         return roots.get(0);
     }
 
-    /** 台账里那一个模组的元数据视图：与 {@code ModContainer#getModInfo()} 同一个对象。 */
+    /**
+     * 台账里那一个模组的元数据视图。
+     *
+     * <p><b>元素类型必须是上游的 {@code ModInfo}</b>：模组拿 {@code LoadingModList#getMods()} 是当
+     * {@code List<ModInfo>} 用来遍历的（真机 BadOptimizations 的 {@code ForgePlatformMethods} 写
+     * {@code for (ModInfo mod : modList.getMods())}），给出别种 {@code IModInfo} 实现会在那里
+     * {@code ClassCastException}——它同样炸在模组的 {@code <clinit>} 里，长相与「模组自己的代码坏了」
+     * 一模一样。此前这里返回的是 {@code ModInfoView}。
+     *
+     * <p>台账里记的 id / 显示名 / 版本是这里的唯一来源：运行期容器那一份要等
+     * {@code openModLoaders} 声明之后才答得出，而插件 {@code onLoad} 早于那一步（见 {@link #loadedById()}）。
+     */
     private static IModInfo infoOf(String modId) {
-        return dev.unimute.host.shims.ForgeModContainers.forMod(modId).getModInfo();
+        net.fabricmc.loader.api.ModContainer container = dev.unimute.host.FabricModIndex.container(modId)
+                .orElseThrow(() -> new IllegalStateException("模组 " + modId
+                        + " 在容器缓存里有、在装载台账里没有：两份账不一致，不拿其中一份冒充答案"));
+        net.fabricmc.loader.api.metadata.ModMetadata metadata = container.getMetadata();
+        com.electronwill.nightconfig.core.Config config = com.electronwill.nightconfig.core.Config.inMemory();
+        config.set("modId", modId);
+        config.set("displayName", metadata.getName());
+        config.set("namespace", modId.replace('-', '_'));
+        config.set("version", metadata.getVersion().getFriendlyString());
+        return new net.minecraftforge.fml.loading.moddiscovery.ModInfo(
+                new net.minecraftforge.fml.loading.moddiscovery.NightConfigWrapper(config));
     }
     // region generated by tools/shim-gen from net.minecraftforge:fmlloader:1.20.1-47.4.28 sha256=9c26db7ee5ae50e0d3d493fe2f07dd4a10d61c1e678203af97986e45c269f414；不要手改，改请改生成器
     public java.util.Enumeration<java.net.URL> findAllURLsForResource(String resName) {

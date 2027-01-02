@@ -527,6 +527,31 @@ public final class ForgeVanillaPatchTable {
                                 + "method_36688/<clinit>，create 命中 0 条；delegate 字段与 "
                                 + "(String,int,Predicate) 构造器同样命中 0 条"),
                 new Entry(
+                        "net/minecraft/class_2073",
+                        "net.minecraft.advancements.critereon.ItemPredicate",
+                        dev.unimute.host.patch.ProgrammaticDonors.ITEM_PREDICATE,
+                        List.of(
+                                new ClassPatchAppender.Member("custom_predicates", "Ljava/util/Map;"),
+                                new ClassPatchAppender.Member("unmod_predicates", "Ljava/util/Map;"),
+                                new ClassPatchAppender.Member("register",
+                                        "(Lnet/minecraft/class_2960;Ljava/util/function/Function;)V"),
+                                new ClassPatchAppender.Member("getPredicates", "()Ljava/util/Map;")),
+                        Kind.PATCHED_MEMBER,
+                        "net/minecraft/class_2073",
+                        "Forge 47.4.28 给 ItemPredicate 补了 private static 的 custom_predicates/unmod_predicates "
+                                + "两张表、public static register(ResourceLocation, Function<JsonObject, ItemPredicate>) "
+                                + "与 public static getPredicates()：register 往 custom_predicates 里 put，"
+                                + "getPredicates 答 Collections.unmodifiableMap(custom_predicates)；"
+                                + "真机调用点：SlashBladeResharped 的 SlashBlade.<init> 里 "
+                                + "invokestatic net/minecraft/advancements/critereon/ItemPredicate.register"
+                                + "（True_POWER 的前置）；签名取自 "
+                                + "libs/patched-members/forge-1.20.1-682dbcd6.tsv 的 class_2073 四行，"
+                                + "体按 forge-1.20.1-47.4.28-client.jar 的 ItemPredicate 反汇编写成",
+                        vanillaJar + " 里 class_2073 的字段表只有 field_9640/field_9643/field_9644/field_9641/"
+                                + "field_9646/field_9647/field_20689/field_9642/field_9645，"
+                                + "方法表搜 register / getPredicates / custom_predicates / unmod_predicates "
+                                + "命中 0 条（只有 method_8969/method_8970/method_8971/method_8972 等原版名）"),
+                new Entry(
                         "net/minecraft/class_29",
                         "net.minecraft.world.level.storage.PlayerDataStorage",
                         "dev/unimute/patch/donor/PlayerDataStoragePatchDonor",

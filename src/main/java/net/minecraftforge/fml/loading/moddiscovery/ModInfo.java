@@ -36,9 +36,10 @@ import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
  * （{@code [[dependencies.x]]}、{@code logoFile}、{@code modproperties}）解析成结构体，本仓**没有那份 TOML 语义**；
  * 返回空列表/空 Map 会被上层读成「这个模组没有任何依赖」——那正是误判成「模组缺陷」的来源。
  */
-public class ModInfo {
+public class ModInfo implements net.minecraftforge.forgespi.language.IModInfo {
 
-    private final ModFileInfo owningFile;
+    /** 所属制品信息：文件信息建好之后挂上（装载台账那一份 {@code ModInfo} 就是这样来的）。 */
+    private ModFileInfo owningFile;
 
     private final IConfigurable config;
 
@@ -48,6 +49,23 @@ public class ModInfo {
         }
         this.owningFile = owningFile;
         this.config = config;
+    }
+
+    /**
+     * 先建元数据、后挂制品信息：装载台账先按 {@code modId} 建这一条，再由 {@code ModFileInfo}
+     * 那一侧把同一个对象挂到所属文件上。上游的 {@code ModInfo} 也是在 {@code ModFileInfo} 里构造的，
+     * 两者必须互相指到同一个对象（模组拿 {@code getOwningFile().getMods()} 会按身份比较）。
+     */
+    public ModInfo(IConfigurable config) {
+        this(null, config);
+    }
+
+    /** 挂上所属制品信息（只挂一次；第二次挂说明有人建了第二份对象，两份元数据会各说一套）。 */
+    public void attachOwningFile(ModFileInfo file) {
+        if (owningFile != null) {
+            throw new IllegalStateException("ModInfo 的 owningFile 已经挂过了（模组 " + getModId() + "）：不覆盖");
+        }
+        this.owningFile = java.util.Objects.requireNonNull(file, "file");
     }
 
     public IConfigurable getConfig() {
@@ -97,7 +115,7 @@ public class ModInfo {
     /**
      * @throws UnsupportedOperationException 恒抛：本仓不解析 {@code [[dependencies.*]]}（见类注释）
      */
-    public List<?> getDependencies() {
+    public List<? extends net.minecraftforge.forgespi.language.IModInfo.ModVersion> getDependencies() {
         throw unsupported("getDependencies");
     }
 
@@ -132,14 +150,14 @@ public class ModInfo {
     /**
      * @throws UnsupportedOperationException 恒抛：本仓不解析 {@code updateJSONURL}（见类注释）
      */
-    public Optional<String> getUpdateURL() {
+    public Optional<java.net.URL> getUpdateURL() {
         throw unsupported("getUpdateURL");
     }
 
     /**
      * @throws UnsupportedOperationException 恒抛：本仓不解析 {@code modUrl}（见类注释）
      */
-    public Optional<String> getModURL() {
+    public Optional<java.net.URL> getModURL() {
         throw unsupported("getModURL");
     }
 

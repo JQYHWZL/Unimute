@@ -8,8 +8,6 @@ import java.io.UncheckedIOException;
 import java.lang.module.ModuleDescriptor;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
-import java.nio.file.FileSystemAlreadyExistsException;
-import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.CodeSigner;
@@ -247,21 +245,26 @@ public class ModFile implements IModFile {
         }
     }
 
-    /** 打开 jar 文件系统；同一路径已被别处打开过就取那一份（关掉别人的会让别人的 Path 失效）。 */
+    /** 已经通过宿主的账本拿到过的那一份（同一路径只持有一个引用；文件系统随进程存活，与上游一致）。 */
+    private static final Map<Path, FileSystem> OPEN_JARS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 打开 jar 文件系统：**走宿主唯一的那本账**（{@code ModJarFileSystems}），不自己另开一份。
+     *
+     * <p>此前这里直接 {@code FileSystems.newFileSystem}：当模组在 mixin 插件的静态初始化里经
+     * {@code LoadingModList} 读自己的包内资源时，那一份文件系统先被建出来；随后装载器为本制品做
+     * {@code ModJarFileSystems.acquire} 撞上「已存在但不在账上」，按设计响亮拒绝 → 加载器自己 EXIT=3。
+     * 同一路径只有一本账，两边拿到的才是同一个文件系统。
+     */
     private static FileSystem openJar(Path jar) {
-        java.net.URI uri = java.net.URI.create("jar:" + jar.toUri());
-        try {
-            return FileSystems.newFileSystem(uri, Map.of());
-        } catch (FileSystemAlreadyExistsException alreadyOpen) {
-            FileSystem existing = FileSystems.getFileSystem(uri);
-            if (!existing.isOpen()) {
-                throw new IllegalStateException(
-                        "制品的 jar 文件系统存在但已关闭，不接受一个失效的根目录（制品 " + jar + "）", alreadyOpen);
+        Path key = jar.toAbsolutePath().normalize();
+        return OPEN_JARS.computeIfAbsent(key, shared -> {
+            try {
+                return dev.unimute.host.ModJarFileSystems.acquire(shared);
+            } catch (IOException unreadable) {
+                throw new UncheckedIOException("打不开模组文件（制品 " + shared + "）", unreadable);
             }
-            return existing;
-        } catch (IOException unreadable) {
-            throw new UncheckedIOException("打不开模组文件（制品 " + jar + "）", unreadable);
-        }
+        });
     }
 
     /** {@link SecureJar} 的真值视图：根路径就是 jar，模块 URI 就是 jar 文件系统的根目录 URI。 */
