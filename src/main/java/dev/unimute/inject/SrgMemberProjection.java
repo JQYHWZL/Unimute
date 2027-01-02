@@ -109,20 +109,64 @@ public final class SrgMemberProjection implements TargetNameTranslation {
         this.signatureIndex = List.copyOf(indexes);
         Map<String, String> methodBySrg = new java.util.HashMap<>();
         Map<String, String> fieldBySrg = new java.util.HashMap<>();
+        java.util.Set<String> ambiguousMethods = new java.util.HashSet<>();
+        java.util.Set<String> ambiguousFields = new java.util.HashSet<>();
         for (HostNameMappings table : this.memberTables) {
             for (HostNameMappings.MemberEntry entry : table.memberEntries()) {
                 if (!SRG_FULL.matcher(entry.name()).matches() || SRG_FULL.matcher(entry.mappedName()).matches()) {
                     continue;
                 }
                 if (entry.kind() == HostNameMappings.MemberKind.METHOD) {
-                    methodBySrg.putIfAbsent(entry.name(), entry.mappedName());
+                    recordGlobal(methodBySrg, ambiguousMethods, entry.name(), entry.mappedName());
                 } else {
-                    fieldBySrg.putIfAbsent(entry.name(), entry.mappedName());
+                    recordGlobal(fieldBySrg, ambiguousFields, entry.name(), entry.mappedName());
                 }
             }
         }
+        ambiguousMethods.forEach(methodBySrg::remove);
+        ambiguousFields.forEach(fieldBySrg::remove);
         this.srgMethodByGlobalName = Map.copyOf(methodBySrg);
         this.srgFieldByGlobalName = Map.copyOf(fieldBySrg);
+    }
+
+    /**
+     * 全表按名索引的一条记录：同名对应**不同**宿主名时不猜，记进冲突集、事后剔除。
+     *
+     * <p>此前这里是 {@code putIfAbsent}：第一个碰上的行说了算，而 1.20.1 上 212 个 SRG 名在不同类上
+     * 指向不同 intermediary 名（如 {@code m_6846_}：MinecraftServer → {@code method_3760}、
+     * DedicatedServer → {@code method_13949}）。谁排第一取决于表的遍历顺序，落点会静默挪到另一个
+     * 类的方法上——所以先按 owner 查（见 {@link #ownedSrgNames}），这一档只剩真唯一的名字。
+     */
+    private static void recordGlobal(
+            Map<String, String> sink, java.util.Set<String> ambiguous, String srgName, String targetName) {
+        String prior = sink.putIfAbsent(srgName, targetName);
+        if (prior != null && !prior.equals(targetName)) {
+            ambiguous.add(srgName);
+        }
+    }
+
+    /**
+     * 按 owner 查 SRG 名：宿主类名（intermediary）经本表的逆映射换回它的源列类名
+     * （{@code srg → intermediary} 的类键是 {@code net/minecraft/src/C_…_}），再在该类名下取成员。
+     *
+     * <p>这是「mojmap/intermediary owner → 表键命名空间」的那一步换算：缺了它，按 owner 查永远落空，
+     * 只能靠全表同名兜底，而同名成员在继承链上每个类各有一行时那一条给不出答案。
+     *
+     * @return 空 = 没有任何一张表在这个 owner 下登记过这个名字；非空 = 表里确实有的目标名（可能多条）
+     */
+    private Optional<List<String>> ownedSrgNames(
+            String hostClassInternal, String srgName, HostNameMappings.MemberKind kind) {
+        for (HostNameMappings table : this.memberTables) {
+            Optional<String> owner = table.sourceClassName(hostClassInternal);
+            if (owner.isEmpty()) {
+                continue;
+            }
+            List<String> owned = table.mappedMembersByName(owner.get(), srgName, kind);
+            if (!owned.isEmpty()) {
+                return Optional.of(owned);
+            }
+        }
+        return Optional.empty();
     }
 
     /** 一张表按「名字+描述符」建的索引：描述符是表的源命名空间写法，宿主名可能不止一个（同名不同来源）。 */
@@ -305,7 +349,25 @@ public final class SrgMemberProjection implements TargetNameTranslation {
                         .map(table -> table.officialCandidates(translatedClassInternal, name + requestedDescriptor))
                         .filter(candidates -> candidates.size() == 1)
                         .map(candidates -> withoutDescriptor(candidates.get(0), requestedDescriptor)))
+                .or(() -> ownedSrgName(translatedClassInternal, name, requestedDescriptor))
                 .or(() -> srgNameFromMemberTables(name, requestedDescriptor));
+    }
+
+    /**
+     * 按 owner 查 SRG 成员名（唯一才采用）。没有给定描述符时先字段后方法——SRG 前缀已经决定种类，
+     * 但字段键不带括号，两者都试一次才能覆盖选择器只写名字的形态。
+     */
+    private Optional<String> ownedSrgName(String hostClassInternal, String srgName, String descriptor) {
+        String suffix = descriptor == null ? "" : descriptor;
+        if (suffix.startsWith("(")) {
+            return single(ownedSrgNames(hostClassInternal, srgName, HostNameMappings.MemberKind.METHOD));
+        }
+        Optional<String> field = single(ownedSrgNames(hostClassInternal, srgName, HostNameMappings.MemberKind.FIELD));
+        return field.or(() -> single(ownedSrgNames(hostClassInternal, srgName, HostNameMappings.MemberKind.METHOD)));
+    }
+
+    private static Optional<String> single(Optional<List<String>> names) {
+        return names.filter(list -> list.size() == 1).map(list -> list.get(0));
     }
 
     /** 成员表（{@code srg → intermediary}）按全局唯一的 SRG 名回答一次；描述符只用来分方法/字段。 */
@@ -362,8 +424,10 @@ public final class SrgMemberProjection implements TargetNameTranslation {
                 .map(table -> table.officialCandidates(translatedClassInternal, name))
                 .filter(candidates -> candidates.size() == 1)
                 .map(candidates -> candidates.get(0));
-        return viaTsrg.or(() -> Optional.ofNullable(this.srgMethodByGlobalName.get(name))
-                .or(() -> Optional.ofNullable(this.srgFieldByGlobalName.get(name))));
+        return viaTsrg
+                .or(() -> ownedSrgName(translatedClassInternal, name, ""))
+                .or(() -> Optional.ofNullable(this.srgMethodByGlobalName.get(name))
+                        .or(() -> Optional.ofNullable(this.srgFieldByGlobalName.get(name))));
     }
 
     /**
@@ -463,17 +527,19 @@ public final class SrgMemberProjection implements TargetNameTranslation {
                 .map(table -> table.officialCandidates(translatedClassInternal, name + suffix))
                 .filter(candidates -> candidates.size() == 1)
                 .map(candidates -> candidates.get(0));
-        return inherited.or(() -> srgMemberFromMemberTables(name, suffix));
+        return inherited.or(() -> srgMemberFromMemberTables(translatedClassInternal, name, suffix));
     }
 
     /**
-     * 成员表这一条：SRG 名全局唯一，按名字查到宿主名后把描述符后缀按投影表一并换到宿主命名空间
-     * （refmap 里的后缀描述符是 mojmap 拼写，例如 {@code f_256935_:Lnet/minecraft/core/WritableRegistry;}）。
+     * 成员表这一条：先按 owner（宿主类名逆投到表的源列命名空间）查，查不到再退全表唯一。
+     * 描述符后缀按投影表一并换到宿主命名空间（refmap 里的后缀描述符是 mojmap 拼写）。
      */
-    private Optional<String> srgMemberFromMemberTables(String srgName, String suffix) {
-        String hostName = suffix.startsWith("(")
+    private Optional<String> srgMemberFromMemberTables(
+            String hostClassInternal, String srgName, String suffix) {
+        Optional<String> owned = ownedSrgName(hostClassInternal, srgName, suffix);
+        String hostName = owned.orElseGet(() -> suffix.startsWith("(")
                 ? this.srgMethodByGlobalName.get(srgName)
-                : this.srgFieldByGlobalName.getOrDefault(srgName, this.srgMethodByGlobalName.get(srgName));
+                : this.srgFieldByGlobalName.getOrDefault(srgName, this.srgMethodByGlobalName.get(srgName)));
         return Optional.ofNullable(hostName).map(found -> found + remapSuffix(suffix));
     }
 

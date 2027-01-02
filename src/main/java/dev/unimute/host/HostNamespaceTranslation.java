@@ -242,7 +242,7 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
         String candidate = fromRefMap.orElse(name);
         // 两跳各自都问一次再选：短路求值会让「第二跳本来能不能翻」永远没有数，
         // 而判据要的正是「三张表各自未命中多少」。选择顺序不变（SRG 先、表后）。
-        Optional<String> fromSrg = srgName(candidate, shape);
+        Optional<String> fromSrg = srgName(translatedClassInternal, candidate, shape);
         Optional<String> fromTable = tableName(translatedClassInternal, candidate, shape);
         if (fromSrg.isEmpty()) {
             MEMBER_SRG_MISS.incrementAndGet();
@@ -401,13 +401,36 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
                         .findFirst());
     }
 
-    /** SRG 名 → 本次宿主命名空间：表里登记的就是这个形态，按名字查一次（SRG 名全工程唯一）。 */
-    private static Optional<String> srgName(String name, String descriptor) {
+    /**
+     * SRG 名 → 本次宿主命名空间：先按 owner 查（宿主类名逆投到表的源列命名空间，
+     * {@code srg → intermediary} 的类键是 SRG 类名），查不到才退「全表同名唯一」。
+     *
+     * <p>全表兜底只认唯一：同一个 SRG 名在不同类上指向不同 intermediary 名时（1.20.1 有 212 个，
+     * 例如 {@code m_6846_}）按名字取第一条会把落点静默挪到另一个类的方法上——这条路径必须是三态，
+     * 不是「先到者胜」。
+     */
+    private Optional<String> srgName(String hostClassInternal, String name, String descriptor) {
         if (!SRG_MEMBER.matcher(name).find()) {
             return Optional.empty();
         }
+        boolean method = descriptor.startsWith("(");
+        HostNameMappings.MemberKind kind = method
+                ? HostNameMappings.MemberKind.METHOD
+                : HostNameMappings.MemberKind.FIELD;
+        for (HostNameMappings table : tables) {
+            Optional<String> owner = table.sourceClassName(hostClassInternal);
+            if (owner.isEmpty()) {
+                continue;
+            }
+            List<String> owned = table.mappedMembersByName(owner.get(), name, kind);
+            if (owned.size() == 1) {
+                return Optional.of(owned.get(0));
+            }
+            if (!owned.isEmpty()) {
+                return Optional.empty();
+            }
+        }
         return ModByteProjection.srgBridge().flatMap(bridge -> {
-            boolean method = descriptor.startsWith("(");
             String mapped = method ? bridge.methodName(name) : bridge.fieldName(name);
             return mapped.isEmpty() ? Optional.empty() : Optional.of(mapped);
         });

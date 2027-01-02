@@ -1633,6 +1633,8 @@ final class ModByteProjection {
         static Members of(List<HostNameMappings> tables) {
             Map<String, String> methods = new HashMap<>();
             Map<String, String> fields = new HashMap<>();
+            java.util.Set<String> ambiguousMethods = new java.util.HashSet<>();
+            java.util.Set<String> ambiguousFields = new java.util.HashSet<>();
             HostNameMappings srgTable = null;
             for (HostNameMappings table : tables) {
                 for (HostNameMappings.MemberEntry entry : table.memberEntries()) {
@@ -1647,12 +1649,21 @@ final class ModByteProjection {
                     // 同一张表用 pair() 装出来时 methods 与 fields 指向同一份 map，同一行会出现两次；
                     // 描述符形状是这两类成员的唯一区别（方法带括号），按它落桶才不会互相污染。
                     if (entry.descriptor().startsWith("(")) {
-                        methods.putIfAbsent(entry.name() + "|" + entry.descriptor(), entry.mappedName());
+                        String key = entry.name() + "|" + entry.descriptor();
+                        String prior = methods.putIfAbsent(key, entry.mappedName());
+                        if (prior != null && !prior.equals(entry.mappedName())) {
+                            ambiguousMethods.add(key);
+                        }
                     } else {
-                        fields.putIfAbsent(entry.name(), entry.mappedName());
+                        String prior = fields.putIfAbsent(entry.name(), entry.mappedName());
+                        if (prior != null && !prior.equals(entry.mappedName())) {
+                            ambiguousFields.add(entry.name());
+                        }
                     }
                 }
             }
+            ambiguousMethods.forEach(methods::remove);
+            ambiguousFields.forEach(fields::remove);
             return new Members(Map.copyOf(methods), Map.copyOf(fields), srgTable);
         }
     }
@@ -1661,9 +1672,15 @@ final class ModByteProjection {
     static java.util.Optional<SrgBridge> srgBridge() {
         return loaded().projection().map(projection -> {
             Map<String, String> methods = new java.util.LinkedHashMap<>();
+            java.util.Set<String> ambiguous = new java.util.HashSet<>();
             for (Map.Entry<String, String> entry : projection.srgMethods.entrySet()) {
-                methods.putIfAbsent(entry.getKey().substring(0, entry.getKey().indexOf('|')), entry.getValue());
+                String srgName = entry.getKey().substring(0, entry.getKey().indexOf('|'));
+                String prior = methods.putIfAbsent(srgName, entry.getValue());
+                if (prior != null && !prior.equals(entry.getValue())) {
+                    ambiguous.add(srgName);
+                }
             }
+            ambiguous.forEach(methods::remove);
             return new SrgBridge(projection.tables, methods, projection.srgFields);
         });
     }
@@ -1983,6 +2000,14 @@ final class ModByteProjection {
             if (resolved instanceof dev.unimute.preflight.host.MemberLookup.Result.NotWalked notWalked) {
                 reportNotWalked(owner, name, descriptor, notWalked);
             }
+            // 先按 owner 查 SRG 表：表键是 SRG 类名（`net/minecraft/src/C_…_`），拿模组字节里的
+            // mojmap owner 直接查永远落空；换成 intermediary 再逆投到表的源列才查得到。同名多 class 的
+            // SRG 名（1.20.1 上 212 个指向不同目标名）只有这一条能落对，全表唯一那一条会剔除歧义。
+            Optional<String> owned = ownedSrgMember(owner, name, HostNameMappings.MemberKind.METHOD);
+            if (owned.isPresent()) {
+                reportSrgMemberHit(name, owner, descriptor, "owner");
+                return owned.get();
+            }
             // SRG 表的描述符是 **intermediary 形态**（真机一行：{@code 	m	(…)Lnet/minecraft/class_3542$class_7292;	m_216439_	method_28140}），
             // 而模组字节码里的描述符是它自己编译时的形态（mojmap）。只按原描述符查，键的命名空间对不上，
             // 于是「表里有、运行期没有」——类名翻过去了、成员名留在 SRG。所以两种形态都试。
@@ -2023,6 +2048,38 @@ final class ModByteProjection {
             }
             reportSrgMemberMiss(name, owner, descriptor, asSrg, asIntermediary);
             return name;
+        }
+
+        /**
+         * 按 owner 查 SRG 成员：模组字节里的 owner 是 mojmap（表源列），而 {@code srg → intermediary}
+         * 表的类键是 SRG 类名。两步换算：先经投影表把 owner 换成 intermediary，再按本表逆映射取源列类名。
+         *
+         * <p>只认「该类名下恰好一条」：同一 owner 下重名多条时不猜（描述符消歧在下面那几格）。
+         */
+        private Optional<String> ownedSrgMember(String owner, String name, HostNameMappings.MemberKind kind) {
+            if (!SrgMemberNames.looksLikeSrgMember(name)) {
+                return Optional.empty();
+            }
+            String intermediaryOwner = owner;
+            for (HostNameMappings table : tables) {
+                if (table.covers(owner)) {
+                    intermediaryOwner = table.classNameOrSame(owner);
+                    break;
+                }
+            }
+            for (HostNameMappings table : tables) {
+                String ownerKey = table.covers(owner)
+                        ? owner
+                        : table.sourceClassName(intermediaryOwner).orElse(owner);
+                List<String> owned = table.mappedMembersByName(ownerKey, name, kind);
+                if (owned.size() == 1) {
+                    return Optional.of(owned.get(0));
+                }
+                if (!owned.isEmpty()) {
+                    return Optional.empty();
+                }
+            }
+            return Optional.empty();
         }
 
         /**
@@ -2119,6 +2176,11 @@ final class ModByteProjection {
                 if (mapped.isPresent()) {
                     return mapped.get();
                 }
+            }
+            Optional<String> owned = ownedSrgMember(owner, name, HostNameMappings.MemberKind.FIELD);
+            if (owned.isPresent()) {
+                reportSrgFieldHit(name, owner, descriptor);
+                return owned.get();
             }
             String mapped = srgFields.get(name);
             if (mapped != null) {

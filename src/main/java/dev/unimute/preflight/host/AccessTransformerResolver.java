@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -141,13 +142,18 @@ public final class AccessTransformerResolver {
             return new MemberTarget(Set.of(writtenName), true, "identity：已经是 intermediary 名");
         }
         boolean srg = SRG_NAME.matcher(writtenName).matches();
+        Optional<String> intermediaryOwner = intermediaryOwnerOf(officialOwner);
         for (HostNameMappings table : tables) {
-            java.util.Optional<String> byOwner = table.mappedMemberByName(officialOwner, writtenName, kind.table());
+            // 表是按各自源命名空间建索引的：`srg → intermediary` 的类键是 SRG 类名（`net/minecraft/src/C_…_`），
+            // 而这里拿到的是 cfg 里的 mojmap 类名。不换算直接查 owner 必然落空——只能靠「全表同名唯一」
+            // 兜底，而同名成员在继承链上每个类各有一行时那一条永远给不出答案。
+            String ownerKey = ownerKeyFor(table, officialOwner, intermediaryOwner);
+            java.util.Optional<String> byOwner = table.mappedMemberByName(ownerKey, writtenName, kind.table());
             if (byOwner.isPresent()) {
                 return new MemberTarget(Set.of(byOwner.get()), true,
                         (srg ? "mapped：srg 表" : "mapped：mojmap 表") + "按 owner 命中");
             }
-            List<String> byOwnerAll = table.mappedMembersByName(officialOwner, writtenName, kind.table());
+            List<String> byOwnerAll = table.mappedMembersByName(ownerKey, writtenName, kind.table());
             if (!byOwnerAll.isEmpty()) {
                 return new MemberTarget(new LinkedHashSet<>(byOwnerAll), true,
                         "mapped：同名候选 " + byOwnerAll.size() + " 个（描述符消歧交给应用侧）");
@@ -179,6 +185,42 @@ public final class AccessTransformerResolver {
         return new MemberTarget(Set.of(), false, "成员名 " + writtenName + " 在 "
                 + (srg ? "srg → intermediary" : "mojmap → intermediary") + " 表里没有对照（owner="
                 + officialOwner + "）");
+    }
+
+    /** cfg 里的 owner（mojmap 或已经是 intermediary）→ 投影表给出的 intermediary 类名；查不到给空。 */
+    private Optional<String> intermediaryOwnerOf(String officialOwner) {
+        for (HostNameMappings table : tables) {
+            HostNameMappings.ClassResolution resolution = table.resolveClass(officialOwner);
+            if (resolution instanceof HostNameMappings.ClassResolution.Mapped mapped) {
+                return Optional.of(mapped.target());
+            }
+            if (resolution instanceof HostNameMappings.ClassResolution.Identity) {
+                return Optional.of(officialOwner);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * 一张表查 owner 时该用的键：**它自己源列命名空间里的那个类名**。
+     *
+     * <p>{@code srg → intermediary} 表的类键是 SRG 类名（{@code net/minecraft/src/C_243506_}），直接拿
+     * cfg 里的 mojmap 类名（{@code net/minecraft/world/item/CreativeModeTabs}）去查永远落空，
+     * 只剩「全表同名唯一」那一条兜底——而同一个 SRG 名在继承链的每个类上各有一行时它给不出答案
+     * （1.20.1 表里这样的名字有 241 个，其中 212 个在不同类上指向不同 intermediary 名）。
+     *
+     * <p>换算次序写死：源列直接覆盖就用原名 → 传入名字已经是本表目标列就按本表逆查 → 由另一张投影表
+     * 给出的 intermediary 类名逆查本表源列。三档都不中才退回原名交给全局兜底。
+     */
+    private String ownerKeyFor(HostNameMappings table, String officialOwner, Optional<String> intermediaryOwner) {
+        if (table.covers(officialOwner)) {
+            return officialOwner;
+        }
+        Optional<String> alreadyTarget = table.sourceClassName(officialOwner);
+        if (alreadyTarget.isPresent()) {
+            return alreadyTarget.get();
+        }
+        return intermediaryOwner.flatMap(table::sourceClassName).orElse(officialOwner);
     }
 
     /**
