@@ -239,6 +239,57 @@ public final class MixinMerge {
             Map<String, byte[]> conformedSink,
             java.util.function.UnaryOperator<String> memberProjection,
             java.util.function.Consumer<String> renameSink) {
+        return mergeInternal(hostBytes, hostInternal, mixinBytes, handlerMembers, relatives, keptOut, classTable,
+                modClasses, hostClasses, conformedSink, memberProjection, renameSink, false);
+    }
+
+    /**
+     * 零注入计划的类混入类：把它声明的<b>全部具体成员</b>（连同自己 implements 的接口、静态/实例初始化）
+     * 合进宿主，而不只是计划里点到的那几个处理器。
+     *
+     * <p>为什么必须有这一条：上游 Mixin 合一只 {@code @Mixin} 类时，混入类的每个方法/字段都归目标类——
+     * 与它有没有 {@code @Inject} 无关。我们的引擎按**处理器**建计划，一个只 {@code implements} 一个接口
+     * 来给宿主补实现的类混入类（真机 flywheel 的 {@code EntityTypeMixin}：{@code @Mixin(class_1299)}
+     * {@code abstract class EntityTypeMixin implements EntityTypeExtension}，方法
+     * {@code flywheel$getVisualizer}/{@code flywheel$setVisualizer} 是接口的实现）一条计划都不产生，
+     * {@code transformClass} 不会被调到 {@code class_1299} 上。{@code InterfaceMixinAdoption} 随后只把
+     * {@code EntityTypeExtension} 挂到类头上、方法没有搬过去，运行期就是
+     * {@code AbstractMethodError: FabricEntityType.flywheel$setVisualizer(...)V is abstract}。
+     *
+     * <p>合入的成员范围与上游同源：非 {@code @Shadow}、非抽象、非 {@code <init>}/{@code <clinit>} 的方法
+     * 全部作为起点，引用闭合与字段携带沿用既有 {@code closure}（私有字段、私有助手、合成 lambda 一并搬）。
+     * {@code <clinit>} 与实例初始化段也沿用既有两条拼接路径，所以这条通道同时覆盖原先只搬静态块那一档。
+     */
+    public static Result mergeAllMembers(
+            byte[] hostBytes,
+            String hostInternal,
+            byte[] mixinBytes,
+            Map<String, byte[]> relatives,
+            Set<String> keptOut,
+            Map<String, byte[]> classTable,
+            Map<String, byte[]> modClasses,
+            Map<String, byte[]> hostClasses,
+            Map<String, byte[]> conformedSink,
+            java.util.function.UnaryOperator<String> memberProjection,
+            java.util.function.Consumer<String> renameSink) {
+        return mergeInternal(hostBytes, hostInternal, mixinBytes, List.of(), relatives, keptOut, classTable,
+                modClasses, hostClasses, conformedSink, memberProjection, renameSink, true);
+    }
+
+    private static Result mergeInternal(
+            byte[] hostBytes,
+            String hostInternal,
+            byte[] mixinBytes,
+            java.util.Collection<String> handlerMembers,
+            Map<String, byte[]> relatives,
+            Set<String> keptOut,
+            Map<String, byte[]> classTable,
+            Map<String, byte[]> modClasses,
+            Map<String, byte[]> hostClasses,
+            Map<String, byte[]> conformedSink,
+            java.util.function.UnaryOperator<String> memberProjection,
+            java.util.function.Consumer<String> renameSink,
+            boolean includeAllMembers) {
         MemberScan host;
         MemberScan mixin;
         try {
@@ -272,6 +323,23 @@ public final class MixinMerge {
         InterfaceMerge implementations = interfaceMerge(tree, host);
         Set<String> needed = new LinkedHashSet<>(handlerMembers);
         needed.addAll(implementations.members());
+        if (includeAllMembers) {
+            for (MemberScan source : tree.scans()) {
+                for (Map.Entry<String, Member> entry : source.members().entrySet()) {
+                    Member member = entry.getValue();
+                    if (member.kind() != Member.Kind.METHOD || member.shadow()) {
+                        continue;
+                    }
+                    if (member.name().equals("<init>") || member.name().equals(CLINIT)) {
+                        continue;
+                    }
+                    if ((member.access() & Opcodes.ACC_ABSTRACT) != 0) {
+                        continue;
+                    }
+                    needed.add(entry.getKey());
+                }
+            }
+        }
         // 实例初始化段要接进宿主构造器，它引用到的成员（自己的字段、自己的方法、以及 invokedynamic 指向的
         // 合成 lambda）必须**一起进闭包**——否则段接过去了、引用留在模组侧：真机形态是
         // NoSuchMethodError: class_2370.lambda$new$1(...)（构造器里的 invokedynamic 指向混入类的合成方法）。

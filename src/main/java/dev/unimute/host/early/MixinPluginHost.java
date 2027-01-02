@@ -312,9 +312,13 @@ public final class MixinPluginHost implements AutoCloseable {
     /**
      * 把运行期注入产物交给这个制品的早期加载器（运行期模组加载器建成时调用一次）。
      *
-     * <p>先到先得（{@code putIfAbsent}）：同一制品的加载器在一次启动里只建一次，重复调用交的是同一份
-     * 产物表，不该互相覆盖。制品没有早期加载器时是空操作——那时产物本来就由运行期
-     * {@code ModClassLoader} 自己查（它手里的 {@code injectionProducts}）。
+     * <p><b>同一制品里可以有好几个模组</b>（jar-in-jar：create-fabric 里带 registrate / flywheel /
+     * ponder / 一堆 porting_lib），它们各自的 {@code ModClassLoader} 分别交自己那一份产物，而早期加载器
+     * 是按**制品 jar** 共用的那一只。所以这里必须<b>并集</b>而不是「先到先得」：先到的外模组只交了它自己
+     * 的 14 格，嵌套模组的 5 格被 {@code putIfAbsent} 丢掉，于是 registrate 的
+     * {@code BlockEntityRenderersAccessor} 在早期加载器里按 jar 原字节（{@code throw new
+     * RuntimeException("Mixin not applied!")} 桩）定义——注入层 APPLIED、宿主桥也生成了，运行期却仍走桩。
+     * 制品没有早期加载器时是空操作——产物本来就由运行期 {@code ModClassLoader} 自己查。
      */
     public static void attachInjectionProducts(Path jar, Map<String, byte[]> products) {
         Objects.requireNonNull(jar, "jar");
@@ -324,10 +328,25 @@ public final class MixinPluginHost implements AutoCloseable {
         if (products.isEmpty() || !EARLY_LOADERS.containsKey(jarKey(jar))) {
             return;
         }
-        Map<String, byte[]> attached = RUNTIME_PRODUCTS.putIfAbsent(jarKey(jar), Map.copyOf(products));
-        if (attached == null) {
-            dev.unimute.host.HostJournal.out().println("injection early-products jar=" + jarKey(jar)
-                    + " products=" + products.size());
+        String key = jarKey(jar);
+        Map<String, byte[]> incoming = Map.copyOf(products);
+        boolean[] grew = {false};
+        Map<String, byte[]> attached = RUNTIME_PRODUCTS.compute(key, (ignored, existing) -> {
+            if (existing == null) {
+                grew[0] = true;
+                return incoming;
+            }
+            Map<String, byte[]> merged = new java.util.LinkedHashMap<>(existing);
+            for (Map.Entry<String, byte[]> entry : incoming.entrySet()) {
+                if (merged.putIfAbsent(entry.getKey(), entry.getValue()) == null) {
+                    grew[0] = true;
+                }
+            }
+            return Map.copyOf(merged);
+        });
+        if (grew[0]) {
+            dev.unimute.host.HostJournal.out().println("injection early-products jar=" + key
+                    + " products=" + attached.size());
         }
     }
 

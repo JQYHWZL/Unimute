@@ -995,13 +995,30 @@ public final class InjectionEngine {
         // 标记字段在，这里再问一次会直接跳过——不需要再养一张「谁合过谁」的表。
         // 交付与校验同既有路径：合出的宿主字节进 transformed，与其它改写一起过 OutputBytecodeVerifier；
         // 拒绝与成功都印一行，不静默（与 InterfaceMixinAdoption 同一口径）。
+        // 哪些混入类已经由「计划」那条路合过（注入点族 / 实参族）：剩下的才是零计划类混入类。
+        Set<String> plannedMixins = new TreeSet<>();
+        for (List<InjectionPlan> plans : injectPlansByClass.values()) {
+            for (InjectionPlan plan : plans) {
+                plannedMixins.add(plan.sourceRef().mixinClass());
+            }
+        }
+        for (List<PlannedArg> plans : argPlansByClass.values()) {
+            for (PlannedArg planned : plans) {
+                plannedMixins.add(planned.mixinClass());
+            }
+        }
         List<String> staticInitLines = new ArrayList<>();
         for (Map.Entry<String, byte[]> mixinEntry : mixinBytes.entrySet()) {
             String mixinClass = mixinEntry.getKey();
             byte[] mixin = mixinEntry.getValue();
             MixinShape shape = mixinShape(mixin);
-            if (shape.isInterface() || !shape.hasClinit()) {
-                // 接口混入类的 <clinit> 跑在接口自己身上，上游不合进目标类；没有静态初始化的没什么可合。
+            if (shape.isInterface()) {
+                // 接口混入类的 <clinit> 跑在接口自己身上，上游不合进目标类；接口头由 InterfaceMixinAdoption 挂。
+                continue;
+            }
+            boolean planless = !plannedMixins.contains(mixinClass);
+            if (!planless && !shape.hasClinit()) {
+                // 有计划的混入类：成员已由 transformClass / 实参族合过，只剩 <clinit> 这一档要补问（幂等）。
                 continue;
             }
             for (String target : MixinScanner.scan(mixin).targetClasses()) {
@@ -1011,26 +1028,37 @@ public final class InjectionEngine {
                 }
                 byte[] base = transformed.getOrDefault(host, hosts.get(host));
                 List<String> renames = new ArrayList<>();
-                MixinMerge.Result merged = MixinMerge.mergeHandlers(
-                        base, host, mixin, List.of(), mixinBytes, Set.of(), hosts,
-                        conform.modClasses(), conform.hostClasses(), conform.sink(),
-                        key -> targets.translation()
-                                .translateMember(hostKey(mixinClass), host, key).orElse(key),
-                        renames::add);
+                MixinMerge.Result merged = planless
+                        ? MixinMerge.mergeAllMembers(
+                                base, host, mixin, mixinBytes, Set.of(), hosts,
+                                conform.modClasses(), conform.hostClasses(), conform.sink(),
+                                key -> targets.translation()
+                                        .translateMember(hostKey(mixinClass), host, key).orElse(key),
+                                renames::add)
+                        : MixinMerge.mergeHandlers(
+                                base, host, mixin, List.of(), mixinBytes, Set.of(), hosts,
+                                conform.modClasses(), conform.hostClasses(), conform.sink(),
+                                key -> targets.translation()
+                                        .translateMember(hostKey(mixinClass), host, key).orElse(key),
+                                renames::add);
                 staticInitLines.addAll(renames);
                 if (merged instanceof MixinMerge.Applied applied) {
                     boolean changed = !java.util.Arrays.equals(applied.hostBytes(), base);
                     if (changed) {
                         transformed.put(host, applied.hostBytes());
-                        staticInitLines.add("static-init-mixin host=" + host + " mixin=" + mixinClass
-                                + " basis=零注入计划的类混入类：上游 Mixin 把混入类的静态初始化合进宿主 <clinit>"
+                        staticInitLines.add((planless ? "planless-mixin" : "static-init-mixin")
+                                + " host=" + host + " mixin=" + mixinClass
+                                + (planless
+                                        ? " basis=零注入计划的类混入类：上游 Mixin 把混入类的接口、成员与初始化一并合进宿主"
+                                        : " basis=零注入计划的类混入类：上游 Mixin 把混入类的静态初始化合进宿主 <clinit>")
                                 + "（与它有没有 @Inject 无关）");
                     }
-                    // 字节没变（静态初始化早已被上一次合入搬走，标记字段在）：幂等，不印成功行。
+                    // 字节没变（早已被上一次合入搬走，标记字段在）：幂等，不印成功行。
                 } else {
                     MixinMerge.Refused refused = (MixinMerge.Refused) merged;
-                    staticInitLines.add("static-init-mixin REFUSED " + refused.code().name()
-                            + " host=" + host + " mixin=" + mixinClass + " reason=" + refused.reason());
+                    staticInitLines.add((planless ? "planless-mixin" : "static-init-mixin") + " REFUSED "
+                            + refused.code().name() + " host=" + host + " mixin=" + mixinClass + " reason="
+                            + refused.reason());
                 }
             }
         }
