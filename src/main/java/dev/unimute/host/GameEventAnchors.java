@@ -227,6 +227,62 @@ public final class GameEventAnchors {
                 GameAnchors.ANCHOR_FARMLANDTRAMPLEHOOK, "原版落点 net.minecraft.class_2344#fallOn");
         injectable(table, "net/minecraftforge/event/level/LevelEvent$Save",
                 GameAnchors.ANCHOR_LEVELSAVEHOOK, "原版落点 net.minecraft.class_3218#method_14176");
+        injectable(table, "net/minecraftforge/event/entity/living/LivingKnockBackEvent",
+                GameAnchors.ANCHOR_LIVINGKNOCKBACKHOOK, "原版落点 net.minecraft.class_1309#method_6005");
+        injectable(table, "net/minecraftforge/event/entity/player/AdvancementEvent$AdvancementEarnEvent",
+                GameAnchors.ANCHOR_ADVANCEMENTEARNHOOK, "原版落点 net.minecraft.class_2985#method_12878");
+        injectable(table, "net/minecraftforge/event/entity/player/AnvilRepairEvent",
+                GameAnchors.ANCHOR_ANVILREPAIRHOOK, "原版落点 net.minecraft.class_1706#onTake");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerContainerEvent$Open",
+                GameAnchors.ANCHOR_CONTAINEROPENHOOK, "原版落点 net.minecraft.class_3222#openMenu");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerContainerEvent$Close",
+                GameAnchors.ANCHOR_CONTAINERCLOSEHOOK, "原版落点 net.minecraft.class_3222#doCloseContainer");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerEvent$ItemPickupEvent",
+                GameAnchors.ANCHOR_ITEMPICKUPEVENTHOOK, "原版落点 net.minecraft.class_1542#method_5694");
+        injectable(table, "net/minecraftforge/event/server/ServerAboutToStartEvent",
+                GameAnchors.ANCHOR_SERVERABOUTTOSTARTHOOK, "原版落点 net.minecraft.class_1132#initServer");
+        injectable(table, "net/minecraftforge/event/entity/living/LivingDropsEvent",
+                GameAnchors.ANCHOR_LIVINGDROPSHOOK, "原版落点 net.minecraft.class_1309#method_16080");
+        injectable(table, "net/minecraftforge/event/entity/EntityMountEvent",
+                GameAnchors.ANCHOR_ENTITYMOUNTHOOK, "原版落点 net.minecraft.class_1297#method_5873");
+        injectable(table, "net/minecraftforge/client/event/MovementInputUpdateEvent",
+                GameAnchors.ANCHOR_MOVEMENTINPUTHOOK, "原版落点 net.minecraft.class_746#method_6007");
+        injectable(table, "net/minecraftforge/client/event/RenderPlayerEvent$Pre",
+                GameAnchors.ANCHOR_RENDERPLAYERPREHOOK, "原版落点 net.minecraft.class_1007#method_4054");
+        injectable(table, "net/minecraftforge/client/event/RenderGuiEvent$Pre",
+                GameAnchors.ANCHOR_RENDERGUIPREHOOK, "原版落点 net.minecraft.class_329#method_1753");
+        injectable(table, "net/minecraftforge/client/event/RenderGuiEvent$Post",
+                GameAnchors.ANCHOR_RENDERGUIPOSTHOOK, "原版落点 net.minecraft.class_329#method_1753");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickEmpty",
+                GameAnchors.ANCHOR_RIGHTCLICKEMPTYHOOK, "原版落点 net.minecraft.class_310#method_1583");
+        injectable(table, "net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty",
+                GameAnchors.ANCHOR_LEFTCLICKEMPTYHOOK, "原版落点 net.minecraft.class_310#method_1536");
+        injectable(table, "net/minecraftforge/client/event/ComputeFovModifierEvent",
+                GameAnchors.ANCHOR_COMPUTEFOV, "原版落点 net.minecraft.class_742#method_3118");
+        unanchorable(table, "net/minecraftforge/data/event/GatherDataEvent",
+                GameAnchors.NO_ANCHOR_SERVER, "数据生成器入口（DatagenModLoader）里发；1.20.1 客户端 jar 没有对应调用点");
+        unanchorable(table, "net/minecraftforge/client/event/RegisterClientTooltipComponentFactoriesEvent",
+                GameAnchors.NO_ANCHOR_CLIENT, "Forge 在 ClientTooltipComponentManager 静态初始化里发；原版 1.20.1 无调用点");
+        unanchorable(table, "net/minecraftforge/event/entity/EntityAttributeModificationEvent",
+                GameAnchors.NO_ANCHOR_SERVER, "ForgeHooks.modifyAttributes 由 Forge 模组构造期调；原版 jar 无调用点");
+        unanchorable(table, "net/minecraftforge/registries/DataPackRegistryEvent$NewRegistry",
+                GameAnchors.NO_ANCHOR_SERVER, "Forge 注册表初始化期发；原版 jar 无调用点");
+        unanchorable(table, "net/minecraftforge/event/ServerChatEvent",
+                GameAnchors.NO_ANCHOR_SERVER, "服务端聊天管线（ForgeEventFactory.onServerChat）发；原版客户端 jar 无调用点");
+        unanchorable(table, "net/minecraftforge/event/village/VillagerTradesEvent",
+                GameAnchors.NO_ANCHOR_SERVER, "Forge 在 VillagerTradingManager 建造交易表时发；原版 jar 无调用点");
+        unanchorable(table, "net/minecraftforge/event/village/WandererTradesEvent",
+                GameAnchors.NO_ANCHOR_SERVER, "Forge 在 VillagerTradingManager 建造流浪商人交易表时发；原版 jar 无调用点");
+        unanchorable(table, "net/minecraftforge/server/permission/events/PermissionGatherEvent$Nodes",
+                GameAnchors.NO_ANCHOR_SERVER, "Forge 权限系统装配期发；原版 jar 无调用点");
+        unanchorable(table, "net/minecraftforge/event/LootTableLoadEvent",
+                GameAnchors.NO_ANCHOR_SERVER, "Forge 在战利品表装载路径发；原版 jar 无调用点");
+        unanchorable(table, "net/minecraftforge/event/furnace/FurnaceFuelBurnTimeEvent",
+                GameAnchors.NO_ANCHOR_SERVER, "ForgeHooks.getBurnTime 里发；原版 jar 无调用点");
+        unanchorable(table, "net/minecraftforge/event/entity/living/LootingLevelEvent",
+                GameAnchors.NO_ANCHOR_SERVER, "ForgeHooks.getLootingLevel 里发；原版 jar 无调用点");
+        unanchorable(table, "net/minecraftforge/client/event/RegisterRecipeBookCategoriesEvent",
+                GameAnchors.NO_ANCHOR_CLIENT, "Forge 在客户端配方书分类初始化时发；原版 jar 无调用点");
         return Collections.unmodifiableMap(table);
     }
 

@@ -25,6 +25,17 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerXpEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.event.entity.player.AdvancementEvent;
+import net.minecraftforge.event.entity.player.AnvilRepairEvent;
+import net.minecraftforge.event.entity.player.PlayerContainerEvent;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.client.event.ComputeFovModifierEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
 
 public final class UnmappedForgeDispatch {
 
@@ -304,4 +315,101 @@ public final class UnmappedForgeDispatch {
         dev.unimute.host.EventDispatch.post(event);
     }
 
+
+    /** net/minecraftforge/event/entity/living/LivingKnockBackEvent */
+    public static void fireLivingKnockBack(Object a0, double a1, double a2, double a3) {
+        LivingKnockBackEvent event = new LivingKnockBackEvent((net.minecraft.class_1309) a0, (float) a1, a2, a3);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/entity/player/AdvancementEvent$AdvancementEarnEvent */
+    public static void fireAdvancementEarn(Object a0, Object a1, Object a2) {
+        AdvancementEvent.AdvancementEarnEvent event = new AdvancementEvent.AdvancementEarnEvent((net.minecraft.class_1657) a0, (net.minecraft.class_161) a1);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/entity/player/AnvilRepairEvent */
+    public static void fireAnvilRepair(Object a0, Object a1) {
+        AnvilRepairEvent event = new AnvilRepairEvent((net.minecraft.class_1657) a0, net.minecraft.class_1799.field_8037, net.minecraft.class_1799.field_8037, (net.minecraft.class_1799) a1);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/entity/player/PlayerContainerEvent$Open */
+    public static void fireContainerOpen(Object a0) {
+        PlayerContainerEvent.Open event = new PlayerContainerEvent.Open((net.minecraft.class_1657) a0, ((net.minecraft.class_3222) a0).field_7512);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/entity/player/PlayerContainerEvent$Close */
+    public static void fireContainerClose(Object a0) {
+        PlayerContainerEvent.Close event = new PlayerContainerEvent.Close((net.minecraft.class_1657) a0, ((net.minecraft.class_3222) a0).field_7512);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/entity/player/PlayerEvent$ItemPickupEvent */
+    public static void fireItemPickupEvent(Object a0, Object a1, Object a2) {
+        PlayerEvent.ItemPickupEvent event = new PlayerEvent.ItemPickupEvent((net.minecraft.class_1657) a1, (net.minecraft.class_1542) a0, (net.minecraft.class_1799) a2);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/server/ServerAboutToStartEvent */
+    public static void fireServerAboutToStart(Object a0) {
+        ServerAboutToStartEvent event = new ServerAboutToStartEvent((net.minecraft.server.MinecraftServer) a0);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/entity/living/LivingDropsEvent */
+    public static void fireLivingDrops(Object a0, Object a1) {
+        LivingDropsEvent event = new LivingDropsEvent((net.minecraft.class_1309) a0, (net.minecraft.class_1282) a1, new java.util.ArrayList<net.minecraft.class_1542>(), 0, false);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/entity/EntityMountEvent */
+    public static void fireEntityMount(Object a0, Object a1, Object a2, boolean a3) {
+        EntityMountEvent event = new EntityMountEvent((net.minecraft.class_1297) a0, (net.minecraft.class_1297) a1, (net.minecraft.class_1937) a2, a3);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/client/event/MovementInputUpdateEvent */
+    public static void fireMovementInputUpdate(Object a0, Object a1) {
+        MovementInputUpdateEvent event = new MovementInputUpdateEvent((net.minecraft.class_1657) a0, (net.minecraft.class_744) a1);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/client/event/RenderPlayerEvent$Pre */
+    public static void fireRenderPlayerPre(Object a0, Object a1, float a2, Object a3, Object a4, int a5) {
+        RenderPlayerEvent.Pre event = new RenderPlayerEvent.Pre((net.minecraft.class_1657) a0, (net.minecraft.class_1007) a1, a2, (net.minecraft.class_4587) a3, (net.minecraft.class_4597) a4, a5);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/client/event/RenderGuiEvent$Pre */
+    public static void fireRenderGuiPre(Object a0, Object a1, float a2) {
+        RenderGuiEvent.Pre event = new RenderGuiEvent.Pre(net.minecraft.class_310.method_1551().method_22683(), (net.minecraft.class_332) a1, a2);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/client/event/RenderGuiEvent$Post */
+    public static void fireRenderGuiPost(Object a0, Object a1, float a2) {
+        RenderGuiEvent.Post event = new RenderGuiEvent.Post(net.minecraft.class_310.method_1551().method_22683(), (net.minecraft.class_332) a1, a2);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickEmpty */
+    public static void fireRightClickEmpty(Object a0) {
+        PlayerInteractEvent.RightClickEmpty event = new PlayerInteractEvent.RightClickEmpty((net.minecraft.class_1657) ((net.minecraft.class_310) a0).field_1724, net.minecraft.class_1268.field_5808);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty */
+    public static void fireLeftClickEmpty(Object a0) {
+        PlayerInteractEvent.LeftClickEmpty event = new PlayerInteractEvent.LeftClickEmpty((net.minecraft.class_1657) ((net.minecraft.class_310) a0).field_1724);
+        dev.unimute.host.EventDispatch.post(event);
+    }
+
+    /** net/minecraftforge/client/event/ComputeFovModifierEvent */
+    public static float fireComputeFov(Object a0, float a1) {
+        ComputeFovModifierEvent event = new ComputeFovModifierEvent((net.minecraft.class_1657) a0, a1);
+        dev.unimute.host.EventDispatch.post(event);
+        return event.getNewFovModifier();
+    }
 }

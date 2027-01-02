@@ -271,6 +271,60 @@ public final class GameAnchors {
     /** net/minecraftforge/event/level/BlockEvent$FarmlandTrampleEvent 的落点（net/minecraft/world/level/block/Block#fallOn）。 */
     public static final Key ANCHOR_FARMLANDTRAMPLEHOOK = Key.method("net/minecraft/world/level/block/Block#fallOn", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;F)V");
 
+    /** net/minecraftforge/event/entity/living/LivingKnockBackEvent 的落点（net/minecraft/world/entity/LivingEntity#knockback）。 */
+    public static final Key ANCHOR_LIVINGKNOCKBACKHOOK = Key.method("net/minecraft/world/entity/LivingEntity#knockback", "(DDD)V");
+
+    /** net/minecraftforge/event/entity/player/AdvancementEvent$AdvancementEarnEvent 的落点（net/minecraft/server/PlayerAdvancements#award）。 */
+    public static final Key ANCHOR_ADVANCEMENTEARNHOOK = Key.method("net/minecraft/server/PlayerAdvancements#award", "(Lnet/minecraft/advancements/Advancement;Ljava/lang/String;)Z");
+
+    /** net/minecraftforge/event/entity/player/PlayerEvent$ItemPickupEvent 的落点（net/minecraft/world/entity/Entity#playerTouch）。 */
+    public static final Key ANCHOR_ITEMPICKUPEVENTHOOK = Key.method("net/minecraft/world/entity/Entity#playerTouch", "(Lnet/minecraft/world/entity/player/Player;)V");
+
+    /** net/minecraftforge/event/entity/living/LivingDropsEvent 的落点（net/minecraft/world/entity/LivingEntity#dropAllDeathLoot）。 */
+    public static final Key ANCHOR_LIVINGDROPSHOOK = Key.method("net/minecraft/world/entity/LivingEntity#dropAllDeathLoot", "(Lnet/minecraft/world/damagesource/DamageSource;)V");
+
+    /** net/minecraftforge/event/entity/EntityMountEvent 的落点（net/minecraft/world/entity/Entity#startRiding）。 */
+    public static final Key ANCHOR_ENTITYMOUNTHOOK = Key.method("net/minecraft/world/entity/Entity#startRiding", "(Lnet/minecraft/world/entity/Entity;Z)Z");
+
+    /** net/minecraftforge/client/event/MovementInputUpdateEvent 的落点（net/minecraft/world/entity/LivingEntity#aiStep）。 */
+    public static final Key ANCHOR_MOVEMENTINPUTHOOK = Key.method("net/minecraft/world/entity/LivingEntity#aiStep", "()V");
+
+    /** net/minecraftforge/client/event/RenderPlayerEvent$Pre 的落点（net/minecraft/client/renderer/entity/LivingEntityRenderer#render）。 */
+    public static final Key ANCHOR_RENDERPLAYERPREHOOK = Key.method("net/minecraft/client/renderer/entity/LivingEntityRenderer#render", "(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V");
+
+    /** net/minecraftforge/event/entity/player/AnvilRepairEvent 的落点（net/minecraft/world/inventory/ItemCombinerMenu#onTake）。 */
+    public static final Key ANCHOR_ANVILREPAIRHOOK = Key.method("net/minecraft/world/inventory/ItemCombinerMenu#onTake", "(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V");
+
+    /** net/minecraftforge/event/entity/player/PlayerContainerEvent$Open 的落点（net/minecraft/world/entity/player/Player#openMenu）。 */
+    public static final Key ANCHOR_CONTAINEROPENHOOK = Key.method("net/minecraft/world/entity/player/Player#openMenu", "(Lnet/minecraft/world/MenuProvider;)Ljava/util/OptionalInt;");
+
+    /** net/minecraftforge/event/entity/player/PlayerContainerEvent$Close 的落点（net/minecraft/world/entity/player/Player#doCloseContainer）。 */
+    public static final Key ANCHOR_CONTAINERCLOSEHOOK = Key.method("net/minecraft/world/entity/player/Player#doCloseContainer", "()V");
+
+    /** net/minecraftforge/event/server/ServerAboutToStartEvent 的落点（net/minecraft/server/MinecraftServer#initServer）。 */
+    public static final Key ANCHOR_SERVERABOUTTOSTARTHOOK = Key.method("net/minecraft/server/MinecraftServer#initServer", "()Z");
+
+    /** net/minecraftforge/client/event/RenderGuiEvent$Pre 的落点（net/minecraft/client/gui/Gui#render）。 */
+    public static final Key ANCHOR_RENDERGUIPREHOOK = Key.method("net/minecraft/client/gui/Gui#render", "(Lnet/minecraft/client/gui/GuiGraphics;F)V");
+
+    /** net/minecraftforge/client/event/RenderGuiEvent$Post 的落点（net/minecraft/client/gui/Gui#render）。 */
+    public static final Key ANCHOR_RENDERGUIPOSTHOOK = Key.method("net/minecraft/client/gui/Gui#render", "(Lnet/minecraft/client/gui/GuiGraphics;F)V");
+
+    /** net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickEmpty 的落点（net/minecraft/client/Minecraft#startUseItem）。 */
+    public static final Key ANCHOR_RIGHTCLICKEMPTYHOOK = Key.method("net/minecraft/client/Minecraft#startUseItem", "()V");
+
+    /** net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty 的落点（net/minecraft/client/Minecraft#startAttack）。 */
+    public static final Key ANCHOR_LEFTCLICKEMPTYHOOK = Key.method("net/minecraft/client/Minecraft#startAttack", "()Z");
+
+    /** ComputeFovModifierEvent 的落点（net/minecraft/client/player/AbstractClientPlayer#getFieldOfViewModifier）。 */
+    public static final Key ANCHOR_COMPUTEFOV = Key.method("net/minecraft/client/player/AbstractClientPlayer#getFieldOfViewModifier", "()F");
+
+    /** 无锚点事件（客户端侧）的类键：本版客户端 jar 里没有对应调用点，缺的是成员锚点。 */
+    public static final Key NO_ANCHOR_CLIENT = Key.ofClass("net/minecraft/client/Minecraft");
+
+    /** 无锚点事件（服务端/生命周期）的类键：本版客户端 jar 里没有对应调用点。 */
+    public static final Key NO_ANCHOR_SERVER = Key.ofClass("net/minecraft/server/MinecraftServer");
+
     /** 名字 → 键；启动自证与用例都按这张表逐条走。 */
     private static final Map<String, Key> DECLARED = declaredMap();
 

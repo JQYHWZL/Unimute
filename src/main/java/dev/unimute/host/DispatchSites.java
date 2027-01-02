@@ -526,6 +526,109 @@ public final class DispatchSites {
                 "new LevelEvent.Save(", 
                 "dev.unimute.host.EventDispatch.post(event)",
                 "fireLevelSave"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/living/LivingKnockBackEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new LivingKnockBackEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireLivingKnockBack"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/AdvancementEvent$AdvancementEarnEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new AdvancementEvent.AdvancementEarnEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireAdvancementEarn"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/AnvilRepairEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new AnvilRepairEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireAnvilRepair"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerContainerEvent$Open",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerContainerEvent.Open(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireContainerOpen"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerContainerEvent$Close",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerContainerEvent.Close(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireContainerClose"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerEvent$ItemPickupEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerEvent.ItemPickupEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireItemPickupEvent"));
+        rows.add(new Site(
+                "net/minecraftforge/event/server/ServerAboutToStartEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ServerAboutToStartEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireServerAboutToStart"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/living/LivingDropsEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new LivingDropsEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireLivingDrops"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/EntityMountEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new EntityMountEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireEntityMount"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/MovementInputUpdateEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new MovementInputUpdateEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireMovementInputUpdate"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RenderPlayerEvent$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new RenderPlayerEvent.Pre(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireRenderPlayerPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RenderGuiEvent$Pre",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new RenderGuiEvent.Pre(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireRenderGuiPre"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/RenderGuiEvent$Post",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new RenderGuiEvent.Post(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireRenderGuiPost"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickEmpty",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerInteractEvent.RightClickEmpty(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireRightClickEmpty"));
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new PlayerInteractEvent.LeftClickEmpty(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireLeftClickEmpty"));
+        rows.add(new Site(
+                "net/minecraftforge/client/event/ComputeFovModifierEvent",
+                "src/main/java/dev/unimute/host/builtin/UnmappedForgeDispatch.java",
+                "new ComputeFovModifierEvent(",
+                "dev.unimute.host.EventDispatch.post(event)",
+                "fireComputeFov"));
+        // 建表事件：RegistryManager 在模组上下文里构造并投到 mod 总线（DeferredRegister 发起，宿主启动也经反射调一次）。
+        rows.add(new Site(
+                "net/minecraftforge/registries/NewRegistryEvent",
+                "src/main/java/net/minecraftforge/registries/RegistryManager.java",
+                "new NewRegistryEvent()",
+                "dev.unimute.host.EventDispatch.postModBus(owner, new NewRegistryEvent())",
+                "postNewRegistryEventForCurrentMod"));
         return Collections.unmodifiableList(rows);
     }
 

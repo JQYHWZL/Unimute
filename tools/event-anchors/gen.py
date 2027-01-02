@@ -208,6 +208,55 @@ VERSIONS = {
             'net/minecraftforge/event/level/BlockEvent$FarmlandTrampleEvent':
                 ('net/minecraft/world/level/block/Block', 'fallOn',
                  '(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;F)V'),
+            'net/minecraftforge/event/entity/living/LivingKnockBackEvent':
+                ('net/minecraft/world/entity/LivingEntity', 'knockback',
+                 '(DDD)V'),
+            'net/minecraftforge/event/entity/player/AdvancementEvent$AdvancementEarnEvent':
+                ('net/minecraft/server/PlayerAdvancements', 'award',
+                 '(Lnet/minecraft/advancements/Advancement;Ljava/lang/String;)Z'),
+            'net/minecraftforge/event/entity/player/PlayerEvent$ItemPickupEvent':
+                ('net/minecraft/world/entity/Entity', 'playerTouch',
+                 '(Lnet/minecraft/world/entity/player/Player;)V'),
+            'net/minecraftforge/event/entity/living/LivingDropsEvent':
+                ('net/minecraft/world/entity/LivingEntity', 'dropAllDeathLoot',
+                 '(Lnet/minecraft/world/damagesource/DamageSource;)V'),
+            'net/minecraftforge/event/entity/EntityMountEvent':
+                ('net/minecraft/world/entity/Entity', 'startRiding',
+                 '(Lnet/minecraft/world/entity/Entity;Z)Z'),
+            'net/minecraftforge/client/event/MovementInputUpdateEvent':
+                ('net/minecraft/world/entity/LivingEntity', 'aiStep',
+                 '()V'),
+            'net/minecraftforge/client/event/RenderPlayerEvent$Pre':
+                ('net/minecraft/client/renderer/entity/LivingEntityRenderer', 'render',
+                 '(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V'),
+            'net/minecraftforge/event/entity/player/AnvilRepairEvent':
+                ('net/minecraft/world/inventory/ItemCombinerMenu', 'onTake',
+                 '(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V'),
+            'net/minecraftforge/event/entity/player/PlayerContainerEvent$Open':
+                ('net/minecraft/world/entity/player/Player', 'openMenu',
+                 '(Lnet/minecraft/world/MenuProvider;)Ljava/util/OptionalInt;'),
+            'net/minecraftforge/event/entity/player/PlayerContainerEvent$Close':
+                ('net/minecraft/world/entity/player/Player', 'doCloseContainer',
+                 '()V'),
+            'net/minecraftforge/event/server/ServerAboutToStartEvent':
+                ('net/minecraft/server/MinecraftServer', 'initServer',
+                 '()Z'),
+            'net/minecraftforge/client/event/RenderGuiEvent$Pre':
+                ('net/minecraft/client/gui/Gui', 'render',
+                 '(Lnet/minecraft/client/gui/GuiGraphics;F)V'),
+            'net/minecraftforge/client/event/RenderGuiEvent$Post':
+                ('net/minecraft/client/gui/Gui', 'render',
+                 '(Lnet/minecraft/client/gui/GuiGraphics;F)V'),
+            'net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickEmpty':
+                ('net/minecraft/client/Minecraft', 'startUseItem',
+                 '()V'),
+            'net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty':
+                ('net/minecraft/client/Minecraft', 'startAttack',
+                 '()Z'),
+            'net/minecraftforge/client/event/ComputeFovModifierEvent':
+                ('net/minecraft/client/player/AbstractClientPlayer', 'getFieldOfViewModifier',
+                 '()F'),
+            '-api:server-minecraft': ('net/minecraft/server/MinecraftServer', '', ''),
             '-api:ui-minecraft': ('net/minecraft/client/Minecraft', '', ''),
             '-api:ui-screen': ('net/minecraft/client/gui/screens/Screen', '', ''),
             '-api:ui-text': ('net/minecraft/network/chat/Component', '', ''),
