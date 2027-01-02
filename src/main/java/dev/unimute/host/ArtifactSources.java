@@ -84,6 +84,29 @@ public final class ArtifactSources {
     }
 
     /**
+     * 与一件嵌套制品**同一个外层 jar** 的全部类字节（外层 jar 顶层 + 它内嵌的全部嵌套 jar）；
+     * 制品本身就是顶层 jar 时返回空表（没有兄弟层）。
+     *
+     * <p>为什么要跨兄弟嵌套 jar：Fabric 的 JiJ 里同一个外层制品的内嵌模组共用一个模组空间——
+     * c2me 的每个子模块（{@code c2me-opts-math} 等）自己的 mixin 配置写的是
+     * {@code plugin: com.ishland.c2me.base.common.ModuleMixinPlugin}，而那个基类住在**兄弟**
+     * 嵌套 jar {@code c2me-base-…jar} 里。只给当前那一层的类，插件类加载器就抛
+     * ClassNotFoundException（实测 57 条 {@code MIXIN_PLUGIN_UNRESOLVED}）。
+     *
+     * <p>这张表**只在插件类装载期间**可见（见 {@code MixinPluginHost}）：平时也让它可解析的话，
+     * 运行期模组类的定义权会在早期加载器那里被抢走（botania 的
+     * {@code DefaultAttributeRegistryAccessor} 会以未改写的方法体被提前定义，入口点里撞
+     * {@code AssertionError: mixin dummy}）。
+     */
+    public static Map<String, byte[]> outerJarClasses(Map<String, Path> jarsByFileName, String artifactName) {
+        String outer = outerFileName(artifactName);
+        if (outer.equals(artifactName)) {
+            return Map.of();
+        }
+        return classesOf(jarsByFileName, outer).orElse(Map.of());
+    }
+
+    /**
      * 一件制品（含嵌套 jar，内层优先）里的单个条目字节，例如 {@code fabric.mod.json}。
      *
      * <p>元数据查询（{@code FabricModIndex} 的 {@code custom} 段）必须读**这一件自己那一层**的描述符：

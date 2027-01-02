@@ -200,6 +200,7 @@ public final class PluginMixinGate {
             // 这一件的类集合（含嵌套 jar）按需算一次：插件可能住在嵌套 jar 里，只给顶层 jar URL 打不开；
             // 与装配期 InjectionWiring 用的是同一份 ArtifactSources.classesOf。
             Map<String, byte[]> artifactClasses = null;
+            Map<String, byte[]> siblingClasses = Map.of();
             for (UmIr.MixinConfig config : mod.mixins()) {
                 // 判据与装配层同相：装配层只在 config.pluginGated()（IR 的 plugin 字段）为真时才去问插件。
                 // 拿更宽的判据（例如只看转换期的那条 ignoredKey）会得到「计划问了、注入没问」——
@@ -210,8 +211,12 @@ public final class PluginMixinGate {
                 if (artifactClasses == null) {
                     artifactClasses = ArtifactSources.classesOf(jarsByFileName, mod.artifact().fileName())
                             .orElse(Map.of());
+                    // 同一外层 jar 里的兄弟嵌套 jar：只在插件装载期间可解析（JiJ 的各个内嵌模组共用一个
+                    // 模组空间，插件基类常住在兄弟嵌套 jar 里——c2me 的 ModuleMixinPlugin）。
+                    siblingClasses = ArtifactSources.outerJarClasses(jarsByFileName, mod.artifact().fileName());
                 }
-                evaluateConfig(mod, config, pluginClassOf(config), jarsByFileName, artifactClasses, byMixin, lines);
+                evaluateConfig(mod, config, pluginClassOf(config), jarsByFileName, artifactClasses,
+                        siblingClasses, byMixin, lines);
             }
         }
         return new Verdicts(byMixin, strict, lines);
@@ -223,6 +228,7 @@ public final class PluginMixinGate {
             String pluginClass,
             Map<String, Path> jarsByFileName,
             Map<String, byte[]> artifactClasses,
+            Map<String, byte[]> siblingClasses,
             Map<String, Decision> byMixin,
             List<String> lines) {
         String artifact = mod.artifact().fileName();
@@ -233,7 +239,7 @@ public final class PluginMixinGate {
         // 装配期（host/InjectionWiring）就是这么取的。此前这里直接 {@code Map.get(复合名)}，每一种合法
         // JiJ 的复合名都查不到路径，于是计划期判「插件无从打开」、装配期却打开了同一个插件——两边答案分叉。
         MixinPluginHost host = ArtifactSources.outerPath(jarsByFileName, artifact)
-                .map(path -> MixinPluginHost.open(path, artifactClasses, artifact, pluginClass))
+                .map(path -> MixinPluginHost.open(path, artifactClasses, siblingClasses, artifact, pluginClass))
                 .orElseGet(() -> MixinPluginHost.openMissing(
                         artifact, pluginClass, "制品的顶层 jar 不在本次路径表里，插件类无从打开"));
         try {

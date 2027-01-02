@@ -159,8 +159,24 @@ public final class MixinPluginHost implements AutoCloseable {
      */
     public static MixinPluginHost open(Path jar, Map<String, byte[]> artifactClasses, String artifact,
             String pluginClassName) {
+        return open(jar, artifactClasses, Map.of(), artifact, pluginClassName);
+    }
+
+    /**
+     * 同上，但插件装载期间还允许解析**同一个外层 jar 里兄弟嵌套 jar** 的类（{@code siblingClasses}）。
+     *
+     * <p>为什么必须有这一层：c2me 的每个内嵌模块的 mixin 配置都写
+     * {@code plugin: com.ishland.c2me.base.common.ModuleMixinPlugin}，而那个基类住在兄弟嵌套 jar
+     * {@code c2me-base-…jar} 里；只给当前那一层的类，插件类加载器一律 ClassNotFoundException。
+     * 兄弟类**只在插件装载期间可见**（{@link ArtifactPluginLoader#siblingsVisible}）：可见期一过就关掉，
+     * 否则运行期模组类会被早期加载器抢去定义（botania 的 {@code DefaultAttributeRegistryAccessor}
+     * 会以未改写的 {@code AssertionError} 桩提前定义）。
+     */
+    public static MixinPluginHost open(Path jar, Map<String, byte[]> artifactClasses,
+            Map<String, byte[]> siblingClasses, String artifact, String pluginClassName) {
         Objects.requireNonNull(jar, "jar");
         Objects.requireNonNull(artifactClasses, "artifactClasses");
+        Objects.requireNonNull(siblingClasses, "siblingClasses");
         Objects.requireNonNull(artifact, "artifact");
         Objects.requireNonNull(pluginClassName, "pluginClassName");
         URLClassLoader loader = null;
@@ -170,7 +186,10 @@ public final class MixinPluginHost implements AutoCloseable {
             String jarKey = jarKey(jar);
             loader = new ArtifactPluginLoader(
                     new URL[] {jar.toUri().toURL()}, MixinPluginHost.class.getClassLoader(),
-                    jarKey, artifact, jar, sourceFormatsOf(jar, artifact), artifactClasses);
+                    jarKey, artifact, jar, sourceFormatsOf(jar, artifact), artifactClasses, siblingClasses);
+            if (loader instanceof ArtifactPluginLoader opened) {
+                opened.siblingsVisible = true;
+            }
             // 插件类的装载与构造在「模组自己的类加载器」上下文里跑：上游插件由模组加载器定义/初始化，
             // 插件与它引用的类里任何 ServiceLoader.load(X.class) / getResource 都应当看见本制品的资源
             // （xaerolib 的 Services.<clinit> 里 ServiceLoader.load(IPlatformHelper.class) 就是这一形态）。
@@ -199,6 +218,9 @@ public final class MixinPluginHost implements AutoCloseable {
             }
             return reportDefect(artifact, pluginClassName, unusable);
         } finally {
+            if (loader instanceof ArtifactPluginLoader opened) {
+                opened.siblingsVisible = false;
+            }
             thread.setContextClassLoader(previousContext);
         }
     }
@@ -416,14 +438,21 @@ public final class MixinPluginHost implements AutoCloseable {
         private final List<String> sourceFormats;
         private final Map<String, byte[]> classes;
 
+        /** 同一个外层 jar 里兄弟嵌套 jar 的类：**只在插件装载期间**可见（见 {@link #siblingsVisible}）。 */
+        private final Map<String, byte[]> siblingClasses;
+
+        /** 兄弟类可见期：{@link MixinPluginHost#open} 置真、装载结束即置假。 */
+        private volatile boolean siblingsVisible;
+
         ArtifactPluginLoader(URL[] urls, ClassLoader parent, String jarKey, String artifact, Path jar,
-                List<String> sourceFormats, Map<String, byte[]> classes) {
+                List<String> sourceFormats, Map<String, byte[]> classes, Map<String, byte[]> siblingClasses) {
             super("unimute-mixin-plugin", urls, parent);
             this.jarKey = jarKey;
             this.artifact = artifact;
             this.jar = jar;
             this.sourceFormats = List.copyOf(sourceFormats);
             this.classes = classes;
+            this.siblingClasses = siblingClasses;
         }
 
         /**
@@ -448,7 +477,8 @@ public final class MixinPluginHost implements AutoCloseable {
         @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
             String internal = name.replace('.', '/');
-            boolean own = classes.containsKey(internal);
+            boolean own = classes.containsKey(internal)
+                    || (siblingsVisible && siblingClasses.containsKey(internal));
             if (!own && dev.unimute.boot.IdentityAnchors.platformAbsent(name, sourceFormats)) {
                 throw new ClassNotFoundException(
                         dev.unimute.boot.IdentityAnchors.platformAbsentReason(name, sourceFormats));
@@ -539,6 +569,11 @@ public final class MixinPluginHost implements AutoCloseable {
         protected Class<?> findClass(String name) throws ClassNotFoundException {
             String internal = name.replace('.', '/');
             byte[] bytes = classes.get(internal);
+            if (bytes == null && siblingsVisible) {
+                // 兄弟嵌套 jar 的类（插件基类常住在那里）：只在插件装载期间解析得到，
+                // 定义出来的 Class 仍进 EARLY_DEFINED，运行期同一外层 jar 的模组类复用它。
+                bytes = siblingClasses.get(internal);
+            }
             // 注入产物优先于 jar 原字节：整只模组归本加载器定义后，模组类引用模组类的解析就落在这里
             // （定义者的加载器解析引用），不查产物表，静态 @Accessor/@Invoker 的 Mixin 接口就会以
             // AssertionError 桩的原字节定义出去——注入层算出的改写产物被绕过（见 RUNTIME_PRODUCTS）。

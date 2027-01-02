@@ -538,7 +538,9 @@ public final class InjectionWiring {
                     java.util.Optional<Path> jar =
                             ArtifactSources.outerPath(jarsByFileName, mod.artifact().fileName());
                     pluginHost = jar.map(path -> dev.unimute.host.early.MixinPluginHost.open(
-                                    path, own.classes(), mod.artifact().fileName(), config.plugin()))
+                                    path, own.classes(),
+                                    ArtifactSources.outerJarClasses(jarsByFileName, mod.artifact().fileName()),
+                                    mod.artifact().fileName(), config.plugin()))
                             .orElseGet(() -> dev.unimute.host.early.MixinPluginHost.openMissing(
                                     mod.artifact().fileName(), config.plugin(),
                                     "制品的顶层 jar 不在本次路径表里，插件类无从打开"));
