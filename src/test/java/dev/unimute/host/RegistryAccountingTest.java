@@ -26,7 +26,7 @@ import org.objectweb.asm.Opcodes;
  * <p>两层证据，缺一层这条口径就是纸上的：
  * <ul>
  *   <li>摘要记录自己拒绝算不平的分栏——{@code matched != executable + blocked} 当场抛，错误无处可写；</li>
- *   <li>真实类文件的字节扫出来确实是那样的分栏（一处可执行形态 + 一处没有执行路径的形态 → 1 + 1 = 2），
+ *   <li>真实类文件的字节扫出来确实是那样的分栏（两处都有执行路径 → 2 + 0 = 2），
  *       另配一条只有可执行形态的，证明那两栏不是在数常数。</li>
  * </ul>
  *
@@ -67,8 +67,14 @@ class RegistryAccountingTest {
     }
 
     /**
-     * 真实字节上的分栏：{@code DeferredRegister.create}（今天有执行路径）+ {@code RegisterEvent.register(
-     * ResourceKey, Consumer)}（事件派发路径还没接通 → 带码缺口）。
+     * 真实字节上的分栏：{@code DeferredRegister.create} 与 {@code RegisterEvent.register(
+     * ResourceKey, Consumer)} 都有执行路径。
+     *
+     * <p>后者在 97debfcb2 接上投递之后就**不是**缺口了：投递点是 {@code RegistryBridge#postRegisterEvents}
+     * （落地之前按「注册表 × 模组」各投一次，见 {@code DispatchSites}），消费者拿到的 helper 由垫片
+     * {@code RegisterEvent} 实现、落地与延迟项共用 {@code RegistryBridge.registerNow}。这一条此前钉的是
+     * 「RegisterEvent 没有派发点 → 带码缺口」，那句话在投递接上之后过期了；现在钉的是相反的事实：
+     * 两处都算可执行、不产出 {@code REGISTRY_UNMAPPED} 缺口。
      *
      * <p>走的是产品入口 {@link HostRunner#run}，扫描面来自制品字节，不是手搭的 {@code Scan}。
      */
@@ -79,20 +85,20 @@ class RegistryAccountingTest {
 
         assertEquals(2, report.registry().matched(),
                 "夹具里两处注册站点，规则表两处都该命中: " + report.registry().line());
-        assertEquals(1, report.registry().executable(),
-                "只有 DeferredRegister.create 这一处今天有执行路径: " + report.registry().line());
-        assertEquals(1, report.registry().blocked(),
-                "RegisterEvent.register(ResourceKey, Consumer) 没有派发点，必须进缺口台账: "
+        assertEquals(2, report.registry().executable(),
+                "DeferredRegister.create 与 RegisterEvent.register(ResourceKey, Consumer) 都有执行路径: "
                         + report.registry().line());
+        assertEquals(0, report.registry().blocked(),
+                "派发接上之后没有不可执行的形态: " + report.registry().line());
         assertEquals(report.registry().matched(),
                 report.registry().executable() + report.registry().blocked(),
                 "两个分栏必须与命中数对得上: " + report.registry().line());
 
         String line = report.registry().line();
-        assertTrue(line.contains("blocked=1") && line.contains("executable=1"),
+        assertTrue(line.contains("blocked=0") && line.contains("executable=2"),
                 "摘要行要把两栏同一次取出、一行打印: " + line);
-        assertEquals(1, named(report, "RegisterEvent"),
-                "没有执行路径的那一条必须被点名，只报「有缺口」等于没记账: " + report.gaps());
+        assertEquals(0, named(report, "RegisterEvent"),
+                "RegisterEvent 形态有派发点了，不许再进缺口台账: " + report.gaps());
     }
 
     /** 反向：只有可执行形态时 {@code blocked=0}——证明那两栏不是常数。 */
@@ -165,7 +171,7 @@ class RegistryAccountingTest {
         return jar;
     }
 
-    /** 一处可执行形态 + 一处没有执行路径的形态。 */
+    /** 一处可执行形态 + 一处 RegisterEvent 形态（97debfcb2 之后同样可执行）。 */
     private static byte[] twoShapes() {
         return probeClass(true);
     }
@@ -177,7 +183,7 @@ class RegistryAccountingTest {
 
     /**
      * 入口点方法体只有一处可执行形态 {@code DeferredRegister.create(null, "probemod")}；
-     * 另一处没有执行路径的形态 {@code RegisterEvent.register(...)} 放在没人调用的方法里。
+     * 另一处 {@code RegisterEvent.register(...)} 放在没人调用的方法里（派发接上之后它同样可执行）。
      *
      * <p>栈上的值是不是真的合法无关紧要（那一处永远不会被调用），但入口点本身必须真的能被调用——
      * 它要是连装载都过不去，验的就是别的判据了。
@@ -212,7 +218,7 @@ class RegistryAccountingTest {
         code.visitEnd();
 
         if (withBlockedShape) {
-            // 没有执行路径的那处形态放在**没人调用的方法里**：扫描读的是类文件的指令表，不看可达性；
+            // RegisterEvent 那处形态放在**没人调用的方法里**：扫描读的是类文件的指令表，不看可达性；
             // 真放进入口点里，运行期会因为没有 RegisterEvent 这个类型而以 MOD_CLASS_UNRESOLVED 拒绝，
             // 那时验到的就不是分栏而是「我们没提供这个 API」——那是另一件事，别在这里混进来。
             MethodVisitor blocked = writer.visitMethod(

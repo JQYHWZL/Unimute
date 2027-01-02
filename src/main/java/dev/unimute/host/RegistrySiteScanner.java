@@ -48,12 +48,19 @@ final class RegistrySiteScanner {
         FORGE_DEFERRED_TO_BUS(true, ""),
         /** 原版 {@code Registry.register(Registry, Identifier, T)}：Fabric 制品走的就是这条，不需要垫片。 */
         VANILLA_REGISTER(true, ""),
-        /** Forge {@code RegisterEvent.register(ResourceKey, Consumer)}：在事件的消费者里登记注册项。 */
-        FORGE_REGISTER_EVENT_CONSUMER(false, "RegisterEvent 的派发路径还没接进启动路径，这条登记不会被触发"),
-        /** Forge {@code RegisterEvent.register(ResourceKey, ResourceLocation, Supplier)}：带显式标识符的重载。 */
-        FORGE_REGISTER_EVENT_SUPPLIER(false, "RegisterEvent 的三参重载同样依赖事件派发，加载器没有派发点"),
-        /** Forge {@code RegisterEvent$RegisterHelper.register(ResourceLocation, Object)}：事件回调里才拿得到的句柄。 */
-        FORGE_REGISTER_HELPER(false, "RegisterHelper 是事件回调里才拿得到的句柄，加载器没有派发点"),
+        /**
+         * Forge {@code RegisterEvent.register(ResourceKey, Consumer)}：在事件的消费者里登记注册项。
+         *
+         * <p>可执行：投递点是 {@code RegistryBridge#postRegisterEvents}（落地之前按「注册表 × 模组」
+         * 各投一次，证据在 {@code DispatchSites}），消费者拿到的 helper 由垫片
+         * {@code net.minecraftforge.registries.RegisterEvent} 实现、落地走同一条 {@code RegistryBridge.registerNow}。
+         * 此前这里写的是「派发路径还没接进启动路径」——那句话在 97debfcb2 接上投递之后就过期了。
+         */
+        FORGE_REGISTER_EVENT_CONSUMER(true, ""),
+        /** Forge {@code RegisterEvent.register(ResourceKey, ResourceLocation, Supplier)}：带显式标识符的重载（同上，走同一条派发）。 */
+        FORGE_REGISTER_EVENT_SUPPLIER(true, ""),
+        /** Forge {@code RegisterEvent$RegisterHelper.register(ResourceLocation, Object)}：事件回调里拿到的句柄（同上）。 */
+        FORGE_REGISTER_HELPER(true, ""),
         /**
          * Forge {@code IForgeRegistry.register(String, Object)}：对注册表句柄立即注册。
          *

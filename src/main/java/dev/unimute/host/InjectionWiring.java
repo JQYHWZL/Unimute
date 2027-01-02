@@ -247,6 +247,7 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.EntityJoinLevelHook",
             "dev.unimute.host.builtin.ItemTooltipHook",
             "dev.unimute.host.builtin.LivingAttackHook",
+            "dev.unimute.host.builtin.LivingDeathHook",
             // 客户端物品扩展（IClientItemExtensions）的消费点：原版 ItemRenderer#render 的 HEAD。
             "dev.unimute.host.builtin.ClientItemExtensionHook");
 

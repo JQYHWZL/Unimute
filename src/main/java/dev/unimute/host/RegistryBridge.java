@@ -113,6 +113,9 @@ public final class RegistryBridge {
     /** 识不出目标注册表、或规则本身落地不了的缺口码：属于「调用可识别，但我们没有执行路径」。 */
     static final String UNMAPPED_GAP_CODE = CapabilityGapCodes.Code.REGISTRY_UNMAPPED.code();
 
+    /** {@code RegisterEvent} 的二进名：既是反射加载用的类名，也是订阅扫描里那条事件类型的键。 */
+    static final String REGISTER_EVENT_CLASS = "net.minecraftforge.registries.RegisterEvent";
+
     /** 原版标签键（mojmap {@code net.minecraft.tags.TagKey}）。 */
     static final String VANILLA_TAG_KEY = "net.minecraft.class_6862";
 
@@ -1817,9 +1820,9 @@ public final class RegistryBridge {
         List<Landed> landed = new ArrayList<>();
         List<Conflict> conflicts = new ArrayList<>();
         try {
-            if (!snapshot.isEmpty()) {
-                landAll(loader, snapshot, landed, gaps, conflicts);
-            }
+            // 没有延迟项也要走这一趟：只在 RegisterEvent 里登记的模组（自己一个 DeferredRegister 都不建）
+            // 的订阅者同样要在落地之前收到那条事件，而「有没有事件要投」不是由延迟项清单决定的。
+            landAll(loader, snapshot, landed, gaps, conflicts);
         } finally {
             // Forge 线的注册表解冻窗口（入口点之前打开）在落地完成之后关闭：RegisterEvent 与延迟项都在
             // 窗口内落表，落完按上游 GameData.freezeData() 重新冻结；窗口关闭后普通写入重新被冻结判据拒绝。
@@ -1927,18 +1930,46 @@ public final class RegistryBridge {
                 registryKeyLocation(loader, pending.registry()).ifPresent(registryLocations::add);
             }
         }
-        if (registryLocations.isEmpty() || modIds.isEmpty()) {
-            return;
-        }
-        // 只有真的要投原版表时才解析原版索引：全是动态表（或夹具里没有原版类型）时不需要碰 class_7923。
-        boolean needsVanilla = false;
-        for (String location : registryLocations) {
-            if (!DYNAMIC_TABLES.containsKey(location)) {
-                needsVanilla = true;
-                break;
+        // 订阅了 RegisterEvent 的模组即使**一个延迟项都没有**也要收到这条事件：它的登记全写在事件回调里
+        // （sbr_core 静态扫描的 2 个注册站点全是 RegisterEvent.register，一个 DeferredRegister 都不建）。
+        // 此前 modIds 只从延迟项里取，于是这类模组连一条事件都收不到——登记没落地、报表却只说「注册形态认不出」。
+        boolean registerEventSubscribed = false;
+        for (EventDispatch.Subscriber subscriber : EventDispatch.subscribers()) {
+            if (subscriber.modBus() && subscriber.dispatchable() && subscriber.eventType() != null
+                    && REGISTER_EVENT_CLASS.equals(subscriber.eventType().getName())) {
+                registerEventSubscribed = true;
+                if (subscriber.owner() != null && !subscriber.owner().isBlank()) {
+                    modIds.add(subscriber.owner());
+                }
             }
         }
-        Map<String, Object> registries = needsVanilla ? vanillaRegistries(loader) : Map.of();
+        if (modIds.isEmpty() || (registryLocations.isEmpty() && !registerEventSubscribed)) {
+            return;
+        }
+        // 有 RegisterEvent 订阅者时，目标注册表不限于延迟项提到的那几张：模组往哪张表里登记**写在回调里**，
+        // 静态扫描只有调用形态、没有键值。只投「延迟项记录到的那几张」会让它们在别的表里的登记永远收不到
+        // （slashblade 的 RegisterEvent 往 ENTITY_TYPES / STAT_TYPES 里登记，这两张表都不来自 DeferredRegister）。
+        // 上游本来就对每张注册表各发一次，所以这里取全部原版注册表 + 已建的动态表。
+        Map<String, Object> registries = Map.of();
+        if (registerEventSubscribed) {
+            registries = vanillaRegistries(loader);
+            registryLocations.addAll(registries.keySet());
+            registryLocations.addAll(DYNAMIC_TABLES.keySet());
+        }
+        // 只有真的要投原版表时才解析原版索引：全是动态表（或夹具里没有原版类型）时不需要碰 class_7923。
+        // keyOf 只在拿原版注册表时用（动态表自己带 getRegistryKey()），所以「有没有原版表」要从同一份
+        // registries 里读，不另算一次——两处判据迟早会漂。
+        if (registries.isEmpty()) {
+            boolean anyVanillaLocation = false;
+            for (String location : registryLocations) {
+                if (!DYNAMIC_TABLES.containsKey(location)) {
+                    anyVanillaLocation = true;
+                    break;
+                }
+            }
+            registries = anyVanillaLocation ? vanillaRegistries(loader) : Map.of();
+        }
+        boolean needsVanilla = !registries.isEmpty();
         Class<?> eventType = load(loader, "net.minecraftforge.registries.RegisterEvent");
         Method keyOf = needsVanilla ? method(load(loader, VANILLA_REGISTRY), "method_30517") : null;
         // 两个 MC 类型的形参都**不查**：事件构造器只收 Object。查一份 class_5321 / IForgeRegistry 等于把

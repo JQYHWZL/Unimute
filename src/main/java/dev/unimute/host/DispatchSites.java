@@ -200,6 +200,14 @@ public final class DispatchSites {
                 "new LivingAttackEvent(entity, source, amount)",
                 "MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(entity, source, amount))",
                 "onPlayerAttack"));
+        // 生物死亡：落点是 `LivingEntity#die`（`class_1309#method_6078`）的 HEAD，钩子 `builtin/LivingDeathHook`；
+        // 投递点仍在垫片的 ForgeHooks 里（`onLivingDeath`，取消即拦下这次死亡）。
+        rows.add(new Site(
+                "net/minecraftforge/event/entity/living/LivingDeathEvent",
+                "src/main/java/net/minecraftforge/common/ForgeHooks.java",
+                "new LivingDeathEvent(entity, source)",
+                "MinecraftForge.EVENT_BUS.post(new LivingDeathEvent(entity, source))",
+                "onLivingDeath"));
         // 按键登记：上游由 ClientModLoader 自己发（原版无锚点），这里紧跟客户端 setup 投一次。
         rows.add(new Site(
                 "net/minecraftforge/client/event/RegisterKeyMappingsEvent",
