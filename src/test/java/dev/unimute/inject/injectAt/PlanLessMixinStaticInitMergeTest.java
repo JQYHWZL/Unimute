@@ -136,14 +136,15 @@ class PlanLessMixinStaticInitMergeTest {
                 merge(host(), mixin(true), List.of()), "零处理器但有静态初始化的合入必须放行");
 
         // steps() 只记 call/insn，字段指令单独核（与 MixinClinitMergeTest 同一套判据）：
-        // 静态块要接在宿主 <clinit> 的最前面——register 调用改指宿主，宿主自己的 RETURN 收尾。
+        // 静态块接在宿主 <clinit> 的 RETURN 之前（上游 appendInsns）——宿主自己的体先跑，混入类的后跑。
         assertEquals(List.of(REGISTER_CALL, "insn " + Opcodes.RETURN),
                 TransformFixtures.steps(applied.hostBytes(), CLINIT),
-                "静态块要接在宿主 <clinit> 的最前面，宿主自己的体排在我们那段之后照常执行");
-        assertEquals(List.of(HOLDER_PUT,
-                        "field " + Opcodes.PUTSTATIC + " " + HOST + " HOST_INITED Ljava/lang/String;"),
+                "静态块要接在宿主 <clinit> 的 RETURN 之前，宿主自己的体先跑完");
+        assertEquals(List.of(
+                        "field " + Opcodes.PUTSTATIC + " " + HOST + " HOST_INITED Ljava/lang/String;",
+                        HOLDER_PUT),
                 fieldInsns(applied.hostBytes(), CLINIT),
-                "putstatic 照写模组侧持有类，宿主自己的赋值排在我们那段之后");
+                "putstatic 照写模组侧持有类，宿主自己的赋值先于我们那段");
 
         ClassLoader loader = run(applied.hostBytes());
         assertEquals("y", fieldOf(loader, HOLDER, "FIELD"),

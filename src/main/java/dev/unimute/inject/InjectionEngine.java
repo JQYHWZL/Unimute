@@ -883,8 +883,30 @@ public final class InjectionEngine {
         // 一份回收口贯穿两条合入路径（实参族 / 注入点族）：两份回收口会让实参族搬出来的副本永远交不出去，
         // 而引用已经在字节里改到副本上了——那正好是「引用了没有定义的类」。
         ConformInputs conform = new ConformInputs(modClasses, hostClasses, new TreeMap<>());
+        // 实参族会把 Mixin 的实例处理器先合进宿主；同一个宿主 + 同一个 Mixin 的注入点族处理器必须**同一批**
+        // 合进去。分两批合时第二批看到「这个 Mixin 已经合过」就跳过，那些处理器留在 Mixin 类里没搬走，
+        // 随后按「实例处理器必须在宿主里」被拒成 HANDLER_NOT_STATIC——真机形态：fabric-registry-sync 的
+        // SimpleRegistryMixin 经 @ModifyVariable 合过一轮后，它的 @Inject 处理器（set/setPre/setPost，
+        // 负责在 register 时 bindValue）全被拒，注册表 holder 永远停在 unbound，
+        // create 的 registrate 一读 BuiltInRegistries.REGISTRY.get("create:display_source") 就炸。
+        Map<String, Map<String, List<String>>> injectHandlersByHost = new TreeMap<>();
+        for (Map.Entry<String, List<InjectionPlan>> entry : injectPlansByClass.entrySet()) {
+            for (InjectionPlan plan : entry.getValue()) {
+                if (plan.kind() == InjectionKind.ACCESSOR || plan.kind() == InjectionKind.INVOKER) {
+                    continue;
+                }
+                if (handlers.find(plan.sourceRef().mixinClass(), plan.handler()).isEmpty()) {
+                    continue;
+                }
+                injectHandlersByHost
+                        .computeIfAbsent(entry.getKey(), unused -> new TreeMap<>())
+                        .computeIfAbsent(plan.sourceRef().mixinClass(), unused -> new ArrayList<>())
+                        .add(plan.handler());
+            }
+        }
         Map<String, ArgMerge> argMerges = mergeArgHandlers(
-                argByDeclaring, hosts, handlers, mixinBytes, targets.translation(), ledger, conform);
+                argByDeclaring, injectHandlersByHost, hosts, handlers, mixinBytes, targets.translation(),
+                ledger, conform);
         Map<String, HandlerMethod> allMerged = new TreeMap<>();
         for (ArgMerge merge : argMerges.values()) {
             allMerged.putAll(merge.handlers());
@@ -2490,6 +2512,7 @@ public final class InjectionEngine {
      */
     private Map<String, ArgMerge> mergeArgHandlers(
             Map<String, List<PlannedArg>> argByDeclaring,
+            Map<String, Map<String, List<String>>> injectHandlersByHost,
             Map<String, byte[]> hosts,
             HandlerTable handlers,
             Map<String, byte[]> mixinBytes,
@@ -2499,7 +2522,7 @@ public final class InjectionEngine {
         Map<String, ArgMerge> merges = new TreeMap<>();
         for (Map.Entry<String, List<PlannedArg>> entry : argByDeclaring.entrySet()) {
             String hostInternal = entry.getKey();
-            Map<String, List<String>> byMixin = new TreeMap<>();
+            Map<String, java.util.Set<String>> byMixin = new TreeMap<>();
             for (PlannedArg planned : entry.getValue()) {
                 if (!hasRewrite(planned.plan().kind())) {
                     // 这个族本层没有改写实现：处理器搬进宿主也不会有人调它，宿主字节却被改了——
@@ -2510,14 +2533,21 @@ public final class InjectionEngine {
                 handlers.find(planned.mixinClass(), member)
                         .filter(handler -> !handler.isStatic())
                         .ifPresent(handler -> byMixin
-                                .computeIfAbsent(planned.mixinClass(), unused -> new ArrayList<>())
+                                .computeIfAbsent(planned.mixinClass(), unused -> new java.util.LinkedHashSet<>())
                                 .add(member));
+            }
+            // 同一个宿主上同一个 Mixin 的注入点族处理器一起合：合成一次之后主变换循环按 pairs 跳过该 Mixin，
+            // 没在这一批里的处理器就再也没有机会被搬进宿主（见调用点上方说明）。
+            for (Map.Entry<String, List<String>> injectEntry :
+                    injectHandlersByHost.getOrDefault(hostInternal, Map.of()).entrySet()) {
+                byMixin.computeIfAbsent(injectEntry.getKey(), unused -> new java.util.LinkedHashSet<>())
+                        .addAll(injectEntry.getValue());
             }
             byte[] host = hosts.get(hostInternal);
             Map<String, HandlerMethod> mergedHandlers = new TreeMap<>();
             Set<String> pairs = new TreeSet<>();
             Map<String, String[]> failures = new TreeMap<>();
-            for (Map.Entry<String, List<String>> mixinEntry : byMixin.entrySet()) {
+            for (Map.Entry<String, java.util.Set<String>> mixinEntry : byMixin.entrySet()) {
                 byte[] mixin = mixinBytes.get(mixinEntry.getKey());
                 if (mixin == null) {
                     failures.put(mixinEntry.getKey(), new String[] {LedgerCodes.HANDLER_OWNER_UNAVAILABLE,

@@ -101,11 +101,12 @@ class MixinClinitMergeTest {
 
         List<String> steps = TransformFixtures.steps(applied.hostBytes(), CLINIT);
         assertEquals("call java/util/List of (Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;", steps.get(0),
-                "混入类的静态初始化体要接在宿主 <clinit> 的第一条指令之前（赋值晚一步就读到别的值），实际 " + steps);
-        assertEquals(List.of(NS_PUT,
-                        "field " + Opcodes.PUTSTATIC + " " + HOST + " HOST_INITED Ljava/lang/String;"),
+                "混入类的静态初始化体要接在宿主 <clinit> 的 RETURN 之前（与上游 appendInsns 一致），实际 " + steps);
+        assertEquals(List.of(
+                        "field " + Opcodes.PUTSTATIC + " " + HOST + " HOST_INITED Ljava/lang/String;",
+                        NS_PUT),
                 fieldInsns(applied.hostBytes(), CLINIT),
-                "先是我们那段赋值（目标已改到宿主类名下），后是宿主自己那条");
+                "先是宿主自己那条（上游 Mixin 先跑目标自己的静态初始化），后是我们那段赋值（目标已改到宿主类名下）");
         assertTrue(steps.stream().noneMatch(step -> step.contains("unimute$clinit$")),
                 "不许改成「静态方法 + 调用」：putstatic 写 static final 字段只在本类 <clinit> 里合法，实际 " + steps);
 
@@ -114,7 +115,51 @@ class MixinClinitMergeTest {
         assertEquals(2, invokeNames(applied.hostBytes()),
                 "合入之后宿主读到的 NS 必须是静态初始化写进去的那一份，不是 null");
         assertEquals("host", invokeHostInited(applied.hostBytes()),
-                "宿主自己的那条赋值还在，而且排在我们的体之后照常执行");
+                "宿主自己的那条赋值还在，而且先于我们的体执行");
+    }
+
+    /**
+     * 混入类的静态块读宿主 {@code <clinit>} 才赋好值的静态字段（Create 的 {@code BuiltInRegistriesMixin}
+     * 读 {@code WRITABLE_REGISTRY} 那一发）：宿主自己的初始化必须先跑完，混入类那段才轮到。
+     *
+     * <p>唯一变量是插入位置：接在最前面时读到的 {@code HOST_INITED} 是 {@code null}，
+     * {@code length()} 当场 NPE；接在宿主 {@code RETURN} 之前时读到 {@code "host"}，长度 4。
+     */
+    @Test
+    void aMixinInitialiserThatReadsHostStateSeesItAlreadyInitialised() throws Exception {
+        byte[] reader = TransformFixtures.classFile("bench/ClinitReader", "java/lang/Object",
+                List.of(new TransformFixtures.FieldSpec("LEN", "I",
+                        Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC)),
+                List.of(
+                        new TransformFixtures.MethodSpec(CLINIT_NAME, "()V", Opcodes.ACC_STATIC, visitor -> {
+                            visitor.visitFieldInsn(Opcodes.GETSTATIC, HOST, "HOST_INITED", "Ljava/lang/String;");
+                            visitor.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "length", "()I",
+                                    false);
+                            visitor.visitFieldInsn(Opcodes.PUTSTATIC, "bench/ClinitReader", "LEN", "I");
+                            visitor.visitInsn(Opcodes.RETURN);
+                        }),
+                        new TransformFixtures.MethodSpec("len", "()I", Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
+                                visitor -> {
+                                    visitor.visitFieldInsn(Opcodes.GETSTATIC, "bench/ClinitReader", "LEN", "I");
+                                    visitor.visitInsn(Opcodes.IRETURN);
+                                })));
+        MixinMerge.Applied applied = assertInstanceOf(MixinMerge.Applied.class,
+                MixinMerge.mergeHandlers(host(), HOST, reader, List.of("len()I"), Map.<String, byte[]>of(),
+                        Set.<String>of(), Map.<String, byte[]>of(), UnaryOperator.identity(), unused -> { }));
+
+        Object value = invokeStatic(applied.hostBytes(), "len", "()I");
+        assertEquals(4, value,
+                "混入类静态块读到的是宿主先赋好的 HOST_INITED；读到 null 说明它跑在宿主 <clinit> 前面了");
+    }
+
+    private static Object invokeStatic(byte[] hostBytes, String name, String descriptor) throws Exception {
+        byte[] probe = TransformFixtures.classFile("bench.ClinitProbe", "java/lang/Object", List.of(),
+                List.of(new TransformFixtures.MethodSpec("run", descriptor, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
+                        visitor -> {
+                            visitor.visitMethodInsn(Opcodes.INVOKESTATIC, HOST, name, descriptor, false);
+                            visitor.visitInsn(Opcodes.IRETURN);
+                        })));
+        return run(hostBytes, probe);
     }
 
     @Test

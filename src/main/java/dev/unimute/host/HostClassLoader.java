@@ -334,12 +334,19 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * maven-artifact 3.8.5 是垫片公开签名的一部分（{@code IModInfo.ModVersion#getVersionRange} 返回
      * {@code org.apache.maven.artifact.versioning.VersionRange}），由应用加载器（入口 jar）定义。
      *
+     * <p>同样进来的还有 {@code com/electronwill/}：night-config 3.6.4 整族源码在
+     * {@code src/main/java/com/electronwill/nightconfig/**}，由入口 jar 提供唯一一份实现。它必须在**所有**
+     * 加载器上父优先——模组（create-fabric / createaddition）自己的 jar-in-jar 里也带着一份
+     * {@code com_electronwill_night-config_core}、{@code _toml} 嵌套件；若由模组装载器 child-first 定义，
+     * 宿主垫片（{@code ForgeConfigSpec}）与模组代码拿到的就是两个同名 {@code Class}，
+     * {@code instanceof}/{@code isInstance} 与静态状态（{@code TomlFormat} 的单例表）当场分裂。
+     *
      * <p>为什么单列一条而不是靠父加载器：{@link #open} 的父是平台加载器，它答不上入口 jar 里的类。
      * 不把这条说清，宿主垫片（{@code ModVersionView}）的链接就会在无映射路径上撞
      * {@code HOST_CLASS_ABSENT: org.apache.maven.artifact.versioning.ArtifactVersion}；这里的判据是
      * 「这些类由 OUR_CLASSES 独占定义」，与 {@code dev/unimute/**} 同一条规矩，不产生第二份定义。
      */
-    static final List<String> VENDORED_LIBRARY_PREFIXES = List.of("org/apache/maven/");
+    static final List<String> VENDORED_LIBRARY_PREFIXES = List.of("org/apache/maven/", "com/electronwill/");
 
     /** 平台包：JDK 自己的类，必须委派父加载器，不参与「须由我们定义」那一栏。 */
     static final List<String> PLATFORM_PREFIXES = List.of("java/", "javax/", "jdk/", "sun/", "com/sun/");
@@ -2050,6 +2057,12 @@ public final class HostClassLoader extends URLClassLoader implements ClassDefine
      * 模组自带时要赢（{@code net/fabricmc/fabric/**} 的 fabric-api 那份就是较新实现），所以先排除它们。
      */
     public static boolean identityOwned(String internal) {
+        if (startsWith(internal, VENDORED_LIBRARY_PREFIXES)) {
+            // 随入口 jar 编译的上游库（maven-artifact、night-config）：唯一的定义者是应用加载器。
+            // 模组自带同名嵌套件（create 的 night-config jar-in-jar）时也必须父优先，否则两边各 define
+            // 一份同名 Class，isInstance 与静态状态分裂——与身份族是同一条不变量。
+            return true;
+        }
         return startsWith(internal, IDENTITY_PREFIXES) && !startsWith(internal, MOD_FIRST_PREFIXES);
     }
 

@@ -46,8 +46,15 @@ import org.objectweb.asm.tree.MethodNode;
  * <p>混入类的静态初始化跟着搬：上游 Mixin 合并连 {@code <clinit>} 一起合，我们只搬成员时，
  * 那份 {@code private static final} 的赋值永远跑不到，字段恒为 {@code null}——真实制品（fabric-api 的
  * {@code SimpleRegistryMixin.VANILLA_NAMESPACES}）就是这样在 {@code Registries.<clinit>} 里炸成
- * {@code ExceptionInInitializerError} 的。做法是把这段体**内联进宿主 {@code <clinit>} 的第一条指令之前**
- * （宿主没有就新建一个）。
+ * {@code ExceptionInInitializerError} 的。做法是把这段体**内联进宿主 {@code <clinit>} 的 {@code RETURN}
+ * 之前**（宿主没有就新建一个）。
+ *
+ * <p>为什么是接在**末尾**而不是最前面：上游 {@code MixinApplicatorStandard.appendInsns} 就是把混入类
+ * {@code <clinit>} 的指令插在目标 {@code RETURN} 之前，即目标自己的静态初始化先跑完、混入类那段后跑。
+ * 顺序反过来会在真制品上炸：Create 的 {@code BuiltInRegistriesMixin} 静态块调
+ * {@code CreateBuiltInRegistries.init()}，后者经 {@code BuiltInRegistriesAccessor#create$getWRITABLE_REGISTRY()}
+ * 读 {@code BuiltInRegistries.WRITABLE_REGISTRY}；宿主的 {@code <clinit>} 还没给它赋值时读出来是 {@code null}，
+ * 于是 {@code BuiltInRegistries.<clinit>} 一上来就是 {@code NullPointerException}。
  *
  * <p>为什么不能搬成一个静态方法再在 {@code <clinit>} 里调它：{@code putstatic} 写 {@code static final} 字段时，
  * JVMS §6.5 要求指令出现在本类的 {@code <clinit>} 里，否则运行期 {@code IllegalAccessError}。而静态赋值
@@ -534,10 +541,11 @@ public final class MixinMerge {
                 }
 
                 /**
-                 * 宿主已有 {@code <clinit>}：把混入类的静态初始化体接在它的**第一条指令之前**。
+                 * 宿主已有 {@code <clinit>}：把混入类的静态初始化体接在它的 {@code RETURN} 之前。
                  *
-                 * <p>为什么必须是最前面：{@code <clinit>} 的体可能读同一个类的静态字段，我们的赋值晚一步就是
-                 * 读到本次初始化之前的值。
+                 * <p>为什么是末尾（上游 {@code appendInsns} 的语义）：混入类的静态块常读宿主 {@code <clinit>}
+                 * 已经赋好值的静态字段（Create 的 {@code BuiltInRegistriesMixin} 读 {@code WRITABLE_REGISTRY}）。
+                 * 插到最前面时读到的是默认值 {@code null}，宿主类直接 {@code ExceptionInInitializerError}。
                  *
                  * <p>为什么栈深要兜一下：宿主自己那段的 {@code max_stack} 只够它自己用，接进来的体可能更深，
                  * 而 {@code ClassWriter(0)} 不会再算一遍。少写这一位就是 {@code VerifyError}，而错误落在宿主类上。
@@ -580,10 +588,15 @@ public final class MixinMerge {
                         return plain;
                     }
                     return new MethodVisitor(Opcodes.ASM9, plain) {
+                        private boolean spliced;
+
                         @Override
-                        public void visitCode() {
-                            super.visitCode();
-                            spliceStaticInitialisers(inits, remap, this);
+                        public void visitInsn(int opcode) {
+                            if (!spliced && opcode == Opcodes.RETURN) {
+                                spliced = true;
+                                spliceStaticInitialisers(inits, remap, this);
+                            }
+                            super.visitInsn(opcode);
                         }
 
                         @Override
@@ -1116,10 +1129,10 @@ public final class MixinMerge {
     /**
      * 把一个混入类的 {@code <clinit>} 体接进宿主的 {@code <clinit>}：成员引用走同一套 {@link Remap}。
      *
-     * <p><b>体末尾那条 {@code RETURN} 一律摘掉</b>：接在宿主 {@code <clinit>} 前面时，它后面的宿主代码就成了
-     * <b>不可达</b>，而 52 版以上的不可达段同样要求栈帧，宿主的体又没有——JVM 判
-     * {@code VerifyError: Expecting a stack map frame}，报在宿主类上。摘掉之后控制顺着落进宿主自己那段，
-     * 由它结尾的 {@code RETURN} 收尾；宿主原本没有 {@code <clinit>} 时由调用方补一条。
+     * <p><b>体末尾那条 {@code RETURN} 一律摘掉</b>：接在宿主 {@code <clinit>} 的 {@code RETURN} 之前时，它后面
+     * 若还留着一条 {@code RETURN}，宿主原本的 {@code RETURN} 就成了<b>不可达指令</b>，而 52 版以上的不可达段
+     * 同样要求栈帧，宿主的体又没有——JVM 判 {@code VerifyError: Expecting a stack map frame}，报在宿主类上。
+     * 摘掉之后控制顺着落进宿主自身那条 {@code RETURN}；宿主原本没有 {@code <clinit>} 时由调用方补一条。
      */
     private static void spliceStaticInitialisers(List<StaticInit> inits, Remap remap, MethodVisitor into) {
         for (StaticInit init : inits) {
