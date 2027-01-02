@@ -5214,5 +5214,29 @@
     "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json", "contracts/test-ratchet.json" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：contracts/test-ratchet.json 按现状重出（91 包 / 1201 文件 / 4729 用例）；依据 CLS-016"
+  }, {
+    "seq" : 466,
+    "version" : "1.2.494",
+    "manifestSha256" : "c1d134f8201079084057e003be38ab8625777618bf91c0b8817b3d9afdf92d62",
+    "anchorSha256" : "d2e3ec230813c20a1e9c8cc165dd9a32bf423501143a83c2c1ee8bc6932b9de2",
+    "previousEntrySha256" : "75c8774c6b4f5a32e6d0479fedd03c3f29364a7c6b0b4838cc256f844357ae9e",
+    "commit" : "f19cabf5237034ac7dc5f8657254328e56b00741",
+    "parentCommit" : "989fcd3c4a78c814e71358e60a4807e3c6c41a0e",
+    "added" : [ ],
+    "changed" : [ ],
+    "removed" : [ ],
+    "reason" : "探针 新增 0 项、变更 0 项、移除 0 项 CLS-016"
+  }, {
+    "seq" : 467,
+    "version" : "1.2.495",
+    "manifestSha256" : "5e295cc1eec3e74312749b2b2c94de78694ad496ab227e27f8b7fbf198ed813b",
+    "anchorSha256" : "bbc0914dc98e7f2d0c616c5afda93bc7e8ea7c046ed130ec079d2fb74919c4d4",
+    "previousEntrySha256" : "a3ff02ee4983dfbe8ec7245ee6533cc1a4a3876058ef2e16613cdb3c4e4489d7",
+    "commit" : "780bd584e04eef505c48310b2d898fa7881f8c72",
+    "parentCommit" : "af7b5ea6849ff91432f123227877df06dd6306c7",
+    "added" : [ ],
+    "changed" : [ "src/test/resources/host/intermediary-literal-baseline.tsv" ],
+    "removed" : [ ],
+    "reason" : "新增 0 项、变更 1 项、移除 0 项：src/test/resources/host/intermediary-literal-baseline.tsv 补 LivingDeathHook 与 ProgrammaticDonors 新处数（已合入的真实新增）；依据 CLS-016"
   } ]
 }
