@@ -154,7 +154,7 @@ public final class ModsTomlScan {
     private static final String MOD_CONFIG_ELEMENT_REASON =
             "模组私有子表（Forge 的 IConfigurable 通道：只有模组自己用 ModInfo#getConfigElement 读它，"
                     + "例如 Embeddium 的 MixinConfig 读 sodium:options）：Forge 与加载器都不按它做加载判定，"
-                    + "本宿主的 ModInfo 也不携带 mods.toml 的嵌套表，因此按「已识别但不承载」留痕（与模组私有数据"
+                    + "加载器的 ModInfo 也不携带 mods.toml 的嵌套表，因此按「已识别但不承载」留痕（与模组私有数据"
                     + " [modproperties.<modid>] 同档）";
 
     /** 展示性键的留痕理由：不改变「加载哪些类、注入哪里、依赖谁」。 */

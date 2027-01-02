@@ -816,10 +816,14 @@ public final class InjectionEngine {
         List<LandingArbitration.Decision> landingSink = new ArrayList<>();
         Map<String, List<InjectionPlan>> injectPlansByClass = new TreeMap<>();
         Map<String, List<PlannedArg>> argPlansByClass = new TreeMap<>();
+        // 声明过注入注解的混入类（无论那条声明最后是落地、拒绝还是记缺口）：它们不是「零计划类混入类」，
+        // 成员合入只能走计划那条路。按**存活的**计划认这一类会把被拒的混入类当成零计划类，
+        // 于是整类成员被合进宿主、拒绝却照旧记着——「拒绝时不得产出改写后的字节」那条判据当场破。
+        Set<String> declaredMixins = new TreeSet<>();
 
         for (MixinSource mixin : mixins) {
             parseMixin(mixin, inventory, targets.translation(), ledger, injectPlansByClass, argPlansByClass,
-                    strict);
+                    strict, declaredMixins);
         }
         relocate(injectPlansByClass, hosts, members, mixinBytes, targets.translation(), ledger);
         // 目标类归模组、而装配层没有它的装载口：改写算得出来，但没有任何加载器会拿这份字节去定义那个类。
@@ -995,18 +999,7 @@ public final class InjectionEngine {
         // 标记字段在，这里再问一次会直接跳过——不需要再养一张「谁合过谁」的表。
         // 交付与校验同既有路径：合出的宿主字节进 transformed，与其它改写一起过 OutputBytecodeVerifier；
         // 拒绝与成功都印一行，不静默（与 InterfaceMixinAdoption 同一口径）。
-        // 哪些混入类已经由「计划」那条路合过（注入点族 / 实参族）：剩下的才是零计划类混入类。
-        Set<String> plannedMixins = new TreeSet<>();
-        for (List<InjectionPlan> plans : injectPlansByClass.values()) {
-            for (InjectionPlan plan : plans) {
-                plannedMixins.add(plan.sourceRef().mixinClass());
-            }
-        }
-        for (List<PlannedArg> plans : argPlansByClass.values()) {
-            for (PlannedArg planned : plans) {
-                plannedMixins.add(planned.mixinClass());
-            }
-        }
+        // 有注入声明的混入类（注入点族 / 实参族）：剩下的才是零计划类混入类。
         List<String> staticInitLines = new ArrayList<>();
         for (Map.Entry<String, byte[]> mixinEntry : mixinBytes.entrySet()) {
             String mixinClass = mixinEntry.getKey();
@@ -1016,7 +1009,7 @@ public final class InjectionEngine {
                 // 接口混入类的 <clinit> 跑在接口自己身上，上游不合进目标类；接口头由 InterfaceMixinAdoption 挂。
                 continue;
             }
-            boolean planless = !plannedMixins.contains(mixinClass);
+            boolean planless = !declaredMixins.contains(mixinClass);
             if (!planless && !shape.hasClinit()) {
                 // 有计划的混入类：成员已由 transformClass / 实参族合过，只剩 <clinit> 这一档要补问（幂等）。
                 continue;
@@ -1370,6 +1363,21 @@ public final class InjectionEngine {
                 + MemberSelectorText.selectorOf(translatedName, descriptor));
     }
 
+    /**
+     * 这个混入类声明过注入注解吗（无论那一条最后落地、被拒还是记缺口）。
+     *
+     * <p>「零计划类混入类」指的是<b>一条注入声明都没有</b>的 @Mixin（只有 @Shadow / 额外成员 / 静态初始化），
+     * 它们的成员由 {@code MixinMerge.mergeAllMembers} 整类合进宿主。按存活计划认会把「全部被拒」的混入类
+     * 分进这一档——拒绝行照记、字节却照改，两条事实相反。
+     */
+    private static boolean declaresInjection(InjectionPlanResult parsed) {
+        // 被拒的解析结果（Rejected 至少带一条拒绝记录）当然声明过注解；Accepted 里三张表全空才是「没声明」。
+        return !(parsed instanceof InjectionPlanResult.Accepted accepted)
+                || !accepted.plans().isEmpty()
+                || !accepted.rejections().isEmpty()
+                || !accepted.gaps().isEmpty();
+    }
+
     private void parseMixin(
             MixinSource mixin,
             TargetMethodInventory inventory,
@@ -1377,11 +1385,13 @@ public final class InjectionEngine {
             List<LedgerEntry> ledger,
             Map<String, List<InjectionPlan>> injectPlansByClass,
             Map<String, List<PlannedArg>> argPlansByClass,
-            boolean strict) {
+            boolean strict,
+            Set<String> declaredMixins) {
         byte[] bytes = mixin.bytes();
         String mixinClass = mixin.className().replace('/', '.');
 
         if (containsArgAnnotation(bytes)) {
+            declaredMixins.add(mixinClass);
             // 目标类清单一起交下去：arg 侧的裸名展开要看得到目标类的方法表（含父类与接口）。
             ArgParseResult parsed = argParser.parse(bytes, inventory, translation);
             if (parsed instanceof ArgParseResult.Rejected rejected) {
@@ -1409,6 +1419,9 @@ public final class InjectionEngine {
         }
 
         InjectionPlanResult parsed = injectParser.parse(bytes, inventory, translation);
+        if (declaresInjection(parsed)) {
+            declaredMixins.add(mixinClass);
+        }
         if (strict && parsed instanceof InjectionPlanResult.Accepted lenient && !lenient.gaps().isEmpty()) {
             // `--strict`：缺口升级成拒绝，**码不变**（缺口码就是这一行要写的码），本类一条计划都不承载。
             // 宽松档把同一批事实记成 SKIPPED 并在摘要里逐条写明；两档只有结局不同，读报表的人按码聚合时

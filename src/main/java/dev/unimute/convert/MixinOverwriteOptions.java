@@ -136,7 +136,7 @@ public final class MixinOverwriteOptions {
                     "mixinConfig." + KEY + "." + entry.getKey() + " (" + configEntry + ")",
                     configEntry + "#/" + KEY + "/" + entry.getKey(),
                     "不认识的 " + KEY + " 子键：上游 OverwriteOptions 只有 " + SUBKEYS + " 两个字段，多出来的键"
-                            + "我们无法判定它对覆写语义的影响（不猜它没影响）",
+                            + "无法判定它对覆写语义的影响（不猜它没影响）",
                     false));
         }
         return List.copyOf(findings);

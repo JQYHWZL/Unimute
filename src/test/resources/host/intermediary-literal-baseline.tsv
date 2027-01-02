@@ -31,6 +31,7 @@ src/main/java/dev/unimute/host/builtin/LevelEventDispatch.java	3
 src/main/java/dev/unimute/host/builtin/LevelLoadHook.java	19
 src/main/java/dev/unimute/host/builtin/LevelUnloadHook.java	10
 src/main/java/dev/unimute/host/builtin/LivingAttackHook.java	7
+src/main/java/dev/unimute/host/builtin/LivingDeathHook.java	7
 src/main/java/dev/unimute/host/builtin/LivingTickHook.java	4
 src/main/java/dev/unimute/host/builtin/LoadingOverlayHook.java	4
 src/main/java/dev/unimute/host/builtin/LoadingPhaseHook.java	4
@@ -70,7 +71,7 @@ src/main/java/dev/unimute/host/builtin/WindowTitleHook.java	2
 src/main/java/dev/unimute/host/builtin/packs/PackMount.java	56
 src/main/java/dev/unimute/host/patch/CapabilityMemberState.java	5
 src/main/java/dev/unimute/host/patch/HostRebuild.java	1
-src/main/java/dev/unimute/host/patch/ProgrammaticDonors.java	22
+src/main/java/dev/unimute/host/patch/ProgrammaticDonors.java	59
 src/main/java/dev/unimute/host/patch/UpstreamPatchLayer.java	5
 src/main/java/dev/unimute/host/patch/UpstreamPatchTable.java	8
 src/main/java/dev/unimute/host/shims/ForgeTagManager.java	31

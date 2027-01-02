@@ -37,8 +37,14 @@ class StrictModeGapTest {
 
     private static final String DEFERRED_CREATE = "(Lnet/minecraftforge/registries/IForgeRegistry;"
             + "Ljava/lang/String;)Lnet/minecraftforge/registries/DeferredRegister;";
-    private static final String REGISTER_EVENT_CONSUMER = "(Lnet/minecraft/resources/ResourceKey;"
-            + "Ljava/util/function/Consumer;)V";
+
+    /**
+     * {@code RegisterEvent#register(ResourceKey, Object)}：看起来像注册、适配面还认不出的那个形制
+     * （语料里 ModernFixForge 就是这个形态）。{@code (ResourceKey, Consumer)} 那一档已经接上执行器，
+     * 不再产缺口——拿它当夹具会让这两个用例在能力补完之后悄悄变成「验的是 gaps=0」。
+     */
+    private static final String REGISTER_EVENT_UNMAPPED = "(Lnet/minecraft/resources/ResourceKey;"
+            + "Ljava/lang/Object;)V";
 
     /** 不带 {@code --strict}：同一份制品照常放行，判决行说「部分生效」，缺口逐条列出。 */
     @Test
@@ -161,7 +167,7 @@ class StrictModeGapTest {
         blocked.visitInsn(Opcodes.ACONST_NULL);
         blocked.visitInsn(Opcodes.ACONST_NULL);
         blocked.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "net/minecraftforge/registries/RegisterEvent", "register",
-                REGISTER_EVENT_CONSUMER, false);
+                REGISTER_EVENT_UNMAPPED, false);
         blocked.visitInsn(Opcodes.RETURN);
         blocked.visitMaxs(0, 0);
         blocked.visitEnd();

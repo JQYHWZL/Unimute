@@ -79,8 +79,9 @@ class FabricLoaderConfigDirTest {
                 "上游 Files.exists 对普通文件同样成立：原样返回，不提前抛: " + printed);
         assertTrue(Files.isRegularFile(gameDir.resolve("config")),
                 "被普通文件占用的路径必须原样保留：不替换、不删除、不重建: " + printed);
-        assertTrue(Files.notExists(gameDir.resolve("config").resolve("probe.txt")),
-                "往一个文件路径里落文件必须按文件系统的原样失败（探针落盘动作不可能成功）");
+        assertTrue(printed.contains("CONFIG_FILE_WRITE_THREW=")
+                        && !printed.contains("CONFIG_FILE_WRITTEN=true"),
+                "往一个文件路径里落文件必须按文件系统的原样失败（探针落盘动作不可能成功）: " + printed);
     }
 
     // ---------------------------------------------------------------- 执行
