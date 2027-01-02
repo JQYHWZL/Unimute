@@ -418,11 +418,9 @@ final class HostNamespaceTranslation implements TargetNameTranslation {
                 ? HostNameMappings.MemberKind.METHOD
                 : HostNameMappings.MemberKind.FIELD;
         for (HostNameMappings table : tables) {
-            Optional<String> owner = table.sourceClassName(hostClassInternal);
-            if (owner.isEmpty()) {
-                continue;
-            }
-            List<String> owned = table.mappedMembersByName(owner.get(), name, kind);
+            List<String> owned = table.sourceClassName(hostClassInternal)
+                    .map(owner -> table.mappedMembersByName(owner, name, kind))
+                    .orElse(List.of());
             if (owned.size() == 1) {
                 return Optional.of(owned.get(0));
             }

@@ -157,11 +157,9 @@ public final class SrgMemberProjection implements TargetNameTranslation {
     private Optional<List<String>> ownedSrgNames(
             String hostClassInternal, String srgName, HostNameMappings.MemberKind kind) {
         for (HostNameMappings table : this.memberTables) {
-            Optional<String> owner = table.sourceClassName(hostClassInternal);
-            if (owner.isEmpty()) {
-                continue;
-            }
-            List<String> owned = table.mappedMembersByName(owner.get(), srgName, kind);
+            List<String> owned = table.sourceClassName(hostClassInternal)
+                    .map(owner -> table.mappedMembersByName(owner, srgName, kind))
+                    .orElse(List.of());
             if (!owned.isEmpty()) {
                 return Optional.of(owned);
             }
