@@ -129,11 +129,26 @@ while IFS= read -r entry; do
   [ -e "$converted" ] || { echo "CP_MISSING entry=$resolved converted=$converted（classpath.txt 里的这一行找不到）" >&2; exit 4; }
   CP=${CP:+$CP$CP_SEP}$converted
 done < "$DIST/classpath.txt"
+# 运行库 classpath 只按 version.json 的 libraries 清单取**单一版本**：整目录 glob 会把
+# meta/libraries 下多份 Guava（25.1/31.1/32.1/33.6）全塞进来，`find | sort` 让旧版先命中，
+# 于是 25 件在 bootstrapRegistries 处报 NoSuchMethodError: ImmutableMap$Builder.buildOrThrow
+# 被误归成 REGISTRY_NOT_BOOTSTRAPPED（run45-r8）。解析与 OS rules 过滤在 version-libraries.py。
+LIB_LIST="$OUT/logs/libraries.txt"
+if [ -z "$VERSION_JSON" ] || [ ! -f "$VERSION_JSON" ]; then
+  echo "VERSION_JSON_MISSING path=$VERSION_JSON（无法按清单解析运行库）" >&2; exit 4
+fi
+VJ_NT=$(NT_FILE "$VERSION_JSON") || exit 4
+LIB_NT_RESOLVE=$(NT_DIR "$LIBRARIES") || exit 4
+LIB_PY=$(NT "$REPO/docs/acceptance/version-libraries.py") || exit 4
+python "$LIB_PY" "$VJ_NT" "$LIB_NT_RESOLVE" > "$LIB_LIST" || {
+  echo "LIBRARY_RESOLVE_FAILED version-json=$VERSION_JSON libraries=$LIBRARIES" >&2; exit 4; }
 while IFS= read -r lib; do
+  lib=${lib%$'\r'}
   [ -n "$lib" ] || continue
   converted=$(NT "$lib") || exit 4
+  [ -e "$converted" ] || { echo "CP_MISSING entry=$lib（version.json 解析出的库找不到）" >&2; exit 4; }
   CP=${CP:+$CP$CP_SEP}$converted
-done < <(find "$LIBRARIES" -name '*.jar' | sort)
+done < "$LIB_LIST"
 ARG_FILE="$OUT/logs/classpath.args"
 { printf -- '-cp\n'; printf '"%s"\n' "$CP"; } > "$ARG_FILE"
 ARG_FILE_NT=$(NT_FILE "$ARG_FILE") || exit 4
@@ -195,9 +210,13 @@ verdict_of() {
     printf 'crashed'; return
   fi
   # python 是原生程序：`/c/…` 它打不开（症状是 run 直接没有输出，看起来像「没判决行」）。
+  # 脚本路径与日志路径**都要**换成 Windows 形态：只转脚本时 r8 有 20 件判决行明明在，
+  # runs.tsv 却全落进 did_not_run（实测 verdict-of.py 对 /c/… 抛 FileNotFoundError）。
   script="$REPO/docs/acceptance/verdict-of.py"
   command -v cygpath >/dev/null 2>&1 && script=$(cygpath -m "$script")
-  v=$(python "$script" "$out" 2>/dev/null | sed -n 's/^verdict=\([A-Z_]*\).*/\1/p')
+  local log_arg="$out"
+  command -v cygpath >/dev/null 2>&1 && log_arg=$(cygpath -m "$out")
+  v=$(python "$script" "$log_arg" 2>/dev/null | sed -n 's/^verdict=\([A-Z_]*\).*/\1/p')
   case "$v" in
     PASS) printf 'pass' ;;
     LOADED_WITH_GAPS) printf 'gaps' ;;
