@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -61,6 +62,17 @@ public final class FabricConverter {
     /** 纯展示性元数据：转换成“无”，不携带任何行为语义，因此不算未映射。 */
     private static final Set<String> PRESENTATIONAL_KEYS =
             Set.of("name", "description", "authors", "contributors", "contact", "license", "icon");
+
+    /**
+     * 已承载的语言适配器（{@code fabric.mod.json#/languageAdapters} 的键）。
+     *
+     * <p>只认 {@code kotlin}：上游 kotlin 语言适配器的语义（{@code KotlinAdapter#create}）就是
+     * 「有 {@code INSTANCE} 静态字段且带 {@code kotlin.Metadata} 就取单例，否则走无参构造器」，
+     * 这一条已经在 {@code EntrypointInvoker#instantiate} 里按同一判据实现（见那里的 javadoc）。
+     * 其它适配器（自定义 Scala / Groovy 之类的 {@code LanguageAdapter} 实现类）我们没有执行它们的
+     * {@code create(ModContainer, String, ClassLoader)}，仍按能力缺口记（{@code languageAdapters.<id>}）。
+     */
+    private static final Set<String> SUPPORTED_LANGUAGE_ADAPTERS = Set.of("kotlin");
 
     /** 已知的依赖段键；具体映射由 {@link FabricDependencyMapper} 负责。 */
     private static final Set<String> DEPENDENCY_SECTION_KEYS =
@@ -328,6 +340,8 @@ public final class FabricConverter {
         private final Set<String> metadataKeys = new java.util.LinkedHashSet<>();
         private final List<UmIr.AccessWidener> accessWideners = new ArrayList<>();
         private final List<UmIr.Provided> provides = new ArrayList<>();
+        /** {@code fabric.mod.json#/languageAdapters} 的声明：适配器名 → 类名（供入口点解析与留痕）。 */
+        private final Map<String, String> languageAdapters = new LinkedHashMap<>();
         /**
          * 逐段「原件里写了多少条」——对账的<b>分母</b>。
          *
@@ -373,7 +387,11 @@ public final class FabricConverter {
             recordNestedJars();
             // accessWidener 是生效声明：读到就解析并填 Identity.accessWideners，不是未映射键。
             known.add("accessWidener");
+            // languageAdapters 是生效声明：已承载的适配器（kotlin）由 EntrypointInvoker 按同一语义实例化，
+            // 未承载的适配器仍按 METADATA_KEY_UNSUPPORTED 进缺口——不再整份记成 LANGUAGE_ADAPTER_UNSUPPORTED。
+            known.add("languageAdapters");
             side = readEnvironment();
+            readLanguageAdapters();
             rejectUnknownTopLevelKeys(known);
             convertAccessWidener();
             // 每一段前后各取一次 unmapped 长度：差值就是这一段产生的声明条数。段与段之间没有交叠，
@@ -609,6 +627,50 @@ public final class FabricConverter {
                     MOD_JSON_ENTRY + "#/environment",
                     "Fabric 的 environment 只有 \"*\" / \"client\" / \"server\" 三个取值，其余取值没有可判定的侧别语义"));
             return UmIr.Side.BOTH;
+        }
+
+        /**
+         * 读 {@code languageAdapters}：适配器名 → 实现类名。
+         *
+         * <p>已承载的（{@link #SUPPORTED_LANGUAGE_ADAPTERS}）照常收下；其它适配器逐条记
+         * {@code languageAdapters.<id>} 元数据键缺口——它们的 {@code LanguageAdapter#create} 我们不会执行。
+         * 形态不对（不是对象、值不是字符串）同样进缺口，不静默丢弃。
+         */
+        private void readLanguageAdapters() {
+            com.fasterxml.jackson.databind.JsonNode declared = root.get("languageAdapters");
+            if (declared == null || declared.isNull()) {
+                return;
+            }
+            if (!declared.isObject()) {
+                unsupportedMetadataKey(
+                        "languageAdapters",
+                        MOD_JSON_ENTRY + "#/languageAdapters",
+                        "languageAdapters 必须是对象（适配器名 → 实现类名），实际是 " + declared.getNodeType());
+                return;
+            }
+            for (Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> entry :
+                    new TreeMap<>(asMap(declared)).entrySet()) {
+                String id = entry.getKey();
+                com.fasterxml.jackson.databind.JsonNode value = entry.getValue();
+                if (!value.isTextual() || value.asText().isBlank()) {
+                    unsupportedMetadataKey(
+                            "languageAdapters." + id,
+                            MOD_JSON_ENTRY + "#/languageAdapters/" + id,
+                            "languageAdapters." + id + " 的值不是实现类名字符串，适配器无法登记");
+                    continue;
+                }
+                String adapterClass = value.asText();
+                if (!SUPPORTED_LANGUAGE_ADAPTERS.contains(id)) {
+                    unsupportedMetadataKey(
+                            "languageAdapters." + id,
+                            MOD_JSON_ENTRY + "#/languageAdapters/" + id,
+                            "语言适配器 \"" + id + "\"（" + adapterClass + "）的 LanguageAdapter#create 没有承载："
+                                    + "已承载的只有 " + SUPPORTED_LANGUAGE_ADAPTERS
+                                    + "（kotlin 适配器按「有 INSTANCE 单例取单例、否则无参构造」语义实例化）");
+                    continue;
+                }
+                languageAdapters.put(id, adapterClass);
+            }
         }
 
         /**
@@ -860,12 +922,16 @@ public final class FabricConverter {
                     // 只有真的换了适配器（Kotlin 等）才是我们没实现的那一类。
                     String adapter = value.path("adapter").asText("default");
                     String className = value.path("value").asText("");
-                    if (!"default".equals(adapter)) {
+                    // 适配器语义：default 与已承载的（kotlin）走同一条实例化路径——EntrypointInvoker
+                    // 先认 Kotlin object 的 INSTANCE 单例、再走无参构造器，与上游 KotlinAdapter#create 一致。
+                    // 其它适配器的 create 我们不执行，仍记能力缺口。
+                    if (!"default".equals(adapter) && !SUPPORTED_LANGUAGE_ADAPTERS.contains(adapter)) {
                         unsupportedMetadataKey(
                                 "entrypoints." + key + "[" + index + "]",
                                 MOD_JSON_ENTRY + "#/entrypoints/" + key + "/" + index,
-                                "入口点声明用了 adapter=\"" + adapter + "\"：v1 只有默认适配器，"
-                                        + "这条钩子不会按该适配器被调用（加载器能力缺口）");
+                                "入口点声明用了 adapter=\"" + adapter + "\"：已承载的适配器只有 default 与 "
+                                        + SUPPORTED_LANGUAGE_ADAPTERS
+                                        + "，这条钩子不会按该适配器被调用（加载器能力缺口）");
                         continue;
                     }
                     if (className.isBlank()) {

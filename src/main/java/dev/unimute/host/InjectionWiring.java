@@ -204,6 +204,7 @@ public final class InjectionWiring {
             "dev.unimute.host.builtin.LoadingPhaseHook",
             "dev.unimute.host.builtin.InGameHudHook",
             "dev.unimute.host.builtin.ClientTickHook",
+            "dev.unimute.host.builtin.ClientWorldTickHook",
             "dev.unimute.host.builtin.LivingTickHook",
             "dev.unimute.host.builtin.PlayerCloneHook",
             "dev.unimute.host.builtin.StartEntityTrackingHook",

@@ -158,7 +158,7 @@ public final class FabricModIndex {
                     for (com.fasterxml.jackson.databind.JsonNode item : value) {
                         if (item.isTextual()) {
                             names.add(item.asText());
-                        } else if (item.isObject() && "default".equals(item.path("adapter").asText("default"))
+                        } else if (item.isObject() && isSupportedAdapter(item.path("adapter").asText("default"))
                                 && !item.path("value").asText("").isBlank()) {
                             names.add(item.path("value").asText());
                         }
@@ -172,6 +172,15 @@ public final class FabricModIndex {
             throw new IllegalStateException("fabric.mod.json 读不出来：入口点元数据无法解析", broken);
         }
         return result;
+    }
+
+    /**
+     * 入口点适配器是否已承载：{@code default} 与 {@code kotlin} 走同一条实例化路径
+     * （{@code EntrypointInvoker#instantiate} 先认 Kotlin object 的 INSTANCE 单例、再走无参构造器）。
+     * 其它适配器的 {@code LanguageAdapter#create} 我们没有执行。
+     */
+    private static boolean isSupportedAdapter(String adapter) {
+        return "default".equals(adapter) || "kotlin".equals(adapter);
     }
 
     /** 某自定义入口点键下声明的（模组 id, 类名）表，按模组 id 排序；没有这个键时为空。 */

@@ -5,38 +5,54 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.unimute.adapt.client.ClientHook;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 世界 tick 两族（{@code START_WORLD_TICK} / {@code END_WORLD_TICK}）**必须落成可见缺口，理由写 no-dispatch-point**。
+ * 世界 tick 两族（{@code START_WORLD_TICK} / {@code END_WORLD_TICK}）**已进白名单且有真派发点**。
  *
- * <p>它们与「我们不认识这个 API」是两件事：锚点认得，缺的是「每个 world tick 调一次」的挂点
- * （{@code class_638#tick}）。把白名单从 2 个「补齐」到 4 个而没有挂点，就是「注册被接受、永不被调用」——
- * 那是假绿，比缺功能更难查。
+ * <p>2027-01-02：此前两族按 {@code reason=no-dispatch-point} 记缺口（锚点认得、注册被接受、永不调用）。
+ * 现在派发点落地：{@code host/builtin/ClientWorldTickHook} 注入 {@code class_638#method_18116}
+ * （{@code ClientLevel#tickEntities}）的 HEAD / RETURN，与上游 {@code ClientWorldMixin} 同一位置，
+ * 由 {@code ClientTickDispatch} 派发（{@code client-tick point=START_WORLD_TICK …} 自证行同一族）。
  *
- * <p>两向都要钉住，缺一条这条缺口就还是假绿：
+ * <p>两向都要钉住，缺一条就还是假绿：
  * <ol>
- *   <li>白名单**保持 2 个**（只放我们真能派发的那两个）——有人把 world tick 加进去，第一条必红；</li>
- *   <li>world tick 的理由含 {@code no-dispatch-point}，而普通白名单外锚点的理由**不含**它（两件事不许同形）。</li>
+ *   <li>白名单里四个锚点都在（含世界 tick 两族）——有人把它删回去，第一条必红；</li>
+ *   <li>钩子文件真的声明了那个 {@code @Mixin} 目标与注入点，且处理器调了派发常量——只进白名单而没有挂点
+ *       就是「注册被接受、永不被调用」。</li>
  * </ol>
  */
 class ClientHookWorldTickGapTest {
 
+    private static final Path HOOK =
+            Path.of("src/main/java/dev/unimute/host/builtin/ClientWorldTickHook.java");
+
     @Test
     void theTickWhitelistOnlyCarriesThePointsWeCanDispatch() {
-        assertEquals(List.of("END_CLIENT_TICK", "START_CLIENT_TICK"), ClientHook.TICK.points(),
-                "白名单只放我们真能派发的两个：world tick 没有挂点，补进来就是假绿");
+        assertEquals(
+                List.of("END_CLIENT_TICK", "END_WORLD_TICK", "START_CLIENT_TICK", "START_WORLD_TICK"),
+                ClientHook.TICK.points(),
+                "白名单只放我们真能派发的四个：客户端 tick 两族 + 世界 tick 两族（后者挂 class_638#method_18116）");
     }
 
     @Test
-    void worldTickPointsSayNoDispatchPoint() {
+    void worldTickPointsSayNoDispatchPoint() throws IOException {
         for (String point : List.of("START_WORLD_TICK", "END_WORLD_TICK")) {
-            String reason = ClientHookScanner.reasonForPoint(ClientHook.TICK, point);
-            assertTrue(reason.contains("no-dispatch-point"),
-                    "world tick 的理由必须写清是没有派发点，而不是「不认识」：" + reason);
-            assertTrue(reason.contains(point), "理由要点名那个锚点：" + reason);
+            assertTrue(ClientHook.TICK.supportsPoint(point),
+                    "世界 tick 锚点必须在白名单里（今天已有派发点）: " + point);
         }
+        String hook = Files.readString(HOOK, StandardCharsets.UTF_8);
+        assertTrue(hook.contains("@Mixin(targets = \"net.minecraft.class_638\")"),
+                "世界 tick 钩子的目标类是 class_638: " + HOOK);
+        assertTrue(hook.contains("method = \"method_18116()V\""),
+                "世界 tick 钩子的注入点是 ClientLevel#tickEntities（method_18116()V）: " + HOOK);
+        assertTrue(hook.contains("ClientTickDispatch.START_WORLD") && hook.contains("ClientTickDispatch.END_WORLD"),
+                "头部处理器必须调 START_WORLD、尾部处理器必须调 END_WORLD: " + HOOK);
     }
 
     @Test

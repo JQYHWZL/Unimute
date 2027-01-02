@@ -47,7 +47,7 @@ class EntrypointAdapterFormTest {
     @Test
     void nonDefaultAdapterIsACapabilityGapNamingTheAdapter(@TempDir Path directory) throws IOException {
         Path jar = jar(directory, """
-                [{"value": "%s", "adapter": "kotlin"}]
+                [{"value": "%s", "adapter": "scala"}]
                 """.formatted(MOD_ENTRY));
 
         FabricConverter.Outcome.Converted converted = assertInstanceOf(
@@ -56,9 +56,20 @@ class EntrypointAdapterFormTest {
         assertTrue(
                 converted.gaps().stream()
                         .anyMatch(gap -> gap.declaration().startsWith("entrypoints.main[0]")
-                                && gap.reason().contains("kotlin")
+                                && gap.reason().contains("scala")
                                 && gap.code().equals(CapabilityGapCodes.Code.METADATA_KEY_UNSUPPORTED.code())),
                 "非默认适配器必须记缺口并点名适配器: " + converted.gaps());
+    }
+
+    /** kotlin 适配器已承载：语义就是「取 INSTANCE 单例或走无参构造」，EntrypointInvoker 按同一判据实例化。 */
+    @Test
+    void kotlinAdapterIsCarried(@TempDir Path directory) throws IOException {
+        UmIr.Mod ir = convert(directory, """
+                [{"value": "%s", "adapter": "kotlin"}]
+                """.formatted(MOD_ENTRY));
+
+        assertEquals(List.of(MOD_ENTRY), entrypointClasses(ir), "kotlin 适配器的入口点必须进 IR");
+        assertTrue(ir.unmappedDeclarations().isEmpty(), "kotlin 适配器已承载，不许再记缺口: " + ir.unmappedDeclarations());
     }
 
     @Test

@@ -185,11 +185,11 @@ class BoldWritingMatrixTest {
     }
 
     /**
-     * 多份描述符：我们只读其中一份，另一份必须**带码进台账**，且台账里能看出两份各自的格式。
+     * 多份描述符：我们只读其中一份，另一份留一条**格式观测**，能看出两份各自的格式与胜出依据，且**不是缺口**。
      *
-     * <p>2026-12-20 主导者裁定（原话）：码名要说清「这一份被忽略、依据是哪一份胜出」，
-     * 台账里要给「两个描述符的加载器格式」。只说「忽略了一份」不算台账——读的人无法判断该改哪个文件，
-     * 也无法判断我们是不是挑错了。
+     * <p>2027-01-02 主导者裁定：按一种加载器格式装载之后，另一种格式那份描述符不欠任何东西——
+     * 记成 DEBT 会把多描述符的正常制品（continuity / journeymap-forge / BadOptimizations / yacl）
+     * 一律判成有债。观测仍须可查：两份格式、声明原文与胜出依据都在。
      */
     @Test
     void theDescriptorWeDidNotReadIsRecordedWithBothFormats(@TempDir Path directory) throws IOException {
@@ -200,21 +200,20 @@ class BoldWritingMatrixTest {
 
         assertFalse(verdict instanceof LoaderPipeline.Verdict.Refused,
                 () -> "多份描述符是生态常态（45 件语料里 4 件），不是拒绝理由: " + verdict);
-        List<LoaderPipeline.Debt> recorded = pipeline.debtEntries().stream()
-                .filter(debt -> dev.unimute.failure.CapabilityGapCodes.Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code()
-                        .equals(debt.code()))
+        List<String> notes = pipeline.formatNotes().stream()
+                .filter(note -> note.contains("descriptor-superseded"))
                 .toList();
-        assertEquals(1, recorded.size(),
-                () -> "被忽略的那一份描述符必须逐份进台账（两份描述符 = 一份胜出 + 一份被忽略）: "
-                        + pipeline.unmappedDebts());
-        String detail = recorded.get(0).detail();
+        assertEquals(1, notes.size(),
+                () -> "被忽略的那一份描述符必须逐份留一条格式观测（两份描述符 = 一份胜出 + 一份被忽略）: "
+                        + pipeline.formatNotes());
+        String detail = notes.get(0);
         assertTrue(detail.contains("NEOFORGE") && detail.contains("FABRIC"),
-                () -> "台账必须同时给出两份的加载器格式，读的人才知道我们挑了哪一份: " + detail);
+                () -> "观测必须同时给出两份的加载器格式，读的人才知道我们挑了哪一份: " + detail);
         assertTrue(detail.contains("依据"),
-                () -> "台账必须写出胜出的依据（哪一级判定、凭什么）: " + detail);
-        assertTrue(pipeline.unmappedDebts().stream().anyMatch(line ->
+                () -> "观测必须写出胜出的依据（哪一级判定、凭什么）: " + detail);
+        assertFalse(pipeline.unmappedDebts().stream().anyMatch(line ->
                         line.contains(dev.unimute.failure.CapabilityGapCodes.Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code())),
-                () -> "玩家可见那一行也要在「本次放弃了什么」里: " + pipeline.unmappedDebts());
+                () -> "另一份描述符不属于本装载线，不许记成能力缺口: " + pipeline.unmappedDebts());
     }
 
     /** 矩阵自身的记账：族数是**无条件分母**，且冲突集与可放行集不许有交集。 */

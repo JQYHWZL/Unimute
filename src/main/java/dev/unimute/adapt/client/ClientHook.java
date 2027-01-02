@@ -24,7 +24,10 @@ public enum ClientHook {
             "resource_reload",
             "ResourceManagerHelper.get(<ResourceType>).registerReloadListener(<listener>)",
             List.of("CLIENT_RESOURCES")),
-    TICK("tick", "ClientTickEvents.<PHASE>.register(<listener>)", List.of("END_CLIENT_TICK", "START_CLIENT_TICK")),
+    TICK(
+            "tick",
+            "ClientTickEvents.<PHASE>.register(<listener>)",
+            List.of("END_CLIENT_TICK", "END_WORLD_TICK", "START_CLIENT_TICK", "START_WORLD_TICK")),
     /**
      * 客户端生命周期三档（{@code ClientLifecycleEvents.CLIENT_STARTING / CLIENT_STARTED / CLIENT_STOPPING}）：
      * 无头宿主同样有「初始化 → 入口点 → tick → 收尾」这条相位序列，三档按上游语义**真触发**

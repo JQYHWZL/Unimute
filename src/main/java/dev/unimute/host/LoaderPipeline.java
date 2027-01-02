@@ -1651,19 +1651,15 @@ public final class LoaderPipeline {
     }
 
     /**
-     * 多份描述符里被忽略的那几份：**逐份进台账，带格式、带各自的声明原文、带胜出的依据**。
+     * 多份描述符里被忽略的那几份：**逐份留一条格式观测，带格式、带各自的声明原文、带胜出的依据**。
      *
-     * <p>此前这一件事只活在 {@code chosen.notes()} 的一句人话里，于是报表、{@code unimute-report.json}、
-     * 模组屏三处都读不到它——玩家发现某个声明没生效，而三处都说「没有任何放弃」。码与台账形状由
-     * 2026-12-20 主导者定：{@code MOD_METADATA_DESCRIPTOR_SUPERSEDED}。
+     * <p>2027-01-02 主导者裁定：制品按一种加载器格式装载之后，另一种格式那份描述符**不是缺口**，
+     * 不记 DEBT、不占缺口计数。留一条格式观测（{@code descriptor-superseded}，进 formatNotes 与日志，
+     * 无码）——两份格式、各自的声明原文与胜出依据仍可查，但不会把多描述符的正常制品判成有债。
      *
-     * <p>每条要点名四样，缺一条读的人就得自己去猜：
-     * <b>哪一份被忽略</b>（描述符路径）、<b>它是哪种格式</b>、<b>它声明了什么</b>（id 与证据行）、
-     * 以及<b>哪一份胜出、凭什么</b>（{@code chosen.format()} + {@code by} + {@code basis}）。
-     *
-     * <p>版本声明这两份描述符里各写各的：{@code LoaderClaims.Claim} 今天不带这一列，所以台账里印的是
-     * 该描述符自己的证据行（{@code evidence}），版本区间要等 L2 给 {@code Claim} 增列后补齐——
-     * 这一句写在台账里，读的人就知道「这里缺一列，不是我们没查」。
+     * <p>此前（2026-12-20）这一条记成 {@code MOD_METADATA_DESCRIPTOR_SUPERSEDED} 缺口；
+     * 实测代价：continuity / journeymap-forge / BadOptimizations / yacl 四件正常制品因此都带上一条
+     * 缺口、过不了「零缺口」真通过判据。缺口是债，而这里我们一件没欠。
      */
     private void recordSupersededDescriptors(SourceJar jar, LoaderClaims.Chosen chosen) {
         List<LoaderClaims.Claim> claims = chosen.claims();
@@ -1681,24 +1677,23 @@ public final class LoaderPipeline {
             if (claim.format() == chosen.effectiveFormat()) {
                 continue;
             }
+            // 2027-01-02 主导者裁定：制品按一种加载器格式装载之后，另一种格式那一份**不是缺口**——
+            // 它声明的是另一个加载器的装载线，本制品按胜出那一份装载时它本来就不该被读（玩家在
+            // 真正的 Forge 上装 Forge 版也不会读 fabric.mod.json）。记成 DEBT 会把每一件多描述符
+            // 正常制品判成有债。留一条格式观测（无码、不占缺口），两份格式与胜出依据可查即可。
             String detail = "被忽略的描述符 " + claim.descriptor()
                     + "（格式 " + claim.format().name()
                     + "，声明 id=" + claim.declaredId()
                     + "，证据 " + claim.evidence()
                     + "）；胜出的是 " + winner + " 那一份，依据 " + basis
                     + "；版本声明这一列 {@code LoaderClaims.Claim} 尚未携带（L2 待补），此处不猜";
-            String line = "放弃：" + dev.unimute.failure.CapabilityGapCodes.Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code()
+            String line = "descriptor-superseded file=" + jar.fileName()
                     + " 模组=" + claim.declaredId()
                     + " 声明=" + claim.descriptor()
-                    + " 没有承载（本制品按 " + winner + " 格式装载，" + claim.format().name()
-                    + " 那份没读；两份的格式与各自声明原文在台账里）";
-            recordDebt(
-                    java.util.Optional.of(jar.fileName()),
-                    claim.declaredId(),
-                    dev.unimute.failure.CapabilityGapCodes.Code.MOD_METADATA_DESCRIPTOR_SUPERSEDED.code(),
-                    claim.descriptor(),
-                    detail,
-                    line);
+                    + " 本制品按 " + winner + " 格式装载，" + claim.format().name()
+                    + " 那一份不属于本装载线（观测，不是缺口）" + " " + detail;
+            HostJournal.out().println(line);
+            formatNotes.add(line);
         }
     }
 

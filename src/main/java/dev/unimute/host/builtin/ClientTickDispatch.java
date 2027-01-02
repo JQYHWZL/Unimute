@@ -33,6 +33,12 @@ public final class ClientTickDispatch {
     /** 原版客户端 tick 结束。 */
     static final String END = "END_CLIENT_TICK";
 
+    /** 原版客户端关卡 tick 开始（{@code ClientTickEvents.START_WORLD_TICK}）。 */
+    static final String START_WORLD = "START_WORLD_TICK";
+
+    /** 原版客户端关卡 tick 结束（{@code ClientTickEvents.END_WORLD_TICK}）。 */
+    static final String END_WORLD = "END_WORLD_TICK";
+
     /** 自证行的节流窗口（tick 数）：约一分钟（20 tps）一行。 */
     static final long THROTTLE_TICKS = 1200L;
 
