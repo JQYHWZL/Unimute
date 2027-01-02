@@ -1473,9 +1473,53 @@ public final class LoaderPipeline {
                 .orElse(false);
     }
 
+    private static int mixinClassCount(UmIr.Mod mod) {
+        int count = 0;
+        for (UmIr.MixinConfig config : mod.mixins()) {
+            count += config.mixins().size();
+        }
+        return count;
+    }
+
     private static UmIr.Mod withoutMixins(UmIr.Mod mod) {
         return new UmIr.Mod(mod.umirVersion(), mod.sourceLoader(), mod.side(), mod.artifact(), mod.mod(),
                 mod.entrypoints(), List.of(), mod.dependencies(), mod.unmappedDeclarations());
+    }
+
+    /**
+     * 只摘掉与给出这些缺口记录的注入目标有关的混入类，不连坐同一件制品里其余的混入类。
+     *
+     * <p><b>为什么要按目标摘而不是整件摘</b>：整件摘会把同件里与缺口无关、本来能落地的注入一起拖下水，
+     * 而且没有任何一行说它被摘了——真机形态是 Steam_Rails 的 {@code AccessorBlockSetType#invokeRegister}：
+     * 它自己的目标解析得好好的，却因为同件 {@code ChunkMapMixin} 的一处 unresolved 被整件摘掉，
+     * 运行期类加载回的仍是 javac 的 {@code AssertionError} 桩。缺口轮次的语义是「放弃这一条注入，
+     * 其余照常跑」，不是「放弃这一件模组的全部注入」。
+     *
+     * <p>判据用 IR 自己的 {@code origin().path()}：preflight 写缺口记录时把同一字段原样写进 detail
+     * （{@code 声明于 <path> <pointer>}），所以两边是同一条数据，不是从文本里猜类名。
+     */
+    private static UmIr.Mod withoutFailedMixins(UmIr.Mod mod, List<LoadRefusal> gaps) {
+        List<String> details = gaps.stream().map(LoadRefusal::detail).toList();
+        List<UmIr.MixinConfig> keptConfigs = new ArrayList<>();
+        for (UmIr.MixinConfig config : mod.mixins()) {
+            List<UmIr.MixinClass> kept = new ArrayList<>();
+            for (UmIr.MixinClass mixin : config.mixins()) {
+                boolean failed = mixin.injectionTargets().stream()
+                        .anyMatch(target -> details.stream()
+                                .anyMatch(detail -> detail.contains(target.origin().path())));
+                if (!failed) {
+                    kept.add(mixin);
+                }
+            }
+            if (!kept.isEmpty()) {
+                keptConfigs.add(new UmIr.MixinConfig(
+                        config.configId(), config.configEntry(), config.packageName(), config.required(),
+                        config.requiredCount(), config.ignoredKeys(), kept, config.origin(),
+                        config.priority(), config.mixinPriority(), config.plugin()));
+            }
+        }
+        return new UmIr.Mod(mod.umirVersion(), mod.sourceLoader(), mod.side(), mod.artifact(), mod.mod(),
+                mod.entrypoints(), List.copyOf(keptConfigs), mod.dependencies(), mod.unmappedDeclarations());
     }
 
     /**
@@ -2946,12 +2990,25 @@ public final class LoaderPipeline {
                 dropOrRecord(gap, survivors, preflightRefusals).blamed().ifPresent(blamed::add);
             }
             if (blamed.isEmpty()) {
-                // 归不到具体模组：说明拒绝来自注入面之外（或我们算不出归属）。最后一招是把所有模组的
-                // 注入声明一起摘掉再判一次——游戏能起来、缺口逐条在记录里，比整组拒绝强。
+                // 归不到具体模组：说明拒绝来自注入面之外（或我们算不出归属）。先按 origin 逐条摘；
+                // 一条都摘不下来时才退回整批摘掉——游戏能起来、缺口逐条在记录里，比整组拒绝强。
                 // 处置本身必须记下来：上面那条未完成项归不到任何一件，而「哪些件被摘了注入」是我们自己的动作，
                 // 记得住就有证据可用（见 mixinsStrippedArtifacts）。
-                survivors.forEach(mod -> mixinsStrippedArtifacts.add(mod.artifact().fileName()));
-                survivors.replaceAll(LoaderPipeline::withoutMixins);
+                List<UmIr.Mod> narrowed = new ArrayList<>();
+                boolean removed = false;
+                for (UmIr.Mod mod : survivors) {
+                    UmIr.Mod filtered = withoutFailedMixins(mod, gaps);
+                    removed |= mixinClassCount(filtered) < mixinClassCount(mod);
+                    narrowed.add(filtered);
+                }
+                if (removed) {
+                    survivors.forEach(mod -> mixinsStrippedArtifacts.add(mod.artifact().fileName()));
+                    survivors.clear();
+                    survivors.addAll(narrowed);
+                } else {
+                    survivors.forEach(mod -> mixinsStrippedArtifacts.add(mod.artifact().fileName()));
+                    survivors.replaceAll(LoaderPipeline::withoutMixins);
+                }
                 planned = preflight(survivors, host, modJars);
                 continue;
             }
@@ -2959,8 +3016,11 @@ public final class LoaderPipeline {
                 if (!blamed.contains(mod.mod().id())) {
                     return mod;
                 }
-                mixinsStrippedArtifacts.add(mod.artifact().fileName());
-                return withoutMixins(mod);
+                UmIr.Mod filtered = withoutFailedMixins(mod, gaps);
+                if (mixinClassCount(filtered) < mixinClassCount(mod)) {
+                    mixinsStrippedArtifacts.add(mod.artifact().fileName());
+                }
+                return filtered;
             });
             planned = preflight(survivors, host, modJars);
         }

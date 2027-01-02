@@ -787,6 +787,45 @@ public final class ForgeVanillaPatchTable {
                         vanillaJar + " 里 class_1761 的方法表按名字搜 builder 命中 0 条（public 方法只有 "
                                 + "method_47307(CreativeModeTab$Row, int) 这一条静态工厂与各实例方法，"
                                 + "没有无参静态 builder()）；field_41049 是 Row 枚举 TOP 常量的静态字段"),
+                // LiquidBlock 的 Supplier 构造器：Forge 47.4.28 给原版类加了第二条构造器与配套的
+                // supplier / getFluid / initFluidStateCache / 懒初始化 getFluidState。
+                // 模组侧实据：architectury-9.2.14-forge 的 ArchitecturyLiquidBlock 构造器直接
+                // invokespecial LiquidBlock.<init>(Supplier, Properties)；create / Steam_Rails 依赖它。
+                new Entry(
+                        "net/minecraft/class_2404",
+                        "net.minecraft.world.level.block.LiquidBlock",
+                        dev.unimute.host.patch.ProgrammaticDonors.LIQUID_BLOCK,
+                        List.of(
+                                new ClassPatchAppender.Member("supplier",
+                                        "Ljava/util/function/Supplier;"),
+                                new ClassPatchAppender.Member("fluidStateCacheInitialized", "Z"),
+                                new ClassPatchAppender.Member("<init>",
+                                        "(Ljava/util/function/Supplier;"
+                                                + "Lnet/minecraft/class_4970$class_2251;)V"),
+                                new ClassPatchAppender.Member("getFluid",
+                                        "()Lnet/minecraft/class_3609;"),
+                                new ClassPatchAppender.Member("initFluidStateCache", "()V"),
+                                new ClassPatchAppender.Member("method_9545",
+                                        "(Lnet/minecraft/class_2680;)Lnet/minecraft/class_3610;",
+                                        ClassPatchAppender.Mode.REPLACE)),
+                        Kind.PATCHED_MEMBER,
+                        "net/minecraft/class_2404",
+                        "Forge 47.4.28 的 patches/net/minecraft/world/level/block/LiquidBlock.java.patch 给原版类加了 "
+                                + "private Supplier supplier 字段、public LiquidBlock(Supplier<? extends FlowingFluid>, "
+                                + "Properties) 构造器、public FlowingFluid getFluid()、protected synchronized void "
+                                + "initFluidStateCache()，并把 getFluidState 改成缓存未初始化时先懒填充"
+                                + "（client jar 反汇编实读：source.forge.jar.sha256 fcf268af…，"
+                                + "与 src/main/resources/patched-members/forge-1.20.1-682dbcd6.tsv 第 646-650 行同源；"
+                                + "该 tsv 把构造器记为 class_2404 <init>(Ljava/util/function/Supplier;"
+                                + "Lnet/minecraft/class_4970$class_2251;)V）。模组侧调用点："
+                                + "architectury-9.2.14-forge 的 dev/architectury/core/block/ArchitecturyLiquidBlock "
+                                + "构造器 invokespecial net/minecraft/world/level/block/LiquidBlock.<init>"
+                                + "(Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/"
+                                + "BlockBehaviour$Properties;)V（类字节实读）",
+                        vanillaJar + " 里 class_2404 的字段表只有 field_11278/field_11279/field_11276/field_24412/"
+                                + "field_34006，方法表 25 条里没有 <init>(Supplier, Properties)、getFluid、"
+                                + "initFluidStateCache；supplier 与 fluidStateCacheInitialized 两个字段同样命中 0 条。"
+                                + "method_9545 在原版里存在（public (class_2680)class_3610），这条是替换其方法体"),
                 // 下面两行是「lambda 别名」档：同一个原版方法在 ForgeGradle 重编译源码里的另一个名字。
                 // 引用方、孪生方法与体的出处见各自的证据行；donor 字节由 ProgrammaticDonors 程序化生成。
                 new Entry(

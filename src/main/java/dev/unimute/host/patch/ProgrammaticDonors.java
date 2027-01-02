@@ -284,6 +284,46 @@ public final class ProgrammaticDonors {
     public static final String PARTICLE_ENGINE_TICK_LAMBDA =
             "dev/unimute/patch/donor/ParticleEngineTickLambdaDonor";
 
+    /**
+     * 上游补丁给 {@code LiquidBlock}（{@code class_2404}）新增的 Supplier 构造器、{@code getFluid()}、
+     * {@code initFluidStateCache()} 与懒初始化版的 {@code getFluidState}（{@code method_9545}）的 donor 标签。
+     *
+     * <p>为什么必须补：Forge 47.4.28 的 {@code LiquidBlock.java.patch} 给原版类加了一条
+     * {@code public LiquidBlock(Supplier<? extends FlowingFluid>, Properties)}（原版只有
+     * {@code (FlowingFluid, Properties)} 一条），architectury-forge 的 {@code ArchitecturyLiquidBlock}
+     * 与使用 Supplier 构造液态方块的 Forge 模组按它编译；缺这一条就是 {@code NoSuchMethodError}
+     * （真机：create / Steam_Rails）。上游的构造器只存 supplier、{@code getFluid()} 返回
+     * {@code supplier.get()}，{@code field_11279} 在 supplier 构造器里写 null；原版用旧构造器造的水/岩浆
+     * 仍读 field_11279，所以这里 {@code getFluid()} 在 supplier 为空时回落读 field_11279（语义等价）。
+     * {@code method_9545}（getFluidState）因原版构造器已经把 stateCache 填满、supplier 构造器留空，
+     * 只在 stateCache 为空时懒初始化，而不是照抄上游客器 {@code fluidStateCacheInitialized} 的初值判定——
+     * 否则旧构造器造出来的原版方块会因为标志恒假而把 9 个状态再追加一遍。
+     */
+    public static final String LIQUID_BLOCK = "dev/unimute/patch/donor/LiquidBlockPatchDonor";
+
+    static final String LIQUID_BLOCK_TARGET_INTERNAL = "net/minecraft/class_2404";
+    static final String LIQUID_BLOCK_BLOCK = "net/minecraft/class_2248";
+    static final String LIQUID_BLOCK_FLUID = "field_11279";
+    static final String LIQUID_BLOCK_FLUID_DESC = "Lnet/minecraft/class_3609;";
+    static final String LIQUID_BLOCK_STATE_CACHE = "field_11276";
+    static final String LIQUID_BLOCK_STATE_CACHE_DESC = "Ljava/util/List;";
+    static final String LIQUID_BLOCK_LEVEL = "field_11278";
+    static final String LIQUID_BLOCK_LEVEL_DESC = "Lnet/minecraft/class_2758;";
+    static final String LIQUID_BLOCK_STATE_DEFINITION = "field_10647";
+    static final String LIQUID_BLOCK_STATE_DEFINITION_DESC = "Lnet/minecraft/class_2689;";
+    static final String LIQUID_BLOCK_PROPERTIES_DESC = "Lnet/minecraft/class_4970$class_2251;";
+    static final String LIQUID_BLOCK_SUPPLIER = "supplier";
+    static final String LIQUID_BLOCK_SUPPLIER_DESC = "Ljava/util/function/Supplier;";
+    static final String LIQUID_BLOCK_CACHE_INITIALIZED = "fluidStateCacheInitialized";
+    static final String LIQUID_BLOCK_SUPPLIER_CTOR_DESC =
+            "(Ljava/util/function/Supplier;" + LIQUID_BLOCK_PROPERTIES_DESC + ")V";
+    static final String LIQUID_BLOCK_GET_FLUID = "getFluid";
+    static final String LIQUID_BLOCK_GET_FLUID_DESC = "()Lnet/minecraft/class_3609;";
+    static final String LIQUID_BLOCK_GET_FLUID_STATE = "method_9545";
+    static final String LIQUID_BLOCK_GET_FLUID_STATE_DESC =
+            "(Lnet/minecraft/class_2680;)Lnet/minecraft/class_3610;";
+    static final String LIQUID_BLOCK_INIT_CACHE = "initFluidStateCache";
+
     /** lambda 别名体的 EvictingQueue.create 描述符（1.20.1 原版字节实读，guava 随宿主装配）。 */
     static final String EVICTING_QUEUE_CREATE_DESCRIPTOR =
             "(I)Lcom/google/common/collect/EvictingQueue;";
@@ -294,7 +334,7 @@ public final class ProgrammaticDonors {
             CAPABILITY_ENTITY, CAPABILITY_BLOCK_ENTITY, CAPABILITY_ITEM_STACK,
             RESOURCE_LOCATION_BACKPORTS, RESOURCE_KEY_COMPARABLE, HOLDER_SUPPLIER_DEFAULTS, HOLDER_REFERENCE_TYPE,
             RECIPE_BOOK_TYPE, RECIPE_BOOK_SETTINGS, CREATIVE_MODE_TAB_BUILDER,
-            CHUNK_MAP_VIEW_DISTANCE_LAMBDA, PARTICLE_ENGINE_TICK_LAMBDA);
+            CHUNK_MAP_VIEW_DISTANCE_LAMBDA, PARTICLE_ENGINE_TICK_LAMBDA, LIQUID_BLOCK);
 
     private ProgrammaticDonors() {}
 
@@ -369,6 +409,9 @@ public final class ProgrammaticDonors {
         }
         if (PARTICLE_ENGINE_TICK_LAMBDA.equals(label)) {
             return Optional.of(particleEngineTickLambda());
+        }
+        if (LIQUID_BLOCK.equals(label)) {
+            return Optional.of(liquidBlock());
         }
         return Optional.empty();
     }
@@ -1318,5 +1361,206 @@ public final class ProgrammaticDonors {
         method.visitInsn(Opcodes.ARETURN);
         method.visitMaxs(0, 0);
         method.visitEnd();
+    }
+
+    /**
+     * {@code LiquidBlock}（{@code class_2404}）的 Forge 补丁成员 donor。
+     *
+     * <p>成员与体照 Forge 47.4.28 的 {@code LiquidBlock.java.patch}（client jar 反汇编）：
+     * 新增 {@code supplier}/{@code fluidStateCacheInitialized} 字段、Supplier 构造器、
+     * {@code getFluid()}、{@code initFluidStateCache()}，并把 {@code getFluidState}（{@code method_9545}）
+     * 换成「缓存为空时先懒初始化」的版本。原版 {@code (FlowingFluid, Properties)} 构造器保持不动：
+     * 它把 stateCache 填满，所以 {@code getFluid()} 的回落与 {@code getFluidState} 的「为空才补」两条
+     * 对原版水/岩浆仍走原行为；supplier 构造器则留空缓存、由第一条 getFluidState 触发懒填充。
+     *
+     * <p>体里有分支与循环，帧由 {@code COMPUTE_FRAMES} 生成（{@link ClassPatchAppender} 按
+     * {@code COMPUTE_MAXS} 写回时会把帧原样带进目标类）；类表里没有的类一律按 {@code Object} 兜底，
+     * 因为这里要合并的局部类型只有本类与 {@code Supplier} 两种，不会用到更具体的公共父类。
+     */
+    static byte[] liquidBlock() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES) {
+            @Override
+            protected String getCommonSuperClass(String type1, String type2) {
+                return type1.equals(type2) ? type1 : "java/lang/Object";
+            }
+        };
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER | Opcodes.ACC_SYNTHETIC,
+                LIQUID_BLOCK, null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_PRIVATE, LIQUID_BLOCK_SUPPLIER, LIQUID_BLOCK_SUPPLIER_DESC, null, null)
+                .visitEnd();
+        writer.visitField(Opcodes.ACC_PRIVATE, LIQUID_BLOCK_CACHE_INITIALIZED, "Z", null, null).visitEnd();
+
+        MethodVisitor ctor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>",
+                LIQUID_BLOCK_SUPPLIER_CTOR_DESC, null, null);
+        ctor.visitCode();
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitVarInsn(Opcodes.ALOAD, 2);
+        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, LIQUID_BLOCK_BLOCK, "<init>",
+                "(" + LIQUID_BLOCK_PROPERTIES_DESC + ")V", false);
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitInsn(Opcodes.ICONST_0);
+        ctor.visitFieldInsn(Opcodes.PUTFIELD, LIQUID_BLOCK_TARGET_INTERNAL,
+                LIQUID_BLOCK_CACHE_INITIALIZED, "Z");
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitInsn(Opcodes.ACONST_NULL);
+        ctor.visitFieldInsn(Opcodes.PUTFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_FLUID,
+                LIQUID_BLOCK_FLUID_DESC);
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitMethodInsn(Opcodes.INVOKESTATIC, "com/google/common/collect/Lists", "newArrayList",
+                "()Ljava/util/ArrayList;", false);
+        ctor.visitFieldInsn(Opcodes.PUTFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_STATE_CACHE,
+                LIQUID_BLOCK_STATE_CACHE_DESC);
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitFieldInsn(Opcodes.GETFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_STATE_DEFINITION,
+                LIQUID_BLOCK_STATE_DEFINITION_DESC);
+        ctor.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "net/minecraft/class_2689", "method_11664",
+                "()Lnet/minecraft/class_2688;", false);
+        ctor.visitTypeInsn(Opcodes.CHECKCAST, "net/minecraft/class_2680");
+        ctor.visitFieldInsn(Opcodes.GETSTATIC, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_LEVEL,
+                LIQUID_BLOCK_LEVEL_DESC);
+        ctor.visitInsn(Opcodes.ICONST_0);
+        ctor.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Integer", "valueOf",
+                "(I)Ljava/lang/Integer;", false);
+        ctor.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "net/minecraft/class_2680", "method_11657",
+                "(Lnet/minecraft/class_2769;Ljava/lang/Comparable;)Ljava/lang/Object;", false);
+        ctor.visitTypeInsn(Opcodes.CHECKCAST, "net/minecraft/class_2680");
+        ctor.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LIQUID_BLOCK_TARGET_INTERNAL, "method_9590",
+                "(Lnet/minecraft/class_2680;)V", false);
+        ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitVarInsn(Opcodes.ALOAD, 1);
+        ctor.visitFieldInsn(Opcodes.PUTFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_SUPPLIER,
+                LIQUID_BLOCK_SUPPLIER_DESC);
+        ctor.visitInsn(Opcodes.RETURN);
+        ctor.visitMaxs(0, 0);
+        ctor.visitEnd();
+
+        MethodVisitor fluid = writer.visitMethod(Opcodes.ACC_PUBLIC, LIQUID_BLOCK_GET_FLUID,
+                LIQUID_BLOCK_GET_FLUID_DESC, null, null);
+        fluid.visitCode();
+        fluid.visitVarInsn(Opcodes.ALOAD, 0);
+        fluid.visitFieldInsn(Opcodes.GETFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_SUPPLIER,
+                LIQUID_BLOCK_SUPPLIER_DESC);
+        fluid.visitVarInsn(Opcodes.ASTORE, 1);
+        Label fallback = new Label();
+        fluid.visitVarInsn(Opcodes.ALOAD, 1);
+        fluid.visitJumpInsn(Opcodes.IFNULL, fallback);
+        fluid.visitVarInsn(Opcodes.ALOAD, 1);
+        fluid.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/function/Supplier", "get",
+                "()Ljava/lang/Object;", true);
+        fluid.visitTypeInsn(Opcodes.CHECKCAST, "net/minecraft/class_3609");
+        fluid.visitInsn(Opcodes.ARETURN);
+        fluid.visitLabel(fallback);
+        fluid.visitVarInsn(Opcodes.ALOAD, 0);
+        fluid.visitFieldInsn(Opcodes.GETFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_FLUID,
+                LIQUID_BLOCK_FLUID_DESC);
+        fluid.visitInsn(Opcodes.ARETURN);
+        fluid.visitMaxs(0, 0);
+        fluid.visitEnd();
+
+        MethodVisitor init = writer.visitMethod(Opcodes.ACC_PROTECTED | Opcodes.ACC_SYNCHRONIZED,
+                LIQUID_BLOCK_INIT_CACHE, "()V", null, null);
+        init.visitCode();
+        Label done = new Label();
+        init.visitVarInsn(Opcodes.ALOAD, 0);
+        init.visitFieldInsn(Opcodes.GETFIELD, LIQUID_BLOCK_TARGET_INTERNAL,
+                LIQUID_BLOCK_CACHE_INITIALIZED, "Z");
+        init.visitJumpInsn(Opcodes.IFNE, done);
+        init.visitVarInsn(Opcodes.ALOAD, 0);
+        init.visitFieldInsn(Opcodes.GETFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_STATE_CACHE,
+                LIQUID_BLOCK_STATE_CACHE_DESC);
+        init.visitVarInsn(Opcodes.ALOAD, 0);
+        init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_GET_FLUID,
+                LIQUID_BLOCK_GET_FLUID_DESC, false);
+        init.visitInsn(Opcodes.ICONST_0);
+        init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "net/minecraft/class_3609", "method_15729",
+                "(Z)Lnet/minecraft/class_3610;", false);
+        init.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/List", "add",
+                "(Ljava/lang/Object;)Z", true);
+        init.visitInsn(Opcodes.POP);
+        init.visitInsn(Opcodes.ICONST_1);
+        init.visitVarInsn(Opcodes.ISTORE, 1);
+        Label loopHead = new Label();
+        Label loopEnd = new Label();
+        init.visitLabel(loopHead);
+        init.visitVarInsn(Opcodes.ILOAD, 1);
+        init.visitIntInsn(Opcodes.BIPUSH, 8);
+        init.visitJumpInsn(Opcodes.IF_ICMPGE, loopEnd);
+        init.visitVarInsn(Opcodes.ALOAD, 0);
+        init.visitFieldInsn(Opcodes.GETFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_STATE_CACHE,
+                LIQUID_BLOCK_STATE_CACHE_DESC);
+        init.visitVarInsn(Opcodes.ALOAD, 0);
+        init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_GET_FLUID,
+                LIQUID_BLOCK_GET_FLUID_DESC, false);
+        init.visitIntInsn(Opcodes.BIPUSH, 8);
+        init.visitVarInsn(Opcodes.ILOAD, 1);
+        init.visitInsn(Opcodes.ISUB);
+        init.visitInsn(Opcodes.ICONST_0);
+        init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "net/minecraft/class_3609", "method_15728",
+                "(IZ)Lnet/minecraft/class_3610;", false);
+        init.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/List", "add",
+                "(Ljava/lang/Object;)Z", true);
+        init.visitInsn(Opcodes.POP);
+        init.visitIincInsn(1, 1);
+        init.visitJumpInsn(Opcodes.GOTO, loopHead);
+        init.visitLabel(loopEnd);
+        init.visitVarInsn(Opcodes.ALOAD, 0);
+        init.visitFieldInsn(Opcodes.GETFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_STATE_CACHE,
+                LIQUID_BLOCK_STATE_CACHE_DESC);
+        init.visitVarInsn(Opcodes.ALOAD, 0);
+        init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_GET_FLUID,
+                LIQUID_BLOCK_GET_FLUID_DESC, false);
+        init.visitIntInsn(Opcodes.BIPUSH, 8);
+        init.visitInsn(Opcodes.ICONST_1);
+        init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "net/minecraft/class_3609", "method_15728",
+                "(IZ)Lnet/minecraft/class_3610;", false);
+        init.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/List", "add",
+                "(Ljava/lang/Object;)Z", true);
+        init.visitInsn(Opcodes.POP);
+        init.visitVarInsn(Opcodes.ALOAD, 0);
+        init.visitInsn(Opcodes.ICONST_1);
+        init.visitFieldInsn(Opcodes.PUTFIELD, LIQUID_BLOCK_TARGET_INTERNAL,
+                LIQUID_BLOCK_CACHE_INITIALIZED, "Z");
+        init.visitLabel(done);
+        init.visitInsn(Opcodes.RETURN);
+        init.visitMaxs(0, 0);
+        init.visitEnd();
+
+        MethodVisitor state = writer.visitMethod(Opcodes.ACC_PUBLIC, LIQUID_BLOCK_GET_FLUID_STATE,
+                LIQUID_BLOCK_GET_FLUID_STATE_DESC, null, null);
+        state.visitCode();
+        state.visitVarInsn(Opcodes.ALOAD, 1);
+        state.visitFieldInsn(Opcodes.GETSTATIC, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_LEVEL,
+                LIQUID_BLOCK_LEVEL_DESC);
+        state.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "net/minecraft/class_2680", "method_11654",
+                "(Lnet/minecraft/class_2769;)Ljava/lang/Comparable;", false);
+        state.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/Integer");
+        state.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Integer", "intValue", "()I", false);
+        state.visitVarInsn(Opcodes.ISTORE, 2);
+        Label filled = new Label();
+        state.visitVarInsn(Opcodes.ALOAD, 0);
+        state.visitFieldInsn(Opcodes.GETFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_STATE_CACHE,
+                LIQUID_BLOCK_STATE_CACHE_DESC);
+        state.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/List", "isEmpty", "()Z", true);
+        state.visitJumpInsn(Opcodes.IFEQ, filled);
+        state.visitVarInsn(Opcodes.ALOAD, 0);
+        state.visitMethodInsn(Opcodes.INVOKEVIRTUAL, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_INIT_CACHE,
+                "()V", false);
+        state.visitLabel(filled);
+        state.visitVarInsn(Opcodes.ALOAD, 0);
+        state.visitFieldInsn(Opcodes.GETFIELD, LIQUID_BLOCK_TARGET_INTERNAL, LIQUID_BLOCK_STATE_CACHE,
+                LIQUID_BLOCK_STATE_CACHE_DESC);
+        state.visitVarInsn(Opcodes.ILOAD, 2);
+        state.visitIntInsn(Opcodes.BIPUSH, 8);
+        state.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Math", "min", "(II)I", false);
+        state.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/List", "get",
+                "(I)Ljava/lang/Object;", true);
+        state.visitTypeInsn(Opcodes.CHECKCAST, "net/minecraft/class_3610");
+        state.visitInsn(Opcodes.ARETURN);
+        state.visitMaxs(0, 0);
+        state.visitEnd();
+
+        writer.visitEnd();
+        return writer.toByteArray();
     }
 }
