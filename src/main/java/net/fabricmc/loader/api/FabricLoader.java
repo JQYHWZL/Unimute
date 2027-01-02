@@ -20,7 +20,8 @@ import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
  *   <li>{@link #isModLoaded(String)}、{@link #getModContainer(String)}、{@link #getAllMods()}：答，来源同上；
  *       <b>表还没装配时一律抛 {@link IllegalStateException}</b>——「我们还没准备好」与「模组真的不在」
  *       是两个答案，折成一个 {@code false} 会让模组走错分支，而日志里什么都没有（本项目点名的形态）；</li>
- *   <li>{@link #getGameDir()}、{@link #getConfigDir()} 及其 {@code *Directory()} 形：答，取自宿主记录的启动目录；</li>
+ *   <li>{@link #getGameDir()}、{@link #getConfigDir()} 及其 {@code *Directory()} 形：答，取自宿主记录的启动目录；
+ *       {@link #getConfigDir()} 另按上游形态惰性创建该目录（上游 {@code FabricLoaderImpl#getConfigDir} 同一语义）；</li>
  *   <li>{@link #isDevelopmentEnvironment()}：恒 {@code false}（我们从发行制品装载）；</li>
  *   <li>{@link #getEnvironmentType()}：答客户端（本宿主目前只有客户端路径）；</li>
  *   <li>{@link #getEntrypoints(String, Class)} 一族：<b>答</b>，来源是宿主的入口点登记簿
@@ -286,9 +287,29 @@ public interface FabricLoader {
             return getGameDir().toFile();
         }
 
+        /**
+         * 配置目录：{@code <游戏目录>/config}，**不存在时按上游语义惰性创建**。
+         *
+         * <p>上游 fabric-loader（{@code FabricLoaderImpl#getConfigDir}）就是「先建再还」：
+         * {@code Files.createDirectories(configDir)}，建失败抛 {@code RuntimeException("Creating config directory", e)}。
+         * 此前这里只 {@code resolve("config")} 不建目录——moonlight 的 {@code FabricConfigSpec} 在首次加载时
+         * {@code new FileOutputStream(config/moonlight-common.json)} 因父目录不存在抛 {@code FileNotFoundException}，
+         * 它 {@code catch} 后照常走 {@code onRefresh()}，而 {@code ConfigValue.value} 只有
+         * {@code saveToJson}（在写文件那一趟）才会用默认值补上——于是 {@code Supplier.get()} 答 {@code null}，
+         * moonlight（{@code globalPacksDir.isEmpty()}）与 supplementaries（{@code xp.isEmpty()}）双双 NPE。
+         * 事故现场（CI run 53168433446）：日志两行 {@code Failed to save config literal{Common Configs}: FileNotFoundException .../config/moonlight-common.json}。
+         */
         @Override
         public Path getConfigDir() {
-            return getGameDir().resolve("config");
+            Path configDir = getGameDir().resolve("config");
+            if (!java.nio.file.Files.exists(configDir)) {
+                try {
+                    java.nio.file.Files.createDirectories(configDir);
+                } catch (java.io.IOException e) {
+                    throw new RuntimeException("Creating config directory", e);
+                }
+            }
+            return configDir;
         }
 
         @Override

@@ -959,6 +959,61 @@ public final class InjectionEngine {
             Optional.ofNullable(outcome.bytes()).ifPresent(bytes -> transformed.put(entry.getKey(), bytes));
         }
 
+        // 零计划的类混入类：静态初始化也要合进宿主 <clinit>。上游 Mixin 合并目标类时连混入类的 static {}
+        // 一起合（内联进宿主 <clinit>），与它有没有 @Inject 无关；我们的引擎按**处理器**建计划——一个只有
+        // @Shadow + 静态块的 @Mixin（真机 step-height-entity-attribute 的 EntityAttributesMixin，
+        // @Mixin(class_5134)，整只 Botania 携带）一条计划都不产生，transformClass 根本不会被调到
+        // class_5134 上，MixinMerge 也就没机会搬它的静态初始化——它赋值的静态字段恒为 null，
+        // 宿主第一次构造生物属性就是
+        // NullPointerException: Cannot invoke "class_1320.method_6169()" because "$$0" is null
+        // （Botania-1.20.1-456-FABRIC 第三轮 CI 的入口点拒绝）。
+        // 这里逐个混入类补上这一档：先问它 @Mixin 指向的宿主在不在类表里，在就把它的 <clinit> 走
+        // MixinMerge 合进去。**幂等靠 MixinMerge 自己的标记字段**（unimute$clinit$<hash>）：有计划的
+        // 混入类其 <clinit> 已经由 transformClass / 实参族那条路合进 transformed 里的宿主字节，
+        // 标记字段在，这里再问一次会直接跳过——不需要再养一张「谁合过谁」的表。
+        // 交付与校验同既有路径：合出的宿主字节进 transformed，与其它改写一起过 OutputBytecodeVerifier；
+        // 拒绝与成功都印一行，不静默（与 InterfaceMixinAdoption 同一口径）。
+        List<String> staticInitLines = new ArrayList<>();
+        for (Map.Entry<String, byte[]> mixinEntry : mixinBytes.entrySet()) {
+            String mixinClass = mixinEntry.getKey();
+            byte[] mixin = mixinEntry.getValue();
+            MixinShape shape = mixinShape(mixin);
+            if (shape.isInterface() || !shape.hasClinit()) {
+                // 接口混入类的 <clinit> 跑在接口自己身上，上游不合进目标类；没有静态初始化的没什么可合。
+                continue;
+            }
+            for (String target : MixinScanner.scan(mixin).targetClasses()) {
+                String host = hostKey(target);
+                if (!hosts.containsKey(host)) {
+                    continue;
+                }
+                byte[] base = transformed.getOrDefault(host, hosts.get(host));
+                List<String> renames = new ArrayList<>();
+                MixinMerge.Result merged = MixinMerge.mergeHandlers(
+                        base, host, mixin, List.of(), mixinBytes, Set.of(), hosts,
+                        conform.modClasses(), conform.hostClasses(), conform.sink(),
+                        key -> targets.translation()
+                                .translateMember(hostKey(mixinClass), host, key).orElse(key),
+                        renames::add);
+                staticInitLines.addAll(renames);
+                if (merged instanceof MixinMerge.Applied applied) {
+                    boolean changed = !java.util.Arrays.equals(applied.hostBytes(), base);
+                    if (changed) {
+                        transformed.put(host, applied.hostBytes());
+                        staticInitLines.add("static-init-mixin host=" + host + " mixin=" + mixinClass
+                                + " basis=零注入计划的类混入类：上游 Mixin 把混入类的静态初始化合进宿主 <clinit>"
+                                + "（与它有没有 @Inject 无关）");
+                    }
+                    // 字节没变（静态初始化早已被上一次合入搬走，标记字段在）：幂等，不印成功行。
+                } else {
+                    MixinMerge.Refused refused = (MixinMerge.Refused) merged;
+                    staticInitLines.add("static-init-mixin REFUSED " + refused.code().name()
+                            + " host=" + host + " mixin=" + mixinClass + " reason=" + refused.reason());
+                }
+            }
+        }
+        staticInitLines.forEach(System.out::println);
+
         // 接口 Mixin / 只声明接口的 Mixin：它们不产生任何注入计划，但上游语义要求把混入类自己声明的父接口
         // 挂到目标类（或目标**接口**）的 interfaces 上。放在校验之前：校验器看到的就是最终那份字节。
         InterfaceMixinAdoption.Result adoption = InterfaceMixinAdoption.adopt(
@@ -1011,6 +1066,15 @@ public final class InjectionEngine {
         // 字节级四类校验（帧 / 局部变量表 / 异常表 / 成员索引）：每一类交付前过一次，坏变换当场带码带步拒绝，
         // 不拖到 define 时抛 VerifyError。唯一的接入点是这一行——四项检查的判据与失败转拒绝都在 verify 包里。
         ByteVerifier.of(hosts).refuseInvalid(verified, ledger);
+        // 宿主改写字节会直接 INVOKESTATIC Mixin 类上的静态处理器，而上游 Mixin 的处理器常见
+        // private static（上游把体合进目标类，因此合法）：交付给运行期的那份 Mixin 类字节必须把
+        // 这些静态处理器的访问位放宽成 public，否则第一次执行到调用点就 IllegalAccessError
+        //（真机 c2me MixinNbtCompound#modifyMap → CompoundTag.field_11515 恒 null → 引导期 NPE）。
+        // 只动交付字节，不改计划期/绑定期读的原字节，也不动指令体与注解。
+        for (Map.Entry<String, byte[]> widened
+                : dev.unimute.inject.gen.HandlerAccessWidening.apply(mixinBytes, mixinRewrites).entrySet()) {
+            mixinRewrites.putIfAbsent(widened.getKey(), widened.getValue());
+        }
         // 静态 @Accessor 改写过的 Mixin 自身字节：属于模组类，由 InjectionWiring 按归属切给模组加载器
         // 的 injectionProducts（ModClassLoader 先查产物再读 jar 原字节）。
         for (Map.Entry<String, byte[]> rewrite : mixinRewrites.entrySet()) {
@@ -3350,6 +3414,34 @@ public final class InjectionEngine {
     static String hostKey(String className) {
         String key = className.endsWith(".class") ? className.substring(0, className.length() - 6) : className;
         return key.replace('.', '/');
+    }
+
+    /** 类混入类的两项读数：是不是接口、声明没声明静态初始化器。 */
+    private record MixinShape(boolean isInterface, boolean hasClinit) {}
+
+    /**
+     * 一份混入类字节的两项读数。接口混入类的 {@code <clinit>} 跑在接口自己身上（上游不合进目标类），
+     * 没有静态初始化器的类混入类没有可合的东西——这两类在采纳通道里直接跳过。
+     */
+    private static MixinShape mixinShape(byte[] mixin) {
+        boolean[] shape = {false, false};
+        new ClassReader(mixin).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public void visit(int version, int access, String name, String signature, String superName,
+                    String[] interfaces) {
+                shape[0] = (access & Opcodes.ACC_INTERFACE) != 0;
+            }
+
+            @Override
+            public MethodVisitor visitMethod(
+                    int access, String name, String descriptor, String signature, String[] exceptions) {
+                if ("<clinit>".equals(name) && "()V".equals(descriptor)) {
+                    shape[1] = true;
+                }
+                return null;
+            }
+        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return new MixinShape(shape[0], shape[1]);
     }
 
     private static Map<String, byte[]> normalizeHosts(Map<String, byte[]> hostClasses) {

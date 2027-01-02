@@ -283,9 +283,20 @@ public final class MixinMerge {
             return new Refused(closure.problemCode().orElse(TransformRejectionCode.MERGE_MEMBER_ABSENT),
                     closure.problem().get());
         }
-        if (closure.methods().isEmpty()) {
+        // 没有处理器但有静态初始化的合入（handlerMembers 为空）必须放行：上游 Mixin 把混入类的 static {}
+        // 合进目标 <clinit> 与它有没有 @Inject 无关——真机形态（step-height-entity-attribute 的
+        // EntityAttributesMixin，@Mixin(class_5134) 只有 @Shadow + 静态块）一条处理器计划都不产生，
+        // 拒掉它等于让它赋值的静态字段恒为 null，宿主第一次构造属性就是
+        // NullPointerException: Cannot invoke "class_1320.method_6169()" because "$$0" is null。
+        if (closure.methods().isEmpty() && !handlerMembers.isEmpty()) {
+            // 处理器是计划里声明的（handlerMembers 非空）而成员链上找不到时，仍按原样拒绝：那是声明的错。
             return new Refused(TransformRejectionCode.HANDLER_ABSENT,
                     "Mixin 类 " + mixin.name() + " 及其父类型里没有计划用到的处理器 " + needed);
+        }
+        if (closure.methods().isEmpty() && inits.isEmpty() && handlerMembers.isEmpty()) {
+            // 零处理器、零静态初始化（或静态初始化已被上一次合入搬走——宿主里的 unimute$clinit$ 标记字段在）：
+            // 无事可做，原样返回不算失败。 refusal 会把幂等的重复合入误报成缺口。
+            return new Applied(hostBytes, Map.of());
         }
 
         Set<String> emittedMethods = new TreeSet<>(closure.methods());

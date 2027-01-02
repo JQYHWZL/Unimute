@@ -178,6 +178,18 @@ public final class ModClassLoader extends URLClassLoader implements ClassDefiner
             }
         }
         this.members = java.util.List.copyOf(built);
+        // 注入产物交给早期加载器：整只模组归早期加载器定义（earlyOwned）后，模组类引用模组类的解析
+        // 走定义者的加载器（ArtifactPluginLoader），先于本加载器的 findClass——产物不交给它，
+        // 静态 @Accessor/@Invoker 的 Mixin 接口就在早期加载器里按 jar 原字节（AssertionError 桩）定义，
+        // 注入产物被绕过。必须在构造时（任何模组类被定义之前）就交出去：运行期第一次 findClass 再交
+        // 就晚了。产物为空或没有早期加载器的制品是空操作（产物仍由本加载器自己查表）。
+        for (Member member : built) {
+            if (!member.injectionProducts().isEmpty()
+                    && dev.unimute.host.early.MixinPluginHost.hasEarlyLoader(member.jar())) {
+                dev.unimute.host.early.MixinPluginHost.attachInjectionProducts(
+                        member.jar(), member.injectionProducts());
+            }
+        }
     }
 
     private static URL[] urlsOf(java.util.List<RoomMember> room) throws IOException {

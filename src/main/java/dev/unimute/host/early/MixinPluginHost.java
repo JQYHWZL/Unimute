@@ -295,6 +295,49 @@ public final class MixinPluginHost implements AutoCloseable {
             new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
+     * 运行期注入产物（jar 规范路径 → 内部名 → 字节）：运行期模组加载器建起来时交进来，早期加载器定义
+     * 模组类时**先查这里、再读 jar 原字节**。
+     *
+     * <p>为什么必须有这一格：整只模组归早期加载器定义（{@code earlyOwned}）后，模组类引用模组类的解析
+     * 走的是**定义者的加载器**——也就是这只 {@code ArtifactPluginLoader}，而不是运行期 {@code ModClassLoader}。
+     * 那条路若只认 {@code classes}（jar 原字节），静态 {@code @Accessor}/{@code @Invoker} 的 Mixin 接口
+     * 就在早期加载器里以 AssertionError 桩定义：真机形态是 create 的
+     * {@code BuiltInRegistriesAccessor#create$getWRITABLE_REGISTRY}——计划 APPLIED、宿主桥也生成了，
+     * 但栈上的加载器名是 {@code unimute-mixin-plugin}，运行期那份方法体仍是 javac 桩。产物是运行期才算出来的
+     * （注入引擎跑在插件装载之后），所以只能在这里晚交、由早期加载器在定义时刻查表。
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Map<String, byte[]>> RUNTIME_PRODUCTS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 把运行期注入产物交给这个制品的早期加载器（运行期模组加载器建成时调用一次）。
+     *
+     * <p>先到先得（{@code putIfAbsent}）：同一制品的加载器在一次启动里只建一次，重复调用交的是同一份
+     * 产物表，不该互相覆盖。制品没有早期加载器时是空操作——那时产物本来就由运行期
+     * {@code ModClassLoader} 自己查（它手里的 {@code injectionProducts}）。
+     */
+    public static void attachInjectionProducts(Path jar, Map<String, byte[]> products) {
+        Objects.requireNonNull(jar, "jar");
+        Objects.requireNonNull(products, "products");
+        // 制品没有早期加载器（或没有产物）时这一步不存在可做的事：这不是失败，是「这条路不存在」的
+        // 正常缺席——产物本来就由运行期 ModClassLoader 自己查（它手里的 injectionProducts），不记拒绝。
+        if (products.isEmpty() || !EARLY_LOADERS.containsKey(jarKey(jar))) {
+            return;
+        }
+        Map<String, byte[]> attached = RUNTIME_PRODUCTS.putIfAbsent(jarKey(jar), Map.copyOf(products));
+        if (attached == null) {
+            dev.unimute.host.HostJournal.out().println("injection early-products jar=" + jarKey(jar)
+                    + " products=" + products.size());
+        }
+    }
+
+    /** 这个制品的某个类有没有运行期注入产物；没有返回 {@code null}（调用方照常用 jar 原字节）。 */
+    static byte[] injectionProduct(Path jar, String internalName) {
+        Map<String, byte[]> products = RUNTIME_PRODUCTS.get(jarKey(jar));
+        return products == null ? null : products.get(internalName);
+    }
+
+    /**
      * 这个类所在的包，有没有插件装载期已经定义过的类（插件类本身或它引出的同包类）。
      *
      * <p>为什么要问：JVM 的「运行时包」（runtime package）= 定义类加载器 + 包名。插件类由插件加载器定义、
@@ -477,6 +520,13 @@ public final class MixinPluginHost implements AutoCloseable {
         protected Class<?> findClass(String name) throws ClassNotFoundException {
             String internal = name.replace('.', '/');
             byte[] bytes = classes.get(internal);
+            // 注入产物优先于 jar 原字节：整只模组归本加载器定义后，模组类引用模组类的解析就落在这里
+            // （定义者的加载器解析引用），不查产物表，静态 @Accessor/@Invoker 的 Mixin 接口就会以
+            // AssertionError 桩的原字节定义出去——注入层算出的改写产物被绕过（见 RUNTIME_PRODUCTS）。
+            byte[] injected = injectionProduct(jar, internal);
+            if (injected != null) {
+                bytes = injected;
+            }
             if (bytes == null) {
                 // 制品外的类（原版、其它制品的类）：插件装载期靠父加载器（垫片），运行期还要能看见原版，
                 // 所以回退到绑定的运行期模组加载器（它经 HostClassLoader 能解析原版与全部垫片）。

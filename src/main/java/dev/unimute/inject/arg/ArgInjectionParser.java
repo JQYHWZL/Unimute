@@ -913,12 +913,12 @@ public final class ArgInjectionParser {
         }
         MemberRef ref = target.get();
         // 第一顺位：制品自己的 refmap（{@link TargetNameTranslation#translateAtTarget}）。它一条值同时给出
-        // owner、成员名与<b>宿主侧</b>描述符；只换名字不换描述符、或 owner 根本翻不出来的那一档，
-        // 落点就会在宿主字节里一处都匹配不到——真机 c2me 的 {@code MixinNbtCompound}: {@code @At(target =
-        // "Lnet/minecraft/nbt/NbtCompound;<init>(Ljava/util/Map;)V")} 的 owner 是 mojmap 名，
-        // {@code translate()} 翻不出它，于是整条 {@code @ModifyArg} 被判 ARG_POINT_UNMATCHED；
-        // 而配对的 {@code @Redirect Maps.newHashMap} 已落地并返回 null，{@code CompoundTag.tags} 因此是 null，
-        // 引导期 {@code CompoundTag.put} 抛 NPE（整件 refused 的 REGISTRY_NOT_BOOTSTRAPPED）。
+        // owner、成员名与<b>宿主侧</b>描述符；只换名字不换描述符的那一档，落点就会在宿主字节里一处都匹配不到。
+        // 真机 c2me {@code MixinNbtCompound}: {@code @At(target =
+        // "Lnet/minecraft/nbt/NbtCompound;<init>(Ljava/util/Map;)V")} 的 owner 是 yarn 名，refmap 才有它到
+        // {@code class_2487} 的对照；不查 refmap 时整条 {@code @ModifyArg} 判 ARG_POINT_UNMATCHED，
+        // 而配对的 {@code @Redirect Maps.newHashMap} 已落地并返回 null，{@code CompoundTag.field_11515}
+        // 因此是 null，引导期 {@code CompoundTag.put} 抛 NPE（整件 refused 的 REGISTRY_NOT_BOOTSTRAPPED）。
         Optional<ArgAt> viaRefmap = refmapTarget(at, ref, translation, mixinInternal);
         if (viaRefmap.isPresent()) {
             return viaRefmap.get();
@@ -954,15 +954,20 @@ public final class ArgInjectionParser {
         }
         String rawOwner = ref.owner().get();
         String name = ref.name().get();
-        Optional<String> ownerHost = switch (translation.translate(rawOwner)) {
-            case TargetNameTranslation.Outcome.Translated mapped -> Optional.of(mapped.internalName());
-            case TargetNameTranslation.Outcome.ModOwnClass own -> Optional.of(own.internalName());
-            case TargetNameTranslation.Outcome.NotInVersion absent -> Optional.empty();
-            case TargetNameTranslation.Outcome.NotIndexed notIndexed -> Optional.empty();
+        // owner 翻不进宿主**不是**跳过 refmap 的理由：refmap 的键是制品自己的写法（{@code L<rawOwner>;<name>}），
+        // 「owner 还在 yarn/mojmap 名上、translate() 翻不出来」恰恰是最该查 refmap 的那一档。这里曾把
+        // NotInVersion / NotIndexed 折成空 Optional 再 flatMap，于是 yarn owner 的 {@code @ModifyArg}
+        // 根本走不到 translateAtTarget，落点原样留在制品命名空间里、一处都匹配不上。owner 只作
+        // refmap 条目没声明真实声明类时的回落值（refmap 值班里 owner 会被换成它声明的那一个类）。
+        String owner = switch (translation.translate(rawOwner)) {
+            case TargetNameTranslation.Outcome.Translated mapped -> mapped.internalName();
+            case TargetNameTranslation.Outcome.ModOwnClass own -> own.internalName();
+            case TargetNameTranslation.Outcome.NotInVersion absent -> rawOwner;
+            case TargetNameTranslation.Outcome.NotIndexed notIndexed -> rawOwner;
         };
-        Optional<dev.unimute.inject.injectAt.AtTarget> whole = ownerHost.flatMap(owner -> translation
+        Optional<dev.unimute.inject.injectAt.AtTarget> whole = translation
                 .translateAtTarget(mixinInternal, owner, "L" + rawOwner + ";" + name, ref.descriptor())
-                .or(() -> translation.translateAtTarget(mixinInternal, owner, name, ref.descriptor())));
+                .or(() -> translation.translateAtTarget(mixinInternal, owner, name, ref.descriptor()));
         // 三段不齐（owner 为空、描述符为空）时为空表：调用方按「refmap 没这条」的原路走——这不是失败，
         // 是 refmap 没承载这一条。写成 Optional 链而不是 if(…isEmpty()) return，避免守卫分支静默退出的形态。
         return whole

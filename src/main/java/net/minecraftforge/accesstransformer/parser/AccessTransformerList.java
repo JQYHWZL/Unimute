@@ -1,8 +1,5 @@
 package net.minecraftforge.accesstransformer.parser;
 
-import net.minecraftforge.accesstransformer.generated.AtLexer;
-import net.minecraftforge.accesstransformer.generated.AtParser;
-
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -81,18 +78,42 @@ public class AccessTransformerList {
 
     /**
      * 上游 {@code loadFromPath(Path, String)}：用 ANTLR 解析一份 accesstransformer.cfg 并登记全部规则。
+     *
+     * <p><b>为什么解析体住在嵌套类 {@link AntlrFace} 里（ antlr 引用不许出现在本类的常量池）</b>：
+     * antlr4-runtime 在本仓是 {@code compileOnly}（运行期 classpath 没有它），而本类是模组
+     * {@code FastAccessTransformerList extends AccessTransformerList}（modernfix）的**父类**。
+     * JVM 链接子类前必须先链接父类，验证父类时会把它**每个方法体**里的类型都解析一遍——
+     * 此前 {@code loadFromPath} 直接 new AtLexer/AtParser，于是真机形态（CI run 53168433446）：
+     * modernfix 插件构造期 {@code new FastAccessTransformerList()} 一执行，验证本类即
+     * {@code NoClassDefFoundError: org/antlr/v4/runtime/TokenSource}；这个错不在 modernfix
+     * {@code catch(ReflectiveOperationException)} 的覆盖里，插件构造失败 → 早期加载器丢弃
+     * {@code ModernFixMixinPlugin}（{@code forgetEarly}）→ 运行期重新定义出一份**从未构造过**的
+     * 插件类（静态 {@code instance == null}）→ 入口点 {@code ModernFix.&lt;clinit&gt;} NPE，
+     * 整件按 {@code MOD_CLASS_INIT_FAILED} 拒绝。解析面挪进嵌套类后，链接本类不再需要 antlr；
+     * {@code loadFromPath} 真被调用时才链接 {@link AntlrFace}，antlr 缺席照样响亮失败
+     * ——只是不再殃及「构造一个空的规则表」这条不需要 antlr 的路径。
      */
     public void loadFromPath(java.nio.file.Path path, String resourceName) throws java.io.IOException {
-        org.antlr.v4.runtime.CharStream stream = org.antlr.v4.runtime.CharStreams.fromPath(path);
-        AtLexer lexer = new AtLexer(stream);
-        org.antlr.v4.runtime.CommonTokenStream tokenStream = new org.antlr.v4.runtime.CommonTokenStream(lexer);
-        AtParser parser = new AtParser(tokenStream);
-        parser.addErrorListener(new AtParserErrorListener());
-        AtParser.FileContext file = parser.file();
-        AccessTransformVisitor visitor = new AccessTransformVisitor(resourceName, this.nameHandler);
-        file.accept(visitor);
-        for (Object transformer : visitor.getAccessTransformers()) {
-            register((AccessTransformer) transformer);
+        AntlrFace.parse(path, resourceName, this);
+    }
+
+    /** ANTLR 解析面：只在 {@link #loadFromPath} 真被调用时才链接（antlr 缺席时链接失败，报错响亮）。 */
+    private static final class AntlrFace {
+        static void parse(java.nio.file.Path path, String resourceName, AccessTransformerList list)
+                throws java.io.IOException {
+            org.antlr.v4.runtime.CharStream stream = org.antlr.v4.runtime.CharStreams.fromPath(path);
+            net.minecraftforge.accesstransformer.generated.AtLexer lexer =
+                    new net.minecraftforge.accesstransformer.generated.AtLexer(stream);
+            org.antlr.v4.runtime.CommonTokenStream tokenStream = new org.antlr.v4.runtime.CommonTokenStream(lexer);
+            net.minecraftforge.accesstransformer.generated.AtParser parser =
+                    new net.minecraftforge.accesstransformer.generated.AtParser(tokenStream);
+            parser.addErrorListener(new AtParserErrorListener());
+            net.minecraftforge.accesstransformer.generated.AtParser.FileContext file = parser.file();
+            AccessTransformVisitor visitor = new AccessTransformVisitor(resourceName, list.nameHandler);
+            file.accept(visitor);
+            for (Object transformer : visitor.getAccessTransformers()) {
+                list.register((AccessTransformer) transformer);
+            }
         }
     }
     // region forge1211gen net/minecraftforge/accesstransformer/parser/AccessTransformerList

@@ -234,12 +234,19 @@ public final class ArgTransform {
         }
         List<Type> operands = operandsOf(instruction);
         int index = point.argumentIndex().getAsInt();
-        if (index < 0 || index >= operands.size()) {
+        // Mixin/@ModifyArg 的 {@code index} 数的是<b>实参</b>，不含接收者（{@link ArgPointResolver#argumentIndex}
+        // 就是按 Type.getArgumentTypes 算的）；而 {@link #operandsOf} 为搬运整条调用的栈形状，在非静态调用
+        // 首位多放了一格接收者。直接拿 index 去索引 operands 会把接收者当成第 0 个实参：
+        // 真机 c2me {@code MixinNbtCompound#modifyMap(Map)} 打 {@code CompoundTag.<init>()V} 里的
+        // {@code invokespecial CompoundTag.<init>(Map)}（index=0）因此被判
+        // ARG_HANDLER_DESCRIPTOR_MISMATCH「需要形参为 (Lnet/minecraft/class_2487;)」，@ModifyArg 落地失败。
+        int slot = instruction.opcode() == Opcodes.INVOKESTATIC ? index : index + 1;
+        if (slot < 0 || slot >= operands.size()) {
             return fail(plan, "第 " + point.instructionIndex() + " 条指令只有 " + operands.size()
                     + " 个操作数，实参序号 " + index + " 越界");
         }
-        rewritten = operands.get(index);
-        return shape(plan, point, instruction, handler, rewritten, Placement.INVOKE, index, types);
+        rewritten = operands.get(slot);
+        return shape(plan, point, instruction, handler, rewritten, Placement.INVOKE, slot, types);
     }
 
     /**
