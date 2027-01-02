@@ -1,11 +1,11 @@
 {
-  "frozenVersion" : "1.2.495",
+  "frozenVersion" : "1.2.496",
   "note" : "契约冻结清单：内容哈希比对由 ContractIntegrityTest 执行，清单自身的哈希记录在 frozen-files.anchor.json。子 AI 对任何条目的改动都会导致构建失败；主 AI 修改契约必须运行 ./gradlew freezeContract 并在决策记录中留下理由。schema/ 与 contracts/ 下的新增文件同样受覆盖率检查约束。",
   "roots" : [ "schema", "contracts", "build.gradle", "src/main/java/dev/unimute/contract", "src/main/java/dev/unimute/decision/AmendmentChecks.java", "src/main/java/dev/unimute/decision/EffectiveRecords.java", "src/main/java/dev/unimute/decision/DecisionRecordValidator.java", "src/test", "records", "docs/refusal-codes.json" ],
   "lastChange" : {
-    "reason" : "新增 0 项、变更 1 项、移除 0 项：src/test/resources/host/intermediary-literal-baseline.tsv 补 LivingDeathHook 与 ProgrammaticDonors 新处数（已合入的真实新增）；依据 CLS-016",
+    "reason" : "探针 新增 0 项、变更 0 项、移除 0 项 CLS-016",
     "added" : [ ],
-    "changed" : [ "src/test/resources/host/intermediary-literal-baseline.tsv（d5d40fb0c718dcff03655289e856383fca7970486e15da1a23df74825a2ae35f → e79aa6e3c68b5251add19ed617af7e9833265f05a4740bbc763dd9cae7500be8）" ],
+    "changed" : [ ],
     "removed" : [ ]
   },
   "changes" : [ {
@@ -2388,6 +2388,11 @@
     "added" : [ ],
     "changed" : [ "src/test/resources/host/intermediary-literal-baseline.tsv（d5d40fb0c718dcff03655289e856383fca7970486e15da1a23df74825a2ae35f → e79aa6e3c68b5251add19ed617af7e9833265f05a4740bbc763dd9cae7500be8）" ],
     "removed" : [ ]
+  }, {
+    "reason" : "探针 新增 0 项、变更 0 项、移除 0 项 CLS-016",
+    "added" : [ ],
+    "changed" : [ ],
+    "removed" : [ ]
   } ],
   "testMethods" : {
     "src/test/java/com/example/adep/Entry.java" : [ "onInitialize" ],
@@ -2554,7 +2559,7 @@
     "src/test/java/dev/unimute/convert/DependenciesReconcileRealArtifactTest.java" : [ "describe", "rank" ],
     "src/test/java/dev/unimute/convert/DescriptorPathsTest.java" : [ "everyCopyPointsAtTheOneOwner", "nobodyKeepsTheirOwnLiteral" ],
     "src/test/java/dev/unimute/convert/DescriptorVersionTest.java" : [ "ignoresMinecraftMentionsOutsideDependencyTables", "readsMinecraftRangeFromForgeStyleDependencies", "readsMinecraftRangeFromNeoForgeStyleDependencies", "returnsEmptyWhenOnlyTheLoaderIsDeclared", "returnsEmptyWhenTheDependencyBlockHasNoRange" ],
-    "src/test/java/dev/unimute/convert/EntrypointAdapterFormTest.java" : [ "absentAdapterMeansTheDefaultOne", "defaultAdapterIsCarriedLikeTheStringForm", "nonDefaultAdapterIsACapabilityGapNamingTheAdapter", "objectFormWithoutValueIsAModDefect" ],
+    "src/test/java/dev/unimute/convert/EntrypointAdapterFormTest.java" : [ "absentAdapterMeansTheDefaultOne", "defaultAdapterIsCarriedLikeTheStringForm", "kotlinAdapterIsCarried", "nonDefaultAdapterIsACapabilityGapNamingTheAdapter", "objectFormWithoutValueIsAModDefect" ],
     "src/test/java/dev/unimute/convert/EntrypointMethodReferenceTest.java" : [ "emptySideOfTheReferenceIsRefused", "missingMethodIsRefusedWithTheNameWeLookedFor", "nonStaticMethodIsRefusedBecauseTheHostCallsItStatically", "staticMethodReferenceIsCarriedWithItsDescriptor" ],
     "src/test/java/dev/unimute/convert/FabricDeclarationParsingTest.java" : [ "absentMixinClassIsModDefectPinnedToItsDeclarationInTheConfig", "eachWhitelistedEntrypointKeyMapsToItsSlotContract", "entrypointOrderIsIndependentOfDeclarationOrder", "fiveDependencySectionsMapToKindsAndSortByModIdThenKind", "mixinClassesWithinOneConfigAreSortedByClassName", "mixinConfigsAreSortedByConfigIdAndKeepTheirOwnPackage", "modDefectIsRefusedWithoutPartialIr", "multipleEntrypointsInSameSlotKeepBothWithDeclarationIndexedPointers", "nullabilityAnnotationsAreHarmless", "objectFormEntrypointWithDefaultAdapterIsCarried", "pointerSlot", "presentationalKeysProduceNoUnmappedDeclarations", "stringArrayDependencyRangeIsCarriedAsADisjunction", "unknownEntrypointKeyBecomesACapabilityGap", "unmappedDeclarationIsRefusedAsLoaderDefect" ],
     "src/test/java/dev/unimute/convert/FabricFixtures.java" : [ "tick" ],

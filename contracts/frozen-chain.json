@@ -5226,5 +5226,17 @@
     "changed" : [ "src/test/resources/host/intermediary-literal-baseline.tsv" ],
     "removed" : [ ],
     "reason" : "新增 0 项、变更 1 项、移除 0 项：src/test/resources/host/intermediary-literal-baseline.tsv 随 484 修复对齐（原 seq 467）；锚点校正到 f19cabf52（该提交处清单哈希与 seq 465 声明一致），未落盘的探针条目（原 seq 466）不保留；依据 CLS-016"
+  }, {
+    "seq" : 467,
+    "version" : "1.2.496",
+    "manifestSha256" : "115c7d9b4d5d4f33f60f5ba741cb2e02c47547ca57903e5357ceb63d6e94e52f",
+    "anchorSha256" : "95a173257839987fc86fd89f4759f762b7c75f0da2d193d242ac734dcbe3a061",
+    "previousEntrySha256" : "26f1bd186b04cc62b0107460758e0724553dd33d14f70437d89d8fc00883beb1",
+    "commit" : "7c44baf1d7a003bf5b5e1af90ddb565e89f8829f",
+    "parentCommit" : "1fcbcf33a1b9e0ab38e551bfd73e9f7adddd944b",
+    "added" : [ ],
+    "changed" : [ "contracts/frozen-chain.json", "contracts/frozen-files.anchor.json", "contracts/frozen-files.json" ],
+    "removed" : [ ],
+    "reason" : "探针 新增 0 项、变更 0 项、移除 0 项 CLS-016"
   } ]
 }
